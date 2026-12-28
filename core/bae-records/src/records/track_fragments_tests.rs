@@ -7,9 +7,10 @@ use bae_types::pressing::Medium;
 
 const RELEASE: &str = "6a1e0c52-9f3d-4b27-8e64-1d5c7b9a0e01";
 
-/// Each track's place as [`super::Track`] states it: its side's kind and
-/// ordinal, its number among its medium's tracks, and its disc.
-type Place = (String, i64, i64, Option<i64>);
+/// Each track's place: its side's kind and ordinal as [`super::Track`] states
+/// them, and its number among its medium's tracks and its disc as
+/// [`super::TrackNumbers`] states them.
+type Place = (String, i64, u32, Option<u32>);
 
 async fn places(db: &bae_store::Store, release: &str) -> Vec<Place> {
     db.read_rows(PlacedTracksOfReleaseParams { release: release.to_string() })
@@ -17,8 +18,8 @@ async fn places(db: &bae_store::Store, release: &str) -> Vec<Place> {
         .unwrap()
         .into_iter()
         .map(|row| {
-            let track = row.placed;
-            (track.side_kind, track.side_ordinal, track.medium_track_number, track.disc)
+            let (track, numbers) = (row.placed, row.numbers);
+            (track.side_kind, track.side_ordinal, numbers.number, numbers.disc)
         })
         .collect()
 }
@@ -152,11 +153,8 @@ async fn one_tracks_place_reads_only_its_release() {
         .await;
 
     let rows = db.read_rows(OnePlacedTrackParams { track: TRACK_B.to_string() }).await.unwrap();
-    let place: Vec<_> = rows
-        .into_iter()
-        .map(|row| (row.side_kind, row.side_ordinal, row.medium_track_number, row.disc))
-        .collect();
-    assert_eq!(place, [("flat".to_string(), 0, 2, None)]);
+    let place: Vec<_> = rows.into_iter().map(|row| (row.side_kind, row.side_ordinal)).collect();
+    assert_eq!(place, [("flat".to_string(), 0)]);
     let plan = query_plan(&db, OnePlacedTrackParams { track: TRACK_A.to_string() }).await;
     for table in ["release_medium", "release_track"] {
         assert!(

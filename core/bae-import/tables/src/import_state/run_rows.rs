@@ -40,7 +40,7 @@ coven::fragment!(
     SELECT keys.candidate_key AS chosen_key, (
         SELECT run.identify_run
         FROM import_identify_run AS run
-        JOIN import_candidate_verdict AS verdict ON verdict.identify_run = run.identify_run
+        CROSS JOIN import_candidate_verdict AS verdict ON verdict.identify_run = run.identify_run
         LEFT JOIN import_candidate_standing AS standing
             ON standing.candidate_key = run.candidate_key
         WHERE run.candidate_key = keys.candidate_key

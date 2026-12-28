@@ -41,20 +41,17 @@ coven::fragment!(
 );
 
 // Each track with its place: its own columns, its medium's position,
-// carrier and number of sides, `side_kind` and `side_ordinal` as
-// [`TrackPlaces`](super::place_fragments::TrackPlaces) states them, and
-// `medium_track_number` and `disc` as
-// [`ExportNumbers`](super::export_numbers::ExportNumbers) states `number` and
-// `disc`, each over its release's mediums and tracks. It also has the credits
-// it shows (its own, else its album's) and its own credits (an empty array
-// for a track with none).
+// carrier and number of sides, and `side_kind` and `side_ordinal` as
+// [`TrackPlaces`](super::place_fragments::TrackPlaces) states them over its
+// release's mediums. It also has the credits it shows (its own, else its
+// album's) and its own credits (an empty array for a track with none). A
+// track's number among its medium's tracks counts the release's tracks, so
+// [`TrackNumbers`] states it for whole releases.
 coven::fragment!(
     Track complete {
         duration_ms: u64,
         side_kind: String,
         side_ordinal: i64,
-        medium_track_number: i64,
-        disc: Option<i64>,
         own_credits: String,
     },
     r#"
@@ -69,8 +66,7 @@ coven::fragment!(
                           WHERE stored.release_id = track.release_id),
                 places: (SELECT stored.*
                          FROM @crate::records::place_fragments::StoredPlaces AS stored
-                         WHERE stored.release_id = track.release_id)) AS place
-            WHERE place.track_id = track.id) AS side_kind,
+                         WHERE stored.id = track.id)) AS place) AS side_kind,
            (SELECT place.side_ordinal
             FROM @crate::records::place_fragments::TrackPlaces(
                 mediums: (SELECT stored.*
@@ -78,26 +74,7 @@ coven::fragment!(
                           WHERE stored.release_id = track.release_id),
                 places: (SELECT stored.*
                          FROM @crate::records::place_fragments::StoredPlaces AS stored
-                         WHERE stored.release_id = track.release_id)) AS place
-            WHERE place.track_id = track.id) AS side_ordinal,
-           (SELECT place.number
-            FROM @crate::records::export_numbers::ExportNumbers(
-                mediums: (SELECT stored.*
-                          FROM @crate::records::place_fragments::StoredMediums AS stored
-                          WHERE stored.release_id = track.release_id),
-                places: (SELECT stored.*
-                         FROM @crate::records::place_fragments::StoredPlaces AS stored
-                         WHERE stored.release_id = track.release_id)) AS place
-            WHERE place.track_id = track.id) AS medium_track_number,
-           (SELECT place.disc
-            FROM @crate::records::export_numbers::ExportNumbers(
-                mediums: (SELECT stored.*
-                          FROM @crate::records::place_fragments::StoredMediums AS stored
-                          WHERE stored.release_id = track.release_id),
-                places: (SELECT stored.*
-                         FROM @crate::records::place_fragments::StoredPlaces AS stored
-                         WHERE stored.release_id = track.release_id)) AS place
-            WHERE place.track_id = track.id) AS disc,
+                         WHERE stored.id = track.id)) AS place) AS side_ordinal,
            @crate::records::credit_fragments::TrackCredits(parent: track) AS shown_credits,
            COALESCE(@crate::records::credit_fragments::TrackOwnCredits(parent: track), '[]')
                AS own_credits
@@ -107,14 +84,39 @@ coven::fragment!(
 "#
 );
 
-// The tracks of the release `release` as [`Track`] states them, in playing
-// order.
+// Each track of `releases`, each release once, with its number and disc as
+// [`ExportNumbers`](super::export_numbers::ExportNumbers) states them.
+coven::fragment!(
+    TrackNumbers complete with releases(release_id TEXT) {
+        numbered_track_id: sql,
+        number: u32,
+        disc: Option<u32>
+    },
+    r#"
+    SELECT numbered.track_id AS numbered_track_id, numbered.number, numbered.disc
+    FROM @crate::records::export_numbers::ExportNumbers(
+        mediums: (SELECT stored.*
+                  FROM releases
+                  CROSS JOIN @crate::records::place_fragments::StoredMediums AS stored
+                          ON stored.release_id = releases.release_id),
+        places: (SELECT stored.*
+                 FROM releases
+                 CROSS JOIN @crate::records::place_fragments::StoredPlaces AS stored
+                         ON stored.release_id = releases.release_id)) AS numbered
+"#
+);
+
+// The tracks of the release `release` as [`Track`] and [`TrackNumbers`] state
+// them, in playing order.
 #[cfg(test)]
 coven::read!(
     PlacedTracksOfRelease(release: String),
     r#"
-    SELECT placed.*
+    SELECT placed.*, numbers.*
     FROM @crate::records::track_fragments::Track AS placed
+    JOIN @crate::records::track_fragments::TrackNumbers(
+        releases: (SELECT :release AS release_id)) AS numbers
+      ON numbers.numbered_track_id = placed.track_id
     WHERE placed.release_id = :release
     ORDER BY placed.position
 "#
@@ -141,12 +143,10 @@ coven::read!(
 coven::read!(
     OnePlacedTrack(track: String) {
         side_kind: String,
-        side_ordinal: i64,
-        medium_track_number: i64,
-        disc: Option<i64>
+        side_ordinal: i64
     },
     r#"
-    SELECT placed.side_kind, placed.side_ordinal, placed.medium_track_number, placed.disc
+    SELECT placed.side_kind, placed.side_ordinal
     FROM @crate::records::track_fragments::Track AS placed
     WHERE placed.track_id = :track
 "#

@@ -134,20 +134,20 @@ coven::fragment!(
     r#"
     SELECT DISTINCT held.catalog, held.catalog_id, shown.shown_person_id AS person_id
     FROM (SELECT asked.catalog, asked.catalog_id, named.id AS named_id
-          FROM ids AS asked JOIN people AS named
+          FROM ids AS asked CROSS JOIN people AS named
               ON asked.catalog = 'musicbrainz'
              AND named.musicbrainz_artist_id = asked.catalog_id
           UNION ALL
           SELECT asked.catalog, asked.catalog_id, named.id
-          FROM ids AS asked JOIN people AS named
+          FROM ids AS asked CROSS JOIN people AS named
               ON asked.catalog = 'discogs' AND named.discogs_artist_id = asked.catalog_id
           UNION ALL
           SELECT asked.catalog, asked.catalog_id, named.id
-          FROM ids AS asked JOIN people AS named
+          FROM ids AS asked CROSS JOIN people AS named
               ON named.id = CASE asked.catalog
                   WHEN 'musicbrainz' THEN bae_person_identity(asked.catalog_id, NULL)
                   ELSE bae_person_identity(NULL, asked.catalog_id) END) AS held
-    JOIN person_shown_as AS shown ON shown.person_id = held.named_id
+    CROSS JOIN person_shown_as AS shown ON shown.person_id = held.named_id
 "#
 );
 

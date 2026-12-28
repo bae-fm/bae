@@ -91,23 +91,24 @@ fn flat_counts_of(row: FlatAlbumCountsRow) -> AlbumCounts {
 // For each artist of the grid grouped by artist under the sorts `first` to
 // `fourth`, a JSON array with one entry for each of its albums in the grid's
 // order: whether the album credits another artist too, so its card shows an
-// artist line, by the credits the grid's window reads beside the artist
-// (`AlbumCreditsBeside`).
+// artist line. The album then has a link to that artist as well.
 coven::fragment!(
     ArtistLines(first: String, second: String, third: String, fourth: String) {
         lines_artist_id: sql,
         flags: sql
     },
     r#"
-    SELECT numbered.section_id AS lines_artist_id,
-           json_group_array(json(CASE WHEN beside.credits IS NOT NULL THEN 'true' ELSE 'false' END)
-                            ORDER BY numbered.position) AS flags
-    FROM @crate::reads::album_grid::order_fragments::GroupedAlbumCards(
-             first: :first, second: :second, third: :third, fourth: :fourth) AS numbered
-    CROSS JOIN @bae_records::records::fragments::AlbumCreditsBeside AS beside
-            ON beside.beside_album_id = numbered.album_id
-           AND beside.beside_person_id = numbered.section_id
-    GROUP BY numbered.section_id
+    SELECT entry.person_id AS lines_artist_id,
+           json_group_array(
+               json(iif(EXISTS (
+                        SELECT 1 FROM @bae_views::fragments::AlbumPersonLink AS other
+                        WHERE other.album_id = entry.album_id
+                          AND other.person_id <> entry.person_id), 'true', 'false'))
+               ORDER BY entry.second, entry.second_back, entry.third, entry.third_back,
+                        entry.fourth, entry.fourth_back, entry.album_id) AS flags
+    FROM @crate::reads::album_grid::order_fragments::GroupedAlbumOrder(
+             first: :first, second: :second, third: :third, fourth: :fourth) AS entry
+    GROUP BY entry.person_id
 "#
 );
 
@@ -477,31 +478,6 @@ pub(crate) fn album_key_at_on(
     })
 }
 
-/// Runs the flat or the grouped one of two reads over the numbered cards, as
-/// `order` is, binding its sorts and the fields given.
-macro_rules! numbered {
-    ($sql:expr, $order:expr, $flat:ident, $grouped:ident
-     { $($field:ident: $value:expr),* }, $map:expr) => {{
-        let [first, second, third, fourth] = $order.codes();
-        match $order.lead {
-            AlbumLead::Flat(_) => statement_rows(
-                $sql,
-                &$flat { first, second, third, fourth, $($field: $value),* },
-            )?
-            .into_iter()
-            .map($map)
-            .collect::<Vec<_>>(),
-            AlbumLead::Grouped(_) => statement_rows(
-                $sql,
-                &$grouped { first, second, third, fourth, $($field: $value),* },
-            )?
-            .into_iter()
-            .map($map)
-            .collect::<Vec<_>>(),
-        }
-    }};
-}
-
 /// The albums of the grid's cards under `order` from the first card of `cards`,
 /// a JSON array of two cards, to the second, both included, each album once.
 pub(crate) fn album_ids_between_on(
@@ -509,13 +485,23 @@ pub(crate) fn album_ids_between_on(
     order: &AlbumOrder,
     cards: String,
 ) -> Result<Vec<String>, DbError> {
-    Ok(numbered!(
-        sql,
-        order,
-        FlatAlbumsBetweenParams,
-        GroupedAlbumsBetweenParams { cards: cards },
-        |row| row.album_id
-    ))
+    let [first, second, third, fourth] = order.codes();
+    Ok(match order.lead {
+        AlbumLead::Flat(sort) => statement_rows(
+            sql,
+            &FlatAlbumsBetweenParams { sort, first, second, third, fourth, cards },
+        )?
+        .into_iter()
+        .map(|row| row.album_id)
+        .collect(),
+        AlbumLead::Grouped(sort) => statement_rows(
+            sql,
+            &GroupedAlbumsBetweenParams { sort, first, second, third, fourth, cards },
+        )?
+        .into_iter()
+        .map(|row| row.album_id)
+        .collect(),
+    })
 }
 
 /// A track of the primary release of an album the grid lists, or, with no
@@ -535,17 +521,23 @@ pub(crate) fn album_tracks_in_order_on(
     album_ids: &[String],
 ) -> Result<Vec<AlbumTrackRow>, DbError> {
     let albums = serde_json::to_string(album_ids).expect("album ids serialize as JSON");
-    Ok(numbered!(
-        sql,
-        order,
-        FlatAlbumTracksInOrderParams,
-        GroupedAlbumTracksInOrderParams { albums: albums },
-        |row| AlbumTrackRow {
-            album_id: row.album_id,
-            release_id: row.release_id,
-            track_id: row.track_id
-        }
-    ))
+    let [first, second, third, fourth] = order.codes();
+    macro_rules! tracks {
+        ($params:ident) => {
+            statement_rows(sql, &$params { first, second, third, fourth, albums })?
+                .into_iter()
+                .map(|row| AlbumTrackRow {
+                    album_id: row.album_id,
+                    release_id: row.release_id,
+                    track_id: row.track_id,
+                })
+                .collect()
+        };
+    }
+    Ok(match order.lead {
+        AlbumLead::Flat(_) => tracks!(FlatAlbumTracksInOrderParams),
+        AlbumLead::Grouped(_) => tracks!(GroupedAlbumTracksInOrderParams),
+    })
 }
 
 #[cfg(test)]

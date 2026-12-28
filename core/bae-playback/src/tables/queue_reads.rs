@@ -74,8 +74,11 @@ coven::fragment!(
 );
 
 // Whether the transport can step either way, and whether nothing is to play
-// after the playing track. The playing track is the one at the lane's cursor, in shuffled order when shuffle is on and in
-// list order otherwise; with no cursor, no track comes before or after it.
+// after the playing track. The playing track is the one at the lane's cursor, in
+// shuffled order when shuffle is on and in list order otherwise; with no cursor,
+// no track comes before or after it. Each order has a check of its own, which
+// finds a track by that order's index and reads the cursor only while the queue
+// is in that order.
 // `follows` is true when a track plays after the playing track: a track in Up
 // Next, or a track in the context lane past its cursor. `has_next` is true
 // when `follows` is true or repeat is on, and `is_empty` is true when
@@ -87,17 +90,15 @@ coven::fragment!(
         SELECT queue.repeat,
                EXISTS (SELECT 1 FROM playback_manual)
                OR EXISTS (SELECT 1 FROM playback_context AS later
-                          WHERE CASE queue.shuffled
-                                    WHEN 1 THEN later.shuffled ELSE later.ordered END
-                                > CASE queue.shuffled
-                                    WHEN 1 THEN queue.shuffled_cursor
-                                    ELSE queue.ordered_cursor END) AS follows,
+                          WHERE later.ordered > iif(queue.shuffled, NULL, queue.ordered_cursor))
+               OR EXISTS (SELECT 1 FROM playback_context AS later
+                          WHERE later.shuffled > iif(queue.shuffled, queue.shuffled_cursor, NULL))
+                   AS follows,
                EXISTS (SELECT 1 FROM playback_context AS earlier
-                       WHERE CASE queue.shuffled
-                                 WHEN 1 THEN earlier.shuffled ELSE earlier.ordered END
-                             < CASE queue.shuffled
-                                 WHEN 1 THEN queue.shuffled_cursor
-                                 ELSE queue.ordered_cursor END) AS before
+                       WHERE earlier.ordered < iif(queue.shuffled, NULL, queue.ordered_cursor))
+               OR EXISTS (SELECT 1 FROM playback_context AS earlier
+                          WHERE earlier.shuffled < iif(queue.shuffled, queue.shuffled_cursor, NULL))
+                   AS before
         FROM playback_queue AS queue)
     SELECT flagged.repeat <> 'off' OR flagged.follows AS has_next,
            flagged.before AS has_previous,
@@ -155,7 +156,7 @@ coven::read!(
     r#"
     SELECT later.track_id
     FROM playback_queue AS queue
-    JOIN playback_context AS later ON later.ordered > queue.ordered_cursor
+    CROSS JOIN playback_context AS later ON later.ordered > queue.ordered_cursor
     WHERE queue.shuffled = 0
       AND NOT EXISTS (SELECT 1 FROM playback_manual)
     ORDER BY later.ordered
@@ -187,28 +188,32 @@ coven::read!(
 "#
 );
 
-// The rows of Up Next numbered from 1 in the order it plays them.
+// The rows of Up Next, each at its place in the order it plays them.
 coven::fragment!(
     UpNextOrdered { track_id: sql, place: sql },
     r#"
-    SELECT manual.track_id, ROW_NUMBER() OVER (ORDER BY manual.position) AS place
+    SELECT manual.track_id, manual.position AS place
     FROM playback_manual AS manual
 "#
 );
 
-// The context lane's rows after the playing one numbered from 1 in the queue's
-// current order: the lane's own, or its shuffled order while shuffle is on.
-// With no playing track the cursor is NULL and the fragment gives no rows.
+// The context lane's rows after the playing one, each at its place in the
+// queue's current order: the lane's own, or its shuffled order while shuffle is
+// on. Each order is a half of its own, which finds its rows by that order's
+// index and has none while the queue reads in the other. With no playing track
+// the cursor is NULL and the fragment gives no rows.
 coven::fragment!(
     UpcomingTracksOrdered { track_id: sql, place: sql },
     r#"
-    SELECT lane.track_id,
-           ROW_NUMBER() OVER (ORDER BY CASE queue.shuffled
-                                         WHEN 1 THEN lane.shuffled ELSE lane.ordered END) AS place
-    FROM playback_queue AS queue
-    JOIN playback_context AS lane
-      ON CASE queue.shuffled WHEN 1 THEN lane.shuffled ELSE lane.ordered END
-       > CASE queue.shuffled WHEN 1 THEN queue.shuffled_cursor ELSE queue.ordered_cursor END
+    SELECT lane.track_id, lane.ordered AS place
+    FROM playback_context AS lane
+    WHERE lane.ordered > (SELECT queue.ordered_cursor FROM playback_queue AS queue
+                          WHERE queue.shuffled = 0)
+    UNION ALL
+    SELECT lane.track_id, lane.shuffled
+    FROM playback_context AS lane
+    WHERE lane.shuffled > (SELECT queue.shuffled_cursor FROM playback_queue AS queue
+                           WHERE queue.shuffled = 1)
 "#
 );
 

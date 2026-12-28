@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS import_candidate_verdict (
     -- has.
     verdict_id    INTEGER PRIMARY KEY,
     content_hash  TEXT UNIQUE,
-    identify_run  INTEGER UNIQUE,
+    identify_run  INTEGER,
     kind          TEXT NOT NULL
         CHECK (kind IN ('running', 'found', 'not_found', 'manual_only', 'failed', 'error')),
     -- How many tracks the folder played when the verdict was reached.
@@ -89,6 +89,17 @@ CREATE TABLE IF NOT EXISTS import_candidate_verdict (
     -- Referenced by the cells a run in flight has queued or under way.
     UNIQUE (verdict_id, identify_run)
 ) STRICT;
+
+-- A verdict is read by both of its owner's columns, one of them NULL. An index
+-- on one column alone finds each verdict of the other kind of owner under its
+-- NULL.
+CREATE INDEX IF NOT EXISTS import_candidate_verdict_by_owner
+    ON import_candidate_verdict (content_hash, identify_run);
+-- One verdict for each run. The index leaves out the stored verdicts, which
+-- are nearly the whole table: counting them under NULL, SQLite would read the
+-- table whole to find a run's verdict.
+CREATE UNIQUE INDEX IF NOT EXISTS import_candidate_verdict_by_run
+    ON import_candidate_verdict (identify_run) WHERE identify_run IS NOT NULL;
 
 -- The lookups a failed verdict's run could not get answered, in the order the
 -- run sent them (a failed verdict holds at least one): the Disc ID, a barcode,

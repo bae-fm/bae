@@ -36,7 +36,7 @@ coven::read!(
     LEFT JOIN @bae_records::records::person_pictures::KeptPersonPicture AS main
            ON main.picture_person = asked.shown_person_id AND main.picture_is_main
     LEFT JOIN @bae_records::records::person_edit::ShownPersonText AS shown
-           ON shown.text_asked_person = asked.person_id
+           ON shown.text_asked_person = :artist
           AND shown.text_language = COALESCE(
           (SELECT language.language_code
            FROM @bae_members::profiles::library_languages::LibraryLanguage AS language
@@ -109,7 +109,7 @@ coven::read!(
            ORDER BY first.language_position
            LIMIT 1))
     LEFT JOIN @bae_records::records::person_edit::ShownPersonText AS shown
-           ON shown.text_asked_person = asked.person_id
+           ON shown.text_asked_person = :artist
           AND shown.text_language = chosen.language_code
     WHERE asked.person_id = :artist
 "#

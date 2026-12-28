@@ -8,30 +8,41 @@ use bae_store::{DbError, ListPage, Store};
 use bae_util::search_text::search_pattern;
 use bae_views::LibrarySearchQuery;
 
-// Each release as a Subsonic album: its album, its place among its album's
-// releases, its album's title and credits, the year it shows, when it was
-// added, how many tracks it has and how long they play, its cover's version
-// and its catalog records.
+// Each release of `keys` as a Subsonic album: its album, its place among its
+// album's releases, its album's title and credits, the year it shows, when it
+// was added, how many tracks it has and how long they play, its cover's version
+// and its catalog records. Each release is read once, however many rows a
+// statement joins to it.
 coven::fragment!(
-    SubsonicAlbum {
+    SubsonicAlbum with keys(release_id TEXT) {
         album_release_id: String,
         album_album_id: sql,
         album_order: sql,
+        album_title: String,
         album_credits: Option<String>,
         shown_year: Option<i64>,
+        album_created_at: String,
         track_count: i64,
         total_duration: i64,
         cover_version: Option<String>,
         records: String,
     },
     r#"
-    SELECT release.release_id AS album_release_id, release.album_id AS album_album_id,
-           release.album_order, release.album_title, release.album_credits,
-           release.shown_year, release.created_at AS album_created_at, release.track_count,
-           release.total_duration, release.cover_version, described.records
-    FROM @bae_records::records::release_fragments::Release AS release
-    JOIN @bae_records::records::fragments::ReleaseRecords AS described
-      ON described.records_release_id = release.release_id
+    WITH shown AS MATERIALIZED (
+        SELECT release.release_id AS album_release_id, release.album_id AS album_album_id,
+               release.album_order, release.album_title, release.album_credits,
+               release.shown_year, release.created_at AS album_created_at, release.track_count,
+               release.total_duration, release.cover_version, described.records
+        FROM (SELECT DISTINCT keys.release_id FROM keys) AS asked
+        CROSS JOIN @bae_records::records::release_fragments::Release AS release
+                ON release.release_id = asked.release_id
+        CROSS JOIN @bae_records::records::fragments::ReleaseRecords AS described
+                ON described.records_release_id = release.release_id
+    )
+    SELECT shown.album_release_id, shown.album_album_id, shown.album_order, shown.album_title,
+           shown.album_credits, shown.shown_year, shown.album_created_at, shown.track_count,
+           shown.total_duration, shown.cover_version, shown.records
+    FROM shown
 "#
 );
 
@@ -67,52 +78,71 @@ coven::fragment!(
 "#
 );
 
-// Each track as a Subsonic song: its release, title, length, when it was
-// added, its number among its medium's tracks and its disc, the credits it
-// shows, and its stored audio, none for a track that stores no audio.
+// Each track of `keys` as a Subsonic song: its release, title, length, when
+// it was added, its number among its medium's tracks and its disc, the credits
+// it shows, and its stored audio, none for a track that stores no audio. The
+// tracks' releases are numbered once, before the songs.
 coven::fragment!(
-    SubsonicSong {
+    SubsonicSong with keys(track_id TEXT) {
         song_track_id: String,
         song_release_id: sql,
         song_position: sql,
         duration_ms: u64,
-        medium_track_number: i64,
-        disc: Option<i64>,
+        number: u32,
+        disc: Option<u32>,
         shown_credits: Option<String>,
     },
     r#"
+    WITH numbers AS MATERIALIZED (
+        SELECT numbered.*
+        FROM @bae_records::records::track_fragments::TrackNumbers(
+            releases: (SELECT DISTINCT placed.release_id
+                       FROM keys
+                       CROSS JOIN @bae_records::records::track_fragments::Track AS placed
+                               ON placed.track_id = keys.track_id)) AS numbered
+    )
     SELECT track.track_id AS song_track_id, track.release_id AS song_release_id,
            track.position AS song_position, track.title, track.duration_ms,
-           track.created_at AS song_created_at, track.medium_track_number, track.disc,
-           track.shown_credits, audio.*
-    FROM @bae_records::records::track_fragments::Track AS track
+           track.created_at AS song_created_at, numbers.number,
+           numbers.disc, track.shown_credits, audio.*
+    FROM keys
+    CROSS JOIN @bae_records::records::track_fragments::Track AS track
+            ON track.track_id = keys.track_id
+    JOIN numbers ON numbers.numbered_track_id = track.track_id
     LEFT JOIN @crate::reads::SubsonicSongAudio AS audio
            ON audio.song_audio_track_id = track.track_id
 "#
 );
 
-// Each artist the artist list shows as a Subsonic artist: its name, its
-// MusicBrainz id, its image's version, and how many releases the albums
-// that credit it hold.
+// Each artist of `keys` that the artist list shows as a Subsonic artist: its
+// name, its MusicBrainz id, its image's version, and how many releases the
+// albums that credit it hold, counted once for each artist.
 coven::fragment!(
-    SubsonicArtist {
+    SubsonicArtist with keys(person_id TEXT) {
         artist_person_id: String,
         image_version: Option<String>,
         release_count: i64,
     },
     r#"
+    WITH credited AS MATERIALIZED (
+        SELECT keys.person_id, COUNT(*) AS release_count
+        FROM keys
+        CROSS JOIN @bae_views::fragments::AlbumPersonLink AS link
+                ON link.person_id = keys.person_id
+        CROSS JOIN @bae_records::records::fragments::ReleaseAlbum AS held
+                ON held.album_id = link.album_id
+        GROUP BY keys.person_id
+    )
     SELECT listing.person_id AS artist_person_id, person.name, person.musicbrainz_artist_id,
-           image.version AS image_version,
-           (SELECT COUNT(*)
-            FROM @bae_views::fragments::AlbumPersonLink AS link
-            JOIN @bae_records::records::fragments::ReleaseAlbum AS held
-              ON held.album_id = link.album_id
-            WHERE link.person_id = listing.person_id) AS release_count
-    FROM @bae_views::fragments::ArtistListing AS listing
+           image.version AS image_version, COALESCE(credited.release_count, 0) AS release_count
+    FROM keys
+    CROSS JOIN @bae_views::fragments::ArtistListing AS listing
+            ON listing.person_id = keys.person_id
     JOIN @bae_records::records::browse_fragments::PersonRecord AS person
       ON person.person_id = listing.person_id
     LEFT JOIN @bae_records::records::files::PersonImageVersion AS image
            ON image.id = listing.person_id
+    LEFT JOIN credited ON credited.person_id = listing.person_id
 "#
 );
 
@@ -122,8 +152,10 @@ coven::read!(
     r#"
     SELECT artist.*
     FROM @bae_views::fragments::ArtistListing AS listing
-    CROSS JOIN @crate::reads::SubsonicArtist AS artist
-            ON artist.artist_person_id = listing.person_id
+    JOIN @crate::reads::SubsonicArtist(
+        keys: (SELECT everyone.person_id
+               FROM @bae_views::fragments::ArtistListing AS everyone)) AS artist
+      ON artist.artist_person_id = listing.person_id
     ORDER BY listing.name_sort_key, listing.person_id
 "#
 );
@@ -137,41 +169,113 @@ coven::read!(
     ArtistAlbums(artist: String),
     r#"
     SELECT artist.*, album.*
-    FROM @crate::reads::SubsonicArtist AS artist
+    FROM @crate::reads::SubsonicArtist(keys: (SELECT :artist AS person_id)) AS artist
     JOIN @bae_views::fragments::AlbumPersonLink AS link
       ON link.person_id = artist.artist_person_id
-    JOIN @crate::reads::SubsonicAlbum AS album ON album.album_album_id = link.album_id
-    WHERE artist.artist_person_id = :artist
+    JOIN @crate::reads::SubsonicAlbum(
+        keys: (SELECT held.release_id
+               FROM @bae_views::fragments::AlbumPersonLink AS credited
+               CROSS JOIN @bae_records::records::release_fragments::Release AS held
+                       ON held.album_id = credited.album_id
+               WHERE credited.person_id = :artist)) AS album
+      ON album.album_album_id = link.album_id
     ORDER BY link.sort_year, link.title_sort_key, link.album_id,
              album.album_order, album.album_release_id
 "#
 );
 
-// The releases of the albums the album grid lists, the `limit` from the place
-// `offset` in the order `order` names: `title`, by album title in the device's
-// name order, then by when each was added; `newest`, latest added first;
-// `year` and `year_back`, only those whose shown year is from `low` to `high`,
-// by that year up and down; and `random`, in an order no two reads share.
-// Ties go by when each release was added, then by id. The statement reads
-// what an album shows only for the releases of the page.
+// The releases of the library as albums, the `limit` from the place `offset`,
+// one read for each order that a client names. Each picks the page's releases
+// first, all but the random one through an index in its order, and reads what
+// an album shows for those alone.
+
+// By album title in the device's name order, then by when each was added. The
+// index names the title twice, as `storage.sql` says.
 coven::read!(
-    AlbumList(order: String, low: i64, high: i64, offset: i64, limit: i64),
+    AlbumsByTitle(offset: i64, limit: i64),
     r#"
+    WITH picked AS MATERIALIZED (
+        SELECT listed.release_id, listed.album_title_sort_key, listed.created_at
+        FROM @bae_views::fragments::ReleaseListing AS listed
+        ORDER BY listed.album_title_sort_key, listed.album_title_sort_key,
+                 listed.created_at, listed.release_id
+        LIMIT :limit OFFSET :offset)
     SELECT album.*
-    FROM (SELECT held.release_id
-          FROM @bae_views::fragments::AlbumListing AS listing
-          CROSS JOIN @bae_records::records::release_fragments::Release AS held
-                  ON held.album_id = listing.album_id
-          WHERE :order NOT IN ('year', 'year_back') OR held.shown_year BETWEEN :low AND :high
-          ORDER BY CASE :order WHEN 'title' THEN listing.title_sort_key END,
-                   CASE :order WHEN 'newest' THEN held.created_at END DESC,
-                   CASE :order WHEN 'year' THEN held.shown_year END,
-                   CASE :order WHEN 'year_back' THEN held.shown_year END DESC,
-                   CASE :order WHEN 'random' THEN random() END,
-                   held.created_at, held.release_id
-          LIMIT :limit OFFSET :offset) AS picked
-    CROSS JOIN @crate::reads::SubsonicAlbum AS album
-            ON album.album_release_id = picked.release_id
+    FROM picked
+    JOIN @crate::reads::SubsonicAlbum(keys: (SELECT picked.release_id FROM picked)) AS album
+      ON album.album_release_id = picked.release_id
+    ORDER BY picked.album_title_sort_key, picked.created_at, picked.release_id
+"#
+);
+
+// The latest added first.
+coven::read!(
+    NewestAlbums(offset: i64, limit: i64),
+    r#"
+    WITH picked AS MATERIALIZED (
+        SELECT listed.release_id, listed.created_at
+        FROM @bae_views::fragments::ReleaseListing AS listed
+        ORDER BY listed.sort_added_back, listed.created_at, listed.release_id
+        LIMIT :limit OFFSET :offset)
+    SELECT album.*
+    FROM picked
+    JOIN @crate::reads::SubsonicAlbum(keys: (SELECT picked.release_id FROM picked)) AS album
+      ON album.album_release_id = picked.release_id
+    ORDER BY picked.created_at DESC, picked.release_id
+"#
+);
+
+// Those whose shown year is from `low` to `high`, by that year up, then by when
+// each was added.
+coven::read!(
+    AlbumsByYear(low: i64, high: i64, offset: i64, limit: i64),
+    r#"
+    WITH picked AS MATERIALIZED (
+        SELECT listed.release_id, listed.shown_year, listed.created_at
+        FROM @bae_views::fragments::ReleaseListing AS listed
+        WHERE listed.shown_year BETWEEN :low AND :high
+        ORDER BY listed.shown_year, listed.created_at, listed.release_id
+        LIMIT :limit OFFSET :offset)
+    SELECT album.*
+    FROM picked
+    JOIN @crate::reads::SubsonicAlbum(keys: (SELECT picked.release_id FROM picked)) AS album
+      ON album.album_release_id = picked.release_id
+    ORDER BY picked.shown_year, picked.created_at, picked.release_id
+"#
+);
+
+// The same by that year down.
+coven::read!(
+    AlbumsByYearBack(low: i64, high: i64, offset: i64, limit: i64),
+    r#"
+    WITH picked AS MATERIALIZED (
+        SELECT listed.release_id, listed.shown_year_back, listed.created_at
+        FROM @bae_views::fragments::ReleaseListing AS listed
+        WHERE listed.shown_year_back BETWEEN -:high AND -:low
+        ORDER BY listed.shown_year_back, listed.created_at, listed.release_id
+        LIMIT :limit OFFSET :offset)
+    SELECT album.*
+    FROM picked
+    JOIN @crate::reads::SubsonicAlbum(keys: (SELECT picked.release_id FROM picked)) AS album
+      ON album.album_release_id = picked.release_id
+    ORDER BY picked.shown_year_back, picked.created_at, picked.release_id
+"#
+);
+
+// In an order no two reads share.
+coven::read!(
+    AlbumsAtRandom(offset: i64, limit: i64),
+    r#"
+    WITH picked AS MATERIALIZED (
+        SELECT listed.release_id, random() AS by_chance
+        FROM @bae_views::fragments::ReleaseListing AS listed
+        ORDER BY by_chance
+        LIMIT :limit OFFSET :offset)
+    SELECT album.*
+    FROM picked
+    JOIN @crate::reads::SubsonicAlbum(keys: (SELECT picked.release_id FROM picked)) AS album
+      ON album.album_release_id = picked.release_id
+    ORDER BY picked.by_chance
 "#
 );
 
@@ -182,9 +286,12 @@ coven::read!(
     AlbumSongs(release: String),
     r#"
     SELECT album.*, song.*
-    FROM @crate::reads::SubsonicAlbum AS album
-    LEFT JOIN @crate::reads::SubsonicSong AS song ON song.song_release_id = album.album_release_id
-    WHERE album.album_release_id = :release
+    FROM @crate::reads::SubsonicAlbum(keys: (SELECT :release AS release_id)) AS album
+    LEFT JOIN @crate::reads::SubsonicSong(
+                  keys: (SELECT track.track_id
+                         FROM @bae_records::records::track_fragments::Track AS track
+                         WHERE track.release_id = :release)) AS song
+           ON song.song_release_id = album.album_release_id
     ORDER BY song.song_position, song.song_track_id
 "#
 );
@@ -195,9 +302,12 @@ coven::read!(
     OneSong(track: String),
     r#"
     SELECT song.*, album.*
-    FROM @crate::reads::SubsonicSong AS song
-    JOIN @crate::reads::SubsonicAlbum AS album ON album.album_release_id = song.song_release_id
-    WHERE song.song_track_id = :track
+    FROM @crate::reads::SubsonicSong(keys: (SELECT :track AS track_id)) AS song
+    JOIN @crate::reads::SubsonicAlbum(
+        keys: (SELECT placed.release_id
+               FROM @bae_records::records::track_fragments::Track AS placed
+               WHERE placed.track_id = :track)) AS album
+      ON album.album_release_id = song.song_release_id
 "#
 );
 
@@ -218,17 +328,20 @@ coven::read!(
 coven::fragment!(
     FoundArtists(pattern: String, offset: i64, limit: i64) { place: sql },
     r#"
+    WITH picked AS MATERIALIZED (
+        SELECT listing.person_id, listing.name_sort_key
+        FROM @bae_views::fragments::ArtistListing AS listing
+        WHERE listing.person_id IN (
+            SELECT matched.person_id
+            FROM @bae_views::album_search::ArtistsFound(pattern: :pattern) AS matched)
+        ORDER BY listing.name_sort_key, listing.person_id
+        LIMIT :limit OFFSET :offset
+    )
     SELECT ROW_NUMBER() OVER (ORDER BY picked.name_sort_key, picked.person_id) AS place,
            artist.*
-    FROM (SELECT listing.person_id, listing.name_sort_key
-          FROM @bae_views::fragments::ArtistListing AS listing
-          WHERE listing.person_id IN (
-              SELECT matched.person_id
-              FROM @bae_views::album_search::ArtistsFound(pattern: :pattern) AS matched)
-          ORDER BY listing.name_sort_key, listing.person_id
-          LIMIT :limit OFFSET :offset) AS picked
-    CROSS JOIN @crate::reads::SubsonicArtist AS artist
-            ON artist.artist_person_id = picked.person_id
+    FROM picked
+    JOIN @crate::reads::SubsonicArtist(keys: (SELECT picked.person_id FROM picked)) AS artist
+      ON artist.artist_person_id = picked.person_id
 "#
 );
 
@@ -237,14 +350,17 @@ coven::fragment!(
 coven::fragment!(
     ListedArtists(offset: i64, limit: i64) { place: sql },
     r#"
+    WITH picked AS MATERIALIZED (
+        SELECT listing.person_id, listing.name_sort_key
+        FROM @bae_views::fragments::ArtistListing AS listing
+        ORDER BY listing.name_sort_key, listing.person_id
+        LIMIT :limit OFFSET :offset
+    )
     SELECT ROW_NUMBER() OVER (ORDER BY picked.name_sort_key, picked.person_id) AS place,
            artist.*
-    FROM (SELECT listing.person_id, listing.name_sort_key
-          FROM @bae_views::fragments::ArtistListing AS listing
-          ORDER BY listing.name_sort_key, listing.person_id
-          LIMIT :limit OFFSET :offset) AS picked
-    CROSS JOIN @crate::reads::SubsonicArtist AS artist
-            ON artist.artist_person_id = picked.person_id
+    FROM picked
+    JOIN @crate::reads::SubsonicArtist(keys: (SELECT picked.person_id FROM picked)) AS artist
+      ON artist.artist_person_id = picked.person_id
 "#
 );
 
@@ -257,20 +373,23 @@ coven::fragment!(
 coven::fragment!(
     FoundAlbums(pattern: String, offset: i64, limit: i64) { place: sql },
     r#"
+    WITH picked AS MATERIALIZED (
+        SELECT titled.searched_title_key AS title_sort_key,
+               titled.searched_album_id AS album_id, held.album_order, held.release_id
+        FROM @bae_views::album::search_albums::AlbumsFoundByTitle(pattern: :pattern) AS titled
+        CROSS JOIN @bae_records::records::release_fragments::Release AS held
+                ON held.album_id = titled.searched_album_id
+        ORDER BY titled.searched_title_key, titled.searched_album_id, held.album_order,
+                 held.release_id
+        LIMIT :limit OFFSET :offset
+    )
     SELECT ROW_NUMBER() OVER (
                ORDER BY picked.title_sort_key, picked.album_id, picked.album_order,
                         picked.release_id) AS place,
            album.*
-    FROM (SELECT titled.searched_title_key AS title_sort_key,
-                 titled.searched_album_id AS album_id, held.album_order, held.release_id
-          FROM @bae_views::album::search_albums::AlbumsFoundByTitle(pattern: :pattern) AS titled
-          CROSS JOIN @bae_records::records::release_fragments::Release AS held
-                  ON held.album_id = titled.searched_album_id
-          ORDER BY titled.searched_title_key, titled.searched_album_id, held.album_order,
-                   held.release_id
-          LIMIT :limit OFFSET :offset) AS picked
-    CROSS JOIN @crate::reads::SubsonicAlbum AS album
-            ON album.album_release_id = picked.release_id
+    FROM picked
+    JOIN @crate::reads::SubsonicAlbum(keys: (SELECT picked.release_id FROM picked)) AS album
+      ON album.album_release_id = picked.release_id
 "#
 );
 
@@ -280,18 +399,21 @@ coven::fragment!(
 coven::fragment!(
     ListedAlbums(offset: i64, limit: i64) { place: sql },
     r#"
+    WITH picked AS MATERIALIZED (
+        SELECT listing.title_sort_key, listing.album_id, held.album_order, held.release_id
+        FROM @bae_views::fragments::AlbumListing AS listing
+        CROSS JOIN @bae_records::records::release_fragments::Release AS held
+                ON held.album_id = listing.album_id
+        ORDER BY listing.title_sort_key, listing.album_id, held.album_order, held.release_id
+        LIMIT :limit OFFSET :offset
+    )
     SELECT ROW_NUMBER() OVER (
                ORDER BY picked.title_sort_key, picked.album_id, picked.album_order,
                         picked.release_id) AS place,
            album.*
-    FROM (SELECT listing.title_sort_key, listing.album_id, held.album_order, held.release_id
-          FROM @bae_views::fragments::AlbumListing AS listing
-          CROSS JOIN @bae_records::records::release_fragments::Release AS held
-                  ON held.album_id = listing.album_id
-          ORDER BY listing.title_sort_key, listing.album_id, held.album_order, held.release_id
-          LIMIT :limit OFFSET :offset) AS picked
-    CROSS JOIN @crate::reads::SubsonicAlbum AS album
-            ON album.album_release_id = picked.release_id
+    FROM picked
+    JOIN @crate::reads::SubsonicAlbum(keys: (SELECT picked.release_id FROM picked)) AS album
+      ON album.album_release_id = picked.release_id
 "#
 );
 
@@ -304,15 +426,23 @@ coven::fragment!(
 coven::fragment!(
     FoundSongs(pattern: String, offset: i64, limit: i64) { place: sql },
     r#"
+    WITH picked AS MATERIALIZED (
+        SELECT found.track_id, found.title_sort_key
+        FROM @bae_views::library_search::TracksFoundByTitle(pattern: :pattern) AS found
+        ORDER BY found.title_sort_key, found.track_id
+        LIMIT :limit OFFSET :offset
+    )
     SELECT ROW_NUMBER() OVER (ORDER BY picked.title_sort_key, picked.track_id) AS place,
            song.*, album.*
-    FROM (SELECT found.track_id, found.title_sort_key
-          FROM @bae_views::library_search::TracksFoundByTitle(pattern: :pattern) AS found
-          ORDER BY found.title_sort_key, found.track_id
-          LIMIT :limit OFFSET :offset) AS picked
-    CROSS JOIN @crate::reads::SubsonicSong AS song ON song.song_track_id = picked.track_id
-    CROSS JOIN @crate::reads::SubsonicAlbum AS album
-            ON album.album_release_id = song.song_release_id
+    FROM picked
+    JOIN @crate::reads::SubsonicSong(keys: (SELECT picked.track_id FROM picked)) AS song
+      ON song.song_track_id = picked.track_id
+    JOIN @crate::reads::SubsonicAlbum(
+        keys: (SELECT placed.release_id
+               FROM picked
+               CROSS JOIN @bae_records::records::track_fragments::Track AS placed
+                       ON placed.track_id = picked.track_id)) AS album
+      ON album.album_release_id = song.song_release_id
 "#
 );
 
@@ -322,15 +452,23 @@ coven::fragment!(
 coven::fragment!(
     ListedSongs(offset: i64, limit: i64) { place: sql },
     r#"
+    WITH picked AS MATERIALIZED (
+        SELECT entry.track_id, entry.title_sort_key
+        FROM @bae_views::fragments::TrackTitleEntry AS entry
+        ORDER BY entry.title_sort_key, entry.track_id
+        LIMIT :limit OFFSET :offset
+    )
     SELECT ROW_NUMBER() OVER (ORDER BY picked.title_sort_key, picked.track_id) AS place,
            song.*, album.*
-    FROM (SELECT entry.track_id, entry.title_sort_key
-          FROM @bae_views::fragments::TrackTitleEntry AS entry
-          ORDER BY entry.title_sort_key, entry.track_id
-          LIMIT :limit OFFSET :offset) AS picked
-    CROSS JOIN @crate::reads::SubsonicSong AS song ON song.song_track_id = picked.track_id
-    CROSS JOIN @crate::reads::SubsonicAlbum AS album
-            ON album.album_release_id = song.song_release_id
+    FROM picked
+    JOIN @crate::reads::SubsonicSong(keys: (SELECT picked.track_id FROM picked)) AS song
+      ON song.song_track_id = picked.track_id
+    JOIN @crate::reads::SubsonicAlbum(
+        keys: (SELECT placed.release_id
+               FROM picked
+               CROSS JOIN @bae_records::records::track_fragments::Track AS placed
+                       ON placed.track_id = picked.track_id)) AS album
+      ON album.album_release_id = song.song_release_id
 "#
 );
 
@@ -495,22 +633,23 @@ pub(crate) async fn album_list(
     order: AlbumOrder,
     page: ListPage,
 ) -> Result<Vec<SubsonicAlbum>, DbError> {
-    let (order, low, high) = match order {
-        AlbumOrder::Title => ("title", 0, 0),
-        AlbumOrder::Newest => ("newest", 0, 0),
-        AlbumOrder::Years { from, to } if from <= to => ("year", from, to),
-        AlbumOrder::Years { from, to } => ("year_back", to, from),
-        AlbumOrder::Random => ("random", 0, 0),
-    };
-    let statement = AlbumListParams {
-        order: order.to_owned(),
-        low,
-        high,
-        offset: sql_bound(page.offset),
-        limit: sql_bound(page.limit),
-    };
-    let rows = store.read_rows(statement).await?;
-    Ok(rows.into_iter().map(|row| row.album).collect())
+    let (offset, limit) = (sql_bound(page.offset), sql_bound(page.limit));
+    macro_rules! albums {
+        ($statement:expr) => {
+            store.read_rows($statement).await?.into_iter().map(|row| row.album).collect()
+        };
+    }
+    Ok(match order {
+        AlbumOrder::Title => albums!(AlbumsByTitleParams { offset, limit }),
+        AlbumOrder::Newest => albums!(NewestAlbumsParams { offset, limit }),
+        AlbumOrder::Years { from, to } if from <= to => {
+            albums!(AlbumsByYearParams { low: from, high: to, offset, limit })
+        }
+        AlbumOrder::Years { from, to } => {
+            albums!(AlbumsByYearBackParams { low: to, high: from, offset, limit })
+        }
+        AlbumOrder::Random => albums!(AlbumsAtRandomParams { offset, limit }),
+    })
 }
 
 /// The release `release_id` as an album with its tracks as songs in playing

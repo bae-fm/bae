@@ -13,10 +13,13 @@ coven::read!(
     WHERE NOT EXISTS (
               SELECT 1
               FROM @bae_records::records::browse_fragments::PersonRecord AS held
-              WHERE (json_extract(found.value, '$.catalog') = 'MusicBrainz'
-                     AND held.musicbrainz_artist_id = json_extract(found.value, '$.found.record_id'))
-                 OR (json_extract(found.value, '$.catalog') = 'Discogs'
-                     AND held.discogs_artist_id = json_extract(found.value, '$.found.record_id')))
+              WHERE json_extract(found.value, '$.catalog') = 'MusicBrainz'
+                AND held.musicbrainz_artist_id = json_extract(found.value, '$.found.record_id'))
+      AND NOT EXISTS (
+              SELECT 1
+              FROM @bae_records::records::browse_fragments::PersonRecord AS held
+              WHERE json_extract(found.value, '$.catalog') = 'Discogs'
+                AND held.discogs_artist_id = json_extract(found.value, '$.found.record_id'))
     ORDER BY found.key
 "#
 );

@@ -287,12 +287,11 @@ async fn a_searched_storage_read_never_scans_the_listing() {
             for plan_of in found {
                 let steps = unbound_plan_steps(&db, plan_of).await;
                 assert!(
-                    !steps.iter().any(|step| ["entry", "counted", "kept", "listing"].iter().any(
-                        |alias| {
-                            step.detail == format!("SCAN {alias}")
-                                || step.detail.starts_with(&format!("SCAN {alias} "))
-                        }
-                    )),
+                    steps.iter().any(|step| step.detail.starts_with("SEARCH listing "))
+                        && !steps.iter().any(|step| {
+                            step.detail == "SCAN listing"
+                                || step.detail.starts_with("SCAN listing ")
+                        }),
                     "{sort:?}: {steps:?}"
                 );
             }

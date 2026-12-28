@@ -14,8 +14,8 @@ coven::fragment!(
             u.watched_folder_path, u.path_text, u.entry, p.sort_member, p.sort_undated,
             p.sort_newest, p.path_text, p.key, p.entry) - 1 AS identifying_position
     FROM @bae_import_tables::import_state::listed_fragments::ListedStanding AS st
-    JOIN import_list_placement AS p ON p.key = st.standing_candidate AND p.item = 'candidate'
-    JOIN import_list_placement AS u ON u.entry = p.unit_entry
+    CROSS JOIN import_list_placement AS p ON p.key = st.standing_candidate AND p.item = 'candidate'
+    CROSS JOIN import_list_placement AS u ON u.entry = p.unit_entry
     WHERE st.identification IN ('queued', 'running', 'finalizing', 'reading_pick')
       AND :list_order = 'newest_first'
     UNION ALL
@@ -25,8 +25,8 @@ coven::fragment!(
             u.watched_folder_path, u.path_text, u.entry, p.sort_member, p.sort_undated,
             p.sort_oldest, p.path_text, p.key, p.entry) - 1 AS identifying_position
     FROM @bae_import_tables::import_state::listed_fragments::ListedStanding AS st
-    JOIN import_list_placement AS p ON p.key = st.standing_candidate AND p.item = 'candidate'
-    JOIN import_list_placement AS u ON u.entry = p.unit_entry
+    CROSS JOIN import_list_placement AS p ON p.key = st.standing_candidate AND p.item = 'candidate'
+    CROSS JOIN import_list_placement AS u ON u.entry = p.unit_entry
     WHERE st.identification IN ('queued', 'running', 'finalizing', 'reading_pick')
       AND :list_order = 'oldest_first'
     UNION ALL
@@ -36,8 +36,8 @@ coven::fragment!(
             u.path_text, u.entry, p.sort_member, p.path_text, p.key, p.entry) - 1
             AS identifying_position
     FROM @bae_import_tables::import_state::listed_fragments::ListedStanding AS st
-    JOIN import_list_placement AS p ON p.key = st.standing_candidate AND p.item = 'candidate'
-    JOIN import_list_placement AS u ON u.entry = p.unit_entry
+    CROSS JOIN import_list_placement AS p ON p.key = st.standing_candidate AND p.item = 'candidate'
+    CROSS JOIN import_list_placement AS u ON u.entry = p.unit_entry
     WHERE st.identification IN ('queued', 'running', 'finalizing', 'reading_pick')
       AND :list_order = 'path_ascending'
     UNION ALL
@@ -48,8 +48,8 @@ coven::fragment!(
             p.sort_header DESC, p.path_text DESC, p.key DESC, p.entry DESC) - 1
             AS identifying_position
     FROM @bae_import_tables::import_state::listed_fragments::ListedStanding AS st
-    JOIN import_list_placement AS p ON p.key = st.standing_candidate AND p.item = 'candidate'
-    JOIN import_list_placement AS u ON u.entry = p.unit_entry
+    CROSS JOIN import_list_placement AS p ON p.key = st.standing_candidate AND p.item = 'candidate'
+    CROSS JOIN import_list_placement AS u ON u.entry = p.unit_entry
     WHERE st.identification IN ('queued', 'running', 'finalizing', 'reading_pick')
       AND :list_order = 'path_descending'
 "#

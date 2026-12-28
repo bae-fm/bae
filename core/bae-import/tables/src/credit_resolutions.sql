@@ -35,10 +35,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS import_credit_resolution_by_credit
 -- by: its catalog ids, its own id as one a catalog id derives,
 -- and Various Artists.
 CREATE INDEX IF NOT EXISTS import_credit_resolution_by_musicbrainz
-    ON import_credit_resolution (musicbrainz_artist_id);
+    ON import_credit_resolution (musicbrainz_artist_id) WHERE musicbrainz_artist_id IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS import_credit_resolution_by_discogs
-    ON import_credit_resolution (discogs_artist_id);
+    ON import_credit_resolution (discogs_artist_id) WHERE discogs_artist_id IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS import_credit_resolution_by_musicbrainz_identity
     ON import_credit_resolution (musicbrainz_identity);

@@ -107,7 +107,7 @@ CREATE TABLE IF NOT EXISTS import_candidate_album_person_assignment (
 ) STRICT;
 
 CREATE INDEX IF NOT EXISTS import_candidate_album_person_by_person
-    ON import_candidate_album_person_assignment (person_id);
+    ON import_candidate_album_person_assignment (person_id) WHERE person_id IS NOT NULL;
 
 -- Each credit as the artist rule reads it, by which bae finds whether a
 -- draft still holds one (`credit_resolutions.sql`).

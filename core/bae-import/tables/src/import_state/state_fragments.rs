@@ -1,5 +1,9 @@
 //! The current state of a candidate or of one identify run, as the candidate pane and the runtime read it.
 
+//
+// `owner_row` is cast to text so that a statement that joins the state to a
+// content hash can index it: SQLite builds no index for a comparison that
+// converts the indexed column.
 coven::fragment!(
     CurrentState with owner(content_hash TEXT, identify_run INTEGER),
         cell_cards_of(content_hash TEXT, identify_run INTEGER) {
@@ -40,8 +44,8 @@ coven::fragment!(
     },
     r#"
     WITH statement(owner_row, provenance_row, provenance_kind, provenance_source, provenance_release_id, link_row, link_kind, link_source, link_release_id, link_partners, link_albums, verdict_row, verdict_kind, verdict_track_count, verdict_failures, verdict_error_detail, verdict_medium_conflict, verdict_kept_own_draft, ledger_disc_id_step, ledger_barcode_step, ledger_catalog_step, ledger_isrc_step, ledger_search_step, ledger_search_album, ledger_search_artist, ledger_stray_unlisted, ledger_providers, ledger_isrcs, ledger_isrc_shown, ledger_isrc_more_count, ledger_offered_catalogs, ledger_offered_catalog_count, ledger_rows, candidate_matches) AS (
-            SELECT COALESCE(owner.content_hash, 'run ' || owner.identify_run) AS owner_row,
-                  provenance.content_hash AS provenance_row, provenance.kind
+            SELECT CAST(COALESCE(owner.content_hash, 'run ' || owner.identify_run) AS TEXT)
+                AS owner_row, provenance.content_hash AS provenance_row, provenance.kind
                 AS provenance_kind, provenance.source AS provenance_source,
                 provenance.release_id AS provenance_release_id, link.content_hash AS link_row,
                 link.kind AS link_kind, link.source AS link_source, link.release_id AS
@@ -241,7 +245,7 @@ coven::fragment!(
         signals_text_pool: String
     },
     r#"
-    SELECT COALESCE(owner.content_hash, 'run ' || owner.identify_run) AS owner_row,
+    SELECT CAST(COALESCE(owner.content_hash, 'run ' || owner.identify_run) AS TEXT) AS owner_row,
         COALESCE((
             SELECT lines.text_lines
             FROM @crate::import_state::state_fragments::TextLinesForSignals(
@@ -265,7 +269,7 @@ coven::fragment!(
     },
     r#"
     WITH statement(owner_row, signals_audio_source, signals_cd_rip_proof, signals_download_proof, signals_audio_source_file, signals_not_cd_rate, signals_disc_id_state, signals_disc_id_failure, signals_barcode_state, signals_barcode_failure, signals_text_state, signals_text_failure, signals_discs, signals_barcodes, signals_catalogs, signals_free_text, signals_isrcs, signals_track_titles) AS (
-        SELECT COALESCE(owner.content_hash, 'run ' || owner.identify_run) AS owner_row,
+        SELECT CAST(COALESCE(owner.content_hash, 'run ' || owner.identify_run) AS TEXT) AS owner_row,
             signals.audio_source AS
                 signals_audio_source, signals.cd_rip_proof AS signals_cd_rip_proof,
                 signals.download_proof AS signals_download_proof, signals.audio_source_file AS
@@ -314,7 +318,7 @@ coven::fragment!(
         head_not_cd_rate: sql
     },
     r#"
-    SELECT COALESCE(owner.content_hash, 'run ' || owner.identify_run) AS rate_owner_row,
+    SELECT CAST(COALESCE(owner.content_hash, 'run ' || owner.identify_run) AS TEXT) AS rate_owner_row,
         signals.not_cd_rate AS head_not_cd_rate
     FROM owner
     CROSS JOIN import_candidate_signals AS signals ON signals.content_hash IS owner.content_hash AND
@@ -328,13 +332,11 @@ coven::fragment!(
         draft_author: Option<String>
     },
     r#"
-    SELECT COALESCE(owner.content_hash, 'run ' || owner.identify_run) AS owner_row,
+    SELECT state.content_hash AS owner_row,
         state.content_hash, state.candidate_key, state.metadata_revision, edit.author AS draft_author,
         file_edits.*
-    FROM owner
-    CROSS JOIN import_candidate_state AS state ON state.content_hash = owner.content_hash
-    JOIN @crate::import_state::file_decision_rows::FileEdits(
+    FROM @crate::import_state::file_decision_rows::FileEdits(
         keys: (SELECT content_hash FROM owner)) AS file_edits
-        ON file_edits.content_hash = state.content_hash
+    CROSS JOIN import_candidate_state AS state ON state.content_hash = file_edits.content_hash
     LEFT JOIN import_candidate_edit AS edit ON edit.content_hash = state.content_hash
 "#);

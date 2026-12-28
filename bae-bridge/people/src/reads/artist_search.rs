@@ -166,7 +166,8 @@ coven::read!(
                                                 'entries', section.section_entries)
                                     ORDER BY section.section_rank, section.section_role,
                                              section.section_role_words)
-            FROM @bae_views::person_page::PersonSectionRow AS section
+            FROM @bae_views::person_page::PersonSectionRow(
+                     keys: (SELECT picked.ranked_person_id AS person_id)) AS section
             WHERE section.section_holder = picked.ranked_person_id) AS sections,
            found.*
     FROM (SELECT ranked.ranked_person_id, ranked.match_rank, ranked.ranked_name_key
@@ -178,6 +179,7 @@ coven::read!(
     CROSS JOIN @crate::reads::artist_search::FoundPerson(pattern: :pattern) AS found
             ON found.person_id = picked.ranked_person_id
     ORDER BY picked.match_rank, picked.ranked_name_key, picked.ranked_person_id
+    LIMIT :limit
 "#
 );
 
@@ -203,7 +205,8 @@ coven::read!(
                                                 'entries', section.section_entries)
                                     ORDER BY section.section_rank, section.section_role,
                                              section.section_role_words)
-            FROM @bae_views::person_page::PersonSectionRow AS section
+            FROM @bae_views::person_page::PersonSectionRow(
+                     keys: (SELECT picked.ranked_person_id AS person_id)) AS section
             WHERE section.section_holder = picked.ranked_person_id) AS sections,
            found.*
     FROM (SELECT ranked.ranked_person_id, ranked.match_rank, ranked.ranked_name_key
@@ -213,6 +216,7 @@ coven::read!(
     CROSS JOIN @crate::reads::artist_search::FoundPerson(pattern: :pattern) AS found
             ON found.person_id = picked.ranked_person_id
     ORDER BY picked.match_rank, picked.ranked_name_key, picked.ranked_person_id
+    LIMIT :limit
 "#
 );
 

@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS import_candidate_signals (
     -- it has.
     signals_id             INTEGER PRIMARY KEY,
     content_hash           TEXT UNIQUE,
-    identify_run           INTEGER UNIQUE,
+    identify_run           INTEGER,
     -- Where a file proves the audio came from: a CD rip or a download, or NULL
     -- when nothing proves either.
     audio_source           TEXT CHECK (audio_source IS NULL OR audio_source IN ('cd_rip', 'download')),
@@ -48,6 +48,12 @@ CREATE TABLE IF NOT EXISTS import_candidate_signals (
     CHECK ((barcode_state = 'failed') = (barcode_failure IS NOT NULL)),
     CHECK ((text_state = 'failed') = (text_failure IS NOT NULL))
 ) STRICT;
+
+-- Signals are read by both of their owner's columns, as a verdict is.
+CREATE INDEX IF NOT EXISTS import_candidate_signals_by_owner
+    ON import_candidate_signals (content_hash, identify_run);
+CREATE UNIQUE INDEX IF NOT EXISTS import_candidate_signals_by_run
+    ON import_candidate_signals (identify_run) WHERE identify_run IS NOT NULL;
 
 -- The disc IDs, barcodes, catalog numbers and free-text candidates read off a
 -- candidate, in reading order.

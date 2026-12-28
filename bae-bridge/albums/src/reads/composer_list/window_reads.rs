@@ -1,312 +1,208 @@
-//! The composer list's window as one compiled read for each term its sort can
-//! lead with (`super::list`).
+//! The composer list's windows, from its top and from a key, as one compiled
+//! read for each kind of order (`super::list`).
 
 use bae_store::list_windows::SortValue;
 
-// The composer list's rows from a key on, at most `limit` of them, for each
-// first term. Each term is returned ahead of the row, so coven reruns a full
-// window only for a write at or before its last row.
+// The composer list's rows from its top or from a key on, at most `:limit` of
+// them, in each order. The order's first term is returned ahead of the row, so
+// coven reruns a full window only for a write at or before its last row. From
+// the top by name, `unlikely`, true of each row, and `+` make SQLite read the
+// index of the order; it otherwise reads the whole list by id and sorts it.
+coven::read!(
+    ComposerTopByName(
+        sort: crate::reads::composer_list::list::ComposerNames,
+        by_works: i64,
+        by_releases: i64,
+        then_by_works: i64,
+        then_by_releases: i64,
+        limit: i64
+    ) {
+        order_1: SortValue,
+        order_2: SortValue,
+        order_3: SortValue,
+        order_id: String
+    },
+    r#"
+    SELECT listing.{sort} AS order_1,
+           :by_works * listing.work_count + :by_releases * listing.linked_release_count AS order_2,
+           :then_by_works * listing.work_count + :then_by_releases * listing.linked_release_count AS order_3,
+           listing.person_id AS order_id,
+           shown.*
+    FROM @bae_views::fragments::ComposerListing AS listing
+    CROSS JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
+    WHERE unlikely(listing.{sort} IS NOT NULL)
+    ORDER BY listing.{sort},
+             :by_works * listing.work_count + :by_releases * listing.linked_release_count,
+             :then_by_works * listing.work_count + :then_by_releases * listing.linked_release_count,
+             +listing.person_id
+    LIMIT :limit
+"#
+);
+
 coven::read!(
     ComposerWindowByName(
-        field_2: Option<String>,
-        field_3: Option<String>,
+        sort: crate::reads::composer_list::list::ComposerNames,
+        by_works: i64,
+        by_releases: i64,
+        then_by_works: i64,
+        then_by_releases: i64,
         key_1: SortValue,
         key_2: SortValue,
         key_3: SortValue,
-        key_4: SortValue,
-        key_5: SortValue,
-        key_name: SortValue,
         key_id: String,
         limit: i64
     ) {
-        order_name: Vec<u8>,
-        order_id: String,
         order_1: SortValue,
         order_2: SortValue,
         order_3: SortValue,
-        order_4: SortValue,
-        order_5: SortValue
+        order_id: String
     },
     r#"
-    SELECT listing.name_sort_key AS order_1,
-           CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END AS order_2,
-           CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_3,
-           CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END AS order_4,
-           CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_5,
-           listing.name_sort_key AS order_name,
+    SELECT listing.{sort} AS order_1,
+           :by_works * listing.work_count + :by_releases * listing.linked_release_count AS order_2,
+           :then_by_works * listing.work_count + :then_by_releases * listing.linked_release_count AS order_3,
            listing.person_id AS order_id,
            shown.*
     FROM @bae_views::fragments::ComposerListing AS listing
-    JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
-    WHERE (listing.name_sort_key,
-           CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-           CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-           listing.name_sort_key,
+    CROSS JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
+    WHERE (listing.{sort},
+           :by_works * listing.work_count + :by_releases * listing.linked_release_count,
+           :then_by_works * listing.work_count + :then_by_releases * listing.linked_release_count,
            listing.person_id)
-          >= (:key_1, :key_2, :key_3, :key_4, :key_5, :key_name, :key_id)
-    ORDER BY listing.name_sort_key,
-             CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-             CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-             CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-             CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-             listing.name_sort_key,
+          >= (:key_1, :key_2, :key_3, :key_id)
+    ORDER BY listing.{sort},
+             :by_works * listing.work_count + :by_releases * listing.linked_release_count,
+             :then_by_works * listing.work_count + :then_by_releases * listing.linked_release_count,
              listing.person_id
     LIMIT :limit
 "#
 );
 
 coven::read!(
-    ComposerWindowByNameDescending(
-        field_2: Option<String>,
-        field_3: Option<String>,
-        key_1: SortValue,
-        key_2: SortValue,
-        key_3: SortValue,
-        key_4: SortValue,
-        key_5: SortValue,
-        key_name: SortValue,
-        key_id: String,
+    ComposerTopByCount(
+        sort: crate::reads::composer_list::list::ComposerCounts,
+        by_works: i64,
+        by_releases: i64,
         limit: i64
     ) {
-        order_name: Vec<u8>,
-        order_id: String,
         order_1: SortValue,
         order_2: SortValue,
         order_3: SortValue,
-        order_4: SortValue,
-        order_5: SortValue
+        order_id: String
     },
     r#"
-    SELECT listing.sort_name_back AS order_1,
-           CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END AS order_2,
-           CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_3,
-           CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END AS order_4,
-           CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_5,
-           listing.name_sort_key AS order_name,
+    SELECT listing.{sort} AS order_1,
+           listing.name_sort_key AS order_2,
+           :by_works * listing.work_count + :by_releases * listing.linked_release_count AS order_3,
            listing.person_id AS order_id,
            shown.*
     FROM @bae_views::fragments::ComposerListing AS listing
-    JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
-    WHERE (listing.sort_name_back,
-           CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-           CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-           listing.name_sort_key,
-           listing.person_id)
-          >= (:key_1, :key_2, :key_3, :key_4, :key_5, :key_name, :key_id)
-    ORDER BY listing.sort_name_back,
-             CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-             CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-             CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-             CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
+    CROSS JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
+    ORDER BY listing.{sort},
              listing.name_sort_key,
+             :by_works * listing.work_count + :by_releases * listing.linked_release_count,
              listing.person_id
     LIMIT :limit
 "#
 );
 
 coven::read!(
-    ComposerWindowByWorks(
-        field_2: Option<String>,
-        field_3: Option<String>,
+    ComposerWindowByCount(
+        sort: crate::reads::composer_list::list::ComposerCounts,
+        by_works: i64,
+        by_releases: i64,
         key_1: SortValue,
         key_2: SortValue,
         key_3: SortValue,
-        key_4: SortValue,
-        key_5: SortValue,
-        key_name: SortValue,
         key_id: String,
         limit: i64
     ) {
-        order_name: Vec<u8>,
-        order_id: String,
         order_1: SortValue,
         order_2: SortValue,
         order_3: SortValue,
-        order_4: SortValue,
-        order_5: SortValue
+        order_id: String
     },
     r#"
-    SELECT listing.work_count AS order_1,
-           CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END AS order_2,
-           CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_3,
-           CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END AS order_4,
-           CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_5,
-           listing.name_sort_key AS order_name,
+    SELECT listing.{sort} AS order_1,
+           listing.name_sort_key AS order_2,
+           :by_works * listing.work_count + :by_releases * listing.linked_release_count AS order_3,
            listing.person_id AS order_id,
            shown.*
     FROM @bae_views::fragments::ComposerListing AS listing
-    JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
-    WHERE (listing.work_count,
-           CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-           CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
+    CROSS JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
+    WHERE (listing.{sort},
            listing.name_sort_key,
+           :by_works * listing.work_count + :by_releases * listing.linked_release_count,
            listing.person_id)
-          >= (:key_1, :key_2, :key_3, :key_4, :key_5, :key_name, :key_id)
-    ORDER BY listing.work_count,
-             CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-             CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-             CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-             CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
+          >= (:key_1, :key_2, :key_3, :key_id)
+    ORDER BY listing.{sort},
              listing.name_sort_key,
+             :by_works * listing.work_count + :by_releases * listing.linked_release_count,
              listing.person_id
     LIMIT :limit
 "#
 );
 
 coven::read!(
-    ComposerWindowByWorksDescending(
-        field_2: Option<String>,
-        field_3: Option<String>,
-        key_1: SortValue,
-        key_2: SortValue,
-        key_3: SortValue,
-        key_4: SortValue,
-        key_5: SortValue,
-        key_name: SortValue,
-        key_id: String,
+    ComposerTopByCountNameBack(
+        sort: crate::reads::composer_list::list::ComposerCounts,
+        by_works: i64,
+        by_releases: i64,
         limit: i64
     ) {
-        order_name: Vec<u8>,
-        order_id: String,
         order_1: SortValue,
         order_2: SortValue,
         order_3: SortValue,
-        order_4: SortValue,
-        order_5: SortValue
+        order_id: String
     },
     r#"
-    SELECT listing.sort_works_back AS order_1,
-           CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END AS order_2,
-           CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_3,
-           CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END AS order_4,
-           CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_5,
-           listing.name_sort_key AS order_name,
+    SELECT listing.{sort} AS order_1,
+           listing.sort_name_back AS order_2,
+           :by_works * listing.work_count + :by_releases * listing.linked_release_count AS order_3,
            listing.person_id AS order_id,
            shown.*
     FROM @bae_views::fragments::ComposerListing AS listing
-    JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
-    WHERE (listing.sort_works_back,
-           CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-           CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-           listing.name_sort_key,
-           listing.person_id)
-          >= (:key_1, :key_2, :key_3, :key_4, :key_5, :key_name, :key_id)
-    ORDER BY listing.sort_works_back,
-             CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-             CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-             CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-             CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-             listing.name_sort_key,
+    CROSS JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
+    ORDER BY listing.{sort},
+             listing.sort_name_back,
+             :by_works * listing.work_count + :by_releases * listing.linked_release_count,
              listing.person_id
     LIMIT :limit
 "#
 );
 
 coven::read!(
-    ComposerWindowByReleases(
-        field_2: Option<String>,
-        field_3: Option<String>,
+    ComposerWindowByCountNameBack(
+        sort: crate::reads::composer_list::list::ComposerCounts,
+        by_works: i64,
+        by_releases: i64,
         key_1: SortValue,
         key_2: SortValue,
         key_3: SortValue,
-        key_4: SortValue,
-        key_5: SortValue,
-        key_name: SortValue,
         key_id: String,
         limit: i64
     ) {
-        order_name: Vec<u8>,
-        order_id: String,
         order_1: SortValue,
         order_2: SortValue,
         order_3: SortValue,
-        order_4: SortValue,
-        order_5: SortValue
+        order_id: String
     },
     r#"
-    SELECT listing.linked_release_count AS order_1,
-           CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END AS order_2,
-           CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_3,
-           CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END AS order_4,
-           CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_5,
-           listing.name_sort_key AS order_name,
+    SELECT listing.{sort} AS order_1,
+           listing.sort_name_back AS order_2,
+           :by_works * listing.work_count + :by_releases * listing.linked_release_count AS order_3,
            listing.person_id AS order_id,
            shown.*
     FROM @bae_views::fragments::ComposerListing AS listing
-    JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
-    WHERE (listing.linked_release_count,
-           CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-           CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-           listing.name_sort_key,
+    CROSS JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
+    WHERE (listing.{sort},
+           listing.sort_name_back,
+           :by_works * listing.work_count + :by_releases * listing.linked_release_count,
            listing.person_id)
-          >= (:key_1, :key_2, :key_3, :key_4, :key_5, :key_name, :key_id)
-    ORDER BY listing.linked_release_count,
-             CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-             CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-             CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-             CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-             listing.name_sort_key,
-             listing.person_id
-    LIMIT :limit
-"#
-);
-
-coven::read!(
-    ComposerWindowByReleasesDescending(
-        field_2: Option<String>,
-        field_3: Option<String>,
-        key_1: SortValue,
-        key_2: SortValue,
-        key_3: SortValue,
-        key_4: SortValue,
-        key_5: SortValue,
-        key_name: SortValue,
-        key_id: String,
-        limit: i64
-    ) {
-        order_name: Vec<u8>,
-        order_id: String,
-        order_1: SortValue,
-        order_2: SortValue,
-        order_3: SortValue,
-        order_4: SortValue,
-        order_5: SortValue
-    },
-    r#"
-    SELECT listing.sort_releases_back AS order_1,
-           CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END AS order_2,
-           CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_3,
-           CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END AS order_4,
-           CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_5,
-           listing.name_sort_key AS order_name,
-           listing.person_id AS order_id,
-           shown.*
-    FROM @bae_views::fragments::ComposerListing AS listing
-    JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
-    WHERE (listing.sort_releases_back,
-           CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-           CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-           listing.name_sort_key,
-           listing.person_id)
-          >= (:key_1, :key_2, :key_3, :key_4, :key_5, :key_name, :key_id)
-    ORDER BY listing.sort_releases_back,
-             CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-             CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-             CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-             CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-             listing.name_sort_key,
+          >= (:key_1, :key_2, :key_3, :key_id)
+    ORDER BY listing.{sort},
+             listing.sort_name_back,
+             :by_works * listing.work_count + :by_releases * listing.linked_release_count,
              listing.person_id
     LIMIT :limit
 "#

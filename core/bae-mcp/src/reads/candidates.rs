@@ -73,7 +73,7 @@ coven::fragment!(
     LEFT JOIN @bae_import_tables::import_state::fragments::DraftRows(
         candidate: (SELECT scanned.content_hash
             FROM keys
-            JOIN @bae_import_tables::folder_scans::row_fragments::ScanContent AS scanned
+            CROSS JOIN @bae_import_tables::folder_scans::row_fragments::ScanContent AS scanned
                 ON scanned.candidate_key = keys.candidate_key))
         AS draft ON imported.imported_key IS NULL AND draft.draft_hash = content.content_hash
     LEFT JOIN @bae_import_tables::import_state::fragments::Failure(keys: (SELECT * FROM keys))
@@ -92,9 +92,9 @@ coven::fragment!(
     },
     r#"
     SELECT keys.candidate_key AS tracks_key, (
-        SELECT json_group_array(json(track.row_track) ORDER BY track.row_position)
-        FROM @bae_import_list::part_fragments::PaneTrackRows(
-            keys: (SELECT keys.candidate_key AS candidate_key)) AS track
+        SELECT json_group_array(json(track.track_json) ORDER BY track.position)
+        FROM @bae_import_tables::import_state::row_fragments::DraftTrackRows AS track
+        WHERE track.candidate_key = keys.candidate_key
     ) AS draft_tracks
     FROM keys
 "#);

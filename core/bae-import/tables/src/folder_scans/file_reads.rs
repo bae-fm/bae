@@ -33,11 +33,6 @@ coven::read!(
         decided: @crate::import_state::file_decision_rows::DecidedFileHashes,
         anchored: @crate::release_groupings::row_fragments::AnchoredGroupingKeys(
             root: :root, below_first: :below_first, below_past: :below_past)) AS known
-    LEFT JOIN @crate::folder_scans::fragments::ScanItems(keys: (
-        SELECT entry.path AS candidate_key
-        FROM scan_candidate AS entry
-        WHERE entry.watched_folder_path = :root)) AS item
-        ON item.path = known.item_key AND item.source_kind = 'folder'
     LEFT JOIN scan_candidate_tag_snapshot AS reading
         ON reading.watched_folder_path = :root AND reading.candidate_path = known.item_key
     LEFT JOIN @crate::folder_scans::fragments::Sidecars AS sidecar
@@ -49,6 +44,13 @@ coven::read!(
         keys: @crate::release_groupings::row_fragments::AnchoredGroupingKeys(
             root: :root, below_first: :below_first, below_past: :below_past)) AS anchored
         ON anchored.stored_key = known.anchored_key
+    -- The items join last: SQLite reads all of them for each key when they
+    -- join first, and by their path when they join here.
+    LEFT JOIN @crate::folder_scans::fragments::ScanItems(keys: (
+        SELECT entry.path AS candidate_key
+        FROM scan_candidate AS entry
+        WHERE entry.watched_folder_path = :root)) AS item
+        ON item.path = known.item_key AND item.source_kind = 'folder'
     ORDER BY known.item_key, known.sidecar_key
 "#
 );

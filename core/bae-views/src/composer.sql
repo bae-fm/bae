@@ -101,16 +101,47 @@ CREATE TABLE IF NOT EXISTS composer_listing (
     -- `descending` collation.
     sort_name_back TEXT NOT NULL COLLATE descending GENERATED ALWAYS AS (hex(name_sort_key)) VIRTUAL,
     sort_works_back INTEGER NOT NULL GENERATED ALWAYS AS (-work_count) VIRTUAL,
-    sort_releases_back INTEGER NOT NULL GENERATED ALWAYS AS (-linked_release_count) VIRTUAL
+    sort_releases_back INTEGER NOT NULL GENERATED ALWAYS AS (-linked_release_count) VIRTUAL,
+    -- One count and then the other, each its own way, as one number: the first
+    -- count in the bits above the second's 32.
+    sort_works_releases INTEGER NOT NULL GENERATED ALWAYS AS (work_count * 4294967296 + linked_release_count) VIRTUAL,
+    sort_works_releases_back INTEGER NOT NULL GENERATED ALWAYS AS (work_count * 4294967296 - linked_release_count) VIRTUAL,
+    sort_works_back_releases INTEGER NOT NULL GENERATED ALWAYS AS (-work_count * 4294967296 + linked_release_count) VIRTUAL,
+    sort_works_back_releases_back INTEGER NOT NULL GENERATED ALWAYS AS (-work_count * 4294967296 - linked_release_count) VIRTUAL,
+    sort_releases_works INTEGER NOT NULL GENERATED ALWAYS AS (linked_release_count * 4294967296 + work_count) VIRTUAL,
+    sort_releases_works_back INTEGER NOT NULL GENERATED ALWAYS AS (linked_release_count * 4294967296 - work_count) VIRTUAL,
+    sort_releases_back_works INTEGER NOT NULL GENERATED ALWAYS AS (-linked_release_count * 4294967296 + work_count) VIRTUAL,
+    sort_releases_back_works_back INTEGER NOT NULL GENERATED ALWAYS AS (-linked_release_count * 4294967296 - work_count) VIRTUAL
 ) STRICT;
 
--- One index for each term the composer list can sort by first.
+-- An index for each way of the composer list's names, and for each way of a count,
+-- alone or followed by the other count, with the names each way after it.
 CREATE INDEX IF NOT EXISTS idx_composer_listing_name ON composer_listing (name_sort_key, person_id);
-CREATE INDEX IF NOT EXISTS idx_composer_listing_name_back ON composer_listing (sort_name_back);
-CREATE INDEX IF NOT EXISTS idx_composer_listing_works ON composer_listing (work_count);
-CREATE INDEX IF NOT EXISTS idx_composer_listing_works_back ON composer_listing (sort_works_back);
-CREATE INDEX IF NOT EXISTS idx_composer_listing_releases ON composer_listing (linked_release_count);
-CREATE INDEX IF NOT EXISTS idx_composer_listing_releases_back ON composer_listing (sort_releases_back);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_name_back ON composer_listing (sort_name_back, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_works ON composer_listing (work_count, name_sort_key, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_works_name_back ON composer_listing (work_count, sort_name_back, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_works_back ON composer_listing (sort_works_back, name_sort_key, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_works_back_name_back ON composer_listing (sort_works_back, sort_name_back, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_releases ON composer_listing (linked_release_count, name_sort_key, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_releases_name_back ON composer_listing (linked_release_count, sort_name_back, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_releases_back ON composer_listing (sort_releases_back, name_sort_key, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_releases_back_name_back ON composer_listing (sort_releases_back, sort_name_back, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_works_releases ON composer_listing (sort_works_releases, name_sort_key, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_works_releases_name_back ON composer_listing (sort_works_releases, sort_name_back, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_works_releases_back ON composer_listing (sort_works_releases_back, name_sort_key, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_works_releases_back_name_back ON composer_listing (sort_works_releases_back, sort_name_back, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_works_back_releases ON composer_listing (sort_works_back_releases, name_sort_key, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_works_back_releases_name_back ON composer_listing (sort_works_back_releases, sort_name_back, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_works_back_releases_back ON composer_listing (sort_works_back_releases_back, name_sort_key, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_works_back_releases_back_name_back ON composer_listing (sort_works_back_releases_back, sort_name_back, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_releases_works ON composer_listing (sort_releases_works, name_sort_key, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_releases_works_name_back ON composer_listing (sort_releases_works, sort_name_back, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_releases_works_back ON composer_listing (sort_releases_works_back, name_sort_key, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_releases_works_back_name_back ON composer_listing (sort_releases_works_back, sort_name_back, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_releases_back_works ON composer_listing (sort_releases_back_works, name_sort_key, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_releases_back_works_name_back ON composer_listing (sort_releases_back_works, sort_name_back, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_releases_back_works_back ON composer_listing (sort_releases_back_works_back, name_sort_key, person_id);
+CREATE INDEX IF NOT EXISTS idx_composer_listing_releases_back_works_back_name_back ON composer_listing (sort_releases_back_works_back, sort_name_back, person_id);
 
 -- Each row added to or removed from the three tables counts in or out of its
 -- artist's listing row, named by the artist the row's credit names.

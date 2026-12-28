@@ -53,7 +53,8 @@ fn repeat(mode: QueueRepeat) -> BridgeRepeatMode {
 }
 
 // An entry's id includes its lane, so two entries can play the same track
-// without sharing a row id.
+// without sharing a row id. CROSS JOIN has SQLite read the lane's rows in their
+// order and then each one's track, so a window stops at its last row.
 coven::fragment!(
     ShownQueueEntry
     with lane_rows(entry INTEGER, track_id TEXT, position INTEGER, in_context INTEGER)
@@ -65,7 +66,7 @@ coven::fragment!(
     r#"
     SELECT lane.entry, lane.in_context, lane.position, track.*
     FROM lane_rows AS lane
-    JOIN @bae_bridge_shared::reads::work_rows::ListedTrackRow AS track
+    CROSS JOIN @bae_bridge_shared::reads::work_rows::ListedTrackRow AS track
       ON track.listed_track_id = lane.track_id
 "#
 );

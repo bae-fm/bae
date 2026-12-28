@@ -42,19 +42,13 @@ SELECT content_hash, album_title, '' AS album_year, '' AS year, '[]' AS media,
 FROM blank_draft_candidate;
 
 -- The draft's tracks, in the columns of `import_candidate_track`. A track's
--- medium counts the discs below its own among the unit's candidate, plus one
--- for the files stating none.
+-- medium is its disc's place among the discs of the candidate's units, where
+-- the files stating none come first.
 CREATE VIEW IF NOT EXISTS blank_draft_track AS
 SELECT candidate.content_hash, 'candidate-track-' || unit.position AS track_id,
        unit.position, '' AS title, 'album_people' AS person_assignment_kind,
-       1 + (SELECT COUNT(DISTINCT other.disc) FROM scan_candidate_unit AS other
-            WHERE other.watched_folder_path = unit.watched_folder_path
-              AND other.candidate_path = unit.candidate_path AND other.disc < unit.disc)
-         + (unit.disc IS NOT NULL
-            AND EXISTS (SELECT 1 FROM scan_candidate_unit AS other
-                        WHERE other.watched_folder_path = unit.watched_folder_path
-                          AND other.candidate_path = unit.candidate_path
-                          AND other.disc IS NULL)) AS medium,
+       DENSE_RANK() OVER (PARTITION BY candidate.content_hash
+                          ORDER BY unit.disc NULLS FIRST) AS medium,
        1 AS side, unit.number AS track_number, NULL AS stated_length_ms,
        unit.file_kind, unit.file_id, unit.sheet_id, unit.slice_index
 FROM blank_draft_candidate AS candidate

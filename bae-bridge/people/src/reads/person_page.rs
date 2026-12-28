@@ -79,16 +79,16 @@ coven::fragment!(
     ShownWorksRows complete(artist: String, works: i64) { entries: i64 },
     r#"
     SELECT COUNT(*) AS entries
-    FROM @bae_records::records::browse_fragments::ShownPerson AS asked
-    JOIN @bae_views::composer_detail::ComposerPageListing AS listing
-      ON listing.person_id = asked.shown_person_id AND listing.section = 0
-    WHERE asked.person_id = :artist
-      AND listing.group_id IN (
-          SELECT first.group_id
-          FROM @bae_views::composer_detail::ComposerPageListing AS first
-          WHERE first.person_id = listing.person_id AND first.section = 0 AND first.place = 0
+    FROM (SELECT first.person_id, first.group_id
+          FROM @bae_records::records::browse_fragments::ShownPerson AS asked
+          CROSS JOIN @bae_views::composer_detail::ComposerPageListing AS first
+                  ON first.person_id = asked.shown_person_id
+          WHERE asked.person_id = :artist AND first.section = 0 AND first.place = 0
           ORDER BY first.group_title_sort_key, first.group_id
-          LIMIT :works)
+          LIMIT :works) AS top
+    CROSS JOIN @bae_views::composer_detail::ComposerPageListing AS listing
+            ON listing.person_id = top.person_id AND listing.section = 0
+                AND listing.group_id = top.group_id
 "#
 );
 
@@ -143,10 +143,10 @@ coven::read!(
     FROM (SELECT section.*,
                  CASE WHEN section.section_kind IN ('works', 'members', 'member_of') THEN :rows
                       ELSE :tile_rows * :tiles END AS most
-          FROM @bae_records::records::browse_fragments::ShownPerson AS asked
-          JOIN @bae_views::person_page::PersonSectionRow AS section
-            ON section.section_holder = asked.shown_person_id
-          WHERE asked.person_id = :artist) AS listed
+          FROM @bae_views::person_page::PersonSectionRow(keys: (
+                   SELECT asked.shown_person_id AS person_id
+                   FROM @bae_records::records::browse_fragments::ShownPerson AS asked
+                   WHERE asked.person_id = :artist)) AS section) AS listed
     JOIN @crate::reads::person_page::ShownWorksRows(artist: :artist, works: :rows) AS works ON 1
     ORDER BY listed.section_rank, listed.section_role, listed.section_role_words
 "#
@@ -183,7 +183,8 @@ coven::read!(
 
 // The sections of each of two people's pages, and of the page they become (no
 // holder): each section either has, once, with what the two list counted once,
-// in the page's order.
+// in the page's order. `item` is a step of its own, so that SQLite finds what
+// the two list once for both counts.
 coven::read!(
     MergeSectionsOf(first: String, second: String) {
         holder: Option<String>,
@@ -194,16 +195,21 @@ coven::read!(
         rank: sql
     },
     r#"
-    SELECT section.section_holder AS holder, section.section_kind AS kind,
-           section.section_role AS role, section.section_role_words AS role_words,
-           section.section_entries AS entries, section.section_rank AS rank
-    FROM @bae_views::person_page::PersonSectionRow AS section
-    WHERE section.section_holder IN (:first, :second)
+    WITH item AS MATERIALIZED (
+        SELECT listed.item_holder, listed.item_kind, listed.item_role, listed.item_role_words,
+               listed.item_rank, listed.item_id
+        FROM @bae_views::person_page::PersonSectionItem(
+                 keys: (SELECT :first AS person_id UNION SELECT :second)) AS listed
+    )
+    SELECT item.item_holder AS holder, item.item_kind AS kind, item.item_role AS role,
+           item.item_role_words AS role_words, COUNT(DISTINCT item.item_id) AS entries,
+           MIN(item.item_rank) AS rank
+    FROM item
+    GROUP BY item.item_holder, item.item_kind, item.item_role, item.item_role_words
     UNION ALL
     SELECT NULL, item.item_kind, item.item_role, item.item_role_words,
            COUNT(DISTINCT item.item_id), MIN(item.item_rank)
-    FROM @bae_views::person_page::PersonSectionItem AS item
-    WHERE item.item_holder IN (:first, :second)
+    FROM item
     GROUP BY item.item_kind, item.item_role, item.item_role_words
     ORDER BY rank, role, role_words
 "#

@@ -28,11 +28,11 @@ pub fn subscribe_album_place(
     let [first, second, third, fourth] = order.codes();
     let cards = cards_parameter(&[AlbumCard { album_id, section_id: section }]);
     match order.lead {
-        AlbumLead::Flat(_) => store
-            .subscribe(FlatAlbumPlaceReadParams { first, second, third, fourth, cards })
+        AlbumLead::Flat(sort) => store
+            .subscribe(FlatAlbumPlaceReadParams { sort, first, second, third, fourth, cards })
             .process(|rows| Ok(FlatAlbumPlaceReadRow::records(rows)?)),
-        AlbumLead::Grouped(_) => store
-            .subscribe(GroupedAlbumPlaceReadParams { first, second, third, fourth, cards })
+        AlbumLead::Grouped(sort) => store
+            .subscribe(GroupedAlbumPlaceReadParams { sort, first, second, third, fourth, cards })
             .process(|rows| Ok(GroupedAlbumPlaceReadRow::records(rows)?)),
     }
 }

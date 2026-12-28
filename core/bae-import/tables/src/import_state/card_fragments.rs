@@ -18,7 +18,7 @@ coven::fragment!(
         verdict_identify_run: Option<i64>
     },
     r#"
-    SELECT COALESCE(owner.content_hash, 'run ' || owner.identify_run) AS owner_row,
+    SELECT CAST(COALESCE(owner.content_hash, 'run ' || owner.identify_run) AS TEXT) AS owner_row,
            verdict.verdict_id, verdict.unattended_pick, verdict.kind AS verdict_kind,
            verdict.content_hash AS verdict_content_hash,
            verdict.identify_run AS verdict_identify_run
@@ -88,7 +88,7 @@ coven::fragment!(
     FROM verdicts AS verdict
     CROSS JOIN import_candidate_card_list AS card_list ON card_list.verdict_id = verdict.verdict_id
         AND card_list.step IS NULL
-    JOIN import_candidate_match AS found ON found.verdict_id = verdict.verdict_id
+    CROSS JOIN import_candidate_match AS found ON found.verdict_id = verdict.verdict_id
         AND found.listing IN ('offered', 'narrowed_out')
 "#);
 
@@ -101,7 +101,7 @@ coven::fragment!(
     FROM verdicts AS verdict
     CROSS JOIN import_candidate_card_list AS card_list ON card_list.verdict_id = verdict.verdict_id
         AND card_list.step IS NULL
-    JOIN import_candidate_match AS found ON found.verdict_id = verdict.verdict_id
+    CROSS JOIN import_candidate_match AS found ON found.verdict_id = verdict.verdict_id
         AND found.listing IN ('offered', 'narrowed_out')
 "#);
 
@@ -113,21 +113,23 @@ coven::fragment!(
         card_owner_row: sql
     },
     r#"
+    WITH of_verdicts AS MATERIALIZED (
+        SELECT * FROM @crate::import_state::card_fragments::OwnerVerdict(
+            owner: (SELECT * FROM owner))
+    ), verdict_records AS MATERIALIZED (
+        SELECT * FROM @crate::import_state::card_fragments::VerdictRecords(
+            verdicts: (SELECT of_verdicts.verdict_id FROM of_verdicts))
+    )
     SELECT of_list.owner_row AS card_owner_row, rows.*
     FROM @crate::import_state::cards_fragment::CardRows(
         members: (SELECT * FROM @crate::import_state::card_fragments::VerdictMembers(
-            verdicts: (SELECT of_verdict.verdict_id, of_verdict.unattended_pick,
-                of_verdict.verdict_content_hash AS content_hash,
-                of_verdict.verdict_identify_run AS identify_run
-                FROM @crate::import_state::card_fragments::OwnerVerdict(
-                    owner: (SELECT * FROM owner)) AS of_verdict))),
-        records: (SELECT * FROM @crate::import_state::card_fragments::VerdictRecords(
-            verdicts: (SELECT of_verdict.verdict_id
-                FROM @crate::import_state::card_fragments::OwnerVerdict(
-                    owner: (SELECT * FROM owner)) AS of_verdict)))) AS rows
+            verdicts: (SELECT of_verdicts.verdict_id, of_verdicts.unattended_pick,
+                of_verdicts.verdict_content_hash AS content_hash,
+                of_verdicts.verdict_identify_run AS identify_run
+                FROM of_verdicts))),
+        records: (SELECT * FROM verdict_records)) AS rows
     JOIN import_candidate_card_list AS card_list ON card_list.list = rows.card_list
-    JOIN @crate::import_state::card_fragments::OwnerVerdict(
-        owner: (SELECT * FROM owner)) AS of_list ON of_list.verdict_id = card_list.verdict_id
+    JOIN of_verdicts AS of_list ON of_list.verdict_id = card_list.verdict_id
 "#);
 
 // Whether the offered rows of each owner are several pressings of one album:
@@ -142,24 +144,15 @@ coven::fragment!(
         offers_shared_album: bool
     },
     r#"
-    SELECT owners.owner_row AS offer_row, (
-        (SELECT COUNT(DISTINCT offered.card) FROM offered
-            WHERE offered.owner_row = owners.owner_row) = 1
-        AND (SELECT COUNT(DISTINCT offered.pressing) FROM offered
-            WHERE offered.owner_row = owners.owner_row) >= 2
-        AND NOT EXISTS (
-            SELECT 1
-            FROM offered
-            WHERE offered.owner_row = owners.owner_row
-                AND offered.source_group_id IS NOT NULL
-            GROUP BY offered.source
-            HAVING COUNT(DISTINCT offered.source_group_id) > 1)
-        AND EXISTS (
-            SELECT 1
-            FROM offered
-            WHERE offered.owner_row = owners.owner_row
-                AND offered.source_group_id IS NOT NULL)) AS offers_shared_album
-    FROM (SELECT DISTINCT offered.owner_row FROM offered) AS owners
+    SELECT offered.owner_row AS offer_row,
+        COUNT(DISTINCT offered.card) = 1
+        AND COUNT(DISTINCT offered.pressing) >= 2
+        AND COUNT(offered.source_group_id) > 0
+        AND COUNT(DISTINCT offered.source || ' ' || offered.source_group_id) =
+            COUNT(DISTINCT CASE WHEN offered.source_group_id IS NOT NULL THEN offered.source END)
+            AS offers_shared_album
+    FROM offered
+    GROUP BY offered.owner_row
 "#);
 
 // What each owner's verdict states beside its cards: what a found verdict
@@ -184,17 +177,14 @@ coven::fragment!(
                found.source_group_id
         FROM @crate::import_state::card_fragments::OwnerVerdict(
             owner: (SELECT * FROM owner)) AS of_verdict
-        JOIN import_candidate_match AS found ON found.verdict_id = of_verdict.verdict_id
+        CROSS JOIN import_candidate_match AS found ON found.verdict_id = of_verdict.verdict_id
             AND found.listing = 'offered'
     ),
     -- The failures no cell of their verdict's ledger shows.
     unshown AS (
         SELECT failure.verdict_id, failure.position, failure.lookup, failure.catalog,
                failure.failure, failure.failure_status
-        FROM @crate::import_state::card_fragments::OwnerVerdict(
-            owner: (SELECT * FROM owner)) AS of_verdict
-        JOIN import_candidate_verdict_failure AS failure
-            ON failure.verdict_id = of_verdict.verdict_id
+        FROM import_candidate_verdict_failure AS failure
         WHERE NOT EXISTS (
             SELECT 1
             FROM import_candidate_lookup AS cell
@@ -290,12 +280,15 @@ coven::fragment!(
         WHERE chosen.identify_run IS NOT NULL
     ), distinct_owners AS (
         SELECT DISTINCT owners.content_hash, owners.identify_run FROM owners
+    ), owner_rows AS MATERIALIZED (
+        SELECT owners.candidate_key, owners.owner_kind,
+            CAST(COALESCE(owners.content_hash, 'run ' || owners.identify_run) AS TEXT) AS owner_row
+        FROM owners
     )
-    SELECT owners.candidate_key AS cards_key, owners.owner_kind, facts.*, cards.*
-    FROM owners
-    JOIN @crate::import_state::card_fragments::VerdictFacts(
+    SELECT owner_rows.candidate_key AS cards_key, owner_rows.owner_kind, facts.*, cards.*
+    FROM @crate::import_state::card_fragments::VerdictFacts(
         owner: (SELECT * FROM distinct_owners)) AS facts
-        ON facts.facts_row = COALESCE(owners.content_hash, 'run ' || owners.identify_run)
+    CROSS JOIN owner_rows ON owner_rows.owner_row = facts.facts_row
     LEFT JOIN @crate::import_state::card_fragments::VerdictCardRows(
         owner: (SELECT * FROM distinct_owners)) AS cards
         ON cards.card_owner_row = facts.facts_row
@@ -303,8 +296,11 @@ coven::fragment!(
 
 // The library statuses of the releases each owner's verdict offers or sets
 // aside, as one document under the owner's row: for each such release, its
-// catalog, its id there and what [`LibraryStatusRows`] finds for it.
+// catalog, its id there and what [`LibraryStatusRows`] finds for it. The row's
+// name is cast to text, as [`CurrentState`]'s is, so that a join to a content
+// hash can index it.
 //
+// [`CurrentState`]: crate::import_state::state_fragments::CurrentState
 // [`LibraryStatusRows`]: bae_records::records::fragments::LibraryStatusRows
 coven::fragment!(
     VerdictLibraryStatuses complete with owner(content_hash TEXT, identify_run INTEGER) {
@@ -312,8 +308,8 @@ coven::fragment!(
         library_statuses: String
     },
     r#"
-    WITH checked AS (
-        SELECT COALESCE(owner.content_hash, 'run ' || owner.identify_run) AS owner_row,
+    WITH checked AS MATERIALIZED (
+        SELECT CAST(COALESCE(owner.content_hash, 'run ' || owner.identify_run) AS TEXT) AS owner_row,
                found.match_id AS position, found.release_id, found.source,
                found.source_group_id
         FROM owner
@@ -332,13 +328,14 @@ coven::fragment!(
             FROM checked)) AS status
             ON status.position = checked.position
     )
-    SELECT COALESCE(owner.content_hash, 'run ' || owner.identify_run) AS statuses_row,
-           COALESCE((
-               SELECT json_group_array(json_object(
-                   'source', statuses.source, 'release_id', statuses.release_id,
-                   'albums', json(statuses.albums)))
-               FROM statuses
-               WHERE statuses.owner_row = COALESCE(owner.content_hash,
-                   'run ' || owner.identify_run)), '[]') AS library_statuses
+    SELECT CAST(COALESCE(owner.content_hash, 'run ' || owner.identify_run) AS TEXT)
+               AS statuses_row,
+           json_group_array(json_object(
+               'source', statuses.source, 'release_id', statuses.release_id,
+               'albums', json(statuses.albums)))
+               FILTER (WHERE statuses.owner_row IS NOT NULL) AS library_statuses
     FROM owner
+    LEFT JOIN statuses
+           ON statuses.owner_row = COALESCE(owner.content_hash, 'run ' || owner.identify_run)
+    GROUP BY statuses_row
 "#);

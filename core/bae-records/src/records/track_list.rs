@@ -26,8 +26,8 @@ coven::fragment!(
 "#
 );
 
-// The tracks of the list `ordered`, which numbers its rows from 1 in the order
-// a screen shows them (a track can be in two rows), from the first row of
+// The tracks of the list `ordered`, whose `place` sorts its rows in the order a
+// screen shows them (a track can be in two rows), from the first row of
 // `anchor` to the first row of `target`, both included, whichever comes first,
 // each track once at its first row in the range, with that row's `place`. With
 // no row of `anchor`, the target alone; with no row of `target`, none.
@@ -35,18 +35,17 @@ coven::fragment!(
     TrackRangeIn complete(anchor: String, target: String)
         with ordered(track_id TEXT, place INTEGER) { track_id: String, place: i64 },
     r#"
+    WITH ends AS MATERIALIZED (
+        SELECT (SELECT MIN(from_row.place) FROM ordered AS from_row
+                WHERE from_row.track_id = :anchor) AS anchor_place,
+               (SELECT MIN(to_row.place) FROM ordered AS to_row
+                WHERE to_row.track_id = :target) AS target_place
+    )
     SELECT shown.track_id, MIN(shown.place) AS place
-    FROM ordered AS shown
-    JOIN (SELECT (SELECT MIN(from_row.place) FROM ordered AS from_row
-                  WHERE from_row.track_id = :anchor) AS anchor_place,
-                 (SELECT MIN(to_row.place) FROM ordered AS to_row
-                  WHERE to_row.track_id = :target) AS target_place) AS bounds
-    WHERE bounds.target_place IS NOT NULL
-      AND CASE WHEN bounds.anchor_place IS NULL
-               THEN shown.track_id = :target
-               ELSE shown.place BETWEEN min(bounds.anchor_place, bounds.target_place)
-                                    AND max(bounds.anchor_place, bounds.target_place)
-          END
+    FROM ends
+    CROSS JOIN ordered AS shown
+      ON shown.place BETWEEN min(COALESCE(ends.anchor_place, ends.target_place), ends.target_place)
+                         AND max(COALESCE(ends.anchor_place, ends.target_place), ends.target_place)
     GROUP BY shown.track_id
 "#
 );

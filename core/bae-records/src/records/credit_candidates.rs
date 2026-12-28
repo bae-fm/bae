@@ -48,7 +48,7 @@ coven::fragment!(
                    'discogs_artist_id', artist.discogs_artist_id,
                    'musicbrainz_artist_id', artist.musicbrainz_artist_id,
                    'created_at', artist.created_at) ORDER BY artist.id)
-        FROM found JOIN people AS artist ON artist.id = found.person_id
+        FROM found CROSS JOIN people AS artist ON artist.id = found.person_id
         GROUP BY found.found_by, found.lookup_key
     )
     SELECT credit.position,

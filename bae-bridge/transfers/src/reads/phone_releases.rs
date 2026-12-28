@@ -3,8 +3,10 @@
 //! on this phone, sorted by album title and filtered by whether this phone
 //! keeps every file whole, and the count and total size of the shown list.
 //!
-//! It has statements of its own and no index of its own: a phone's library
-//! lists in one pass.
+//! Its windows read the index of the album titles, or the one of the titles
+//! that has the pinned releases apart from the others under a filter: a
+//! statement can start at a row of an index when it names the index's first
+//! column, so a filtered window is a read of its own.
 
 use crate::screens::{BridgePhoneReleaseFilter, BridgePhoneReleasePlace};
 use bae_bridge_shared::{BridgeCreditLine, BridgeImageRef};
@@ -40,12 +42,14 @@ coven::fragment!(
         phone_added: sql,
         phone_album_id: sql,
         phone_title_key: sql,
+        phone_pinned: sql,
     },
     r#"
     SELECT kept.release_id AS phone_release_id, kept.album_id AS phone_album_id,
            kept.total_size AS phone_total_size,
            kept.album_title_sort_key AS phone_title_key, kept.created_at AS phone_added,
-           CASE WHEN kept.file_count > 0 AND kept.pinned_count = kept.file_count THEN 0
+           kept.pinned_whole AS phone_pinned,
+           CASE WHEN kept.pinned_whole = 1 THEN 0
                 WHEN kept.download_queued = 1 THEN 1
                 WHEN kept.stored = 0 THEN 3
                 ELSE 2 END AS place
@@ -82,11 +86,10 @@ coven::fragment!(
 // writes at or before its last row. `pinned` is 1 for the pinned releases, 0
 // for the others and NULL for every release.
 
-// The window of the list from the key `key_0` to `key_3` on, at most `limit`
-// rows.
+// The window of the list of every release from the key `key_0` to `key_3` on,
+// at most `limit` rows.
 coven::read!(
     PhoneReleaseWindow(
-        pinned: Option<i64>,
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -105,8 +108,7 @@ coven::read!(
     FROM @crate::reads::phone_releases::PhoneListing AS listed
     CROSS JOIN @crate::reads::phone_releases::PhoneListRow AS shown
             ON shown.release_id = listed.phone_release_id
-    WHERE (:pinned IS NULL OR (listed.place = 0) = :pinned)
-      AND (listed.phone_title_key, listed.phone_title_key,
+    WHERE (listed.phone_title_key, listed.phone_title_key,
            listed.phone_added, listed.phone_release_id)
           >= (:key_0, :key_1, :key_2, :key_3)
     ORDER BY listed.phone_title_key, listed.phone_title_key,
@@ -117,7 +119,7 @@ coven::read!(
 
 // [`PhoneReleaseWindow`] from the list's top.
 coven::read!(
-    PhoneReleaseTop(pinned: Option<i64>, limit: i64) {
+    PhoneReleaseTop(limit: i64) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
         key_2: bae_store::list_windows::SortValue,
@@ -130,7 +132,60 @@ coven::read!(
     FROM @crate::reads::phone_releases::PhoneListing AS listed
     CROSS JOIN @crate::reads::phone_releases::PhoneListRow AS shown
             ON shown.release_id = listed.phone_release_id
-    WHERE (:pinned IS NULL OR (listed.place = 0) = :pinned)
+    ORDER BY listed.phone_title_key, listed.phone_title_key,
+             listed.phone_added, listed.phone_release_id
+    LIMIT :limit
+"#
+);
+
+// The same under a filter: the releases with the value `pinned`.
+coven::read!(
+    PhoneKeptWindow(
+        pinned: i64,
+        limit: i64,
+        key_0: bae_store::list_windows::SortValue,
+        key_1: bae_store::list_windows::SortValue,
+        key_2: bae_store::list_windows::SortValue,
+        key_3: bae_store::list_windows::SortValue
+    ) {
+        key_0: bae_store::list_windows::SortValue,
+        key_1: bae_store::list_windows::SortValue,
+        key_2: bae_store::list_windows::SortValue,
+        key_3: bae_store::list_windows::SortValue
+    },
+    r#"
+    SELECT listed.phone_title_key AS key_0, listed.phone_title_key AS key_1,
+           listed.phone_added AS key_2, listed.phone_release_id AS key_3,
+           shown.*
+    FROM @crate::reads::phone_releases::PhoneListing AS listed
+    CROSS JOIN @crate::reads::phone_releases::PhoneListRow AS shown
+            ON shown.release_id = listed.phone_release_id
+    WHERE listed.phone_pinned = :pinned
+      AND (listed.phone_title_key, listed.phone_title_key,
+           listed.phone_added, listed.phone_release_id)
+          >= (:key_0, :key_1, :key_2, :key_3)
+    ORDER BY listed.phone_title_key, listed.phone_title_key,
+             listed.phone_added, listed.phone_release_id
+    LIMIT :limit
+"#
+);
+
+// [`PhoneKeptWindow`] from the list's top.
+coven::read!(
+    PhoneKeptTop(pinned: i64, limit: i64) {
+        key_0: bae_store::list_windows::SortValue,
+        key_1: bae_store::list_windows::SortValue,
+        key_2: bae_store::list_windows::SortValue,
+        key_3: bae_store::list_windows::SortValue
+    },
+    r#"
+    SELECT listed.phone_title_key AS key_0, listed.phone_title_key AS key_1,
+           listed.phone_added AS key_2, listed.phone_release_id AS key_3,
+           shown.*
+    FROM @crate::reads::phone_releases::PhoneListing AS listed
+    CROSS JOIN @crate::reads::phone_releases::PhoneListRow AS shown
+            ON shown.release_id = listed.phone_release_id
+    WHERE listed.phone_pinned = :pinned
     ORDER BY listed.phone_title_key, listed.phone_title_key,
              listed.phone_added, listed.phone_release_id
     LIMIT :limit
@@ -149,12 +204,14 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @crate::reads::phone_releases::PhoneListing AS listed
-    WHERE (:pinned IS NULL OR (listed.place = 0) = :pinned)
-      AND (listed.phone_title_key, listed.phone_title_key,
-           listed.phone_added, listed.phone_release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @crate::reads::phone_releases::PhoneListing AS listed
+            WHERE (:pinned IS NULL OR listed.phone_pinned = :pinned)
+              AND listed.phone_title_key < :key_0)
+         + (SELECT COUNT(*) FROM @crate::reads::phone_releases::PhoneListing AS listed
+            WHERE (:pinned IS NULL OR listed.phone_pinned = :pinned)
+              AND listed.phone_title_key = :key_0
+              AND (listed.phone_title_key, listed.phone_added, listed.phone_release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -172,13 +229,13 @@ coven::read!(
     SELECT listed.phone_title_key AS key_0, listed.phone_title_key AS key_1,
            listed.phone_added AS key_2, listed.phone_release_id AS key_3
     FROM @crate::reads::phone_releases::PhoneListing AS listed
-    WHERE (:pinned IS NULL OR (listed.place = 0) = :pinned)
+    WHERE (:pinned IS NULL OR listed.phone_pinned = :pinned)
     ORDER BY listed.phone_title_key, listed.phone_title_key,
              listed.phone_added, listed.phone_release_id
     LIMIT 1 OFFSET min(:position,
         (SELECT COUNT(*)
          FROM @crate::reads::phone_releases::PhoneListing AS counted
-         WHERE (:pinned IS NULL OR (counted.place = 0) = :pinned)) - 1)
+         WHERE (:pinned IS NULL OR counted.phone_pinned = :pinned)) - 1)
 "#
 );
 
@@ -189,7 +246,7 @@ coven::read!(
     r#"
     SELECT COUNT(*) AS releases, COALESCE(SUM(listed.phone_total_size), 0) AS total_size
     FROM @crate::reads::phone_releases::PhoneListing AS listed
-    WHERE :pinned IS NULL OR (listed.place = 0) = :pinned
+    WHERE :pinned IS NULL OR listed.phone_pinned = :pinned
 "#
 );
 
@@ -252,10 +309,20 @@ fn phone_rows_read(
         };
     }
     Ok(match &window.from {
-        None => keyed!(PhoneReleaseTopParams { pinned, limit }),
+        None => match pinned {
+            None => keyed!(PhoneReleaseTopParams { limit }),
+            Some(pinned) => keyed!(PhoneKeptTopParams { pinned, limit }),
+        },
         Some(from) => {
             let [key_0, key_1, key_2, key_3] = key_values(from)?;
-            keyed!(PhoneReleaseWindowParams { pinned, limit, key_0, key_1, key_2, key_3 })
+            match pinned {
+                None => {
+                    keyed!(PhoneReleaseWindowParams { limit, key_0, key_1, key_2, key_3 })
+                }
+                Some(pinned) => {
+                    keyed!(PhoneKeptWindowParams { pinned, limit, key_0, key_1, key_2, key_3 })
+                }
+            }
         }
     })
 }

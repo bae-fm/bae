@@ -1,27 +1,30 @@
 //! The works an album's Details and a track's Credits list, each with its
 //! composers.
 
-// The composers of a work, as a JSON array of objects: each artist credited on
-// the work in a writing role, once, as the artist it shows after merges, in the
-// order of its first credit, with the page `pages` gives it (none when it has no
-// row there). `[]` for a work with no composer.
+// The composers of each work of `of_works`, each work once, as a JSON array of
+// objects: each artist credited on the work in a writing role, once, as the
+// artist it shows after merges, in the order of its first credit, with the page
+// `pages` gives it (none when it has no row there). No row for a work with no
+// composer.
 coven::fragment!(
-    WorkComposerPeople on works with pages(person_id TEXT, page TEXT) { composers: sql },
+    WorkComposerPeople with of_works(id TEXT), pages(person_id TEXT, page TEXT)
+    { composed_work_id: sql, composers: sql },
     r#"
-    SELECT COALESCE((
-        SELECT json_group_array(json_object(
-                   'id', composer.id, 'name', composer.name,
-                   'page', (SELECT page.page FROM pages AS page WHERE page.person_id = composer.id))
-                   ORDER BY composer.position)
-        FROM (
-            SELECT shown.id, shown.name, MIN(writing.position) AS position
-            FROM work_people AS writing
-            JOIN person_shown_as AS shown_as ON shown_as.person_id = writing.person_id
-            JOIN people AS shown ON shown.id = shown_as.shown_person_id
-            WHERE writing.work_id = @parent.id
-              AND writing.role IN (SELECT role FROM writing_credit_roles)
-            GROUP BY shown.id
-        ) AS composer), '[]') AS composers
+    SELECT composer.work_id AS composed_work_id,
+           json_group_array(json_object('id', composer.id, 'name', composer.name,
+                                        'page', page.page) ORDER BY composer.position)
+               AS composers
+    FROM (
+        SELECT writing.work_id, shown.id, shown.name, MIN(writing.position) AS position
+        FROM of_works
+        CROSS JOIN work_people AS writing ON writing.work_id = of_works.id
+        JOIN person_shown_as AS shown_as ON shown_as.person_id = writing.person_id
+        JOIN people AS shown ON shown.id = shown_as.shown_person_id
+        WHERE writing.role IN (SELECT role FROM writing_credit_roles)
+        GROUP BY writing.work_id, shown.id
+    ) AS composer
+    LEFT JOIN pages AS page ON page.person_id = composer.id
+    GROUP BY composer.work_id
 "#
 );
 
@@ -33,6 +36,10 @@ coven::fragment!(
 // them (their release's own). A row names the tracks that perform its work itself, as `placed` holds
 // them, and none when they are every track: a work performed only through its
 // parts has none. Its composers are [`WorkComposerPeople`].
+//
+// Each walk goes from a work up to the works it is part of, one index search
+// for each step. A walk down would have to look each part up in the list of
+// the release's works, and SQLite builds such a list again at every step.
 coven::fragment!(
     ReleaseWorks(release: String) with pages(person_id TEXT, page TEXT)
     { work_rows: sql },
@@ -52,51 +59,47 @@ coven::fragment!(
         FROM tracks AS track
         JOIN track_works AS performed ON performed.track_id = track.id
         WHERE track.release_id = :release),
-    listed(work_id) AS (
-        SELECT work_id FROM performed
+    reach(work_id, ancestor_id) AS (
+        SELECT performed.work_id, performed.work_id FROM performed
         UNION
-        SELECT part.parent_work_id
-        FROM listed JOIN work_parts AS part ON part.child_work_id = listed.work_id),
-    reach(ancestor_id, work_id) AS (
-        SELECT work_id, work_id FROM listed
-        UNION
-        SELECT reach.ancestor_id, part.child_work_id
-        FROM reach JOIN work_parts AS part ON part.parent_work_id = reach.work_id
-        WHERE part.child_work_id IN (SELECT work_id FROM listed)),
+        SELECT reach.work_id, part.parent_work_id
+        FROM reach JOIN work_parts AS part ON part.child_work_id = reach.ancestor_id),
     first_track(work_id, track_position) AS (
         SELECT reach.ancestor_id, MIN(performed.track_position)
         FROM reach JOIN performed ON performed.work_id = reach.work_id
         GROUP BY reach.ancestor_id),
-    tree(work_id, parent_work_id, depth, sort_path) AS (
-        SELECT listed.work_id, NULL, 0,
-               printf('%012d', first_track.track_position) || '/' || listed.work_id
-        FROM listed
-        JOIN first_track ON first_track.work_id = listed.work_id
-        WHERE NOT EXISTS (SELECT 1 FROM work_parts AS above
-                          WHERE above.child_work_id = listed.work_id
-                            AND above.parent_work_id IN (SELECT work_id FROM listed))
+    climbed(work_id, top_id, parent_work_id, depth, path_from_top) AS (
+        SELECT first_track.work_id, first_track.work_id, NULL, 0, '/' || first_track.work_id
+        FROM first_track
         UNION ALL
-        SELECT part.child_work_id, tree.work_id, tree.depth + 1,
-               tree.sort_path || '/' || printf('%012d', part.position) || '/' || part.child_work_id
-        FROM tree
-        JOIN work_parts AS part ON part.parent_work_id = tree.work_id
-        WHERE part.child_work_id IN (SELECT work_id FROM listed)
-          AND instr(tree.sort_path, part.child_work_id) = 0)
+        SELECT climbed.work_id, part.parent_work_id,
+               COALESCE(climbed.parent_work_id, part.parent_work_id), climbed.depth + 1,
+               '/' || part.parent_work_id || '/' || printf('%012d', part.position)
+                   || climbed.path_from_top
+        FROM climbed
+        JOIN work_parts AS part ON part.child_work_id = climbed.top_id
+        WHERE instr(climbed.path_from_top, part.parent_work_id) = 0)
     SELECT COALESCE(json_group_array(json_object(
-               'work_id', work.id, 'title', work.title, 'depth', tree.depth,
-               'parent_work_id', tree.parent_work_id,
-               'composers', json(@crate::records::work_fragments::WorkComposerPeople(
-                   parent: work, pages: (SELECT * FROM pages))),
+               'work_id', work.id, 'title', work.title, 'depth', climbed.depth,
+               'parent_work_id', climbed.parent_work_id,
+               'composers', json(COALESCE(composed.composers, '[]')),
                'tracks', json(CASE WHEN covering.covers_all THEN '[]'
                                    ELSE COALESCE(covering.places, '[]') END))
-               ORDER BY tree.sort_path), '[]') AS work_rows
-    FROM tree
-    JOIN works AS work ON work.id = tree.work_id
+               ORDER BY printf('%012d', top_track.track_position) || climbed.path_from_top), '[]') AS work_rows
+    FROM climbed
+    CROSS JOIN works AS work ON work.id = climbed.work_id
+    JOIN first_track AS top_track ON top_track.work_id = climbed.top_id
+    LEFT JOIN @crate::records::work_fragments::WorkComposerPeople(
+        of_works: (SELECT first_track.work_id FROM first_track),
+        pages: (SELECT * FROM pages)) AS composed
+      ON composed.composed_work_id = work.id
     LEFT JOIN @crate::records::place_fragments::CoveredPlaces(
         placed: (SELECT * FROM placed),
         covered: (SELECT performed.work_id, performed.track_id, performed.track_position
                   FROM performed)) AS covering
       ON covering.grouping = work.id
+    WHERE NOT EXISTS (SELECT 1 FROM work_parts AS above
+                      WHERE above.child_work_id = climbed.top_id)
 "#
 );
 
@@ -105,13 +108,18 @@ coven::fragment!(
 coven::fragment!(
     TrackWorkRows complete on tracks with pages(person_id TEXT, page TEXT) { work_rows: String },
     r#"
+    WITH own_works AS (
+        SELECT DISTINCT own.work_id FROM track_works AS own WHERE own.track_id = @parent.id)
     SELECT COALESCE(json_group_array(json_object(
                'work_id', work.id, 'title', work.title,
-               'composers', json(@crate::records::work_fragments::WorkComposerPeople(
-                   parent: work, pages: (SELECT * FROM pages)))) ORDER BY performed.position), '[]')
+               'composers', json(COALESCE(composed.composers, '[]'))) ORDER BY performed.position), '[]')
                AS work_rows
     FROM track_works AS performed
     JOIN works AS work ON work.id = performed.work_id
+    LEFT JOIN @crate::records::work_fragments::WorkComposerPeople(
+        of_works: (SELECT * FROM own_works),
+        pages: (SELECT * FROM pages)) AS composed
+      ON composed.composed_work_id = work.id
     WHERE performed.track_id = @parent.id
 "#
 );

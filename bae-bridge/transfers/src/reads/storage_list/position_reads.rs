@@ -13,11 +13,12 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE (entry.album_title_sort_key, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.album_title_sort_key < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.album_title_sort_key = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -32,11 +33,12 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE (entry.sort_title_back, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.sort_title_back < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.sort_title_back = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -51,11 +53,12 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE (entry.sort_artist, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.sort_artist < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.sort_artist = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -70,11 +73,12 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE (entry.sort_artist_back, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.sort_artist_back < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.sort_artist_back = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -89,11 +93,12 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE (entry.sort_media, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.sort_media < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.sort_media = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -108,11 +113,12 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE (entry.sort_media_back, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.sort_media_back < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.sort_media_back = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -127,11 +133,12 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE (entry.file_count, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.file_count < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.file_count = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -146,11 +153,12 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE (entry.sort_files_back, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.sort_files_back < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.sort_files_back = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -165,11 +173,12 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE (entry.total_size, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.total_size < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.total_size = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -184,11 +193,12 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE (entry.sort_size_back, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.sort_size_back < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.sort_size_back = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -203,11 +213,12 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE (entry.storage_order, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.storage_order < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.storage_order = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -222,11 +233,12 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE (entry.sort_storage_back, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.sort_storage_back < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.sort_storage_back = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -241,11 +253,12 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE (entry.created_at, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.created_at < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.created_at = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -260,11 +273,12 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE (entry.sort_added_back, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.sort_added_back < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.sort_added_back = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -280,12 +294,14 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE entry.stored = :stored
-      AND (entry.album_title_sort_key, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.album_title_sort_key < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.album_title_sort_key = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -301,12 +317,14 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE entry.stored = :stored
-      AND (entry.sort_title_back, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.sort_title_back < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.sort_title_back = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -322,12 +340,14 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE entry.stored = :stored
-      AND (entry.sort_artist, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.sort_artist < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.sort_artist = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -343,12 +363,14 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE entry.stored = :stored
-      AND (entry.sort_artist_back, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.sort_artist_back < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.sort_artist_back = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -364,12 +386,14 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE entry.stored = :stored
-      AND (entry.sort_media, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.sort_media < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.sort_media = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -385,12 +409,14 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE entry.stored = :stored
-      AND (entry.sort_media_back, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.sort_media_back < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.sort_media_back = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -406,12 +432,14 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE entry.stored = :stored
-      AND (entry.file_count, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.file_count < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.file_count = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -427,12 +455,14 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE entry.stored = :stored
-      AND (entry.sort_files_back, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.sort_files_back < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.sort_files_back = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -448,12 +478,14 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE entry.stored = :stored
-      AND (entry.total_size, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.total_size < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.total_size = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -469,12 +501,14 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE entry.stored = :stored
-      AND (entry.sort_size_back, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.sort_size_back < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.sort_size_back = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -490,12 +524,14 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE entry.stored = :stored
-      AND (entry.storage_order, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.storage_order < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.storage_order = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -511,12 +547,14 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE entry.stored = :stored
-      AND (entry.sort_storage_back, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.sort_storage_back < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.sort_storage_back = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -532,12 +570,14 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE entry.stored = :stored
-      AND (entry.created_at, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.created_at < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.created_at = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );
 
@@ -553,11 +593,13 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @bae_views::fragments::ReleaseListing AS entry
-    WHERE entry.stored = :stored
-      AND (entry.sort_added_back, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          < (:key_0, :key_1, :key_2, :key_3)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.sort_added_back < :key_0)
+         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
+            WHERE entry.stored = :stored
+              AND entry.sort_added_back = :key_0
+              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                  < (:key_1, :key_2, :key_3)) AS rows_before
 "#
 );

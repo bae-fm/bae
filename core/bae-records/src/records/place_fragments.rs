@@ -122,7 +122,7 @@ coven::fragment!(
         medium_count: sql
     },
     r#"
-    WITH medium AS (
+    WITH medium AS MATERIALIZED (
         SELECT placed.*
         FROM @crate::records::place_fragments::PlacedMediums(
             mediums: (SELECT * FROM mediums)) AS placed)

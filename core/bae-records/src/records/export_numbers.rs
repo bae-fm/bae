@@ -4,7 +4,7 @@
 //! across the medium's sides, and its disc is its medium's position, stated
 //! only for a release of several mediums.
 
-// Each track of one release, whose mediums and tracks' places the caller
+// Each track of the releases whose mediums and tracks' places the caller
 // gives, with its number among its medium's tracks in playing order and, for
 // a release of several mediums, its medium's position as its disc.
 coven::fragment!(
@@ -23,7 +23,7 @@ coven::fragment!(
     },
     r#"
     SELECT place.track_id, place.release_id, place.position,
-           ROW_NUMBER() OVER (PARTITION BY place.medium_position ORDER BY place.position)
+           ROW_NUMBER() OVER (PARTITION BY place.release_id, place.medium_position ORDER BY place.position)
                AS number,
            CASE WHEN place.medium_count > 1 THEN place.medium_position END AS disc
     FROM @crate::records::place_fragments::TrackPlaces(

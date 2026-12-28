@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS release_listing (
     media_empty INTEGER NOT NULL,
     media_key TEXT,
     created_at TEXT NOT NULL,
+    -- The year the release shows: its own, else its album's.
+    shown_year INTEGER,
     file_count INTEGER NOT NULL,
     total_size INTEGER NOT NULL,
     stored INTEGER NOT NULL,
@@ -40,7 +42,7 @@ CREATE TABLE IF NOT EXISTS release_listing (
         WHEN queued_count > 0 THEN 1
         WHEN download_queued = 1 THEN 2
         WHEN stored = 0 THEN 3
-        WHEN file_count > 0 AND pinned_count = file_count THEN 4
+        WHEN pinned_whole = 1 THEN 4
         ELSE 5 END) VIRTUAL NOT NULL,
     -- Each way of each of the Storage Manager's sorts that no column above
     -- sorts ascending: a column that does, never NULL, which a window of the
@@ -63,7 +65,11 @@ CREATE TABLE IF NOT EXISTS release_listing (
     sort_size_back INTEGER GENERATED ALWAYS AS (-total_size) VIRTUAL NOT NULL,
     sort_storage_back INTEGER GENERATED ALWAYS AS (-storage_order) VIRTUAL NOT NULL,
     sort_added_back TEXT COLLATE descending
-        GENERATED ALWAYS AS (created_at) VIRTUAL NOT NULL
+        GENERATED ALWAYS AS (created_at) VIRTUAL NOT NULL,
+    shown_year_back INTEGER GENERATED ALWAYS AS (-shown_year) VIRTUAL,
+    -- Whether each file of the release is pinned on this device.
+    pinned_whole INTEGER
+        GENERATED ALWAYS AS (file_count > 0 AND pinned_count = file_count) VIRTUAL NOT NULL
 ) STRICT;
 
 CREATE INDEX IF NOT EXISTS idx_release_listing_album ON release_listing (album_id);
@@ -102,6 +108,20 @@ CREATE INDEX IF NOT EXISTS idx_release_listing_added
     ON release_listing (created_at, album_title_sort_key, created_at, release_id);
 CREATE INDEX IF NOT EXISTS idx_release_listing_added_back
     ON release_listing (sort_added_back, album_title_sort_key, created_at, release_id);
+
+-- The phones' list of the releases that are pinned whole, and of the others.
+CREATE INDEX IF NOT EXISTS idx_release_listing_pinned_title
+    ON release_listing (pinned_whole, album_title_sort_key, album_title_sort_key, created_at,
+                        release_id);
+
+-- The orders in which a Subsonic client lists releases by date added and by year:
+-- the releases that tie go by when each was added, then by id.
+CREATE INDEX IF NOT EXISTS idx_release_listing_newest
+    ON release_listing (sort_added_back, created_at, release_id);
+CREATE INDEX IF NOT EXISTS idx_release_listing_year
+    ON release_listing (shown_year, created_at, release_id) WHERE shown_year IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_release_listing_year_back
+    ON release_listing (shown_year_back, created_at, release_id) WHERE shown_year_back IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_release_listing_stored_title
     ON release_listing (stored, album_title_sort_key, album_title_sort_key, created_at, release_id);
@@ -153,12 +173,13 @@ CREATE TRIGGER IF NOT EXISTS release_listing_refresh INSTEAD OF INSERT ON releas
 BEGIN
     INSERT INTO release_listing (
         release_id, album_id, album_title_sort_key, credit_sort_key, credit_person_ids,
-        media_empty, media_key, created_at, file_count, total_size, stored, pinned_count,
-        queued_count, download_queued, download_failed, move_failed)
+        media_empty, media_key, created_at, shown_year, file_count, total_size, stored,
+        pinned_count, queued_count, download_queued, download_failed, move_failed)
     SELECT r.id, r.album_id, album.title_sort_key, album.credit_sort_key, album.credit_person_ids,
            media.media_empty,
            media.media_key,
            r.created_at,
+           COALESCE(r.year, album.year),
            storage.file_count,
            storage.total_size,
            storage.stored,
@@ -181,6 +202,7 @@ BEGIN
         credit_person_ids = excluded.credit_person_ids,
         media_empty = excluded.media_empty,
         media_key = excluded.media_key,
+        shown_year = excluded.shown_year,
         file_count = excluded.file_count,
         total_size = excluded.total_size,
         stored = excluded.stored,
@@ -209,13 +231,13 @@ BEGIN
         AND EXISTS (SELECT 1 FROM release_storage WHERE release_id = NEW.id);
 END;
 
--- A release moving to another album lists the album it left and the one it
--- joined first. An album listed just now lists every release it holds, this
--- one with them, so its row then names that album; otherwise the release is
--- refreshed by itself. Its row is refreshed once either way, in one trigger
--- for the same reason as `release_added`. A release's `created_at` is written
--- once, with the row.
-CREATE TRIGGER IF NOT EXISTS release_changed AFTER UPDATE OF album_id ON releases
+-- A release stating another year refreshes its row. One moving to another
+-- album lists the album it left and the one it joined first. An album listed
+-- just now lists every release it holds, this one with them, so its row then
+-- names that album; otherwise the release is refreshed by itself. Its row is
+-- refreshed once either way, in one trigger for the same reason as
+-- `release_added`. A release's `created_at` is written once, with the row.
+CREATE TRIGGER IF NOT EXISTS release_changed AFTER UPDATE OF album_id, year ON releases
 BEGIN
     INSERT INTO album_listing_refresh (album_id)
     SELECT OLD.album_id WHERE OLD.album_id IS NOT NEW.album_id
@@ -263,8 +285,9 @@ BEGIN
       AND EXISTS (SELECT 1 FROM release_storage storage WHERE storage.release_id = r.id);
 END;
 
-CREATE TRIGGER IF NOT EXISTS release_listing_album_changed AFTER UPDATE OF title_sort_key, credit_sort_key, credit_person_ids ON album_listing
+CREATE TRIGGER IF NOT EXISTS release_listing_album_changed AFTER UPDATE OF title_sort_key, year, credit_sort_key, credit_person_ids ON album_listing
 WHEN OLD.title_sort_key IS NOT NEW.title_sort_key
+  OR OLD.year IS NOT NEW.year
   OR OLD.credit_sort_key IS NOT NEW.credit_sort_key
   OR OLD.credit_person_ids IS NOT NEW.credit_person_ids
 BEGIN

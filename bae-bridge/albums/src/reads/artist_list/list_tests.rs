@@ -1,40 +1,48 @@
 //! The plans of the artist list's windows, from a key and from the top, one
-//! statement for each term a sort can lead with.
+//! statement for each order.
 
 use super::*;
-use bae_bridge_shared::BridgeSortDirection;
-use bae_store::test_fixtures::query_plan::PlanOf;
+use bae_store::test_fixtures::list_checks::assert_window_reads_its_index;
+use bae_store::test_fixtures::query_plan::sql_of;
 
-/// Each window statement, the index leading with its first term, and that
-/// term's column.
-const ARTIST_WINDOWS: [(PlanOf, &str, &str); 4] = [
-    (ArtistWindowByName::SQL, "idx_artist_listing_name", "name_sort_key"),
-    (ArtistWindowByNameDescending::SQL, "idx_artist_listing_name_back", "sort_name_back"),
-    (ArtistWindowByAlbums::SQL, "idx_artist_listing_albums", "album_count"),
-    (ArtistWindowByAlbumsDescending::SQL, "idx_artist_listing_albums_back", "sort_albums_back"),
-];
+/// The windows of each order, from the top and from a key, read the index of
+/// the order: one module for each order, with a test for each window.
+macro_rules! windows_read_their_index {
+    ($($order:ident, $top:ident, $window:ident { $($field:ident: $value:expr),* }, $index:literal;)*) => {
+        $(
+            mod $order {
+                use super::*;
 
-#[tokio::test]
-async fn every_artist_window_seeks_the_index_leading_with_its_first_term() {
-    bae_store::test_fixtures::list_checks::assert_windows_seek_their_first_term(
-        bae_app_base::SCHEMA,
-        &ARTIST_WINDOWS,
-    )
-    .await;
+                #[test]
+                fn from_the_top() {
+                    let window = sql_of(&$top { $($field: $value,)* limit: 0 });
+                    assert_window_reads_its_index(bae_app_base::SCHEMA, window, $index);
+                }
+
+                #[test]
+                fn from_a_key() {
+                    let window = sql_of(&$window {
+                        $($field: $value,)*
+                        key_1: SortValue::Null,
+                        key_2: SortValue::Null,
+                        key_id: String::new(),
+                        limit: 0,
+                    });
+                    assert_window_reads_its_index(bae_app_base::SCHEMA, window, $index);
+                }
+            }
+        )*
+    };
 }
 
-#[tokio::test]
-async fn every_artist_window_from_the_top_reads_the_index_leading_with_its_first_term() {
-    bae_store::test_fixtures::list_checks::assert_tops_read_their_first_term(
-        bae_app_base::SCHEMA,
-        &[
-            (ArtistTopByName::SQL, "idx_artist_listing_name"),
-            (ArtistTopByNameDescending::SQL, "idx_artist_listing_name_back"),
-            (ArtistTopByAlbums::SQL, "idx_artist_listing_albums"),
-            (ArtistTopByAlbumsDescending::SQL, "idx_artist_listing_albums_back"),
-        ],
-    )
-    .await;
+#[rustfmt::skip]
+windows_read_their_index! {
+    name, ArtistTopByNameParams, ArtistWindowByNameParams { sort: ArtistNames::Ascending, by_albums: 0 }, "idx_artist_listing_name";
+    name_back, ArtistTopByNameParams, ArtistWindowByNameParams { sort: ArtistNames::Descending, by_albums: 0 }, "idx_artist_listing_name_back";
+    albums, ArtistTopByAlbumsParams, ArtistWindowByAlbumsParams { sort: ArtistCounts::Ascending }, "idx_artist_listing_albums";
+    albums_name_back, ArtistTopByAlbumsNameBackParams, ArtistWindowByAlbumsNameBackParams { sort: ArtistCounts::Ascending }, "idx_artist_listing_albums_name_back";
+    albums_back, ArtistTopByAlbumsParams, ArtistWindowByAlbumsParams { sort: ArtistCounts::Descending }, "idx_artist_listing_albums_back";
+    albums_back_name_back, ArtistTopByAlbumsNameBackParams, ArtistWindowByAlbumsNameBackParams { sort: ArtistCounts::Descending }, "idx_artist_listing_albums_back_name_back";
 }
 
 /// A window from the top holds the list's first rows under every sort.

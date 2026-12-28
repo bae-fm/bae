@@ -21,9 +21,9 @@ CREATE TABLE IF NOT EXISTS people (
 
 CREATE INDEX IF NOT EXISTS idx_people_name_key ON people (name_key);
 
-CREATE INDEX IF NOT EXISTS idx_artists_discogs_id ON people (discogs_artist_id);
+CREATE INDEX IF NOT EXISTS idx_artists_discogs_id ON people (discogs_artist_id) WHERE discogs_artist_id IS NOT NULL;
 
-CREATE INDEX IF NOT EXISTS idx_artists_mb_id ON people (musicbrainz_artist_id);
+CREATE INDEX IF NOT EXISTS idx_artists_mb_id ON people (musicbrainz_artist_id) WHERE musicbrainz_artist_id IS NOT NULL;
 
 -- An artist's other names, none of them its own (`people.name`): a name a
 -- credit prints for it, or an alias of a catalog record its data comes from.
@@ -422,9 +422,9 @@ CREATE TABLE IF NOT EXISTS labels (
 
 CREATE INDEX IF NOT EXISTS idx_labels_name_key ON labels (name_key);
 
-CREATE INDEX IF NOT EXISTS idx_labels_musicbrainz_id ON labels (musicbrainz_label_id);
+CREATE INDEX IF NOT EXISTS idx_labels_musicbrainz_id ON labels (musicbrainz_label_id) WHERE musicbrainz_label_id IS NOT NULL;
 
-CREATE INDEX IF NOT EXISTS idx_labels_discogs_id ON labels (discogs_label_id);
+CREATE INDEX IF NOT EXISTS idx_labels_discogs_id ON labels (discogs_label_id) WHERE discogs_label_id IS NOT NULL;
 
 -- Two library labels the person confirmed are one: `id` was absorbed into
 -- `into_label_id`. Both rows stay so a release naming the absorbed label still
@@ -524,7 +524,7 @@ CREATE TABLE IF NOT EXISTS release_labels (
     CHECK (label_id IS NOT NULL OR catalog_number IS NOT NULL)
 ) STRICT;
 
-CREATE INDEX IF NOT EXISTS idx_release_labels_label ON release_labels (label_id);
+CREATE INDEX IF NOT EXISTS idx_release_labels_label ON release_labels (label_id) WHERE label_id IS NOT NULL;
 
 -- Every barcode a pressing is printed with, in its source's order. A save
 -- replaces the release's whole list.
@@ -606,9 +606,9 @@ CREATE TABLE IF NOT EXISTS covers (
 -- A cover's row by each of its files, which coven's pending records name.
 CREATE INDEX IF NOT EXISTS idx_covers_browse_file ON covers (browse_file);
 CREATE INDEX IF NOT EXISTS idx_covers_large_file ON covers (large_file);
-CREATE INDEX IF NOT EXISTS idx_covers_original_file ON covers (original_file);
-CREATE INDEX IF NOT EXISTS idx_covers_source_file ON covers (source_file);
-CREATE INDEX IF NOT EXISTS idx_covers_embedded_picture ON covers (embedded_picture);
+CREATE INDEX IF NOT EXISTS idx_covers_original_file ON covers (original_file) WHERE original_file IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_covers_source_file ON covers (source_file) WHERE source_file IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_covers_embedded_picture ON covers (embedded_picture) WHERE embedded_picture IS NOT NULL;
 
 -- Each distinct picture the tags of a release's audio files embed, once per
 -- set of identical bytes (`hash`, the SHA-256 of the picture's bytes), in the

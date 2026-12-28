@@ -21,14 +21,15 @@ pub enum PersonSectionKind {
     Role(CreditRole),
 }
 
-// Each album or work that a section of a person's page lists, one row for
-// each: its holder, the section's kind ('albums', 'works', 'members', 'member_of' or 'role'), the
+// Each album or work that a section of the page of each person of `keys` lists,
+// one row for each: its holder, the section's kind ('albums', 'works', 'members', 'member_of' or 'role'), the
 // role of a role section, where the section comes in the page's order
 // (albums, works, members, member of, then each role, musicians before
 // production before the rest) and the item. An album a person holds a role on through several
-// credits is one item.
+// credits is one item. Each part starts from `keys`, so SQLite reads only their
+// rows.
 coven::fragment!(
-    PersonSectionItem {
+    PersonSectionItem with keys(person_id TEXT) {
         item_holder: sql,
         item_kind: sql,
         item_role: sql,
@@ -39,32 +40,40 @@ coven::fragment!(
     r#"
     SELECT link.person_id AS item_holder, 'albums' AS item_kind, NULL AS item_role,
            NULL AS item_role_words, 0 AS item_rank, link.album_id AS item_id
-    FROM album_person_link AS link
+    FROM keys
+    CROSS JOIN album_person_link AS link ON link.person_id = keys.person_id
     UNION ALL
     SELECT listing.person_id, 'works', NULL, NULL, 1, listing.item_id
-    FROM composer_detail_row AS listing
-    WHERE listing.section = 0 AND listing.place = 0
+    FROM keys
+    CROSS JOIN composer_detail_row AS listing
+            ON listing.person_id = keys.person_id AND listing.section = 0
+    WHERE listing.place = 0
     UNION ALL
     SELECT edge.shown_band, 'members', NULL, NULL, 2, edge.shown_member
-    FROM @bae_records::records::person_members::ShownMembership AS edge
+    FROM keys
+    CROSS JOIN @bae_records::records::person_members::ShownMembership AS edge
+            ON edge.shown_band = keys.person_id
     UNION ALL
     SELECT edge.shown_member, 'member_of', NULL, NULL, 3, edge.shown_band
-    FROM @bae_records::records::person_members::ShownMembership AS edge
+    FROM keys
+    CROSS JOIN @bae_records::records::person_members::ShownMembership AS edge
+            ON edge.shown_member = keys.person_id
     UNION ALL
     SELECT held.holder_id, 'role', held.held_role, held.held_role_words, 4 + held.held_rank,
            held.held_album
-    FROM @bae_records::records::person_role_fragments::PersonRoleCredit AS held
-    JOIN album_listing AS listing ON listing.album_id = held.held_album
+    FROM @bae_records::records::person_role_fragments::PersonRoleCredit(
+             holders: (SELECT * FROM keys)) AS held
+    CROSS JOIN album_listing AS listing ON listing.album_id = held.held_album
 "#
 );
 
-// Each section of each person's page, one row for each: its holder, its kind
+// Each section of the page of each person of `keys`, one row for each: its holder, its kind
 // ('albums', 'works', 'members', 'member_of' or 'role'), the role of a role
 // section, how many albums, rows or people it lists and where it comes in the
 // page's order (albums, works, members, member of, then each role, musicians
 // before production before the rest). A section with nothing is no row.
 coven::fragment!(
-    PersonSectionRow complete {
+    PersonSectionRow complete with keys(person_id TEXT) {
         section_holder: sql,
         section_kind: String,
         section_role: Option<String>,
@@ -76,7 +85,7 @@ coven::fragment!(
     SELECT item.item_holder AS section_holder, item.item_kind AS section_kind,
            item.item_role AS section_role, item.item_role_words AS section_role_words,
            COUNT(DISTINCT item.item_id) AS section_entries, MIN(item.item_rank) AS section_rank
-    FROM @crate::person_page::PersonSectionItem AS item
+    FROM @crate::person_page::PersonSectionItem(keys: (SELECT * FROM keys)) AS item
     GROUP BY item.item_holder, item.item_kind, item.item_role, item.item_role_words
 "#
 );

@@ -20,11 +20,14 @@ CREATE TABLE IF NOT EXISTS artist_listing (
     sort_albums_back INTEGER NOT NULL GENERATED ALWAYS AS (-album_count) VIRTUAL
 ) STRICT;
 
--- One index for each term the artist list can sort by first.
+-- An index for each way of the artist list's names, and for each way of a count
+-- with the names each way after it.
 CREATE INDEX IF NOT EXISTS idx_artist_listing_name ON artist_listing (name_sort_key, person_id);
-CREATE INDEX IF NOT EXISTS idx_artist_listing_name_back ON artist_listing (sort_name_back);
-CREATE INDEX IF NOT EXISTS idx_artist_listing_albums ON artist_listing (album_count);
-CREATE INDEX IF NOT EXISTS idx_artist_listing_albums_back ON artist_listing (sort_albums_back);
+CREATE INDEX IF NOT EXISTS idx_artist_listing_name_back ON artist_listing (sort_name_back, person_id);
+CREATE INDEX IF NOT EXISTS idx_artist_listing_albums ON artist_listing (album_count, name_sort_key, person_id);
+CREATE INDEX IF NOT EXISTS idx_artist_listing_albums_name_back ON artist_listing (album_count, sort_name_back, person_id);
+CREATE INDEX IF NOT EXISTS idx_artist_listing_albums_back ON artist_listing (sort_albums_back, name_sort_key, person_id);
+CREATE INDEX IF NOT EXISTS idx_artist_listing_albums_back_name_back ON artist_listing (sort_albums_back, sort_name_back, person_id);
 
 -- Both columns run one way, so the index serves the grid grouped by artist's
 -- sections in either direction.

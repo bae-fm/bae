@@ -48,8 +48,8 @@ coven::fragment!(
 );
 
 // Each release the Storage Manager lists (`release_listing`): its album's title
-// key and credit key, its media, when it was added, its files' count and size,
-// whether they are stored, how many are pinned and how many wait in this
+// key and credit key, its media, when it was added, the year it shows, its files' count and size,
+// whether they are stored, how many are pinned, whether each is, and how many wait in this
 // device's upload queue, whether this device's download queue holds it or it
 // failed, whether its move failed, and where it sorts by storage. Each `sort_`
 // column is one way of one of the list's sorts, which an index leads with:
@@ -59,8 +59,9 @@ coven::fragment!(
     r#"
     SELECT listing.release_id, listing.album_id, listing.album_title_sort_key,
            listing.credit_sort_key, listing.credit_person_ids, listing.media_empty,
-           listing.media_key, listing.created_at, listing.file_count, listing.total_size,
-           listing.stored, listing.pinned_count, listing.queued_count,
+           listing.media_key, listing.created_at, listing.shown_year, listing.shown_year_back,
+           listing.file_count, listing.total_size,
+           listing.stored, listing.pinned_count, listing.pinned_whole, listing.queued_count,
            listing.download_queued, listing.download_failed, listing.move_failed,
            listing.storage_order, listing.sort_title_back, listing.sort_artist,
            listing.sort_artist_back, listing.sort_media, listing.sort_media_back,
@@ -133,13 +134,18 @@ coven::fragment!(
 // name's sort key in the device's language, and how many works, releases
 // linked to those works and credits linked to no work it has. `sort_name_back`
 // runs the name descending, `sort_works_back` and `sort_releases_back` the
-// counts.
+// counts. The columns named after both counts sort by the one and then the
+// other.
 coven::fragment!(
     ComposerListing complete,
     r#"
     SELECT listing.person_id, listing.name, listing.name_sort_key, listing.work_count,
            listing.linked_release_count, listing.unlinked_credit_count, listing.sort_name_back,
-           listing.sort_works_back, listing.sort_releases_back
+           listing.sort_works_back, listing.sort_releases_back,
+           listing.sort_works_releases, listing.sort_works_releases_back,
+           listing.sort_works_back_releases, listing.sort_works_back_releases_back,
+           listing.sort_releases_works, listing.sort_releases_works_back,
+           listing.sort_releases_back_works, listing.sort_releases_back_works_back
     FROM composer_listing AS listing
 "#
 );

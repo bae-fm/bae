@@ -198,19 +198,17 @@ coven::fragment!(
 "#
 );
 
-// The groups the list folds shut, each its watched folder's path and its
-// folder, as its header places it: those [`Folded`] says are folded.
+// The releases the list folds away: those in a group [`Folded`] says is
+// folded. A read finds one by its entry.
 coven::fragment!(
-    FoldedGroups(folds_only: bool, folded: String) {
-        folded_root: sql,
-        folded_folder: sql
-    },
+    FoldedReleases(folds_only: bool, folded: String) { folded_entry: sql },
     r#"
-    SELECT header.watched_folder_path AS folded_root, header.key AS folded_folder
-    FROM import_list_placement AS header
-    WHERE header.item = 'group'
+    SELECT member.entry AS folded_entry
+    FROM import_list_placement AS member
+    WHERE member.item <> 'group'
+      AND member.group_folder IS NOT NULL
       AND @crate::row_fragments::Folded(
-          folds_only: :folds_only, folded: :folded, parent: header)
+          folds_only: :folds_only, folded: :folded, parent: member)
 "#
 );
 

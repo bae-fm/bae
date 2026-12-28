@@ -30,13 +30,11 @@ coven::fragment!(
           WHERE shown.person_id = :artist)
     UNION ALL
     SELECT held.held_album
-    FROM @bae_records::records::person_role_fragments::PersonRoleCredit AS held
-    WHERE :role IS NOT NULL
-      AND held.holder_id = (
-          SELECT shown.shown_person_id
-          FROM @bae_records::records::browse_fragments::ShownPerson AS shown
-          WHERE shown.person_id = :artist)
-      AND held.held_role = :role
+    FROM @bae_records::records::person_role_fragments::PersonRoleCredit(holders: (
+             SELECT shown.shown_person_id AS person_id
+             FROM @bae_records::records::browse_fragments::ShownPerson AS shown
+             WHERE :role IS NOT NULL AND shown.person_id = :artist)) AS held
+    WHERE held.held_role = :role
       AND held.held_role_words IS :role_words
 "#
 );
@@ -63,7 +61,8 @@ fn role_parameters(role: Option<&CreditColumns>) -> (Option<String>, Option<Stri
 }
 
 // The cards of a person's section at or after a key of its order, at most
-// `limit`, each with its key.
+// `limit`, each with its key. `listing` picks the window's albums, so SQLite
+// reads the cards of those alone.
 coven::read!(
     PersonAlbumWindow(
         artist: String,
@@ -79,11 +78,17 @@ coven::read!(
            listing.title_sort_key AS order_key_1,
            listing.album_id AS order_key_2,
            card.*
-    FROM @crate::reads::person_albums::PersonSectionAlbum(artist: :artist, role: :role, role_words: :role_words) AS member
-    JOIN @bae_views::fragments::AlbumListing AS listing ON listing.album_id = member.member_album
-    CROSS JOIN @bae_bridge_shared::reads::album_card::AlbumGridCard AS card ON card.summary_album_id = listing.album_id
-    WHERE (listing.sort_year, listing.title_sort_key, listing.album_id)
-          >= (:order_key_0, :order_key_1, :order_key_2)
+    FROM (SELECT listed.sort_year, listed.title_sort_key, listed.album_id
+          FROM @crate::reads::person_albums::PersonSectionAlbum(
+                   artist: :artist, role: :role, role_words: :role_words) AS member
+          JOIN @bae_views::fragments::AlbumListing AS listed
+            ON listed.album_id = member.member_album
+          WHERE (listed.sort_year, listed.title_sort_key, listed.album_id)
+                >= (:order_key_0, :order_key_1, :order_key_2)
+          ORDER BY listed.sort_year, listed.title_sort_key, listed.album_id
+          LIMIT :limit) AS listing
+    CROSS JOIN @bae_bridge_shared::reads::album_card::AlbumGridCard AS card
+            ON card.summary_album_id = listing.album_id
     ORDER BY listing.sort_year, listing.title_sort_key, listing.album_id
     LIMIT :limit
 "#
@@ -102,9 +107,15 @@ coven::read!(
            listing.title_sort_key AS order_key_1,
            listing.album_id AS order_key_2,
            card.*
-    FROM @crate::reads::person_albums::PersonSectionAlbum(artist: :artist, role: :role, role_words: :role_words) AS member
-    JOIN @bae_views::fragments::AlbumListing AS listing ON listing.album_id = member.member_album
-    CROSS JOIN @bae_bridge_shared::reads::album_card::AlbumGridCard AS card ON card.summary_album_id = listing.album_id
+    FROM (SELECT listed.sort_year, listed.title_sort_key, listed.album_id
+          FROM @crate::reads::person_albums::PersonSectionAlbum(
+                   artist: :artist, role: :role, role_words: :role_words) AS member
+          JOIN @bae_views::fragments::AlbumListing AS listed
+            ON listed.album_id = member.member_album
+          ORDER BY listed.sort_year, listed.title_sort_key, listed.album_id
+          LIMIT :limit) AS listing
+    CROSS JOIN @bae_bridge_shared::reads::album_card::AlbumGridCard AS card
+            ON card.summary_album_id = listing.album_id
     ORDER BY listing.sort_year, listing.title_sort_key, listing.album_id
     LIMIT :limit
 "#

@@ -61,7 +61,10 @@ coven::read!(
     JOIN @bae_records::records::work_fragments::ReleaseSections(
         release: :release,
         pages: (SELECT page.person_id, page.page, page.picture
-                FROM @bae_views::person_pages::PersonPages AS page)) AS sections
+                FROM @bae_records::records::credit_fragments::PeopleOnRelease(
+                    release: :release) AS named
+                CROSS JOIN @bae_views::person_pages::PersonPages AS page
+                        ON page.person_id = named.named_person_id)) AS sections
       ON sections.sections_release_id = stated.pressing_release_id
     WHERE stated.pressing_release_id = :release
 "#
@@ -89,7 +92,10 @@ coven::read!(
            sections.work_rows
     FROM @bae_records::records::work_fragments::TrackSections(
         pages: (SELECT page.person_id, page.page, page.picture
-                FROM @bae_views::person_pages::PersonPages AS page)) AS sections
+                FROM @bae_records::records::credit_fragments::PeopleOnTrack(
+                    track: :track) AS named
+                CROSS JOIN @bae_views::person_pages::PersonPages AS page
+                        ON page.person_id = named.named_person_id)) AS sections
     WHERE sections.sections_track_id = :track
 "#
 );

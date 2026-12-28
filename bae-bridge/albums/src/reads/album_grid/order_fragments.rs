@@ -1,7 +1,6 @@
 //! The album grid's order as SQL: its rows with the terms it sorts them by,
-//! which the grid's window, page, position and key reads compare and sort, and
-//! its cards numbered in that order, and which card in that order each card a
-//! caller names is.
+//! which the grid's reads compare and sort, and which card in that order each
+//! card a caller names is.
 
 // The rows of the flat grid, each album, with every value it
 // can sort them by first, and for each of the four places of its sort, the two
@@ -161,46 +160,6 @@ coven::fragment!(
                WHEN 'added_back' THEN sorted.sort_added_back
                ELSE '' END COLLATE descending AS fourth_back
     FROM @bae_views::fragments::AlbumPersonLink AS sorted
-"#
-);
-
-// The cards of the flat grid: each card's album, the artist
-// whose group holds it, none here, and its position counted from 0 in the
-// grid's order.
-coven::fragment!(
-    FlatAlbumCards(first: String, second: String, third: String, fourth: String) {
-        section_id: sql,
-        position: sql,
-        album_id: sql
-    },
-    r#"
-    SELECT entry.album_id, NULL AS section_id,
-           ROW_NUMBER() OVER (
-               ORDER BY entry.first, entry.first_back, entry.second, entry.second_back,
-                        entry.third, entry.third_back, entry.fourth, entry.fourth_back,
-                        entry.album_id) - 1 AS position
-    FROM @crate::reads::album_grid::order_fragments::FlatAlbumOrder(
-             first: :first, second: :second, third: :third, fourth: :fourth) AS entry
-"#
-);
-
-// The cards of the grid grouped by artist: each card's album, the artist
-// whose group holds it, and its position counted from 0 in the
-// grid's order.
-coven::fragment!(
-    GroupedAlbumCards(first: String, second: String, third: String, fourth: String) {
-        position: sql,
-        album_id: sql,
-        section_id: sql
-    },
-    r#"
-    SELECT entry.album_id, entry.person_id AS section_id,
-           ROW_NUMBER() OVER (
-               ORDER BY entry.first, entry.first_back, entry.second, entry.second_back,
-                        entry.third, entry.third_back, entry.fourth, entry.fourth_back,
-                        entry.album_id) - 1 AS position
-    FROM @crate::reads::album_grid::order_fragments::GroupedAlbumOrder(
-             first: :first, second: :second, third: :third, fourth: :fourth) AS entry
 "#
 );
 

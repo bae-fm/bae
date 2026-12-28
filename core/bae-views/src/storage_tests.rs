@@ -66,6 +66,32 @@ async fn renaming_an_album_renames_its_releases_listing_rows() {
     assert_eq!(renamed, vec![true; 2]);
 }
 
+/// A release's listing row shows the year of its album, and the release's own
+/// once it states one, as each changes.
+#[tokio::test]
+async fn a_changed_year_changes_the_listing_row_s_year() {
+    let (db, _tmp) = bae_store::test_fixtures::temp_db(crate::TEST_SCHEMA).await;
+    let records = test_records(&db);
+    album_a_with_early().write(&records).await;
+    let shown = async || {
+        let listed = crate::storage::ListedYearParams { release: RELEASE_EARLY.into() };
+        db.read_row(listed).await.unwrap().shown_year
+    };
+    assert_eq!(shown().await, None);
+
+    records
+        .save_release_metadata_for_test(RELEASE_EARLY, |edit| edit.album.year = Some(2001))
+        .await
+        .unwrap();
+    assert_eq!(shown().await, Some(2001), "the album's");
+
+    records
+        .save_release_metadata_for_test(RELEASE_EARLY, |edit| edit.pressing.year = Some(2010))
+        .await
+        .unwrap();
+    assert_eq!(shown().await, Some(2010), "the release's own");
+}
+
 /// The trigger that runs first of the two on a release arriving, which
 /// SQLite runs in no order it names: the listing's tests hold under each.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

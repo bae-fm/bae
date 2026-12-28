@@ -48,6 +48,11 @@ CREATE TABLE IF NOT EXISTS import_candidate_standing (
 CREATE INDEX IF NOT EXISTS idx_import_candidate_standing_import
     ON import_candidate_standing (import_step) WHERE import_step IS NOT NULL;
 
+-- The identification of the files a verdict is of, which the verdict's cards
+-- read.
+CREATE INDEX IF NOT EXISTS idx_import_candidate_standing_files
+    ON import_candidate_standing (content_hash) WHERE content_hash IS NOT NULL;
+
 -- The identifications counted as one batch, for the count the import list
 -- draws: each candidate admitted since the batch opened, and whether its
 -- identification has ended. Every change to a candidate's identification

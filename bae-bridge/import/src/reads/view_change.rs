@@ -55,19 +55,22 @@ coven::read!(
     r#"
     SELECT p.placed_key AS key
     FROM json_each(:keys) AS asked
-    JOIN @bae_import_list::fragments::PlacedReleases AS p ON p.placed_key = unhex(asked.value)
-    JOIN @bae_import_list::row_fragments::KeptReleases(
+    CROSS JOIN @bae_import_list::fragments::PlacedReleases AS p
+        ON p.placed_key = unhex(asked.value)
+    CROSS JOIN @bae_import_list::row_fragments::KeptReleases(
             filter: :filter, filter_text: :filter_text) AS kept
         ON kept.kept_entry = p.placed_entry
     WHERE p.placed_tab = :tab
-      AND (p.placed_root, p.placed_group) IN (
-          SELECT shut.folded_root, shut.folded_folder
-          FROM @bae_import_list::row_fragments::FoldedGroups(
-              folds_only: :folds_only, folded: :folded) AS shut)
-      AND (p.placed_root, p.placed_group) NOT IN (
-          SELECT shut_before.folded_root, shut_before.folded_folder
-          FROM @bae_import_list::row_fragments::FoldedGroups(
-              folds_only: :folds_only_before, folded: :folded_before) AS shut_before)
+      AND EXISTS (
+          SELECT 1
+          FROM @bae_import_list::row_fragments::FoldedReleases(
+              folds_only: :folds_only, folded: :folded) AS shut
+          WHERE shut.folded_entry = p.placed_entry)
+      AND NOT EXISTS (
+          SELECT 1
+          FROM @bae_import_list::row_fragments::FoldedReleases(
+              folds_only: :folds_only_before, folded: :folded_before) AS shut_before
+          WHERE shut_before.folded_entry = p.placed_entry)
 "#
 );
 

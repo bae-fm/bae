@@ -16,7 +16,9 @@ use bae_store::{DbError, Store};
 // column starts at its `second_column_start`. The four are NULL together when
 // the request names no track or the shown release lacks it. A compilation's rows show each
 // track's artist. No row for an album the library does not hold or that has no
-// releases.
+// releases. `searched` is the list again for the parts that find `track` in it,
+// as a step of its own so that SQLite builds it once for them, and not at all
+// when the request names no track.
 coven::read!(
     AlbumTrackListOf(album: String, chosen: String, track: String) {
         revealed_item_index: Option<u32>,
@@ -36,6 +38,17 @@ coven::read!(
             )?,
     },
     r#"
+    WITH searched AS MATERIALIZED (
+        SELECT tracks.groups
+        FROM @bae_records::records::release_detail::ShownReleaseOfAlbum(
+            album: :album, chosen: :chosen, track: :track) AS shown
+        JOIN @bae_records::records::release_detail::AlbumReleaseOrder(album: :album) AS ordered
+          ON ordered.ordered_index = shown.shown_release_index
+        JOIN @bae_records::records::release_detail::ReleaseTrackList(
+            given: @bae_members::profiles::fragments::OwnTrackRatings) AS tracks
+          ON tracks.track_list_release_id = ordered.ordered_id
+        WHERE :track <> ''
+    )
     SELECT list.*, facts.*, current.*,
            CASE WHEN :track <> '' THEN
                (SELECT held.key + (grouped.value ->> 'heading' IS NOT NULL)
@@ -43,10 +56,10 @@ coven::read!(
                                SELECT SUM(json_array_length(earlier.value, '$.tracks')
                                           + (earlier.value ->> 'heading' IS NOT NULL)
                                           + (earlier.value ->> 'displayed_duration_ms' IS NOT NULL))
-                               FROM json_each(list.groups) AS earlier
+                               FROM json_each(searched.groups) AS earlier
                                WHERE earlier.key < grouped.key
                            ), 0)
-                FROM json_each(list.groups) AS grouped,
+                FROM json_each(searched.groups) AS grouped,
                      json_each(grouped.value, '$.tracks') AS held
                 WHERE held.value ->> '$.id' = :track)
            END AS revealed_item_index,
@@ -70,7 +83,8 @@ coven::read!(
     JOIN @bae_records::records::release_detail::ReleaseAlbumFacts AS facts
       ON facts.album_id = :album
     LEFT JOIN @bae_bridge_shared::reads::current_track::CurrentTrackMark AS current ON 1
-    LEFT JOIN json_each(list.groups) AS revealed_group
+    LEFT JOIN searched ON 1
+    LEFT JOIN json_each(searched.groups) AS revealed_group
       ON EXISTS (SELECT 1 FROM json_each(revealed_group.value, '$.tracks') AS held
                  WHERE held.value ->> '$.id' = :track)
     LEFT JOIN json_each(revealed_group.value, '$.tracks') AS revealed_track

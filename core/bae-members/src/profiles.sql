@@ -12,7 +12,7 @@ CREATE TABLE profiles (
     avatar_id TEXT
 ) STRICT;
 -- A profile by its picture's file, which coven's pending records name.
-CREATE INDEX profiles_avatar ON profiles(avatar_id);
+CREATE INDEX profiles_avatar ON profiles(avatar_id) WHERE avatar_id IS NOT NULL;
 
 -- Ratings identify one person's judgment of an album or one release's track.
 CREATE TABLE ratings (
@@ -27,7 +27,7 @@ CREATE TABLE ratings (
 ) STRICT;
 
 -- An album's ratings read along the album.
-CREATE INDEX ratings_album ON ratings(album_id);
+CREATE INDEX ratings_album ON ratings(album_id) WHERE album_id IS NOT NULL;
 
 -- How the library shows ratings, for albums and for tracks: as stars, as a
 -- heart for three stars or more, or hidden. One row, keyed 'library', which

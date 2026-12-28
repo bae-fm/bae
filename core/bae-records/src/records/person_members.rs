@@ -105,7 +105,8 @@ coven::fragment!(
 // shows as, one row for each, with the sort key of its name and what it plays
 // in the band, a JSON array of both memberships' instruments when two merged
 // artists hold one, and whether Discogs named any of them: with `as_band`, the
-// members of the band, else the bands of the member.
+// members of the band, else the bands of the member. The two ways are two
+// halves, so that each finds its memberships by an index of its own end.
 coven::fragment!(
     PersonMembershipEntry complete(artist: String, as_band: bool) {
         entry_person: String,
@@ -115,14 +116,20 @@ coven::fragment!(
     },
     r#"
     WITH shown_edge AS (
-        SELECT CASE WHEN :as_band THEN edge.shown_member ELSE edge.shown_band END AS counterpart,
-               edge.shown_instruments AS instruments,
+        SELECT edge.shown_member AS counterpart, edge.shown_instruments AS instruments,
                edge.shown_from_discogs AS from_discogs
         FROM @crate::records::person_members::ShownMembership AS edge
-        WHERE CASE WHEN :as_band THEN edge.shown_band ELSE edge.shown_member END = (
-                  SELECT asked.shown_person_id
-                  FROM person_shown_as AS asked
-                  WHERE asked.person_id = :artist)
+        WHERE :as_band
+          AND edge.shown_band = (SELECT asked.shown_person_id
+                                 FROM person_shown_as AS asked
+                                 WHERE asked.person_id = :artist)
+        UNION ALL
+        SELECT edge.shown_band, edge.shown_instruments, edge.shown_from_discogs
+        FROM @crate::records::person_members::ShownMembership AS edge
+        WHERE NOT :as_band
+          AND edge.shown_member = (SELECT asked.shown_person_id
+                                   FROM person_shown_as AS asked
+                                   WHERE asked.person_id = :artist)
     )
     SELECT named.id AS entry_person,
            bae_name_key(named.name, (SELECT sort.language FROM name_sort AS sort)) AS entry_sort_key,

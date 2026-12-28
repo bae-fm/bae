@@ -13,8 +13,9 @@ coven::fragment!(
 // The release's tracks in playing order, grouped by side or disc (a run of
 // tracks on one side is one group), as a JSON array of groups: each group
 // with the heading and playing time it can show, where its second column
-// starts, and its tracks with their credits
-// and the rating `given` gives each.
+// starts, and its tracks with their credits and the rating `given` gives each.
+// A track shows its own credits, else its album's, which the fragment reads
+// once for the release.
 coven::fragment!(
     TrackGroups on releases
     with given(track_id TEXT, shown TEXT) { track_groups: String },
@@ -32,15 +33,17 @@ coven::fragment!(
                place.side_kind, place.side_ordinal,
                COALESCE(@crate::records::credit_fragments::TrackOwnCredits(parent: track), '[]')
                    AS own_credits,
-               @crate::records::credit_fragments::TrackCredits(parent: track) AS shown_credits,
                (SELECT seen.shown FROM given AS seen WHERE seen.track_id = track.id)
                    AS rating
-        FROM tracks AS track
-        JOIN @crate::records::place_fragments::TrackPlaces(
+        FROM @crate::records::place_fragments::TrackPlaces(
             mediums: (SELECT * FROM own_mediums),
             places: (SELECT * FROM own_places)) AS place
-          ON place.track_id = track.id
+        CROSS JOIN tracks AS track ON track.id = place.track_id
         WHERE track.release_id = @parent.id),
+    of_album AS MATERIALIZED (
+        SELECT @crate::records::fragments::AlbumCredits(parent: album) AS credits
+        FROM albums AS album
+        WHERE album.id = @parent.album_id),
     island AS (
         SELECT placed.*,
                ROW_NUMBER() OVER (ORDER BY position)
@@ -54,9 +57,12 @@ coven::fragment!(
                CASE WHEN COUNT(*) > 8 THEN (COUNT(*) + 1) / 2 END AS second_column_start,
                json_group_array(json_object(
                    'id', id, 'title', title, 'duration_ms', duration_ms, 'number', number,
-                   'own_credits', json(own_credits), 'shown_credits', json(shown_credits),
+                   'own_credits', json(own_credits),
+                   'shown_credits', json(CASE own_credits WHEN '[]' THEN of_album.credits
+                                                          ELSE own_credits END),
                    'rating', json(rating)) ORDER BY position) AS tracks
         FROM island
+        CROSS JOIN of_album
         GROUP BY side_kind, side_ordinal, island)
     SELECT json_group_array(json_object(
                'heading', CASE WHEN side_kind <> 'flat'

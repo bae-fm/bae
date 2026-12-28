@@ -50,7 +50,8 @@ CREATE TABLE IF NOT EXISTS release_grouping (
 ) STRICT;
 
 -- The groupings sitting in a folder, and the one that reads its files.
-CREATE INDEX IF NOT EXISTS release_grouping_by_parent ON release_grouping (parent_folder);
+CREATE INDEX IF NOT EXISTS release_grouping_by_parent ON release_grouping (parent_folder)
+    WHERE parent_folder IS NOT NULL;
 
 CREATE UNIQUE INDEX IF NOT EXISTS release_grouping_parent_reader
     ON release_grouping (parent_folder) WHERE reads_parent_files = 1;

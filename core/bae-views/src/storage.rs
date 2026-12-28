@@ -37,6 +37,17 @@ coven::read!(
 "#
 );
 
+// The year the release `release`'s listing row shows.
+#[cfg(test)]
+coven::read!(
+    ListedYear(release: String) { shown_year: Option<i64> },
+    r#"
+    SELECT listing.shown_year
+    FROM release_listing AS listing
+    WHERE listing.release_id = :release
+"#
+);
+
 // The release `release`'s listing row's media columns.
 #[cfg(test)]
 coven::read!(

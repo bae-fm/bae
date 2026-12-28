@@ -4,7 +4,8 @@
 //! window's first key on, in the order's terms, each row with its key and its
 //! album's card; grouped by artist, with the album's other credits too. Each
 //! row also says which of the cards the screen asked about it is: a JSON array
-//! of their places among them.
+//! of their places among them. `entry` picks the window's rows before the read
+//! joins their cards, so SQLite sorts the keys alone.
 
 // The window of the flat grid, sorted first by `sort`.
 coven::read!(
@@ -45,15 +46,22 @@ coven::read!(
             FROM @crate::reads::album_grid::order_fragments::RequestedCards(cards: :cards)
                  AS requested
             WHERE requested.album_id = entry.album_id) AS marked_cards
-    FROM @crate::reads::album_grid::order_fragments::FlatAlbumOrder(
-             first: :first, second: :second, third: :third, fourth: :fourth) AS entry
+    FROM (SELECT placed.{sort}, placed.second, placed.second_back, placed.third,
+                 placed.third_back, placed.fourth, placed.fourth_back,
+                 placed.album_id
+          FROM @crate::reads::album_grid::order_fragments::FlatAlbumOrder(
+                   first: :first, second: :second, third: :third, fourth: :fourth) AS placed
+          WHERE (placed.{sort}, placed.second, placed.second_back,
+                placed.third, placed.third_back, placed.fourth,
+                placed.fourth_back, placed.album_id)
+                >= (:key_0, :key_1, :key_2, :key_3,
+                :key_4, :key_5, :key_6, :key_7)
+          ORDER BY placed.{sort}, placed.second, placed.second_back,
+                   placed.third, placed.third_back, placed.fourth,
+                   placed.fourth_back, placed.album_id
+          LIMIT :limit) AS entry
     CROSS JOIN @bae_bridge_shared::reads::album_card::AlbumGridCard AS shown
             ON shown.summary_album_id = entry.album_id
-    WHERE (entry.{sort}, entry.second, entry.second_back,
-          entry.third, entry.third_back, entry.fourth,
-          entry.fourth_back, entry.album_id)
-          >= (:key_0, :key_1, :key_2, :key_3,
-          :key_4, :key_5, :key_6, :key_7)
     ORDER BY entry.{sort}, entry.second, entry.second_back,
              entry.third, entry.third_back, entry.fourth,
              entry.fourth_back, entry.album_id
@@ -106,18 +114,25 @@ coven::read!(
                      fourth: :fourth) AS requested
             WHERE requested.album_id = entry.album_id
               AND requested.section_id = entry.person_id) AS marked_cards
-    FROM @crate::reads::album_grid::order_fragments::GroupedAlbumOrder(
-             first: :first, second: :second, third: :third, fourth: :fourth) AS entry
+    FROM (SELECT placed.{sort}, placed.second, placed.second_back, placed.third,
+                 placed.third_back, placed.fourth, placed.fourth_back, placed.person_id,
+                 placed.album_id
+          FROM @crate::reads::album_grid::order_fragments::GroupedAlbumOrder(
+                   first: :first, second: :second, third: :third, fourth: :fourth) AS placed
+          WHERE (placed.{sort}, placed.second, placed.second_back,
+                placed.third, placed.third_back, placed.fourth,
+                placed.fourth_back, placed.album_id)
+                >= (:key_0, :key_1, :key_2, :key_3,
+                :key_4, :key_5, :key_6, :key_7)
+          ORDER BY placed.{sort}, placed.second, placed.second_back,
+                   placed.third, placed.third_back, placed.fourth,
+                   placed.fourth_back, placed.album_id
+          LIMIT :limit) AS entry
     CROSS JOIN @bae_bridge_shared::reads::album_card::AlbumGridCard AS shown
             ON shown.summary_album_id = entry.album_id
     CROSS JOIN @bae_records::records::fragments::AlbumCreditsBeside AS beside
             ON beside.beside_album_id = entry.album_id
            AND beside.beside_person_id = entry.person_id
-    WHERE (entry.{sort}, entry.second, entry.second_back,
-          entry.third, entry.third_back, entry.fourth,
-          entry.fourth_back, entry.album_id)
-          >= (:key_0, :key_1, :key_2, :key_3,
-          :key_4, :key_5, :key_6, :key_7)
     ORDER BY entry.{sort}, entry.second, entry.second_back,
              entry.third, entry.third_back, entry.fourth,
              entry.fourth_back, entry.album_id

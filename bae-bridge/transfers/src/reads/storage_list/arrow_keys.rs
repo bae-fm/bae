@@ -32,52 +32,106 @@ coven::read!(
         upward: bool,
     ) { release_id: String, position: u64, is_picked: bool, left_behind: bool },
     r#"
-    WITH ranked AS MATERIALIZED (
-             SELECT entry.release_id,
-                    ROW_NUMBER() OVER (
-                        ORDER BY entry.{sort}, entry.album_title_sort_key,
-                                 entry.created_at, entry.release_id) AS number
-             FROM @bae_views::fragments::ReleaseListing AS entry
-             WHERE (:stored IS NULL OR entry.stored = :stored)
-               AND (:search IS NULL OR entry.album_id IN (
-                        SELECT found.album_id
-                        FROM @bae_views::album_search::AlbumsFound(pattern: :search) AS found))),
-         ends AS (
-             SELECT MIN(ranked.number) AS low, MAX(ranked.number) AS high
-             FROM ranked
-             WHERE ranked.release_id IN (SELECT asked.value FROM json_each(:release_ids) AS asked)),
-         picked(number) AS (
-             SELECT ranked.number
-             FROM ranked
-             CROSS JOIN ends
-             WHERE CASE WHEN ends.low IS NULL THEN ranked.number > :top
-                        WHEN :upward THEN ranked.number <= ends.low
-                        ELSE ranked.number >= ends.high END
-             ORDER BY ends.low IS NOT NULL AND ranked.number = iif(:upward, ends.low, ends.high),
-                      iif(ends.low IS NOT NULL AND :upward, -ranked.number, ranked.number)
-             LIMIT 1),
-         anchored(number) AS (
-             SELECT ranked.number FROM ranked WHERE ranked.release_id = :anchor),
-         span(low, high) AS (
-             SELECT min(picked.number, coalesce(anchored.number, picked.number)),
-                    max(picked.number, coalesce(anchored.number, picked.number))
-             FROM picked
-             LEFT JOIN anchored),
-         behind(number) AS (
-             SELECT ends.low
-             FROM ends
-             CROSS JOIN span
-             CROSS JOIN anchored
-             WHERE ends.low = ends.high AND ends.low NOT BETWEEN span.low AND span.high)
-    SELECT ranked.release_id, ranked.number - 1 AS position,
-           ranked.number = picked.number AS is_picked,
-           ranked.number IS behind.number AS left_behind
-    FROM ranked
-    CROSS JOIN picked
-    CROSS JOIN span
-    LEFT JOIN behind
-    WHERE ranked.number BETWEEN span.low AND span.high OR ranked.number = behind.number
-    ORDER BY ranked.number
+    WITH asked AS MATERIALIZED (
+        SELECT entry.{sort} AS lead, entry.album_title_sort_key, entry.created_at,
+               entry.release_id,
+               COUNT(*) OVER () AS count,
+               ROW_NUMBER() OVER (
+                   ORDER BY entry.{sort}, entry.album_title_sort_key,
+                            entry.created_at, entry.release_id)
+                   = iif(:upward, 1, COUNT(*) OVER ()) AS is_edge
+        FROM @crate::reads::storage_list::reads::ListedReleases(
+                 stored: :stored, search: :search) AS entry
+        WHERE entry.release_id IN (SELECT id.value FROM json_each(:release_ids) AS id)),
+    picked(release_id) AS MATERIALIZED (
+        SELECT coalesce(
+               iif(:upward,
+                   (SELECT entry.release_id
+                    FROM @crate::reads::storage_list::reads::ListedReleases(
+                         stored: :stored, search: :search) AS entry
+                    WHERE (entry.{sort}, entry.album_title_sort_key, entry.created_at, entry.release_id)
+                          < (SELECT edge.lead, edge.album_title_sort_key,
+                                    edge.created_at, edge.release_id
+                             FROM asked AS edge
+                             WHERE edge.is_edge)
+                    ORDER BY entry.{sort} DESC, entry.album_title_sort_key DESC,
+                             entry.created_at DESC, entry.release_id DESC
+                    LIMIT 1),
+                   (SELECT entry.release_id
+                    FROM @crate::reads::storage_list::reads::ListedReleases(
+                         stored: :stored, search: :search) AS entry
+                    WHERE (entry.{sort}, entry.album_title_sort_key, entry.created_at, entry.release_id)
+                          > (SELECT edge.lead, edge.album_title_sort_key,
+                                    edge.created_at, edge.release_id
+                             FROM asked AS edge
+                             WHERE edge.is_edge)
+                    ORDER BY entry.{sort}, entry.album_title_sort_key,
+                             entry.created_at, entry.release_id
+                    LIMIT 1)),
+               (SELECT edge.release_id FROM asked AS edge WHERE edge.is_edge),
+               (SELECT entry.release_id
+                FROM @crate::reads::storage_list::reads::ListedReleases(
+                     stored: :stored, search: :search) AS entry
+                ORDER BY entry.{sort}, entry.album_title_sort_key,
+                         entry.created_at, entry.release_id
+                LIMIT 1 OFFSET :top))),
+    ends AS MATERIALIZED (
+        SELECT entry.{sort} AS lead, entry.album_title_sort_key, entry.created_at,
+               entry.release_id,
+               picked.release_id AS picked_id,
+               MAX(entry.release_id = :anchor) OVER () AS shows_anchor,
+               COUNT(*) OVER () AS count,
+               ROW_NUMBER() OVER (
+                   ORDER BY entry.{sort}, entry.album_title_sort_key,
+                            entry.created_at, entry.release_id) AS number
+        FROM picked
+        CROSS JOIN @crate::reads::storage_list::reads::ListedReleases(
+                 stored: :stored, search: :search) AS entry
+        WHERE entry.release_id IN (picked.release_id, iif(picked.release_id IS NULL, NULL, :anchor))),
+    ranged AS MATERIALIZED (
+        SELECT entry.release_id, low.picked_id, low.shows_anchor,
+               ROW_NUMBER() OVER (
+                   ORDER BY entry.{sort}, entry.album_title_sort_key,
+                            entry.created_at, entry.release_id) AS number
+        FROM ends AS low
+        CROSS JOIN ends AS high
+        CROSS JOIN @crate::reads::storage_list::reads::ListedReleases(
+                 stored: :stored, search: :search) AS entry
+        WHERE low.number = 1 AND high.number = high.count
+          AND entry.{sort} >= low.lead AND entry.{sort} <= high.lead
+          AND (entry.{sort}, entry.album_title_sort_key, entry.created_at, entry.release_id)
+              >= (low.lead, low.album_title_sort_key,
+                   low.created_at, low.release_id)
+          AND (entry.{sort}, entry.album_title_sort_key, entry.created_at, entry.release_id)
+              <= (high.lead, high.album_title_sort_key,
+                   high.created_at, high.release_id)),
+    placed AS MATERIALIZED (
+        SELECT at.release_id, counted.left_behind,
+               (SELECT COUNT(*) FROM @crate::reads::storage_list::reads::ListedReleases(
+                                 stored: :stored, search: :search) AS entry
+                        WHERE entry.{sort} < at.{sort})
+                     + (SELECT COUNT(*) FROM @crate::reads::storage_list::reads::ListedReleases(
+                                 stored: :stored, search: :search) AS entry
+                        WHERE entry.{sort} = at.{sort}
+                          AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
+                              < (at.album_title_sort_key, at.created_at, at.release_id)) AS position
+        FROM (SELECT ranged.release_id, 0 AS left_behind FROM ranged WHERE ranged.number = 1
+              UNION ALL
+              SELECT asked.release_id, 1 AS left_behind
+              FROM asked
+              WHERE asked.count = 1
+                AND 1 = (SELECT ranged.shows_anchor FROM ranged LIMIT 1)
+                AND asked.release_id NOT IN (SELECT ranged.release_id FROM ranged)) AS counted
+        CROSS JOIN @bae_views::fragments::ReleaseListing AS at ON at.release_id = counted.release_id)
+    SELECT ranged.release_id, first.position + ranged.number - 1 AS position,
+           ranged.release_id = ranged.picked_id AS is_picked, 0 AS left_behind
+    FROM ranged
+    CROSS JOIN placed AS first ON first.left_behind = 0
+    UNION ALL
+    SELECT placed.release_id, placed.position, 0 AS is_picked, placed.left_behind
+    FROM placed
+    WHERE placed.left_behind = 1
+    ORDER BY position
 "#
 );
 

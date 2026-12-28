@@ -22,7 +22,9 @@ coven::fragment!(
 );
 
 // Each playlist's owner, how many entries it has, how long their tracks play, and the covers of
-// the first four different releases its entries are on, in entry order.
+// the first four different releases its entries are on, in entry order. The covers' subquery
+// goes from each of those releases to the next entry on another one, so it reads no entry
+// after the fourth release's first. A recursive CTE would hide from coven which rows it reads.
 coven::fragment!(
     PlaylistFacts complete {
         profile_id: coven::MemberId,
@@ -42,19 +44,61 @@ coven::fragment!(
               ON timed.track_id = played.track_id
             WHERE played.playlist_id = pl.id) AS total_duration_ms,
            (SELECT json_group_array(json_object(
-                       'release_id', first.release_id, 'version', first.version)
-                       ORDER BY first.first_position)
-            FROM (SELECT held.release_id, cover.version,
-                         MIN(entry.position) AS first_position
-                  FROM playlist_entries AS entry
-                  JOIN @bae_records::records::spread_fragments::TrackRow AS held
-                    ON held.track_id = entry.track_id
-                  LEFT JOIN @bae_records::records::files::CoverVersion AS cover
-                         ON cover.id = held.release_id
-                  WHERE entry.playlist_id = pl.id
-                  GROUP BY held.release_id
-                  ORDER BY first_position
-                  LIMIT 4) AS first) AS covers
+                       'release_id', shown.value, 'version', cover.version) ORDER BY shown.key)
+            FROM playlist_entries AS first
+            CROSS JOIN @bae_records::records::spread_fragments::TrackRow AS first_track
+              ON first_track.track_id = first.track_id
+            LEFT JOIN playlist_entries AS second
+              ON second.playlist_id = pl.id
+             AND second.position_id = (
+                     SELECT later.position_id
+                     FROM playlist_entries AS later
+                     CROSS JOIN @bae_records::records::spread_fragments::TrackRow AS held
+                       ON held.track_id = later.track_id
+                     WHERE later.playlist_id = pl.id AND later.position >= first.position
+                       AND held.release_id <> first_track.release_id
+                     ORDER BY later.position LIMIT 1)
+            LEFT JOIN @bae_records::records::spread_fragments::TrackRow AS second_track
+              ON second_track.track_id = second.track_id
+            LEFT JOIN playlist_entries AS third
+              ON third.playlist_id = pl.id
+             AND third.position_id = (
+                     SELECT later.position_id
+                     FROM playlist_entries AS later
+                     CROSS JOIN @bae_records::records::spread_fragments::TrackRow AS held
+                       ON held.track_id = later.track_id
+                     WHERE later.playlist_id = pl.id AND later.position >= second.position
+                       AND held.release_id <> first_track.release_id
+                       AND held.release_id <> second_track.release_id
+                     ORDER BY later.position LIMIT 1)
+            LEFT JOIN @bae_records::records::spread_fragments::TrackRow AS third_track
+              ON third_track.track_id = third.track_id
+            LEFT JOIN playlist_entries AS fourth
+              ON fourth.playlist_id = pl.id
+             AND fourth.position_id = (
+                     SELECT later.position_id
+                     FROM playlist_entries AS later
+                     CROSS JOIN @bae_records::records::spread_fragments::TrackRow AS held
+                       ON held.track_id = later.track_id
+                     WHERE later.playlist_id = pl.id AND later.position >= third.position
+                       AND held.release_id <> first_track.release_id
+                       AND held.release_id <> second_track.release_id
+                       AND held.release_id <> third_track.release_id
+                     ORDER BY later.position LIMIT 1)
+            LEFT JOIN @bae_records::records::spread_fragments::TrackRow AS fourth_track
+              ON fourth_track.track_id = fourth.track_id
+            CROSS JOIN json_each(json_array(
+                first_track.release_id, second_track.release_id,
+                third_track.release_id, fourth_track.release_id)) AS shown
+            LEFT JOIN @bae_records::records::files::CoverVersion AS cover
+                   ON cover.id = shown.value
+            WHERE first.playlist_id = pl.id
+              AND first.position_id = (
+                      SELECT earliest.position_id
+                      FROM playlist_entries AS earliest
+                      WHERE earliest.playlist_id = pl.id
+                      ORDER BY earliest.position LIMIT 1)
+              AND shown.value IS NOT NULL) AS covers
     FROM playlists AS pl
 "#
 );

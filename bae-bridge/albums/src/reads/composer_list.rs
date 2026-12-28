@@ -8,7 +8,7 @@ use bae_store::query::to_u64;
 use bae_store::{DbError, ListPage, ListWindow, ReadContext, Store, WindowRead};
 
 pub(super) mod list;
-mod top_reads;
+mod place_reads;
 mod window_reads;
 #[cfg(test)]
 use list::composer_page_on;

@@ -842,24 +842,30 @@ fn grouped_top(sort: GroupedSort) -> PlanOf {
     sql_of(&GroupedTopParams { sort, first, second, third, fourth, limit: 0, cards: String::new() })
 }
 
-/// The window `plan_of` reads first does `read` (`SEARCH` from a key, `SCAN`
-/// from the top) on `index`, the index that leads with its first sort's
-/// column, and sorts only the rows that tie on it: the plan never sorts the
-/// whole grid.
+/// The window `plan_of` reads picks its rows first, in a subquery, and only
+/// then reads what a card shows of each. The subquery does `read` (`SEARCH`
+/// from a key, `SCAN` from the top) on `index`, the index that leads with its
+/// first sort's column, and sorts only the rows that tie on it: the plan never
+/// sorts the whole grid.
 fn seeks_its_window_through(plan_of: PlanOf, read: &str, index: &str) {
     let conn = rusqlite::Connection::open_in_memory().unwrap();
     bae_app_base::SCHEMA.open_bare_library(&conn);
     let steps = unbound_plan_steps_on(&conn, plan_of);
-    let own: Vec<&str> =
-        steps.iter().filter(|step| step.own()).map(|step| step.detail.as_str()).collect();
+    let picking = steps.first().expect("the statement has a plan");
+    assert!(picking.own() && picking.detail.starts_with("CO-ROUTINE "), "{steps:?}");
+    let picks: Vec<&str> = steps
+        .iter()
+        .filter(|step| step.parent == picking.id)
+        .map(|step| step.detail.as_str())
+        .collect();
     // The statement names the table by the alias its fragment gives it.
-    let first = own.first().and_then(|step| step.split(" (").next()).map(|step| {
+    let first = picks.first().and_then(|step| step.split(" (").next()).map(|step| {
         let mut words = step.split(' ');
         let (verb, _alias) = (words.next(), words.next());
         format!("{} {}", verb.unwrap_or(""), words.collect::<Vec<_>>().join(" "))
     });
     assert_eq!(first, Some(format!("{read} USING INDEX {index}")), "{steps:?}");
-    assert!(!own.contains(&"USE TEMP B-TREE FOR ORDER BY"), "{index}: {steps:?}");
+    assert!(!picks.contains(&"USE TEMP B-TREE FOR ORDER BY"), "{index}: {steps:?}");
 }
 
 /// Whatever the grid sorts by first, flat or grouped by artist, its window

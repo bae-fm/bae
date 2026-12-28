@@ -189,12 +189,8 @@ pub(crate) fn track_child(
     let id = &listed.song_track_id;
     let mut child = song(listed, album, shown)?;
     child.artist = child.artist.filter(|line| !line.is_empty());
-    child.track =
-        Some(u32::try_from(listed.medium_track_number).map_err(|_error| unreadable("number", id))?);
-    child.disc_number = listed
-        .disc
-        .map(|disc| u32::try_from(disc).map_err(|_error| unreadable("disc", id)))
-        .transpose()?;
+    child.track = Some(listed.number);
+    child.disc_number = listed.disc;
     child.created = Some(wire_time(&listed.song_created_at, "added time", id)?);
     Ok(child)
 }

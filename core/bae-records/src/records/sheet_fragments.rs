@@ -101,7 +101,9 @@ coven::fragment!(
 
 // Each file that deleted tracks played and no track that stays plays once the
 // picks are written, which the save adds a track for, with the sheet and the
-// place in the release of the first deleted track that played it.
+// place in the release of the first deleted track that played it. It starts
+// from the deleted tracks: SQLite otherwise reads every file that the library's
+// tracks play, in the order of the GROUP BY.
 coven::fragment!(
     SheetAddedFiles(release: String, edits: String) {
         sheet_file_id: sql,
@@ -118,8 +120,8 @@ coven::fragment!(
         FROM @crate::records::sheet_fragments::PickedSheetLines(edits: :edits) AS picked)
     SELECT played.file_id, gone.sheet_file_id, MIN(gone.position) AS first_position
     FROM gone
-    JOIN audio_formats AS format ON format.track_id = gone.track_id
-    JOIN audio_format_segments AS played
+    CROSS JOIN audio_formats AS format ON format.track_id = gone.track_id
+    CROSS JOIN audio_format_segments AS played
       ON played.audio_format_id = format.id AND played.role = 'main'
     WHERE NOT EXISTS (
         SELECT 1 FROM tracks AS stays

@@ -1,5 +1,8 @@
 //! How many rows of the album grid come before the row at a key, flat or
-//! grouped by artist, over the terms its window reads.
+//! grouped by artist, over the terms its window reads. Each counts the rows with
+//! a smaller first term in that term's index, then compares the other terms of
+//! the rows that tie with the key on the first. The tie is written as two
+//! orderings, by which coven narrows a computed column, as it does by no `=`.
 
 // The rows before a key in the flat grid, sorted first by `sort`.
 coven::read!(
@@ -21,14 +24,17 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
-    FROM @crate::reads::album_grid::order_fragments::FlatAlbumOrder(
-             first: :first, second: :second, third: :third, fourth: :fourth) AS entry
-    WHERE (entry.{sort}, entry.second, entry.second_back,
-          entry.third, entry.third_back, entry.fourth,
-          entry.fourth_back, entry.album_id)
-          < (:key_0, :key_1, :key_2, :key_3,
-          :key_4, :key_5, :key_6, :key_7)
+    SELECT (SELECT COUNT(*) FROM @crate::reads::album_grid::order_fragments::FlatAlbumOrder(
+                     first: :first, second: :second, third: :third, fourth: :fourth) AS entry
+            WHERE entry.{sort} < :key_0)
+         + (SELECT COUNT(*) FROM @crate::reads::album_grid::order_fragments::FlatAlbumOrder(
+                     first: :first, second: :second, third: :third, fourth: :fourth) AS entry
+            WHERE entry.{sort} >= :key_0 AND entry.{sort} <= :key_0
+              AND (entry.second, entry.second_back, entry.third,
+                   entry.third_back, entry.fourth, entry.fourth_back,
+                   entry.album_id)
+                  < (:key_1, :key_2, :key_3, :key_4,
+                     :key_5, :key_6, :key_7)) AS rows_before
 "#
 );
 
@@ -55,14 +61,19 @@ coven::read!(
         group_start: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before,
-           COUNT(*) FILTER (WHERE entry.{sort} < :key_0) AS group_start
-    FROM @crate::reads::album_grid::order_fragments::GroupedAlbumOrder(
-             first: :first, second: :second, third: :third, fourth: :fourth) AS entry
-    WHERE (entry.{sort}, entry.second, entry.second_back,
-          entry.third, entry.third_back, entry.fourth,
-          entry.fourth_back, entry.album_id)
-          < (:key_0, :key_1, :key_2, :key_3,
-          :key_4, :key_5, :key_6, :key_7)
+    SELECT (SELECT COUNT(*) FROM @crate::reads::album_grid::order_fragments::GroupedAlbumOrder(
+                     first: :first, second: :second, third: :third, fourth: :fourth) AS entry
+            WHERE entry.{sort} < :key_0)
+         + (SELECT COUNT(*) FROM @crate::reads::album_grid::order_fragments::GroupedAlbumOrder(
+                     first: :first, second: :second, third: :third, fourth: :fourth) AS entry
+            WHERE entry.{sort} >= :key_0 AND entry.{sort} <= :key_0
+              AND (entry.second, entry.second_back, entry.third,
+                   entry.third_back, entry.fourth, entry.fourth_back,
+                   entry.album_id)
+                  < (:key_1, :key_2, :key_3, :key_4,
+                     :key_5, :key_6, :key_7)) AS rows_before,
+           (SELECT COUNT(*) FROM @crate::reads::album_grid::order_fragments::GroupedAlbumOrder(
+                     first: :first, second: :second, third: :third, fourth: :fourth) AS entry
+            WHERE entry.{sort} < :key_0) AS group_start
 "#
 );

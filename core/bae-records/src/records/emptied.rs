@@ -59,19 +59,19 @@ coven::read!(
     CreditedByReleases(releases: String) { person_id: String },
     r#"
     SELECT album_credit.person_id
-    FROM album_people AS album_credit
-    JOIN releases AS release ON release.album_id = album_credit.album_id
-    WHERE release.id IN (SELECT asked.value FROM json_each(:releases) AS asked)
+    FROM json_each(:releases) AS asked
+    CROSS JOIN releases AS release ON release.id = asked.value
+    CROSS JOIN album_people AS album_credit ON album_credit.album_id = release.album_id
     UNION
     SELECT track_credit.person_id
-    FROM track_people AS track_credit
-    JOIN tracks AS track ON track.id = track_credit.track_id
-    WHERE track.release_id IN (SELECT asked.value FROM json_each(:releases) AS asked)
+    FROM json_each(:releases) AS asked
+    CROSS JOIN tracks AS track ON track.release_id = asked.value
+    CROSS JOIN track_people AS track_credit ON track_credit.track_id = track.id
     UNION
     SELECT track_role.person_id
-    FROM track_person_roles AS track_role
-    JOIN tracks AS track ON track.id = track_role.track_id
-    WHERE track.release_id IN (SELECT asked.value FROM json_each(:releases) AS asked)
+    FROM json_each(:releases) AS asked
+    CROSS JOIN tracks AS track ON track.release_id = asked.value
+    CROSS JOIN track_person_roles AS track_role ON track_role.track_id = track.id
     UNION
     SELECT release_role.person_id
     FROM release_person_roles AS release_role

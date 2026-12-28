@@ -104,18 +104,19 @@ coven::fragment!(
         total_tracks: i64
     },
     r#"
+    WITH totals AS MATERIALIZED (
+        SELECT places.release_id, COUNT(*) AS total_tracks FROM places GROUP BY places.release_id)
     SELECT track.id AS tags_track_id, track.title,
            album.title AS album_title, album.year AS album_year,
            release.year AS release_year,
            @crate::records::credit_fragments::TrackCredits(parent: track) AS shown_credits,
            @crate::records::fragments::AlbumCredits(parent: album) AS album_credits,
-           numbered.*,
-           (SELECT COUNT(*) FROM tracks AS counted
-            WHERE counted.release_id = track.release_id) AS total_tracks
+           numbered.*, totals.total_tracks
     FROM @crate::records::export_numbers::ExportNumbers(
              mediums: (SELECT * FROM mediums),
              places: (SELECT * FROM places)) AS numbered
     JOIN tracks AS track ON track.id = numbered.track_id
+    JOIN totals ON totals.release_id = track.release_id
     JOIN releases AS release ON release.id = track.release_id
     JOIN albums AS album ON album.id = release.album_id
 "#
