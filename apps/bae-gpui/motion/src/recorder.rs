@@ -129,6 +129,33 @@ fn write_json(path: &Path, value: &impl Serialize) -> Result<()> {
     output_line(&mut file, value)
 }
 
+/// Writes the manifest of the files that a run left in `folder`.
+fn write_manifest(
+    folder: &Path,
+    run: &str,
+    commit: &str,
+    scenes: &[Scene],
+    status: Verdict,
+    files: Vec<Artifact>,
+) -> Result<()> {
+    write_json(
+        &folder.join("manifest.json"),
+        &Manifest {
+            version: VERSION,
+            run,
+            commit,
+            entry_point: "record-motion",
+            os: env::consts::OS,
+            arch: env::consts::ARCH,
+            configuration: "gpui_motion",
+            gpui: "0.3.0",
+            scenes: scenes.iter().map(|scene| scene.name()).collect(),
+            status,
+            files,
+        },
+    )
+}
+
 fn capture_run(
     scene: Scene,
     rate: RefreshRate,
@@ -164,22 +191,7 @@ fn capture_run(
         write_json(&output.join("summary.json"), &summary)?;
         (summary.verdict, vec![artifact(output, "summary.json".to_owned())?, trace_file])
     };
-    write_json(
-        &output.join("manifest.json"),
-        &Manifest {
-            version: VERSION,
-            run,
-            commit,
-            entry_point: "record-motion",
-            os: env::consts::OS,
-            arch: env::consts::ARCH,
-            configuration: "gpui_motion",
-            gpui: "0.3.0",
-            scenes: vec![scene.name()],
-            status,
-            files,
-        },
-    )?;
+    write_manifest(output, run, commit, &[scene], status, files)?;
     Ok(status)
 }
 
@@ -278,22 +290,7 @@ fn capture_batch(
         &serde_json::json!({ "version": VERSION, "verdict": status, "scenes": summaries }),
     )?;
     files.push(artifact(output, "summary.json".to_owned())?);
-    write_json(
-        &output.join("manifest.json"),
-        &Manifest {
-            version: VERSION,
-            run,
-            commit,
-            entry_point: "record-motion",
-            os: env::consts::OS,
-            arch: env::consts::ARCH,
-            configuration: "gpui_motion",
-            gpui: "0.3.0",
-            scenes: scenes.iter().map(|scene| scene.name()).collect(),
-            status,
-            files,
-        },
-    )?;
+    write_manifest(output, run, commit, scenes, status, files)?;
     Ok(status)
 }
 
