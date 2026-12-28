@@ -10,7 +10,6 @@ use bae_gpui_bae_kit::{
     BridgePersonSection, BridgePersonSectionKind, BridgePersonSections, BridgePersonShownText,
     BridgePersonSource, BridgePersonWork, BridgeWebLink,
 };
-use bae_gpui_bae_kit_services::LibrarySessionHandle;
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_fake_core::{FakePeople, FakePeopleFixtures};
 use bae_gpui_library_browse::GpuiLibraryPage;
