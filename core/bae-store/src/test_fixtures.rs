@@ -19,6 +19,22 @@ pub async fn temp_db(
     (db, tmp)
 }
 
+/// `temp_db`, whose commits wait for no sync to disk, for a test that fills a
+/// large library through the domains' writes, one commit at a time, and cuts
+/// no power. A power loss can damage such a store, so a test of what survives a
+/// crash, or a measurement of how long a write takes, takes `temp_db`.
+pub async fn temp_db_unsynced(
+    schema: &'static crate::Schema,
+) -> (crate::Store, bae_util::test_files::TestFolder) {
+    let tmp = bae_util::test_files::TestFolder::new();
+    let sources = crate::TestSources::system();
+    let (_, handle) = kept_store::blank_store_in(schema, tmp.path(), &sources, |builder| {
+        builder.unsynced_commits()
+    })
+    .await;
+    (sources.store(handle), tmp)
+}
+
 /// `temp_db`, with the bugs its calls carry back heard by the sink it returns,
 /// for a test that takes them.
 pub async fn temp_db_hearing_bugs(

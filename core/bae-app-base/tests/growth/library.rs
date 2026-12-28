@@ -138,7 +138,7 @@ pub(crate) fn folder_file(number: usize) -> String {
 impl GrownLibrary {
     /// A library of one person on one device, with what `holds` says.
     pub(crate) async fn holding(holds: Holds) -> Self {
-        let (store, files) = bae_store::test_fixtures::temp_db(bae_app_base::SCHEMA).await;
+        let (store, files) = bae_store::test_fixtures::temp_db_unsynced(bae_app_base::SCHEMA).await;
         let directory = files.path().to_path_buf();
         let library = Self::filled(store, files, holds).await;
         bae_import_tables::ImportTables::leave_credits_due_for_test(&directory).await;
