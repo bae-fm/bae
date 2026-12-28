@@ -16,6 +16,12 @@ mirror_enum! { BridgePersonSource = bae_records::PersonSource,
     variants: { Wikipedia, Discogs, MusicBrainz },
 }
 
+/// The name of a person source, the same in every language.
+#[uniffi::export]
+pub fn bridge_person_source_name(source: BridgePersonSource) -> String {
+    source.into_core().name().to_string()
+}
+
 /// A bio and the source it came from.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgePersonBio {

@@ -5,14 +5,14 @@ use bae_bridge_albums::{
     BridgeReleaseChoice,
 };
 use bae_bridge_people::{
-    BridgeCatalogSays, BridgeFetchedSource, BridgePersonSectionKind, BridgePersonSource,
-    BridgeWorkReleaseSummary,
+    bridge_person_source_name, BridgeCatalogSays, BridgeFetchedSource, BridgePersonSectionKind,
+    BridgePersonSource, BridgeWorkReleaseSummary,
 };
 use bae_bridge_settings::BridgeRatingSystem;
 use bae_bridge_shared::{
-    bridge_cover_image_type_key, bridge_lookup_catalog_name, BridgeCoverImageType,
-    BridgeCoverLabel, BridgeFileKind, BridgeGalleryGroupKind, BridgeLinkSite, BridgeLookupCatalog,
-    BridgeReleaseName, BridgeSortField, BridgeStars,
+    bridge_cover_image_type_key, bridge_link_site_name, bridge_lookup_catalog_name,
+    BridgeCoverImageType, BridgeCoverLabel, BridgeFileKind, BridgeGalleryGroupKind, BridgeLinkSite,
+    BridgeLookupCatalog, BridgeReleaseName, BridgeSortField, BridgeStars,
 };
 
 use super::{BridgeText, FactList, PressingText};
@@ -229,11 +229,7 @@ pub trait SourceNamed {
 
 impl SourceNamed for BridgePersonSource {
     fn name(&self, _strings: &Strings) -> Cow<'static, str> {
-        Cow::Borrowed(match self {
-            Self::MusicBrainz => "MusicBrainz",
-            Self::Discogs => "Discogs",
-            Self::Wikipedia => "Wikipedia",
-        })
+        Cow::Owned(bridge_person_source_name(*self))
     }
 }
 
@@ -250,19 +246,10 @@ impl SourceNamed for BridgeFetchedSource {
 
 impl SourceNamed for BridgeLinkSite {
     fn name(&self, strings: &Strings) -> Cow<'static, str> {
-        Cow::Borrowed(match self {
-            Self::Wikipedia => "Wikipedia",
-            Self::Wikidata => "Wikidata",
-            Self::Discogs => "Discogs",
-            Self::MusicBrainz => "MusicBrainz",
-            Self::AllMusic => "AllMusic",
-            Self::Bandcamp => "Bandcamp",
-            Self::YouTube => "YouTube",
-            Self::Instagram => "Instagram",
-            Self::SoundCloud => "SoundCloud",
-            Self::Facebook => "Facebook",
-            Self::Website => return text!(strings, Person, "Website"),
-        })
+        match bridge_link_site_name(self.clone()) {
+            Some(name) => Cow::Owned(name),
+            None => text!(strings, Person, "Website"),
+        }
     }
 }
 

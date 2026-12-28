@@ -594,16 +594,6 @@
     <string name="back_to_artists">アーティストに戻る</string>
     <string name="back_to_composers">作曲者に戻る</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
-    <string name="site_wikipedia">Wikipedia</string>
-    <string name="site_wikidata">Wikidata</string>
-    <string name="site_discogs">Discogs</string>
-    <string name="site_musicbrainz">MusicBrainz</string>
-    <string name="site_allmusic">AllMusic</string>
-    <string name="site_bandcamp">Bandcamp</string>
-    <string name="site_youtube">YouTube</string>
-    <string name="site_instagram">Instagram</string>
-    <string name="site_soundcloud">SoundCloud</string>
-    <string name="site_facebook">Facebook</string>
     <string name="person_edit_title">編集</string>
     <string name="person_pictures">画像</string>
     <string name="person_edit_main">メイン</string>
@@ -641,5 +631,5 @@
     <string name="person_link_needs_key">Discogsの検索にはDiscogsのキーが必要です。</string>
     <string name="person_link_unreachable">オフラインのため、baeは%1$sに接続できません。</string>
     <string name="person_link_dates">%1$s〜%2$s</string>
-    <string name="person_source_commons">Wikimedia Commons</string>
+    <string name="person_source_commons">ウィキメディア・コモンズ</string>
 </resources>

@@ -594,16 +594,6 @@
     <string name="back_to_artists">返回艺人</string>
     <string name="back_to_composers">返回作曲家</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
-    <string name="site_wikipedia">Wikipedia</string>
-    <string name="site_wikidata">Wikidata</string>
-    <string name="site_discogs">Discogs</string>
-    <string name="site_musicbrainz">MusicBrainz</string>
-    <string name="site_allmusic">AllMusic</string>
-    <string name="site_bandcamp">Bandcamp</string>
-    <string name="site_youtube">YouTube</string>
-    <string name="site_instagram">Instagram</string>
-    <string name="site_soundcloud">SoundCloud</string>
-    <string name="site_facebook">Facebook</string>
     <string name="person_edit_title">编辑</string>
     <string name="person_pictures">图片</string>
     <string name="person_edit_main">主图</string>
@@ -641,5 +631,5 @@
     <string name="person_link_needs_key">搜索 Discogs 需要 Discogs 密钥。</string>
     <string name="person_link_unreachable">离线时 bae 无法连接 %1$s。</string>
     <string name="person_link_dates">%1$s 至 %2$s</string>
-    <string name="person_source_commons">Wikimedia Commons</string>
+    <string name="person_source_commons">维基共享资源</string>
 </resources>

@@ -594,16 +594,6 @@
     <string name="back_to_artists">아티스트로 돌아가기</string>
     <string name="back_to_composers">작곡가로 돌아가기</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
-    <string name="site_wikipedia">Wikipedia</string>
-    <string name="site_wikidata">Wikidata</string>
-    <string name="site_discogs">Discogs</string>
-    <string name="site_musicbrainz">MusicBrainz</string>
-    <string name="site_allmusic">AllMusic</string>
-    <string name="site_bandcamp">Bandcamp</string>
-    <string name="site_youtube">YouTube</string>
-    <string name="site_instagram">Instagram</string>
-    <string name="site_soundcloud">SoundCloud</string>
-    <string name="site_facebook">Facebook</string>
     <string name="person_edit_title">편집</string>
     <string name="person_pictures">사진</string>
     <string name="person_edit_main">대표</string>
@@ -641,5 +631,5 @@
     <string name="person_link_needs_key">Discogs 검색에는 Discogs 키가 필요합니다.</string>
     <string name="person_link_unreachable">오프라인이라 bae가 %1$s에 연결할 수 없습니다.</string>
     <string name="person_link_dates">%1$s ~ %2$s</string>
-    <string name="person_source_commons">Wikimedia Commons</string>
+    <string name="person_source_commons">위키미디어 공용</string>
 </resources>

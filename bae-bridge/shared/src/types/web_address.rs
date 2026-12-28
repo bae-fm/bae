@@ -29,21 +29,19 @@ pub enum BridgeLinkSite {
     Website,
 }
 
-impl BridgeLinkSite {
-    pub fn from_core(site: bae_types::person_link::LinkSite) -> Self {
-        use bae_types::person_link::LinkSite as S;
-        match site {
-            S::Wikipedia => Self::Wikipedia,
-            S::Wikidata => Self::Wikidata,
-            S::Discogs => Self::Discogs,
-            S::MusicBrainz => Self::MusicBrainz,
-            S::AllMusic => Self::AllMusic,
-            S::Bandcamp => Self::Bandcamp,
-            S::YouTube => Self::YouTube,
-            S::Instagram => Self::Instagram,
-            S::SoundCloud => Self::SoundCloud,
-            S::Facebook => Self::Facebook,
-            S::Website => Self::Website,
-        }
-    }
+mirror_enum! {
+    BridgeLinkSite = bae_types::person_link::LinkSite,
+    from_core: pub fn,
+    into_core: pub(crate) fn,
+    variants: {
+        Wikipedia, Wikidata, Discogs, MusicBrainz, AllMusic, Bandcamp, YouTube, Instagram,
+        SoundCloud, Facebook, Website,
+    },
+}
+
+/// The name of the site a link goes to, the same in every language, or none for
+/// [`BridgeLinkSite::Website`], which the app names in the person's language.
+#[uniffi::export]
+pub fn bridge_link_site_name(site: BridgeLinkSite) -> Option<String> {
+    bae_catalogs::catalog::link_site_name(&site.into_core()).map(str::to_string)
 }

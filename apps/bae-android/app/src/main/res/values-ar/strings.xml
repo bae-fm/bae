@@ -635,20 +635,10 @@
     <string name="person_open_link">فتح الرابط؟</string>
     <string name="person_link_goes_to">يؤدي الرابط إلى %1$s</string>
     <string name="person_open">فتح</string>
-    <string name="site_website">موقع ويب</string>
+    <string name="site_website">موقع إلكتروني</string>
     <string name="back_to_artists">العودة إلى الفنانين</string>
     <string name="back_to_composers">العودة إلى المؤلفين</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
-    <string name="site_wikipedia">Wikipedia</string>
-    <string name="site_wikidata">Wikidata</string>
-    <string name="site_discogs">Discogs</string>
-    <string name="site_musicbrainz">MusicBrainz</string>
-    <string name="site_allmusic">AllMusic</string>
-    <string name="site_bandcamp">Bandcamp</string>
-    <string name="site_youtube">YouTube</string>
-    <string name="site_instagram">Instagram</string>
-    <string name="site_soundcloud">SoundCloud</string>
-    <string name="site_facebook">Facebook</string>
     <string name="person_edit_title">تعديل</string>
     <string name="person_pictures">الصور</string>
     <string name="person_edit_main">الرئيسية</string>
@@ -686,5 +676,5 @@
     <string name="person_link_needs_key">يحتاج البحث في Discogs إلى مفتاح Discogs.</string>
     <string name="person_link_unreachable">لا يستطيع bae الوصول إلى %1$s دون اتصال.</string>
     <string name="person_link_dates">%1$s إلى %2$s</string>
-    <string name="person_source_commons">Wikimedia Commons</string>
+    <string name="person_source_commons">ويكيميديا كومنز</string>
 </resources>

@@ -608,20 +608,10 @@
     <string name="person_open_link">לפתוח את הקישור?</string>
     <string name="person_link_goes_to">הקישור מוביל אל %1$s</string>
     <string name="person_open">פתח</string>
-    <string name="site_website">אתר אינטרנט</string>
+    <string name="site_website">אתר</string>
     <string name="back_to_artists">חזרה לאמנים</string>
     <string name="back_to_composers">חזרה למלחינים</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
-    <string name="site_wikipedia">Wikipedia</string>
-    <string name="site_wikidata">Wikidata</string>
-    <string name="site_discogs">Discogs</string>
-    <string name="site_musicbrainz">MusicBrainz</string>
-    <string name="site_allmusic">AllMusic</string>
-    <string name="site_bandcamp">Bandcamp</string>
-    <string name="site_youtube">YouTube</string>
-    <string name="site_instagram">Instagram</string>
-    <string name="site_soundcloud">SoundCloud</string>
-    <string name="site_facebook">Facebook</string>
     <string name="person_edit_title">עריכה</string>
     <string name="person_pictures">תמונות</string>
     <string name="person_edit_main">ראשית</string>
@@ -659,5 +649,5 @@
     <string name="person_link_needs_key">חיפוש ב-Discogs דורש מפתח של Discogs.</string>
     <string name="person_link_unreachable">אין חיבור, ולכן bae לא מצליח להגיע אל %1$s.</string>
     <string name="person_link_dates">%1$s עד %2$s</string>
-    <string name="person_source_commons">Wikimedia Commons</string>
+    <string name="person_source_commons">ויקישיתוף</string>
 </resources>

@@ -8,6 +8,7 @@ use super::person_edits::{
 use super::person_names::{add_person_other_name_on, change_person_other_names_on};
 use super::*;
 use crate::credits::OtherName;
+use bae_catalogs::person_sources::FetchedSource;
 use bae_store::WriteStatements as _;
 use bae_types::person_link::PersonLink;
 use bae_util::timestamp::StoredTimestamp as _;
@@ -22,6 +23,16 @@ pub enum PersonSource {
 }
 
 impl PersonSource {
+    /// The source's own name, the same in every language.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Wikipedia => FetchedSource::Wikipedia,
+            Self::Discogs => FetchedSource::Discogs,
+            Self::MusicBrainz => FetchedSource::MusicBrainz,
+        }
+        .name()
+    }
+
     fn as_str(self) -> &'static str {
         match self {
             Self::Wikipedia => "wikipedia",

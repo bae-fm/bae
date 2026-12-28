@@ -5,7 +5,9 @@
 //! kinds publish metadata, but an album page does not name a particular
 //! pressing. [`LookupCatalog`] names the catalogs the application can query.
 
+use crate::person_sources::FetchedSource;
 use crate::records::MetadataRef;
+use bae_types::person_link::LinkSite;
 use serde::{Deserialize, Serialize};
 
 /// A service that publishes descriptions of releases.
@@ -167,6 +169,25 @@ impl std::fmt::Display for Catalog {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.as_str())
     }
+}
+
+/// The name of the site a person's link goes to, the same in every language, or
+/// none for any other website, which has no name of its own.
+pub fn link_site_name(site: &LinkSite) -> Option<&'static str> {
+    let catalog = match site {
+        LinkSite::MusicBrainz => Catalog::MusicBrainz,
+        LinkSite::Discogs => Catalog::Discogs,
+        LinkSite::AllMusic => Catalog::AllMusic,
+        LinkSite::Bandcamp => Catalog::Bandcamp,
+        LinkSite::Wikidata => Catalog::Wikidata,
+        LinkSite::Wikipedia => return Some(FetchedSource::Wikipedia.name()),
+        LinkSite::YouTube => return Some("YouTube"),
+        LinkSite::Instagram => return Some("Instagram"),
+        LinkSite::SoundCloud => return Some("SoundCloud"),
+        LinkSite::Facebook => return Some("Facebook"),
+        LinkSite::Website => return None,
+    };
+    Some(catalog.display_name())
 }
 
 /// A catalog that answers questions: a search, a disc ID, a barcode. The

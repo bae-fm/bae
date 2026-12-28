@@ -43,6 +43,7 @@ import uniffi.bae_bridge_people.BridgeCatalogSearchState
 import uniffi.bae_bridge_people.BridgePersonHead
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
 import uniffi.bae_bridge_shared.bridgeDiscogsDataNotice
+import uniffi.bae_bridge_shared.bridgeLookupCatalogName
 
 /**
  * The screen that links [head]'s person to a record of [catalog]: its field, with the person's name typed in, finds
@@ -118,7 +119,7 @@ fun PersonLinkPage(
     onPick: (BridgeCatalogArtistMatch) -> Unit,
 ) {
     AndroidScreen(
-        title = stringResource(R.string.person_link_title, catalog.catalogName()),
+        title = stringResource(R.string.person_link_title, bridgeLookupCatalogName(catalog)),
         onBack = onBack,
         modifier = modifier.countsLayout("PersonLinkPage"),
     ) {
@@ -175,7 +176,7 @@ private fun SearchAnswer(
     when (state) {
         null, BridgeCatalogSearchState.Searching -> {
             AndroidSpinner(
-                text = stringResource(R.string.person_link_searching, catalog.catalogName()),
+                text = stringResource(R.string.person_link_searching, bridgeLookupCatalogName(catalog)),
                 modifier = Modifier.padding(ThemeSpace.edge),
             )
         }
@@ -197,7 +198,7 @@ private fun SearchAnswer(
         }
 
         BridgeCatalogSearchState.Unreachable -> {
-            SearchLine(stringResource(R.string.person_link_unreachable, catalog.catalogName()))
+            SearchLine(stringResource(R.string.person_link_unreachable, bridgeLookupCatalogName(catalog)))
         }
     }
 }

@@ -34,6 +34,7 @@ import fm.bae.app.ui.components.wholeLink
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_people.BridgeLinkedRecord
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
+import uniffi.bae_bridge_shared.bridgeLookupCatalogName
 
 /** The catalog records the person links, each a chip that opens its catalog page, and why a wrong link stays. */
 @Composable
@@ -60,7 +61,7 @@ fun AndroidLinkedRecords(
             }
             unlinked.forEach { catalog ->
                 Text(
-                    text = stringResource(R.string.person_edit_link_catalog, catalog.catalogName()),
+                    text = stringResource(R.string.person_edit_link_catalog, bridgeLookupCatalogName(catalog)),
                     style = ThemeText.body.style,
                     color = MaterialTheme.colorScheme.primary,
                     modifier =
@@ -102,7 +103,7 @@ private fun LinkedRecordChip(
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.compact),
     ) {
         Text(
-            text = record.catalog.catalogName(),
+            text = bridgeLookupCatalogName(record.catalog),
             style = ThemeText.heading.style,
             modifier = Modifier.alignByBaseline(),
         )
@@ -121,13 +122,3 @@ private fun LinkedRecordChip(
         )
     }
 }
-
-/** A catalog's name. */
-@Composable
-internal fun BridgeLookupCatalog.catalogName(): String =
-    stringResource(
-        when (this) {
-            BridgeLookupCatalog.MUSIC_BRAINZ -> R.string.site_musicbrainz
-            BridgeLookupCatalog.DISCOGS -> R.string.site_discogs
-        },
-    )

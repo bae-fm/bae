@@ -601,16 +601,6 @@
     <string name="back_to_artists">Tillbaka till artister</string>
     <string name="back_to_composers">Tillbaka till kompositörer</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
-    <string name="site_wikipedia">Wikipedia</string>
-    <string name="site_wikidata">Wikidata</string>
-    <string name="site_discogs">Discogs</string>
-    <string name="site_musicbrainz">MusicBrainz</string>
-    <string name="site_allmusic">AllMusic</string>
-    <string name="site_bandcamp">Bandcamp</string>
-    <string name="site_youtube">YouTube</string>
-    <string name="site_instagram">Instagram</string>
-    <string name="site_soundcloud">SoundCloud</string>
-    <string name="site_facebook">Facebook</string>
     <string name="person_edit_title">Redigera</string>
     <string name="person_pictures">Bilder</string>
     <string name="person_edit_main">Huvudbild</string>

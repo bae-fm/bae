@@ -32,14 +32,21 @@ pub enum FetchedSource {
     Commons,
 }
 
-impl std::fmt::Display for FetchedSource {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            Self::MusicBrainz => "MusicBrainz",
-            Self::Discogs => "Discogs",
+impl FetchedSource {
+    /// The source's own name, in English.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::MusicBrainz => Catalog::MusicBrainz.display_name(),
+            Self::Discogs => Catalog::Discogs.display_name(),
             Self::Wikipedia => "Wikipedia",
             Self::Commons => "Wikimedia Commons",
-        })
+        }
+    }
+}
+
+impl std::fmt::Display for FetchedSource {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.name())
     }
 }
 

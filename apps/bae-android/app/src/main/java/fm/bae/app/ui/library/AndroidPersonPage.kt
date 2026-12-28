@@ -58,6 +58,7 @@ import uniffi.bae_bridge_people.BridgePersonSection
 import uniffi.bae_bridge_people.BridgePersonSectionKind
 import uniffi.bae_bridge_people.BridgePersonSource
 import uniffi.bae_bridge_people.BridgeWebLink
+import uniffi.bae_bridge_people.bridgePersonSourceName
 import uniffi.bae_bridge_shared.bridgeDiscogsDataNotice
 
 /** What a tap on a row of a person's page opens: an album, a work or another person's page. */
@@ -267,15 +268,7 @@ private fun PersonBio(bio: BridgePersonBio) {
 /** How many lines of the bio show before More. */
 private const val BIO_LINES = 4
 
-@Composable
-internal fun BridgePersonSource.siteName(): String =
-    stringResource(
-        when (this) {
-            BridgePersonSource.WIKIPEDIA -> R.string.site_wikipedia
-            BridgePersonSource.DISCOGS -> R.string.site_discogs
-            BridgePersonSource.MUSIC_BRAINZ -> R.string.site_musicbrainz
-        },
-    )
+internal fun BridgePersonSource.siteName(): String = bridgePersonSourceName(this)
 
 /** One row of a section: an album, or a work. */
 @Composable

@@ -31,6 +31,7 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_shared.BridgeLinkSite
+import uniffi.bae_bridge_shared.bridgeLinkSiteName
 
 /**
  * The drawable of each mark: the site's own logo in the design system's 16-point grid. MusicBrainz draws the website's
@@ -129,19 +130,4 @@ internal fun OpenFailureNotice(failure: DisplayError) {
 
 /** The name a link shows for its site, with no web address. */
 @Composable
-fun BridgeLinkSite.name(): String =
-    stringResource(
-        when (this) {
-            BridgeLinkSite.WIKIPEDIA -> R.string.site_wikipedia
-            BridgeLinkSite.WIKIDATA -> R.string.site_wikidata
-            BridgeLinkSite.DISCOGS -> R.string.site_discogs
-            BridgeLinkSite.MUSIC_BRAINZ -> R.string.site_musicbrainz
-            BridgeLinkSite.ALL_MUSIC -> R.string.site_allmusic
-            BridgeLinkSite.BANDCAMP -> R.string.site_bandcamp
-            BridgeLinkSite.YOU_TUBE -> R.string.site_youtube
-            BridgeLinkSite.INSTAGRAM -> R.string.site_instagram
-            BridgeLinkSite.SOUND_CLOUD -> R.string.site_soundcloud
-            BridgeLinkSite.FACEBOOK -> R.string.site_facebook
-            BridgeLinkSite.WEBSITE -> R.string.site_website
-        },
-    )
+fun BridgeLinkSite.name(): String = bridgeLinkSiteName(this) ?: stringResource(R.string.site_website)
