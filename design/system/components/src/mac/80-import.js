@@ -24,7 +24,7 @@
     function RecordLinks(props) {
       return h('span', { className: 'bae-m-reclinks' }, list(props.records).map(function (s) { return h(props.buttons ? 'button' : 'a', props.buttons ? { key: s, type: 'button', className: 'bae-m-reclink bae-m-reclink-button' } : { key: s, href: '#', className: 'bae-m-reclink' }, s, h(Glyph, { set: P.glyphs, name: 'external', size: 8.3, frame: [12, 12] })); }));
     }
-    // A dropdown for picking several things and adding new ones, as the artist field's picker does for people: the picked rows (`picked`, each a row that ends in ✕), then a label (`suggestedLabel`, Suggested) over rows the person may pick instead (`suggested`), then the label `searchLabel` (Search) over the search field (`placeholder`, `query`), then what the search found (`found`, rows that pick), then `note`, one line in secondary text where more found rows would be (what the search could not ask), and last the Add row (`add`: the words of the new thing, as typed). The caller supplies the rows. The dropdown hangs from the middle of the bottom of what opens it (`Popover`'s `center`). The labels, the note and the Add row start where the rows' pictures start.
+    // A dropdown for picking several things and adding new ones, as the artist field's picker does for people: the picked rows (`picked`, each a row that ends in ✕), then a label (`suggestedLabel`, Suggested) over rows the person may pick instead (`suggested`), then the label `searchLabel` (Search) over the search field (`placeholder`, `query`), then what the search found (`found`, rows that pick), then `note`, one line in secondary text where more found rows would be (what the search could not ask), and last the Add row (`add`: the words of the new thing, as typed). `focused`: the search field has the keyboard. The caller supplies the rows. The dropdown hangs from the middle of the bottom of what opens it (`Popover`'s `center`). The labels, the note and the Add row start where the rows' pictures start.
     function PickList(props) {
       var label = function (t) { return h(P.SearchSection, { key: t, title: t }); };
       var rows = function (nodes) { return kids(nodes); };
@@ -33,7 +33,7 @@
           rows(props.picked),
           props.suggested && rows(props.suggested).length ? [label(props.suggestedLabel || 'Suggested'), rows(props.suggested)] : null,
           label(props.searchLabel || 'Search'),
-          h('div', { className: 'bae-m-picklist-field' }, h(P.TextField, { placeholder: props.placeholder, value: props.query, label: props.fieldLabel || 'Search', labelHidden: true })),
+          h('div', { className: 'bae-m-picklist-field' }, h(P.TextField, { placeholder: props.placeholder, value: props.query, label: props.fieldLabel || 'Search', labelHidden: true, state: props.focused ? 'focused' : undefined })),
           rows(props.found),
           props.note ? h('div', { className: 'bae-m-picklist-note' }, props.note) : null,
           props.add ? h('button', { type: 'button', className: 'bae-plainbtn bae-accent bae-m-idraft-add bae-m-picklist-add' }, h(Glyph, { set: P.glyphs, name: 'add', size: 'small' }), props.add) : null));

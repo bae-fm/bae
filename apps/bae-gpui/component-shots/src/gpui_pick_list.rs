@@ -13,8 +13,8 @@ use bae_gpui_components::{
 };
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{
-    div, px, size, AnyElement, App, AppContext, InteractiveElement, IntoElement, ParentElement,
-    Styled, Window,
+    div, px, size, AnyElement, App, AppContext, Focusable, InteractiveElement, IntoElement,
+    ParentElement, Styled, Window,
 };
 
 use crate::scenes::{board_picture, component, preview, ComponentDraw};
@@ -22,15 +22,17 @@ use crate::scenes::{board_picture, component, preview, ComponentDraw};
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum State {
     PickedAndSearch,
+    Focused,
     Suggested,
     Searching,
     LoadingAndANote,
 }
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 4] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
     component("gpui.component.pick-list.picked-and-search", |w, cx| {
         draw(State::PickedAndSearch, w, cx)
     }),
+    component("gpui.component.pick-list.focused", |w, cx| draw(State::Focused, w, cx)),
     component("gpui.component.pick-list.suggested", |w, cx| draw(State::Suggested, w, cx)),
     component("gpui.component.pick-list.searching", |w, cx| draw(State::Searching, w, cx)),
     component("gpui.component.pick-list.loading-and-a-note", |w, cx| {
@@ -61,6 +63,9 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
         list.found.reset(if searched { 2 } else { 0 });
         list.query.update(cx, |editor, cx| {
             editor.freeze_caret();
+            if state == State::Focused {
+                editor.focus_handle(cx).focus(window, cx);
+            }
             if searched {
                 editor.set_text("Mara".to_owned(), window, cx);
             }

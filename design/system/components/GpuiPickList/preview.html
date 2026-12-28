@@ -1,4 +1,4 @@
-<!-- @dsCard section="Windows and Linux" group="Import" height=2200 -->
+<!-- @dsCard section="Windows and Linux" group="Import" height=2560 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>GpuiPickList</title></head>
@@ -27,6 +27,7 @@
   }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Picked and search', anchor(330, h(B.GpuiPickList, { picked: [row('Mara Quill', { remove: true })], placeholder: 'Find a thing, or type a new name', fieldLabel: 'Thing' }))),
+    W('Focused', anchor(330, h(B.GpuiPickList, { picked: [row('Mara Quill', { remove: true })], placeholder: 'Find a thing, or type a new name', fieldLabel: 'Thing', focused: true }))),
     W('Suggested', anchor(480, h(B.GpuiPickList, { picked: [row('Mara Quill', { remove: true })], suggested: [row('Mara Quill'), row('Mara Quill', { missing: true })], placeholder: 'Find a thing, or type a new name', fieldLabel: 'Thing' }))),
     W('Searching', anchor(560, h(B.GpuiPickList, { picked: [row('Mara Quill', { remove: true })], placeholder: 'Find a thing, or type a new name', fieldLabel: 'Thing', query: 'Mara', found: [row('Mara Quill'), row('Mara Quill Quartet')], add: 'Add Mara as a new one' }))),
     W('Loading and a note', anchor(560, h(B.GpuiPickList, { picked: [row('Mara Quill', { remove: true })], placeholder: 'Find a thing, or type a new name', fieldLabel: 'Thing', query: 'Mara', found: [row('Mara Quill'), loadingRow()], note: 'bae cannot reach Discogs.', add: 'Add Mara as a new one' })))));

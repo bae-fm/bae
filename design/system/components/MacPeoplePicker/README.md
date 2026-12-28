@@ -10,6 +10,7 @@ The artist field's dropdown, a `MacPickList` of people. Every person is a `MacLi
 | `found` | The library people the search finds, separated by semicolons, each with the other name it matched after a colon (`Mara Quill:Mara Quil`) or what their catalog record says after a bar (`Mara Quill Quartet\|jazz quartet, NO`). |
 | `catalog` | The people the catalogs find that the library doesn't hold, written as `found` is. Picking one credits a new person linked to that record. |
 | `catalogs` | Where the catalogs' answer stands: `searching` draws the loading row; `busy` draws the line that says MusicBrainz is busy; `unreachable` draws the line naming the catalogs in `unreachable` (MusicBrainz and Discogs unless given); `failed` draws the notice saying why the read failed. |
+| `focused` | The search field has the keyboard. The Windows and Linux app focuses it when the dropdown opens. |
 
 `MacAlbumArtistField` opens it through its `picker` prop, and the album artist under the title and each track's artist cell use that field.
 
