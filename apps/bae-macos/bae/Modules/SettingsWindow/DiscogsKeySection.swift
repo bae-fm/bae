@@ -357,6 +357,10 @@ private struct KeyTextField: NSViewRepresentable {
         field.startText(in: context.environment.layoutDirection)
         field.setBoxedPlaceholder(prompt, font: font)
         field.delegate = context.coordinator
+        // The box rings as the field takes the keyboard, before any typing.
+        field.onEditingChange = { [coordinator = context.coordinator] editing in
+            coordinator.focused.wrappedValue = editing
+        }
         field.cell?.usesSingleLineMode = true
         field.stringValue = text
         field.focus = focus
@@ -389,14 +393,6 @@ private struct KeyTextField: NSViewRepresentable {
         init(text: Binding<String>, focused: Binding<Bool>) {
             self.text = text
             self.focused = focused
-        }
-
-        func controlTextDidBeginEditing(_: Notification) {
-            focused.wrappedValue = true
-        }
-
-        func controlTextDidEndEditing(_: Notification) {
-            focused.wrappedValue = false
         }
 
         func controlTextDidChange(_ notification: Notification) {

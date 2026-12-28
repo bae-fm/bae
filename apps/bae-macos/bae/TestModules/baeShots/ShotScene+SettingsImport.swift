@@ -101,7 +101,8 @@ extension ShotScene {
                         .environment(Importer.stub())
                         .environment(UiStore())
                 ),
-                isDrawn: ShotStage.leaveField(in:)
+                // The key field takes the keyboard as it shows.
+                isDrawn: { host in host.window?.firstResponder is NSTextView }
             )
         }
     }

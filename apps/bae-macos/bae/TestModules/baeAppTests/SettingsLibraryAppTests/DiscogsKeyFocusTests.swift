@@ -24,10 +24,30 @@ struct DiscogsKeyFocusTests {
         )
     }
 
+    /// What the box draws just outside its left edge, where its focus ring
+    /// goes. The box's words start at the field's alignment rect, the field
+    /// inset in from its edge.
+    private func outsideBox(of field: NSTextField, in host: NSView) throws
+        -> Data
+    {
+        let frame = field.convert(
+            field.alignmentRect(forFrame: field.bounds),
+            to: host
+        )
+        let pixel = NSRect(
+            x: frame.minX - ThemeSpace.fieldInset - 2,
+            y: frame.midY,
+            width: 1,
+            height: 1
+        )
+        let bitmap = try SnapshotTestSupport.bitmap(of: host, in: pixel)
+        return try #require(bitmap.tiffRepresentation)
+    }
+
     /// The key field takes the keyboard as soon as it is in a window, which
     /// SwiftUI gives it only after installing it: Settings opened at the key
     /// lands the cursor in it.
-    @Test("the key field takes the keyboard as it shows")
+    @Test("the key field takes the keyboard as it shows, and its box rings")
     func theKeyFieldTakesTheKeyboard() async throws {
         let size = NSSize(width: 500, height: 200)
         try await SnapshotTestSupport.withHostedWindow(
@@ -42,6 +62,8 @@ struct DiscogsKeyFocusTests {
                 onSave: {},
                 onRecheck: {},
             )
+            // Room for the ring, which the box draws outside its edge.
+            .padding(ThemeSpace.edge)
             .frame(width: size.width, height: size.height),
             size: size
         ) { window, host in
@@ -50,6 +72,12 @@ struct DiscogsKeyFocusTests {
                 field.currentEditor() != nil
                     && field.currentEditor() === window.firstResponder
             }
+            try await SnapshotTestSupport.settle(host)
+            let focused = try outsideBox(of: field, in: host)
+
+            window.makeFirstResponder(nil)
+            try await SnapshotTestSupport.settle(host)
+            #expect(try outsideBox(of: field, in: host) != focused)
         }
     }
 
@@ -126,7 +154,6 @@ struct DiscogsKeyFocusTests {
                     && field.currentEditor() === window.firstResponder
             }
 
-            // The box shows its focus ring from the first typed character.
             try HostedInput.type("typed-key", in: window)
             try await SnapshotTestSupport.settle(host)
             #expect(search.draft == "typed-key")

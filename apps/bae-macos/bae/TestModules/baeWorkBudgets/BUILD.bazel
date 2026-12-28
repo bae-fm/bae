@@ -267,6 +267,7 @@ bae_swift_test_library(
         "WorkBudgets+SyncAndPeople.swift",
         "WorkBudgets+SyncAndPeopleLayoutQuestions.swift",
         "WorkBudgets+ToggleQueueFromViewMenu.swift",
+        "WorkBudgets+ToggleSettingsDiscogs.swift",
         "WorkBudgets+ToggleSettingsMcp.swift",
         "WorkBudgets+ToggleSettingsSubsonic.swift",
         "WorkBudgets+TurnExceptions.swift",
