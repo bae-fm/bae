@@ -331,6 +331,8 @@ lofty = "0.25"
 lru = "0.18.2"
 md5 = { package = "md-5", version = "0.10" }
 mdns-sd = "0.20"
+# The poll an AirPlay connection waits on, which a library's close wakes.
+mio = { version = "1.2", default-features = false, features = ["net", "os-poll"] }
 natord = "1.0"
 ndk = "0.9"
 notify = "9.0.1"

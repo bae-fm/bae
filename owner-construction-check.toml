@@ -1653,8 +1653,8 @@ task_types = [
 # Only the owner makes and returns one; a holder receives it when it is built
 # and keeps it for its one piece of work.
 [handles]
-# A watch on one receiver connection's setup, which ends it as casting closes.
-"bae_cast::airplay::setup_stop::SetupWatch" = "bae_cast::airplay::setup_stop::SetupStop"
+# A watch that keeps one receiver connection's waits ending as casting closes.
+"bae_cast::airplay::receiver_socket::ReceiverWatch" = "bae_cast::airplay::receiver_socket::ReceiverStop"
 # A guard counts one outstanding GPUI answer while its request runs.
 "bae_gpui_bae_kit_store::unanswered_count::PendingAnswer" = "bae_gpui_bae_kit_store::unanswered_count::UnansweredCount"
 # A guard counts one GPUI command while it runs.
@@ -2426,8 +2426,9 @@ task_types = [
 "core/bae-cast/src/airplay/discovery.rs" = ["AirPlayBrowse::start"]
 # answers_password opens a connection, watched for casting's close, and drops it.
 "core/bae-cast/src/airplay/session.rs" = ["RaopSession::start", "answers_password"]
-# The controller's record of the setups under way, built with the controller.
-"core/bae-cast/src/airplay/setup_stop.rs" = ["SetupStop::new"]
+# The controller's record of the connections whose waits casting's close ends,
+# built with the controller.
+"core/bae-cast/src/airplay/receiver_socket.rs" = ["ReceiverStop::new"]
 "core/bae-cast/src/airplay/sink.rs" = [
     "Ap2Sink::new",
     "RaopSink::new",

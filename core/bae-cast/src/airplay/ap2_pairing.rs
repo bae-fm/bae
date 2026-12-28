@@ -53,12 +53,13 @@ pub(crate) fn start_pin(conn: &mut RtspConnection) -> Result<(), Ap2Error> {
 
 /// Drive pair-setup with `code` (M1 to M6), introducing bae as `identity`,
 /// and return the keys every later session pair-verifies with.
-/// `sending_code` runs before M3, the first request made from the code.
+/// `sending_code` runs before M3, the first request made from the code; when
+/// it fails, nothing made from the code is sent.
 pub(crate) fn run_code_pair_setup(
     conn: &mut RtspConnection,
     code: &str,
     identity: ControllerIdentity,
-    sending_code: impl FnOnce(),
+    sending_code: impl FnOnce() -> std::io::Result<()>,
 ) -> Result<PairingKeys, Ap2Error> {
     let mut pairing = CodePairing::new(code, identity);
     let post = |conn: &mut RtspConnection, step, body| {
@@ -67,7 +68,7 @@ pub(crate) fn run_code_pair_setup(
     let m1 = pairing.start()?;
     let m2 = post(conn, PAIR_SETUP_M1, m1)?;
     let m3 = pairing.handle_m2(&m2)?;
-    sending_code();
+    sending_code()?;
     let m4 = post(conn, PAIR_SETUP_M3, m3)?;
     let m5 = pairing.handle_m4(&m4)?;
     let m6 = post(conn, PAIR_SETUP_M5, m5)?;

@@ -1,11 +1,12 @@
 use super::*;
 use crate::airplay::fake_verification_receiver::{listen_for_verification, VerificationReceiver};
+use crate::airplay::receiver_socket::ReceiverStop;
 use crate::airplay::rtsp::SenderIdentity;
 
 const CLIENT: &str = "Studio Mac";
 
 fn connect(port: u16) -> RtspConnection {
-    RtspConnection::connect([127, 0, 0, 1].into(), port, SenderIdentity::new("bae/test", CLIENT))
+    RtspConnection::unwatched([127, 0, 0, 1].into(), port, SenderIdentity::new("bae/test", CLIENT))
         .expect("the fake listens")
 }
 
@@ -18,7 +19,7 @@ fn a_device_that_paired_with_the_pin_verifies_on_the_next_connection() {
     {
         let mut conn = connect(port);
         show_pin(&mut conn).expect("the receiver shows a PIN");
-        pair_with_pin(&mut conn, "0482", &key, || ()).expect("the receiver took the PIN");
+        pair_with_pin(&mut conn, "0482", &key, || Ok(())).expect("the receiver took the PIN");
     }
     verify(&mut connect(port), &key).expect("the receiver knows the key");
 
@@ -34,7 +35,7 @@ fn a_wrong_pin_reads_as_a_wrong_pin() {
     let (port, receiver) = listen_for_verification(VerificationReceiver::new(&["0482"]));
     let mut conn = connect(port);
     show_pin(&mut conn).unwrap();
-    let paired = pair_with_pin(&mut conn, "1234", &VerificationKey::new(), || ());
+    let paired = pair_with_pin(&mut conn, "1234", &VerificationKey::new(), || Ok(()));
     assert!(matches!(paired, Err(VerificationError::WrongPin)), "{paired:?}");
     drop(conn);
     assert!(receiver.lock().unwrap().paired.is_empty());
@@ -63,4 +64,30 @@ fn a_short_verification_reply_is_a_bad_reply() {
         matches!(answered, Err(VerificationError::BadReply { field: "proof", .. })),
         "{answered:?}"
     );
+}
+
+/// A close that ends the waits before the PIN is sent sends no proof made from
+/// it: the pairing would be abandoned halfway once it had.
+#[test]
+fn a_close_before_the_pin_is_sent_sends_no_proof() {
+    let (port, receiver) = listen_for_verification(VerificationReceiver::new(&["0482"]));
+    let stop = ReceiverStop::new();
+    let sender = SenderIdentity::new("bae/test", CLIENT);
+    let (mut conn, watch) = stop.connect([127, 0, 0, 1].into(), port, sender).unwrap();
+    show_pin(&mut conn).expect("the receiver shows a PIN");
+
+    let closing = stop.clone();
+    let paired = pair_with_pin(&mut conn, "0482", &VerificationKey::new(), move || {
+        closing.end();
+        watch.release()
+    });
+    drop(conn);
+
+    assert!(
+        matches!(&paired, Err(VerificationError::Io(error)) if error.kind() == std::io::ErrorKind::ConnectionAborted),
+        "{paired:?}"
+    );
+    let receiver = receiver.lock().unwrap();
+    assert_eq!(receiver.requests, ["POST /pair-pin-start", "POST /pair-setup-pin"]);
+    assert!(receiver.paired.is_empty());
 }

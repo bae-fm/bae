@@ -22,11 +22,11 @@ use super::crypto::RaopCipher;
 use super::device_verification::{self, VerificationError};
 use super::digest::DigestPassword;
 use super::pairing_keys::VerificationKey;
+use super::receiver_socket::{unless_given_up, ReceiverStop, ReceiverWatch};
 use super::rtp::NtpTime;
 use super::rtsp::{
     Method, RtspConnection, RtspRequest, RtspResponse, SenderIdentity, UNAUTHORIZED,
 };
-use super::setup_stop::{SetupStop, SetupWatch};
 use super::stream::{
     poisoned_connection, MonotonicClock, PayloadCrypto, PcmFeed, RaopStream, RaopStreamControl,
     RtpAudio, RtpPosition, StreamEndpoints, StreamFailure, StreamSockets, DEFAULT_LATENCY_FRAMES,
@@ -64,10 +64,9 @@ fn open(
     client_name: &str,
     verification: Option<&VerificationKey>,
     password: Option<&DigestPassword>,
-    setups: &SetupStop,
-) -> Result<(RtspConnection, SetupWatch), RaopError> {
-    let mut conn = RtspConnection::connect(receiver, rtsp_port, raop_sender(client_name))?;
-    let watch = setups.watch(conn.stream())?;
+    stop: &ReceiverStop,
+) -> Result<(RtspConnection, ReceiverWatch), RaopError> {
+    let (mut conn, watch) = stop.connect(receiver, rtsp_port, raop_sender(client_name))?;
     if let Some(password) = password {
         conn.answer_challenges_with(password.clone());
     }
@@ -92,9 +91,9 @@ pub(crate) fn password_accepted(
     client_name: &str,
     verification: Option<&VerificationKey>,
     password: &DigestPassword,
-    setups: &SetupStop,
+    stop: &ReceiverStop,
 ) -> Result<bool, RaopError> {
-    match answers_password(receiver, rtsp_port, client_name, verification, password, setups) {
+    match answers_password(receiver, rtsp_port, client_name, verification, password, stop) {
         Ok(()) => Ok(true),
         Err(RaopError::PasswordRefused) => Ok(false),
         Err(error) => Err(error),
@@ -107,10 +106,10 @@ fn answers_password(
     client_name: &str,
     verification: Option<&VerificationKey>,
     password: &DigestPassword,
-    setups: &SetupStop,
+    stop: &ReceiverStop,
 ) -> Result<(), RaopError> {
     let (mut conn, _watch) =
-        open(receiver, rtsp_port, client_name, verification, Some(password), setups)?;
+        open(receiver, rtsp_port, client_name, verification, Some(password), stop)?;
     let options = conn.request(&RtspRequest::new(Method::Options, "*"))?;
     expect_success("OPTIONS", &options)?;
     let session_id = NtpTime::now().fraction;
@@ -148,10 +147,9 @@ pub(crate) fn asks_for_verification(
     receiver: IpAddr,
     rtsp_port: u16,
     client_name: &str,
-    setups: &SetupStop,
+    stop: &ReceiverStop,
 ) -> std::io::Result<bool> {
-    let mut conn = RtspConnection::connect(receiver, rtsp_port, raop_sender(client_name))?;
-    let _watch = setups.watch(conn.stream())?;
+    let (mut conn, _watch) = stop.connect(receiver, rtsp_port, raop_sender(client_name))?;
     let options = conn.request(&RtspRequest::new(Method::Options, "*"))?;
     Ok(options.status == FORBIDDEN)
 }
@@ -295,22 +293,23 @@ pub(crate) fn perform_handshake(
     Ok((negotiated, audio_latency))
 }
 
-/// A cloneable handle to a running RAOP session's transport controls: FLUSH,
-/// re-anchor, volume, and teardown, plus the audible-position counter. The audio
-/// output holds the session while the playback service drives it through one of
-/// these from its own thread — the RTSP control connection is guarded by a mutex
-/// because only these methods (never the UDP threads) touch it.
-#[derive(Clone)]
+/// A running RAOP session's transport controls: FLUSH, re-anchor, volume, and
+/// teardown, plus the audible-position counter. The audio output holds the
+/// session while the playback service drives it from its own thread — the RTSP
+/// control connection is guarded by a mutex because only these methods (never
+/// the UDP threads) touch it.
 struct RaopControl {
-    rtsp: Arc<Mutex<RtspConnection>>,
+    rtsp: Mutex<RtspConnection>,
     uri: String,
     stream: RaopStreamControl,
+    /// Ends the connection's waits as casting closes.
+    watch: ReceiverWatch,
 }
 
 impl RaopControl {
     /// FLUSH the receiver's buffer (pause / pre-seek).
     fn flush(&self) -> Result<(), RaopError> {
-        self.rtsp_request(Method::Flush, "FLUSH")
+        self.watch.flush_unless_ended(|| self.rtsp_request(Method::Flush, "FLUSH"))
     }
 
     /// Re-anchor the pacing (resume / post-seek): the audio thread sends a new
@@ -319,9 +318,11 @@ impl RaopControl {
         self.stream.reanchor();
     }
 
-    /// TEARDOWN the session on the receiver.
+    /// TEARDOWN the session on the receiver, and wait for its reply, so that
+    /// a session set up after this one finds the receiver free. A closing
+    /// session sets none up: its TEARDOWN goes out and it waits for no reply.
     fn teardown(&self) -> Result<(), RaopError> {
-        self.rtsp_request(Method::Teardown, "TEARDOWN")
+        unless_given_up("TEARDOWN", self.rtsp_request(Method::Teardown, "TEARDOWN"))
     }
 
     fn rtsp_request(&self, method: Method, step: &'static str) -> Result<(), RaopError> {
@@ -356,10 +357,10 @@ impl RaopSession {
         cipher: RaopCipher,
         volume: bae_playback::Volume,
         clock: Arc<dyn MonotonicClock>,
-        setups: &SetupStop,
+        stop: &ReceiverStop,
     ) -> Result<Self, RaopError> {
-        let (mut conn, _watch) =
-            open(receiver, rtsp_port, client_name, verification, password, setups)?;
+        let (mut conn, watch) =
+            open(receiver, rtsp_port, client_name, verification, password, stop)?;
         let local_ip = conn.local_addr();
 
         // Open the timing and control sockets before SETUP so their ports can
@@ -402,7 +403,7 @@ impl RaopSession {
             stream_control.clone(),
         )?;
 
-        let control = RaopControl { rtsp: Arc::new(Mutex::new(conn)), uri, stream: stream_control };
+        let control = RaopControl { rtsp: Mutex::new(conn), uri, stream: stream_control, watch };
         Ok(RaopSession { control, _stream: stream })
     }
 

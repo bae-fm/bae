@@ -64,7 +64,7 @@ fn pair_with_user_agent(user_agent: &str) -> (Result<Vec<u8>, Ap2Error>, Result<
         serve_transient_pair_setup(&mut reader, &mut stream)
     });
 
-    let mut conn = RtspConnection::connect(
+    let mut conn = RtspConnection::unwatched(
         addr.ip(),
         addr.port(),
         SenderIdentity::new(user_agent, "Kitchen Mac"),

@@ -97,7 +97,7 @@ fn scripted_fake_receiver_drives_the_setup_sequence_in_order() {
         (methods, record_session)
     });
 
-    let mut conn = RtspConnection::connect(
+    let mut conn = RtspConnection::unwatched(
         addr.ip(),
         addr.port(),
         SenderIdentity::new("bae/test", "Kitchen Mac"),
@@ -146,7 +146,7 @@ fn a_401_without_a_readable_challenge_is_an_error() {
         )
         .unwrap();
     });
-    let mut conn = RtspConnection::connect(
+    let mut conn = RtspConnection::unwatched(
         addr.ip(),
         addr.port(),
         SenderIdentity::new("bae/test", "Kitchen Mac"),

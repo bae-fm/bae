@@ -8,6 +8,7 @@ use crate::airplay::fake_receiver::{
 use crate::airplay::fake_verification_receiver::{listen_for_verification, VerificationReceiver};
 use crate::airplay::owner_wait::{ReplyTimer, SocketTimer, NOTICE_AFTER, OWNER_DECIDES_WITHIN};
 use crate::airplay::pairing::public_key;
+use crate::airplay::receiver_socket::ReceiverSocket;
 use crate::renderer::discovery::reported::ReportedRenderer;
 use crate::renderer::discovery::RendererServiceType;
 use crate::renderer::RendererDiscovery;
@@ -507,11 +508,11 @@ struct UntilTheSocketEnds {
 impl ReplyTimer for UntilTheSocketEnds {
     fn readable_within(
         &self,
-        stream: &std::net::TcpStream,
+        socket: &mut ReceiverSocket,
         _limit: Duration,
     ) -> std::io::Result<bool> {
         self.started.lock().unwrap().send(()).expect("the test reads the waits");
-        let waited = SocketTimer.readable_within(stream, Duration::from_secs(60 * 60));
+        let waited = SocketTimer.readable_within(socket, Duration::from_secs(60 * 60));
         // A failed test has stopped listening.
         self.ended.lock().unwrap().send(()).ok();
         waited
@@ -565,7 +566,7 @@ fn closing_casting_lets_a_pairing_whose_pin_was_sent_finish() {
     });
     proof.recv_timeout(HANG_GUARD).expect("the PIN's proof arrives");
 
-    casting.controller.end_setups();
+    casting.controller.end_receiver_waits();
     release.send(()).unwrap();
 
     let cast = cast.join().unwrap();

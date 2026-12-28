@@ -108,6 +108,9 @@ coven = { workspace = true }
 # The prompt a cast asks for an AirPlay receiver's code through, which the
 # bridge answers from the app.
 async-trait = { workspace = true }
+# The connection to an AirPlay receiver (src/airplay/receiver_socket.rs): a
+# nonblocking socket and a poll that a library's close wakes, on each platform.
+mio = { workspace = true }
 
 # bae's own mDNS browse of Cast devices and of AirPlay receivers. iOS uses it only
 # with the `multicast` feature: without the multicast networking entitlement it

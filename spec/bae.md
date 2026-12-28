@@ -9931,45 +9931,49 @@ it was, then identification and import, then the library's background work, and
 last closes the library's store, which stops sync. A close waits for no storage
 provider: closing the store drops each upload, download and read under way, the
 sync pass, and each other call waiting on the provider, and the next open goes
-on from what they recorded. A
-server's stop, the cast session's included, waits for no client: it ends each
-of its connections and gives up each request and tool call under way. A close
-waits for no AirPlay receiver: it ends each connection that is still pairing
-with a receiver or setting up its session, except that a pairing by code, which
-the receiver keeps, runs to its end once a request made from the code has gone
-to the receiver. A close waits for no catalog's answer and for no import to run
-to its end: it gives up each identification whose answer is not yet being
-written, it cancels the lookups of each typed search, it gives up each release,
-album or cover a person picked that bae is still reading from its catalog, and
-it cancels each import that has not begun writing its release, as *Cancel all*
-does (§3.7). An import that is writing its release finishes the write. A close
-also gives up a read of a folder's file tags once the file under way is read,
-and bae stores nothing of the pick or file decision the read was for. A close
-gives up each removal of a watched folder that has not begun writing, and bae
-keeps watching the folder. A close the app shows reports each step as it starts:
-stopping the desktop's servers, stopping playback, stopping identification and
-import, ending the library's background work, and closing the store. The apps name each step and indicate
-progress while it runs. Before and between steps, both apps say what they are
-waiting for: closing or removing the library. That covers closing a
+on from what they recorded. A server's stop, the cast session's included, waits
+for no client: it ends each of its connections and gives up each request and
+tool call under way. A close waits for no AirPlay receiver: it gives up each
+connect to a receiver, each request that a receiver has not taken and each
+reply that a receiver has not sent, so a pairing or a session's setup under way
+fails there. A pairing by code, which the receiver keeps, is the exception:
+once a request made from the code has gone to the receiver, the pairing runs to
+its end. A close still sends the TEARDOWN of a running session, so that the
+receiver stops, and does not wait for the reply. When the connection cannot
+take the TEARDOWN at once, the close closes the connection without it. A close
+waits for no catalog's answer and for no import to run to its end: it gives up
+each identification whose answer is not yet being written, it cancels the
+lookups of each typed search, it gives up each release, album or cover a person
+picked that bae is still reading from its catalog, and it cancels each import
+that has not begun writing its release, as *Cancel all* does (§3.7). An import
+that is writing its release finishes the write. A close also gives up a read of
+a folder's file tags once the file under way is read, and bae stores nothing of
+the pick or file decision the read was for. A close gives up each removal of a
+watched folder that has not begun writing, and bae keeps watching the folder. A
+close the app shows reports each step as it starts: stopping the desktop's
+servers, stopping playback, stopping identification and import, ending the
+library's background work, and closing the store. The apps name each step and
+indicate progress while it runs. Before and between steps, both apps say what
+they are waiting for: closing or removing the library. That covers closing a
 library, the close before restoring or resetting this device's copy, and, on
-Android, the close of the library a newly opened one replaces. Quitting the
-Mac app, and the close after a removal or a failed open, show nothing. On
-Android, when an open fails or is cancelled, a cancel while core is still
-opening the library included, the app closes the library that core opened. Once
-the Android app starts to close an open library, a cancel of the action that
-asked for the close doesn't stop it. A step
-of the close that breaks on a bug is reported as one and fails the close, and
-the steps after it still run. Core reports as a bug each close that fails,
-including a close of a library that is already closed. The library is closed
-either way, so the Mac and Android apps go on as after a close that succeeded:
-each ends the library's session and goes on to the welcome screen, or to the
-restore or reset the close came before, and there shows core's line for the
-failure, such as *Something went wrong.* The Mac app shows the line in an alert,
-with the cause behind Details, and the Android app shows it in a snackbar. A
-failed close from Quit stops the quit to show the alert on the welcome screen,
-and the next Quit quits. A failed close of the library that a newly opened one
-replaced shows over the new library: the Mac alert is titled *Could not close
-the previous library*, and the Android snackbar has no title.
+Android, the close of the library a newly opened one replaces. Quitting the Mac
+app, and the close after a removal or a failed open, show nothing. On Android,
+when an open fails or is cancelled, a cancel while core is still opening the
+library included, the app closes the library that core opened. Once the Android
+app starts to close an open library, a cancel of the action that asked for the
+close doesn't stop it. A step of the close that breaks on a bug is reported as
+one and fails the close, and the steps after it still run. Core reports as a
+bug each close that fails, including a close of a library that is already
+closed. The library is closed either way, so the Mac and Android apps go on as
+after a close that succeeded: each ends the library's session and goes on to
+the welcome screen, or to the restore or reset the close came before, and there
+shows core's line for the failure, such as *Something went wrong.* The Mac app
+shows the line in an alert, with the cause behind Details, and the Android app
+shows it in a snackbar. A failed close from Quit stops the quit to show the
+alert on the welcome screen, and the next Quit quits. A failed close of the
+library that a newly opened one replaced shows over the new library: the Mac
+alert is titled *Could not close the previous library*, and the Android
+snackbar has no title.
 
 On Windows and Linux, a switch keeps the current library open until the
 requested one has opened, and the window shows how far that open has come.

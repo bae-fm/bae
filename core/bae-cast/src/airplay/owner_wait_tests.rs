@@ -44,13 +44,13 @@ fn connect_waiting(
     timer: std::sync::Arc<dyn ReplyTimer>,
 ) -> (RtspConnection, OwnerWaitTold) {
     let (told, deciding) = told();
-    let conn = RtspConnection::connect_awaiting_owner(
+    let mut conn = RtspConnection::unwatched(
         IpAddr::V4(Ipv4Addr::LOCALHOST),
         port,
         SenderIdentity::new("bae/1", "Test Mac"),
-        OwnerWait::new(timer, deciding),
     )
     .expect("the receiver accepts the connection");
+    conn.await_owner(OwnerWait::new(timer, deciding));
     (conn, told)
 }
 

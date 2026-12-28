@@ -25,7 +25,6 @@ use crate::airplay::pairing_keys::{
     pairing_secret_name, password_secret_name, verification_secret_name, ControllerIdentity,
     KeptPairing, MalformedPairingKeys, VerificationKey,
 };
-use crate::airplay::rtsp::RtspConnection;
 use crate::airplay::session::{asks_for_verification, password_accepted, raop_sender, RaopError};
 use crate::airplay::sink::{Ap2Sink, RaopSink};
 use crate::airplay::{AirPlayCapabilities, UnreadableSetting};
@@ -182,7 +181,7 @@ impl CastController {
                     target.receiver,
                     self.ids.clone(),
                     self.diagnostics.clone(),
-                    self.setups.clone(),
+                    self.receiver_stop.clone(),
                 ))
             }
             Dialect::Raop {
@@ -228,7 +227,7 @@ impl CastController {
                     bae_playback::Volume::FULL,
                     target.receiver,
                     self.diagnostics.clone(),
-                    self.setups.clone(),
+                    self.receiver_stop.clone(),
                 ))
             }
         };
@@ -281,11 +280,11 @@ impl CastController {
             None => {
                 let (addr, port, client_name) =
                     (target.addr, target.port, target.client_name.clone());
-                let setups = self.setups.clone();
+                let stop = self.receiver_stop.clone();
                 let asks = self
                     .diagnostics
                     .blocking("ask an AirPlay 1 receiver for its options", move || {
-                        asks_for_verification(addr, port, &client_name, &setups)
+                        asks_for_verification(addr, port, &client_name, &stop)
                     })
                     .await
                     .map_err(CastError::Internal)?
@@ -333,9 +332,9 @@ impl CastController {
         auth: Ap2Auth,
     ) -> Result<Result<(), Ap2Error>, CastError> {
         let (addr, port, client_name) = (target.addr, target.port, target.client_name.clone());
-        let setups = self.setups.clone();
+        let stop = self.receiver_stop.clone();
         self.awaiting_owner(target, "pair with an AirPlay 2 receiver", move |owner_wait| {
-            pair_once(addr, port, &client_name, &auth, owner_wait, &setups)
+            pair_once(addr, port, &client_name, &auth, owner_wait, &stop)
         })
         .await
     }
@@ -479,13 +478,12 @@ impl PairsByCode for Ap2Receiver {
     /// the PIN start with 400.
     async fn show_pin(&self, cast: &CastController) -> Result<(), CastError> {
         let PairingTarget { addr, port, client_name, receiver, .. } = self.0.clone();
-        let setups = cast.setups.clone();
+        let stop = cast.receiver_stop.clone();
         let shown = cast
             .awaiting_owner(&self.0, "ask an AirPlay receiver to show a PIN", move |owner_wait| {
                 let sender = ap2_sender(&client_name);
-                let mut conn =
-                    RtspConnection::connect_awaiting_owner(addr, port, sender, owner_wait)?;
-                let _watch = setups.watch(conn.stream())?;
+                let (mut conn, _watch) = stop.connect(addr, port, sender)?;
+                conn.await_owner(owner_wait);
                 start_pin(&mut conn)
             })
             .await?;
@@ -508,15 +506,15 @@ impl PairsByCode for Ap2Receiver {
         let entry = self.kept_entry();
         let identity = ControllerIdentity::new(cast.ids.as_ref());
         let secrets = cast.device_secrets.clone();
-        let setups = cast.setups.clone();
+        let stop = cast.receiver_stop.clone();
         cast.awaiting_owner(&self.0, "pair with an AirPlay receiver by code", move |owner_wait| {
             let sender = ap2_sender(&client_name);
-            let paired = RtspConnection::connect_awaiting_owner(addr, port, sender, owner_wait)
-                .map_err(Ap2Error::from)
-                .and_then(|mut conn| {
-                    let watch = setups.watch(conn.stream())?;
-                    run_code_pair_setup(&mut conn, &entered, identity, move || drop(watch))
-                });
+            let paired = stop.connect(addr, port, sender).map_err(Ap2Error::from).and_then(
+                |(mut conn, watch)| {
+                    conn.await_owner(owner_wait);
+                    run_code_pair_setup(&mut conn, &entered, identity, move || watch.release())
+                },
+            );
             let keys = match paired {
                 Ok(keys) => keys,
                 Err(Ap2Error::Pairing(PairingError::WrongCode { retry_after_seconds })) => {
@@ -559,12 +557,12 @@ impl PairsByCode for RaopReceiver {
         kept: VerificationKey,
     ) -> Result<KeptVerified, CastError> {
         let PairingTarget { addr, port, client_name, receiver, .. } = self.0.clone();
-        let setups = cast.setups.clone();
+        let stop = cast.receiver_stop.clone();
         let verified = cast
             .diagnostics
             .blocking("verify this device to an AirPlay 1 receiver", move || {
-                let mut conn = RtspConnection::connect(addr, port, raop_sender(&client_name))?;
-                let _watch = setups.watch(conn.stream())?;
+                let sender = raop_sender(&client_name);
+                let (mut conn, _watch) = stop.connect(addr, port, sender)?;
                 device_verification::verify(&mut conn, &kept)
             })
             .await
@@ -578,11 +576,11 @@ impl PairsByCode for RaopReceiver {
 
     async fn show_pin(&self, cast: &CastController) -> Result<(), CastError> {
         let PairingTarget { addr, port, client_name, receiver, .. } = self.0.clone();
-        let setups = cast.setups.clone();
+        let stop = cast.receiver_stop.clone();
         cast.diagnostics
             .blocking("ask an AirPlay 1 receiver to show a PIN", move || {
-                let mut conn = RtspConnection::connect(addr, port, raop_sender(&client_name))?;
-                let _watch = setups.watch(conn.stream())?;
+                let sender = raop_sender(&client_name);
+                let (mut conn, _watch) = stop.connect(addr, port, sender)?;
                 device_verification::show_pin(&mut conn)
             })
             .await
@@ -602,15 +600,16 @@ impl PairsByCode for RaopReceiver {
         let PairingTarget { addr, port, client_name, receiver, .. } = self.0.clone();
         let entry = self.kept_entry();
         let secrets = cast.device_secrets.clone();
-        let setups = cast.setups.clone();
+        let stop = cast.receiver_stop.clone();
         cast.diagnostics
             .blocking("pair with an AirPlay 1 receiver by PIN", move || {
                 let key = VerificationKey::new();
-                let paired = RtspConnection::connect(addr, port, raop_sender(&client_name))
+                let sender = raop_sender(&client_name);
+                let paired = stop
+                    .connect(addr, port, sender)
                     .map_err(VerificationError::from)
-                    .and_then(|mut conn| {
-                        let watch = setups.watch(conn.stream())?;
-                        let sending_pin = move || drop(watch);
+                    .and_then(|(mut conn, watch)| {
+                        let sending_pin = move || watch.release();
                         device_verification::pair_with_pin(&mut conn, &entered, &key, sending_pin)
                     });
                 match paired {
@@ -691,11 +690,11 @@ impl DigestPasswordReceiver {
         let PairingTarget { addr, port, client_name, receiver, .. } = self.target.clone();
         let password = DigestPassword { password, style: self.style };
         let verification = self.verification.clone();
-        let setups = cast.setups.clone();
+        let stop = cast.receiver_stop.clone();
         cast.diagnostics
             .blocking("check an AirPlay 1 receiver's password", move || {
                 let verification = verification.as_ref();
-                password_accepted(addr, port, &client_name, verification, &password, &setups)
+                password_accepted(addr, port, &client_name, verification, &password, &stop)
                     .map_err(|error| raop_session_failure(error, &receiver.name))
             })
             .await

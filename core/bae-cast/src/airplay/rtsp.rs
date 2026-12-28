@@ -13,16 +13,11 @@
 //! and UPnP channels own their sockets.
 
 use std::io::{self, BufRead, BufReader, Write};
-use std::net::{IpAddr, SocketAddr, TcpStream};
-use std::time::Duration;
+use std::net::{IpAddr, SocketAddr};
 
 use super::digest::{DigestAnswer, DigestPassword, Unauthorized};
 use super::owner_wait::OwnerWait;
-
-/// How long the control connection waits on the receiver — to connect, or for
-/// a request to go out or its reply to come back — before the operation fails.
-/// A receiver on the local network answers well within it.
-pub(super) const CONTROL_TIMEOUT: Duration = Duration::from_secs(10);
+use super::receiver_socket::{ReceiverSocket, ReceiverStop, ReceiverWatch};
 
 /// The RTSP methods AirPlay uses. `Method::Other` carries a verb the scripted
 /// test receiver reads that it has no variant for.
@@ -247,13 +242,12 @@ impl SenderIdentity {
     }
 }
 
-/// The live RTSP control connection to a receiver: a TCP stream, the monotonic
+/// The live RTSP control connection to a receiver: a TCP connection, the monotonic
 /// `CSeq`, and the headers every request on this connection carries. Owned and
 /// driven on one thread (each call blocks on the socket), matching how the Cast
 /// and UPnP channels own theirs.
 pub(crate) struct RtspConnection {
-    writer: TcpStream,
-    reader: BufReader<TcpStream>,
+    socket: BufReader<ReceiverSocket>,
     cseq: u32,
     /// Who sends every request.
     sender: SenderIdentity,
@@ -272,48 +266,33 @@ pub(crate) struct RtspConnection {
 /// as HTTP Digest.
 pub(crate) const UNAUTHORIZED: u16 = 401;
 
-impl RtspConnection {
+impl ReceiverStop {
     /// Open the RTSP control connection to `addr:port`, giving up after
-    /// [`CONTROL_TIMEOUT`].
-    pub(crate) fn connect(addr: IpAddr, port: u16, sender: SenderIdentity) -> io::Result<Self> {
-        let stream = TcpStream::connect_timeout(&SocketAddr::new(addr, port), CONTROL_TIMEOUT)?;
-        stream.set_nodelay(true).ok();
-        Self::from_stream(stream, sender)
-    }
-
-    /// [`Self::connect`], where the first request waits for its reply as
-    /// `owner_wait` says: a receiver holds it while its owner decides.
-    pub(crate) fn connect_awaiting_owner(
+    /// [`CONTROL_TIMEOUT`](super::receiver_socket::CONTROL_TIMEOUT), and watch
+    /// its waits, which [`Self::end`] ends. Refused once they have ended.
+    pub(crate) fn connect(
+        &self,
         addr: IpAddr,
         port: u16,
         sender: SenderIdentity,
-        owner_wait: OwnerWait,
-    ) -> io::Result<Self> {
-        let mut conn = Self::connect(addr, port, sender)?;
-        conn.owner_wait = Some(owner_wait);
-        Ok(conn)
+    ) -> io::Result<(RtspConnection, ReceiverWatch)> {
+        let watch = self.watch()?;
+        let socket = ReceiverSocket::connect(SocketAddr::new(addr, port), &watch)?;
+        Ok((RtspConnection::over(socket, sender)?, watch))
+    }
+}
+
+impl RtspConnection {
+    /// A connection that no close ends, for a test of what goes over it.
+    #[cfg(test)]
+    pub(crate) fn unwatched(addr: IpAddr, port: u16, sender: SenderIdentity) -> io::Result<Self> {
+        ReceiverStop::new().connect(addr, port, sender).map(|(conn, _watch)| conn)
     }
 
-    /// The connection's socket, which [`SetupStop::watch`] watches.
-    ///
-    /// [`SetupStop::watch`]: super::setup_stop::SetupStop::watch
-    pub(crate) fn stream(&self) -> &TcpStream {
-        &self.writer
-    }
-
-    /// Build a connection over an already-open stream (loopback fakes in tests use
-    /// this). A read or write that waits on the receiver longer than
-    /// [`CONTROL_TIMEOUT`] fails, so a receiver that stops answering without
-    /// closing the connection can't hold a request — or the TEARDOWN a
-    /// session's drop sends on the playback service's thread — forever.
-    pub(crate) fn from_stream(stream: TcpStream, sender: SenderIdentity) -> io::Result<Self> {
-        stream.set_read_timeout(Some(CONTROL_TIMEOUT))?;
-        stream.set_write_timeout(Some(CONTROL_TIMEOUT))?;
-        let local_addr = stream.local_addr()?.ip();
-        let reader = BufReader::new(stream.try_clone()?);
+    fn over(socket: ReceiverSocket, sender: SenderIdentity) -> io::Result<Self> {
+        let local_addr = socket.local_addr()?.ip();
         Ok(RtspConnection {
-            writer: stream,
-            reader,
+            socket: BufReader::new(socket),
             cseq: 0,
             sender,
             session: None,
@@ -321,6 +300,12 @@ impl RtspConnection {
             answer: None,
             owner_wait: None,
         })
+    }
+
+    /// Wait for the first request's reply as `owner_wait` says: a receiver
+    /// holds it while its owner decides.
+    pub(crate) fn await_owner(&mut self, owner_wait: OwnerWait) {
+        self.owner_wait = Some(owner_wait);
     }
 
     /// Answer the receiver's Digest challenge with `password`, written as
@@ -333,12 +318,19 @@ impl RtspConnection {
         self.answer = Some(DigestAnswer::new(password));
     }
 
-    /// Take the underlying TCP stream back, for handing a control connection off to
+    /// Take the underlying connection back, for handing a control connection off to
     /// the encrypted transport after AirPlay 2 pair-setup. The buffered reader is
     /// dropped — safe only when the last response was fully consumed (each RTSP
     /// request reads exactly its `Content-Length` body, so nothing is left over).
-    pub(crate) fn into_stream(self) -> TcpStream {
-        self.writer
+    pub(crate) fn into_socket(self) -> ReceiverSocket {
+        self.socket.into_inner()
+    }
+
+    /// Leave no room to send another request, as a receiver that stopped
+    /// reading does.
+    #[cfg(test)]
+    pub(crate) fn fill_send_buffer(&mut self) {
+        self.socket.get_mut().fill_send_buffer();
     }
 
     pub(crate) fn local_addr(&self) -> IpAddr {
@@ -389,13 +381,12 @@ impl RtspConnection {
         }
 
         let bytes = request.serialize(cseq, &extra);
-        self.writer.write_all(&bytes)?;
-        self.writer.flush()?;
+        self.socket.get_mut().write_all(&bytes)?;
 
         if let Some(owner_wait) = self.owner_wait.take() {
-            owner_wait.for_reply(&self.writer)?;
+            owner_wait.for_reply(self.socket.get_mut())?;
         }
-        let response = RtspResponse::read_from(&mut self.reader)?;
+        let response = RtspResponse::read_from(&mut self.socket)?;
         if let Some(echoed) = response.cseq() {
             if echoed != cseq {
                 return Err(io::Error::new(

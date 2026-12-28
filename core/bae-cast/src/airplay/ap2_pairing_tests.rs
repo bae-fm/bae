@@ -3,6 +3,7 @@ use crate::airplay::fake_receiver::{
     CodeReceiver, CodeRefusal, PairedController, ReceiverCode, Served,
 };
 use crate::airplay::pairing::{public_key, HomeKitError};
+use crate::airplay::receiver_socket::ReceiverStop;
 use crate::airplay::rtsp::SenderIdentity;
 use std::net::TcpListener;
 
@@ -34,7 +35,7 @@ fn with_receiver<T>(
 const NAME: &str = "Kitchen Mac";
 
 fn connect(port: u16) -> RtspConnection {
-    RtspConnection::connect(
+    RtspConnection::unwatched(
         "127.0.0.1".parse().unwrap(),
         port,
         SenderIdentity::new("bae/test", NAME),
@@ -53,7 +54,7 @@ fn pin_start_then_pair_setup_with_the_right_pin_pairs() {
     let (keys, receiver, served) =
         with_receiver(CodeReceiver::new(ReceiverCode::pins(&["4821"])), |conn| {
             start_pin(conn).unwrap();
-            run_code_pair_setup(conn, "4821", identity(), || ()).unwrap()
+            run_code_pair_setup(conn, "4821", identity(), || Ok(())).unwrap()
         });
     assert_eq!(served, Served::Closed);
     assert_eq!(receiver.requests, ["/pair-pin-start", "/pair-setup", "/pair-setup", "/pair-setup"]);
@@ -75,7 +76,7 @@ fn a_wrong_pin_fails_and_the_next_pin_pairs() {
     let (keys, receiver, _) =
         with_receiver(CodeReceiver::new(ReceiverCode::pins(&["4821", "0937"])), |conn| {
             start_pin(conn).unwrap();
-            let wrong = run_code_pair_setup(conn, "4812", identity(), || ()).unwrap_err();
+            let wrong = run_code_pair_setup(conn, "4812", identity(), || Ok(())).unwrap_err();
             assert!(
                 matches!(
                     wrong,
@@ -84,7 +85,7 @@ fn a_wrong_pin_fails_and_the_next_pin_pairs() {
                 "{wrong:?}"
             );
             start_pin(conn).unwrap();
-            run_code_pair_setup(conn, "0937", identity(), || ()).unwrap()
+            run_code_pair_setup(conn, "0937", identity(), || Ok(())).unwrap()
         });
     assert_eq!(keys.receiver_public, receiver.identity.public());
     assert_eq!(receiver.paired.len(), 1);
@@ -98,7 +99,7 @@ fn a_wrong_pin_reports_the_receiver_s_retry_delay() {
     receiver.retry_delay = Some(4);
     let (wrong, _, _) = with_receiver(receiver, |conn| {
         start_pin(conn).unwrap();
-        run_code_pair_setup(conn, "4812", identity(), || ()).unwrap_err()
+        run_code_pair_setup(conn, "4812", identity(), || Ok(())).unwrap_err()
     });
     assert!(
         matches!(
@@ -115,7 +116,7 @@ fn a_password_pairs_with_no_pin_start() {
     let password = "kitchen speaker pässword";
     let (_, receiver, _) =
         with_receiver(CodeReceiver::new(ReceiverCode::Password(password.to_string())), |conn| {
-            run_code_pair_setup(conn, password, identity(), || ()).unwrap()
+            run_code_pair_setup(conn, password, identity(), || Ok(())).unwrap()
         });
     assert_eq!(receiver.requests, ["/pair-setup", "/pair-setup", "/pair-setup"]);
     assert_eq!(receiver.paired.len(), 1);
@@ -135,7 +136,7 @@ fn a_refusal_of_a_code_pair_setup_is_the_receiver_s_error() {
         receiver.refusal = Some(CodeRefusal::SetupM2(code));
         let (refused, _, _) = with_receiver(receiver, |conn| {
             start_pin(conn).unwrap();
-            run_code_pair_setup(conn, "4821", identity(), || ()).unwrap_err()
+            run_code_pair_setup(conn, "4821", identity(), || Ok(())).unwrap_err()
         });
         assert!(
             matches!(refused, Ap2Error::Pairing(PairingError::Receiver(error)) if error == expected),
@@ -150,7 +151,7 @@ fn paired_receiver() -> (CodeReceiver, PairingKeys) {
     let (keys, receiver, _) =
         with_receiver(CodeReceiver::new(ReceiverCode::pins(&["4821"])), |conn| {
             start_pin(conn).unwrap();
-            run_code_pair_setup(conn, "4821", identity(), || ()).unwrap()
+            run_code_pair_setup(conn, "4821", identity(), || Ok(())).unwrap()
         });
     (receiver, keys)
 }
@@ -209,4 +210,36 @@ fn another_receiver_identifier_is_the_pairing_lost() {
     receiver.identity = receiver.identity.with_id(b"58:55:CA:00:00:01");
     let (lost, _, _) = with_receiver(receiver, |conn| run_pair_verify(conn, &keys).unwrap_err());
     assert!(matches!(lost, Ap2Error::Pairing(PairingError::PairingLost)), "{lost:?}");
+}
+
+/// A close that ends the waits before the code is sent sends nothing made from
+/// it: the pairing would be abandoned halfway once it had.
+#[test]
+fn a_close_before_the_code_is_sent_sends_no_proof() {
+    let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let server = bae_util::test_spawn::thread(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut reader = std::io::BufReader::new(stream.try_clone().unwrap());
+        let mut receiver = CodeReceiver::new(ReceiverCode::pins(&["4821"]));
+        receiver.serve(&mut reader, &mut stream);
+        receiver.requests
+    });
+    let stop = ReceiverStop::new();
+    let sender = SenderIdentity::new("bae/test", NAME);
+    let (mut conn, watch) = stop.connect("127.0.0.1".parse().unwrap(), port, sender).unwrap();
+    start_pin(&mut conn).expect("the receiver shows a PIN");
+
+    let closing = stop.clone();
+    let paired = run_code_pair_setup(&mut conn, "4821", identity(), move || {
+        closing.end();
+        watch.release()
+    });
+    drop(conn);
+
+    assert!(
+        matches!(&paired, Err(Ap2Error::Io(error)) if error.kind() == std::io::ErrorKind::ConnectionAborted),
+        "{paired:?}"
+    );
+    assert_eq!(server.join().unwrap(), ["/pair-pin-start", "/pair-setup"]);
 }

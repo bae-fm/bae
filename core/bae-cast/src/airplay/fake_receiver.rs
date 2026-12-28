@@ -852,19 +852,15 @@ pub(crate) fn scripted_timer() -> (std::sync::Arc<ScriptedTimer>, TimerDriver) {
 impl super::owner_wait::ReplyTimer for ScriptedTimer {
     fn readable_within(
         &self,
-        stream: &TcpStream,
+        socket: &mut super::receiver_socket::ReceiverSocket,
         limit: std::time::Duration,
     ) -> std::io::Result<bool> {
         self.asked.lock().unwrap().send(limit).expect("the test reads the waits");
         let ends = self.ends.lock().unwrap().recv().expect("the test ends each wait");
         match ends {
             WaitEnds::Elapses => Ok(false),
-            WaitEnds::WithReply => {
-                stream.set_read_timeout(None)?;
-                stream.peek(&mut [0u8; 1])?;
-                stream.set_read_timeout(Some(super::rtsp::CONTROL_TIMEOUT))?;
-                Ok(true)
-            }
+            // The reply the test sent is on its way.
+            WaitEnds::WithReply => socket.readable_within(bae_util::test_channels::HANG_GUARD),
         }
     }
 }

@@ -121,9 +121,9 @@ fn setup_sequence_runs_over_the_encrypted_channel() {
         (methods, saw_shk, saw_peers)
     });
 
-    let stream = TcpStream::connect(addr).unwrap();
-    let local_ip = stream.local_addr().unwrap().ip();
-    let mut control = Ap2Control::new(stream, &shared, "rtsp://x/1", test_sender(), None).unwrap();
+    let socket = ReceiverSocket::unwatched(addr).unwrap();
+    let local_ip = socket.local_addr().unwrap().ip();
+    let mut control = Ap2Control::new(socket, &shared, "rtsp://x/1", test_sender(), None);
     let params = Ap2SetupParams {
         group_uuid: "group".to_string(),
         session_uuid: "session".to_string(),
@@ -234,6 +234,7 @@ use crate::airplay::fake_receiver::{
 };
 use crate::airplay::pairing::public_key;
 use crate::airplay::pairing_keys::{ControllerIdentity, KeptPairing, PairingKeys};
+use crate::airplay::receiver_socket::{ReceiverSocket, ReceiverStop, CONTROL_TIMEOUT};
 use bae_playback::airplay_output::AirPlayStreamControl;
 use bae_playback::airplay_output::PcmSource;
 use bae_util::test_channels::HANG_GUARD;
@@ -472,7 +473,7 @@ fn run_ap2_session(
         bae_playback::airplay_output::AirPlayFailed::ignored(),
         Arc::new(crate::airplay::stream::SystemClock::new()),
         &coven::SequentialIds::new(),
-        &SetupStop::new(),
+        &ReceiverStop::new(),
     )
     .expect("AirPlay 2 session starts");
 
@@ -576,7 +577,7 @@ fn a_session_start_on_a_receiver_that_forgot_this_device_names_it() {
         device.clone(),
         Arc::new(coven::SequentialIds::new()),
         bae_diagnostics::Diagnostics::noop(),
-        SetupStop::new(),
+        ReceiverStop::new(),
     );
     let Err(error) = sink.start(
         Box::new(FixedSource { packets_left: 0 }),
@@ -654,10 +655,9 @@ fn a_digest_challenge_is_answered_with_the_password_on_every_later_request() {
     let addr = listener.local_addr().unwrap();
     let server = serve_digest_receiver(listener, shared, 3);
 
-    let stream = TcpStream::connect(addr).unwrap();
+    let socket = ReceiverSocket::unwatched(addr).unwrap();
     let mut control =
-        Ap2Control::new(stream, &shared, "rtsp://x/1", test_sender(), Some("hunter2".to_string()))
-            .unwrap();
+        Ap2Control::new(socket, &shared, "rtsp://x/1", test_sender(), Some("hunter2".to_string()));
     control.flush(RtpPosition::START).unwrap();
     control.teardown().unwrap();
 
@@ -676,10 +676,9 @@ fn a_refused_password_is_the_pairing_lost() {
     let addr = listener.local_addr().unwrap();
     let server = serve_digest_receiver(listener, shared, 2);
 
-    let stream = TcpStream::connect(addr).unwrap();
+    let socket = ReceiverSocket::unwatched(addr).unwrap();
     let mut control =
-        Ap2Control::new(stream, &shared, "rtsp://x/1", test_sender(), Some("old".to_string()))
-            .unwrap();
+        Ap2Control::new(socket, &shared, "rtsp://x/1", test_sender(), Some("old".to_string()));
     let refused = control.flush(RtpPosition::START).unwrap_err();
     assert!(matches!(refused, Ap2Error::Pairing(PairingError::PairingLost)), "{refused:?}");
     assert_eq!(server.join().unwrap().len(), 2);
@@ -693,8 +692,8 @@ fn a_401_without_a_password_is_the_request_refused() {
     let addr = listener.local_addr().unwrap();
     let server = serve_digest_receiver(listener, shared, 1);
 
-    let stream = TcpStream::connect(addr).unwrap();
-    let mut control = Ap2Control::new(stream, &shared, "rtsp://x/1", test_sender(), None).unwrap();
+    let socket = ReceiverSocket::unwatched(addr).unwrap();
+    let mut control = Ap2Control::new(socket, &shared, "rtsp://x/1", test_sender(), None);
     let refused = control.flush(RtpPosition::START).unwrap_err();
     assert!(matches!(refused, Ap2Error::Rejected { status: 401, .. }), "{refused:?}");
     server.join().unwrap();
@@ -728,12 +727,98 @@ fn a_flush_names_the_packet_the_sender_sends_next() {
         (request.method, request.rtp_info)
     });
 
-    let stream = TcpStream::connect(addr).unwrap();
-    let mut control = Ap2Control::new(stream, &shared, "rtsp://x/1", test_sender(), None).unwrap();
+    let socket = ReceiverSocket::unwatched(addr).unwrap();
+    let mut control = Ap2Control::new(socket, &shared, "rtsp://x/1", test_sender(), None);
     control.flush(RtpPosition { sequence: 250, timestamp: 88_000 }).unwrap();
 
     assert_eq!(
         server.join().unwrap(),
         ("FLUSH".to_string(), Some("seq=250;rtptime=88000".to_string()))
+    );
+}
+
+/// An AirPlay 2 receiver that answers a session's pairing and setup and no
+/// request after them. Returns its port, the method of each later request it
+/// reads until the sender closes the connection, and its RTP sockets.
+fn receiver_that_stops_answering() -> (u16, std::sync::mpsc::Receiver<String>, [UdpSocket; 2]) {
+    let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let rtp = [(); 2].map(|()| UdpSocket::bind(("127.0.0.1", 0)).unwrap());
+    let [data, control] = [0, 1].map(|at| u64::from(rtp[at].local_addr().unwrap().port()));
+    let (ask, asked) = std::sync::mpsc::channel();
+    bae_util::test_spawn::thread(move || {
+        let (stream, _) = listener.accept().unwrap();
+        let mut reader = std::io::BufReader::new(stream.try_clone().unwrap());
+        let mut writer = stream;
+        let shared = serve_transient_pair_setup(&mut reader, &mut writer)
+            .expect("the sender pairs the way a receiver reads it");
+        let (write, read) = control_keys(&shared);
+        let mut channel = HapChannel::from_keys(&read, &write);
+        // SETUP (session), SETUP (stream), SETPEERS and RECORD.
+        for step in 0..4 {
+            let request = read_encrypted_request(&mut reader, &mut channel);
+            let body = if step == 1 {
+                let ports = Plist::Dict(vec![
+                    ("dataPort".to_string(), Plist::Integer(data)),
+                    ("controlPort".to_string(), Plist::Integer(control)),
+                ]);
+                bplist::encode(&Plist::Dict(vec![(
+                    "streams".to_string(),
+                    Plist::Array(vec![ports]),
+                )]))
+            } else {
+                bplist::encode(&Plist::Dict(Vec::new()))
+            };
+            writer.write_all(&channel.seal(&build_response(&request.cseq, &body))).unwrap();
+        }
+        // The later requests are one block each, read until the sender closes.
+        let mut chunk = [0u8; 4096];
+        while let Ok(read @ 1..) = std::io::Read::read(&mut reader, &mut chunk) {
+            channel.feed(&chunk[..read]);
+            while let Some(block) = channel.next_block().expect("the block opens") {
+                let text = String::from_utf8_lossy(&block);
+                let method = text.split(' ').next().unwrap_or_default().to_string();
+                // A test that has ended reads no more.
+                ask.send(method).ok();
+            }
+        }
+    });
+    (port, asked, rtp)
+}
+
+/// A close of a session whose receiver stopped answering sends TEARDOWN, and
+/// no FLUSH for the pause it brings, and waits for no reply.
+#[test]
+fn a_close_tears_down_an_ap2_session_whose_receiver_stopped_answering() {
+    let (port, asked, _rtp) = receiver_that_stops_answering();
+    let stop = ReceiverStop::new();
+    let session = Ap2Session::start(
+        &bae_diagnostics::Diagnostics::noop(),
+        [127, 0, 0, 1].into(),
+        port,
+        "Kitchen Mac",
+        &Ap2Auth::Transient,
+        crate::airplay::stream::PcmFeed::new(
+            Box::new(FixedSource { packets_left: 0 }),
+            bae_playback::airplay_output::PcmWake::unattached(),
+        ),
+        bae_playback::airplay_output::AirPlayFailed::ignored(),
+        Arc::new(crate::airplay::stream::SystemClock::new()),
+        &coven::SequentialIds::new(),
+        &stop,
+    )
+    .expect("the session starts");
+
+    let closing = std::time::Instant::now();
+    stop.end();
+    session.flush().expect("a closing session's pause asks the receiver nothing");
+    drop(session);
+
+    let took = closing.elapsed();
+    assert!(took < CONTROL_TIMEOUT, "the close took {took:?}");
+    assert_eq!(asked.recv_timeout(HANG_GUARD).expect("a request arrives"), "TEARDOWN");
+    assert_eq!(
+        asked.recv_timeout(HANG_GUARD),
+        Err(std::sync::mpsc::RecvTimeoutError::Disconnected)
     );
 }

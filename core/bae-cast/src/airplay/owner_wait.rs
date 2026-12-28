@@ -6,11 +6,10 @@
 //! reply to that request takes as long as the owner does.
 
 use std::io;
-use std::net::TcpStream;
 use std::sync::Arc;
 use std::time::Duration;
 
-use super::rtsp::CONTROL_TIMEOUT;
+use super::receiver_socket::ReceiverSocket;
 
 /// How long a receiver may hold a reply for its owner before the cast fails
 /// as one for a receiver that does not answer.
@@ -23,28 +22,17 @@ pub(crate) const NOTICE_AFTER: Duration = Duration::from_secs(5);
 /// How the wait for a reply is bounded. Tests replace it with one that
 /// decides when each wait ends, so no test waits on a clock.
 pub(crate) trait ReplyTimer: Send + Sync {
-    /// Block until `stream` has bytes to read or has closed, and return true,
+    /// Block until `socket` has bytes to read or has closed, and return true,
     /// or until `limit` passes, and return false.
-    fn readable_within(&self, stream: &TcpStream, limit: Duration) -> io::Result<bool>;
+    fn readable_within(&self, socket: &mut ReceiverSocket, limit: Duration) -> io::Result<bool>;
 }
 
-/// The wait on the system's clock, through the socket's read timeout.
+/// The wait on the system's clock.
 pub(crate) struct SocketTimer;
 
 impl ReplyTimer for SocketTimer {
-    fn readable_within(&self, stream: &TcpStream, limit: Duration) -> io::Result<bool> {
-        stream.set_read_timeout(Some(limit))?;
-        let peeked = stream.peek(&mut [0u8; 1]);
-        stream.set_read_timeout(Some(CONTROL_TIMEOUT))?;
-        match peeked {
-            Ok(_) => Ok(true),
-            Err(error)
-                if matches!(error.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut) =>
-            {
-                Ok(false)
-            }
-            Err(error) => Err(error),
-        }
+    fn readable_within(&self, socket: &mut ReceiverSocket, limit: Duration) -> io::Result<bool> {
+        socket.readable_within(limit)
     }
 }
 
@@ -64,14 +52,14 @@ impl OwnerWait {
         OwnerWait { timer, deciding: Box::new(deciding) }
     }
 
-    /// Wait until `stream` has its reply. A wait that reaches
+    /// Wait until `socket` has its reply. A wait that reaches
     /// [`OWNER_DECIDES_WITHIN`] fails as a timeout.
-    pub(super) fn for_reply(&self, stream: &TcpStream) -> io::Result<()> {
-        if self.timer.readable_within(stream, NOTICE_AFTER)? {
+    pub(super) fn for_reply(&self, socket: &mut ReceiverSocket) -> io::Result<()> {
+        if self.timer.readable_within(socket, NOTICE_AFTER)? {
             return Ok(());
         }
         (self.deciding)(true);
-        if !self.timer.readable_within(stream, OWNER_DECIDES_WITHIN - NOTICE_AFTER)? {
+        if !self.timer.readable_within(socket, OWNER_DECIDES_WITHIN - NOTICE_AFTER)? {
             return Err(io::Error::new(
                 io::ErrorKind::TimedOut,
                 "the receiver held its reply for a minute",

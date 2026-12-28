@@ -1370,6 +1370,7 @@ dependencies = [
  "local-ip-address",
  "md-5 0.10.6",
  "mdns-sd",
+ "mio",
  "num-bigint",
  "prost",
  "rand 0.9.5",

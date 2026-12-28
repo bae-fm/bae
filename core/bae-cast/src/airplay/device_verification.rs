@@ -121,17 +121,17 @@ pub(crate) fn show_pin(conn: &mut RtspConnection) -> Result<(), VerificationErro
 /// Pair with the receiver over the `pin` it shows, giving it `key`'s public
 /// half, which every later connection proves. A receiver that answers the
 /// proof with 500 didn't take the PIN. `sending_pin` runs before that proof,
-/// the first request made from the PIN.
+/// the first request made from the PIN; when it fails, no proof is sent.
 pub(crate) fn pair_with_pin(
     conn: &mut RtspConnection,
     pin: &str,
     key: &VerificationKey,
-    sending_pin: impl FnOnce(),
+    sending_pin: impl FnOnce() -> std::io::Result<()>,
 ) -> Result<(), VerificationError> {
     let pairing = PinPairing::new(pin, key);
     let salt = post(conn, "/pair-setup-pin", SETUP_USER, PLIST, pairing.start())?;
     let (proof, client) = pairing.answer_salt(&salt)?;
-    sending_pin();
+    sending_pin()?;
     let confirmed = match post(conn, "/pair-setup-pin", SETUP_PROOF, PLIST, proof) {
         Err(VerificationError::Rejected { status: WRONG_PIN_STATUS, .. }) => {
             return Err(VerificationError::WrongPin);

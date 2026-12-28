@@ -97,8 +97,8 @@ impl Drop for Parts {
     /// [`OpenLibrary::close`] or a playback `shutdown` already ran: each join
     /// handle is taken once.
     fn drop(&mut self) {
-        // Before playback's join, whose thread may be setting up a receiver.
-        self.cast.end_setups();
+        // Before playback's join, whose thread may be waiting on a receiver.
+        self.cast.end_receiver_waits();
         self.playback.stop_and_join();
         #[cfg(desktop)]
         {
@@ -332,8 +332,8 @@ impl OpenLibrary {
     ) -> Result<(), LibraryError> {
         steps(ClosingStep::StoppingPlayback);
         // Before playback's shutdown, which waits behind a receiver that its
-        // thread is setting up.
-        self.parts.cast.end_setups();
+        // thread is waiting on.
+        self.parts.cast.end_receiver_waits();
         self.parts.playback.shutdown().await;
         // After playback, which ends a cast under way on its receiver.
         self.parts.cast.close().await;

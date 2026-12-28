@@ -19,7 +19,7 @@
 //! decrypts with the pair-setup key and checks the order and contents.
 
 use std::io::{BufReader, Read, Write};
-use std::net::{IpAddr, TcpStream};
+use std::net::IpAddr;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -34,10 +34,10 @@ use super::digest::{DigestAnswer, DigestPassword, DigestStyle, Unauthorized};
 use super::owner_wait::OwnerWait;
 use super::pairing::PairingError;
 use super::pairing_keys::KeptPairing;
+use super::receiver_socket::{unless_given_up, ReceiverSocket, ReceiverStop, ReceiverWatch};
 use super::rtsp::{
     Method, RtspConnection, RtspRequest, RtspResponse, SenderIdentity, UNAUTHORIZED,
 };
-use super::setup_stop::SetupStop;
 use super::stream::{
     poisoned_connection, MonotonicClock, PayloadCrypto, PcmFeed, RaopStream, RaopStreamControl,
     RtpAudio, RtpPosition, StreamEndpoints, StreamFailure, StreamSockets, DEFAULT_LATENCY_FRAMES,
@@ -154,8 +154,7 @@ pub(crate) enum Ap2Error {
 /// the encrypted transport, responses decrypted back. Built from the shared
 /// secret pair-setup produced.
 pub(crate) struct Ap2Control {
-    writer: TcpStream,
-    reader: BufReader<TcpStream>,
+    socket: BufReader<ReceiverSocket>,
     channel: HapChannel,
     cseq: u32,
     uri: String,
@@ -167,20 +166,18 @@ pub(crate) struct Ap2Control {
 }
 
 impl Ap2Control {
-    /// Wrap an already-verified stream in the encrypted transport. `uri` is the
+    /// Wrap an already-verified connection in the encrypted transport. `uri` is the
     /// RTSP request URI (`rtsp://<local>/<session-id>`). `password` answers a
     /// receiver that asks for it as HTTP Digest.
     pub(crate) fn new(
-        stream: TcpStream,
+        socket: ReceiverSocket,
         shared_secret: &[u8],
         uri: impl Into<String>,
         sender: SenderIdentity,
         password: Option<String>,
-    ) -> std::io::Result<Self> {
-        let reader = BufReader::new(stream.try_clone()?);
-        Ok(Ap2Control {
-            writer: stream,
-            reader,
+    ) -> Self {
+        Ap2Control {
+            socket: BufReader::new(socket),
             channel: HapChannel::from_shared_secret(shared_secret),
             cseq: 0,
             uri: uri.into(),
@@ -188,7 +185,7 @@ impl Ap2Control {
             answer: password.map(|password| {
                 DigestAnswer::new(DigestPassword { password, style: DigestStyle::Standard })
             }),
-        })
+        }
     }
 
     /// Send one RTSP request over the encrypted channel and read its response.
@@ -203,8 +200,7 @@ impl Ap2Control {
         }
         let plaintext = request.serialize(self.cseq, &extra);
         let sealed = self.channel.seal(&plaintext);
-        self.writer.write_all(&sealed)?;
-        self.writer.flush()?;
+        self.socket.get_mut().write_all(&sealed)?;
         self.read_response()
     }
 
@@ -221,7 +217,7 @@ impl Ap2Control {
                 Err(e) => return Err(Ap2Error::Io(e)),
             }
             // Need more bytes: read, decrypt every whole block available.
-            let read = self.reader.read(&mut chunk)?;
+            let read = self.socket.read(&mut chunk)?;
             if read == 0 {
                 return Err(Ap2Error::Io(std::io::Error::new(
                     std::io::ErrorKind::UnexpectedEof,
@@ -407,35 +403,33 @@ pub(crate) fn pair_once(
     client_name: &str,
     auth: &Ap2Auth,
     owner_wait: OwnerWait,
-    setups: &SetupStop,
+    stop: &ReceiverStop,
 ) -> Result<(), Ap2Error> {
-    let mut conn = RtspConnection::connect_awaiting_owner(
-        receiver,
-        airplay_port,
-        ap2_sender(client_name),
-        owner_wait,
-    )?;
-    let _watch = setups.watch(conn.stream())?;
+    let (mut conn, _watch) = stop.connect(receiver, airplay_port, ap2_sender(client_name))?;
+    conn.await_owner(owner_wait);
     auth.session_secret(&mut conn)?;
     Ok(())
 }
 
-/// A cloneable handle to a running AirPlay 2 session's controls, matching the
-/// RAOP one's shape: pause is an encrypted FLUSH, resume re-anchors the
-/// sender's pacing, and teardown is an encrypted TEARDOWN. The encrypted
-/// control connection is behind a mutex because only these methods touch it.
-#[derive(Clone)]
+/// A running AirPlay 2 session's controls, matching the RAOP one's shape:
+/// pause is an encrypted FLUSH, resume re-anchors the sender's pacing, and
+/// teardown is an encrypted TEARDOWN. The encrypted control connection is
+/// behind a mutex because only these methods touch it.
 struct Ap2SessionControl {
-    control: Arc<Mutex<Ap2Control>>,
+    control: Mutex<Ap2Control>,
     stream: RaopStreamControl,
+    /// Ends the connection's waits as casting closes.
+    watch: ReceiverWatch,
 }
 
 impl Ap2SessionControl {
     /// FLUSH the receiver's buffer (pause / pre-seek) up to the packet the
     /// stream sends next.
     fn flush(&self) -> Result<(), Ap2Error> {
-        let next = self.stream.next_packet();
-        self.connection()?.flush(next)
+        self.watch.flush_unless_ended(|| {
+            let next = self.stream.next_packet();
+            self.connection()?.flush(next)
+        })
     }
 
     /// Re-anchor the sender's pacing (resume / post-seek): the audio thread
@@ -445,9 +439,11 @@ impl Ap2SessionControl {
         self.stream.reanchor();
     }
 
-    /// TEARDOWN the session on the receiver.
+    /// TEARDOWN the session on the receiver, and wait for its reply, so that
+    /// a session set up after this one finds the receiver free. A closing
+    /// session sets none up: its TEARDOWN goes out and it waits for no reply.
     fn teardown(&self) -> Result<(), Ap2Error> {
-        self.connection()?.teardown()
+        unless_given_up("TEARDOWN", self.connection()?.teardown())
     }
 
     /// The encrypted control connection. One a panic left mid-request can't
@@ -479,11 +475,10 @@ impl Ap2Session {
         failed: AirPlayFailed,
         clock: Arc<dyn MonotonicClock>,
         ids: &dyn coven::IdSource,
-        setups: &SetupStop,
+        stop: &ReceiverStop,
     ) -> Result<Self, Ap2Error> {
         let sender = ap2_sender(client_name);
-        let mut conn = RtspConnection::connect(receiver, airplay_port, sender.clone())?;
-        let _watch = setups.watch(conn.stream())?;
+        let (mut conn, watch) = stop.connect(receiver, airplay_port, sender.clone())?;
         let local_ip = conn.local_addr();
 
         let shared = auth.session_secret(&mut conn)?;
@@ -502,7 +497,7 @@ impl Ap2Session {
         let uri = format!("rtsp://{local_ip}/{session_uuid}");
 
         let mut control =
-            Ap2Control::new(conn.into_stream(), &shared, uri, sender, auth.password())?;
+            Ap2Control::new(conn.into_socket(), &shared, uri, sender, auth.password());
         let params = Ap2SetupParams {
             group_uuid,
             session_uuid,
@@ -533,7 +528,7 @@ impl Ap2Session {
         )?;
 
         let session_control =
-            Ap2SessionControl { control: Arc::new(Mutex::new(control)), stream: stream_control };
+            Ap2SessionControl { control: Mutex::new(control), stream: stream_control, watch };
         Ok(Ap2Session { control: session_control, _stream: stream })
     }
 
