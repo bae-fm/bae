@@ -24,7 +24,7 @@ use bae_gpui_fake_core::{
 };
 use bae_gpui_now_playing::{GpuiPlaybackProgress, GpuiVolumeSlider};
 use bae_gpui_shots_harness::bundled_text_system;
-use bae_gpui_test_support::Settling;
+use bae_gpui_test_support::{test_strings::english, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, point, AppContext, Context, Entity, IntoElement, Modifiers, MouseButton, ParentElement,
@@ -32,7 +32,7 @@ use gpui::{
 };
 use serde_json::Value;
 
-use crate::{component_window::dark_theme, followed_stores::held_parts, test_strings::english};
+use crate::{component_window::dark_theme, followed_stores::held_parts};
 
 const FRAME: Duration = Duration::from_nanos(16_666_667);
 

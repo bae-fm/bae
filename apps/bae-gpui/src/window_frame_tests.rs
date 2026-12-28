@@ -169,7 +169,7 @@ fn desktop_restore_and_deferred_quit_selects_one_output_on_an_x11_screen() {
     reason = "the test uses a temporary device preferences directory"
 )]
 fn desktop_restore_and_deferred_quit_writes_settled_normal_bounds(cx: &mut gpui::TestAppContext) {
-    use bae_gpui_bae_kit::strings::{LocalePreferences, MessageBugs, Strings};
+    use bae_gpui_test_support::test_strings::english;
 
     use super::{CompanionPlacement, SETTLE};
 
@@ -180,10 +180,7 @@ fn desktop_restore_and_deferred_quit_writes_settled_normal_bounds(cx: &mut gpui:
     let clock = cx.executor().clone();
     let visible = cx.add_empty_window();
     let autosave = visible.update(|window, cx| {
-        let strings = Strings::new(
-            LocalePreferences::default().resolve(),
-            MessageBugs::new(|message| panic!("{message}")),
-        );
+        let strings = english();
         let (_, placement, warnings) =
             CompanionPlacement::prepare(role, dir.path(), None, &strings, cx).unwrap();
         assert!(warnings.is_empty(), "{warnings:?}");

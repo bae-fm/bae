@@ -7,7 +7,6 @@ use bae_gpui::MainWindowLayoutState;
 use bae_gpui_album_grid::{
     AlbumGridHost, AlbumGridListSlot, AlbumGridLook, AlbumGridStores, GpuiAlbumGrid,
 };
-use bae_gpui_app_host::test_strings::english;
 use bae_gpui_bae_kit::{
     appearance_preferences::GpuiAppearance,
     strings::Strings,
@@ -25,6 +24,7 @@ use bae_gpui_services::{
     browse_list_slot::BrowseListSlot, drag_payload::DragSession, ui_store::UiStore,
     user_defaults_codable::BrowseSortPreferences,
 };
+use bae_gpui_test_support::test_strings::english;
 use gpui::{
     div, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled,
     Task, WindowAppearance, WindowHandle,

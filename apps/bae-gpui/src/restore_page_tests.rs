@@ -8,7 +8,7 @@ use std::{
 use bae_gpui_bae_kit::{
     bridge_words::StorageAccountWords,
     diagnostics::BugReports,
-    strings::{DesktopTimeZone, LocalePreferences, MessageBugs, Strings},
+    strings::{DesktopTimeZone, Strings},
     BridgeStorageLocation, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_views::{PagePoint, PageSegment, PageShape, PageWords, RestoreCodePage};
@@ -20,6 +20,7 @@ use bae_gpui_services::{
     },
     scanner_camera::CameraFrame,
 };
+use bae_gpui_test_support::test_strings::strings_in;
 use gpui::{AsyncWindowContext, TestAppContext};
 use image::{Rgb, RgbImage};
 
@@ -35,16 +36,6 @@ fn location() -> BridgeStorageLocation {
         endpoint: None,
         profile: None,
     }
-}
-
-fn strings(language: &str) -> Strings {
-    let preferences = LocalePreferences {
-        languages: vec![language.into()],
-        numbers: Some(language.into()),
-        time: Some(language.into()),
-        ..Default::default()
-    };
-    Strings::new(preferences.resolve(), MessageBugs::new(|error| panic!("{error}")))
 }
 
 /// The left and right edges of a shape's outlines.
@@ -93,7 +84,7 @@ fn words(strings: &Strings, zone: Option<&DesktopTimeZone>) -> PageWords {
 /// The page of a made-up code in `language`, checked for what every language's page holds: the
 /// five parts of its words inside the margins, a QR code of the code, and one sheet.
 fn checked_page(language: &str, title: &str) -> (PageWords, RestoreCodePage) {
-    let strings = strings(language);
+    let strings = strings_in(language);
     let words = words(&strings, Some(&DesktopTimeZone::UTC));
     assert_eq!(words.title, title);
     assert_eq!(words.location, location().account_line(&strings));
@@ -136,7 +127,7 @@ fn restore_page_reads_right_to_left() {
 
 #[test]
 fn restore_page_without_a_time_zone_has_no_date() {
-    assert_eq!(words(&strings("en-US"), None).date, None);
+    assert_eq!(words(&strings_in("en-US"), None).date, None);
 }
 
 /// What the person or the portal does with the dialog.
@@ -189,7 +180,7 @@ async fn request(
     dialog: Dialog,
     cx: &mut TestAppContext,
 ) -> (Result<RestoreCodePrintAnswer, RestoreCodePrintError>, usize) {
-    let strings = strings("en-US");
+    let strings = strings_in("en-US");
     let jobs = Rc::new(Cell::new(0));
     let printing = RestoreCodePrinting::new(
         FakePrintSystem { dialog, jobs: jobs.clone() },

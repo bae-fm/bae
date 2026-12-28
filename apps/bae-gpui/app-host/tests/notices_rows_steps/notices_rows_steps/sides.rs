@@ -1,6 +1,5 @@
 //! Which side a notice's Details, an error's Copy button and a pane's buttons stand at.
 
-use bae_gpui_app_host::test_strings::strings_in;
 use bae_gpui_bae_kit::{
     bridge_words::StatusTone, text, text_direction::TextDirection, theme::ThemeSpace,
 };
@@ -10,6 +9,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::GpuiContentUnavailable;
 use bae_gpui_fake_core::FakeBridgeHost;
+use bae_gpui_test_support::test_strings::strings_in;
 use gpui::{
     div, px, Bounds, InteractiveElement, IntoElement, ParentElement, Pixels, Styled, TestAppContext,
 };

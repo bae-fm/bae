@@ -1,7 +1,7 @@
 //! While the document viewer or the folder's lightbox is open, a screen reader and Tab reach only
 //! what it has.
 
-use bae_gpui_app_host::{folder_fixtures::FIRST, stage, test_strings::english, FakeApp};
+use bae_gpui_app_host::{folder_fixtures::FIRST, stage, FakeApp};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::theme::GpuiWindowTheme;
 use bae_gpui_bae_kit_views::{
@@ -9,6 +9,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_document_viewer::GpuiDocumentViewer;
 use bae_gpui_fake_core::FakeBridgeHost;
+use bae_gpui_test_support::test_strings::english;
 use gpui::{div, IntoElement, ParentElement, TestAppContext};
 
 use super::section_stage::SectionStage;

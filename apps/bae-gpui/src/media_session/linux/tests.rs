@@ -1,4 +1,3 @@
-use bae_gpui_bae_kit::strings::{LocalePreferences, MessageBugs, Strings};
 use bae_gpui_bae_kit::{
     playback_line::PlaybackLine, BridgeLoadingTrack, BridgeMediaControlPlayback,
     BridgeNowPlayingDisplay, BridgeNowPlayingTrack, BridgePlaybackTimeline,
@@ -6,6 +5,7 @@ use bae_gpui_bae_kit::{
     BridgeQueueStatus, BridgeRepeatMode, BridgeTimelinePoint,
 };
 use bae_gpui_bae_kit_services::media_session::{MediaControlService, MediaPublication};
+use bae_gpui_test_support::test_strings::english;
 
 use super::*;
 
@@ -13,10 +13,7 @@ use super::*;
 async fn media_session_switches_to_preview(_: &mut gpui::TestAppContext) {
     let (events, received) = async_channel::unbounded();
     let player = Player { edition: Edition::Bae, events, state: RwLock::default() };
-    let strings = Strings::new(
-        LocalePreferences::default().resolve(),
-        MessageBugs::new(|error| panic!("{error}")),
-    );
+    let strings = english();
     let mut service = MediaControlService::default();
     let now = line_now_ms();
     let target = BridgePreviewTarget {
@@ -157,10 +154,7 @@ async fn a_length_past_what_the_controls_count_is_reported_and_left_out(
 ) {
     let (events, received) = async_channel::unbounded();
     let player = Player { edition: Edition::Bae, events, state: RwLock::default() };
-    let strings = Strings::new(
-        LocalePreferences::default().resolve(),
-        MessageBugs::new(|error| panic!("{error}")),
-    );
+    let strings = english();
     let mut service = MediaControlService::default();
     let track = BridgeNowPlayingTrack {
         track: BridgePlayingTrack { track_id: "track-1".into(), duration_ms: Some(u64::MAX) },

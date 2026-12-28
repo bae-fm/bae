@@ -1,17 +1,15 @@
 use super::tests::{bundled_platform, counted};
-use bae_gpui_bae_kit::{
-    strings::{LocalePreferences, MessageBugs, Strings},
-    theme::{GpuiTheme, GpuiWindowTheme},
-};
+use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiWindowTheme};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_form_fields::{
     BoxedField, ChipValue, EditorOptions, FieldPiece, InputKind, TextEditor,
 };
+use bae_gpui_test_support::test_strings::english;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    actions, div, px, size, AppContext, ClipboardItem, Context, Entity, EntityInputHandler,
-    Focusable, InteractiveElement, IntoElement, KeyBinding, ParentElement, Render, Styled,
-    TestAppContext, VisualTestContext, Window, WindowAppearance, WindowHandle,
+    actions, div, px, size, ClipboardItem, Context, Entity, EntityInputHandler, Focusable,
+    InteractiveElement, IntoElement, KeyBinding, ParentElement, Render, Styled, TestAppContext,
+    VisualTestContext, Window, WindowAppearance, WindowHandle,
 };
 
 actions!(input_test, [Playback]);
@@ -30,12 +28,6 @@ impl Render for InputWindow {
             .child(self.editor.clone());
         ViewWorkCounter::root(root, cx)
     }
-}
-
-/// The app's English strings.
-fn english(cx: &mut gpui::App) -> Entity<Strings> {
-    let locales = LocalePreferences { languages: vec!["en-US".into()], ..Default::default() };
-    cx.new(|_| Strings::new(locales.resolve(), MessageBugs::new(|message| panic!("{message}"))))
 }
 
 fn keys(
@@ -70,7 +62,7 @@ fn open(
                 input: kind,
             },
             text.to_owned(),
-            english(cx),
+            english().into_entity(cx),
             theme,
             window,
             cx,
@@ -303,7 +295,7 @@ fn composition_precedes_shortcuts_in_modal_search(cx: &mut TestAppContext) {
                 },
                 String::new(),
                 theme,
-                english(cx),
+                english().into_entity(cx),
                 window,
                 cx,
             )

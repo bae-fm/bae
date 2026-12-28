@@ -1,17 +1,9 @@
-use bae_gpui_bae_kit::{
-    bridge_words::StorageWords,
-    strings::{LocalePreferences, MessageBugs, Strings},
-    BridgeCountLabel,
-};
-
-fn strings(locale: &str) -> Strings {
-    let preferences = LocalePreferences { languages: vec![locale.into()], ..Default::default() };
-    Strings::new(preferences.resolve(), MessageBugs::new(|detail| panic!("{detail}")))
-}
+use bae_gpui_bae_kit::{bridge_words::StorageWords, BridgeCountLabel};
+use bae_gpui_test_support::test_strings::strings_in;
 
 #[test]
 fn desktop_move_words() {
-    let en = strings("en-US");
+    let en = strings_in("en-US");
     assert_eq!(StorageWords::destination(&en), "This computer");
     assert_eq!(StorageWords::queued(&en), "Queued to move to This computer");
     assert_eq!(StorageWords::failed(&en), "Could not move to This computer");
@@ -25,7 +17,7 @@ fn desktop_move_words() {
     assert_eq!(StorageWords::count(&behind_move, &en), "3 queued");
     assert_eq!(StorageWords::count(&pinning, &en), en.count_label(&pinning));
     assert_eq!(
-        StorageWords::count(&queued, &strings("pl")),
+        StorageWords::count(&queued, &strings_in("pl")),
         "w kolejce do przeniesienia na ten komputer: 3"
     );
 }

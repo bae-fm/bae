@@ -16,4 +16,5 @@ mod quit_tests;
 mod setup_menu_bar_tests;
 mod window_frame;
 
-use bae_gpui_app_host::{test_strings, FakeApp};
+use bae_gpui_app_host::FakeApp;
+use bae_gpui_test_support::test_strings;

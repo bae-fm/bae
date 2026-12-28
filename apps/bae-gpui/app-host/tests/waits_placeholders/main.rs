@@ -2,4 +2,5 @@
 
 mod waits_placeholders;
 
-use bae_gpui_app_host::{painted_scene, test_strings, FakeApp};
+use bae_gpui_app_host::{painted_scene, FakeApp};
+use bae_gpui_test_support::test_strings;

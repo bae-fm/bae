@@ -30,7 +30,7 @@ use bae_gpui_services::{
     app_error_alert::AppErrorAlert, header_collapse::HeaderCollapse, ui_store::UiStore,
     user_defaults_codable::BrowseSortPreferences,
 };
-use bae_gpui_test_support::Settling;
+use bae_gpui_test_support::{test_strings, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, point, px, AnyView, AppContext, Context, Entity, FocusHandle, InteractiveElement,
@@ -39,10 +39,7 @@ use gpui::{
 };
 use serde_json::Value;
 
-use crate::{
-    pictures::{cover, png},
-    test_strings,
-};
+use crate::pictures::{cover, png};
 
 /// The window's size, at a scale of one: the size the main window opens at.
 pub const SIZE: Size<Pixels> = MainWindow::DEFAULT_SIZE;

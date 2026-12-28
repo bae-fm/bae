@@ -16,6 +16,5 @@ mod theme_text;
 mod translated_text_direction;
 mod wrapped_text;
 
-use bae_gpui_app_host::{
-    answer, component_window, painted_scene, settings_directory, test_strings,
-};
+use bae_gpui_app_host::{answer, component_window, painted_scene, settings_directory};
+use bae_gpui_test_support::test_strings;

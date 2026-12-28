@@ -5,6 +5,7 @@ use bae_gpui_bae_kit::{
     theme::{AccentChoice, SurfaceTone},
 };
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_test_support::test_strings::{english, strings_in};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{solid_background, TestAppContext, VisualTestContext, WindowAppearance};
 
@@ -163,10 +164,7 @@ fn appearance_preferences_report_an_unknown_accent() {
     std::fs::write(&file, br#"{"mode":"light","tone":"plum","accent":"unknown"}"#).unwrap();
     let preferences = GpuiAppearancePreferences::open(directory.path());
     assert_eq!(preferences.appearance(), GpuiAppearance::default());
-    let strings = Strings::new(
-        LocalePreferences::default().resolve(),
-        MessageBugs::new(|detail| panic!("{detail}")),
-    );
+    let strings = english();
     let failure = preferences.read_failure(&strings).expect("an unknown accent can't be read");
     let cause = failure.detail.expect("the notice has its cause");
     assert!(cause.contains(file.to_str().unwrap()));
@@ -250,9 +248,7 @@ fn desktop_text_direction((language, line, family): (&'static str, &str, &'stati
     let text_system = WindowTextSystem::new(cx.text_system().clone());
     let style = GpuiThemeTextStyle::BODY;
 
-    let locales =
-        LocalePreferences { languages: vec![language.into()], ..Default::default() }.resolve();
-    let strings = Strings::new(locales, MessageBugs::new(|message| panic!("{message}")));
+    let strings = strings_in(language);
     let direction = TextDirection::translated(&strings);
     let isolated = direction.line(line);
     let runs =

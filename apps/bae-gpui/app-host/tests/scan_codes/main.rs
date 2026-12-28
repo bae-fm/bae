@@ -2,4 +2,4 @@
 
 mod scan_codes;
 
-use bae_gpui_app_host::test_strings;
+use bae_gpui_test_support::test_strings;

@@ -10,7 +10,7 @@ use std::{
 use bae_gpui_album_grid::{AlbumGridHost, GpuiAlbumGrid};
 use bae_gpui_album_page::{AlbumPageParts, GpuiAlbumPanelContainer};
 use bae_gpui_album_tracks::TrackSaveAs;
-use bae_gpui_app_host::{settings_directory, test_strings::english};
+use bae_gpui_app_host::settings_directory;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     diagnostics::BugReports, test_waits::arrived, AppHandle, BridgeError, BridgeSaveBitDepth,
@@ -35,7 +35,7 @@ use bae_gpui_services::{
     settings_navigation::SettingsNavigation,
 };
 use bae_gpui_storage_manager::{OutputFolderFile, StorageActionRunner};
-use bae_gpui_test_support::panicking_bug_reports;
+use bae_gpui_test_support::{panicking_bug_reports, test_strings::english};
 use gpui::{px, size, App, AppContext, EmptyView, Entity, Modifiers, TestAppContext};
 
 use super::{close_window, open_app, painted, report_step, shown, watch};

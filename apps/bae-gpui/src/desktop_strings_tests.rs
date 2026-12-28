@@ -1,6 +1,7 @@
 use std::{cell::Cell, rc::Rc};
 
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_test_support::test_strings::english;
 use gpui::{Modifiers, TestAppContext, VisualTestContext};
 
 use super::*;
@@ -22,10 +23,7 @@ fn desktop_duration_uses_the_time_locale() {
 fn desktop_duration_preserves_bridge_clock_fields() {
     use bae_gpui_bae_kit::{bridge_clock, bridge_seek_bar};
 
-    let strings = Strings::new(
-        LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }.resolve(),
-        MessageBugs::new(|error| panic!("{error}")),
-    );
+    let strings = english();
     assert!(bridge_clock(None).is_none());
     assert!(bridge_clock(Some(-1)).is_none());
     assert_eq!(strings.desktop_duration(bridge_clock(Some(187_000)).unwrap()), "3:07");
@@ -45,10 +43,7 @@ fn desktop_duration_preserves_bridge_clock_fields() {
 fn desktop_duration_retains_the_clock_within_a_second() {
     use bae_gpui_bae_kit::{bridge_clock, bridge_words::ShownText};
 
-    let strings = Strings::new(
-        LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }.resolve(),
-        MessageBugs::new(|error| panic!("{error}")),
-    );
+    let strings = english();
     let renderings = Cell::new(0);
     let mut shown = ShownText::default();
     for ms in [60_000, 60_250, 60_999, 61_000] {

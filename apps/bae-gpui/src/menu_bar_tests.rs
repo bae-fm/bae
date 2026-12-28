@@ -3,13 +3,13 @@ use std::{cell::Cell, rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{diagnostics::BugReports, BridgeHost};
 use bae_gpui_bae_kit::{
     restore_preference::GpuiRestorePreference,
-    strings::{LocalePreferences, MessageBugs, Strings},
     theme::{GpuiTheme, GpuiWindowTheme},
     RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{LibraryHost, WelcomeListings};
 use bae_gpui_bae_kit_views::{focus, Presentations};
 use bae_gpui_services::app_error_alert::AppErrorAlert;
+use bae_gpui_test_support::test_strings::english;
 use gpui::{
     div, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render,
     TestAppContext, VisualTestContext, Window,
@@ -48,11 +48,7 @@ fn open_bar(
     let window = cx.add_window(|window, cx| {
         let theme =
             GpuiWindowTheme::fixed(GpuiTheme::resolve(Default::default(), window.appearance()), cx);
-        let preferences =
-            LocalePreferences { languages: vec!["en-US".into()], ..Default::default() };
-        let strings =
-            Strings::new(preferences.resolve(), MessageBugs::new(|detail| panic!("{detail}")))
-                .into_entity(cx);
+        let strings = english().into_entity(cx);
         let focus = cx.focus_handle();
         let presentations = cx.new(|cx| {
             Presentations::new(focus.clone(), theme.clone(), strings.clone(), true, window, cx)

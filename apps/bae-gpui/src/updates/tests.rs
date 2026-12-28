@@ -11,9 +11,9 @@ use std::{
     },
 };
 
-use bae_gpui_bae_kit::strings::{LocalePreferences, MessageBugs, Strings};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_services::{app_error_alert::AppErrorAlert, web_links::OpenPage};
+use bae_gpui_test_support::test_strings::english;
 use bae_gpui_work_budgets::{retry_update_check, update_failure_details, update_later, WorkBudget};
 use gpui::{
     div, AppContext, Context, Entity, IntoElement, Modifiers, QuitMode, Render, Task,
@@ -661,9 +661,7 @@ fn asking(copy: impl FnOnce(OpenPage) -> RunningCopy, cx: &mut TestAppContext) -
         cx.set_quit_mode(QuitMode::Explicit);
         cx.set_reduce_motion(true);
         let updates = cx.new(|_| AppUpdates::new(copy));
-        let locales = LocalePreferences::default().resolve();
-        let bugs = MessageBugs::new(|detail| panic!("{detail}"));
-        let strings = Strings::new(locales, bugs).into_entity(cx);
+        let strings = english().into_entity(cx);
         let alert = cx.new(AppErrorAlert::new);
         let look = NoticeLook { strings, bundled_fonts: false, alert };
         let window = cx.open_window(Default::default(), |_, cx| cx.new(|_| Blank));

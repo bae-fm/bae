@@ -1,10 +1,10 @@
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 
-use bae_gpui_bae_kit::strings::{LocalePreferences, MessageBugs, Strings};
 use bae_gpui_services::{
     file_panels::{linux::local_path, FilePanel, FilePanelError, FilePanelSession, FilePanels},
     import_folder_entry::{choose, selected_folder},
 };
+use bae_gpui_test_support::test_strings::english;
 use gpui::{Context, IntoElement, Render, Window};
 
 #[expect(clippy::disallowed_methods, reason = "the picker reads paths outside the library store")]
@@ -172,10 +172,7 @@ fn desktop_picker_result_drops_replaced_library(cx: &mut gpui::TestAppContext) {
     });
     owner
         .update(cx, |owner, _, _| {
-            let strings = Strings::new(
-                LocalePreferences::default().resolve(),
-                MessageBugs::new(|error| panic!("{error}")),
-            );
+            let strings = english();
             choose(&mut owner.panels, &owner.session, None, &strings, |_, _, _| {
                 panic!("A picker completed for a replaced library");
             })

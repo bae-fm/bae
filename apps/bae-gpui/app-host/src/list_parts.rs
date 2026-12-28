@@ -3,7 +3,7 @@
 
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
-use crate::{stage, test_strings::english, FakeApp};
+use crate::{stage, FakeApp};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError, strings::Strings, theme::GpuiWindowTheme, BridgeError,
@@ -21,7 +21,7 @@ use bae_gpui_services::{
     ui_store::UiStore,
     user_defaults_codable::BrowseSortPreferences,
 };
-use bae_gpui_test_support::panicking_bug_reports;
+use bae_gpui_test_support::{panicking_bug_reports, test_strings::english};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{point, px, App, AppContext, Entity, Pixels, Point, ScrollDelta, ScrollEvent, WindowId};
 

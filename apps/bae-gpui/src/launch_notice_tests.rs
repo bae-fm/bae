@@ -7,13 +7,13 @@ use std::{
 
 use bae_gpui_bae_kit::{
     appearance_preferences::{GpuiAppearanceMode, GpuiAppearancePreferences},
-    strings::MessageBugs,
     theme::GpuiTheme,
 };
 use bae_gpui_bae_kit_views::{
     shot_elements::{Paint, ShotPaint},
     view_work_counter::ViewWorkCounter,
 };
+use bae_gpui_test_support::test_strings::{english, strings_in};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     BorrowAppContext, Modifiers, QuitMode, TestAppContext, VisualTestContext, WindowAppearance,
@@ -34,10 +34,7 @@ fn a_notices_font_failure_reaches_the_crash_reporter() {
 
 #[test]
 fn a_notices_causes_cut_a_url_to_its_host() {
-    let strings = Strings::new(
-        LocalePreferences::default().resolve(),
-        MessageBugs::new(|detail| panic!("{detail}")),
-    );
+    let strings = english();
     let cause = io::Error::other("Could not reach https://example.com/path?token=secret");
     let notice = NoticeCopy::from_reopen_failure(&strings, ReopenFailure::Window(&cause));
     assert_eq!(notice.cause.as_deref(), Some("Could not reach https://example.com/…"));
@@ -45,9 +42,7 @@ fn a_notices_causes_cut_a_url_to_its_host() {
 
 #[test]
 fn launch_notice_names_the_edition_and_explains_uncertain_delivery() {
-    let locales =
-        LocalePreferences { languages: vec!["pl".into()], ..Default::default() }.resolve();
-    let strings = Strings::new(locales, MessageBugs::new(|detail| panic!("{detail}")));
+    let strings = strings_in("pl");
     let edition = NoticeCopy::from_error(&strings, &LaunchError::OtherEdition(Edition::Baeium));
     assert_eq!(edition.title.as_ref(), "Inna edycja jest otwarta");
     assert_eq!(edition.recovery.as_ref(), "Zamknij baeium, a potem ponownie otwórz tę edycję.");
@@ -65,10 +60,7 @@ fn launch_notice_names_the_edition_and_explains_uncertain_delivery() {
 
 #[test]
 fn reopen_notice_distinguishes_a_failed_window_from_a_stopped_listener() {
-    let strings = Strings::new(
-        LocalePreferences::default().resolve(),
-        MessageBugs::new(|detail| panic!("{detail}")),
-    );
+    let strings = english();
     let cause = io::Error::other("The window could not open");
     let window = NoticeCopy::from_reopen_failure(&strings, ReopenFailure::Window(&cause));
     assert_eq!(window.title.as_ref(), "Could not reopen");
@@ -89,8 +81,7 @@ async fn open_test_notice(
 ) -> (VisualTestContext, ViewWorkCounter, tempfile::TempDir) {
     let preferences = install_test_appearance(cx);
     let counter = cx.update(ViewWorkCounter::install);
-    let locales = LocalePreferences::default().resolve();
-    let strings = Strings::new(locales, MessageBugs::new(|detail| panic!("{detail}")));
+    let strings = english();
     let error = LaunchError::Handoff(io::Error::other("Reply timed out"));
     let copy = NoticeCopy::from_error(&strings, &error);
     let window = cx

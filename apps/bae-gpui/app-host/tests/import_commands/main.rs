@@ -2,4 +2,5 @@
 
 mod import_commands;
 
-use bae_gpui_app_host::{import_fixtures, test_strings};
+use bae_gpui_app_host::import_fixtures;
+use bae_gpui_test_support::test_strings;

@@ -21,10 +21,8 @@ use bae_gpui_services::{
     app_error_alert::AppErrorAlert, desktop_services::DesktopServices, drag_payload::DragSession,
     outputs::Outputs, ui_store::UiStore,
 };
-use bae_gpui_test_support::panicking_bug_reports;
+use bae_gpui_test_support::{panicking_bug_reports, test_strings::english};
 use gpui::{App, AppContext, Entity, Window};
-
-use crate::test_strings::english;
 
 pub type Actions = ListedTrackActions<FakeAppHandle, FakeOutputs, FakeAlbumCommands>;
 

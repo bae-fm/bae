@@ -1,6 +1,5 @@
 //! A test host's window over the fake core, from which the storage actions open.
 
-use bae_gpui_test_support::panicking_bug_reports;
 use std::{
     cell::RefCell,
     path::{Path, PathBuf},
@@ -35,16 +34,14 @@ use bae_gpui_services::{
 use bae_gpui_storage_manager::{
     ChooseFolder, OutputFolderFile, StorageActionRunner, StorageActionTargets,
 };
+use bae_gpui_test_support::{panicking_bug_reports, test_strings::english};
 use gpui::{
     div, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled,
     Window,
 };
 
+use crate::component_window::{dark_theme, ComponentWindow};
 use crate::storage_fixtures::{request, selection};
-use crate::{
-    component_window::{dark_theme, ComponentWindow},
-    test_strings::english,
-};
 
 pub type Runner =
     StorageActionRunner<FakeReleaseEditor, FakeAppHandleSync, FakeAppHandleDownloads, FakeOutputs>;

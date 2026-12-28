@@ -28,6 +28,7 @@ use bae_gpui_services::{
     drag_payload::{AlbumDragPayload, DragSession},
     ui_store::UiStore,
 };
+use bae_gpui_test_support::test_strings::english;
 use gpui::{
     div, px, size, App, AppContext, Bounds, Context, Entity, FocusHandle, InteractiveElement,
     IntoElement, ParentElement, Pixels, Point, Render, StatefulInteractiveElement, Styled, Window,
@@ -36,7 +37,6 @@ use gpui::{
 use crate::{
     component_window::ComponentWindow,
     followed_stores::{follow_playback, held_parts, stopped_sources, Followed},
-    test_strings::english,
     track_actions::TrackActionsFixture,
     view_stage::Shown,
     FakeApp,

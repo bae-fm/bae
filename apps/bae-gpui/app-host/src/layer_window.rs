@@ -7,10 +7,11 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_fake_core::FakeBridgeHost;
+use bae_gpui_test_support::test_strings::strings_in;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Context, Entity, FocusHandle, Render, Window};
 
-use crate::{component_window::ComponentWindow, test_strings::strings_in, FakeApp};
+use crate::{component_window::ComponentWindow, FakeApp};
 
 /// What a view under test takes from its window.
 pub struct LayerParts {

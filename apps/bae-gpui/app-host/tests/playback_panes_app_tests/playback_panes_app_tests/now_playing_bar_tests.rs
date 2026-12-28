@@ -6,7 +6,6 @@ use bae_gpui_app_host::{
     now_playing_window::{
         line_of_track, playing_track, BarSetup, BarWindow, ALBUMS, PLAYING_TRACK,
     },
-    test_strings::{english, strings_in},
     view_stage::{Shown, ViewStage},
 };
 use bae_gpui_bae_kit::{
@@ -22,6 +21,7 @@ use bae_gpui_bae_kit_views::MotionSettings;
 use bae_gpui_fake_core::{fake_current_track, FakeLibrary};
 use bae_gpui_now_playing::GpuiQueueAddBadge;
 use bae_gpui_services::drag_payload::AlbumDragPayload;
+use bae_gpui_test_support::test_strings::{english, strings_in};
 use bae_gpui_work_budgets::{
     answered_input, queue_add_badge_at_120_hz, queue_add_badge_at_60_hz, WorkBudget,
 };

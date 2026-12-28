@@ -5,12 +5,13 @@ use std::{cell::RefCell, rc::Rc};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiWindowTheme};
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
+use bae_gpui_test_support::test_strings::english;
 use gpui::{
     div, AnyElement, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement,
     Render, Styled, Window, WindowAppearance,
 };
 
-use crate::{test_strings::english, FakeApp};
+use crate::FakeApp;
 
 /// A window of one drawing, for a component that its caller draws as a value.
 struct Stage<F: 'static>(F);

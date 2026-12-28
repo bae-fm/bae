@@ -2,4 +2,5 @@
 
 mod candidates;
 
-use bae_gpui_app_host::{component_window, layer_window, stage, test_strings, FakeApp};
+use bae_gpui_app_host::{component_window, layer_window, stage, FakeApp};
+use bae_gpui_test_support::test_strings;
