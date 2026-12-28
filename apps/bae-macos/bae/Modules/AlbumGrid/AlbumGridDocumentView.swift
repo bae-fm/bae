@@ -202,6 +202,14 @@ final class AlbumGridDocumentView: NSView {
             }
         }
     }
+    /// The locale the cards write in, from the environment the grid is
+    /// drawn in.
+    var locale = Locale.autoupdatingCurrent {
+        didSet {
+            guard locale != oldValue else { return }
+            for tile in cards.values { tile.locale = locale }
+        }
+    }
     let pageHolds = PageHolds<BridgeAlbumAppearance>()
     /// The ⋯ button of the card under the pointer.
     let moreMenu = AlbumGridMoreMenu()

@@ -46,6 +46,7 @@ struct AlbumGridView: NSViewRepresentable {
         view.document.recorder = context.environment.motionRecorder
         view.document.bugReporter = bugReports
         view.document.cardColors = AlbumCardColors(in: context.environment)
+        view.document.locale = context.environment.locale
         #if DEBUG
             view.heading.recorder = context.environment.motionRecorder
         #endif

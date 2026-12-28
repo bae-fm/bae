@@ -140,6 +140,119 @@ extension PersonPageInteractionTests {
         }
     }
 
+    /// A part adds a row and no item, so the list and the sections count the
+    /// same works before the sections answer with the row.
+    @Test(
+        "A part that arrives before its section counts it leaves the top row in place"
+    )
+    func aPartThatArrivesBeforeItsSectionCountsItLeavesTheTopRowInPlace()
+        async throws
+    {
+        var works = Self.works(3)
+        let handle = PeopleWindow.handle { people in
+            people.persons[0].sections = [
+                Self.section(.works, rows: 3),
+                Self.section(.members, rows: 30),
+            ]
+            people.persons[0].members = [
+                .members: Self.members(30, named: "Member")
+            ]
+            people.persons[0].works = works
+        }
+        try await PeopleWindow.open(.artists, handle: handle) { run in
+            try await run.pickPerson("Artist", showing: "Works")
+            let scroll = try Self.pageScroll(in: run)
+            try await Self.scrollToTop("Work 03", of: scroll, in: run)
+            try await run.settled()
+            let top = try run.window.elementFrame("Work 03")
+            let offset = scroll.contentView.bounds.minY
+
+            works.insert(Self.part(1, of: works[0]), at: 1)
+            let person = FakePeopleState.personId("Artist")
+            run.handle.fakePeople.publishPersonWorks(
+                works,
+                shown: 4,
+                personId: person
+            )
+            try await run.settled("the part to arrive") {
+                scroll.contentView.bounds.minY > offset
+            }
+            #expect(try run.window.elementFrame("Work 03") == top)
+
+            // Three works in four rows, all of which the page shows.
+            run.handle.fakePeople.publishSections(
+                [
+                    BridgePersonSection(
+                        kind: .works,
+                        count: 3,
+                        shown: 4,
+                        most: 5,
+                        showsSeeAll: false
+                    ),
+                    Self.section(.members, rows: 30),
+                ],
+                for: person
+            )
+            try await run.settled()
+            #expect(try run.window.elementFrame("Work 03") == top)
+        }
+    }
+
+    /// A work that arrives with its parts adds rows to what a section shows of
+    /// its first works, and the section's list can hear of it before the
+    /// sections do.
+    @Test(
+        "A work with parts that arrives before its section counts it leaves the top row in place"
+    )
+    func aWorkWithPartsAheadOfItsSectionCountLeavesTheTopRowInPlace()
+        async throws
+    {
+        let works = Self.worksWithParts(7)
+        let handle = PeopleWindow.handle { people in
+            people.persons[0].sections = [
+                Self.section(.works, rows: 7, shown: 15),
+                Self.section(.members, rows: 30),
+            ]
+            people.persons[0].members = [
+                .members: Self.members(30, named: "Member")
+            ]
+            people.persons[0].works = works
+        }
+        try await PeopleWindow.open(.artists, handle: handle) { run in
+            try await run.pickPerson("Artist", showing: "Works")
+            let row = works[10].work.title
+            let scroll = try Self.pageScroll(in: run)
+            try await Self.scrollToTop(row, of: scroll, in: run)
+            try await run.settled()
+            let top = try run.window.elementFrame(row)
+            let offset = scroll.contentView.bounds.minY
+
+            let added = Self.work(8, title: "Added Work")
+            let person = FakePeopleState.personId("Artist")
+            run.handle.fakePeople.publishPersonWorks(
+                [added] + (1...4).map { Self.part($0, of: added) } + works,
+                // The first five works: the added one and the four before the
+                // fifth, each with its parts.
+                shown: 17,
+                personId: person
+            )
+            try await run.settled("the work to arrive") {
+                scroll.contentView.bounds.minY > offset
+            }
+            #expect(try run.window.elementFrame(row) == top)
+
+            run.handle.fakePeople.publishSections(
+                [
+                    Self.section(.works, rows: 8, shown: 17),
+                    Self.section(.members, rows: 30),
+                ],
+                for: person
+            )
+            try await run.settled()
+            #expect(try run.window.elementFrame(row) == top)
+        }
+    }
+
     /// The sections answer apart from a section's list, which can hear of a
     /// new row first.
     @Test(

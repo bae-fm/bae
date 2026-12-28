@@ -57,10 +57,12 @@
         }
 
         /// Changes the rows of `list` to `rows`, which its open reads then
-        /// owe with their count.
+        /// owe with their count. The rows' answer says that core moved the
+        /// row the screen keeps on top `topRowMovedBy` rows further down.
         func publish(
             _ rows: BridgePeopleListRows,
-            of list: BridgePeopleList
+            of list: BridgePeopleList,
+            topRowMovedBy: Int64
         ) {
             changed.change { $0[list] = rows }
             for read in views.all where read.list == list {
@@ -68,7 +70,7 @@
                     BridgePeopleListView(
                         start: 0,
                         rows: rows,
-                        topRowMovedBy: 0
+                        topRowMovedBy: topRowMovedBy
                     )
                 )
             }

@@ -52,7 +52,8 @@ struct MacPeoplePickerTests {
             let height = try #require(scroll.documentView).frame.height
             handle.fakePeople.publishArtistMatches(
                 [MacPeoplePickerFixture.person(200)] + found,
-                for: "Person"
+                for: "Person",
+                topRowMovedBy: 1
             )
             try await Wait.untilSettled(window: window, fake: line)
             #expect(try #require(scroll.documentView).frame.height > height)
@@ -64,7 +65,7 @@ struct MacPeoplePickerTests {
     }
 
     @Test("at the picker's end, rows that answer before their count stay")
-    func rowsThatAnswerFirstKeepTheLastPersonOnTop() async throws {
+    func peoplePickerRowsAheadOfTheirCountMoveNoRowAtTheEnd() async throws {
         let found = (0..<200).map(MacPeoplePickerFixture.person)
         var people = FakePeopleState()
         people.artistMatches = ["Person": found]
@@ -98,13 +99,16 @@ struct MacPeoplePickerTests {
             let before = try #require(
                 try MacPeoplePickerFixture.top(of: "Person 199", in: window)
             )
+            let height = document.frame.height
             // The rows' answer arrives, and the count's doesn't.
             line.hold(call: "PeopleListCountSubscription")
             handle.fakePeople.publishArtistMatches(
                 [MacPeoplePickerFixture.person(200)] + found,
-                for: "Person"
+                for: "Person",
+                topRowMovedBy: 1
             )
             try await Wait.untilSettled(window: window, fake: line)
+            #expect(document.frame.height > height)
             #expect(
                 try MacPeoplePickerFixture.top(of: "Person 199", in: window)
                     == before

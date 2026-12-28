@@ -77,6 +77,14 @@ final class MacAlbumTile: NSView {
             if layoutDirection != oldValue { needsLayout = true }
         }
     }
+    /// The locale the grid writes in, whose digits the year takes.
+    var locale: Locale {
+        didSet {
+            guard locale != oldValue else { return }
+            makeElements()
+            needsLayout = true
+        }
+    }
     /// The width the tile ends at, which its lines draw at.
     var finalWidth: CGFloat = 0 {
         didSet {
@@ -148,12 +156,14 @@ final class MacAlbumTile: NSView {
         _ props: Props,
         actions: Actions,
         decodeSide: CGFloat,
+        locale: Locale,
         images: ImageStore,
         bugReporter: BugReports?
     ) {
         self.props = props
         self.actions = actions
         self.decodeSide = decodeSide
+        self.locale = locale
         self.images = images
         self.bugReporter = bugReporter
         super.init(frame: .zero)
@@ -442,7 +452,7 @@ extension MacAlbumTile {
         )
         place(
             year,
-            props.year.map { PressingText.year($0) },
+            props.year.map { PressingText.year($0, locale: locale) },
             at: final.year,
             role: .detail,
             color: colors.year
@@ -496,6 +506,7 @@ extension MacAlbumTile: NSViewToolTipOwner {
                     payload: { "" }
                 ),
                 decodeSide: decodeSide,
+                locale: .autoupdatingCurrent,
                 images: .stub(),
                 bugReporter: nil
             )

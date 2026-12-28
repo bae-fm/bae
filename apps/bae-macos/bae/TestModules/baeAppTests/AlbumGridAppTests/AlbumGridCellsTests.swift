@@ -126,12 +126,52 @@ struct AlbumGridCellsTests {
     }
 
     @MainActor
+    @Test("A card writes its year in the locale's digits")
+    func aCardWritesItsYearInTheLocalesDigits() async throws {
+        let album = makeBridgeAlbum(id: "album", title: "Album 1", year: 1990)
+        let hosted = try await hostGrid(
+            locale: Locale(identifier: "fa"),
+            rows: [
+                BridgeAlbumAppearance(
+                    album: album,
+                    primaryReleaseUnplayable: false,
+                    displayArtistLine: album.artistLine
+                )
+            ]
+        )
+        defer { hosted.window.close() }
+
+        let tile = try #require(
+            hosted.host.firstDescendant(ofType: MacAlbumTile.self)
+        )
+        #expect(tile.year.line?.words == "۱۹۹۰")
+        let read =
+            try AccessibilityTree.read(
+                of: hosted.window,
+                subject: "a card's year in Persian"
+            )
+            .nodes.compactMap(\.textWords)
+        #expect(read.contains("۱۹۹۰"), "\(read)")
+    }
+
+    @MainActor
     private func hostGroupedCreditsGrid(
+        rows: [BridgeAlbumAppearance]
+    ) async throws -> HostedAlbumGrid {
+        try await hostGrid(sections: [groupedCreditSection], rows: rows)
+    }
+
+    /// The grid over `rows`, grouped when there are `sections`, writing in
+    /// `locale`.
+    @MainActor
+    private func hostGrid(
+        locale: Locale = .autoupdatingCurrent,
+        sections: [BridgeLibraryBrowseSection] = [],
         rows: [BridgeAlbumAppearance]
     ) async throws -> HostedAlbumGrid {
         try await HostedAlbumGrid.host(
             preloaded: true,
-            sections: [groupedCreditSection],
+            sections: sections,
             rows: rows
         ) { list in
             let shown = AlbumGridSource(list: list, sortCriteria: [])
@@ -148,6 +188,7 @@ struct AlbumGridCellsTests {
             )
             .transaction { $0.disablesAnimations = true }
             .environment(\.albumGridAnimates, false)
+            .environment(\.locale, locale)
             .hostedAsMainContent()
         }
     }

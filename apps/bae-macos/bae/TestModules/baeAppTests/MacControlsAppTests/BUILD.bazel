@@ -11,6 +11,7 @@ bae_swift_test_library(
         "MacPeoplePickerFixture.swift",
         "MacPeoplePickerSearchTests.swift",
         "MacPeoplePickerTests.swift",
+        "MacPeoplePickerTests+LastPersonOnTop.swift",
         "MacPickListTests.swift",
         "MacRecordLinksTests.swift",
         "MacStepTests.swift",

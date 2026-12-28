@@ -22,6 +22,7 @@ extension AlbumGridDocumentView {
                 props,
                 actions: given.actions,
                 decodeSide: metrics.coverSide,
+                locale: locale,
                 images: input.images,
                 bugReporter: bugReporter
             )
@@ -32,6 +33,7 @@ extension AlbumGridDocumentView {
         }
         tile.colors = cardColors
         tile.layoutDirection = direction
+        tile.locale = locale
         // A drag of the window's edge changes the covers' side at each step,
         // so the tiles take it when the drag ends.
         if !inLiveResize {

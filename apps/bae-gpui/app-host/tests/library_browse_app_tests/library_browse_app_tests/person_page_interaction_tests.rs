@@ -638,7 +638,7 @@ fn a_part_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place(
 /// A work that arrives with its parts adds rows to what a section shows of its first works, and
 /// the section's list can hear of it before the sections do.
 #[gpui::test]
-fn a_work_with_parts_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place(
+fn a_work_with_parts_ahead_of_its_section_count_leaves_the_top_row_in_place(
     cx: &mut TestAppContext,
 ) {
     let kind = BridgePersonSectionKind::Works;

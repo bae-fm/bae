@@ -157,6 +157,7 @@ private struct ShotAlbumTileView: NSViewRepresentable {
                 ),
                 // The side the grid decodes a tile's cover at.
                 decodeSide: albumCoverSide(cardWidth: width),
+                locale: context.environment.locale,
                 images: images,
                 bugReporter: nil
             )
@@ -166,6 +167,7 @@ private struct ShotAlbumTileView: NSViewRepresentable {
     func updateNSView(_ stage: Stage, context: Context) {
         let tile = stage.tile
         tile.colors = AlbumCardColors(in: context.environment)
+        tile.locale = context.environment.locale
         tile.finalWidth = width
         let layout = AlbumCardLayout(
             width: width,

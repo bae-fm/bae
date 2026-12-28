@@ -88,7 +88,8 @@ final class ListTopRowTests: HostedTestCase {
             library.handle.fakePeople.publishMergeCandidates(
                 [BridgeMergeCandidate.named("Added")] + candidates,
                 personId: "kept",
-                for: ""
+                for: "",
+                topRowMovedBy: 1
             )
         }
     }

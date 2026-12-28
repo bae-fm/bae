@@ -5173,17 +5173,11 @@ reason = "One of the two GPUI tests starts the other in a display of its own."
 [[owed]]
 tests = [
     "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_controls_tests.rs::the_identifying_popover_keeps_its_counts_width_as_it_gains_a_digit",
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_count_that_answers_first_keeps_the_last_person_on_top",
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_scroll_before_the_count_answers_keeps_the_row_scrolled_to",
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::people_picker_rows_ahead_of_their_count_move_no_row_at_the_end",
     "apps/bae-gpui/app-host/tests/import_stores/import_stores/cover_gallery_tests.rs::a_failed_read_or_lookup_of_the_gallery_is_logged",
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_previous_imported_folders_search_takes_no_pick",
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_search_opened_from_a_previous_folders_cover_is_off",
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::a_refused_field_shows_the_commands_folder::keep_as_separate_releases",
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::a_refused_field_shows_the_commands_folder::skip",
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::merge_finder_rows_ahead_of_their_count_move_no_row_at_the_end",
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_part_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place",
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_work_with_parts_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_picture_that_fails_at_a_new_size_says_why",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_kept_row_under_the_top_stays_there_as_tracks_come_above",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_refused_up_next_drop_at_the_top_leaves_the_other_rows_in_place",
@@ -5193,9 +5187,4 @@ tests = [
     "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests_held_writes.rs::a_taken_name_typed_while_a_rename_runs_stays_in_its_field",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::a_release_that_arrives_above_after_a_sort_moves_no_row",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::storage_rows_ahead_of_their_count_move_no_row_at_the_end",
-    "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_stored_text_that_another_write_replaced_shows_the_stored_value",
-    "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_stored_update_shows_after_a_commit_request_once_the_sent_text_is_answered",
-    "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_stored_update_shows_after_a_commit_request_with_no_text_typed",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_cells_tests.rs::a_card_writes_its_year_in_the_locales_digits",
-    "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_found_album_writes_its_year_in_the_locales_digits",
 ]

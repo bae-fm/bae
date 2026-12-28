@@ -62,7 +62,7 @@ extension MacAlbumTile {
             lines.append((artist, .artistLine))
         }
         if let year = props.year {
-            lines.append((PressingText.year(year), .year))
+            lines.append((PressingText.year(year, locale: locale), .year))
         }
         let words = lines.map { words, part in
             AlbumCardElement(

@@ -31,4 +31,22 @@ struct MacSearchCardTests {
 
         #expect(album.subtitle(locale: Locale(identifier: identifier)) == line)
     }
+
+    @Test("A found album writes its year in the locale's digits")
+    func aFoundAlbumWritesItsYearInTheLocalesDigits() {
+        let album = AlbumSearchResult(
+            bridge: BridgeAlbumSearchResult(
+                id: "album-low-tide-hours",
+                title: "Low Tide Hours",
+                year: 1990,
+                artistLine: .named("Mara Quill"),
+                cover: nil
+            )
+        )
+
+        #expect(
+            album.subtitle(locale: Locale(identifier: "fa"))
+                == "Mara Quill (۱۹۹۰)"
+        )
+    }
 }

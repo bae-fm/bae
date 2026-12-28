@@ -307,14 +307,16 @@ extension PersonMergeInteractionTests {
     func peopleFoundAboveLeaveTheTopPersonInPlace() async throws {
         let found = (10..<22).map { Self.candidate($0) }
         try await PeopleWindow.open(.artists, listing: "Artist") { run in
-            let publish = { (candidates: [BridgeMergeCandidate]) in
+            let publish = {
+                (candidates: [BridgeMergeCandidate], moved: Int64) in
                 run.handle.fakePeople.publishMergeCandidates(
                     candidates,
                     personId: FakePeopleState.personId("Artist"),
-                    for: ""
+                    for: "",
+                    topRowMovedBy: moved
                 )
             }
-            publish(found)
+            publish(found, 0)
             try await run.pickPerson("Artist", showing: "Albums")
             try await run.withKeyFocus {
                 // The sheet lists everyone until the person types.
@@ -338,7 +340,7 @@ extension PersonMergeInteractionTests {
                     .node.center(in: sheet)
 
                 // A sync adds someone who sorts before everyone found.
-                publish([Self.candidate(9)] + found)
+                publish([Self.candidate(9)] + found, 1)
                 try await run.settled("the person added to arrive")
 
                 let after =
@@ -357,6 +359,63 @@ extension PersonMergeInteractionTests {
         }
     }
 
+    @Test(
+        "At the finder's end, rows that answer before their count move no row"
+    )
+    func mergeFinderRowsAheadOfTheirCountMoveNoRowAtTheEnd() async throws {
+        let found = (10..<50).map { Self.candidate($0) }
+        try await PeopleWindow.open(.artists, listing: "Artist") { run in
+            let publish = {
+                (candidates: [BridgeMergeCandidate], moved: Int64) in
+                run.handle.fakePeople.publishMergeCandidates(
+                    candidates,
+                    personId: FakePeopleState.personId("Artist"),
+                    for: "",
+                    topRowMovedBy: moved
+                )
+            }
+            publish(found, 0)
+            try await run.pickPerson("Artist", showing: "Albums")
+            try await run.withKeyFocus {
+                let sheet = try await run.openMergeSheet()
+                _ = try await run.layerControl(
+                    containing: "Composer 10",
+                    "the found Composer 10"
+                )
+                let list = try #require(
+                    sheet.contentView?
+                        .firstDescendant(ofType: NSScrollView.self)
+                )
+                let document = try #require(list.documentView)
+                try await list.wheel(
+                    to: document.frame.height - list.contentView.bounds.height
+                )
+                try await run.settled()
+                func lastFound() async throws -> CGPoint {
+                    try await run.layerControl(
+                        containing: "Composer 49",
+                        "the found Composer 49"
+                    )
+                    .node.center(in: sheet)
+                }
+                let held = try await lastFound()
+
+                // Someone who sorts before everyone found arrives, and the
+                // rows answer before their count.
+                let height = document.frame.height
+                run.app.line.hold(read: "PeopleListCountSubscription")
+                publish([Self.candidate(9)] + found, 1)
+                try await run.settled("the person added to arrive")
+                #expect(document.frame.height > height)
+                #expect(try await lastFound() == held)
+
+                run.app.line.release(call: "PeopleListCountSubscription")
+                try await run.settled("the count to arrive")
+                #expect(try await lastFound() == held)
+            }
+        }
+    }
+
     @Test("A late answer for the text typed first changes no found person")
     func aLateAnswerForAnEarlierTextChangesNoRow() async throws {
         let clock = ManualClock()
@@ -369,7 +428,8 @@ extension PersonMergeInteractionTests {
                 run.handle.fakePeople.publishMergeCandidates(
                     [Self.candidate(number)],
                     personId: FakePeopleState.personId("Artist"),
-                    for: text
+                    for: text,
+                    topRowMovedBy: 0
                 )
             }
             try await run.pickPerson("Artist", showing: "Albums")
@@ -431,7 +491,8 @@ extension PersonMergeInteractionTests {
                 run.handle.fakePeople.publishMergeCandidates(
                     rows,
                     personId: FakePeopleState.personId("Artist"),
-                    for: text
+                    for: text,
+                    topRowMovedBy: 0
                 )
             }
             try await run.pickPerson("Artist", showing: "Albums")

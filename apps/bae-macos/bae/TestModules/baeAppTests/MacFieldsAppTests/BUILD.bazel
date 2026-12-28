@@ -9,6 +9,7 @@ bae_swift_test_library(
         "CommittedTextFieldOffTests.swift",
         "CommittedTextFieldOffTests+Counts.swift",
         "CommittedTextFieldOffTests+Focus.swift",
+        "CommittedTextFieldOffTests+Stored.swift",
         "CommittedTextFieldOffTests+Undo.swift",
         "FieldActionsTests.swift",
         "FieldAutoFillTests.swift",

@@ -668,7 +668,8 @@
         ) {
             lists.publish(
                 .personWorks(rows: works, shown: UInt64(shown)),
-                of: .personSection(personId: personId, section: .works)
+                of: .personSection(personId: personId, section: .works),
+                topRowMovedBy: 0
             )
         }
 
@@ -694,7 +695,8 @@
                         seeAll: seeAllDiscogsPage
                     )
                 ),
-                of: .personSection(personId: personId, section: section)
+                of: .personSection(personId: personId, section: section),
+                topRowMovedBy: 0
             )
         }
 
@@ -734,14 +736,17 @@
         }
 
         /// Makes the artist picker's search for `text` match `matches`, which
-        /// its open reads then owe.
+        /// its open reads then owe, with core's move of the top row
+        /// (`FakePeopleListReads.publish`).
         public func publishArtistMatches(
             _ matches: [BridgeArtistSearchResult],
-            for text: String
+            for text: String,
+            topRowMovedBy: Int64
         ) {
             lists.publish(
                 .artistSearch(rows: matches),
-                of: .artistSearch(text: text)
+                of: .artistSearch(text: text),
+                topRowMovedBy: topRowMovedBy
             )
         }
 
@@ -754,20 +759,24 @@
         ) {
             lists.publish(
                 .albums(rows: albums, count: UInt64(albums.count)),
-                of: .personSection(personId: personId, section: section)
+                of: .personSection(personId: personId, section: section),
+                topRowMovedBy: 0
             )
         }
 
         /// Makes the merge sheet's search for `text` on the page of
-        /// `personId` find `candidates`, which its open reads then owe.
+        /// `personId` find `candidates`, which its open reads then owe, with
+        /// core's move of the top row (`FakePeopleListReads.publish`).
         public func publishMergeCandidates(
             _ candidates: [BridgeMergeCandidate],
             personId: String,
-            for text: String
+            for text: String,
+            topRowMovedBy: Int64
         ) {
             lists.publish(
                 .personMerge(rows: candidates),
-                of: .personMerge(personId: personId, text: text)
+                of: .personMerge(personId: personId, text: text),
+                topRowMovedBy: topRowMovedBy
             )
         }
     }
