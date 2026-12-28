@@ -6,6 +6,7 @@ bae_swift_test_library(
         "AlbumPickerTests.swift",
         "PeoplePickerTests.swift",
         "ReleaseEditorInteractionTests.swift",
+        "ReleaseEditorInteractionTests+Close.swift",
         "ReleaseEditorInteractionTests+Cue.swift",
         "ReleaseEditorInteractionTests+DiscogsNotice.swift",
         "ReleaseEditorInteractionTests+Form.swift",

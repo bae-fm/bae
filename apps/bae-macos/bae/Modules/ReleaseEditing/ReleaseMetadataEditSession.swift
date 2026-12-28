@@ -319,8 +319,13 @@ public final class ReleaseMetadataEditSession {
             catch {
                 finish(serial)
                 // The person stopped the save as it waited, or the library
-                // closed under it: there is no failure to log or show.
-                guard let shown = DisplayError(error) else { return }
+                // closed under it: there is no failure to show.
+                guard let shown = DisplayError(error) else {
+                    logger.debug(
+                        "The release save ended: \(String(reflecting: error))"
+                    )
+                    return
+                }
                 logger.error(
                     "Saving the release failed: \(String(reflecting: error))"
                 )
