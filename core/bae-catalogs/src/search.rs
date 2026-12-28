@@ -59,10 +59,11 @@ pub struct MetadataResult {
     /// shape: the evidence a medium contradiction is read from, and what
     /// [`Self::facts`] counts.
     pub media: StatedMedia,
-    /// Releases on other catalogs this record's own document names as the
-    /// same release. Only a MusicBrainz release document states any. A
+    /// Releases on other catalogs linked to this record as the same release:
+    /// those a MusicBrainz release's own document names, and for a Discogs
+    /// release read in full, the MusicBrainz release linking its page. A
     /// search result's response carries no relations, so it states none until
-    /// its document is read.
+    /// its release is read.
     pub links: Vec<MetadataRef>,
     /// What the record says about its cover: a stated cover, an unstated
     /// address when it said nothing (a MusicBrainz search result), or `None`

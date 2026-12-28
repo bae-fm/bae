@@ -69,18 +69,20 @@ fn album_unread(failure: Option<LookupFailure>) -> ReleaseDocument {
     }
 }
 
+/// A run whose Disc ID answered with one release, whose document left its
+/// album unread; `failure` is how the page failed, where one did.
+fn settled_with_an_unread_album(failure: Option<LookupFailure>) -> IdentifyState {
+    let reading = disc_run_reading(vec![pair("mb-1", Some("g-1"))], Vec::new());
+    answer_rounds(reading, |_| album_unread(failure.clone()), |_, _| Vec::new()).0
+}
+
 /// A run that would pick a release whose album it could not read, because a
-/// page failed, counts the failed lookup and picks nothing. A page it never
-/// asked for is no failure.
+/// page failed, counts the failed lookup and picks nothing.
 #[test]
 fn an_album_left_unread_by_a_failed_page_stops_the_pick() {
-    let settled = |failure: Option<LookupFailure>| {
-        let reading = disc_run_reading(vec![pair("mb-1", Some("g-1"))], Vec::new());
-        answer_rounds(reading, |_| album_unread(failure.clone()), |_, _| Vec::new()).0
-    };
-    let failed = settled(Some(LookupFailure::Timeout));
-    let IdentifyState::Failed { failures, .. } = &failed else {
-        panic!("expected Failed, got {failed:?}");
+    let state = settled_with_an_unread_album(Some(LookupFailure::Timeout));
+    let IdentifyState::Failed { failures, .. } = &state else {
+        panic!("expected Failed, got {state:?}");
     };
     assert_eq!(
         failures,
@@ -89,9 +91,13 @@ fn an_album_left_unread_by_a_failed_page_stops_the_pick() {
             failure: LookupFailure::Timeout,
         })]
     );
-    assert!(!failed.picks_unattended());
+    assert!(!state.picks_unattended());
+}
 
-    assert!(settled(None).picks_unattended());
+/// A page bae never asked for is no failure, so the run picks.
+#[test]
+fn an_album_left_unread_by_a_page_never_asked_for_is_picked() {
+    assert!(settled_with_an_unread_album(None).picks_unattended());
 }
 
 /// Another release of the picked one's group stating the album unread marks

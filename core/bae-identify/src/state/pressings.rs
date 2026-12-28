@@ -11,16 +11,17 @@
 //! sleeve carries as a barcode, mastering codes and matrix numbers included,
 //! and no release found by one could pair with the row by it.
 //!
-//! A row with a Discogs record and none on MusicBrainz first has that release
-//! read in full (see [`FullRead`]): the read asks MusicBrainz which release
-//! links the release's address, and where it names one, the row's page names
-//! it.
 //! Both ways round: a Discogs row is looked up on MusicBrainz as a
-//! MusicBrainz row is on Discogs, though only a MusicBrainz page names
-//! another catalog's release. What comes back is pooled with every other
+//! MusicBrainz row is on Discogs. What comes back is pooled with every other
 //! key's answers and paired into rows the way they are (see
 //! `release_group::group_results`), so a release that is the row's pressing
 //! joins it, and one that is not stands as a row of its own.
+//!
+//! A MusicBrainz page names another catalog's release and a Discogs page
+//! names none. So a row with a Discogs record and none on MusicBrainz first
+//! has that release read in full (see [`FullRead`]): the read asks
+//! MusicBrainz which release links the release's address, and where it names
+//! one, that is the release the row's page names.
 
 use super::{LookupOutcome, LookupState};
 use crate::pressing_evidence::barcode_key;

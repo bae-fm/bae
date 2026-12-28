@@ -487,22 +487,36 @@ fn a_linked_release_already_found_is_read_where_it_joins_the_row() {
         state,
         barcode_matched(DG, "A", vec![in_country(discogs_pair("dg-1", Some("g")), "US")]),
     );
-    let (state, _, asked) = answer_rounds(
-        reading,
-        |release| match release.catalog() {
-            // The first read of dg-1 and its read in full.
-            LookupCatalog::Discogs => ReleaseDocument {
-                links: vec![MetadataRef::new(MB.catalog(), "mb-9").unwrap()],
-                ..plain_document(&[])
-            },
-            LookupCatalog::MusicBrainz => plain_document(&[]),
+    // The first read of dg-1 states no link, so it is read in full.
+    let (state, effects) = reading;
+    let [Effect::ReadReleases { .. }] = effects.as_slice() else {
+        panic!("the run reads its offered record, got {effects:?}");
+    };
+    let (state, effects) = crate::state::step(
+        state,
+        IdentifyEvent::ReleasesRead {
+            read: vec![ReleaseReading {
+                release: LookupRef::new(DG, "dg-1"),
+                document: Ok(plain_document(&[])),
+            }],
         },
+    );
+    let [Effect::ReadInFull { .. }] = effects.as_slice() else {
+        panic!("the Discogs release is read in full, got {effects:?}");
+    };
+    let full = FullReading {
+        document: ReleaseDocument {
+            links: vec![MetadataRef::new(MB.catalog(), "mb-9").unwrap()],
+            ..plain_document(&[])
+        },
+        musicbrainz_failure: None,
+    };
+    let (state, _, asked) = answer_rounds(
+        answered_in_full(state, Ok(full)),
+        |_| plain_document(&[]),
         |_, key| panic!("nothing is left to ask for, got {key:?}"),
     );
-    assert_eq!(
-        asked.reads,
-        vec![vec![LookupRef::new(DG, "dg-1")], vec![LookupRef::new(MB, "mb-9")]]
-    );
+    assert_eq!(asked.reads, vec![vec![LookupRef::new(MB, "mb-9")]]);
     let rows = rows_of(&state);
     let (linked, _, row) = rows.iter().find(|(result, _, _)| result.release_id == "mb-9").unwrap();
     assert_eq!(*row, rows.iter().find(|(r, _, _)| r.release_id == "dg-1").unwrap().2);
