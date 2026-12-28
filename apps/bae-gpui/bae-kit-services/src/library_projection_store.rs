@@ -23,26 +23,50 @@ pub struct LibrarySearch {
 }
 
 struct Search {
-    state: LibraryProjectionState<SearchResults>,
-    query: Option<String>,
-    live: Option<LibrarySearch>,
-    target: Option<(Option<String>, u64)>,
-    visible: bool,
-    debounce: Option<Task<()>>,
+    active: Option<ActiveSearch>,
     read: ScreenSubscription,
 }
 
 impl Search {
     fn idle() -> Self {
+        Self { active: None, read: ScreenSubscription::default() }
+    }
+}
+
+/// What the store keeps from the first text typed into the search field until the search is
+/// deactivated.
+struct ActiveSearch {
+    live: LibrarySearch,
+    /// The field's text, none while the field is clear.
+    query: Option<String>,
+    /// The text last asked of `live`, with core's revision of that request.
+    target: Option<(Option<String>, u64)>,
+    state: LibraryProjectionState<SearchResults>,
+    visible: bool,
+    debounce: Option<Task<()>>,
+}
+
+impl ActiveSearch {
+    fn new(live: LibrarySearch, query: Option<String>) -> Self {
         Self {
-            state: LibraryProjectionState::default(),
-            query: None,
-            live: None,
+            live,
+            query,
             target: None,
+            state: LibraryProjectionState::default(),
             visible: false,
             debounce: None,
-            read: ScreenSubscription::default(),
         }
+    }
+
+    /// Whether the last answer's results answer the field's text.
+    fn answers_text(&self) -> bool {
+        self.visible
+            && self.state.error().is_none()
+            && self
+                .state
+                .answer()
+                .flatten()
+                .is_some_and(|results| Some(&results.query) == self.query.as_ref())
     }
 }
 
@@ -160,7 +184,7 @@ impl LibraryProjectionStore {
     /// The search's last answer or failure while the field has text. As the text changes, the
     /// answer stays until core answers the new text.
     pub fn search(&self) -> Option<&LibraryProjectionState<SearchResults>> {
-        self.search.visible.then_some(&self.search.state)
+        self.search.active.as_ref().filter(|search| search.visible).map(|search| &search.state)
     }
 
     /// The results `search` has, unless it failed.
@@ -172,8 +196,7 @@ impl LibraryProjectionStore {
 
     /// Whether `search_results` answers the field's text.
     pub fn search_answers_text(&self) -> bool {
-        self.search_results()
-            .is_some_and(|results| Some(&results.query) == self.search.query.as_ref())
+        self.search.active.as_ref().is_some_and(ActiveSearch::answers_text)
     }
 
     pub fn activate_search<H: LibrarySessionHandle + LibraryCalls>(
@@ -184,71 +207,80 @@ impl LibraryProjectionStore {
     ) {
         let query = raw_query.trim();
         let query = (!query.is_empty()).then(|| query.to_owned());
-        if query == self.search.query {
+        if query.as_ref() == self.search.active.as_ref().and_then(|search| search.query.as_ref()) {
             return;
         }
-        self.search.debounce.take();
         let answered_text = self.search_answers_text();
-        self.search.query = query.clone();
+        if let Some(search) = &mut self.search.active {
+            search.debounce.take();
+            search.query = query.clone();
+        }
 
-        if query.is_none() {
-            self.search.state = LibraryProjectionState::default();
-            if std::mem::take(&mut self.search.visible) {
-                cx.notify();
-            }
-            if self.search.live.is_some() {
+        let Some(query) = query else {
+            if let Some(search) = &mut self.search.active {
+                search.state = LibraryProjectionState::default();
+                if std::mem::take(&mut search.visible) {
+                    cx.notify();
+                }
                 self.retarget_search(None, cx);
             }
             return;
-        }
+        };
         // The text can leave what the results answer, or come back to it, with no new answer.
         if self.search_answers_text() != answered_text {
             cx.notify();
         }
 
-        if self.search.live.is_none() || !self.search.read.is_running() {
-            let live = library.library_search();
-            let on_error = self.on_cancel_error.clone();
-            self.search.read.start_filtered(
-                live.values.clone(),
-                &self.count,
-                cx,
-                Self::receive_search,
-                move |error| on_error(error),
-            );
-            self.search.live = Some(live);
-            self.search.target = None;
-        }
+        let search = match self.search.active.take() {
+            Some(search) if self.search.read.is_running() => search,
+            ended => {
+                let live = library.library_search();
+                let on_error = self.on_cancel_error.clone();
+                self.search.read.start_filtered(
+                    live.values.clone(),
+                    &self.count,
+                    cx,
+                    Self::receive_search,
+                    move |error| on_error(error),
+                );
+                match ended {
+                    // The read ended: what it answered stays while the new one opens.
+                    Some(search) => ActiveSearch { live, target: None, ..search },
+                    None => ActiveSearch::new(live, Some(query.clone())),
+                }
+            }
+        };
+        let search = self.search.active.insert(search);
         let timer = cx.background_executor().timer(Duration::from_millis(300));
-        self.search.debounce = Some(cx.spawn(async move |owner, cx| {
+        search.debounce = Some(cx.spawn(async move |owner, cx| {
             timer.await;
-            owner.update_unless_released(cx, |store, cx| store.retarget_search(query, cx));
+            owner.update_unless_released(cx, |store, cx| store.retarget_search(Some(query), cx));
         }));
     }
 
     fn retarget_search(&mut self, query: Option<String>, cx: &mut Context<Self>) {
-        let Some(live) = self.search.live.as_ref() else { return };
-        match (live.set_query)(query.clone()) {
+        let Some(search) = self.search.active.as_mut() else { return };
+        match (search.live.set_query)(query.clone()) {
             Ok(revision) => {
-                self.search.visible = query.is_some();
+                search.visible = query.is_some();
                 let target = Some((query, revision));
                 // Text can return to the standing request before the debounce ends.
                 // Core keeps its revision in that case and the same answer still applies.
-                if self.search.target != target {
-                    self.search.target = target;
+                if search.target != target {
+                    search.target = target;
                     // A failure was the last request's own, so the next one says its own.
-                    if self.search.state.error().is_some() {
-                        self.search.state = LibraryProjectionState::default();
+                    if search.state.error().is_some() {
+                        search.state = LibraryProjectionState::default();
                         cx.notify();
                     }
                     self.search.read.expect_answer(&self.count);
                 }
             }
             Err(error) => {
-                self.search.visible = true;
-                self.search.target = None;
-                self.search.state = LibraryProjectionState::default();
-                if apply(&mut self.search.state, Err(error), &self.strings) == Delivery::Changed {
+                search.visible = true;
+                search.target = None;
+                search.state = LibraryProjectionState::default();
+                if apply(&mut search.state, Err(error), &self.strings) == Delivery::Changed {
                     cx.notify();
                 }
             }
@@ -259,7 +291,8 @@ impl LibraryProjectionStore {
         &mut self,
         answer: Result<BridgeLibrarySearchSnapshot, BridgeError>,
     ) -> Delivery {
-        let result = match (self.search.target.as_ref(), answer) {
+        let Some(search) = self.search.active.as_mut() else { return Delivery::Stale };
+        let result = match (search.target.as_ref(), answer) {
             (Some(target), Ok(snapshot)) => {
                 if target.0 != snapshot.query || target.1 != snapshot.request_revision {
                     return Delivery::Stale;
@@ -274,8 +307,8 @@ impl LibraryProjectionStore {
             }
             (None, Ok(_)) => return Delivery::Unchanged,
         };
-        let changed = apply(&mut self.search.state, result, &self.strings);
-        if self.search.visible {
+        let changed = apply(&mut search.state, result, &self.strings);
+        if search.visible {
             changed
         } else {
             Delivery::Unchanged
@@ -283,12 +316,7 @@ impl LibraryProjectionStore {
     }
 
     pub fn deactivate_search(&mut self, cx: &mut Context<Self>) -> SubscriptionEnd {
-        self.search.debounce.take();
-        self.search.live.take();
-        self.search.query = None;
-        self.search.target = None;
-        self.search.state = LibraryProjectionState::default();
-        if std::mem::take(&mut self.search.visible) {
+        if self.search.active.take().is_some_and(|search| search.visible) {
             cx.notify();
         }
         self.search.read.stop()
