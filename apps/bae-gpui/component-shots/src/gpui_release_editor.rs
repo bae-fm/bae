@@ -338,13 +338,12 @@ fn actions(row: Row) -> ReleaseEditorActionRow {
                 changed: row.changed,
                 cancel: Rc::new(|_, _| {}),
                 save: Rc::new(|_, _| {}),
-                stop: row.waiting.then(|| Rc::new(|_: &mut Window, _: &mut App| {}) as _),
             },
             command: match reading {
                 None if row.applying => {
                     ReleaseFormCommand::Applying(BridgeCatalogApplyStep::MusicBrainzBusy)
                 }
-                None if row.waiting => ReleaseFormCommand::Waiting,
+                None if row.waiting => ReleaseFormCommand::Waiting { stop: Rc::new(|_, _| {}) },
                 None => ReleaseFormCommand::Idle,
                 reading => ReleaseFormCommand::Running { reading },
             },

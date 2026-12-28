@@ -180,9 +180,12 @@ extension ReleaseEditorPressingInteractionTests {
                 named: "Cancel",
                 "the editor's Cancel button"
             )
-            try run.press(cancel)
-            try await run.settled("the save to stop") {
-                !(try run.layerWords(in: sheet).contains(busy))
+            let stopping = try await run.overBudget(
+                .releaseEditor(.stopWaitingReleaseSave),
+                settling: "the save to stop",
+                until: { !(try run.layerWords(in: sheet).contains(busy)) }
+            ) {
+                try run.press(cancel)
             }
             #expect(run.calls("releaseSave.stop").count == 1)
             try EditorFixture.expectTitle(
@@ -191,6 +194,7 @@ extension ReleaseEditorPressingInteractionTests {
                 run: run
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            #expect(stopping.isEmpty, "\(stopping.joined(separator: "\n"))")
         }
     }
 }

@@ -40,8 +40,8 @@ pub enum ReleaseEditError {
     /// A save found the release changed since the editor opened on it.
     #[error("Release '{release_id}' changed since its editor opened")]
     Stale { release_id: String },
-    /// The person stopped the save while it looked people up, or the library
-    /// closed: nothing was written.
+    /// The person stopped the save while it looked people up: nothing was
+    /// written.
     #[error("the save was stopped before it wrote anything")]
     Stopped,
     /// A save deletes a track that has a rating, a play in the history or a

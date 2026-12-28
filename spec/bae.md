@@ -5049,10 +5049,11 @@ smaller window shows it smaller. When the person opens a second document while
 bae still reads the first, only the second shows. A document bae can't read
 shows no viewer, and bae says "Could not read <file name>: <reason>".
 
-**While it writes.** Cancelling and picking an album are local and disable
-their controls until they end, and so is a save but for its lookup of the
-people it creates (§2.3, *A person's data*). They show no progress except when
-a save reads audio files or waits on MusicBrainz. A save that binds a CUE sheet to
+**While it writes.** Cancelling and picking an album are local. A save is
+local too, except that it looks up the people it creates (§2.3, *A person's
+data*). Each disables its controls until it ends, except that *Cancel* turns on
+while a save waits on MusicBrainz (below). They show no progress except when a
+save reads audio files or waits on MusicBrainz. A save that binds a CUE sheet to
 another of the release's audio files first reads that file and every other
 file the sheet's lines then play from. During the read, the editor shows
 *Reading <file name>…* with progress and disables *Cancel* and *Save*.
@@ -5068,7 +5069,9 @@ While MusicBrainz turns everyone away and keeps a save's lookup waiting (§3.4),
 the line under the action row says "MusicBrainz is busy. Waiting…", and
 *Cancel* is on. *Cancel* stops the save, which writes nothing, and the editor
 keeps the changes. Once the save writes, *Cancel* no longer stops it. A save
-goes on waiting after the editor closes.
+goes on waiting after the editor closes. Closing the library ends a waiting
+save as it ends any save under way: the save writes nothing, and bae says
+nothing about it.
 
 **A library release's form.** A library release's editor opens with a *form*
 that holds the release's values as the library holds them, and the editor

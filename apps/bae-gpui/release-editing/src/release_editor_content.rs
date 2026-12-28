@@ -95,7 +95,7 @@ impl ReleaseEditorActionRow {
     pub(crate) fn draws_as(&self, next: &Self) -> bool {
         match (self, next) {
             (Self::Saving(row), Self::Saving(next)) => {
-                row.command == next.command
+                row.command.draws_as(&next.command)
                     && row.notice == next.notice
                     && row.save.offers_cancel(row.command.is_idle())
                         == next.save.offers_cancel(next.command.is_idle())
@@ -136,7 +136,6 @@ pub struct ReleaseSaveRow {
 
 /// What runs on a saved release's form. *Save* is off unless it is idle, and *Cancel* too but
 /// while a save waits.
-#[derive(PartialEq)]
 pub enum ReleaseFormCommand {
     Idle,
     /// A save, a reset or a clear, with the line a save shows while it reads audio files.
@@ -145,12 +144,26 @@ pub enum ReleaseFormCommand {
     },
     /// A catalog apply, at its current step.
     Applying(BridgeCatalogApplyStep),
-    /// A save that waits on a busy MusicBrainz, which *Cancel* stops.
-    Waiting,
+    /// A save that waits on a busy MusicBrainz, which *Cancel* ends through `stop`.
+    Waiting {
+        stop: WindowAction,
+    },
 }
 
 impl ReleaseFormCommand {
     pub(crate) fn is_idle(&self) -> bool {
         matches!(self, Self::Idle)
+    }
+
+    /// Whether the row draws the same while `next` runs.
+    fn draws_as(&self, next: &Self) -> bool {
+        match (self, next) {
+            (Self::Idle, Self::Idle) | (Self::Waiting { .. }, Self::Waiting { .. }) => true,
+            (Self::Running { reading }, Self::Running { reading: next }) => reading == next,
+            (Self::Applying(step), Self::Applying(next)) => step == next,
+            (Self::Idle | Self::Running { .. } | Self::Applying(_) | Self::Waiting { .. }, _) => {
+                false
+            }
+        }
     }
 }

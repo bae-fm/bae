@@ -115,8 +115,6 @@ impl From<bae_import::ReleaseEditError> for AutomationError {
         }
         match value {
             E::Database(e) => Self::Database(e.to_string()),
-            // A call stops no save of its own: the library closed as it saved.
-            error @ E::Stopped => Self::Unavailable(error.to_string()),
             // An import step's failure crosses as any import error does.
             error @ E::Import(_) => Self::Import(error.to_string()),
             error @ (E::ReleaseMissing { .. } | E::AlbumMissing { .. }) => {
@@ -128,7 +126,8 @@ impl From<bae_import::ReleaseEditError> for AutomationError {
             // A rejected metadata edit is the caller's bad input, not an import
             // failure — MCP sees it as `validation`, the kind it can act on.
             E::Edit(e) => Self::Validation(e.to_string()),
-            error @ (E::Load(_) | E::NoAlbumArtist { .. } | E::Unfinished(_)) => {
+            // `Stopped` is a person's stop, which no call of this tool makes.
+            error @ (E::Load(_) | E::NoAlbumArtist { .. } | E::Unfinished(_) | E::Stopped) => {
                 Self::Internal(error.to_string())
             }
             // Another write reached the release between this call's open and

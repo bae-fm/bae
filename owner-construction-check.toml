@@ -1491,12 +1491,10 @@ task_types = [
     "bae_app_base::activity_bars::DownloadBarWatch",
     # The bridge's object a release editor's form is in, which the app holds.
     "bae_bridge_editing::form::BridgeReleaseEditForm",
-    # The step one apply of a catalog release started, and the step's row
-    # while one read runs.
+    # The step one apply of a catalog release started, and the row of a step or
+    # of a release editor's save while its work runs.
     "bae_import::release_reads::apply_step_writes::StartedStep",
-    "bae_import::release_reads::apply_step_writes::RunningStep",
-    # The row that says one release editor's save waits, while its people are looked up.
-    "bae_import::release_reads::save_wait_writes::SaveWaitRow",
+    "bae_import::release_reads::undeleted_row::UndeletedRow",
     # One operation's view of the catalogs.
     "bae_catalogs::providers::CatalogSession",
     # One file stream's shared buffer, and the fetch that fills one read.

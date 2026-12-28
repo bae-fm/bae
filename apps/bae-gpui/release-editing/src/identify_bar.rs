@@ -72,16 +72,12 @@ pub struct ReleaseSave {
     pub changed: bool,
     pub cancel: WindowAction,
     pub save: WindowAction,
-    /// Stops the save that waits on a busy MusicBrainz, which *Cancel* then does; `None` while
-    /// no save waits.
-    pub stop: Option<WindowAction>,
 }
 
 impl ReleaseSave {
-    /// Whether *Cancel* is on, where `takes_input` says whether the form takes input now. It is
-    /// on while a save waits, which it stops.
+    /// Whether *Cancel* is on, where `takes_input` says whether the form takes input now.
     pub(crate) fn offers_cancel(&self, takes_input: bool) -> bool {
-        self.stop.is_some() || (self.changed && takes_input)
+        self.changed && takes_input
     }
 }
 
@@ -89,10 +85,12 @@ impl ReleaseSave {
 pub enum IdentifyBarEnd {
     Import(ImportCommit),
     /// `enabled` while the form takes input: both buttons are off while a command on it runs,
-    /// and while the editor takes no change.
+    /// and while the editor takes no change. While a save waits on a busy MusicBrainz, `stop`
+    /// ends it, and *Cancel* is on and does that.
     Save {
         save: ReleaseSave,
         enabled: bool,
+        stop: Option<WindowAction>,
     },
 }
 
@@ -223,15 +221,15 @@ impl GpuiIdentifyBar {
                 });
                 trailing.children(untitled).children(destination).children(spinner).children(action)
             }
-            IdentifyBarEnd::Save { save, enabled } => trailing
+            IdentifyBarEnd::Save { save, enabled, stop } => trailing
                 .children(spinner)
                 .child(button.element(
                     Push {
                         name: "cancel",
                         label: text!(strings, Localizable, "Cancel").into_owned(),
                         kind: ButtonKind::Secondary,
-                        enabled: save.offers_cancel(idle && enabled),
-                        press: save.stop.clone().unwrap_or_else(|| save.cancel.clone()),
+                        enabled: stop.is_some() || save.offers_cancel(idle && enabled),
+                        press: stop.unwrap_or(save.cancel),
                     },
                     window,
                     cx,

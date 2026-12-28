@@ -79,7 +79,6 @@ pub(super) async fn open(sides: Vec<BridgeTrackTableSide>) -> EditorWindow {
                     changed: false,
                     cancel: Rc::new(|_, _| {}),
                     save: Rc::new(|_, _| {}),
-                    stop: None,
                 },
                 command: ReleaseFormCommand::Idle,
                 notice: None,

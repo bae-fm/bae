@@ -159,7 +159,7 @@ impl ReleaseEditor {
 
     /// [`Self::new_people_fills`] for a save: the lookups are one piece of
     /// work, whose wait on a busy MusicBrainz `wait`'s row says when a screen
-    /// follows the save, and which `wait` or the library's close stops.
+    /// follows the save, and which `wait` stops.
     async fn save_people_fills(
         &self,
         credits: &[DbPerson],
@@ -169,13 +169,10 @@ impl ReleaseEditor {
     ) -> Result<bae_records::PeopleFillsWrite, ReleaseEditError> {
         let (class, work) = CallClass::REQUESTED.in_work(|| self.catalogs.new_work());
         let lookup = self.new_people_fills(credits, picked, gone, class);
-        let looked_up = tokio::select! {
-            biased;
-            () = self.closing.cancelled() => return Err(ReleaseEditError::Stopped),
-            looked_up = self.release_reads.during_save_lookup::<_, ReleaseEditError>(
-                wait, work, lookup,
-            ) => looked_up?,
-        };
+        let looked_up = self
+            .release_reads
+            .during_save_lookup::<_, ReleaseEditError>(wait, work, lookup)
+            .await?;
         looked_up.ok_or(ReleaseEditError::Stopped)?
     }
 

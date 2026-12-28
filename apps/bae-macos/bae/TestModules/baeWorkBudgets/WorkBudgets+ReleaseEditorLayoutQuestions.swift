@@ -31,6 +31,8 @@ extension WorkBudgets {
         .releaseEditor(.showReleaseApplyBusy): 240,
         // As above, and Cancel turns on.
         .releaseEditor(.showReleaseSaveBusy): 354,
+        // The line leaves, and the card turns on again.
+        .releaseEditor(.stopWaitingReleaseSave): 119,
         // In the active app, SwiftUI lays the closing sheet's views out once
         // more as the sheet detaches, and no view runs its body.
         .releaseEditor(.closeLibraryReleaseEditor): 0,

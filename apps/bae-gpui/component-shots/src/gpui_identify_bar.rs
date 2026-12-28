@@ -63,9 +63,8 @@ fn import(
 }
 
 fn save(changed: bool) -> IdentifyBarEnd {
-    let save =
-        ReleaseSave { changed, cancel: Rc::new(|_, _| {}), save: Rc::new(|_, _| {}), stop: None };
-    IdentifyBarEnd::Save { save, enabled: true }
+    let save = ReleaseSave { changed, cancel: Rc::new(|_, _| {}), save: Rc::new(|_, _| {}) };
+    IdentifyBarEnd::Save { save, enabled: true, stop: None }
 }
 
 /// The bar in the board's 640 px box. A file being read turns the identify controls off.

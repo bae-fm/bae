@@ -645,9 +645,10 @@ extension ReleaseMetadataEditSession {
     }
 
     /// The line a save shows while it reads the audio files the form binds
-    /// CUE sheets' FILE lines to; `nil` while no such save runs.
+    /// CUE sheets' FILE lines to; `nil` while no such save runs, and once the
+    /// save waits on MusicBrainz, which it does after the read.
     var readingLine: String? {
-        guard case .saving = operation,
+        guard case .saving = operation, !saveWaits,
             let names = filesToRead
         else { return nil }
         return localizedCoreString(

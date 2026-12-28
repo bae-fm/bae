@@ -279,7 +279,8 @@ mod release_edit_tests;
 #[cfg(all(desktop, test))]
 #[path = "release_edit_save_wait_tests.rs"]
 mod release_edit_save_wait_tests;
-#[cfg(test)]
+
+#[cfg(all(desktop, test))]
 #[path = "release_edit_seed_tests.rs"]
 mod release_edit_seed_tests;
 

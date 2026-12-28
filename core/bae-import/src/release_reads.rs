@@ -11,6 +11,7 @@ use std::pin::Pin;
 
 mod apply_step_writes;
 mod save_wait_writes;
+mod undeleted_row;
 
 /// A catalog read of a release, boxed. Every async function above a read,
 /// up to the import, holds its future until it is awaited, and a debug
