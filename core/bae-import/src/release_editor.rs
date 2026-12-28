@@ -33,7 +33,6 @@ pub use error::ReleaseEditError;
 pub use parts::ReleaseEditParts;
 
 use crate::*;
-use bae_catalogs::rate_limiter::CallClass;
 use bae_records::DbAlbum;
 use bae_store::Store;
 
@@ -216,7 +215,7 @@ impl ReleaseEditor {
         let release = self.release_reads.applied_release(&link.record, steps).await?.release;
         let partners: Vec<_> = self
             .release_reads
-            .partners(&link.record, &link.partners, CallClass::AWAITED, steps)
+            .partners(&link.record, &link.partners, steps)
             .await?
             .into_iter()
             .map(|partner| partner.release)

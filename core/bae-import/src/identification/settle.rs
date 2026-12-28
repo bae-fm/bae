@@ -416,7 +416,7 @@ async fn settle_lead(
     let pressing_year = bae_identify::row_facts::folder_pressing_year(text, &pressing.releases);
 
     // The run's own reads: an unattended pick drafts from what identification
-    // read, and the import reads the rest in full before it writes.
+    // read, and nothing reads these releases again to import them.
     let release = prepared_by_run(context, run_reads, &primary).await?;
     let mut prepared_partners = Vec::with_capacity(partners.len());
     for partner in &partners {

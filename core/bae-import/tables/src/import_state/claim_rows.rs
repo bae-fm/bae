@@ -8,9 +8,7 @@
 //! that comes from: one that stores a claimed release again
 //! ([`store_claims_of_releases_on`]), and one that changes the albums kept
 //! for a claimed release's album ([`store_claims_of_albums_on`]). Every
-//! surface reads the stored rows, and an import commits the stored records
-//! once it has stored the releases it read in full
-//! ([`ImportTables::store_import_reads`]).
+//! surface reads the stored rows, and an import commits the stored records.
 //! Its tables are `claim_rows.sql`.
 
 use super::release_link_rows::load_release_link_on;
@@ -234,34 +232,13 @@ pub fn claimed_records_of_json(json: &str) -> Result<Vec<ReleaseRecord>, DbError
 
 /// The stored records the link of the candidate `content_hash` claims; none
 /// for a candidate with no link.
-fn load_claimed_records_on(
+pub(super) fn load_claimed_records_on(
     sql: &impl bae_store::ReadStatements,
     content_hash: &str,
 ) -> Result<Vec<ReleaseRecord>, DbError> {
     match load_release_link_on(sql, content_hash)? {
         Some(listed) => claimed_records_of_json(&listed.into_stored().1),
         None => Ok(Vec::new()),
-    }
-}
-
-impl ImportTables {
-    /// Store `releases`, the releases the link of the candidate
-    /// `content_hash` claims as an import read them in full, as every write
-    /// naming a release stores it, and return the records the link claims
-    /// once they are stored: a release this stores again stores what the
-    /// link claims again from it. The import commits these records.
-    pub async fn store_import_reads(
-        &self,
-        content_hash: &str,
-        releases: Vec<SourceRelease>,
-    ) -> Result<Vec<ReleaseRecord>, DbError> {
-        let content_hash = content_hash.to_owned();
-        self.store
-            .call(move |sql| {
-                crate::source_releases::store_named_releases_on(sql, &releases)?;
-                load_claimed_records_on(sql, &content_hash)
-            })
-            .await
     }
 }
 

@@ -38,8 +38,7 @@ pub enum ReadDepth {
     /// [`DiscIdRelease`]), and records the page as stopped short of too.
     Identification,
     /// Every document its links reach: what anything that applies the
-    /// release reads — a pick, a pick's partners, an import of a pressing,
-    /// a re-identify.
+    /// release reads — a pick, a pick's partners, a re-identify.
     Complete,
 }
 

@@ -106,7 +106,6 @@ impl ImportService {
         let ids = services.ids.clone();
         let files = services.files.clone();
         let import_cancels = services.import_cancels.clone();
-        let catalogs = services.catalogs.clone();
         // The jobs that make pictures, which the worker and the handle share.
         let pictures = crate::pictures::ImportPictures::new(
             services.tables.clone(),
@@ -158,7 +157,6 @@ impl ImportService {
                     runtime: runtime_for_worker,
                     records,
                     tables,
-                    catalogs,
                     clock,
                     ids,
                     files,
@@ -170,8 +168,8 @@ impl ImportService {
 
                 while let Some(message) = commands_rx.recv().await {
                     match message {
-                        ImportWorkerMessage::Import { command, expectation, linked } => {
-                            service.do_import(command, expectation, linked).await
+                        ImportWorkerMessage::Import { command, expectation } => {
+                            service.do_import(command, expectation).await
                         }
                         ImportWorkerMessage::Shutdown => break,
                         #[cfg(test)]
@@ -187,8 +185,8 @@ impl ImportService {
                 // taken. The stop cancelled it, so taking it up ends its
                 // claim.
                 while let Ok(message) = commands_rx.try_recv() {
-                    if let ImportWorkerMessage::Import { command, expectation, linked } = message {
-                        service.do_import(command, expectation, linked).await
+                    if let ImportWorkerMessage::Import { command, expectation } = message {
+                        service.do_import(command, expectation).await
                     }
                 }
             });

@@ -2,25 +2,22 @@
 //! the start makes of its files and tags, what the import commits from the
 //! draft, and the automatic starts refused with and without a failed import.
 
+use super::stored_link_tests::picked_release;
 use super::*;
 use crate::handle::tests::*;
 use crate::identification::tests::*;
-use crate::service::catalog_wait::tests::unread_link;
 use bae_catalogs::fake_catalogs::FakeCatalogs;
-use bae_catalogs::test_releases::mb_release_with_works;
-use bae_catalogs::test_releases::seed_two_track_discogs_release;
-use bae_catalogs::test_releases::two_track_mb_release_json;
 use bae_util::test_channels::HANG_GUARD;
 
 /// A file the scan read that changes before the import stages it fails the
 /// import before any row: the release's rows describe the file the scan
 /// read, and coven would record the one it finds. The files are checked
-/// against the scan before the import takes the releases its draft links, and
-/// staged after, so a change between the two reaches only the staging.
+/// against the scan before the import reads any of them, and staged after, so a
+/// change between the two reaches only the staging.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_file_changed_after_its_scan_fails_the_import_before_any_row() {
-    let pick = unread_link().await;
-    let checked = pick.handle.hold_imports(crate::import_cancel::HoldPoint::AwaitingReleases);
+    let pick = picked_release().await;
+    let checked = pick.handle.hold_imports(crate::import_cancel::HoldPoint::Prepared);
 
     let mut events = pick.handle.every_event();
     let import_id = pick.handle.start_import(&pick.key).await.unwrap().expect_queued();
@@ -45,102 +42,22 @@ async fn a_file_changed_after_its_scan_fails_the_import_before_any_row() {
     shut_down(pick.handle).await;
 }
 
-/// Each Import click starts the read of its release's entry, so a folder whose
-/// entry is slow to answer holds up no read of the folder queued behind it.
-#[tokio::test(flavor = "multi_thread")]
-async fn a_queued_folders_entry_is_read_while_the_folder_ahead_waits_for_its_own() {
-    let host = bae_util::test_host::FakeHost::start().await;
-    let waits = std::sync::Arc::new(coven::PollingClock::new(std::sync::Arc::new(
-        coven::FixedClock::new(std::time::UNIX_EPOCH),
-    )));
-    let http = bae_util::http::Http::for_test()
-        .serve("musicbrainz.org", host.base_url())
-        .serve("coverartarchive.org", host.base_url())
-        .on_clock(waits);
-    let folders = [("First", "release-1", "group-1"), ("Second", "release-2", "group-2")];
-    for (_, release, group) in folders {
-        let document = bae_catalogs::musicbrainz::MbReleaseResponse {
-            media: vec![bae_catalogs::test_releases::mb_medium(vec![
-                bae_catalogs::test_releases::mb_track(1, "Track One"),
-                bae_catalogs::test_releases::mb_track(2, "Track Two"),
-            ])],
-            ..bae_catalogs::test_releases::mb_release(release, group, "Album Title")
-        };
-        host.route(&format!("ws/2/release/{release}"), 200, serde_json::to_vec(&document).unwrap());
-        // The pick fails to read the group, so the import asks for it.
-        host.route(&format!("ws/2/release-group/{group}"), 500, "");
-    }
-    let providers = FakeCatalogs::over(http.clone()).providers();
-    let (parts, db, tmp) = setup_test_import_with(providers, http).await;
-    let tables = crate::tables::ImportTables::new(db.clone());
-    let mut candidates = Vec::new();
-    for (name, _, _) in folders {
-        candidates.push(unscanned_candidate(&tables, &tmp, name).await);
-    }
-    let folders_found: Vec<_> =
-        candidates.iter().map(|(candidate, ..)| candidate.clone()).collect();
-    rescan_all_into(&tables, &folders_found).await;
-    let handle = parts.start().await.unwrap();
-    for ((_, key, _), (_, release, _)) in candidates.iter().zip(folders) {
-        handle.select_candidate_file_tags(key.clone()).await.unwrap();
-        handle
-            .select_candidate_release(
-                key.clone(),
-                bae_identify::PressingLink {
-                    record: bae_catalogs::records::LookupRef::new(
-                        bae_catalogs::catalog::LookupCatalog::MusicBrainz,
-                        release.to_string(),
-                    ),
-                    partners: vec![],
-                },
-                crate::CatalogApplySteps::unread(),
-            )
-            .await
-            .expect("the pick reads the release");
-    }
-    let mut picked = Vec::new();
-    for (_, _, group) in folders {
-        let path = format!("ws/2/release-group/{group}");
-        host.reroute(&path, 200, serde_json::json!({ "id": group }).to_string());
-        picked.push(host.count_containing(&path));
-    }
-    host.hold("ws/2/release-group/group-1");
-
-    let mut events = handle.every_event();
-    let mut imports = Vec::new();
-    for (_, key, _) in &candidates {
-        imports.push(handle.start_import(key).await.unwrap().expect_queued());
-    }
-    // The first folder's entry is unanswered, and the second's is asked for.
-    host.wait_for_request("ws/2/release-group/group-1", picked[0] + 1).await;
-    host.wait_for_request("ws/2/release-group/group-2", picked[1] + 1).await;
-    host.release();
-
-    for import_id in imports {
-        await_import_outcome(&mut events, &import_id)
-            .await
-            .unwrap_or_else(|error| panic!("import failed: {error}"));
-    }
-    shut_down(handle).await;
-}
-
 /// The import reads the album pick with the preparation and deletes the pick
 /// as it commits. A pick made between the two is refused, so the commit
 /// deletes no pick the import did not follow.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_pick_made_while_the_import_runs_is_refused() {
-    let pick = unread_link().await;
-    let awaiting = pick.handle.hold_imports(crate::import_cancel::HoldPoint::AwaitingReleases);
+    let pick = picked_release().await;
+    let prepared = pick.handle.hold_imports(crate::import_cancel::HoldPoint::Prepared);
 
     let mut events = pick.handle.every_event();
     let import_id = pick.handle.start_import(&pick.key).await.unwrap().expect_queued();
-    // The import has read its preparation by the time it awaits its releases.
-    awaiting.reached().await;
+    prepared.reached().await;
 
     let refused = pick.handle.set_candidate_album(&pick.key, crate::AlbumPick::New).await;
     assert!(matches!(refused, Err(crate::ImportError::CandidateImportInProgress)), "{refused:?}");
 
-    awaiting.release();
+    prepared.release();
     await_import_outcome(&mut events, &import_id)
         .await
         .unwrap_or_else(|error| panic!("import failed: {error}"));
@@ -151,7 +68,7 @@ async fn a_pick_made_while_the_import_runs_is_refused() {
 /// and catalog ids, queues them, and finishes without a request for them.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_import_asks_about_no_person_and_queues_the_people_it_creates() {
-    let pick = unread_link().await;
+    let pick = picked_release().await;
 
     let mut events = pick.handle.every_event();
     let import_id = pick.handle.start_import(&pick.key).await.unwrap().expect_queued();
@@ -193,85 +110,6 @@ async fn a_refused_start_whose_candidate_changed_meanwhile_files_no_bug_report()
     shut_down(handle).await;
 
     assert_eq!(bugs.reports(), Vec::new());
-}
-
-/// What the import writes is the draft: the import's own read storing the
-/// release again after it was applied, its tracklist and credits changed by
-/// its editors, changes nothing the candidate imports.
-#[tokio::test(flavor = "multi_thread")]
-async fn a_release_stored_again_after_apply_changes_nothing_the_draft_imports() {
-    // The pick offers the group's album address, which the archive holds no
-    // image at.
-    let archive = bae_util::http::serve_not_found().await;
-    let http = bae_util::http::Http::for_test().serve("coverartarchive.org", &archive);
-    let fakes = FakeCatalogs::over(http.clone());
-    let StoredCandidate { handle, key, tmp: _tmp, .. } =
-        stored_candidate_with(fakes.providers(), http).await;
-    let in_group = |mut release: serde_json::Value| {
-        release["release-group"] = serde_json::json!({ "id": "edited-group" });
-        release.to_string()
-    };
-    // MusicBrainz answers the release but not its release group yet, so the
-    // pick's read of the group fails.
-    fakes.seed_musicbrainz_release(
-        "edited-release",
-        in_group(mb_release_with_works(
-            "edited-release",
-            "edited-release",
-            &["First Track", "Second Track"],
-            &[1_000, 1_000],
-        )),
-    );
-    pick_mb(&handle, &key, "edited-release").await;
-
-    // The catalog's editors retitle the tracks and credit other composers,
-    // and the group now answers. The import reads the release again in
-    // full and stores that read over the copy applied.
-    fakes.seed_musicbrainz_release(
-        "edited-release",
-        in_group(mb_release_with_works(
-            "edited-release",
-            "changed",
-            &["Changed One", "Changed Two"],
-            &[1_000, 1_000],
-        )),
-    );
-    fakes.seed_musicbrainz_release_group(
-        "edited-group",
-        serde_json::json!({
-            "id": "edited-group",
-            "relations": [{ "url": { "resource": "https://www.allmusic.com/album/mw333" } }],
-        })
-        .to_string(),
-    );
-    let mut events = handle.every_event();
-    let import_id = handle.start_import(&key).await.unwrap().expect_queued();
-    let (release_id, _album_id) =
-        await_import_outcome(&mut events, &import_id).await.expect("the import completes");
-    let written = handle.services.records.track_sources_for_test(&release_id).await.unwrap();
-    let records = handle.services.records.get_release_records(&release_id).await.unwrap();
-    shut_down(handle).await;
-
-    assert!(
-        records.iter().any(|record| record.catalog() == bae_catalogs::catalog::Catalog::AllMusic
-            && record.key() == "mw333"),
-        "the import stored and committed its own read: {records:?}"
-    );
-    assert_eq!(
-        written,
-        [
-            (
-                "First Track".to_string(),
-                vec!["edited-release-composer-1".to_string()],
-                vec!["edited-release-work-1".to_string()],
-            ),
-            (
-                "Second Track".to_string(),
-                vec!["edited-release-composer-2".to_string()],
-                vec!["edited-release-work-2".to_string()],
-            ),
-        ]
-    );
 }
 
 /// A draft read from the files' tags, and a draft typed over a blank one,
@@ -744,65 +582,6 @@ async fn numeric_vinyl_import_preserves_unknown_sides_and_track_order() {
         [("First Listed", 9, 1), ("Second Listed", 3, 1)]
     );
     shut_down(handle).await;
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn an_import_commits_what_its_picked_releases_store_now() {
-    // The pick offers the partner's album address, which the archive holds
-    // no image at.
-    let archive = bae_util::http::serve_not_found().await;
-    let http = bae_util::http::Http::for_test().serve("coverartarchive.org", &archive);
-    let fakes = FakeCatalogs::over(http.clone());
-    let (handle, _tmp, key, _hash) = pane_fixture_with(fakes.providers(), http).await;
-    handle
-        .services
-        .catalogs
-        .store_discogs_key("test-discogs-token", bae_preferences::DiscogsValidation::Valid)
-        .await
-        .unwrap();
-    let primary = "70000004";
-    let partner = "refetched-partner-release";
-    let group = "refetched-partner-group";
-    seed_two_track_discogs_release(&fakes, primary);
-    // MusicBrainz answers the partner's release but not its release group
-    // yet, so the pick's read of the group fails.
-    fakes.seed_musicbrainz_release(partner, two_track_mb_release_json(partner, group));
-    handle
-        .select_candidate_release(
-            key.clone(),
-            bae_identify::PressingLink {
-                record: bae_catalogs::records::LookupRef::new(
-                    bae_catalogs::catalog::LookupCatalog::Discogs,
-                    primary,
-                ),
-                partners: vec![bae_catalogs::records::LookupRef::new(
-                    bae_catalogs::catalog::LookupCatalog::MusicBrainz,
-                    partner,
-                )],
-            },
-            crate::CatalogApplySteps::unread(),
-        )
-        .await
-        .unwrap();
-    // The group now answers, naming its album on AllMusic. The import reads
-    // the partner again in full, stores the fuller read, which stores what
-    // the link claims again, and commits the claims as stored now.
-    fakes.seed_musicbrainz_release_group(
-        group,
-        serde_json::json!({"id":group,"relations":[{"url":{"resource":"https://www.allmusic.com/album/mw222"}}]}).to_string(),
-    );
-    let mut events = handle.every_event();
-    let import_id = handle.start_import(&key).await.unwrap().expect_queued();
-    let (release_id, _) = await_import_outcome(&mut events, &import_id).await.unwrap();
-    let records = handle.services.records.get_release_records(&release_id).await.unwrap();
-    shut_down(handle).await;
-    assert_eq!(
-        records
-            .iter()
-            .find(|record| record.catalog() == bae_catalogs::catalog::Catalog::AllMusic)
-            .map(|record| record.key()),
-        Some("mw222")
-    );
 }
 
 /// Files this device already imported are the Done candidate's own state: an

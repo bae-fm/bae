@@ -4,7 +4,6 @@
 
 use super::*;
 use crate::tables::preparations::StoredPreparation;
-use bae_catalogs::rate_limiter::CallClass;
 use bae_store::live_query::LiveValues;
 
 impl ImportServiceHandle {
@@ -288,12 +287,7 @@ impl ImportServiceHandle {
         // A partner that fails to load fails the pick, leaving the previous
         // one in place.
         let prepared_partners = self
-            .unless_stopped(self.release_reads.partners(
-                &link.record,
-                &link.partners,
-                CallClass::AWAITED,
-                steps,
-            ))
+            .unless_stopped(self.release_reads.partners(&link.record, &link.partners, steps))
             .await??;
         for partner in &prepared_partners {
             self.services

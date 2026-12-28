@@ -6,10 +6,10 @@ use bae_gpui_bae_kit::{
     BridgeFolderReleaseDecisionKey, BridgeIdentifyingStep, BridgeImportGroupHeader,
     BridgeImportGroupMember, BridgeImportListItem, BridgeImportPhase, BridgeImportStep,
     BridgeImportedRelease, BridgeInvalidCandidate, BridgeInvalidReason, BridgeNeedsYouReason,
-    BridgePendingBadge, BridgePrepareStep, BridgeReleaseRecord, BridgeRowBadge,
-    BridgeSelectionOffer, BridgeSkippedTags, BridgeTriageGroup, BridgeTriageImportStatus,
-    BridgeTriageListLiveState, BridgeTriagePlacement, BridgeTriageReading, BridgeTriageRow,
-    BridgeTriageRowStatus, BridgeTriageStateLine,
+    BridgePendingBadge, BridgeReleaseRecord, BridgeRowBadge, BridgeSelectionOffer,
+    BridgeSkippedTags, BridgeTriageGroup, BridgeTriageImportStatus, BridgeTriageListLiveState,
+    BridgeTriagePlacement, BridgeTriageReading, BridgeTriageRow, BridgeTriageRowStatus,
+    BridgeTriageStateLine,
 };
 
 use crate::main_window::credit;
@@ -82,8 +82,6 @@ impl Folder {
 pub enum Northbound {
     /// Its import is measuring loudness.
     Importing,
-    /// Its import waits on a MusicBrainz that turns everyone away.
-    WaitingOnMusicBrainz,
     /// Identified, waiting for its import.
     Identified,
 }
@@ -111,9 +109,6 @@ impl Northbound {
         match self {
             Self::Importing => {
                 Some(BridgeImportStep::Running { phase: BridgeImportPhase::MeasuringLoudness })
-            }
-            Self::WaitingOnMusicBrainz => {
-                Some(BridgeImportStep::Preparing { step: BridgePrepareStep::MusicBrainzBusy })
             }
             Self::Identified => None,
         }

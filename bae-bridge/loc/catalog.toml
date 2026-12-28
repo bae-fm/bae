@@ -3357,7 +3357,7 @@ nb = "Validerer kildefilene…"
 fi = "Tarkistetaan lähdetiedostoja…"
 
 [messages."core.import.prepare.musicbrainz_busy"]
-comment = "MusicBrainz's servers are turning everyone away because they are too busy, and the work on the screen waits for them to answer. Shown by an import's step, an identification, a typed search, the release editor, and a person's source menu and pictures sheet."
+comment = "MusicBrainz's servers are turning everyone away because they are too busy, and the work on the screen waits for them to answer. Shown by an identification, a typed search, the release editor, and a person's source menu and pictures sheet."
 value = "MusicBrainz is busy. Waiting…"
 
 [messages."core.import.prepare.musicbrainz_busy".translations]

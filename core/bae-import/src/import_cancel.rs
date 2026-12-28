@@ -112,13 +112,8 @@ impl ImportCancels {
     }
 
     /// An import of `candidate_key` was claimed and is on its way to the
-    /// worker. The token is cancelled when the import is, for the work it
-    /// starts before the worker takes it up.
-    pub(crate) fn register(
-        &self,
-        candidate_key: &crate::CandidateKey,
-        import_id: &str,
-    ) -> CancellationToken {
+    /// worker.
+    pub(crate) fn register(&self, candidate_key: &crate::CandidateKey, import_id: &str) {
         let mut entries = self.entries.lock().expect("cancel entries lock poisoned");
         let token = CancellationToken::new();
         if self.stopping.is_cancelled() {
@@ -126,13 +121,8 @@ impl ImportCancels {
         }
         entries.insert(
             candidate_key.clone(),
-            RegisteredImport {
-                import_id: import_id.to_string(),
-                stage: Stage::Waiting,
-                token: token.clone(),
-            },
+            RegisteredImport { import_id: import_id.to_string(), stage: Stage::Waiting, token },
         );
-        token
     }
 
     /// The import `import_id` of `candidate_key` never reached the worker.
@@ -286,9 +276,9 @@ pub(crate) enum HoldPoint {
     /// The worker has taken the import up and done none of its work, so a
     /// cancel finds it running.
     Run,
-    /// The import has checked its files against their scan, and awaits the
-    /// releases its draft links while it watches for a busy MusicBrainz.
-    AwaitingReleases,
+    /// The import has checked its files against their scan and read its
+    /// preparation, and has read none of the files it commits.
+    Prepared,
     /// The import has done every step but its release's write, and its
     /// standing says it is finalizing.
     Write,

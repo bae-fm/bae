@@ -3792,11 +3792,9 @@ number is now worth asking Discogs about. A run therefore goes in rounds:
    (below), so that the new reading can replace the stored one. And it reads in
    full the Discogs release that step 3 names. A person's pick reads the
    rest, that page included, before it applies anything. An unattended pick
-   reads nothing more: its draft is read from what its run read, and the
-   import reads every release the candidate is linked to in full before it
-   writes anything, so an import whose read fails fails. The import then
-   stores the releases it read and commits the records stored for what its
-   link claims (§3.5). The Disc ID lookup
+   reads nothing more: its draft is read from what its run read. An import
+   reads no release again and commits the records stored for what its link
+   claims (§3.5, §3.7). The Disc ID lookup
    asks for the release's artist relations, so the release read from its
    answer states the artists it credits as roles. Runs go four at a time.
    A complete read of a Discogs release asks MusicBrainz in one request
@@ -4463,15 +4461,12 @@ Ana clicks Import. bae:
 
 1. **Checks the files** are the ones the scan saw: same paths, sizes and
    modification times. A folder that changed since is refused, to be read
-   again. bae then takes the releases the draft links, each read in full. It
-   starts reading the ones it has not read that far at the click on Import, so
-   that while imports run one at a time, the read of a queued folder's releases
-   waits for no import ahead of it. While MusicBrainz turns everyone away
-   (§3.5) and the import waits for that read, the progress says "MusicBrainz
-   is busy. Waiting…" instead of the step's words. Once MusicBrainz answers,
-   the progress says the step's words again. The import doesn't fail for this,
-   however long it lasts, since a refusal says nothing about what bae asked;
-   Cancel ends it.
+   again. An import asks no catalog for anything: bae writes the release from
+   the draft, with the records stored for the candidate's link (§3.5). So bae
+   imports a folder while a catalog is unreachable, has no key or no longer
+   has the release. bae imports it with the links that bae stored when it
+   identified the folder or when the person picked the release, even where a
+   new identification would find more.
 2. **Reads each file** whole where it sits, for a local import as for an
    import to storage, one file at a time: bae records its path, size and
    modification time and hashes its content and each chunk of it, and the
@@ -13182,7 +13177,7 @@ Beside them, keyed by the candidate's key as the import list names it:
 
 | Table | Holds |
 |---|---|
-| `import_candidate_standing` | where a candidate something is running for stands, and the only place that is held: its identification queued, running, writing its answer (drafting the pressing it picked unattended first, and whether Import was asked of that answer) or failed to write it or to start (what a run starts from, or whether an answer is stored already, could not be read), for the files it names; its import at the step it has reached: queued for the worker, validating its source files, looking up the people it creates, reading files, measuring loudness, or finalizing (writing its release). A change that cannot be written fails what asked for it. A candidate's identification ends in the write that removes the candidate, reads it with other files or combines it into another release, so a folder removed and found again starts with none, and in the write of a person's decision about it — a pick, its files' tags, a cleared draft, a linked album, a skip — or of an import's claim, so no read sees the decision beside the identification it answers. A second import of a candidate is refused while one stands. A panic while bae works out a candidate's state ends the app, after reporting it as a bug, since what the list shows could no longer be trusted. A stored verdict ends the run it answers in its own transaction, a release ends its import in its own, and a failed import's failure ends it in the failure's. What each run published is `import_identify_run`'s. No row outlives the process: the table is emptied as the library opens. An index has the rows that name files, by those files |
+| `import_candidate_standing` | where a candidate something is running for stands, and the only place that is held: its identification queued, running, writing its answer (drafting the pressing it picked unattended first, and whether Import was asked of that answer) or failed to write it or to start (what a run starts from, or whether an answer is stored already, could not be read), for the files it names; its import at the step it has reached: queued for the worker, validating its source files, reading files, measuring loudness, or finalizing (writing its release). A change that cannot be written fails what asked for it. A candidate's identification ends in the write that removes the candidate, reads it with other files or combines it into another release, so a folder removed and found again starts with none, and in the write of a person's decision about it — a pick, its files' tags, a cleared draft, a linked album, a skip — or of an import's claim, so no read sees the decision beside the identification it answers. A second import of a candidate is refused while one stands. A panic while bae works out a candidate's state ends the app, after reporting it as a bug, since what the list shows could no longer be trusted. A stored verdict ends the run it answers in its own transaction, a release ends its import in its own, and a failed import's failure ends it in the failure's. What each run published is `import_identify_run`'s. No row outlives the process: the table is emptied as the library opens. An index has the rows that name files, by those files |
 | `import_catalog_apply_step` | the network read each running apply of a catalog release (an import pick's or the release editor's) waits on: reading a release from its catalog or fetching the cover from the catalog that offers it, with that catalog, or, while MusicBrainz turns everyone away and keeps one of a release read's calls waiting, that MusicBrainz is busy (`musicbrainz_busy`). A row exists only while its read runs, and a write of the row that fails fails the apply with its error. No apply outlives the process, so the table is emptied as the library opens |
 | `import_album_link_wait` | each candidate with a *Not sure* that MusicBrainz keeps waiting as it reads the releases of the candidate's pressings. Each *Not sure* that starts or stops waiting, or ends, writes whether any of the candidate's waits, and a write of the row that fails fails that *Not sure* with its error. No *Not sure* outlives the process, so the table is emptied as the library opens |
 | `import_identification_batch` | the identifications counted as one batch for the count the list's chrome draws: each candidate admitted since the batch opened, and whether its identification has ended. Each change to an identification moves it in that change's own write; the batch's rows go once every one has ended, and the table is emptied as the library opens |

@@ -18,6 +18,8 @@ pub(crate) struct TestService {
     /// rows no call reads or writes on its own.
     pub(crate) db: Store,
     pub(crate) temp: TestFolder,
+    /// The catalog sessions of the services [`Self::import_services`] makes.
+    catalogs: crate::CatalogSessions,
 }
 
 impl TestService {
@@ -66,7 +68,7 @@ impl TestService {
             cover_lists: bae_records::test_fixtures::test_cover_lists(&self.db),
             tables: service.tables.clone(),
             list: crate::import_list::ImportList::new(self.db.clone()),
-            catalogs: service.catalogs.clone(),
+            catalogs: self.catalogs.clone(),
             remote_images: bae_local_cache::images::RemoteImageCache::for_test(
                 bae_util::http::Http::for_test(),
                 self.db.clone(),
@@ -144,7 +146,6 @@ pub(crate) async fn setup_import_service() -> TestService {
             runtime,
             records: bae_records::test_fixtures::test_records(&db),
             tables,
-            catalogs,
             clock: Arc::new(coven::SystemClock),
             ids: Arc::new(coven::UuidIds),
             files: db.test_sources().files().clone(),
@@ -161,6 +162,7 @@ pub(crate) async fn setup_import_service() -> TestService {
         preparations,
         db,
         temp: temp_dir,
+        catalogs,
     }
 }
 

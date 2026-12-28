@@ -100,33 +100,12 @@ async fn an_automatic_run_that_settles_auto_importable_imports_its_candidate_onc
 }
 
 /// An unattended pick drafts from its run's read, and the import reads the
-/// release in full before it writes: a catalog that refuses that read fails
-/// the import and nothing is written.
+/// release no further: it commits the records that read stored, without the
+/// Discogs release that the release's own page links, which the Disc ID
+/// answer did not list.
 #[tokio::test(flavor = "multi_thread")]
-async fn an_import_whose_full_read_of_its_release_fails_fails() {
-    let fixture = Fixture::importing("import-full-read-fails").await;
-    fixture.set_import_when_identified(true).await;
-    let dir = fixture.disc_id_candidate("Album");
-    let key = crate::CandidateKey::folder(&dir);
-    fixture.provider.route("/release/mb-full?", 400, "{}");
-    fixture.route_disc_id_match(&dir, "mb-full", "rg-full", 2);
-    fixture.scan(1).await;
-    let mut events = fixture.import.every_event();
-
-    fixture.drain_automatic().await;
-
-    let (_, failure) = await_import_ending(&mut events, &key).await;
-    assert!(failure.is_some(), "the import fails: {:?}", fixture.provider.requests());
-    assert_eq!(fixture.count_release_lookups("mb-full"), 1, "{:?}", fixture.provider.requests());
-    assert_eq!(release_records(&fixture.db).await, Vec::<String>::new(), "nothing was written");
-}
-
-/// An unattended pick drafts from its run's read, and the import commits the
-/// records the release's full read states: here a Discogs release the
-/// release's own page links, which the Disc ID answer did not list.
-#[tokio::test(flavor = "multi_thread")]
-async fn an_import_commits_the_records_its_full_read_of_its_release_adds() {
-    let fixture = Fixture::importing("import-full-read-adds").await;
+async fn an_automatic_import_reads_its_release_no_further() {
+    let fixture = Fixture::importing("import-reads-no-further").await;
     fixture.set_import_when_identified(true).await;
     let dir = fixture.disc_id_candidate("Album");
     let key = crate::CandidateKey::folder(&dir);
@@ -150,10 +129,8 @@ async fn an_import_commits_the_records_its_full_read_of_its_release_adds() {
 
     let (_, failure) = await_import_ending(&mut events, &key).await;
     assert_eq!(failure, None, "the import completes: {:?}", fixture.provider.requests());
-    assert_eq!(
-        release_records(&fixture.db).await,
-        vec!["discogs 4242".to_string(), "musicbrainz mb-full".to_string()],
-    );
+    assert_eq!(fixture.count_release_lookups("mb-full"), 0, "{:?}", fixture.provider.requests());
+    assert_eq!(release_records(&fixture.db).await, vec!["musicbrainz mb-full".to_string()]);
 }
 
 /// With the setting off, an auto-importable verdict waits for a person.

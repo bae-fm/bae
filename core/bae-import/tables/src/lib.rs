@@ -41,8 +41,8 @@ pub use import_state::DbCandidatePaneRows;
 pub use import_state::ImportClaim;
 pub use import_state::{
     CandidatePreparationRead, CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved,
-    ImportCommitGuard, ImportExpectation, ImportRows, NewAlbum, PreparedImportFile,
-    RunVerdictSaved,
+    ImportCommitGuard, ImportExpectation, ImportPreparationRead, ImportRows, NewAlbum,
+    PreparedImportFile, RunVerdictSaved,
 };
 pub use import_state::{
     DbCandidateIdentifyResult, DbImportCandidateState, ImportCommitError,

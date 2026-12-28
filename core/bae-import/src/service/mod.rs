@@ -27,10 +27,8 @@ mod cover_image;
 mod file_identity;
 mod format_prep;
 pub use format_prep::{build_audio_formats, BuiltAudioFormats, CueImageOpener};
-pub(crate) mod catalog_wait;
 mod embedded_pictures;
 mod importing;
-pub(crate) mod link_read;
 mod progress;
 mod reconcile;
 mod release_previews;
@@ -109,9 +107,6 @@ pub(crate) enum ImportWorkerMessage {
     Import {
         command: ImportCommand,
         expectation: ImportExpectation,
-        /// The read of the releases the draft links; none when it links
-        /// nothing.
-        linked: Option<link_read::LinkRead>,
     },
     Shutdown,
     /// Panic on the worker's thread, outside any import: a bug that ends the
@@ -135,8 +130,6 @@ pub struct ImportService {
     records: bae_records::Records,
     /// Import's tables, which an import reads its candidate from.
     tables: crate::tables::ImportTables,
-    /// The catalogs an import asks about the releases it links.
-    catalogs: crate::CatalogSessions,
     clock: coven::ClockRef,
     ids: coven::IdSourceRef,
     /// The budget of open files that the import's reads take their places

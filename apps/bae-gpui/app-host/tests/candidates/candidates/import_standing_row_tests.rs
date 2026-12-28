@@ -1,7 +1,6 @@
 use bae_gpui_app_host::import_fixtures::live;
 use bae_gpui_bae_kit::{
-    BridgeImportPhase, BridgeImportStep, BridgePrepareStep, BridgeTriageRowStatus,
-    BridgeTriageStateLine,
+    BridgeImportPhase, BridgeImportStep, BridgeTriageRowStatus, BridgeTriageStateLine,
 };
 use gpui::TestAppContext;
 
@@ -30,41 +29,19 @@ async fn queued_done_row(_cx: &mut TestAppContext) {
     rows.finish();
 }
 
-/// An import or an identification kept waiting says MusicBrainz is busy: the import on its
-/// step's line, which has a bar, and the identification on a line of words.
-mod busy_musicbrainz_row {
-    use super::*;
-
+/// An identification kept waiting says MusicBrainz is busy, on a line of words.
+#[gpui::test]
+async fn busy_musicbrainz_row(_cx: &mut TestAppContext) {
     const BUSY: &str = "MusicBrainz is busy. Waiting…";
+    let mut rows = ImportRows::open().await;
+    rows.input.activate_accessibility();
+    let view = rows.row(done_from_tags_row());
+    let mut row = done_from_tags_row();
+    row.live = live(line(BridgeTriageStateLine::MusicBrainzBusy));
 
-    /// Draw the row with `state_line` in the column of `rows`.
-    fn show(rows: &mut ImportRows, state_line: BridgeTriageStateLine) {
-        rows.input.activate_accessibility();
-        let view = rows.row(done_from_tags_row());
-        let mut row = done_from_tags_row();
-        row.live = live(line(state_line));
-        rows.show(&view, row, false);
-    }
+    rows.show(&view, row, false);
 
-    #[gpui::test]
-    async fn on_import(_cx: &mut TestAppContext) {
-        let mut rows = ImportRows::open().await;
-        let step = BridgeImportStep::Preparing { step: BridgePrepareStep::MusicBrainzBusy };
-
-        show(&mut rows, BridgeTriageStateLine::Importing { step });
-
-        assert_eq!(rows.names("ProgressIndicator"), [BUSY]);
-        rows.finish();
-    }
-
-    #[gpui::test]
-    async fn on_identification(_cx: &mut TestAppContext) {
-        let mut rows = ImportRows::open().await;
-
-        show(&mut rows, BridgeTriageStateLine::MusicBrainzBusy);
-
-        assert!(rows.names("ProgressIndicator").is_empty());
-        assert!(rows.input.painted_words().iter().any(|words| words == BUSY));
-        rows.finish();
-    }
+    assert!(rows.names("ProgressIndicator").is_empty());
+    assert!(rows.input.painted_words().iter().any(|words| words == BUSY));
+    rows.finish();
 }

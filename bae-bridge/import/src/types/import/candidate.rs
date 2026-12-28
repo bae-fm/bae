@@ -22,7 +22,6 @@ pub fn bridge_catalogs() -> Vec<bae_bridge_shared::BridgeCatalog> {
 pub enum BridgePrepareStep {
     Queued,
     ValidatingSourceFiles,
-    MusicBrainzBusy,
 }
 
 impl BridgePrepareStep {
@@ -30,7 +29,6 @@ impl BridgePrepareStep {
         match self {
             Self::Queued => "core.import.prepare.queued",
             Self::ValidatingSourceFiles => "core.import.prepare.validating_source_files",
-            Self::MusicBrainzBusy => bae_bridge_shared::MUSICBRAINZ_BUSY_KEY,
         }
     }
 }
@@ -65,7 +63,7 @@ mirror_enum! {
     #[cfg(desktop)]
     BridgePrepareStep = bae_import::PrepareStep,
     from_core: fn,
-    variants: { Queued, ValidatingSourceFiles, MusicBrainzBusy },
+    variants: { Queued, ValidatingSourceFiles },
 }
 
 mirror_enum! {

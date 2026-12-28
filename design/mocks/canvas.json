@@ -698,14 +698,6 @@
    "x": 2960,
    "y": 3000
   },
-  "mac.import.folder.musicbrainz-busy.dc.html": {
-   "h": 900,
-   "page": "import",
-   "title": "MacOS: MusicBrainz busy",
-   "w": 1400,
-   "x": 8880,
-   "y": 3000
-  },
   "mac.import.list.failed.dc.html": {
    "h": 760,
    "page": "import",
@@ -10538,14 +10530,6 @@
    "x": 2960,
    "y": 3000
   },
-  "gpui.import.folder.musicbrainz-busy.dc.html": {
-   "h": 900,
-   "page": "gpui-import",
-   "title": "Windows and Linux: MusicBrainz busy",
-   "w": 1400,
-   "x": 8880,
-   "y": 3000
-  },
   "gpui.import.folder.imported.dc.html": {
    "h": 1100,
    "page": "gpui-import",
@@ -13970,7 +13954,6 @@
   "mac.import.narrow.several.dc.html",
   "mac.import.several.identifying.dc.html",
   "mac.import.folder.importing.dc.html",
-  "mac.import.folder.musicbrainz-busy.dc.html",
   "mac.import.folder.queued.dc.html",
   "mac.import.folder.imported.dc.html",
   "mac.import.folder.skipped.dc.html",
@@ -14870,7 +14853,6 @@
   "gpui.import.several.dc.html",
   "gpui.import.several.identifying.dc.html",
   "gpui.import.folder.importing.dc.html",
-  "gpui.import.folder.musicbrainz-busy.dc.html",
   "gpui.import.folder.imported.dc.html",
   "gpui.import.folder.skipped.dc.html",
   "gpui.import.folder.queued.dc.html",

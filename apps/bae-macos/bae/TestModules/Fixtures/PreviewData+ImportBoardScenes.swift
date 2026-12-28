@@ -32,15 +32,6 @@ extension PreviewData {
             case .skipped: .skipped
             }
         }
-
-        /// How far through its step each running import is.
-        var percents: [Data: UInt32] {
-            switch self {
-            case .found(let northbound, _): northbound.percents
-            case .several, .severalIdentifying, .imported, .skipped:
-                NorthboundStanding.importing.percents
-            }
-        }
     }
 
     /// The folder a Found board opens, as its pane shows it.
@@ -516,7 +507,7 @@ extension PreviewData {
             ),
             selection: selection,
             runtimes: try boardRuntimes(board),
-            importPercents: .importPercents(holding: board.percents),
+            importPercents: .importPercents(holding: boardImportPercents),
             outbox: northboundUploads()
         )
     }

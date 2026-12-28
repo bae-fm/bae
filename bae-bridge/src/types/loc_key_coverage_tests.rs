@@ -317,11 +317,7 @@ fn produced_keys() -> Vec<String> {
     }
 
     // bridge_prepare_step_key — every variant carries a key.
-    for step in [
-        BridgePrepareStep::Queued,
-        BridgePrepareStep::ValidatingSourceFiles,
-        BridgePrepareStep::MusicBrainzBusy,
-    ] {
+    for step in [BridgePrepareStep::Queued, BridgePrepareStep::ValidatingSourceFiles] {
         keys.push(bridge_prepare_step_key(step));
     }
 

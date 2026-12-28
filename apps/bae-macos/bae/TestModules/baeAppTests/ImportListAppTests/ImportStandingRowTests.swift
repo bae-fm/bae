@@ -35,18 +35,10 @@ struct ImportStandingRowTests {
         #expect(running.bars == 1)
     }
 
-    @Test(
-        "a row kept waiting says MusicBrainz is busy",
-        arguments: [
-            BridgeTriageStateLine.importing(
-                step: .preparing(step: .musicBrainzBusy)
-            ),
-            .musicBrainzBusy,
-        ]
-    )
-    func busyMusicBrainzRow(line: BridgeTriageStateLine) async throws {
+    @Test("a row whose identification waits says MusicBrainz is busy")
+    func busyMusicBrainzRow() async throws {
         var row = PreviewData.triageRowDoneFromTags
-        row.live.status = .line(line: line)
+        row.live.status = .line(line: .musicBrainzBusy)
 
         try await AppHostedWindow.with(
             MacImportRow(row: row, coverContent: nil, isGroupMember: false),

@@ -1,17 +1,11 @@
 use super::cover_image::ImportCover;
-use super::link_read::LinkRead;
 use super::*;
 use crate::import_cancel::{ImportRunEnd, ImportStop};
 use crate::types::{ImportStep, TrackAudio};
 use bae_util::task_failure::{caught, TaskFailed};
 
 impl ImportService {
-    pub(super) async fn do_import(
-        &self,
-        command: ImportCommand,
-        expectation: ImportExpectation,
-        linked: Option<LinkRead>,
-    ) {
+    pub(super) async fn do_import(&self, command: ImportCommand, expectation: ImportExpectation) {
         let import_id = command.import_id.clone();
         let candidate_key = command.candidate_key.clone();
         let content_hash = expectation.candidate.content_hash.clone();
@@ -24,7 +18,6 @@ impl ImportService {
             command.source,
             expectation,
             command.destination,
-            linked,
         );
         let run = self
             .import_cancels
@@ -120,14 +113,26 @@ impl ImportService {
         source: crate::release_candidate::CandidateSource,
         expectation: ImportExpectation,
         destination: ImportDestination,
-        linked: Option<LinkRead>,
     ) -> Result<(), ImportStop> {
         let expected_content_hash = expectation.candidate.content_hash.clone();
         let expected_edit_revision = expectation.candidate.file_edit_revision;
 
         let import_start = std::time::Instant::now();
         let run = ImportRun { import_id: &import_id, candidate_key: &candidate_key };
-        self.prepare_at(run, PrepareStep::ValidatingSourceFiles).await?;
+        let step = PrepareStep::ValidatingSourceFiles;
+        self.event_tx
+            .send_once_written(
+                crate::ImportEvent::ImportProgress {
+                    candidate_key: candidate_key.clone(),
+                    progress: ImportProgress::Preparing { import_id: import_id.clone(), step },
+                },
+                self.runtime.move_import(
+                    &candidate_key,
+                    &import_id,
+                    Some(ImportStep::Preparing(step)),
+                ),
+            )
+            .await?;
         let stored_candidate = match self
             .tables
             .load_release_candidate(&candidate_key)
@@ -167,7 +172,12 @@ impl ImportService {
         // while this import claims the candidate, so the commit deletes the
         // one read here.
         // So is the audio the draft leaves out, as the pane's read selects it.
-        let (read, left_out_audio) = self
+        // So are the records its link claims, which the release commits.
+        let crate::tables::ImportPreparationRead {
+            preparation: read,
+            left_out_audio,
+            claimed_records,
+        } = self
             .tables
             .load_import_preparation(&expected_content_hash, &candidate_key)
             .await?
@@ -186,9 +196,7 @@ impl ImportService {
             }
             .into());
         }
-        // The page on Discogs the draft's values came from, read before the
-        // link's releases are read again below, which can replace what is
-        // stored for the draft's release with a fuller reading.
+        // The page on Discogs the draft's values came from.
         let discogs_page = match &preparation.metadata.provenance {
             Some(crate::MetadataProvenance::ExternalRelease { record }) => {
                 self.tables
@@ -220,27 +228,8 @@ impl ImportService {
         }
         let cover = ImportCover::selected(preparation.metadata.cover, file_tag_snapshot)?;
 
-        // The records the link claims, as stored. A read that failed fails
-        // the import before it writes anything. The import stores what was
-        // read, which stores what the link claims again where a read is
-        // fuller than the stored release.
-        let records = match linked {
-            Some(read) => {
-                let work = read.work;
-                let reading = async {
-                    #[cfg(test)]
-                    self.import_cancels
-                        .pass(crate::import_cancel::HoldPoint::AwaitingReleases)
-                        .await;
-                    read.releases().await
-                };
-                let releases = self
-                    .asking_catalogs(run, PrepareStep::ValidatingSourceFiles, work, reading)
-                    .await?;
-                self.tables.store_import_reads(&expected_content_hash, releases).await?
-            }
-            None => Vec::new(),
-        };
+        #[cfg(test)]
+        self.import_cancels.pass(crate::import_cancel::HoldPoint::Prepared).await;
         // The draft holds every value the release is written with; nothing
         // is read from its source again.
         let assembled = crate::assemble::assemble_release(
@@ -251,7 +240,12 @@ impl ImportService {
         let track_bindings = assembled.bindings;
 
         let mut prepared = self
-            .reconcile_prepared_release(assembled.parsed, records, album_pick, assembled.picked)
+            .reconcile_prepared_release(
+                assembled.parsed,
+                claimed_records,
+                album_pick,
+                assembled.picked,
+            )
             .await?;
 
         prepared.db_release.source_folder_name = Some(source_name);

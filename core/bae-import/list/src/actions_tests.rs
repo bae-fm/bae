@@ -160,7 +160,7 @@ async fn a_queued_or_running_import_offers_only_its_cancel() {
     let lib = Library::new().await;
     for step in [
         bae_import_base::ImportStep::Preparing(bae_import_base::PrepareStep::Queued),
-        bae_import_base::ImportStep::Preparing(bae_import_base::PrepareStep::MusicBrainzBusy),
+        bae_import_base::ImportStep::Preparing(bae_import_base::PrepareStep::ValidatingSourceFiles),
         bae_import_base::ImportStep::Running(bae_import_base::ImportPhase::ReadingFiles),
     ] {
         let importing = TriageRuntimeFacts { identification: None, import: Some(step) };

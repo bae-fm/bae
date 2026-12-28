@@ -13,12 +13,11 @@ use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 
 use crate::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 30] = [
+pub(super) const SCENES: [Scene<Draw>; 29] = [
     shot("gpui.import.folder.found", found),
     shot("gpui.import.folder.identified", identified),
     shot("gpui.import.folder.audio-left-out", audio_left_out),
     shot("gpui.import.folder.importing", importing),
-    shot("gpui.import.folder.musicbrainz-busy", musicbrainz_busy),
     shot("gpui.import.folder.already-in-library", already_in_library),
     shot("gpui.import.folder.nothing-read", nothing_read),
     shot("gpui.import.folder.cue-sheets", cue_sheets),
@@ -161,26 +160,6 @@ fn queued(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result
     let candidate = fixture::long_weekend_queued();
     let row = "Long Weekend";
     Opened::beside_import(Folder::LongWeekend, candidate, row).draw(renderer, name, board)
-}
-
-fn musicbrainz_busy(
-    renderer: &ShotRenderer,
-    name: &str,
-    board: BoardSize,
-) -> gpui::Result<CapturedShot> {
-    let candidate = fixture::northbound(Northbound::WaitingOnMusicBrainz, false);
-    let row = "Northbound";
-    let beside = Opened::beside_import(Folder::Northbound, candidate, row);
-    Opened { northbound: Northbound::WaitingOnMusicBrainz, ..beside }.capture(
-        renderer,
-        name,
-        board,
-        |_| (),
-        |hands| {
-            fixture::publish_waiting(hands.host);
-            hands.settle()
-        },
-    )
 }
 
 fn already_in_library(

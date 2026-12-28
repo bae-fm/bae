@@ -14,7 +14,7 @@ mod undeleted_row;
 mod wait_writes;
 
 /// A catalog read of a release, boxed. Every async function above a read,
-/// up to the import, holds its future until it is awaited, and a debug
+/// up to a pick, holds its future until it is awaited, and a debug
 /// build's poll frames hold it again; a boxed read is one pointer in each.
 type CatalogRead<'a> =
     Pin<Box<dyn Future<Output = Result<ReleasePayloads, ImportError>> + Send + 'a>>;
@@ -158,7 +158,6 @@ impl ReleaseReads {
         &self,
         primary: &LookupRef,
         partners: &[LookupRef],
-        class: CallClass,
         steps: &CatalogApplySteps,
     ) -> Result<Vec<PreparedRelease>, ImportError> {
         let mut claimed = vec![primary.catalog()];
@@ -174,23 +173,11 @@ impl ReleaseReads {
             }
             claimed.push(partner.catalog());
             let read = |depth, class| self.fetch(partner, depth, class);
-            prepared.push(self.prepare(partner, ReadDepth::Complete, class, read, steps).await?);
+            prepared.push(
+                self.prepare(partner, ReadDepth::Complete, CallClass::AWAITED, read, steps).await?,
+            );
         }
         Ok(prepared)
-    }
-
-    /// Every release `link` claims, read whole: its primary, and its partners
-    /// on other catalogs, from storage or fetched now.
-    pub(crate) async fn claimed(
-        &self,
-        link: &bae_identify::PressingLink,
-        class: CallClass,
-    ) -> Result<(PreparedRelease, Vec<PreparedRelease>), ImportError> {
-        let primary = self.release(&link.record, ReadDepth::Complete, class).await?;
-        let partners = self
-            .partners(&link.record, &link.partners, class, &CatalogApplySteps::unread())
-            .await?;
-        Ok((primary, partners))
     }
 
     /// `release` fetched from its catalog to `depth`.

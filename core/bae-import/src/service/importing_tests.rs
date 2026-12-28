@@ -66,11 +66,7 @@ async fn an_import_that_cannot_open_a_source_writes_nothing_and_a_retry_lands_it
         crate::tests::files::UnopenableFile::block(&test.temp, &folder.join(&blocked_name));
     test.service.queue_import_for_test(&candidate_key, "import-blocked").await;
     test.service
-        .do_import(
-            local_import_command("import-blocked", &candidate_key, &folder),
-            expectation(),
-            None,
-        )
+        .do_import(local_import_command("import-blocked", &candidate_key, &folder), expectation())
         .await;
     drop(blocked);
 
@@ -106,7 +102,6 @@ async fn an_import_that_cannot_open_a_source_writes_nothing_and_a_retry_lands_it
             },
             expectation(),
             ImportDestination::ThisDevice,
-            None,
         )
         .await
         .expect("the retried import lands");
@@ -167,11 +162,7 @@ async fn an_import_that_panics_is_recorded_as_failed_and_the_next_import_runs() 
 
     test.service.queue_import_for_test(&candidate_key, "import-panics").await;
     test.service
-        .do_import(
-            local_import_command("import-panics", &candidate_key, &folder),
-            stored.clone(),
-            None,
-        )
+        .do_import(local_import_command("import-panics", &candidate_key, &folder), stored.clone())
         .await;
 
     let failure = tables
@@ -186,7 +177,7 @@ async fn an_import_that_panics_is_recorded_as_failed_and_the_next_import_runs() 
 
     test.service.queue_import_for_test(&candidate_key, "import-again").await;
     test.service
-        .do_import(local_import_command("import-again", &candidate_key, &folder), stored, None)
+        .do_import(local_import_command("import-again", &candidate_key, &folder), stored)
         .await;
     assert_eq!(
         crate::test_fixtures::library_rows::library_counts(&test.db).await.albums,
@@ -212,7 +203,7 @@ async fn a_failed_import_whose_candidate_changed_meanwhile_files_no_bug_report()
 
     test.service.queue_import_for_test(&candidate_key, "import-stale").await;
     test.service
-        .do_import(local_import_command("import-stale", &candidate_key, &folder), stored, None)
+        .do_import(local_import_command("import-stale", &candidate_key, &folder), stored)
         .await;
 
     assert_eq!(bugs.reports(), Vec::new());
@@ -367,7 +358,6 @@ async fn an_import_deletes_what_it_spent_and_the_done_row_still_shows() {
             },
             expectation,
             ImportDestination::ThisDevice,
-            None,
         )
         .await
         .expect("the import lands");
@@ -403,11 +393,7 @@ async fn a_failed_import_keeps_what_a_retry_reads() {
         crate::tests::files::UnopenableFile::block(&test.temp, &folder.join("02 Track 2.flac"));
     test.service.queue_import_for_test(&candidate_key, "import-blocked").await;
     test.service
-        .do_import(
-            local_import_command("import-blocked", &candidate_key, &folder),
-            expectation,
-            None,
-        )
+        .do_import(local_import_command("import-blocked", &candidate_key, &folder), expectation)
         .await;
     drop(blocked);
 
@@ -476,7 +462,6 @@ async fn deleting_an_imported_release_seeds_the_folder_blank_draft_and_cover() {
             },
             expectation,
             ImportDestination::ThisDevice,
-            None,
         )
         .await
         .expect("the import lands");
@@ -572,7 +557,6 @@ async fn assert_reading_progress(destination: ImportDestination) {
             },
             expectation,
             destination,
-            None,
         )
         .await
         .unwrap();
@@ -651,7 +635,6 @@ async fn an_import_commits_after_a_pass_finds_its_folder_unchanged() {
                 file_tag_snapshot: queued,
             },
             ImportDestination::ThisDevice,
-            None,
         )
         .await
         .expect("the reading the import was queued against still stands");
@@ -687,7 +670,6 @@ async fn an_imported_release_keeps_each_documents_kind() {
             },
             stored,
             ImportDestination::ThisDevice,
-            None,
         )
         .await
         .expect("the release imports");
@@ -764,7 +746,6 @@ async fn an_imported_release_keeps_the_sheet_decisions_the_person_made() {
             },
             stored,
             ImportDestination::ThisDevice,
-            None,
         )
         .await
         .expect("the release imports");
@@ -818,7 +799,6 @@ async fn an_import_leaves_out_the_audio_its_draft_has_no_track_for() {
             },
             expectation,
             ImportDestination::ThisDevice,
-            None,
         )
         .await
         .expect("the release imports");

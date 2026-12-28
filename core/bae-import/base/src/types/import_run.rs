@@ -11,8 +11,8 @@ use std::{path::PathBuf, sync::Arc};
 /// Import command sent to the service worker.
 ///
 /// Carries only identifiers, never provider payloads. The worker consumes the
-/// candidate's stored draft and its prepared cover bytes, and the releases
-/// the draft links as they are read from the Import click on.
+/// candidate's stored draft, its prepared cover bytes and the records stored
+/// for its link.
 #[derive(Debug)]
 pub struct ImportCommand {
     pub import_id: String,

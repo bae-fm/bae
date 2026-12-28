@@ -139,6 +139,16 @@ coven::read!(
 "#
 );
 
+/// What an import reads of its candidate as it starts, in one snapshot.
+#[derive(Debug)]
+pub struct ImportPreparationRead {
+    pub preparation: CandidatePreparationRead,
+    /// The paths of the audio files the draft leaves out.
+    pub left_out_audio: Vec<String>,
+    /// The records the candidate's link claims, as stored.
+    pub claimed_records: Vec<bae_catalogs::records::ReleaseRecord>,
+}
+
 coven::read!(
     LeftOutAudioOf(key: bae_import_base::CandidateKey),
     r#"
@@ -425,15 +435,14 @@ impl ImportTables {
         self.store.read(move |sql| load_preparation_on(&sql, &content_hash)).await
     }
 
-    /// [`Self::load_candidate_preparation`] with the paths of the audio files
-    /// an import of the draft of the candidate at `key` leaves out, read in
-    /// the same snapshot. Refuses a draft with a track that plays no audio
+    /// [`Self::load_candidate_preparation`] with what else an import of the
+    /// draft of the candidate at `key` reads, in the same snapshot. Refuses a draft with a track that plays no audio
     /// unit of the folder, whose audio would count as left out.
     pub async fn load_import_preparation(
         &self,
         content_hash: &str,
         key: &bae_import_base::CandidateKey,
-    ) -> Result<Option<(CandidatePreparationRead, Vec<String>)>, DbError> {
+    ) -> Result<Option<ImportPreparationRead>, DbError> {
         let content_hash = content_hash.to_string();
         let key = key.clone();
         self.store
@@ -448,11 +457,14 @@ impl ImportTables {
                         &track.played.draft_track_id,
                     ));
                 }
-                let left_out = statement_rows(&sql, &LeftOutAudioOfParams { key: key.clone() })?
-                    .into_iter()
-                    .map(|row| row.unread.relative_path)
-                    .collect();
-                Ok(Some((preparation, left_out)))
+                let left_out_audio =
+                    statement_rows(&sql, &LeftOutAudioOfParams { key: key.clone() })?
+                        .into_iter()
+                        .map(|row| row.unread.relative_path)
+                        .collect();
+                let claimed_records =
+                    super::claim_rows::load_claimed_records_on(&sql, &content_hash)?;
+                Ok(Some(ImportPreparationRead { preparation, left_out_audio, claimed_records }))
             })
             .await
     }

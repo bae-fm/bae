@@ -79,7 +79,7 @@ pub use pane_rows::StoredProvenance;
 pub use pane_rows::StoredTrack;
 pub use preparation_rows::{
     CandidatePreparationRead, CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved,
-    RunVerdictSaved,
+    ImportPreparationRead, RunVerdictSaved,
 };
 pub use release_link_rows::StoredReleaseLink;
 pub use rows::current_state_of;
