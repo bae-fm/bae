@@ -22,10 +22,10 @@ use bae_gpui_components::{GpuiWindow, WindowFrame, WindowToolbar};
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::{self as budgets, WorkBudget};
 use gpui::{
-    bounds, div, point, px, size, AppContext, Context, Decorations, EmptyView, Entity, FocusHandle,
-    InteractiveElement, IntoElement, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent,
-    ParentElement, Pixels, Render, Styled, TestAppContext, Tiling, Window, WindowAppearance,
-    WindowBounds, WindowHandle, WindowOptions,
+    bounds, div, point, px, size, AppContext, Context, CursorStyle, Decorations, EmptyView, Entity,
+    FocusHandle, InteractiveElement, IntoElement, Modifiers, MouseButton, MouseDownEvent,
+    MouseUpEvent, ParentElement, Pixels, Point, Render, Size, Styled, TestAppContext, Tiling,
+    Window, WindowAppearance, WindowBounds, WindowHandle, WindowOptions,
 };
 
 use crate::FakeApp;
@@ -699,4 +699,53 @@ async fn two_presses_of_maximize_before_a_redraw_leave_the_window_maximized(
     assert!(app.cx.read(|cx| window.read(cx).unwrap().maximized));
     input.visual.update(|window, _| window.remove_window());
     app.finish();
+}
+
+/// Asserts that the window shows `cursor` with the pointer on the corner that `corner` picks
+/// from the window's size.
+async fn assert_corner_cursor(corner: fn(Size<Pixels>) -> Point<Pixels>, cursor: CursorStyle) {
+    let app = framed_app().await;
+    let (_, window, mut input) = caption_fixture(&app, false).await;
+    let size = input.visual.update(|window, _| window.viewport_size());
+    input.visual.simulate_mouse_move(corner(size), None, Modifiers::none());
+    app.settle().unwrap();
+    let state = app.cx.read(|cx| cx.debug_state());
+    let windows = state["windows"].as_array().expect("the app lists its windows");
+    let shown = windows.iter().find(|shown| shown["id"] == window.window_id().as_u64());
+    let shown = &shown.expect("the fixture's window is open")["cursor_style"];
+    assert_eq!(*shown, serde_json::json!(cursor));
+    input.visual.update(|window, _| window.remove_window());
+    app.finish();
+}
+
+#[gpui::test]
+async fn the_top_left_corner_shows_the_cursor_of_its_diagonal(_: &mut TestAppContext) {
+    assert_corner_cursor(|_| point(px(1.), px(1.)), CursorStyle::ResizeUpLeftDownRight).await;
+}
+
+#[gpui::test]
+async fn the_top_right_corner_shows_the_cursor_of_its_diagonal(_: &mut TestAppContext) {
+    assert_corner_cursor(
+        |size| point(size.width - px(1.), px(1.)),
+        CursorStyle::ResizeUpRightDownLeft,
+    )
+    .await;
+}
+
+#[gpui::test]
+async fn the_bottom_left_corner_shows_the_cursor_of_its_diagonal(_: &mut TestAppContext) {
+    assert_corner_cursor(
+        |size| point(px(1.), size.height - px(1.)),
+        CursorStyle::ResizeUpRightDownLeft,
+    )
+    .await;
+}
+
+#[gpui::test]
+async fn the_bottom_right_corner_shows_the_cursor_of_its_diagonal(_: &mut TestAppContext) {
+    assert_corner_cursor(
+        |size| point(size.width - px(1.), size.height - px(1.)),
+        CursorStyle::ResizeUpLeftDownRight,
+    )
+    .await;
 }

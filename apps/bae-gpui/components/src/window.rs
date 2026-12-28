@@ -378,25 +378,25 @@ fn resize_handles(tiling: Tiling) -> impl Iterator<Item = Div> {
             !tiling.top && !tiling.left,
             corner().top_0().left_0(),
             ResizeEdge::TopLeft,
-            CursorStyle::ResizeUpRightDownLeft,
+            CursorStyle::ResizeUpLeftDownRight,
         ),
         (
             !tiling.top && !tiling.right,
             corner().top_0().right_0(),
             ResizeEdge::TopRight,
-            CursorStyle::ResizeUpLeftDownRight,
+            CursorStyle::ResizeUpRightDownLeft,
         ),
         (
             !tiling.bottom && !tiling.left,
             corner().bottom_0().left_0(),
             ResizeEdge::BottomLeft,
-            CursorStyle::ResizeUpLeftDownRight,
+            CursorStyle::ResizeUpRightDownLeft,
         ),
         (
             !tiling.bottom && !tiling.right,
             corner().bottom_0().right_0(),
             ResizeEdge::BottomRight,
-            CursorStyle::ResizeUpRightDownLeft,
+            CursorStyle::ResizeUpLeftDownRight,
         ),
     ]
     .into_iter()
