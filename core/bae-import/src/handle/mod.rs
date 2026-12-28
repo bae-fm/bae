@@ -76,7 +76,6 @@ pub struct ImportServiceHandle {
     /// The jobs that make the import list's pictures.
     pictures: crate::pictures::ImportPictures,
     watcher: WorkerThread<WatcherCommand>,
-    runtime_handle: tokio::runtime::Handle,
     /// The work the service runs on the library's runtime, which its stop
     /// ends: the import worker closes the set as it exits.
     tasks: bae_diagnostics::OwnedTasks,
@@ -144,7 +143,6 @@ impl ImportServiceHandle {
         identify: crate::IdentifyService,
         extraction: crate::extraction::ExtractionService,
         pictures: crate::pictures::ImportPictures,
-        runtime_handle: tokio::runtime::Handle,
         tasks: bae_diagnostics::OwnedTasks,
     ) -> Self {
         Self {
@@ -159,7 +157,6 @@ impl ImportServiceHandle {
             extraction,
             release_lookup_choices: Default::default(),
             watcher,
-            runtime_handle,
         }
     }
 

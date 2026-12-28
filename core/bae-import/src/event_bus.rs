@@ -121,32 +121,48 @@ impl bae_util::test_channels::EventReader<ImportEvent> for ImportEvents {
 /// One import's progress, none dropped, from the import service handle
 /// that made it.
 #[cfg(any(test, feature = "test-utils"))]
-pub struct ImportProgressFeed(mpsc::UnboundedReceiver<ImportProgress>);
+pub struct ImportProgressFeed {
+    events: ImportEvents,
+    import_id: String,
+}
 
 #[cfg(any(test, feature = "test-utils"))]
 impl ImportProgressFeed {
     /// The next import's progress, or `None` once the import service is gone.
     pub async fn recv(&mut self) -> Option<ImportProgress> {
-        self.0.recv().await
+        loop {
+            match self.events.recv().await? {
+                ImportEvent::ImportProgress { progress, .. }
+                    if progress.import_id() == self.import_id =>
+                {
+                    return Some(progress);
+                }
+                _ => {}
+            }
+        }
     }
 }
 
 #[cfg(any(test, feature = "test-utils"))]
 impl bae_util::test_channels::EventReader<ImportProgress> for ImportProgressFeed {
     fn recv(&mut self) -> impl std::future::Future<Output = Option<ImportProgress>> {
-        self.0.recv()
+        ImportProgressFeed::recv(self)
     }
 }
 
 /// Scan events, none dropped, from the import service handle that made
 /// it.
 #[cfg(any(test, feature = "test-utils"))]
-pub struct ScanEvents(mpsc::UnboundedReceiver<ScanEvent>);
+pub struct ScanEvents(ImportEvents);
 
 #[cfg(any(test, feature = "test-utils"))]
 impl bae_util::test_channels::EventReader<ScanEvent> for ScanEvents {
-    fn recv(&mut self) -> impl std::future::Future<Output = Option<ScanEvent>> {
-        self.0.recv()
+    async fn recv(&mut self) -> Option<ScanEvent> {
+        loop {
+            if let ImportEvent::Scan(event) = self.0.recv().await? {
+                return Some(event);
+            }
+        }
     }
 }
 
@@ -240,55 +256,16 @@ impl EventDelivery {
 }
 
 impl ImportEventBus {
-    /// Every `ImportProgress` of `import_id` from its start, none dropped,
-    /// read on `runtime`.
+    /// Every `ImportProgress` of `import_id` from its start, none dropped.
     #[cfg(any(test, feature = "test-utils"))]
-    pub(crate) fn import_progress_feed(
-        &self,
-        import_id: String,
-        runtime: &tokio::runtime::Handle,
-    ) -> ImportProgressFeed {
-        let mut events = self.every_event_from_start();
-        let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "test support: the reader ends with its test"
-        )]
-        runtime.spawn(async move {
-            while let Some(event) = events.recv().await {
-                if tx.is_closed() {
-                    break;
-                }
-                if let ImportEvent::ImportProgress { progress, .. } = event {
-                    if progress.import_id() == import_id && tx.send(progress).is_err() {
-                        break;
-                    }
-                }
-            }
-        });
-        ImportProgressFeed(rx)
+    pub(crate) fn import_progress_feed(&self, import_id: String) -> ImportProgressFeed {
+        ImportProgressFeed { events: self.every_event_from_start(), import_id }
     }
 
-    /// Every scan event from now on, none dropped, read on `runtime`, for a
-    /// test to wait on.
+    /// Every scan event from now on, none dropped, for a test to wait on.
     #[cfg(any(test, feature = "test-utils"))]
-    pub(crate) fn scan_events(&self, runtime: &tokio::runtime::Handle) -> ScanEvents {
-        let mut events = self.every_event();
-        let (reader, scan_events) = mpsc::unbounded_channel();
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "test support: the reader ends with its test"
-        )]
-        runtime.spawn(async move {
-            while let Some(event) = events.recv().await {
-                if let ImportEvent::Scan(event) = event {
-                    if reader.send(event).is_err() {
-                        break;
-                    }
-                }
-            }
-        });
-        ScanEvents(scan_events)
+    pub(crate) fn scan_events(&self) -> ScanEvents {
+        ScanEvents(self.every_event())
     }
 
     /// A bus recording into `runtime`.

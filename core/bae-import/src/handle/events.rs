@@ -8,7 +8,7 @@ impl ImportServiceHandle {
     /// Every `ImportProgress` of `import_id` from its start, none dropped.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn subscribe_import(&self, import_id: String) -> ImportProgressFeed {
-        self.services.event_tx.import_progress_feed(import_id, &self.runtime_handle)
+        self.services.event_tx.import_progress_feed(import_id)
     }
 
     /// Every import event since the service started, for the one
@@ -27,7 +27,7 @@ impl ImportServiceHandle {
     /// Every scan event from now on, none dropped, for a test to wait on.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn every_scan_event_for_test(&self) -> ScanEvents {
-        self.services.event_tx.scan_events(&self.runtime_handle)
+        self.services.event_tx.scan_events()
     }
 
     /// Stop the first thread that reports a measured percent of `phase` of
