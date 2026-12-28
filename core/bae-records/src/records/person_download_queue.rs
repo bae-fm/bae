@@ -736,6 +736,11 @@ impl Records {
         self.store_download(&download, fetched, retry_at).await.expect("the download is stored");
     }
 
+    /// Queue the person `person_id` as their page opening does.
+    pub async fn queue_opened_person_for_test(&self, person_id: &str) {
+        self.queue_opened_person(person_id).await.expect("the person is queued");
+    }
+
     /// Have MusicBrainz keep the download of the queued person `person_id`
     /// waiting.
     pub async fn set_musicbrainz_busy_for_test(&self, person_id: &str) {
@@ -755,7 +760,14 @@ impl Records {
 
     /// Wait until the queue holds nobody, for a library whose downloads run.
     pub async fn people_downloaded_for_test(&self) {
-        let mut queue = self.store.results(self.store.subscribe(PeopleQueuedParams {}));
+        // Every entry, not [`Self::follow_download_queue`]'s newest one to ask
+        // about now, which reads the same while someone waits out a backoff as
+        // once they are gone.
+        let entries = self
+            .store
+            .subscribe(PeopleQueuedParams {})
+            .process(|rows| Ok(rows.into_iter().map(|row| row.id).collect::<Vec<String>>()));
+        let mut queue = self.store.results(entries);
         tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
             while !queue
                 .next()

@@ -127,8 +127,9 @@ async fn filled(records: &Records, person: &str, id: &str) {
     for _ in 0..2 {
         records.fill_person_for_test(person, fill.clone()).await;
     }
-    // A linked artist is queued: a download that a source keeps waiting, then
-    // one that gets everything, then a second record, which queues them again.
+    // A linked artist is queued: a download that a source keeps waiting, their
+    // page opening, which asks about them at once, then a download that gets
+    // everything, then a second record, which queues them again.
     let linked = format!("{id}-member");
     let artist = test_uuid(&linked);
     let asked = PersonRecords { musicbrainz: Some(linked.clone()), discogs: None };
@@ -137,10 +138,11 @@ async fn filled(records: &Records, person: &str, id: &str) {
         other_names: fill.other_names.clone(),
         ..PersonFill::default()
     };
-    for unanswered in [true, false] {
-        let fetched = FetchedPerson { fill: given.clone(), unanswered, ..FetchedPerson::default() };
-        records.store_download_for_test(&artist, asked.clone(), fetched).await;
-    }
+    let fetched =
+        |unanswered| FetchedPerson { fill: given.clone(), unanswered, ..FetchedPerson::default() };
+    records.store_download_for_test(&artist, asked.clone(), fetched(true)).await;
+    records.queue_opened_person_for_test(&artist).await;
+    records.store_download_for_test(&artist, asked.clone(), fetched(false)).await;
     link(records, &artist, LookupCatalog::Discogs, &linked).await;
     // The backoffs that have passed end; then a source does not answer about
     // that person again, MusicBrainz keeps their download waiting, and the

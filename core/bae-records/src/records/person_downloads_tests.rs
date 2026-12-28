@@ -148,7 +148,10 @@ impl Queued {
         clippy::disallowed_methods,
         reason = "test code: it takes the runtime the test runs on"
     )]
-    async fn start_downloads_telling(&self, asked: Option<mpsc::UnboundedSender<()>>) -> PersonDownloads {
+    async fn start_downloads_telling(
+        &self,
+        asked: Option<mpsc::UnboundedSender<()>>,
+    ) -> PersonDownloads {
         PersonDownloads::start(
             self.records.clone(),
             Arc::new(FakeSources {

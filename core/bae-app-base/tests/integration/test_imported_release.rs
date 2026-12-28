@@ -378,7 +378,7 @@ async fn an_imported_artist_has_its_picture() {
     fakes.seed_discogs_artist_image(&album_person_id.to_string(), None);
     fakes.seed_discogs_artist_image(&track_person_id.to_string(), Some(picture_url));
 
-    let downloads = fixture.library.start_person_downloads();
+    let downloads = fixture.library.start_person_downloads().await;
     fixture.import(&key).await.unwrap_or_else(|error| panic!("import failed: {error}"));
     fixture.library.records().people_downloaded_for_test().await;
     downloads.close().await;

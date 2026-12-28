@@ -406,7 +406,7 @@ impl TestLibrary {
         clippy::disallowed_methods,
         reason = "test code: it takes the runtime the test runs on"
     )]
-    pub fn start_person_downloads(&self) -> bae_records::PersonDownloads {
+    pub async fn start_person_downloads(&self) -> bae_records::PersonDownloads {
         bae_records::PersonDownloads::start(
             self.records.clone(),
             Arc::new(crate::download_sources::LibraryDownloadSources::new(
@@ -419,6 +419,8 @@ impl TestLibrary {
             tokio::runtime::Handle::current(),
             self.closing.child_token(),
         )
+        .await
+        .expect("the downloads start")
     }
 
     /// [`Self::start_import`] with the Discogs key stored that seeded Discogs
