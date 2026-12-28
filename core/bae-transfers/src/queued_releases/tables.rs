@@ -506,7 +506,9 @@ pub mod worker_moves {
     /// Start `release_id`'s entry, as the worker does once its task runs. An
     /// entry starts only on a running queue, so the queue is resumed in the
     /// same write, and no worker is woken: one parked on the paused queue
-    /// stays parked, leaving the entry to the test.
+    /// stays parked, leaving the entry to the test, until the network
+    /// changes. A test that changes the network has the worker run the entry
+    /// instead.
     pub fn activate_on<P: QueuedPayload>(
         sql: &WriteContext<'_>,
         release_id: &str,

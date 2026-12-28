@@ -368,7 +368,8 @@ where
     /// does — for a test that drives progress without a worker. An entry
     /// starts only on a running queue, so the queue is resumed in the same
     /// write, and no worker is woken: one parked on the paused queue stays
-    /// parked, leaving the entry to the test.
+    /// parked, leaving the entry to the test, until the network changes. A
+    /// test that changes the network has the worker run the entry instead.
     #[cfg(any(test, feature = "test-utils"))]
     pub async fn activate_for_test(
         &self,

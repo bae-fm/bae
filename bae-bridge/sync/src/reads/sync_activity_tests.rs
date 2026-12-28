@@ -231,8 +231,8 @@ async fn library_with_paused_downloads(
     (library, dir)
 }
 
-/// A library over storage with one release to pin and one to move to this
-/// device, both queued on the paused download queue.
+/// A library over storage with one release to move to this device and, behind
+/// it, one to pin, both queued on the paused download queue.
 #[cfg(desktop)]
 struct PinAndMoveQueued {
     library: bae_app_base::test_libraries::TestLibrary,
@@ -275,12 +275,12 @@ async fn pin_and_move_queued() -> PinAndMoveQueued {
     transfers.upload_release(&stored.id).await.unwrap();
     assert_eq!(transfers.drain_uploads_expecting_work().await.unwrap(), 1);
     transfers.set_downloads_paused(true).await.unwrap();
-    transfers.enqueue_pins(vec![local.id]).await.unwrap();
     let queued = transfers
         .move_releases_to_this_device(vec![stored.id.clone()], &dir.create_folder("local"))
         .await
         .unwrap();
     assert_eq!(queued, vec![stored.id.clone()]);
+    transfers.enqueue_pins(vec![local.id]).await.unwrap();
     transfers.settle_download_worker_for_test().await;
     PinAndMoveQueued { library, storage, installation, moved: stored.id, dir }
 }
@@ -328,15 +328,32 @@ async fn the_ring_fills_by_the_first_line_that_moves() {
     })
     .await;
 
-    let pending = bae_util::test_spawn::task(std::future::pending::<()>());
-    let progress = bae_transfers::DownloadTransfer::MoveToThisDevice(
-        bae_transfers::MoveToThisDeviceTransferProgress::begin(1),
-    );
-    assert!(transfers
-        .downloads_for_test()
-        .activate_for_test(&moved, pending.abort_handle(), progress)
-        .await
-        .unwrap());
+    // The worker runs the move, whose download storage holds until the test
+    // ends, so the move stays active through each change below. The hold is one
+    // byte into the file's encrypted chunk, past its 11-byte header.
+    let file = records.get_files_for_release(&moved).await.unwrap().remove(0);
+    let manager = library.manager();
+    let reference = manager.release_file_ref_for_test(&file.id).await.unwrap();
+    manager.evict_file_for_test(file.file).await.unwrap();
+    let coven::FilePlace::Cloud { location, .. } = reference.place() else {
+        panic!("the uploaded file is stored");
+    };
+    let (reached, downloading) = tokio::sync::oneshot::channel();
+    let (_held, released) = tokio::sync::oneshot::channel();
+    storage
+        .hold_body_at(
+            coven::ObjectPath::file(
+                store.store_id_for_test(),
+                location.uploader(),
+                location.object(),
+            ),
+            12,
+            reached,
+            released,
+        )
+        .await;
+    transfers.set_downloads_paused(false).await.unwrap();
+    downloading.await.unwrap();
     bae_app_base::followed::value_matching(&mut indicator, |next| {
         next.ring == fills(BridgeRingLine::MovingToThisDevice)
     })
@@ -383,7 +400,6 @@ async fn the_ring_fills_by_the_first_line_that_moves() {
         resume.send(()).unwrap();
     });
     assert_eq!(uploaded.unwrap(), 1);
-    pending.abort();
 }
 
 /// A cover being uploaded while a release's files wait for a retry counts in
