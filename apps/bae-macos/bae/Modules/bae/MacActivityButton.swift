@@ -78,10 +78,7 @@ struct MacActivityButton: View {
                 .accessibilityLabel(localizedCoreString("core.activity.title"))
                 // The popover's modifier makes the binding, so that this
                 // body reads whether the panel is open only for the mark.
-                .macPopover(
-                    readingPresentation: { Bindable(panel).isOpen },
-                    arrowEdge: .bottom
-                ) {
+                .macPopover(readingPresentation: { Bindable(panel).isOpen }) {
                     MacActivityPanel {
                         MacActivity(
                             problems: problems,

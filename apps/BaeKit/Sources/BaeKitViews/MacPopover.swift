@@ -333,21 +333,20 @@ import BaeKit
             )
         }
 
-        /// The popover, with the binding to whether it is open made in the
-        /// modifier's body. A view that keeps that in an `@Observable` object
-        /// reads it in its own body only where it shows something by it: a
-        /// binding made in the view's body would read it there on each draw.
+        /// The popover under this view, taking the keyboard, with the binding
+        /// to whether it is open made in the modifier's body. A view that
+        /// keeps that in an `@Observable` object reads it in its own body only
+        /// where it shows something by it: a binding made in the view's body
+        /// would read it there on each draw.
         public func macPopover<Content: View>(
             readingPresentation: @escaping @MainActor () -> Binding<Bool>,
-            arrowEdge: VerticalEdge = .bottom,
-            takesKeyboard: Bool = true,
             @ViewBuilder content: @escaping () -> Content
         ) -> some View {
             modifier(
                 MacPopover(
                     source: ReadPopoverBinding(read: readingPresentation),
-                    arrowEdge: arrowEdge,
-                    takesKeyboard: takesKeyboard,
+                    arrowEdge: .bottom,
+                    takesKeyboard: true,
                     popover: content
                 )
             )
