@@ -41,7 +41,7 @@ pub trait Downloads: Send + Sync + 'static {
         self: Arc<Self>,
         enabled: bool,
     ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static;
-    /// How many downloads a pin fetches at once. Takes effect the next time the library opens.
+    /// How many downloads a pin fetches at once. The open library uses a new count at once.
     fn set_max_concurrent_downloads(
         self: Arc<Self>,
         count: u32,
