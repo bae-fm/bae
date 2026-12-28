@@ -763,12 +763,8 @@ impl FakeApp {
         self.also_awaited.push(Box::new(unanswered));
     }
 
-    pub fn interaction(
-        &mut self,
-        budget: WorkBudget,
-        input: impl FnOnce(&mut HarnessWindow),
-    ) -> HashMap<WindowId, WindowWork> {
-        self.counted(budget, |app| input(&mut app.window))
+    pub fn interaction(&mut self, budget: WorkBudget, input: impl FnOnce(&mut HarnessWindow)) {
+        self.counted(budget, |app| input(&mut app.window));
     }
 
     /// [`Self::interaction`] for what reaches the app from outside its window,
