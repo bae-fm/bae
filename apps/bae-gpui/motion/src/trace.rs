@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-pub const VERSION: u32 = 2;
+pub const VERSION: u32 = 3;
 pub type Nanoseconds = u64;
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -58,7 +58,6 @@ pub struct Action {
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Change {
     pub slot: u32,
-    pub due_ns: Nanoseconds,
     pub dispatch: Option<Dispatch>,
 }
 

@@ -236,11 +236,7 @@ impl SceneRun {
             changes: script
                 .steps
                 .iter()
-                .map(|step| Change {
-                    slot: step.slot,
-                    due_ns: (f64::from(step.slot) * rate.period_ns()).round() as u64,
-                    dispatch: None,
-                })
+                .map(|step| Change { slot: step.slot, dispatch: None })
                 .collect(),
         };
         let (ending, ended) = async_channel::bounded(1);
@@ -370,7 +366,6 @@ fn arm(window: &Window, handle: gpui::AnyWindowHandle, run: Rc<RefCell<SceneRun>
                         window.motion_elapsed(Instant::now()).expect("active capture");
                     let change =
                         &mut state.action.as_mut().expect("active scene action").changes[index];
-                    let due = started.at + Duration::from_nanos(change.due_ns);
                     change.dispatch = Some(Dispatch {
                         at_ns: dispatch_ns,
                         pose: viewport.pose(u64::from(step.slot)),
@@ -379,8 +374,6 @@ fn arm(window: &Window, handle: gpui::AnyWindowHandle, run: Rc<RefCell<SceneRun>
                             .expect("an input dispatches in a frame request"),
                         draw: None,
                     });
-                    change.due_ns =
-                        window.motion_elapsed(due).expect("scene start follows capture start");
                     state.next_change += 1;
                     drop(state);
                     window.dispatch_event(step.input, cx);

@@ -56,7 +56,6 @@ fn trace_with_slots(rate: RefreshRate, slots: &[u32]) -> Trace {
         if i != 0 {
             trace.actions[0].changes.push(Change {
                 slot,
-                due_ns: signal,
                 dispatch: Some(Dispatch {
                     at_ns: signal + 1_250,
                     pose: pose(id, 1),
