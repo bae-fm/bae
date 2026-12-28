@@ -1,19 +1,19 @@
-use std::sync::{Arc, Weak};
+use std::sync::Arc;
 
 use bae_gpui_bae_kit::BridgeError;
 use bae_gpui_bae_kit_store::PulledValues;
 
-use crate::{OwedAnswers, PullQueue};
+use crate::{readers::Readers, OwedAnswers, PullQueue};
 
 /// A fixture value and the subscriptions that follow it.
 pub(super) struct SessionRead<T> {
     value: Result<T, BridgeError>,
-    readers: Vec<Weak<PullQueue<T>>>,
+    readers: Readers<T>,
 }
 
 impl<T: Clone + Send + 'static> SessionRead<T> {
     pub(super) fn new(value: Result<T, BridgeError>) -> Self {
-        Self { value, readers: Vec::new() }
+        Self { value, readers: Readers::default() }
     }
 
     pub(super) fn get(&self) -> Result<T, BridgeError> {
@@ -23,7 +23,7 @@ impl<T: Clone + Send + 'static> SessionRead<T> {
     pub(super) fn subscribe(&mut self, line: &OwedAnswers, name: &str) -> Arc<PulledValues<T>> {
         let read = PullQueue::new(line, name);
         read.owe(self.get());
-        self.readers.push(Arc::downgrade(&read));
+        self.readers.add(&read);
         PulledValues::map(read, std::convert::identity)
     }
 
@@ -39,21 +39,12 @@ impl<T: Clone + Send + 'static> SessionRead<T> {
     /// Fails the subscriptions that follow the value, which a new one still
     /// reads.
     pub(super) fn fail(&mut self, error: BridgeError) {
-        self.readers.retain(|weak| {
-            let Some(read) = weak.upgrade() else { return false };
-            read.owe(Err(error.clone()));
-            true
-        });
+        self.readers.owe(Err(error));
     }
 
     pub(super) fn deliver(&mut self, answer: Result<T, BridgeError>) {
         self.value = answer;
-        let answer = self.value.clone();
-        self.readers.retain(|weak| {
-            let Some(read) = weak.upgrade() else { return false };
-            read.owe(answer.clone());
-            true
-        });
+        self.readers.owe(self.value.clone());
     }
 }
 

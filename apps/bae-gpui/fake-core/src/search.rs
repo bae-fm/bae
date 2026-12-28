@@ -1,14 +1,14 @@
-use std::sync::{Arc, Mutex, Weak};
+use std::sync::{Arc, Mutex};
 
 use bae_gpui_bae_kit::{BridgeError, BridgeLibrarySearchSnapshot, BridgeSearchResults};
 use bae_gpui_bae_kit_services::LibrarySearch;
 use bae_gpui_bae_kit_store::{PulledSubscription, PulledValues};
 
-use crate::{OwedAnswers, PullQueue, RecordedCall};
+use crate::{readers::Readers, OwedAnswers, PullQueue, RecordedCall};
 
 pub struct FakeSearch {
     line: OwedAnswers,
-    reads: Mutex<Vec<Weak<PullQueue<BridgeLibrarySearchSnapshot>>>>,
+    reads: Mutex<Readers<BridgeLibrarySearchSnapshot>>,
 }
 
 impl FakeSearch {
@@ -22,21 +22,12 @@ impl FakeSearch {
             request_revision: revision,
             results,
         };
-        self.owe_open_reads(Ok(answer));
+        self.reads.lock().unwrap().owe(Ok(answer));
     }
 
     /// Fail each open search read with `error`.
     pub fn fail(&self, error: BridgeError) {
-        self.owe_open_reads(Err(error));
-    }
-
-    /// Give each open search read `answer`, and forget the released ones.
-    fn owe_open_reads(&self, answer: Result<BridgeLibrarySearchSnapshot, BridgeError>) {
-        self.reads.lock().unwrap().retain(|read| {
-            let Some(read) = read.upgrade() else { return false };
-            read.owe(answer.clone());
-            true
-        });
+        self.reads.lock().unwrap().owe(Err(error));
     }
 
     pub fn library_search(&self) -> LibrarySearch {
@@ -61,7 +52,7 @@ impl FakeSearch {
             move || cancel.clone().cancel(),
         );
         read.owe(Ok(no_query(0)));
-        self.reads.lock().unwrap().push(Arc::downgrade(&read));
+        self.reads.lock().unwrap().add(&read);
         let line = self.line.clone();
         LibrarySearch {
             values,

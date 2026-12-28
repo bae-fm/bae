@@ -1,6 +1,6 @@
 use std::{
     fmt::Debug,
-    sync::{Arc, Mutex, Weak},
+    sync::{Arc, Mutex},
 };
 
 use bae_gpui_bae_kit::*;
@@ -8,6 +8,7 @@ use bae_gpui_bae_kit_services::MembershipReads;
 use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::keyed_readers::KeyedReaders;
+use crate::readers::Readers;
 use crate::session_read::SessionRead;
 use crate::{FakeAddDevice, FakeAnswers, OwedAnswers, PullQueue};
 
@@ -48,7 +49,7 @@ impl Default for FakeMemberReplies {
 
 pub(super) struct MemberView {
     pub(super) current: Option<Result<BridgeMembersView, BridgeError>>,
-    readers: Vec<Weak<PullQueue<BridgeMembersView>>>,
+    readers: Readers<BridgeMembersView>,
     memberships: SessionRead<BridgeMembership>,
     seeded: bool,
 }
@@ -60,7 +61,7 @@ impl MemberView {
     ) -> Self {
         Self {
             current,
-            readers: Vec::new(),
+            readers: Readers::default(),
             memberships: SessionRead::new(membership),
             seeded: false,
         }
@@ -78,11 +79,7 @@ impl MemberView {
     }
 
     pub(super) fn publish(&mut self, answer: Result<BridgeMembersView, BridgeError>) {
-        self.readers.retain(|weak| {
-            let Some(read) = weak.upgrade() else { return false };
-            read.owe(answer.clone());
-            true
-        });
+        self.readers.owe(answer.clone());
         if let Ok(view) = &answer {
             self.seeded = true;
             let membership = BridgeMembership {
@@ -157,7 +154,7 @@ impl<K: PartialEq + Debug + Clone, V: Clone + PartialEq + Send + 'static> ReadFi
 
 struct Invitations {
     initial: Vec<Result<Vec<BridgeInviteEntry>, BridgeError>>,
-    readers: Vec<Weak<PullQueue<Vec<BridgeInviteEntry>>>>,
+    readers: Readers<Vec<BridgeInviteEntry>>,
     invite: ReadFixtures<String, Option<BridgeInvite>>,
     waiting: ReadFixtures<Vec<String>, Option<BridgeInvite>>,
     next_id: usize,
@@ -169,11 +166,7 @@ impl Invitations {
     }
 
     fn publish(&mut self, entries: Vec<BridgeInviteEntry>) {
-        self.readers.retain(|weak| {
-            let Some(read) = weak.upgrade() else { return false };
-            read.owe(Ok(entries.clone()));
-            true
-        });
+        self.readers.owe(Ok(entries.clone()));
         self.initial = vec![Ok(entries)];
     }
 }
@@ -204,7 +197,7 @@ impl FakeMemberSettings {
             people,
             invitations: Mutex::new(Invitations {
                 initial: reads.invites,
-                readers: Vec::new(),
+                readers: Readers::default(),
                 invite: ReadFixtures::new(reads.invite),
                 waiting: ReadFixtures::new(reads.waiting_join_request),
                 next_id: 1,
@@ -221,7 +214,7 @@ impl FakeMemberSettings {
         if let Some(answer) = &people.current {
             read.owe(answer.clone());
         }
-        people.readers.push(Arc::downgrade(&read));
+        people.readers.add(&read);
         read
     }
 
@@ -574,7 +567,7 @@ impl MembershipReads for FakeMemberSettings {
         for answer in &state.initial {
             queue.owe(answer.clone());
         }
-        state.readers.push(Arc::downgrade(&queue));
+        state.readers.add(&queue);
         PulledValues::map(queue, std::convert::identity)
     }
 

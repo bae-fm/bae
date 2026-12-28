@@ -1,4 +1,4 @@
-use std::sync::{Arc, Mutex, Weak};
+use std::sync::{Arc, Mutex};
 
 use bae_gpui_bae_kit::{
     BridgeAlbumDetailRequest, BridgeAlbumHead, BridgeAlbumReleaseChoices, BridgeAlbumTrackList,
@@ -9,13 +9,10 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::{AlbumDetail, ReleaseDetail};
 
-use crate::{
-    pull_queue::{keyed_read, DetailQueue},
-    FakeAnswers, OwedAnswers,
-};
+use crate::{pull_queue::keyed_read, readers::Readers, FakeAnswers, OwedAnswers};
 
 pub struct FakeDetailAnswers<K, V> {
-    reads: Mutex<Vec<Weak<DetailQueue<K, V>>>>,
+    reads: Mutex<Readers<KeyedDetailDelivery<K, V>>>,
     /// The error with which the next open is refused.
     refusal: Mutex<Option<BridgeError>>,
 }
@@ -79,7 +76,7 @@ where
         if let Some(error) = self.refusal.lock().unwrap().take() {
             return Err(error);
         }
-        self.reads.lock().unwrap().push(Arc::downgrade(&source));
+        self.reads.lock().unwrap().add(&source);
         Ok(query)
     }
 
@@ -88,21 +85,13 @@ where
         self.refusal.lock().unwrap().replace(error);
     }
 
-    fn owe(&self, answer: Result<KeyedDetailDelivery<K, V>, BridgeError>) {
-        self.reads.lock().unwrap().retain(|read| {
-            let Some(read) = read.upgrade() else { return false };
-            read.owe(answer.clone());
-            true
-        });
-    }
-
     pub fn answer(&self, id: K, value: Option<V>) {
-        self.owe(Ok(KeyedDetailDelivery { id: Some(id), value }));
+        self.reads.lock().unwrap().owe(Ok(KeyedDetailDelivery { id: Some(id), value }));
     }
 
     /// Fail each open read with `error`.
     pub fn fail(&self, error: BridgeError) {
-        self.owe(Err(error));
+        self.reads.lock().unwrap().owe(Err(error));
     }
 }
 
@@ -150,7 +139,7 @@ impl FakeAlbums {
     }
 
     pub fn answer_release_failure(&self, error: BridgeError) {
-        self.release.owe(Err(error));
+        self.release.fail(error);
     }
 
     pub fn answer_choices_and_tracks(

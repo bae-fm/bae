@@ -73,6 +73,8 @@ mod pull_queue;
 #[cfg(any(test, feature = "test-utils"))]
 mod rating_systems;
 #[cfg(any(test, feature = "test-utils"))]
+mod readers;
+#[cfg(any(test, feature = "test-utils"))]
 mod receivers;
 #[cfg(any(test, feature = "test-utils"))]
 mod release_editing;
