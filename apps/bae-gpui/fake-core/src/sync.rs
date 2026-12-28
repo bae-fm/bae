@@ -35,7 +35,8 @@ pub struct FakeSync {
     line: OwedAnswers,
     recorded: Arc<Mutex<SessionRead<BridgeRecordedStorage>>>,
     uploads_paused: Mutex<SessionRead<bool>>,
-    current_status: Mutex<BridgeSyncStatusSnapshot>,
+    /// What the status read says now: a library whose recorded storage can't be read has none.
+    current_status: Mutex<Result<BridgeSyncStatusSnapshot, BridgeError>>,
     pub replies: Mutex<FakeSyncReplies>,
     setup_run: Mutex<Weak<FakeStorageSetupRun>>,
     /// Core's decision that this copy is behind, which [`Self::decide_copy_reset`] sends.
@@ -68,19 +69,13 @@ impl FakeSync {
         replies: FakeSyncReplies,
     ) -> Self {
         let status = PullQueue::new(line, "subscribe_sync_status");
-        let cloud_home = match recorded.lock().unwrap().get() {
-            Ok(BridgeRecordedStorage { location: Some(location), .. }) => {
-                BridgeCloudHome::Recorded { location }
-            }
-            Ok(BridgeRecordedStorage { location: None, .. }) | Err(_) => BridgeCloudHome::Absent,
-        };
-        let current_status = BridgeSyncStatusSnapshot {
-            shown,
-            setup_running: false,
-            cloud_home,
-            undone_setup: None,
-        };
-        status.owe(Ok(current_status.clone()));
+        let current_status = recorded.lock().unwrap().get().map(|recorded| {
+            let cloud_home = recorded
+                .location
+                .map_or(BridgeCloudHome::Absent, |location| BridgeCloudHome::Recorded { location });
+            BridgeSyncStatusSnapshot { shown, setup_running: false, cloud_home, undone_setup: None }
+        });
+        status.owe(current_status.clone());
         let indicator = PullQueue::new(line, "subscribe_sync_indicator");
         indicator.owe(Ok(BridgeSyncIndicator {
             moving: false,
@@ -190,7 +185,7 @@ impl Default for FakeSyncReplies {
 
 impl FakeSync {
     pub fn set_status(&self, snapshot: BridgeSyncStatusSnapshot) {
-        *self.current_status.lock().unwrap() = snapshot.clone();
+        *self.current_status.lock().unwrap() = Ok(snapshot.clone());
         self.status.owe(Ok(snapshot));
     }
 
@@ -247,7 +242,8 @@ impl FakeSync {
     pub async fn dismiss_undone_storage_setup(&self, operation: i64) -> Result<(), BridgeError> {
         self.line
             .write("dismiss_undone_storage_setup", &operation.to_string(), || {
-                let mut snapshot = self.current_status.lock().unwrap();
+                let mut current = self.current_status.lock().unwrap();
+                let snapshot = current.as_mut().map_err(|error| error.clone())?;
                 if snapshot
                     .undone_setup
                     .as_ref()
@@ -371,7 +367,8 @@ impl FakeSync {
             .lock()
             .unwrap()
             .publish(BridgeRecordedStorage { location: Some(location.clone()), access });
-        let mut status = self.current_status.lock().unwrap();
+        let mut current = self.current_status.lock().unwrap();
+        let status = current.as_mut().expect("a storage setup runs on a library with a status");
         status.cloud_home = BridgeCloudHome::Recorded { location };
         status.setup_running = false;
         status.shown.status_key = "core.sync.synced".into();
