@@ -19,6 +19,7 @@ struct MacAlbumHeader: View {
     private enum Under {
         case page(MacAlbumActions, lines: [String])
         case details(BridgeReleaseHead, pointerOver: String?)
+        case notInLibrary
     }
 
     let title: String
@@ -43,6 +44,20 @@ struct MacAlbumHeader: View {
         self.year = year
         self.onOpenArtist = onOpenArtist
         self.under = .details(release, pointerOver: pointerOver)
+    }
+
+    /// The header of an album the library lacks, which says so where the album page has Play.
+    init(
+        notInLibraryTitle title: String,
+        artists: BridgeCreditLine,
+        year: Int32?,
+        onOpenArtist: @escaping (BridgePersonLink) -> Void
+    ) {
+        self.title = title
+        self.artists = artists
+        self.year = year
+        self.onOpenArtist = onOpenArtist
+        self.under = .notInLibrary
     }
 
     /// A header with the album page's actions.
@@ -126,6 +141,14 @@ struct MacAlbumHeader: View {
                 actions
             case .details(let release, _):
                 MacReleaseLines(release: release)
+            case .notInLibrary:
+                // Where the album page's actions stand, as its Not on this
+                // device does.
+                Text("Not in your library", bundle: .baeKit)
+                    .themeText(.body)
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(minHeight: 28)
+                    .padding(.top, ThemeSpace.group)
             }
         }
         .countsLayout(countsBody)

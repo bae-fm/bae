@@ -59,6 +59,50 @@ extension WorkBudgets {
         ]
     )
 
+    static let openLackedAlbumExceptions = exceptions(
+        of: .personPage(.openLackedAlbum),
+        [
+            (
+                "the back button draws as it appears and again as the person's name is read",
+                [
+                    "MacBackButton": [.body: 2],
+                    "MacLibraryBack": [.body: 2],
+                ]
+            ),
+            (
+                "the album's page draws as it appears and as its read answers",
+                [
+                    "MacLackedAlbum": [.body: 2]
+                ]
+            ),
+        ]
+    )
+
+    static let goBackFromLackedAlbumTurns = TurnException(
+        interaction: .personPage(.goBackFromLackedAlbum),
+        turns: 6,
+        reason:
+            "the window lays out again as the person's page takes the album's place and as each of its reads answers"
+    )
+
+    static let goBackFromLackedAlbumExceptions = exceptions(
+        of: .personPage(.goBackFromLackedAlbum),
+        [
+            (
+                "the person's page draws as it appears and as its header, sections, text and column count arrive",
+                [
+                    "MacPersonPage": [.body: 5]
+                ]
+            ),
+            (
+                "the albums' and works' sections show their places, then take their rows as each list arrives",
+                [
+                    "KeptListRows": [.body: 5]
+                ]
+            ),
+        ]
+    )
+
     /// A section of a person's page lays out its preview's places before the
     /// list has delivered, so that the sections under it stand where they are.
     static let rowsTakeTheirIds:

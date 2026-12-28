@@ -44,6 +44,12 @@ pub enum TrackRowLead {
         text: Option<SharedString>,
         width: Pixels,
     },
+    /// A track's position alone, in a column `width` wide, on a track that
+    /// nothing plays.
+    Number {
+        text: SharedString,
+        width: Pixels,
+    },
     None,
 }
 
@@ -322,7 +328,9 @@ impl GpuiTrackRow {
         // inset, and in a hanging row by the lead and its gap.
         let hanging = match &lead {
             TrackRowLead::Hanging { width, .. } => Some(Self::hang(*width)),
-            TrackRowLead::Position { .. } | TrackRowLead::None => None,
+            TrackRowLead::Position { .. } | TrackRowLead::Number { .. } | TrackRowLead::None => {
+                None
+            }
         };
         let inset_bleed = if bleed || !shows_cover { Self::INSET } else { px(0.) };
         let start_bleed = hanging.unwrap_or(inset_bleed);
@@ -349,6 +357,21 @@ impl GpuiTrackRow {
                 }
                 None => div().flex_none().w(width).into_any_element(),
             }),
+            TrackRowLead::Number { text, width } => {
+                let style = GpuiThemeTextStyle::DETAIL;
+                Some(
+                    style
+                        .styled_div(true)
+                        .child(shown_text(text, cx))
+                        .font(style.tabular_font())
+                        .flex_none()
+                        .w(width)
+                        .whitespace_nowrap()
+                        .text_align(direction.text_end())
+                        .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))
+                        .into_any_element(),
+                )
+            }
             TrackRowLead::None => None,
         };
         let cover = cover_ref.map(|image| {

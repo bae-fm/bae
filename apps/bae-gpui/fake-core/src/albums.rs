@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex};
 
 use bae_gpui_bae_kit::{
     BridgeAlbumDetailRequest, BridgeAlbumHead, BridgeAlbumReleaseChoices, BridgeAlbumTrackList,
-    BridgeError, BridgeReleaseDetails, BridgeTrackCredits,
+    BridgeError, BridgeLackedAlbum, BridgeReleaseDetails, BridgeTrackCredits,
 };
 use bae_gpui_bae_kit_services::{
     AlbumDetailsReads, AlbumPageReads, KeyedDetailDelivery, KeyedDetailQuery,
@@ -100,6 +100,7 @@ pub struct FakeAlbums {
     line: OwedAnswers,
     pub details: Arc<FakeAnswers<String, Option<BridgeReleaseDetails>>>,
     pub credits: Arc<FakeAnswers<String, Option<BridgeTrackCredits>>>,
+    pub lacked_albums: Arc<FakeAnswers<String, Option<BridgeLackedAlbum>>>,
     /// The page that answers the album page's reads of its album as each opens or is
     /// pointed elsewhere. A request that names no release gets it too. A test without a
     /// page answers each read itself.
@@ -115,12 +116,13 @@ impl FakeAlbums {
         Self { line, ..Self::default() }
     }
 
-    /// The same page, Details and Credits answers, over `line`.
+    /// The same page, Details, Credits and lacked album answers, over `line`.
     pub(super) fn for_session(&self, line: OwedAnswers) -> Arc<Self> {
         Arc::new(Self {
             line,
             details: self.details.clone(),
             credits: self.credits.clone(),
+            lacked_albums: self.lacked_albums.clone(),
             page: self.page.clone(),
             ..Self::default()
         })
@@ -226,6 +228,13 @@ impl AlbumDetailsReads for FakeAlbums {
         track: String,
     ) -> Result<KeyedDetailQuery<String, BridgeTrackCredits>, BridgeError> {
         keyed_detail(&self.line, "subscribe_track_credits", track, self.credits.clone())
+    }
+
+    fn lacked_album(
+        &self,
+        item: String,
+    ) -> Result<KeyedDetailQuery<String, BridgeLackedAlbum>, BridgeError> {
+        keyed_detail(&self.line, "subscribe_lacked_album", item, self.lacked_albums.clone())
     }
 }
 

@@ -16,6 +16,7 @@ import Testing
 @testable import baeGridTestSupport
 @testable import baePeopleTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// What a person's page shows of what the catalogs list for the person, in a
 /// window of the test's own over a fake core (`FakePeopleState.runLibrary`).
@@ -78,6 +79,43 @@ struct PersonPageListingTests {
             try await run.settled("the work to open") {
                 uiStore.libraryPages.last == .work("work-catalogued")
             }
+        }
+    }
+
+    @Test("A click on an album the library lacks opens its page, Back returns")
+    func aLackedAlbumOpensAndBackReturns() async throws {
+        let handle = Self.handle()
+        handle.albumArea?.lackedAlbums
+            .change {
+                $0[Self.lackedAlbum.id] = Self.keptLackedAlbum
+            }
+        try await PeopleWindow.open(.artists, handle: handle) { run in
+            try await run.pickPerson("Artist", showing: "Albums")
+            let uiStore = run.target.uiStore
+
+            let over = try await run.overBudget(
+                .personPage(.openLackedAlbum),
+                settling: "the album's page to show its tracks",
+                until: { (try? run.listsHeading("Lacked Track")) == true }
+            ) {
+                try run.pressElement { $0.hasPrefix("Lacked Album") }
+            }
+
+            #expect(
+                uiStore.libraryPages.last == .lackedAlbum(Self.lackedAlbum.id)
+            )
+
+            let back = try await run.overBudget(
+                .personPage(.goBackFromLackedAlbum),
+                settling: "the album's page to close",
+                until: { uiStore.libraryPages.isEmpty }
+            ) {
+                try run.pressBack()
+            }
+
+            #expect(try run.listsHeading("4, 3 in your library"))
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            #expect(back.isEmpty, "\(back.joined(separator: "\n"))")
         }
     }
 
@@ -200,6 +238,41 @@ extension PersonPageListingTests {
         year: 1975,
         credit: nil,
         coverUrl: nil
+    )
+
+    private static let keptLackedAlbum = BridgeLackedAlbum(
+        title: "Lacked Album",
+        year: 1975,
+        coverUrl: nil,
+        catalogs: [],
+        content: .kept(
+            album: BridgeKeptLackedAlbum(
+                artistLine: BridgeCreditLine(names: [
+                    BridgeCreditedName(name: "Artist", join: nil, link: nil)
+                ]),
+                discogsPage: nil,
+                trackGroups: [
+                    BridgeLackedTrackGroup(
+                        heading: nil,
+                        tracks: [
+                            BridgeLackedTrack(
+                                position: "1",
+                                title: "Lacked Track",
+                                artistLine: nil,
+                                duration: BridgeDurationClock(
+                                    negative: false,
+                                    hours: nil,
+                                    minutes: 3,
+                                    seconds: 20
+                                )
+                            )
+                        ],
+                        secondColumnStart: nil
+                    )
+                ],
+                sections: []
+            )
+        )
     )
 
     /// The fake core where the artist's page has three of the library's

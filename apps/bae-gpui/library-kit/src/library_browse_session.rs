@@ -316,7 +316,7 @@ impl LibraryBrowseSession {
     fn shown_see_all(&self, mode: LibraryBrowserMode, cx: &App) -> Option<&PersonSeeAll> {
         let shown = match self.ui.read(cx).library_pages().last() {
             Some(LibraryPage::Person(person_id)) => Some(person_id.as_str()),
-            Some(LibraryPage::Work(_)) => None,
+            Some(LibraryPage::Work(_) | LibraryPage::LackedAlbum(_)) => None,
             None => self.picked_person_id(mode),
         };
         self.see_all.as_ref().filter(|see_all| shown == Some(see_all.person_id.as_str()))

@@ -33,6 +33,9 @@ public struct MacTrackRow: View {
         /// right-aligned in a column `width` wide; `text` is nil for a row
         /// with no value in it, which still keeps the column's width.
         case hanging(text: String?, width: CGFloat)
+        /// A track's position alone, in a column `width` wide, on a track
+        /// that nothing plays.
+        case number(text: String, width: CGFloat)
         case none
     }
 
@@ -423,6 +426,14 @@ extension MacTrackRow {
             else {
                 Color.clear.frame(width: width, height: 0)
             }
+        case .number(let text, let width):
+            Text(text)
+                .themeText(.detail)
+                .monospacedDigit()
+                .foregroundStyle(Theme.textTertiary)
+                .lineLimit(1)
+                .frame(width: width, alignment: .trailing)
+                .accessibilitySortPriority(MacTrackLead.sortPriority)
         case .none:
             EmptyView()
         }

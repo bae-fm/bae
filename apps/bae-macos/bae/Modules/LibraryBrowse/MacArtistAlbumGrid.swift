@@ -94,7 +94,7 @@ struct MacArtistAlbumSlot: View {
                 MacArtistAlbumTile(
                     lacked: lacked,
                     coverDecodeSide: coverDecodeSide,
-                    onTap: {}
+                    onTap: { uiStore.openLackedAlbum(lacked.id) }
                 )
             case nil:
                 // The tile's square cover, and room for what the tile draws

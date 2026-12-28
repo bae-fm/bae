@@ -1,6 +1,7 @@
 //! The library that the library's boards draw: the grid's albums, the lists of the other
 //! views and the open albums, over the main window's library.
 
+pub mod lacked_album;
 pub mod people;
 pub mod person_sheets;
 pub mod work;

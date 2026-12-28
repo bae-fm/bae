@@ -162,7 +162,7 @@ fn fact_line(terms: Vec<FactTerm>) -> Option<BridgeFactLine> {
         .then(|| BridgeFactLine { separator: localized("core.audio.list_separator"), terms })
 }
 
-fn name_link(person: DbNamedPerson) -> Result<BridgeNameLink, DbError> {
+pub(super) fn name_link(person: DbNamedPerson) -> Result<BridgeNameLink, DbError> {
     let picture = bae_records::person_image_ref(&person.person_id, person.picture_version);
     let page = person
         .page

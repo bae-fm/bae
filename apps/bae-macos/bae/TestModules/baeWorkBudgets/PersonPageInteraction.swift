@@ -14,6 +14,10 @@ enum PersonPageInteraction: Hashable, Sendable {
     case showDownloadedName
     /// Back over a member's page shows the person's page again.
     case goBackFromMember
+    /// A click on an album the library lacks opens its page.
+    case openLackedAlbum
+    /// Back over that page shows the person's page again.
+    case goBackFromLackedAlbum
     /// More under a cut bio.
     case showWholeBio
     /// Details beside a whole list that failed to read.

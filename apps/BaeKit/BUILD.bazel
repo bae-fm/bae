@@ -240,6 +240,7 @@ parallel_swift_library(
         "UITestSupport/FakeCore/Albums/FakeAlbumTrackListRead.swift",
         "UITestSupport/FakeCore/Albums/FakeAlbumsListCount.swift",
         "UITestSupport/FakeCore/Albums/FakeAlbumsListView.swift",
+        "UITestSupport/FakeCore/Albums/FakeLackedAlbumRead.swift",
         "UITestSupport/FakeCore/Albums/FakeReleaseDetailsRead.swift",
         "UITestSupport/FakeCore/Albums/FakeReleaseFilesRead.swift",
         "UITestSupport/FakeCore/Albums/FakeReleaseGalleryRead.swift",

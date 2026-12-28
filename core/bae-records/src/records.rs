@@ -120,7 +120,9 @@ pub use person_pictures::KeptImageError;
 pub use release_deletion::{
     Deleted, DeletionError, DeletionRefusal, ReleaseDeletion, RequestedDeletionError,
 };
-pub use release_tracks::{track_place_of, track_places_read, track_position_of, track_side_of};
+pub use release_tracks::{
+    second_column_start, track_place_of, track_places_read, track_position_of, track_side_of,
+};
 pub use release_with_files::ReleaseWithFiles;
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 mod seeded_albums;

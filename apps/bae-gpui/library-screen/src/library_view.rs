@@ -3,7 +3,7 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use bae_gpui_album_page::AlbumPageParts;
+use bae_gpui_album_page::{AlbumPageParts, GpuiLackedAlbum, LackedAlbumParts};
 use bae_gpui_bae_kit::{BridgeArtistSummary, BridgeComposerSummary, BridgeConfig, BridgeError};
 use bae_gpui_bae_kit_services::{
     Downloads, ImageCore, Library, LibraryCalls, LibraryProjectionStore, LibrarySessionHandle,
@@ -25,7 +25,7 @@ use bae_gpui_services::{
     header_collapse::HeaderCollapse,
     outputs::OutputCalls,
     track_save::TrackSave,
-    ui_store::{LibraryBrowserMode, LibraryPage, UiStore},
+    ui_store::{web_page_opener, LibraryBrowserMode, LibraryPage, UiStore},
     web_links::OpenPage,
 };
 use gpui::{
@@ -34,6 +34,7 @@ use gpui::{
 };
 
 use crate::{
+    lacked_album_page::LackedAlbumPage,
     library_albums::{GpuiLibraryAlbums, LibraryAlbumsStores},
     library_heading_container::{GpuiLibraryHeadingContainer, HeadingOver, LibraryHeadingStores},
 };
@@ -155,6 +156,7 @@ struct Builders {
     composers: BuildPeople,
     person: BuildPage,
     work: BuildPage,
+    lacked_album: BuildPage,
 }
 
 /// What the Library shows under its heading.
@@ -224,6 +226,33 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
                     move |operation, error| cancel_failed(operation, error),
                     cx,
                 )
+            })
+        };
+        let lacked_album = {
+            let (page_strings, page_theme) = (strings.clone(), theme.clone());
+            let reads = library.album_page_reads();
+            let images = pictures.images().clone();
+            let actions = track_actions.clone();
+            let parts = LackedAlbumParts {
+                open_web_page: web_page_opener(open_page.clone(), ui.clone(), strings.clone()),
+                ui: ui.clone(),
+                unanswered: unanswered.clone(),
+            };
+            let scrolls = scrolls.clone();
+            Box::new(move |item: String, window: &mut Window, cx: &mut App| {
+                let (reads, images) = (reads.clone(), images.clone());
+                let (credits, parts) = (actions.credits_parts(), parts.clone());
+                let album = cx.new(|cx| {
+                    GpuiLackedAlbum::new(item, reads, images, credits, parts, window, cx)
+                });
+                let (strings, theme) = (page_strings.clone(), page_theme.clone());
+                let page = cx.new(|cx| LackedAlbumPage::new(album, strings, theme, &scrolls, cx));
+                OpenedPage {
+                    view: page.clone().into(),
+                    show: Box::new(move |item, cx| {
+                        page.update(cx, |page, cx| page.show(item, cx));
+                    }),
+                }
             })
         };
         let albums_collapse = Rc::<RefCell<HeaderCollapse>>::default();
@@ -321,6 +350,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
             composers: people.build::<BridgeComposerSummary>(),
             person,
             work,
+            lacked_album,
         };
 
         cx.observe_in(&ui, window, |view, _, window, cx| view.follow(window, cx)).detach();
@@ -340,17 +370,25 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
                 Some(LibraryPage::Person(id)),
                 Shown::Page(shown @ LibraryPage::Person(_), opened),
             )
-            | (Some(LibraryPage::Work(id)), Shown::Page(shown @ LibraryPage::Work(_), opened)) => {
+            | (Some(LibraryPage::Work(id)), Shown::Page(shown @ LibraryPage::Work(_), opened))
+            | (
+                Some(LibraryPage::LackedAlbum(id)),
+                Shown::Page(shown @ LibraryPage::LackedAlbum(_), opened),
+            ) => {
                 (opened.show)(id.clone(), cx);
                 *shown = match shown {
                     LibraryPage::Person(_) => LibraryPage::Person(id),
                     LibraryPage::Work(_) => LibraryPage::Work(id),
+                    LibraryPage::LackedAlbum(_) => LibraryPage::LackedAlbum(id),
                 };
             }
             (Some(page), _) => {
                 let opened = match &page {
                     LibraryPage::Person(id) => (self.builders.person)(id.clone(), window, cx),
                     LibraryPage::Work(id) => (self.builders.work)(id.clone(), window, cx),
+                    LibraryPage::LackedAlbum(id) => {
+                        (self.builders.lacked_album)(id.clone(), window, cx)
+                    }
                 };
                 self.shown = Shown::Page(page, opened);
             }

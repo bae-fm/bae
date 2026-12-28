@@ -1931,7 +1931,8 @@ download.
 
 **A lacked album's page.** A click or tap on an album that the library lacks
 opens its page. The page shows at once the album's cover, title, artists and year
-as the lists have them, with *Not in your library* where Play would be. While the
+as the lists have them, and the link to the catalog that lists it, with *Not in
+your library* where Play would be. While the
 page is open, bae reads the album from its catalog and keeps what it read
 (`lacked_albums`): for a MusicBrainz release group, its earliest official
 release; for a Discogs master, its main release; a Discogs release, itself. The

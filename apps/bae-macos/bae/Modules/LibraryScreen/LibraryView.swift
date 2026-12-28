@@ -219,6 +219,9 @@ extension LibraryView {
                 MacPersonPage(personId: personId)
             case .work(let workId):
                 MacLibraryWork(workId: workId)
+            case .lackedAlbum(let itemId):
+                MacLackedAlbum(itemId: itemId)
+                    .id(itemId)
             }
         }
         .libraryContentContainer(fullWidth: fullWidth)

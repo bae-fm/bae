@@ -58,7 +58,11 @@ async fn a_kept_page_has_the_releases_tracks_and_works() {
     let BridgeLackedAlbumContent::Kept { album } = page.content else {
         panic!("a kept page: {:?}", page.content);
     };
-    let titles: Vec<_> = album.tracks.iter().map(|track| track.title.as_str()).collect();
+    let [group] = album.track_groups.as_slice() else {
+        panic!("one medium: {:?}", album.track_groups);
+    };
+    assert_eq!((&group.heading, group.second_column_start), (&None, None));
+    let titles: Vec<_> = group.tracks.iter().map(|track| track.title.as_str()).collect();
     assert_eq!(titles, ["Track One", "Track Two"]);
     assert_eq!(album.artist_line.names.len(), 1);
     let works = album.sections.iter().find_map(|section| match section {

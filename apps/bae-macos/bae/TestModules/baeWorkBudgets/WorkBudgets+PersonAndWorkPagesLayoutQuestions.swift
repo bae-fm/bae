@@ -99,5 +99,12 @@ extension WorkBudgets {
         .personPage(.showWholeBio): 61,
         // Details lays out as its alert opens.
         .personPage(.showSeeAllFailureDetails): 8,
+        // The album's page lays out as it takes the person's place and as its
+        // read answers with the head, the links and the tracks.
+        .personPage(.openLackedAlbum): 122,
+        // The person's page lays out as it takes the album's place beside the
+        // artists list, with the tiles of its albums and the rows of its
+        // works, and as its reads answer.
+        .personPage(.goBackFromLackedAlbum): 550,
     ]
 }

@@ -37,6 +37,14 @@ impl crate::DbSheetSideColumns {
     }
 }
 
+/// The index of the first track in the second column of a group of `tracks` tracks, and
+/// `None` where one column has them all: the rule that
+/// [`TrackGroups`](super::track_group_fragments::TrackGroups) states in SQL for a release the
+/// library has.
+pub fn second_column_start(tracks: usize) -> Option<u32> {
+    (tracks > 8).then(|| u32::try_from(tracks.div_ceil(2)).unwrap_or(u32::MAX))
+}
+
 /// The place a `place` row's columns name: the track's side or disc and its
 /// number there.
 pub fn track_position_of(kind: &str, ordinal: u32, number: u32) -> Result<TrackPosition, String> {

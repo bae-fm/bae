@@ -24,6 +24,8 @@ struct MacLibraryBack: View {
     private var uiStore
     @Environment(Library.self)
     private var library
+    @Environment(AlbumDetailsReads.self)
+    private var albumDetails
     @State
     private var reader = BackTitleReader()
 
@@ -37,7 +39,11 @@ struct MacLibraryBack: View {
         }
         .readTask(id: target) {
             guard !Task.isCancelled else { return }
-            reader.show(target, library: library) { [uiStore] in
+            reader.show(
+                target,
+                library: library,
+                albumDetails: albumDetails
+            ) { [uiStore] in
                 uiStore.showError($0)
             }
         }

@@ -1,9 +1,12 @@
 //! The pages of people, and the menu of the person who uses the library.
 
+use std::sync::Arc;
+
 use bae_gpui_app_host::SceneHands;
-use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
+use bae_gpui_bae_kit::{BridgeLackedAlbumContent, BridgeLookupCatalog};
+use bae_gpui_fake_core::{FakeAnswers, FakeBridgeHost, FakeLibrary};
 use bae_gpui_fixtures::library::{
-    self as fixture,
+    self as fixture, lacked_album as lacked_fixture,
     people::{self as person_fixture, Person},
 };
 use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
@@ -12,7 +15,7 @@ use gpui::px;
 use super::{choose_view, grid, playing, window};
 use crate::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 16] = [
+pub(super) const SCENES: [Scene<Draw>; 19] = [
     shot("gpui.library.artists", artists),
     shot("gpui.library.artists.reading", artists_reading),
     shot("gpui.library.person.composer", composer),
@@ -22,6 +25,9 @@ pub(super) const SCENES: [Scene<Draw>; 16] = [
     shot("gpui.library.person.lists-unreachable", lists_unreachable),
     shot("gpui.library.person.no-record", no_record),
     shot("gpui.library.person.discogs-notice", discogs_notice),
+    shot("gpui.library.person.lacked-album", lacked_album),
+    shot("gpui.library.person.lacked-album-fetching", lacked_album_fetching),
+    shot("gpui.library.person.lacked-album-unreachable", lacked_album_unreachable),
     shot("gpui.library.person.link-ask", link_ask),
     shot("gpui.library.person.menu", menu),
     shot("gpui.library.person.merged", merged),
@@ -88,6 +94,55 @@ fn no_record(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<Cap
 
 fn discogs_notice(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
     page(r, name, board, "Artists", person_fixture::odile_from_discogs(), |_| Ok(()))
+}
+
+/// The window with the page of *Lantern Year*, which the library lacks, showing `content`, over
+/// Odile Fen's in the Artists view.
+fn lacked_page(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+    content: BridgeLackedAlbumContent,
+) -> gpui::Result<CapturedShot> {
+    let person = person_fixture::odile();
+    let mut library = person_fixture::library(&person);
+    let mut pages = FakeAnswers::default();
+    let page = lacked_fixture::lantern_year(content);
+    pages.set("Lantern Year".into(), vec![Ok(Some(page))]);
+    library.albums.lacked_albums = Arc::new(pages);
+    lacked_fixture::answer_pictures(&library);
+    window(renderer, name, board, FakeBridgeHost::with_library(library), |hands| {
+        choose_view(hands, "Artists")?;
+        hands.press(person.name)?;
+        // Its tile is below the fold of the short boards.
+        hands.scroll("From Wikipedia", px(300.))?;
+        hands.press("Lantern Year, 1968, Not in your library")
+    })
+}
+
+fn lacked_album(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    lacked_page(r, name, board, lacked_fixture::kept())
+}
+
+fn lacked_album_fetching(
+    r: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let content = BridgeLackedAlbumContent::Fetching { credit: Some("Odile Fen".into()) };
+    lacked_page(r, name, board, content)
+}
+
+fn lacked_album_unreachable(
+    r: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let content = BridgeLackedAlbumContent::Unreachable {
+        credit: Some("Odile Fen".into()),
+        catalog: BridgeLookupCatalog::MusicBrainz,
+    };
+    lacked_page(r, name, board, content)
 }
 
 fn link_ask(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {

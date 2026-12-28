@@ -11,8 +11,9 @@ use crate::folders::{
     SHEET, SHEETED, SHEET_AUDIO,
 };
 use crate::library::{
-    arranged_track, band_member, credited_release, credited_track, credited_work, folder_file,
-    label, label_name, person, GrownLibrary, CATALOG_COVER, FOLDER, MUSICBRAINZ_PERSON, PARTS,
+    arranged_track, band_member, catalogued_group, credited_release, credited_track, credited_work,
+    folder_file, label, label_name, person, GrownLibrary, CATALOG_COVER, FOLDER,
+    MUSICBRAINZ_PERSON, PARTS,
 };
 use crate::lookups::{linked_group, linked_release, FOUND};
 use crate::Asked;
@@ -343,6 +344,8 @@ impl GrownLibrary {
             ])),
             "people" => list(&json!([person()])),
             "work" => text(credited_work(0)),
+            // The last album the catalogs list for the named person, which the library lacks.
+            "item" => text(catalogued_group(self.holds.credits.div_ceil(10))),
 
             // Two tracks that a selection runs between.
             "anchor" | "target" if asks("work") => text(credited_track(0)),

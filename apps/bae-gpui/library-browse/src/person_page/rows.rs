@@ -104,6 +104,13 @@ fn element_key(kind: &BridgePersonSectionKind) -> String {
     format!("{kind:?}")
 }
 
+/// What a press of an album's tile opens: the album in the library, or the page of one the
+/// library lacks.
+enum TileOpens {
+    Album(String),
+    Lacked(String),
+}
+
 impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
     /// The rows the preview shows: the header with its end and each section's first rows.
     pub(crate) fn preview_rows(&self, cx: &Context<Self>) -> Vec<Row> {
@@ -633,15 +640,17 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         grid.row(index, shown, |position| {
             let item = entries.iter().find(|(other, _)| *other == position)?.1.as_ref()?;
             let words = strings.read(cx);
-            let (id, face, album) = match item {
+            let (id, face, opens) = match item {
                 BridgeListedAlbum::Held { album: entry } => (
                     format!("{key}:{}", entry.album.id),
                     AlbumTileFace::held(entry, words),
-                    Some(entry.album.id.clone()),
+                    TileOpens::Album(entry.album.id.clone()),
                 ),
-                BridgeListedAlbum::Lacked { item } => {
-                    (format!("{key}:lacked:{}", item.id), AlbumTileFace::lacked(item, words), None)
-                }
+                BridgeListedAlbum::Lacked { item } => (
+                    format!("{key}:lacked:{}", item.id),
+                    AlbumTileFace::lacked(item, words),
+                    TileOpens::Lacked(item.id.clone()),
+                ),
             };
             let id = ElementId::Name(id.into());
             let focus = window.use_keyed_state(id.clone(), cx, |_, cx| cx.focus_handle());
@@ -653,10 +662,10 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             };
             let ui = self.services.pictures.ui().clone();
             let open = move |_: &mut Window, cx: &mut gpui::App| {
-                // The tile of an album the library lacks opens nothing.
-                if let Some(album) = &album {
-                    ui.update(cx, |ui, cx| ui.navigate_to_album(album.clone(), None, None, cx));
-                }
+                ui.update(cx, |ui, cx| match &opens {
+                    TileOpens::Album(id) => ui.navigate_to_album(id.clone(), None, None, cx),
+                    TileOpens::Lacked(id) => ui.open_lacked_album(id.clone(), cx),
+                });
             };
             let images = self.services.pictures.images().clone();
             Some(strings.update(cx, |strings, cx| {

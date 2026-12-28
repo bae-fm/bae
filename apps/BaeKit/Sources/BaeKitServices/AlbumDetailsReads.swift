@@ -9,6 +9,8 @@ public final class AlbumDetailsReads: Sendable, Observable {
     public let releaseDetails: @Sendable () -> DetailQuery<BridgeReleaseDetails>
     /// A track's Credits, named by a track id.
     public let trackCredits: @Sendable () -> DetailQuery<BridgeTrackCredits>
+    /// The page of an album the library lacks, named by the id its lists give it.
+    public let lackedAlbum: @Sendable () -> DetailQuery<BridgeLackedAlbum>
 
     public init(
         releaseDetails:
@@ -18,10 +20,15 @@ public final class AlbumDetailsReads: Sendable, Observable {
         trackCredits:
             @escaping @Sendable () -> DetailQuery<BridgeTrackCredits> = {
                 fatalError("Library track credits are not installed")
+            },
+        lackedAlbum:
+            @escaping @Sendable () -> DetailQuery<BridgeLackedAlbum> = {
+                fatalError("Library lacked albums are not installed")
             }
     ) {
         self.releaseDetails = releaseDetails
         self.trackCredits = trackCredits
+        self.lackedAlbum = lackedAlbum
     }
 
     /// The reads of `handle`.
@@ -39,6 +46,12 @@ public final class AlbumDetailsReads: Sendable, Observable {
             trackCredits: {
                 DetailQuery(
                     handle.albums().subscribeTrackCredits(),
+                    unanswered: unanswered
+                )
+            },
+            lackedAlbum: {
+                DetailQuery(
+                    handle.albums().subscribeLackedAlbum(),
                     unanswered: unanswered
                 )
             }
@@ -63,6 +76,18 @@ where Id == String, Value == BridgeReleaseDetails {
 
 extension KeyedDetailQuery where Id == String, Value == BridgeTrackCredits {
     init(_ subscription: TrackCreditsSubscription, unanswered: UnansweredCount?)
+    {
+        self.init(
+            setId: { try subscription.setId(id: $0) },
+            values: PulledValues(subscription, unanswered: unanswered) {
+                DetailDelivery(id: $0.id, value: $0.value)
+            }
+        )
+    }
+}
+
+extension KeyedDetailQuery where Id == String, Value == BridgeLackedAlbum {
+    init(_ subscription: LackedAlbumSubscription, unanswered: UnansweredCount?)
     {
         self.init(
             setId: { try subscription.setId(id: $0) },

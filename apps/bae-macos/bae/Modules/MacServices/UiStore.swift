@@ -50,6 +50,8 @@ public enum SidePaneTab: CaseIterable {
 public enum LibraryPage: Hashable {
     case person(String)
     case work(String)
+    /// The page of an album the library lacks, by the id its lists give it.
+    case lackedAlbum(String)
 }
 
 /// A request to show an album in the album grid, by a navigation such as Go
@@ -542,6 +544,10 @@ extension UiStore {
     /// shows.
     public func openWork(_ workId: String) {
         openLibraryPage(.work(workId))
+    }
+
+    public func openLackedAlbum(_ itemId: String) {
+        openLibraryPage(.lackedAlbum(itemId))
     }
 
     private func openLibraryPage(_ page: LibraryPage) {

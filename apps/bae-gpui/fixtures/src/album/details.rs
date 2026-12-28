@@ -179,7 +179,7 @@ pub fn library(credits: Credits) -> FakeBridgeHost {
 }
 
 /// The person `name`, with their picture when the boards have one.
-fn name(name: &str) -> BridgeNameLink {
+pub(crate) fn name(name: &str) -> BridgeNameLink {
     BridgeNameLink {
         name: name.into(),
         link: BridgePersonLink::Artist { id: name.into() },
@@ -187,7 +187,7 @@ fn name(name: &str) -> BridgeNameLink {
     }
 }
 
-fn credit(person: &str, role: &str, tracks: Option<&[u32]>) -> BridgeDetailsCredit {
+pub(crate) fn credit(person: &str, role: &str, tracks: Option<&[u32]>) -> BridgeDetailsCredit {
     BridgeDetailsCredit {
         role: BridgeCreditRole {
             role: BridgeTermLabel::Verbatim { text: role.into() },
@@ -216,7 +216,12 @@ fn covered(tracks: &[u32]) -> BridgeCoveredTracks {
     }
 }
 
-fn work(title: &str, depth: u32, composers: &[&str], tracks: Option<u32>) -> BridgeDetailsWork {
+pub(crate) fn work(
+    title: &str,
+    depth: u32,
+    composers: &[&str],
+    tracks: Option<u32>,
+) -> BridgeDetailsWork {
     BridgeDetailsWork {
         work_id: title.into(),
         title: title.into(),

@@ -53,6 +53,8 @@ pub enum HeaderUnder<'a> {
     /// The release's edition, copy and audio lines, as the Details sheet shows
     /// them, and no buttons.
     Details(&'a BridgeReleaseHead),
+    /// That the library lacks the album, where the album page has Play.
+    NotInLibrary,
 }
 
 pub struct AlbumPageActions<'a> {
@@ -183,6 +185,22 @@ impl GpuiAlbumHeader<'_> {
             HeaderUnder::Details(release) => {
                 let lines = details_lines(release, strings.read(cx));
                 head.children(lines_column(lines, LineFit::Wrap, tertiary, cx)).into_any_element()
+            }
+            HeaderUnder::NotInLibrary => {
+                let words = strings.read(cx);
+                let line = text!(words, Person, "Not in your library").into_owned();
+                // Where the album page's actions stand, as its Not on this device does.
+                head.child(
+                    GpuiThemeTextStyle::BODY
+                        .styled_div(true)
+                        .flex()
+                        .items_center()
+                        .pt(ThemeSpace::GROUP)
+                        .min_h(UNPLAYABLE_HEIGHT + ThemeSpace::GROUP)
+                        .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+                        .child(shown_text(line, cx)),
+                )
+                .into_any_element()
             }
         }
     }

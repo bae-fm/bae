@@ -2,7 +2,9 @@
 //! lists say of it, and once bae has read its release, that release's tracks and credits.
 
 use super::BridgeCreditsSection;
-use bae_bridge_shared::{BridgeCreditLine, BridgeDurationClock, BridgeLookupCatalog};
+use bae_bridge_shared::{
+    BridgeCreditLine, BridgeDurationClock, BridgeLookupCatalog, BridgeSideHeading,
+};
 
 /// The page of an album the library lacks.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -11,6 +13,9 @@ pub struct BridgeLackedAlbum {
     pub year: Option<i32>,
     /// The address its catalog serves the cover from.
     pub cover_url: Option<String>,
+    /// The catalogs' links, in the order surfaces list catalogs: the release's once bae
+    /// keeps it, and until then the one of the catalog that lists the album.
+    pub catalogs: Vec<bae_bridge_shared::BridgeReleaseRecord>,
     pub content: BridgeLackedAlbumContent,
 }
 
@@ -29,23 +34,30 @@ pub enum BridgeLackedAlbumContent {
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeKeptLackedAlbum {
     pub artist_line: BridgeCreditLine,
-    /// The catalogs' links, in the order surfaces list catalogs.
-    pub catalogs: Vec<bae_bridge_shared::BridgeReleaseRecord>,
     /// The page on Discogs with the data the page shows, which its Discogs data notice
     /// opens; `None` shows no notice.
     pub discogs_page: Option<url::Url>,
-    /// The tracks in playing order.
-    pub tracks: Vec<BridgeLackedTrack>,
+    /// The tracks in playing order, one group for each of the release's mediums.
+    pub track_groups: Vec<BridgeLackedTrackGroup>,
     pub sections: Vec<BridgeCreditsSection>,
+}
+
+/// The tracks of one medium of an album the library lacks.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct BridgeLackedTrackGroup {
+    /// The disc that heads the group, on a release of more than one medium.
+    pub heading: Option<BridgeSideHeading>,
+    pub tracks: Vec<BridgeLackedTrack>,
+    /// The index in `tracks` of the first track in the second column, or none when one
+    /// column has every track.
+    pub second_column_start: Option<u32>,
 }
 
 /// One track of an album the library lacks.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeLackedTrack {
-    /// Which of the release's mediums it is on, from 0.
-    pub medium: u32,
-    /// The position its catalog prints.
-    pub position: Option<String>,
+    /// The position its catalog prints, else its number on its medium.
+    pub position: String,
     pub title: String,
     /// The track's artists, only where they differ from the album's.
     pub artist_line: Option<BridgeCreditLine>,

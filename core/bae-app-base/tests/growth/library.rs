@@ -425,7 +425,7 @@ pub(crate) fn catalogued_master(number: usize) -> ListedItem {
     ListedItem::Album(album_listed(page, number, vec![AlbumSection::Albums]))
 }
 
-fn catalogued_group(number: usize) -> String {
+pub(crate) fn catalogued_group(number: usize) -> String {
     match number {
         0 => HELD_GROUP.to_string(),
         _ => format!("release-group {number}"),

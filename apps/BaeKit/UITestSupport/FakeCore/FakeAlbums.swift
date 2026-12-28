@@ -32,6 +32,8 @@
         /// What a read of a release's Details fails with, when a test sets
         /// it.
         public let detailsFailure = Recorded<BridgeError?>(nil)
+        /// The pages of the albums the library lacks, by the id their lists give them.
+        public let lackedAlbums = Recorded<[String: BridgeLackedAlbum]>([:])
         /// The releases `releaseLeft` says left the library.
         private let removedReleases = Recorded<Set<String>>([])
         #if os(macOS)
@@ -178,6 +180,12 @@
             }
             storageReads.record(read)
             return read
+        }
+
+        public override func subscribeLackedAlbum() -> LackedAlbumSubscription {
+            FakeLackedAlbumRead(line: line) { [lackedAlbums] id in
+                lackedAlbums.value[id]
+            }
         }
 
         public override func subscribeReleaseDetails()

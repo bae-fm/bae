@@ -1,13 +1,16 @@
 //! A person's page opened in place in the Library or picked beside a list of people, and Back
 //! from it.
 
-use bae_gpui_app_host::people_fixtures::{add_person, head, section, works, PERSON};
+use bae_gpui_app_host::people_fixtures::{add_person, head, list_key, section, works, PERSON};
 use bae_gpui_bae_kit::{
-    BridgeListedSection, BridgeMembershipDiscogsPages, BridgeOtherName, BridgePeopleListRows,
-    BridgePersonHead, BridgePersonMember, BridgePersonSectionKind,
+    BridgeCreditLine, BridgeCreditedName, BridgeDurationClock, BridgeKeptLackedAlbum,
+    BridgeLackedAlbum, BridgeLackedAlbumContent, BridgeLackedItem, BridgeLackedTrack,
+    BridgeLackedTrackGroup, BridgeListedAlbum, BridgeListedRows, BridgeListedSection,
+    BridgeMembershipDiscogsPages, BridgeOtherName, BridgePeopleListRows, BridgePersonHead,
+    BridgePersonMember, BridgePersonSectionKind,
 };
-use bae_gpui_fake_core::FakePeopleFixtures;
-use bae_gpui_services::ui_store::LibraryBrowserMode;
+use bae_gpui_fake_core::{FakeAnswers, FakePeopleFixtures};
+use bae_gpui_services::ui_store::{LibraryBrowserMode, LibraryPage};
 use bae_gpui_work_budgets::{library_press, person_renamed};
 use gpui::TestAppContext;
 
@@ -54,6 +57,78 @@ async fn picked(
     stage.show_mode(mode);
     stage.click_named(name);
     stage
+}
+
+/// The page of an album the library lacks, with one track.
+fn lacked_album_page() -> BridgeLackedAlbum {
+    let name = BridgeCreditedName { name: "Person Name".into(), join: None, link: None };
+    let duration = BridgeDurationClock { negative: false, hours: None, minutes: 3, seconds: 20 };
+    let track = BridgeLackedTrack {
+        position: "1".into(),
+        title: "Lacked Track".into(),
+        artist_line: None,
+        duration: Some(duration),
+    };
+    let album = BridgeKeptLackedAlbum {
+        artist_line: BridgeCreditLine { names: vec![name] },
+        discogs_page: None,
+        track_groups: vec![BridgeLackedTrackGroup {
+            heading: None,
+            tracks: vec![track],
+            second_column_start: None,
+        }],
+        sections: Vec::new(),
+    };
+    BridgeLackedAlbum {
+        title: "Lacked Album".into(),
+        year: Some(1975),
+        cover_url: None,
+        catalogs: Vec::new(),
+        content: BridgeLackedAlbumContent::Kept { album },
+    }
+}
+
+#[gpui::test]
+async fn a_lacked_album_opens_and_back_returns(cx: &mut TestAppContext) {
+    let albums = BridgeListedSection { held: 0, ..section(BridgePersonSectionKind::Albums, 1, 1) };
+    let mut people = FakePeopleFixtures::default();
+    add_person(&mut people, PERSON, "Person Name", vec![albums], Vec::new());
+    let item = BridgeLackedItem {
+        id: "lacked-album".into(),
+        title: "Lacked Album".into(),
+        year: Some(1975),
+        credit: None,
+        cover_url: None,
+    };
+    let rows = BridgeListedRows::Albums {
+        rows: vec![BridgeListedAlbum::Lacked { item }],
+        count: 1,
+        discogs_page: None,
+    };
+    people.listed.set(list_key(BridgePersonSectionKind::Albums), vec![Ok(rows)]);
+    let mut lacked_albums = FakeAnswers::default();
+    lacked_albums.set("lacked-album".into(), vec![Ok(Some(lacked_album_page()))]);
+    let fixture = Fixture { people, lacked_albums, ..Fixture::default() };
+    let mut stage = LibraryStage::open(fixture, cx).await;
+    let ui = stage.browse.ui.clone();
+    stage.update(|cx| ui.update(cx, |ui, cx| ui.open_person(PERSON.into(), cx)));
+
+    stage.within(library_press("Open a lacked album's page", 5), |stage| {
+        stage.click_named("Lacked Album, 1975, Not in your library");
+    });
+
+    assert!(stage.paints("Lacked Track"), "{:?}", stage.words());
+    assert!(stage.paints("Not in your library"), "{:?}", stage.words());
+    let shown = stage.window.visual.update(|_, cx| ui.read(cx).library_pages().last().cloned());
+    assert_eq!(shown, Some(LibraryPage::LackedAlbum("lacked-album".into())));
+
+    stage.within(library_press("Back from a lacked album's page", 6), |stage| {
+        stage.click("library-back");
+    });
+
+    assert!(stage.paints("Person Name"), "{:?}", stage.words());
+    assert!(!stage.paints("Lacked Track"), "{:?}", stage.words());
+    stage.close();
 }
 
 #[gpui::test]

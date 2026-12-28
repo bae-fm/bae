@@ -1,9 +1,11 @@
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{BridgeAlbumHead, BridgeError, BridgePersonHead, BridgeWorkSummary};
+use bae_gpui_bae_kit::{
+    BridgeAlbumHead, BridgeError, BridgeLackedAlbum, BridgePersonHead, BridgeWorkSummary,
+};
 use bae_gpui_bae_kit_services::{
-    AlbumPageReads, KeyedDetailQuery, KeyedDetailReader, Library, LibrarySessionHandle,
-    PersonReads, WorkPageReads,
+    AlbumDetailsReads, AlbumPageReads, KeyedDetailQuery, KeyedDetailReader, Library,
+    LibrarySessionHandle, PersonReads, WorkPageReads,
 };
 use bae_gpui_bae_kit_store::{Delivery, UnansweredCount};
 use bae_gpui_library_kit::LibraryBackTarget;
@@ -61,14 +63,16 @@ impl<V: 'static> HeadRead<V> {
 }
 
 /// The live read of the title of the place the Library's Back goes to: the person's name, the
-/// work's title or the album's title, which follows the database while Back shows it. A target
-/// that is a view's name has its title already and reads nothing.
+/// work's title or the album's title, which follows the database while Back shows it. The album
+/// is one the library holds or one it lacks. A target that is a view's name has its title
+/// already and reads nothing.
 pub(crate) struct BackTitleReader {
     target: Option<LibraryBackTarget>,
     title: Option<String>,
     person: HeadRead<BridgePersonHead>,
     work: HeadRead<BridgeWorkSummary>,
     album: HeadRead<BridgeAlbumHead>,
+    lacked_album: HeadRead<BridgeLackedAlbum>,
     unanswered: UnansweredCount,
     report: Report,
     cancel_failed: CancelFailed,
@@ -84,12 +88,14 @@ impl BackTitleReader {
         let people = library.person_reads();
         let works = library.work_page_reads();
         let albums = library.album_page_reads();
+        let lacked = albums.clone();
         Self {
             target: None,
             title: None,
             person: HeadRead::new(move |id| people.person_head(id)),
             work: HeadRead::new(move |id| works.subscribe_work_head(id)),
             album: HeadRead::new(move |id| albums.subscribe_album_head(id)),
+            lacked_album: HeadRead::new(move |id| lacked.lacked_album(id)),
             unanswered,
             report: Rc::new(report),
             cancel_failed: Rc::new(cancel_failed),
@@ -108,27 +114,38 @@ impl BackTitleReader {
         }
         self.target = target.cloned();
         self.title = None;
-        let Self { person, work, album, unanswered, report, cancel_failed, .. } = self;
+        let Self { person, work, album, lacked_album, unanswered, report, cancel_failed, .. } =
+            self;
         match target {
             Some(LibraryBackTarget::Page(LibraryPage::Person(id))) => {
                 work.close();
                 album.close();
+                lacked_album.close();
                 person.show(id, |head| head.name, unanswered, report, cancel_failed, cx);
             }
             Some(LibraryBackTarget::Page(LibraryPage::Work(id))) => {
                 person.close();
                 album.close();
+                lacked_album.close();
                 work.show(id, |head| head.title, unanswered, report, cancel_failed, cx);
+            }
+            Some(LibraryBackTarget::Page(LibraryPage::LackedAlbum(id))) => {
+                person.close();
+                work.close();
+                album.close();
+                lacked_album.show(id, |page| page.title, unanswered, report, cancel_failed, cx);
             }
             Some(LibraryBackTarget::Album(id)) => {
                 person.close();
                 work.close();
+                lacked_album.close();
                 album.show(id, |head| head.album.title, unanswered, report, cancel_failed, cx);
             }
             Some(LibraryBackTarget::View(_)) | None => {
                 person.close();
                 work.close();
                 album.close();
+                lacked_album.close();
             }
         }
     }

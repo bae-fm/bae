@@ -183,7 +183,7 @@ struct MacTrackColumns: View {
 
 /// Places each track column in one of two equal-width slots. A side that
 /// fits in the first column leaves the second slot empty.
-private struct TrackColumnSlots: MeasuringLayout {
+struct TrackColumnSlots: MeasuringLayout {
     private func columnWidth(in width: CGFloat) -> CGFloat {
         max(0, width - ThemeSpace.page) / 2
     }

@@ -336,6 +336,7 @@ extension AlbumReleaseChoicesSubscription: PulledSubscription {}
 extension AlbumReleaseSubscription: PulledSubscription {}
 extension AlbumTrackListSubscription: PulledSubscription {}
 extension ReleaseDetailsSubscription: PulledSubscription {}
+extension LackedAlbumSubscription: PulledSubscription {}
 extension ReleaseStorageBandSubscription: PulledSubscription {}
 extension TrackCreditsSubscription: PulledSubscription {}
 extension ReleaseGallerySubscription: PulledSubscription {}

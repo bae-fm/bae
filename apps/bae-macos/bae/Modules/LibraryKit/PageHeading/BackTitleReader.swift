@@ -5,7 +5,8 @@ import SwiftUI
 
 /// The live read of the title of the place the Library's Back goes to: the
 /// person's name, the work's title or the album's title, which follows the
-/// database while Back shows it. A target that is a view's name has its title
+/// database while Back shows it. The album is one the library holds or one it
+/// lacks. A target that is a view's name has its title
 /// already and reads nothing.
 @MainActor
 @Observable
@@ -33,6 +34,7 @@ final class BackTitleReader {
     func show(
         _ target: LibraryBackTarget,
         library: Library,
+        albumDetails: AlbumDetailsReads,
         onError: @escaping @MainActor (any Error) -> Void
     ) {
         stopReading()
@@ -59,6 +61,16 @@ final class BackTitleReader {
                 onError: { _, error in onError(error) }
             )
             reader.show(workId)
+            endRead = { reader.close() }
+        case .page(.lackedAlbum(let itemId)):
+            let reader = DetailReader<BridgeLackedAlbum>(
+                open: albumDetails.lackedAlbum,
+                onValue: { [weak self] _, album in
+                    self?.take(album?.title, for: target)
+                },
+                onError: { _, error in onError(error) }
+            )
+            reader.show(itemId)
             endRead = { reader.close() }
         case .album(let albumId):
             let reader = DetailReader<BridgeAlbumHead>(

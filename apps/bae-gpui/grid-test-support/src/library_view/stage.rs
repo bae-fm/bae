@@ -15,7 +15,7 @@ use bae_gpui_bae_kit::{
     diagnostics::BugReports, theme::GpuiWindowTheme, BridgeAlbumAppearance, BridgeAlbumsList,
     BridgeAlbumsListRows, BridgeArtistSortCriterion, BridgeArtistSortField, BridgeArtistSummary,
     BridgeComposerSortCriterion, BridgeComposerSortField, BridgeComposerSummary,
-    BridgeCreditedName, BridgeError, BridgeErrorCategory, BridgeReleaseDetails,
+    BridgeCreditedName, BridgeError, BridgeErrorCategory, BridgeLackedAlbum, BridgeReleaseDetails,
     BridgeSortCriterion, BridgeSortDirection, BridgeSortField, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageStore, LibrarySessionHandle};
@@ -61,6 +61,8 @@ pub(super) struct Fixture {
     pub(super) credits: Credits,
     /// What Details shows of each release.
     pub(super) release_details: FakeAnswers<String, Option<BridgeReleaseDetails>>,
+    /// The page of each album the library lacks.
+    pub(super) lacked_albums: FakeAnswers<String, Option<BridgeLackedAlbum>>,
     /// Every read of a list fails, until the test calls [`LibraryStage::fail_lists`].
     pub(super) lists_fail: bool,
     /// The delete of an album fails.
@@ -78,6 +80,7 @@ impl Default for Fixture {
             people: FakePeopleFixtures::default(),
             credits: Credits::default(),
             release_details: FakeAnswers::default(),
+            lacked_albums: FakeAnswers::default(),
             lists_fail: false,
             delete_fails: false,
             release_takes_album: false,
@@ -248,6 +251,7 @@ impl LibraryStage {
             people,
             credits,
             release_details,
+            lacked_albums,
             lists_fail,
             delete_fails,
             release_takes_album,
@@ -274,6 +278,7 @@ impl LibraryStage {
                 fake.people = library_people;
                 fake.albums.credits = Arc::new(credits);
                 fake.albums.details = Arc::new(release_details);
+                fake.albums.lacked_albums = Arc::new(lacked_albums);
                 storage_action_stage::seed_formats(fake);
                 let saving = &fake.seed.as_ref().expect("the library opens").saving;
                 saved.borrow_mut().replace(saving.last_save_preset.clone());
