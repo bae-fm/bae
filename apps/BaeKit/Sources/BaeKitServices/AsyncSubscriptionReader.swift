@@ -3,6 +3,9 @@ import BaeKitConcurrency
 import BaeKitStore
 import Foundation
 import Observation
+import os.log
+
+private let logger = Logger.bae("AsyncSubscriptionReader")
 
 /// The live read of a subscription that an async call opens, such as what the
 /// sources a person's records lead to answer or where a catalog's search
@@ -41,6 +44,9 @@ public final class AsyncSubscriptionReader<Value: Sendable & Equatable> {
         endRead()
         opening.replace(counting: unanswered) { [weak self] in
             let failed: @MainActor (any Error) -> Void = { error in
+                logger.error(
+                    "a read of \(String(describing: Value.self)) failed: \(String(reflecting: error))"
+                )
                 self?.failure = DisplayError(error)
                 onError(error)
             }

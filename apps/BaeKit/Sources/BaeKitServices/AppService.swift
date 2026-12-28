@@ -4,6 +4,9 @@ import BaeKitStore
 import Foundation
 import Observation
 import SwiftUI
+import os.log
+
+private let logger = Logger.bae("AppService")
 
 /// The shared services one platform `AppService` constructs before handing
 /// ownership to its BaeKit base. Its fields are deliberately hidden: the value
@@ -341,7 +344,12 @@ open class AppService: @unchecked Sendable, Observable {
                     mediaControlService.applyMedia(media, images: imageStore)
                 }
             ),
-            onError: { [weak self] error in self?.showError(error) }
+            onError: { [weak self] error in
+                logger.error(
+                    "a read of the library's state failed: \(String(reflecting: error))"
+                )
+                self?.showError(error)
+            }
         )
     }
 

@@ -67,6 +67,7 @@ struct IosSearchResults: View {
             opened.values,
             onValue: { state = .read($0) },
             onError: { error in
+                logger.error("a search read failed: \(String(reflecting: error))")
                 guard let shown = DisplayError(error) else { return }
                 state = .failed(shown)
             }

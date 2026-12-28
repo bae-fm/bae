@@ -1,5 +1,8 @@
 import BaeKit
 import SwiftUI
+import os.log
+
+private let logger = Logger.bae("SyncStatusStore")
 
 @Observable
 public final class SyncStatusStore {
@@ -22,6 +25,9 @@ public final class SyncStatusStore {
         readError = nil
     }
     public func fail(_ error: any Error) {
+        logger.error(
+            "the sync status read failed: \(String(reflecting: error))"
+        )
         readError = DisplayError(error)
     }
 }
