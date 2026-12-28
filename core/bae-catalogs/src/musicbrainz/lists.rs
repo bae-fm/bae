@@ -61,6 +61,16 @@ pub(crate) struct MbListedRelease {
     pub release_group: Option<MbListedReleaseGroup>,
 }
 
+impl MbListedRelease {
+    /// Where the release comes among its album's: an official one before one that is not,
+    /// then one that is not `passed_over`, then by date, an undated one last.
+    pub(crate) fn rank(&self, passed_over: bool) -> (bool, bool, bool, Option<String>, String) {
+        let unofficial = self.status.as_deref() != Some("Official");
+        let undated = self.date.is_none();
+        (unofficial, passed_over, undated, self.date.clone(), self.id.clone())
+    }
+}
+
 /// What a relationship of an artist leads to.
 #[derive(Debug, Clone)]
 pub(crate) enum MbRoleTarget {
@@ -79,6 +89,8 @@ pub(crate) struct MbRoleRelation {
 
 #[derive(Debug, Deserialize)]
 struct GroupReleasePage {
+    #[serde(rename = "release-count")]
+    count: usize,
     releases: Vec<MbListedRelease>,
 }
 
@@ -160,8 +172,10 @@ fn release_group_browse_url(artist_id: &str, offset: usize) -> String {
     ))
 }
 
-fn group_releases_url(release_group_id: &str) -> String {
-    ws2(&format!("release?release-group={release_group_id}&limit={LIST_BATCH}&fmt=json"))
+fn group_releases_url(release_group_id: &str, offset: usize) -> String {
+    ws2(&format!(
+        "release?release-group={release_group_id}&limit={LIST_BATCH}&offset={offset}&fmt=json"
+    ))
 }
 
 fn work_browse_url(artist_id: &str, offset: usize) -> String {
@@ -239,16 +253,17 @@ impl MusicBrainz {
         Ok((page.groups, page.count))
     }
 
-    /// The releases of the release group, the first [`LIST_BATCH`] of them.
+    /// The releases of the release group, from `offset`, with how many there are.
     pub(crate) async fn browse_group_releases(
         &self,
         release_group_id: &str,
+        offset: usize,
         class: CallClass,
-    ) -> Result<Vec<MbListedRelease>, MusicBrainzError> {
-        let url = group_releases_url(release_group_id);
+    ) -> Result<(Vec<MbListedRelease>, usize), MusicBrainzError> {
+        let url = group_releases_url(release_group_id, offset);
         let page: GroupReleasePage =
             self.list_document("MusicBrainz release browse", url, release_group_id, class).await?;
-        Ok(page.releases)
+        Ok((page.releases, page.count))
     }
 
     /// The works the artist's relationships lead to, from `offset`, with how
@@ -384,8 +399,8 @@ impl MusicBrainz {
 
     /// MusicBrainz answers the releases of `release_group_id` with `raw_json`.
     #[cfg(any(test, feature = "test-utils"))]
-    pub fn seed_group_releases(&self, release_group_id: &str, raw_json: String) {
-        self.seed_response(&group_releases_url(release_group_id), 200, raw_json);
+    pub fn seed_group_releases(&self, release_group_id: &str, offset: usize, raw_json: String) {
+        self.seed_response(&group_releases_url(release_group_id, offset), 200, raw_json);
     }
 
     /// MusicBrainz answers the relationships of `artist_id` with `raw_json`.

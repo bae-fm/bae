@@ -11,6 +11,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
     BridgeCoverImageSource, BridgeListedAlbum, BridgeListedWork, BridgeListsNotice,
     BridgePersonMember, BridgePersonSectionKind, BridgePersonSource, BridgePictureTurn,
+    BridgeWorkPage,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore};
 use bae_gpui_bae_kit_views::{
@@ -108,13 +109,6 @@ fn element_key(kind: &BridgePersonSectionKind) -> String {
 /// library lacks.
 enum TileOpens {
     Album(String),
-    Lacked(String),
-}
-
-/// What a press of a work's row opens: the work's page in the library, or the page of one the
-/// library lacks.
-enum WorkOpens {
-    Held(String),
     Lacked(String),
 }
 
@@ -736,7 +730,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                 work.work.representative_cover,
                 work.work.title,
                 work.work.composer_names,
-                WorkOpens::Held(work.page_work_id),
+                BridgeWorkPage::Held { work_id: work.page_work_id },
             ),
             BridgeListedWork::Catalogued { work } => (
                 format!("catalogued:{}", work.work_id),
@@ -744,7 +738,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                 work.representative_cover,
                 work.title,
                 work.composer_names,
-                WorkOpens::Held(work.work_id),
+                BridgeWorkPage::Held { work_id: work.work_id },
             ),
             BridgeListedWork::Lacked { item } => (
                 format!("lacked:{}", item.id),
@@ -752,22 +746,19 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                 None,
                 item.title,
                 item.credit,
-                WorkOpens::Lacked(item.id),
+                BridgeWorkPage::Lacked { work_key: item.id },
             ),
         };
         let id = ElementId::Name(id.into());
         let ui = self.services.pictures.ui().clone();
-        let not_in_library = matches!(opens, WorkOpens::Lacked(_));
+        let not_in_library = matches!(opens, BridgeWorkPage::Lacked { .. });
         let shown = LibraryRowShown {
             picture: LibraryRowPicture::Cover(picture),
             title: title.into(),
             subtitle: subtitle.map(Into::into),
             chip: None,
             action: LibraryRowAction::Opens(row_press(&id, window, cx, move |_, cx| {
-                ui.update(cx, |ui, cx| match &opens {
-                    WorkOpens::Held(id) => ui.open_work(id.clone(), cx),
-                    WorkOpens::Lacked(id) => ui.open_lacked_work(id.clone(), cx),
-                });
+                ui.update(cx, |ui, cx| ui.open_work_page(opens.clone(), cx));
             })),
             selected: false,
             dropping: false,

@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     BridgeDurationUnits, BridgeEditionLabel, BridgeFactLine, BridgeFactTerm, BridgeNameLink,
     BridgePeopleLine, BridgePersonLink, BridgeReleaseDetails, BridgeReleaseHead,
     BridgeReleaseRecord, BridgeSourceAudioDescriptor, BridgeSourceAudioLayout,
-    BridgeSourceAudioSummary, BridgeTermLabel, BridgeTrackCredits, BridgeTrackRun,
+    BridgeSourceAudioSummary, BridgeTermLabel, BridgeTrackCredits, BridgeTrackRun, BridgeWorkPage,
     BridgeWorksHeading,
 };
 use bae_gpui_fake_core::{FakeAnswers, FakeBridgeHost};
@@ -127,7 +127,7 @@ pub fn track_credits(work: bool) -> BridgeTrackCredits {
             work_id: "work".into(),
             title: "Low Tide Suite: I. Ebb".into(),
             depth: 0,
-            page_work_id: "work".into(),
+            page: BridgeWorkPage::Held { work_id: "work".into() },
             composers: Some(BridgePeopleLine { people: vec![name("Ada Lindqvist")] }),
             tracks: None,
         }],
@@ -226,7 +226,7 @@ pub(crate) fn work(
         work_id: title.into(),
         title: title.into(),
         depth,
-        page_work_id: title.into(),
+        page: BridgeWorkPage::Held { work_id: title.into() },
         composers: (!composers.is_empty()).then(|| BridgePeopleLine {
             people: composers.iter().map(|composer| name(composer)).collect(),
         }),

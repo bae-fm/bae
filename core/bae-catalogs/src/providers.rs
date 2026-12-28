@@ -367,7 +367,16 @@ impl CatalogSession {
         class: CallClass,
     ) -> Result<crate::source_release::SourceRelease, CatalogError> {
         let release = self.release_of_listed_album(key, class).await?;
-        self.fetch_payloads(&release, ReadDepth::Complete, class).await?.extract()
+        let read = self.fetch_payloads(&release, ReadDepth::Complete, class).await?.extract()?;
+        // The page keeps what it reads for good, so a track with no title fails the read.
+        let mut tracks = read.mediums.iter().flat_map(|medium| medium.tracks());
+        if tracks.any(|track| track.title.is_none()) {
+            return Err(CatalogError::SourceData {
+                catalog: key.catalog().catalog(),
+                detail: format!("a track of the release of {key:?} has no title"),
+            });
+        }
+        Ok(read)
     }
 
     /// The work that the page of the lacked work `work_key` shows, as MusicBrainz states

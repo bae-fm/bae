@@ -18,6 +18,14 @@ pub enum ListedAlbumKey {
 }
 
 impl ListedAlbumKey {
+    /// The catalog that lists the album.
+    pub fn catalog(&self) -> LookupCatalog {
+        match self {
+            Self::ReleaseGroup(_) => LookupCatalog::MusicBrainz,
+            Self::DiscogsMaster(_) | Self::DiscogsRelease(_) => LookupCatalog::Discogs,
+        }
+    }
+
     /// The key that a list's item id names: Discogs' `master:123` or `release:456`, else a
     /// MusicBrainz release group's id.
     pub fn of(item_id: &str) -> Self {
@@ -38,12 +46,17 @@ pub(crate) async fn release_of(
 ) -> Result<LookupRef, CatalogError> {
     Ok(match key {
         ListedAlbumKey::ReleaseGroup(group) => {
-            let releases = musicbrainz.browse_group_releases(group, class).await?;
-            let first = releases.into_iter().min_by_key(|release| {
-                let unofficial = release.status.as_deref() != Some("Official");
-                let undated = release.date.is_none();
-                (unofficial, undated, release.date.clone(), release.id.clone())
-            });
+            let mut releases = Vec::new();
+            loop {
+                let (page, count) =
+                    musicbrainz.browse_group_releases(group, releases.len(), class).await?;
+                let ended = page.is_empty();
+                releases.extend(page);
+                if ended || releases.len() >= count {
+                    break;
+                }
+            }
+            let first = releases.into_iter().min_by_key(|release| release.rank(false));
             let release = first
                 .ok_or_else(|| crate::musicbrainz::MusicBrainzError::NotFound(group.clone()))?;
             LookupRef::new(LookupCatalog::MusicBrainz, release.id)

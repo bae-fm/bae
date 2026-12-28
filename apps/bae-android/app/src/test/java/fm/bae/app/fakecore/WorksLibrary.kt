@@ -27,6 +27,7 @@ import uniffi.bae_bridge_playlists.BridgeSharing
 import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeSyncTone
+import uniffi.bae_bridge_shared.BridgeWorkPage
 import uniffi.bae_bridge_shared.BridgeWorkSummary
 
 /** A composer's suite, its parts and two performances, in the library used by the work page tests. */
@@ -141,9 +142,9 @@ internal object WorksLibrary {
                 .mapIndexed { index, track ->
                     val part =
                         if (index % 2 == 0) {
-                            BridgeDetailsWork(DAWN_ID, FIRST_PART, 0u, SUITE_ID, null, null)
+                            BridgeDetailsWork(DAWN_ID, FIRST_PART, 0u, BridgeWorkPage.Held(SUITE_ID), null, null)
                         } else {
-                            BridgeDetailsWork(DUSK_ID, SECOND_PART, 0u, SUITE_ID, null, null)
+                            BridgeDetailsWork(DUSK_ID, SECOND_PART, 0u, BridgeWorkPage.Held(SUITE_ID), null, null)
                         }
                     track.id to
                         BridgeTrackCredits(

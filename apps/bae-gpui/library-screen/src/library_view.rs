@@ -234,11 +234,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
             let reads = library.album_page_reads();
             let images = pictures.images().clone();
             let actions = track_actions.clone();
-            let parts = LackedAlbumParts {
-                open_web_page: web_page_opener(open_page.clone(), ui.clone(), strings.clone()),
-                ui: ui.clone(),
-                unanswered: unanswered.clone(),
-            };
+            let open_web_page = web_page_opener(open_page.clone(), ui.clone(), strings.clone());
+            let parts = LackedAlbumParts::new(open_web_page, ui.clone(), unanswered.clone());
             let scrolls = scrolls.clone();
             Box::new(move |item: String, window: &mut Window, cx: &mut App| {
                 let (reads, images) = (reads.clone(), images.clone());

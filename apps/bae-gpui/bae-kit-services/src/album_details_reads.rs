@@ -21,6 +21,12 @@ pub trait AlbumDetailsReads {
         &self,
         item: String,
     ) -> Result<KeyedDetailQuery<String, BridgeLackedAlbum>, BridgeError>;
+
+    /// The title of that page, whose read has bae read nothing of the album.
+    fn lacked_album_title(
+        &self,
+        item: String,
+    ) -> Result<KeyedDetailQuery<String, String>, BridgeError>;
 }
 
 impl AlbumDetailsReads for BridgeAlbums {
@@ -43,5 +49,12 @@ impl AlbumDetailsReads for BridgeAlbums {
         item: String,
     ) -> Result<KeyedDetailQuery<String, BridgeLackedAlbum>, BridgeError> {
         crate::detail_reader::detail!(self.subscribe_lacked_album(), item)
+    }
+
+    fn lacked_album_title(
+        &self,
+        item: String,
+    ) -> Result<KeyedDetailQuery<String, String>, BridgeError> {
+        crate::detail_reader::detail!(self.subscribe_lacked_album_title(), item)
     }
 }

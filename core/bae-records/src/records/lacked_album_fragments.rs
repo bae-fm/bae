@@ -132,11 +132,27 @@ coven::fragment!(
 "#
 );
 
-// Whether this device's last read of the lacked album `item_key` failed.
+// The album the library holds of the lacked album `item_key`, as a person's listing
+// matches it; null while the library lacks it.
 coven::fragment!(
-    LackedAlbumReadFailed complete(item_key: String) { read_failed: bool },
+    LackedAlbumHeld complete(item_key: String) { held_album: Option<String> },
     r#"
-    SELECT EXISTS (SELECT 1 FROM lacked_album_failures WHERE item_key = :item_key)
-           AS read_failed
+    SELECT (SELECT MIN(item.held_album) FROM artist_list_items_held AS item
+            WHERE item.release_group = :item_key
+               OR (item.release_group IS NULL AND item.item_key = :item_key)) AS held_album
+"#
+);
+
+// Why this device's last read of the lacked album `item_key` did not keep it, and the
+// catalog that failed; both null where it did not fail.
+coven::fragment!(
+    LackedAlbumReadFailure complete(item_key: String) {
+        failure: Option<String>,
+        failed_catalog: Option<String>
+    },
+    r#"
+    SELECT (SELECT failure FROM lacked_album_failures WHERE item_key = :item_key) AS failure,
+           (SELECT catalog FROM lacked_album_failures WHERE item_key = :item_key)
+           AS failed_catalog
 "#
 );

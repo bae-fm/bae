@@ -198,6 +198,15 @@ impl SourcesSnapshot {
     }
 }
 
+/// Whether the source refused the request, so that asking again meets the same answer.
+pub(crate) fn refused(failure: &crate::LookupFailure) -> bool {
+    matches!(
+        failure,
+        crate::LookupFailure::Provider { status: Some(status) }
+            if (400..500).contains(status) && *status != 408 && *status != 429
+    )
+}
+
 /// Why a source could not be asked: a Discogs that refuses the key, or else
 /// whether asking again can get past `error`. A source that refuses the
 /// request itself answers the same way each time, unless it timed the request
@@ -206,11 +215,7 @@ pub fn failure_of(error: CatalogError) -> SourceFailure {
     if matches!(error, CatalogError::Discogs(DiscogsError::InvalidApiKey)) {
         return SourceFailure::KeyRefused;
     }
-    let refused = matches!(
-        crate::search::provider_failure(&error),
-        Some(crate::LookupFailure::Provider { status: Some(status) })
-            if (400..500).contains(&status) && status != 408 && status != 429
-    );
+    let refused = crate::search::provider_failure(&error).as_ref().is_some_and(refused);
     if !refused && error.category().retry_can_help() {
         SourceFailure::MayPass
     } else {

@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use bae_gpui_bae_kit::{
     BridgeCreditsSection, BridgeDetailsWork, BridgeLinkSite, BridgePeopleListRows,
-    BridgePersonSectionKind, BridgePersonWork, BridgeTrackCredits, BridgeWebLink,
+    BridgePersonSectionKind, BridgePersonWork, BridgeTrackCredits, BridgeWebLink, BridgeWorkPage,
     BridgeWorksHeading,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
@@ -125,7 +125,7 @@ fn credits_in_a_recordings_menu_opens_the_credits(cx: &mut TestAppContext) {
         work_id: "work-0".into(),
         title: WORK.into(),
         depth: 0,
-        page_work_id: "work-0".into(),
+        page: BridgeWorkPage::Held { work_id: "work-0".into() },
         composers: None,
         tracks: None,
     };

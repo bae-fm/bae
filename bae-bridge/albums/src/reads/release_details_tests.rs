@@ -291,8 +291,9 @@ async fn works_list_their_parts_under_them_with_the_tracks_that_perform_each() {
             ("Second Movement".to_string(), 1, Some(vec![run("2", "3")]), false),
         ]
     );
-    let pages: Vec<&str> = works.iter().map(|work| work.page_work_id.as_str()).collect();
-    assert_eq!(pages, [id(32).as_str(), id(32).as_str(), id(32).as_str()]);
+    let symphony = bae_bridge_shared::BridgeWorkPage::Held { work_id: id(32) };
+    let pages: Vec<_> = works.iter().map(|work| &work.page).collect();
+    assert_eq!(pages, [&symphony, &symphony, &symphony]);
 }
 
 /// A track's credits are its works, then the Musicians and Production credits

@@ -267,7 +267,7 @@ extension PersonPageListingTests {
         String(bridgeDiscogsDataNotice().prefix(20))
     }
 
-    private static let lackedAlbum = BridgeLackedItem(
+    static let lackedAlbum = BridgeLackedItem(
         id: "lacked-album",
         title: "Lacked Album",
         year: 1975,
@@ -275,11 +275,12 @@ extension PersonPageListingTests {
         coverUrl: nil
     )
 
-    private static let keptLackedAlbum = BridgeLackedAlbum(
+    static let keptLackedAlbum = BridgeLackedAlbum(
         title: "Lacked Album",
         year: 1975,
         coverUrl: nil,
         catalogs: [],
+        heldAlbumId: nil,
         content: .kept(
             album: BridgeKeptLackedAlbum(
                 artistLine: BridgeCreditLine(names: [
@@ -305,15 +306,29 @@ extension PersonPageListingTests {
                         secondColumnStart: nil
                     )
                 ],
-                sections: [],
-                lackedWorks: []
+                sections: [
+                    .works(
+                        heading: .works,
+                        works: [
+                            performed(
+                                "Held Work",
+                                .held(workId: "work-catalogued")
+                            ),
+                            performed(
+                                "Lacked Work",
+                                .lacked(workKey: "lacked-work")
+                            ),
+                        ]
+                    )
+                ]
             )
         )
     )
 
-    private static let keptLackedWork = BridgeLackedWork(
+    static let keptLackedWork = BridgeLackedWork(
         title: "Lacked Work",
         musicbrainzUrl: URL(string: "https://example.com/work")!,
+        heldWorkId: nil,
         content: .kept(
             work: BridgeKeptLackedWork(
                 workType: "Suite",
@@ -329,21 +344,42 @@ extension PersonPageListingTests {
                     )
                 ],
                 parts: [
-                    BridgeLackedWorkPart(
-                        workId: "lacked-part",
-                        heldWorkId: nil,
-                        title: "Lacked Part",
-                        writers: nil
-                    )
+                    part("Held Part", .held(workId: "work-catalogued")),
+                    part("Lacked Part", .lacked(workKey: "lacked-part")),
                 ]
             )
         )
     )
 
+    /// A work that the lacked album's track performs, whose row opens `page`.
+    private static func performed(_ title: String, _ page: BridgeWorkPage)
+        -> BridgeDetailsWork
+    {
+        BridgeDetailsWork(
+            workId: title,
+            title: title,
+            depth: 0,
+            page: page,
+            composers: nil,
+            tracks: nil
+        )
+    }
+
+    /// A part of the lacked work, whose row opens `page`.
+    private static func part(_ title: String, _ page: BridgeWorkPage)
+        -> BridgeLackedWorkPart
+    {
+        BridgeLackedWorkPart(
+            page: page,
+            title: title,
+            writers: nil
+        )
+    }
+
     /// The fake core where the artist's page has three of the library's
     /// albums and one it lacks, of which the page shows the first
     /// `albumsShown`, and a work of each kind.
-    private static func handle(albumsShown: UInt64 = 4) -> FakeAppHandle {
+    static func handle(albumsShown: UInt64 = 4) -> FakeAppHandle {
         PeopleWindow.handle { people in
             let held = Array(
                 (people.persons[0].albums[.albums] ?? []).prefix(3)

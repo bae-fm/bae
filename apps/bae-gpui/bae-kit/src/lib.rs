@@ -164,9 +164,9 @@ pub use bae_bridge_shared::{
 pub use bae_bridge_shared::{BridgeCountdown, BridgeFolderLabel, BridgeSideHeading};
 pub use bae_bridge_shared::{
     BridgeCreditJoin, BridgeCreditRole, BridgeCreditedName, BridgeCurrentTrackState,
-    BridgeDurationClock, BridgeExistingPerson, BridgeListedTrack, BridgePersonLink,
-    BridgePlayOutcome, BridgePreviewTarget, BridgeReleaseName, BridgeTermLabel, BridgeTrackDisplay,
-    BridgeTrackRating,
+    BridgeDurationClock, BridgeExistingPerson, BridgeLackedFailure, BridgeListedTrack,
+    BridgePersonLink, BridgePlayOutcome, BridgePreviewTarget, BridgeReleaseName, BridgeTermLabel,
+    BridgeTrackDisplay, BridgeTrackRating, BridgeWorkPage,
 };
 
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]

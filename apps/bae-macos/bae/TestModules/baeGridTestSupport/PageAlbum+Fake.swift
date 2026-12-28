@@ -168,7 +168,7 @@ extension PageAlbum {
         workId: workId,
         title: work,
         depth: 0,
-        pageWorkId: workId,
+        page: .held(workId: workId),
         composers: BridgePeopleLine(
             people: [
                 .init(

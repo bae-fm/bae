@@ -29,17 +29,61 @@ fn release(id: &str, status: &str, date: &str) -> serde_json::Value {
 #[tokio::test]
 async fn a_release_group_reads_its_earliest_official_release() {
     let fakes = FakeCatalogs::offline();
-    let releases = serde_json::json!({ "releases": [
+    let releases = serde_json::json!({ "release-count": 4, "releases": [
         release("promotion", "Promotion", "1969"),
         release("undated", "Official", ""),
         release("reissue", "Official", "1990-02-01"),
         release("first", "Official", "1975"),
     ] });
-    fakes.seed_group_releases(GROUP, releases.to_string());
+    fakes.seed_group_releases(GROUP, 0, releases.to_string());
 
     let chosen = chosen(&fakes, GROUP).await.expect("the releases answer");
 
     assert_eq!(chosen, LookupRef::new(LookupCatalog::MusicBrainz, "first"));
+}
+
+/// A group with more releases than one page answers is read page by page.
+#[tokio::test]
+async fn a_release_group_reads_an_earlier_release_on_its_second_page() {
+    let fakes = FakeCatalogs::offline();
+    let first = serde_json::json!({ "release-count": 2, "releases": [
+        release("reissue", "Official", "1990-02-01"),
+    ] });
+    let second = serde_json::json!({ "release-count": 2, "releases": [
+        release("first", "Official", "1975"),
+    ] });
+    fakes.seed_group_releases(GROUP, 0, first.to_string());
+    fakes.seed_group_releases(GROUP, 1, second.to_string());
+
+    let chosen = chosen(&fakes, GROUP).await.expect("both pages answer");
+
+    assert_eq!(chosen, LookupRef::new(LookupCatalog::MusicBrainz, "first"));
+}
+
+/// The page keeps what it reads for good, so a release with an untitled track is not read.
+#[tokio::test]
+async fn a_release_with_an_untitled_track_fails_the_read() {
+    let fakes = FakeCatalogs::offline();
+    let group = serde_json::json!({ "release-count": 1, "releases": [
+        release("untitled", "Official", "1975"),
+    ] });
+    fakes.seed_group_releases(GROUP, 0, group.to_string());
+    let document = crate::test_releases::mb_release_with_works(
+        "untitled",
+        "lacked",
+        &["Track One", ""],
+        &[1_000, 2_000],
+    );
+    fakes.seed_musicbrainz_release("untitled", document.to_string());
+    let class = CallClass::of_work(CallPriority::Background, fakes.providers().new_work());
+
+    let read = session(&fakes).read_listed_album(&ListedAlbumKey::of(GROUP), class).await;
+
+    assert!(
+        matches!(read, Err(CatalogError::SourceData { ref detail, .. }) if detail.contains("no title")),
+        "{:?}",
+        read.map(|_| "read")
+    );
 }
 
 #[tokio::test]

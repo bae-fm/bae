@@ -62,9 +62,9 @@ pub struct BridgeDetailsWork {
     pub title: String,
     /// How many listed works it is a part of: the apps indent a part by it.
     pub depth: u32,
-    /// The work whose page the row opens: the work itself, and for a part the
-    /// work it is listed under.
-    pub page_work_id: String,
+    /// The page the row opens: the work's own, and for a part that of the work it is
+    /// listed under.
+    pub page: bae_bridge_shared::BridgeWorkPage,
     /// The work's composers; `None` for a work with none.
     pub composers: Option<BridgePeopleLine>,
     /// The tracks that perform it; `None` when they are every track.

@@ -23,7 +23,7 @@ use bae_gpui_bae_kit_views::{
     ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, Heart, MenuLines, Presentations,
     Stars, WindowAction,
 };
-use bae_gpui_components::{GpuiMoreMenu, MoreMenuLook};
+use bae_gpui_components::{GpuiLinkText, GpuiMoreMenu, MoreMenuLook};
 use gpui::{
     div, px, AnyElement, App, Div, Entity, InteractiveElement, IntoElement, ParentElement, Role,
     SharedString, StatefulInteractiveElement, Styled, Window,
@@ -55,6 +55,9 @@ pub enum HeaderUnder<'a> {
     Details(&'a BridgeReleaseHead),
     /// That the library lacks the album, where the album page has Play.
     NotInLibrary,
+    /// A link to the album that the library has gained since its page opened as lacked,
+    /// where the album page has Play.
+    InLibrary(WindowAction),
 }
 
 pub struct AlbumPageActions<'a> {
@@ -189,21 +192,33 @@ impl GpuiAlbumHeader<'_> {
             HeaderUnder::NotInLibrary => {
                 let words = strings.read(cx);
                 let line = text!(words, Person, "Not in your library").into_owned();
-                // Where the album page's actions stand, as its Not on this device does.
-                head.child(
-                    GpuiThemeTextStyle::BODY
-                        .styled_div(true)
-                        .flex()
-                        .items_center()
-                        .pt(ThemeSpace::GROUP)
-                        .min_h(UNPLAYABLE_HEIGHT + ThemeSpace::GROUP)
-                        .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                        .child(shown_text(line, cx)),
-                )
-                .into_any_element()
+                head.child(where_actions_stand(theme).child(shown_text(line, cx)))
+                    .into_any_element()
+            }
+            HeaderUnder::InLibrary(open) => {
+                let words = strings.read(cx);
+                let link = GpuiLinkText {
+                    id: "album-head-view-in-library".into(),
+                    text: text!(words, Localizable, "View in library").into_owned().into(),
+                    tint: Some(theme.accent()),
+                    theme,
+                    open,
+                };
+                head.child(where_actions_stand(theme).child(link)).into_any_element()
             }
         }
     }
+}
+
+/// The line where the album page's actions stand, as its Not on this device does.
+fn where_actions_stand(theme: GpuiTheme) -> Div {
+    GpuiThemeTextStyle::BODY
+        .styled_div(true)
+        .flex()
+        .items_center()
+        .pt(ThemeSpace::GROUP)
+        .min_h(UNPLAYABLE_HEIGHT + ThemeSpace::GROUP)
+        .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
 }
 
 /// What a release line does when it is wider than the head.

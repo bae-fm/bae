@@ -3,7 +3,7 @@
 
 use super::BridgeCreditsSection;
 use bae_bridge_shared::{
-    BridgeCreditLine, BridgeDurationClock, BridgeLookupCatalog, BridgeSideHeading,
+    BridgeCreditLine, BridgeDurationClock, BridgeLackedFailure, BridgeSideHeading,
 };
 
 /// The page of an album the library lacks.
@@ -16,6 +16,9 @@ pub struct BridgeLackedAlbum {
     /// The catalogs' links, in the order surfaces list catalogs: the release's once bae
     /// keeps it, and until then the one of the catalog that lists the album.
     pub catalogs: Vec<bae_bridge_shared::BridgeReleaseRecord>,
+    /// The album the library has gained of this one since the page opened it as lacked;
+    /// `None` while the library lacks it.
+    pub held_album_id: Option<String>,
     pub content: BridgeLackedAlbumContent,
 }
 
@@ -24,8 +27,9 @@ pub struct BridgeLackedAlbum {
 pub enum BridgeLackedAlbumContent {
     /// bae is reading the release. `credit` is the artists as the lists print them.
     Fetching { credit: Option<String> },
-    /// The read of the release failed, or the device has no usable network.
-    Unreachable { credit: Option<String>, catalog: BridgeLookupCatalog },
+    /// The release could not be read, or the device has no usable network. `catalog` is
+    /// the name of the catalog that failed, the same in every language.
+    Unread { credit: Option<String>, catalog: String, failure: BridgeLackedFailure },
     /// bae keeps the release it read.
     Kept { album: BridgeKeptLackedAlbum },
 }
@@ -40,9 +44,6 @@ pub struct BridgeKeptLackedAlbum {
     /// The tracks in playing order, one group for each of the release's mediums.
     pub track_groups: Vec<BridgeLackedTrackGroup>,
     pub sections: Vec<BridgeCreditsSection>,
-    /// The works among `sections` that the library lacks: the MusicBrainz ids their rows
-    /// name as their pages. Each other row names the page of a work the library holds.
-    pub lacked_works: Vec<String>,
 }
 
 /// The tracks of one medium of an album the library lacks.

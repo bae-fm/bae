@@ -25,6 +25,17 @@ pub(crate) fn subscribe_person_edit_text(
     detail_read(library, query, |text| text)
 }
 
+/// The title of the page of a work the library lacks as it changes, read for the
+/// MusicBrainz id the subscription is set to. Unlike [`subscribe_lacked_work`], reading it
+/// has bae read nothing of the work.
+pub(crate) fn subscribe_lacked_work_title(
+    library: &LibraryManager,
+    store: &bae_store::Store,
+) -> bae_bridge_shared::live_reads::LiveDetail<String> {
+    let query = crate::reads::lacked_work::subscribe_lacked_work_title(store);
+    detail_read(library, query, |title| title)
+}
+
 /// The page of a work the library lacks as it changes, read for the MusicBrainz id the
 /// subscription is set to. While the read lives, bae reads the work it was last set to from
 /// MusicBrainz.

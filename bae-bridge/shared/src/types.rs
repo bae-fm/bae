@@ -21,6 +21,7 @@ mod gallery_shown;
 mod generated;
 #[cfg(desktop)]
 mod import;
+mod lacked_failure;
 mod library_playback;
 mod library_standing;
 mod listed_track;
@@ -46,6 +47,7 @@ mod storage;
 mod storage_failure;
 mod track_list;
 mod web_address;
+mod work_page;
 
 pub use album::*;
 pub use album_sort::*;
@@ -63,6 +65,7 @@ pub use gallery_shown::*;
 pub use generated::*;
 #[cfg(desktop)]
 pub use import::*;
+pub use lacked_failure::*;
 pub use library_playback::*;
 pub use library_standing::*;
 pub use listed_track::BridgeCurrentTrackState;
@@ -90,6 +93,7 @@ pub use storage::*;
 pub use storage_failure::*;
 pub use track_list::*;
 pub use web_address::*;
+pub use work_page::*;
 
 mod release_storage_action;
 pub use release_storage_action::*;

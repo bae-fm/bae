@@ -67,7 +67,7 @@ extension BridgeCreditsSection {
                 title: heading == .work ? String(localized: "Work") : String(localized: "Works"),
                 rows: works.map {
                     .work(
-                        title: IosDetailsLine($0.title, link: .work(id: $0.pageWorkId)),
+                        title: IosDetailsLine($0.title, link: $0.route),
                         writers: $0.composers?.people ?? [],
                         tracks: $0.tracks?.text,
                         depth: Int($0.depth)

@@ -236,6 +236,32 @@ impl AlbumDetailsReads for FakeAlbums {
     ) -> Result<KeyedDetailQuery<String, BridgeLackedAlbum>, BridgeError> {
         keyed_detail(&self.line, "subscribe_lacked_album", item, self.lacked_albums.clone())
     }
+
+    fn lacked_album_title(
+        &self,
+        item: String,
+    ) -> Result<KeyedDetailQuery<String, String>, BridgeError> {
+        let pages = self.lacked_albums.clone();
+        keyed_title(&self.line, "subscribe_lacked_album_title", item, pages, |page| page.title)
+    }
+}
+
+/// A keyed read of the title of each page that `fixtures` answers for an id.
+pub(super) fn keyed_title<V>(
+    line: &OwedAnswers,
+    name: &'static str,
+    id: String,
+    fixtures: Arc<FakeAnswers<String, Option<V>>>,
+    title: fn(V) -> String,
+) -> Result<KeyedDetailQuery<String, String>, BridgeError>
+where
+    V: Clone + Send + 'static,
+{
+    let (query, _) = keyed_read(line, name, id, move |id, _| {
+        let answers = fixtures.get(name, id)?.into_iter();
+        Ok(answers.map(|answer| answer.map(|page| page.map(title))).collect::<Vec<_>>())
+    })?;
+    Ok(query)
 }
 
 /// A keyed read that owes the fixture's answers for each id it is pointed at.

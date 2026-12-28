@@ -110,13 +110,25 @@ pub(crate) struct Queued {
     images: Arc<FakeImages>,
     pub(crate) clock: Arc<coven::FixedClock>,
     /// The device, whose network a test takes away.
-    installation: coven::Coven,
+    pub(crate) installation: coven::Coven,
     /// The library's directory.
     folder: bae_util::test_files::TestFolder,
 }
 
 impl Queued {
     pub(crate) async fn new() -> Self {
+        let library = Self::of_nobody().await;
+        RecordsFixture::new().artist(PERSON, "Some Name").write(&library.records).await;
+        library
+            .records
+            .link_person_catalog_record(PERSON, LookupCatalog::Discogs, DISCOGS_ID)
+            .await
+            .unwrap();
+        library
+    }
+
+    /// A library of nobody, so that nothing is queued.
+    pub(crate) async fn of_nobody() -> Self {
         let folder = bae_util::test_files::TestFolder::new();
         let sources = bae_store::TestSources::system();
         let (installation, handle) = bae_store::test_fixtures::kept_store::blank_store_in(
@@ -128,11 +140,6 @@ impl Queued {
         .await;
         let store = sources.store(handle);
         let records = crate::test_fixtures::test_records(&store);
-        RecordsFixture::new().artist(PERSON, "Some Name").write(&records).await;
-        records
-            .link_person_catalog_record(PERSON, LookupCatalog::Discogs, DISCOGS_ID)
-            .await
-            .unwrap();
         let clock = Arc::new(coven::FixedClock::new(std::time::UNIX_EPOCH));
         let fakes = Arc::new(FakeCatalogs::offline());
         let images = Arc::new(FakeImages::default());
@@ -149,7 +156,7 @@ impl Queued {
         clippy::disallowed_methods,
         reason = "test code: it takes the runtime the test runs on"
     )]
-    async fn start_downloads_telling(
+    pub(crate) async fn start_downloads_telling(
         &self,
         asked: Option<mpsc::UnboundedSender<()>>,
     ) -> PersonDownloads {
@@ -264,7 +271,7 @@ fn member_document(id: &str, name: &str) -> String {
 }
 
 /// Wait until a download asks about a person.
-async fn asked_about_one(asked: &mut mpsc::UnboundedReceiver<()>) {
+pub(crate) async fn asked_about_one(asked: &mut mpsc::UnboundedReceiver<()>) {
     tokio::time::timeout(HANG_GUARD, asked.recv())
         .await
         .expect("a person is asked about")

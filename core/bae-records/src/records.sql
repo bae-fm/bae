@@ -440,8 +440,7 @@ CREATE TABLE IF NOT EXISTS lacked_albums (
     item_key TEXT PRIMARY KEY CHECK (item_key <> ''),
     title TEXT NOT NULL,
     year INTEGER,
-    discogs_page TEXT CHECK (discogs_page <> ''),
-    saved_at TEXT NOT NULL
+    discogs_page TEXT CHECK (discogs_page <> '')
 ) STRICT;
 
 -- The catalog records of a lacked album, as `release_records` states a
@@ -521,18 +520,21 @@ CREATE TABLE IF NOT EXISTS lacked_album_work_people (
 CREATE INDEX IF NOT EXISTS idx_lacked_album_work_people_person
     ON lacked_album_work_people (person_id);
 
--- The lacked albums whose release this device's last read failed to get,
--- which their open pages say. This device's own.
+-- The lacked albums whose release this device's last read did not keep, with why and the
+-- catalog that failed, which their open pages say. This device's own.
 CREATE TABLE IF NOT EXISTS lacked_album_failures (
-    item_key TEXT PRIMARY KEY CHECK (item_key <> '')
+    item_key TEXT PRIMARY KEY CHECK (item_key <> ''),
+    failure TEXT NOT NULL CHECK (
+        failure IN ('may_pass', 'needs_key', 'key_refused', 'no_record', 'unreadable')
+    ),
+    catalog TEXT NOT NULL CHECK (catalog <> '')
 ) STRICT;
 
 -- A work the library lacks whose page someone opened, as MusicBrainz states it.
 CREATE TABLE IF NOT EXISTS lacked_works (
     work_key TEXT PRIMARY KEY CHECK (work_key <> ''),
     title TEXT NOT NULL,
-    work_type TEXT CHECK (work_type <> ''),
-    saved_at TEXT NOT NULL
+    work_type TEXT CHECK (work_type <> '')
 ) STRICT;
 
 -- A writer of a lacked work, as `lacked_album_credits` states a credit.
@@ -563,10 +565,13 @@ CREATE TABLE IF NOT EXISTS lacked_work_parts (
 
 CREATE INDEX IF NOT EXISTS idx_lacked_work_parts_part ON lacked_work_parts (part_key);
 
--- The lacked works that this device's last read failed to get, which their
--- open pages say. This device's own.
+-- The lacked works that this device's last read did not keep, with why, which their open
+-- pages say. This device's own.
 CREATE TABLE IF NOT EXISTS lacked_work_failures (
-    work_key TEXT PRIMARY KEY CHECK (work_key <> '')
+    work_key TEXT PRIMARY KEY CHECK (work_key <> ''),
+    failure TEXT NOT NULL CHECK (
+        failure IN ('may_pass', 'needs_key', 'key_refused', 'no_record', 'unreadable')
+    )
 ) STRICT;
 
 -- The covers of albums the library lacks, each kept once a tile has shown it,
@@ -1169,6 +1174,51 @@ CREATE INDEX IF NOT EXISTS idx_release_records_catalog_key ON release_records (c
 
 CREATE INDEX IF NOT EXISTS idx_release_records_catalog_album ON release_records
     (catalog, CASE WHEN kind = 'album' THEN key ELSE album_key END);
+
+-- Each row of a list with the album the library holds of it, or null. A person's page and
+-- the page of a lacked album ask it.
+--
+-- The library holds the album by the release records of the release group, or
+-- of a Discogs page that a listed row of the group names, so that each row of
+-- one album finds the same one; an item of no group, by its own Discogs page.
+-- A `+` takes a column's affinity away, so that the index of release records by
+-- album key answers the lookup.
+CREATE VIEW IF NOT EXISTS artist_list_items_held AS
+SELECT item.*,
+    COALESCE(
+        (SELECT MIN(release.album_id)
+         FROM release_records AS record
+         CROSS JOIN releases AS release ON release.id = record.release_id
+         WHERE record.catalog = 'musicbrainz'
+           AND (CASE WHEN record.kind = 'album' THEN record.key ELSE record.album_key END)
+               = +item.release_group),
+        (SELECT MIN(release.album_id)
+         FROM artist_list_items AS linked
+         CROSS JOIN release_records AS record
+                 ON record.catalog = 'discogs'
+                    AND (CASE WHEN record.kind = 'album' THEN record.key
+                              ELSE record.album_key END) = +linked.discogs_master
+         CROSS JOIN releases AS release ON release.id = record.release_id
+         WHERE linked.release_group = item.release_group),
+        (SELECT MIN(release.album_id)
+         FROM artist_list_items AS linked
+         CROSS JOIN release_records AS record
+                 ON record.catalog = 'discogs' AND record.kind = 'pressing'
+                    AND record.key = linked.discogs_release
+         CROSS JOIN releases AS release ON release.id = record.release_id
+         WHERE linked.release_group = item.release_group),
+        (SELECT MIN(release.album_id)
+         FROM release_records AS record
+         CROSS JOIN releases AS release ON release.id = record.release_id
+         WHERE record.catalog = 'discogs'
+           AND (CASE WHEN record.kind = 'album' THEN record.key ELSE record.album_key END)
+               = +item.discogs_master),
+        (SELECT MIN(release.album_id)
+         FROM release_records AS record
+         CROSS JOIN releases AS release ON release.id = record.release_id
+         WHERE record.catalog = 'discogs' AND record.kind = 'pressing'
+           AND record.key = item.discogs_release)) AS held_album
+FROM artist_list_items AS item;
 
 -- The mediums a release holds — the discs, records or tapes its audio was
 -- read from — in order.

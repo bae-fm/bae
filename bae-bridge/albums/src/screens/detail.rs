@@ -49,6 +49,14 @@ detail_subscription! {
 }
 
 detail_subscription! {
+    object: LackedAlbumTitleSubscription,
+    built by lacked_album_title,
+    snapshot: BridgeLackedAlbumTitleSnapshot,
+    record: String,
+    id: String = String,
+}
+
+detail_subscription! {
     object: LackedAlbumSubscription,
     built by lacked_album,
     snapshot: BridgeLackedAlbumSnapshot,

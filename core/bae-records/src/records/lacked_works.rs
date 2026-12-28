@@ -1,10 +1,10 @@
 //! The works the library lacks whose pages someone opened (§2.3, "A lacked work's page"):
 //! what bae keeps of what MusicBrainz says of each.
 
+use super::lacked_downloads::LackedFailure;
 use super::*;
 use bae_catalogs::source_release::{PartDirection, SourceWork, SourceWorkEvent};
 use bae_store::WriteStatements as _;
-use bae_util::timestamp::StoredTimestamp as _;
 
 coven::read!(
     LackedWorkKept(work_key: &'p str) { kept: bool },
@@ -12,15 +12,10 @@ coven::read!(
 );
 
 coven::write!(
-    InsertLackedWork(
-        work_key: &'p str,
-        title: &'p str,
-        work_type: Option<&'p str>,
-        saved_at: &'p str,
-    ),
+    InsertLackedWork(work_key: &'p str, title: &'p str, work_type: Option<&'p str>),
     r#"
-    INSERT INTO lacked_works (work_key, title, work_type, saved_at)
-    VALUES (:work_key, :title, :work_type, :saved_at)
+    INSERT INTO lacked_works (work_key, title, work_type)
+    VALUES (:work_key, :title, :work_type)
 "#
 );
 
@@ -57,8 +52,12 @@ coven::write!(
 );
 
 coven::write!(
-    FailLackedWork(work_key: &'p str),
-    "INSERT OR IGNORE INTO lacked_work_failures (work_key) VALUES (:work_key)"
+    FailLackedWork(work_key: &'p str, failure: &'p str),
+    r#"
+    INSERT INTO lacked_work_failures (work_key, failure)
+    VALUES (:work_key, :failure)
+    ON CONFLICT (work_key) DO UPDATE SET failure = excluded.failure
+"#
 );
 
 impl Records {
@@ -79,12 +78,17 @@ impl Records {
             .await
     }
 
-    /// Say that the last read of the lacked work `work_key` failed.
-    pub(super) async fn fail_lacked_work(&self, work_key: &str) -> Result<(), DbError> {
+    /// Say that the last read of the lacked work `work_key` failed, and why.
+    pub(super) async fn fail_lacked_work(
+        &self,
+        work_key: &str,
+        failure: LackedFailure,
+    ) -> Result<(), DbError> {
         let work_key = work_key.to_string();
         self.store
             .call_sql(move |sql| {
-                sql.run(&FailLackedWorkParams { work_key: &work_key })?;
+                let failure = failure.column();
+                sql.run(&FailLackedWorkParams { work_key: &work_key, failure })?;
                 Ok(())
             })
             .await
@@ -128,7 +132,6 @@ fn write_lacked_work(
         work_key,
         title: &work.title,
         work_type: work.work_type.as_deref().filter(|work_type| !work_type.is_empty()),
-        saved_at: &now.to_rfc3339(),
     })?;
 
     let mut writers = Vec::new();
@@ -171,6 +174,16 @@ fn write_lacked_work(
         })?;
     }
     Ok(())
+}
+
+#[cfg(any(test, feature = "test-utils"))]
+impl Records {
+    /// One read of the lacked work `work_key` that fails, and the next try, which forgets
+    /// that it did.
+    pub async fn fail_and_retry_lacked_work_for_test(&self, work_key: &str) -> Result<(), DbError> {
+        self.fail_lacked_work(work_key, LackedFailure::MayPass).await?;
+        self.clear_lacked_work_failure(work_key).await
+    }
 }
 
 #[cfg(test)]

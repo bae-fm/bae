@@ -6,7 +6,7 @@ use std::rc::Rc;
 use bae_gpui_album_tracks::{GpuiCreditSection, GpuiTrackCreditsFace};
 use bae_gpui_bae_kit::{
     theme::ThemeSpace, BridgeCreditsSection, BridgeDetailsWork, BridgeNameLink, BridgePeopleLine,
-    BridgePersonLink, BridgeTrackCredits, BridgeWorksHeading,
+    BridgePersonLink, BridgeTrackCredits, BridgeWorkPage, BridgeWorksHeading,
 };
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_work_budgets::release_details_open;
@@ -32,7 +32,7 @@ fn works_with_a_part() -> BridgeCreditsSection {
         work_id: format!("work-{depth}"),
         title: format!("Work Title {depth}"),
         depth,
-        page_work_id: format!("work-{depth}"),
+        page: BridgeWorkPage::Held { work_id: format!("work-{depth}") },
         composers,
         tracks: None,
     };

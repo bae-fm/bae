@@ -39,7 +39,10 @@ public struct MacLackedAlbum: View {
                 MacLackedAlbumPage(
                     page: page,
                     onOpen: { uiStore.navigate(to: $0) },
-                    onOpenWork: { open(work: $0, of: page) }
+                    onOpenWork: { uiStore.openWorkPage($0) },
+                    onViewInLibrary: page.heldAlbumId.map { albumId in
+                        { uiStore.navigateToAlbum(albumId) }
+                    }
                 )
                 .collapsesLibraryHeading()
             }
@@ -52,19 +55,6 @@ public struct MacLackedAlbum: View {
         .readOnAppear { show() }
         .onDisappear { reader?.close() }
         .countsLayout(countsBody)
-    }
-
-    /// The page a work's row opens: the work's in the library, or the one of
-    /// a work the library lacks.
-    private func open(work: String, of page: BridgeLackedAlbum) {
-        if case .kept(let album) = page.content,
-            album.lackedWorks.contains(work)
-        {
-            uiStore.openLackedWork(work)
-        }
-        else {
-            uiStore.openWork(work)
-        }
     }
 
     private func show() {
@@ -101,7 +91,9 @@ private struct MacLackedAlbumPage: View {
 
     let page: BridgeLackedAlbum
     let onOpen: (BridgePersonLink) -> Void
-    let onOpenWork: (String) -> Void
+    let onOpenWork: (BridgeWorkPage) -> Void
+    /// Opens the album in the library, once the library holds it.
+    let onViewInLibrary: (() -> Void)?
 
     /// The left column's width, and the cover's side.
     private static let sideWidth: CGFloat = 300
@@ -114,7 +106,8 @@ private struct MacLackedAlbumPage: View {
                     notInLibraryTitle: page.title,
                     artists: artists,
                     year: page.year,
-                    onOpenArtist: onOpen
+                    onOpenArtist: onOpen,
+                    onViewInLibrary: onViewInLibrary
                 )
                 content
             }
@@ -160,11 +153,46 @@ private struct MacLackedAlbumPage: View {
         switch page.content {
         case .kept(let album):
             album.artistLine
-        case .fetching(let credit), .unreachable(let credit, _):
+        case .fetching(let credit), .unread(let credit, _, _):
             BridgeCreditLine(
                 names: credit.map {
                     [BridgeCreditedName(name: $0, join: nil, link: nil)]
                 } ?? []
+            )
+        }
+    }
+
+    /// What the page says of why it has no tracks or credits of the album.
+    private func unreadLine(
+        _ failure: BridgeLackedFailure,
+        catalog: String
+    ) -> Text {
+        switch failure {
+        case .unreachable:
+            Text(
+                "bae cannot reach \(catalog), so there are no tracks or credits yet.",
+                tableName: "Person",
+                bundle: .baeKit
+            )
+        case .needsKey:
+            Text(verbatim: BridgeErrorCategory.discogsKeyMissing.localizedLine)
+        case .keyRefused:
+            Text(
+                "Discogs refused the API key. Change it in import settings.",
+                tableName: "Person",
+                bundle: .baeKit
+            )
+        case .noRecord:
+            Text(
+                "\(catalog) has no record of this album, so there are no tracks or credits.",
+                tableName: "Person",
+                bundle: .baeKit
+            )
+        case .unreadable:
+            Text(
+                "bae could not read this album from \(catalog), so there are no tracks or credits.",
+                tableName: "Person",
+                bundle: .baeKit
             )
         }
     }
@@ -182,14 +210,8 @@ private struct MacLackedAlbumPage: View {
             )
             .frame(maxWidth: .infinity)
             .padding(.vertical, ThemeSpace.page)
-        case .unreachable(_, let catalog):
-            MacNote(
-                Text(
-                    "bae cannot reach \(bridgeLookupCatalogName(catalog: catalog)), so there are no tracks or credits yet.",
-                    tableName: "Person",
-                    bundle: .baeKit
-                )
-            )
+        case .unread(_, let catalog, let failure):
+            MacNote(unreadLine(failure, catalog: catalog))
         case .kept(let album):
             MacLackedTracks(groups: album.trackGroups)
             MacDetailsCredits(

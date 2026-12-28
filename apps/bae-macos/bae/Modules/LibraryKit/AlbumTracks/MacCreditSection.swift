@@ -77,7 +77,7 @@ struct MacCreditSections: View {
     let sections: [BridgeCreditsSection]
     var narrow = false
     let onOpen: (BridgePersonLink) -> Void
-    let onOpenWork: (String) -> Void
+    let onOpenWork: (BridgeWorkPage) -> Void
 
     var body: some View {
         ForEach(Array(sections.enumerated()), id: \.offset) { _, section in
@@ -110,7 +110,7 @@ struct MacCreditSections: View {
             depth: Int(work.depth),
             tracks: work.tracks?.text
         ) {
-            MacLinkText(text: work.title) { onOpenWork(work.pageWorkId) }
+            MacLinkText(text: work.title) { onOpenWork(work.page) }
         } role: {
             if let composers = work.composers {
                 // The role column's grey, like the words between the writers.

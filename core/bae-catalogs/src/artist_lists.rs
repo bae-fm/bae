@@ -315,9 +315,7 @@ fn first_album(releases: Vec<MbListedRelease>) -> Option<MbListedRelease> {
             .release_group
             .as_ref()
             .is_some_and(|group| group.secondary_types.iter().any(|kind| kind == "Compilation"));
-        let unofficial = release.status.as_deref() != Some("Official");
-        let undated = release.date.is_none();
-        (unofficial, compilation, undated, release.date.clone(), release.id.clone())
+        release.rank(compilation)
     })
 }
 

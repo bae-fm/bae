@@ -9,7 +9,7 @@ use crate::types::{
 };
 use bae_bridge_shared::{
     BridgeCreditRole, BridgeDurationUnits, BridgePersonLink, BridgeReleaseRecord,
-    BridgeSourceAudioSummary,
+    BridgeSourceAudioSummary, BridgeWorkPage,
 };
 use bae_records::records::details_rows::{
     details_credits_of_json, details_works_of_json, track_works_of_json, DbNamedPerson,
@@ -18,6 +18,7 @@ use bae_records::records::details_rows::{
 use bae_records::records::release_detail::{DbReleasePressing, ReleasePressing};
 use bae_store::{DbError, Store};
 use bae_types::credit_role::CreditSection;
+use bae_types::mediums::TrackPosition;
 use bae_types::pressing::{
     area_term, edition_labels, edition_terms, edition_year, localized, media_terms,
     pressing_details, FactTerm,
@@ -182,16 +183,20 @@ fn people_line(people: Vec<DbNamedPerson>) -> Result<Option<BridgePeopleLine>, D
     Ok(Some(BridgePeopleLine { people }))
 }
 
-fn covered_tracks(runs: Vec<DbTrackRun>) -> Option<BridgeCoveredTracks> {
+/// The tracks a row covers, from their `runs` and the words `text` gives a position.
+pub(super) fn covered_tracks<P>(
+    runs: Vec<DbTrackRun<P>>,
+    text: impl Fn(&P) -> String,
+) -> Option<BridgeCoveredTracks> {
     match runs.as_slice() {
         [] => None,
-        [run] if run.count == 1 => Some(BridgeCoveredTracks::One { position: run.first.text() }),
+        [run] if run.count == 1 => Some(BridgeCoveredTracks::One { position: text(&run.first) }),
         _ => Some(BridgeCoveredTracks::Runs {
             runs: runs
                 .into_iter()
                 .map(|run| BridgeTrackRun {
-                    first: run.first.text(),
-                    last: run.last.text(),
+                    first: text(&run.first),
+                    last: text(&run.last),
                     count: run.count,
                 })
                 .collect(),
@@ -212,9 +217,9 @@ pub(crate) fn release_credit_sections(
                 work_id: work.work_id,
                 title: work.title,
                 depth: work.depth,
-                page_work_id,
+                page: BridgeWorkPage::Held { work_id: page_work_id },
                 composers: people_line(work.composers)?,
-                tracks: covered_tracks(work.tracks),
+                tracks: covered_tracks(work.tracks, TrackPosition::text),
             })
         })
         .collect::<Result<_, DbError>>()?;
@@ -233,7 +238,7 @@ pub(crate) fn track_credit_sections(
         .into_iter()
         .map(|work| {
             Ok(BridgeDetailsWork {
-                page_work_id: work.work_id.clone(),
+                page: BridgeWorkPage::Held { work_id: work.work_id.clone() },
                 work_id: work.work_id,
                 title: work.title,
                 depth: 0,
@@ -251,27 +256,42 @@ fn credit_sections(
     heading: BridgeWorksHeading,
     works_first: bool,
 ) -> Result<Vec<BridgeCreditsSection>, DbError> {
-    let mut musicians = Vec::new();
-    let mut production = Vec::new();
-    let mut other = Vec::new();
+    let mut credits = Vec::new();
     for row in details_credits_of_json(credit_rows)? {
-        let section = match row.section {
-            CreditSection::Musicians => &mut musicians,
-            CreditSection::Production => &mut production,
-            CreditSection::Other => &mut other,
-        };
-        let tracks = covered_tracks(row.runs());
+        let tracks = covered_tracks(row.runs(), TrackPosition::text);
         let people: Vec<BridgeNameLink> =
             row.people.into_iter().map(name_link).collect::<Result<_, _>>()?;
         let picture = people.iter().find_map(|person| person.picture.clone());
         let role = BridgeCreditRole::from_core(row.role);
-        section.push(BridgeDetailsCredit { role, people, picture, tracks });
+        credits.push((row.section, BridgeDetailsCredit { role, people, picture, tracks }));
+    }
+    Ok(sections_of(credits, works, heading, works_first))
+}
+
+/// The sections of `credits`, each in its own section, and of `works`, in display order:
+/// musicians, works (before the musicians where `works_first`), production, then the
+/// rest.
+pub(super) fn sections_of(
+    credits: Vec<(CreditSection, BridgeDetailsCredit)>,
+    works: Vec<BridgeDetailsWork>,
+    heading: BridgeWorksHeading,
+    works_first: bool,
+) -> Vec<BridgeCreditsSection> {
+    let mut musicians = Vec::new();
+    let mut production = Vec::new();
+    let mut other = Vec::new();
+    for (section, credit) in credits {
+        match section {
+            CreditSection::Musicians => musicians.push(credit),
+            CreditSection::Production => production.push(credit),
+            CreditSection::Other => other.push(credit),
+        }
     }
     let musicians =
         (!musicians.is_empty()).then_some(BridgeCreditsSection::Musicians { credits: musicians });
     let works = (!works.is_empty()).then_some(BridgeCreditsSection::Works { heading, works });
     let first = if works_first { [works, musicians] } else { [musicians, works] };
-    Ok(first
+    first
         .into_iter()
         .chain([
             (!production.is_empty())
@@ -279,7 +299,7 @@ fn credit_sections(
             (!other.is_empty()).then_some(BridgeCreditsSection::Other { credits: other }),
         ])
         .flatten()
-        .collect())
+        .collect()
 }
 
 /// Follow the Details of the release the request names, from none.

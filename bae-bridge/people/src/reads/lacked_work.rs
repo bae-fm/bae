@@ -6,7 +6,8 @@ use crate::types::{
     BridgeKeptLackedWork, BridgeLackedWork, BridgeLackedWorkContent, BridgeLackedWorkPart,
     BridgeLackedWorkWriter,
 };
-use bae_bridge_shared::{BridgeCreditRole, BridgePersonLink};
+use bae_bridge_shared::{BridgeCreditRole, BridgeLackedFailure, BridgePersonLink, BridgeWorkPage};
+use bae_records::LackedFailure;
 use bae_store::{DbError, Store};
 use bae_types::credit_role::CreditedAs;
 
@@ -15,7 +16,8 @@ use bae_types::credit_role::CreditedAs;
 coven::read!(
     LackedWorkHeadOf(work: String) {
         network_usable: Option<bool>,
-        read_failed: bool,
+        failure: Option<String>,
+        held_work: Option<String>,
         listed_title: Option<String>,
         part_title: Option<String>,
         album_work_title: Option<String>,
@@ -23,11 +25,13 @@ coven::read!(
         work_type: Option<String>,
     },
     r#"
-    SELECT network.network_usable, failed.read_failed, listed.listed_title, part.part_title,
-           album.album_work_title, kept.kept_title, kept.work_type
+    SELECT network.network_usable, failed.failure, held.held_work, listed.listed_title,
+           part.part_title, album.album_work_title, kept.kept_title, kept.work_type
     FROM @bae_store::network::NetworkUsable AS network
-    JOIN @bae_records::records::lacked_work_fragments::LackedWorkReadFailed(work_key: :work)
+    JOIN @bae_records::records::lacked_work_fragments::LackedWorkReadFailure(work_key: :work)
          AS failed ON 1
+    JOIN @bae_records::records::lacked_work_fragments::LackedWorkHeld(work_key: :work)
+         AS held ON 1
     LEFT JOIN @bae_records::records::lacked_work_fragments::ListedWorkTitle(work_key: :work)
            AS listed ON 1
     LEFT JOIN @bae_records::records::lacked_work_fragments::LackedPartTitle(work_key: :work)
@@ -38,6 +42,40 @@ coven::read!(
            AS kept ON 1
 "#
 );
+
+// The title of the lacked work's page, from the kept page, else from what names the work.
+coven::read!(
+    LackedWorkTitleOf(work: String) { title: Option<String> },
+    r#"
+    SELECT COALESCE(kept.kept_title, listed.listed_title, part.part_title,
+                    album.album_work_title) AS title
+    FROM (SELECT 1) AS asked
+    LEFT JOIN @bae_records::records::lacked_work_fragments::ListedWorkTitle(work_key: :work)
+           AS listed ON 1
+    LEFT JOIN @bae_records::records::lacked_work_fragments::LackedPartTitle(work_key: :work)
+           AS part ON 1
+    LEFT JOIN @bae_records::records::lacked_work_fragments::LackedAlbumWorkTitle(work_key: :work)
+           AS album ON 1
+    LEFT JOIN @bae_records::records::lacked_work_fragments::KeptLackedWork(work_key: :work)
+           AS kept ON 1
+"#
+);
+
+/// Follow the title of the lacked work the request names, from none. Following it says
+/// nothing of the page being open.
+pub(crate) fn subscribe_lacked_work_title(
+    store: &Store,
+) -> coven::ReconfigurableLiveQuery<Option<String>, Option<String>, DbError> {
+    store
+        .subscribe_reconfigurable(None::<String>, |work| {
+            Ok(coven::Maybe::new(work.clone(), |work| LackedWorkTitleOfParams {
+                work: work.clone(),
+            }))
+        })
+        .process(|_, rows| {
+            Ok(rows.and_then(|(_, rows)| rows.into_iter().next()).and_then(|row| row.title))
+        })
+}
 
 coven::read!(
     LackedWorkWritersOf(work: String) {
@@ -103,15 +141,25 @@ pub(crate) fn subscribe_lacked_work(
                 Some(_) => {
                     BridgeLackedWorkContent::Kept { work: kept(head.work_type, writers, parts)? }
                 }
-                None if head.read_failed || head.network_usable == Some(false) => {
-                    BridgeLackedWorkContent::Unreachable
+                None if head.failure.is_some() || head.network_usable == Some(false) => {
+                    let failure = match head.failure.as_deref() {
+                        Some(column) => LackedFailure::from_column(column)?,
+                        // The device has no network to read it with.
+                        None => LackedFailure::MayPass,
+                    };
+                    BridgeLackedWorkContent::Unread {
+                        failure: BridgeLackedFailure::from_core(failure),
+                    }
                 }
                 None => BridgeLackedWorkContent::Fetching,
             };
-            let musicbrainz_url = format!("https://musicbrainz.org/work/{work}")
-                .parse()
-                .map_err(|_| DbError::unreadable("a lacked work's id", &work))?;
-            Ok(Some(BridgeLackedWork { title, musicbrainz_url, content }))
+            let musicbrainz_url = format!("https://musicbrainz.org/work/{work}").parse().map_err(
+                |error: url::ParseError| {
+                    DbError::unreadable("a lacked work's id", format!("{work}: {error}"))
+                },
+            )?;
+            let held_work_id = head.held_work;
+            Ok(Some(BridgeLackedWork { title, musicbrainz_url, held_work_id, content }))
         })
 }
 
@@ -125,8 +173,10 @@ fn kept(
     let parts = parts
         .into_iter()
         .map(|part| BridgeLackedWorkPart {
-            work_id: part.part_key,
-            held_work_id: part.part_held_work,
+            page: match part.part_held_work {
+                Some(work_id) => BridgeWorkPage::Held { work_id },
+                None => BridgeWorkPage::Lacked { work_key: part.part_key.clone() },
+            },
             title: part.part_title,
             writers: part.part_credit,
         })

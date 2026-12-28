@@ -36,7 +36,10 @@ extension ShotScene {
             size: CGSize(width: 1200, height: 640),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
-            lackedWorkStage(boardLackedWork(.unreachable), height: 640)
+            lackedWorkStage(
+                boardLackedWork(.unread(failure: .unreachable)),
+                height: 640
+            )
         },
     ]
 
@@ -85,6 +88,7 @@ extension ShotScene {
         BridgeLackedWork(
             title: "Second Harbor",
             musicbrainzUrl: URL(string: "https://example.com/musicbrainz")!,
+            heldWorkId: nil,
             content: content
         )
     }
@@ -124,8 +128,7 @@ extension ShotScene {
 
     private static func part(_ title: String) -> BridgeLackedWorkPart {
         BridgeLackedWorkPart(
-            workId: title,
-            heldWorkId: nil,
+            page: .lacked(workKey: title),
             title: title,
             writers: "Odile Fen"
         )

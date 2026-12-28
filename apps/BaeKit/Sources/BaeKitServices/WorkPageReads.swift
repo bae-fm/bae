@@ -94,6 +94,8 @@ public struct WorkPageReads: Sendable {
     public let sections: @Sendable () -> DetailQuery<BridgeWorkSections>
     /// The page of a work the library lacks, named by its MusicBrainz id.
     public let lackedWork: @Sendable () -> DetailQuery<BridgeLackedWork>
+    /// The title of that page, whose read has bae read nothing of the work.
+    public let lackedWorkTitle: @Sendable () -> DetailQuery<String>
 
     public init(
         head: @escaping @Sendable () -> DetailQuery<BridgeWorkSummary> = {
@@ -115,6 +117,9 @@ public struct WorkPageReads: Sendable {
         },
         lackedWork: @escaping @Sendable () -> DetailQuery<BridgeLackedWork> = {
             fatalError("Library lacked works are not installed")
+        },
+        lackedWorkTitle: @escaping @Sendable () -> DetailQuery<String> = {
+            fatalError("Library lacked work titles are not installed")
         }
     ) {
         self.head = head
@@ -123,6 +128,7 @@ public struct WorkPageReads: Sendable {
         self.tracks = tracks
         self.sections = sections
         self.lackedWork = lackedWork
+        self.lackedWorkTitle = lackedWorkTitle
     }
 
     /// The reads of a work's page through `handle`.
@@ -163,6 +169,26 @@ public struct WorkPageReads: Sendable {
                     handle.people().subscribeLackedWork(),
                     unanswered: unanswered
                 )
+            },
+            lackedWorkTitle: {
+                DetailQuery(
+                    handle.people().subscribeLackedWorkTitle(),
+                    unanswered: unanswered
+                )
+            }
+        )
+    }
+}
+
+extension KeyedDetailQuery where Id == String, Value == String {
+    init(
+        _ subscription: LackedWorkTitleSubscription,
+        unanswered: UnansweredCount?
+    ) {
+        self.init(
+            setId: { try subscription.setId(id: $0) },
+            values: PulledValues(subscription, unanswered: unanswered) {
+                DetailDelivery(id: $0.id, value: $0.value)
             }
         )
     }

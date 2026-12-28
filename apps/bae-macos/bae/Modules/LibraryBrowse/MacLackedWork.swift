@@ -41,7 +41,12 @@ public struct MacLackedWork: View {
         }
         .overlay {
             if let error, page == nil {
-                MacNotice(error: error, look: .centered)
+                MacNotice(
+                    title: String(localized: "Could not load this work"),
+                    advice: nil,
+                    error: error,
+                    look: .centered
+                )
             }
         }
         .readOnAppear { show() }
@@ -111,10 +116,57 @@ private struct MacLackedWorkPage: View {
             if case .kept(let work) = page.content, let type = work.workType {
                 Text(type)
             }
-            Text("Not in your library", tableName: "Person", bundle: .baeKit)
+            if let workId = page.heldWorkId {
+                MacLinkText(
+                    text: String(localized: "View in library"),
+                    tint: Theme.accent,
+                    action: { uiStore.openWork(workId) }
+                )
+            }
+            else {
+                Text(
+                    "Not in your library",
+                    tableName: "Person",
+                    bundle: .baeKit
+                )
+            }
         }
         .themeText(.body)
         .foregroundStyle(Theme.textSecondary)
+    }
+
+    /// What the page says of why it has no credits or parts of the work.
+    private func unreadLine(_ failure: BridgeLackedFailure) -> Text {
+        let catalog = bridgeCatalogName(catalog: .musicBrainz)
+        return switch failure {
+        case .unreachable:
+            Text(
+                "bae cannot reach \(catalog), so there are no credits or parts yet.",
+                tableName: "Person",
+                bundle: .baeKit
+            )
+        // MusicBrainz takes no key, so only a Discogs page meets these.
+        case .needsKey:
+            Text(verbatim: BridgeErrorCategory.discogsKeyMissing.localizedLine)
+        case .keyRefused:
+            Text(
+                "Discogs refused the API key. Change it in import settings.",
+                tableName: "Person",
+                bundle: .baeKit
+            )
+        case .noRecord:
+            Text(
+                "\(catalog) has no record of this work, so there are no credits or parts.",
+                tableName: "Person",
+                bundle: .baeKit
+            )
+        case .unreadable:
+            Text(
+                "bae could not read this work from \(catalog), so there are no credits or parts.",
+                tableName: "Person",
+                bundle: .baeKit
+            )
+        }
     }
 
     @ViewBuilder
@@ -130,14 +182,8 @@ private struct MacLackedWorkPage: View {
             )
             .frame(maxWidth: .infinity)
             .padding(.vertical, ThemeSpace.page)
-        case .unreachable:
-            MacNote(
-                Text(
-                    "bae cannot reach \(bridgeCatalogName(catalog: .musicBrainz)), so there are no credits or parts yet.",
-                    tableName: "Person",
-                    bundle: .baeKit
-                )
-            )
+        case .unread(let failure):
+            MacNote(unreadLine(failure))
         case .kept(let work):
             if !work.writers.isEmpty {
                 writers(work.writers)
@@ -173,14 +219,7 @@ private struct MacLackedWorkPage: View {
                     title: part.title,
                     subtitle: part.writers,
                     bleed: true,
-                    action: {
-                        if let held = part.heldWorkId {
-                            uiStore.openWork(held)
-                        }
-                        else {
-                            uiStore.openLackedWork(part.workId)
-                        }
-                    }
+                    action: { uiStore.openWorkPage(part.page) }
                 )
             }
         }

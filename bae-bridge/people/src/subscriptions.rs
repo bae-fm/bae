@@ -167,6 +167,15 @@ impl BridgePeople {
         crate::screens::person_head(self.services.subscribe_person_head(), self.runtime.clone())
     }
 
+    /// The title of the page of a work the library lacks, by its MusicBrainz id, showing
+    /// nothing until `set_id`.
+    pub fn subscribe_lacked_work_title(&self) -> Arc<crate::LackedWorkTitleSubscription> {
+        crate::screens::lacked_work_title(
+            self.services.subscribe_lacked_work_title(),
+            self.runtime.clone(),
+        )
+    }
+
     /// The page of a work the library lacks, by its MusicBrainz id, showing nothing until
     /// `set_id`.
     pub fn subscribe_lacked_work(&self) -> Arc<crate::LackedWorkSubscription> {

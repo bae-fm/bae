@@ -69,6 +69,6 @@ async fn a_kept_page_has_the_works_type_writers_and_parts() {
     // The library credits them on nothing, so they have an artist's page.
     assert!(matches!(writer.link, BridgePersonLink::Artist { .. }), "{:?}", writer.link);
     let [part] = work.parts.as_slice() else { panic!("one part: {:?}", work.parts) };
-    assert_eq!((part.work_id.as_str(), part.title.as_str()), (PART, "First Part"));
-    assert_eq!(part.held_work_id, None);
+    assert_eq!(part.title, "First Part");
+    assert_eq!(part.page, bae_bridge_shared::BridgeWorkPage::Lacked { work_key: PART.to_string() });
 }

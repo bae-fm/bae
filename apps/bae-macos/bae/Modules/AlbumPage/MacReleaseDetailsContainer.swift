@@ -43,9 +43,9 @@ struct MacReleaseDetailsContainer: View {
         uiStore.navigate(to: link)
     }
 
-    private func openWork(_ workId: String) {
+    private func openWork(_ page: BridgeWorkPage) {
         uiStore.dismissAllSheets()
-        uiStore.openWork(workId)
+        uiStore.openWorkPage(page)
     }
 
     private func show() {

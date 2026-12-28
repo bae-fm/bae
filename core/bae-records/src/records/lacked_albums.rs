@@ -1,13 +1,14 @@
 //! The albums the library lacks whose pages someone opened (§2.3, "A lacked album's page"):
 //! what bae keeps of the release it read each one from.
 
+use super::lacked_downloads::LackedFailure;
 use super::*;
+use bae_catalogs::catalog::Catalog;
 use bae_catalogs::credits::ArtistCredit;
 use bae_catalogs::records::ReleaseRecord;
 use bae_catalogs::source_release::{stated_credits, SourceRelease, SourceWorkEvent};
 use bae_store::WriteStatements as _;
 use bae_types::credit_role::CreditedAs;
-use bae_util::timestamp::StoredTimestamp as _;
 use std::collections::HashSet;
 
 coven::read!(
@@ -21,11 +22,10 @@ coven::write!(
         title: &'p str,
         year: Option<i32>,
         discogs_page: Option<String>,
-        saved_at: &'p str,
     ),
     r#"
-    INSERT INTO lacked_albums (item_key, title, year, discogs_page, saved_at)
-    VALUES (:item_key, :title, :year, :discogs_page, :saved_at)
+    INSERT INTO lacked_albums (item_key, title, year, discogs_page)
+    VALUES (:item_key, :title, :year, :discogs_page)
 "#
 );
 
@@ -113,8 +113,12 @@ coven::write!(
 );
 
 coven::write!(
-    FailLackedAlbum(item_key: &'p str),
-    "INSERT OR IGNORE INTO lacked_album_failures (item_key) VALUES (:item_key)"
+    FailLackedAlbum(item_key: &'p str, failure: &'p str, catalog: &'p str),
+    r#"
+    INSERT INTO lacked_album_failures (item_key, failure, catalog)
+    VALUES (:item_key, :failure, :catalog)
+    ON CONFLICT (item_key) DO UPDATE SET failure = excluded.failure, catalog = excluded.catalog
+"#
 );
 
 /// One credit to write, before its artist is resolved.
@@ -150,12 +154,22 @@ impl Records {
             .await
     }
 
-    /// Say that the last read of the lacked album `item_key`'s release failed.
-    pub(super) async fn fail_lacked_album(&self, item_key: &str) -> Result<(), DbError> {
+    /// Say that the last read of the lacked album `item_key`'s release failed, why, and on
+    /// which catalog.
+    pub(super) async fn fail_lacked_album(
+        &self,
+        item_key: &str,
+        failure: LackedFailure,
+        catalog: Catalog,
+    ) -> Result<(), DbError> {
         let item_key = item_key.to_string();
         self.store
             .call_sql(move |sql| {
-                sql.run(&FailLackedAlbumParams { item_key: &item_key })?;
+                sql.run(&FailLackedAlbumParams {
+                    item_key: &item_key,
+                    failure: failure.column(),
+                    catalog: catalog.as_str(),
+                })?;
                 Ok(())
             })
             .await
@@ -201,7 +215,6 @@ fn write_lacked_album(
         title: &album.title,
         year: album.first_year.or(album.year),
         discogs_page: release.discogs_page.as_ref().map(ToString::to_string),
-        saved_at: &now.to_rfc3339(),
     })?;
     write_records(sql, item_key, &release.records())?;
 
@@ -237,7 +250,12 @@ fn write_lacked_album(
             track: number,
             medium: *medium,
             position: track.position.as_deref(),
-            title: track.title.as_deref().unwrap_or_default(),
+            title: track.title.as_deref().ok_or_else(|| {
+                DbError::unreadable(
+                    "a lacked album's track",
+                    format!("track {number} has no title"),
+                )
+            })?,
             duration_ms: track.duration_ms.and_then(|length| i64::try_from(length).ok()),
         })?;
         credits.extend(line.iter().map(|credit| Credit {
@@ -333,6 +351,19 @@ fn write_records(
     Ok(())
 }
 
+#[cfg(any(test, feature = "test-utils"))]
+impl Records {
+    /// One read of the lacked album `item_key` that fails, and the next try, which forgets
+    /// that it did.
+    pub async fn fail_and_retry_lacked_album_for_test(
+        &self,
+        item_key: &str,
+    ) -> Result<(), DbError> {
+        self.fail_lacked_album(item_key, LackedFailure::MayPass, Catalog::MusicBrainz).await?;
+        self.clear_lacked_album_failure(item_key).await
+    }
+}
+
 #[cfg(test)]
 coven::read!(
     LackedRows { tracks: i64, credits: i64, works: i64, writers: i64, people: i64 },
@@ -346,5 +377,37 @@ coven::read!(
 );
 
 #[cfg(test)]
+coven::read!(LackedAlbumsKept { kept: i64 }, "SELECT COUNT(*) AS kept FROM lacked_albums");
+
+#[cfg(test)]
+coven::read!(
+    LackedAlbumFailures { item_key: String, failure: String },
+    "SELECT item_key, failure FROM lacked_album_failures"
+);
+
+#[cfg(test)]
+impl Records {
+    /// Return once the library keeps a lacked album's page.
+    pub(super) async fn a_lacked_album_kept_for_test(&self) {
+        let kept = self
+            .store
+            .subscribe(LackedAlbumsKeptParams {})
+            .process(|rows| Ok(rows.into_iter().map(|row| row.kept).sum::<i64>()));
+        let mut kept = self.store.results(kept);
+        tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
+            while kept.next().await.expect("the pages are followed").expect("they read") == 0 {}
+        })
+        .await
+        .expect("a lacked album's page is kept");
+    }
+
+    /// Why the reads of the lacked albums whose last one failed did.
+    pub(super) async fn lacked_album_failures_for_test(&self) -> Vec<(String, String)> {
+        let failures = self.store.read_rows(LackedAlbumFailuresParams {}).await.unwrap();
+        failures.into_iter().map(|row| (row.item_key, row.failure)).collect()
+    }
+}
+
+#[cfg(test)]
 #[path = "lacked_albums_tests.rs"]
-mod tests;
+pub(super) mod tests;

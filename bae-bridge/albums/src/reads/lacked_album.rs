@@ -2,19 +2,21 @@
 //! of it: what the catalogs list, what bae keeps of the release it read, whether the last
 //! read failed and whether the device has a network.
 
+use super::release_details::{covered_tracks, sections_of};
 use crate::types::{
     BridgeCoveredTracks, BridgeCreditsSection, BridgeDetailsCredit, BridgeDetailsWork,
     BridgeKeptLackedAlbum, BridgeLackedAlbum, BridgeLackedAlbumContent, BridgeLackedTrack,
-    BridgeLackedTrackGroup, BridgeNameLink, BridgePeopleLine, BridgeTrackRun, BridgeWorksHeading,
+    BridgeLackedTrackGroup, BridgeNameLink, BridgePeopleLine, BridgeWorksHeading,
 };
 use bae_bridge_shared::{
-    BridgeCreditRole, BridgeDurationClock, BridgeLookupCatalog, BridgeReleaseRecord,
-    BridgeSideHeading,
+    BridgeCreditRole, BridgeDurationClock, BridgeLackedFailure, BridgeReleaseRecord,
+    BridgeSideHeading, BridgeWorkPage,
 };
-use bae_catalogs::catalog::{Catalog, LookupCatalog};
+use bae_catalogs::catalog::Catalog;
 use bae_catalogs::listed_albums::ListedAlbumKey;
 use bae_catalogs::records::{MetadataRef, ReleaseRecord};
-use bae_records::records::details_rows::{DbNamedPerson, DbPersonPage};
+use bae_records::records::details_rows::{runs_of, DbNamedPerson, DbPersonPage};
+use bae_records::LackedFailure;
 use bae_store::{DbError, Store};
 use bae_types::credit_role::{CreditSection, CreditedAs};
 use bae_types::credits::CreditLine;
@@ -24,7 +26,9 @@ use bae_types::credits::CreditLine;
 coven::read!(
     LackedAlbumHeadOf(item: String) {
         network_usable: Option<bool>,
-        read_failed: bool,
+        failure: Option<String>,
+        failed_catalog: Option<String>,
+        held_album: Option<String>,
         listed_title: Option<String>,
         listed_year: Option<u32>,
         listed_credit: Option<String>,
@@ -34,18 +38,49 @@ coven::read!(
         discogs_page: Option<String>,
     },
     r#"
-    SELECT network.network_usable, failed.read_failed, listed.listed_title,
-           listed.listed_year, listed.listed_credit, listed.listed_cover, kept.kept_title,
-           kept.kept_year, kept.discogs_page
+    SELECT network.network_usable, failed.failure, failed.failed_catalog, held.held_album,
+           listed.listed_title, listed.listed_year, listed.listed_credit, listed.listed_cover,
+           kept.kept_title, kept.kept_year, kept.discogs_page
     FROM @bae_store::network::NetworkUsable AS network
-    JOIN @bae_records::records::lacked_album_fragments::LackedAlbumReadFailed(item_key: :item)
+    JOIN @bae_records::records::lacked_album_fragments::LackedAlbumReadFailure(item_key: :item)
          AS failed ON 1
+    JOIN @bae_records::records::lacked_album_fragments::LackedAlbumHeld(item_key: :item)
+         AS held ON 1
     LEFT JOIN @bae_records::records::lacked_album_fragments::ListedAlbumHead(item_key: :item)
            AS listed ON 1
     LEFT JOIN @bae_records::records::lacked_album_fragments::KeptLackedAlbum(item_key: :item)
            AS kept ON 1
 "#
 );
+
+// The title of the lacked album's page: the kept page's, else the lists'.
+coven::read!(
+    LackedAlbumTitleOf(item: String) { title: Option<String> },
+    r#"
+    SELECT COALESCE(kept.kept_title, listed.listed_title) AS title
+    FROM (SELECT 1) AS asked
+    LEFT JOIN @bae_records::records::lacked_album_fragments::ListedAlbumHead(item_key: :item)
+           AS listed ON 1
+    LEFT JOIN @bae_records::records::lacked_album_fragments::KeptLackedAlbum(item_key: :item)
+           AS kept ON 1
+"#
+);
+
+/// Follow the title of the lacked album the request names, from none. Following it says
+/// nothing of the page being open.
+pub(crate) fn subscribe_lacked_album_title(
+    store: &Store,
+) -> coven::ReconfigurableLiveQuery<Option<String>, Option<String>, DbError> {
+    store
+        .subscribe_reconfigurable(None::<String>, |item| {
+            Ok(coven::Maybe::new(item.clone(), |item| LackedAlbumTitleOfParams {
+                item: item.clone(),
+            }))
+        })
+        .process(|_, rows| {
+            Ok(rows.and_then(|(_, rows)| rows.into_iter().next()).and_then(|row| row.title))
+        })
+}
 
 coven::read!(
     LackedAlbumTracksOf(item: String) {
@@ -166,9 +201,14 @@ pub(crate) fn subscribe_lacked_album(
                 Some(_) => BridgeLackedAlbumContent::Kept {
                     album: kept(head.discogs_page, tracks, credits, works)?,
                 },
-                None if head.read_failed || head.network_usable == Some(false) => {
-                    let catalog = BridgeLookupCatalog::from_core(catalog_of(&item));
-                    BridgeLackedAlbumContent::Unreachable { credit: head.listed_credit, catalog }
+                None if head.failure.is_some() || head.network_usable == Some(false) => {
+                    let (failure, catalog) =
+                        unread(&item, head.failure.as_deref(), head.failed_catalog.as_deref())?;
+                    BridgeLackedAlbumContent::Unread {
+                        credit: head.listed_credit,
+                        catalog: catalog.display_name().to_string(),
+                        failure: BridgeLackedFailure::from_core(failure),
+                    }
                 }
                 None => BridgeLackedAlbumContent::Fetching { credit: head.listed_credit },
             };
@@ -178,27 +218,35 @@ pub(crate) fn subscribe_lacked_album(
                 year: head.kept_year.or(listed_year),
                 cover_url: head.listed_cover,
                 catalogs: records.into_iter().map(BridgeReleaseRecord::from_core).collect(),
+                held_album_id: head.held_album,
                 content,
             }))
         })
 }
 
-/// The catalog that lists the album of the item id `item`.
-fn catalog_of(item: &str) -> LookupCatalog {
-    match ListedAlbumKey::of(item) {
-        ListedAlbumKey::ReleaseGroup(_) => LookupCatalog::MusicBrainz,
-        ListedAlbumKey::DiscogsMaster(_) | ListedAlbumKey::DiscogsRelease(_) => {
-            LookupCatalog::Discogs
-        }
-    }
+/// Why the page of the item id `item` is unread, and the catalog that failed it: what
+/// the last read's failure states, or, on a device with no network, that the catalog that
+/// lists it cannot be reached.
+fn unread(
+    item: &str,
+    failure: Option<&str>,
+    catalog: Option<&str>,
+) -> Result<(LackedFailure, Catalog), DbError> {
+    let (Some(failure), Some(catalog)) = (failure, catalog) else {
+        return Ok((LackedFailure::MayPass, ListedAlbumKey::of(item).catalog().catalog()));
+    };
+    let catalog = catalog
+        .parse()
+        .map_err(|reason: String| DbError::unreadable("a lacked album's failed catalog", reason))?;
+    Ok((LackedFailure::from_column(failure)?, catalog))
 }
 
 /// A work that the album's tracks perform, as its row gathers it.
 struct PerformedWork {
     /// MusicBrainz's id of the work.
     key: String,
-    /// The id its row opens: the work the library holds, else `key`.
-    page: String,
+    /// The page its row opens.
+    page: BridgeWorkPage,
     title: String,
     tracks: Vec<usize>,
     writers: Vec<BridgeNameLink>,
@@ -250,17 +298,11 @@ fn kept(
             tracks,
         })
         .collect();
-    // A work of several tracks or writers has several rows, one after another only where
-    // one track performs it.
-    let mut lacked_works: Vec<String> = Vec::new();
-    for work in works.iter().filter(|work| work.work_held.is_none()) {
-        if !lacked_works.contains(&work.work_key) {
-            lacked_works.push(work.work_key.clone());
-        }
-    }
     let discogs_page = discogs_page
         .map(|page| {
-            page.parse().map_err(|_| DbError::unreadable("a lacked album's Discogs page", page))
+            page.parse().map_err(|error: url::ParseError| {
+                DbError::unreadable("a lacked album's Discogs page", format!("{page}: {error}"))
+            })
         })
         .transpose()?;
     Ok(BridgeKeptLackedAlbum {
@@ -268,7 +310,6 @@ fn kept(
         discogs_page,
         track_groups,
         sections: sections(&credits, works, &positions)?,
-        lacked_works,
     })
 }
 
@@ -328,38 +369,17 @@ pub(super) fn name_link(
     super::release_details::name_link(person)
 }
 
-/// The tracks a row covers, of the `count` tracks of positions `positions`; `None` for a
-/// row of the whole album.
+/// The tracks a row covers, of the tracks of positions `positions`; `None` for a row of
+/// the whole album.
 fn covered(tracks: &[usize], positions: &[String]) -> Option<BridgeCoveredTracks> {
-    if tracks.is_empty() || tracks.len() == positions.len() {
+    if tracks.len() == positions.len() {
         return None;
     }
-    let mut runs: Vec<(usize, usize)> = Vec::new();
-    for &track in tracks {
-        match runs.last_mut() {
-            Some((_, last)) if *last + 1 == track => *last = track,
-            _ => runs.push((track, track)),
-        }
-    }
-    Some(match runs.as_slice() {
-        [(first, last)] if first == last => {
-            BridgeCoveredTracks::One { position: positions[*first].clone() }
-        }
-        _ => BridgeCoveredTracks::Runs {
-            runs: runs
-                .into_iter()
-                .map(|(first, last)| BridgeTrackRun {
-                    first: positions[first].clone(),
-                    last: positions[last].clone(),
-                    count: u32::try_from(last - first + 1).unwrap_or(u32::MAX),
-                })
-                .collect(),
-        },
-    })
+    let places = tracks.iter().map(|&track| (track as u32, positions[track].as_str()));
+    covered_tracks(runs_of(places), |position| position.to_string())
 }
 
-/// The sections of the album's credits and works, in Details' order: musicians, works,
-/// production, then the rest.
+/// The sections of the album's credits and works, as Details shows a release's.
 fn sections(
     credits: &[LackedAlbumCreditsOfRow],
     works: Vec<LackedAlbumWorksOfRow>,
@@ -437,17 +457,14 @@ fn sections(
             }
         }
     }
-    let mut musicians = Vec::new();
-    let mut production = Vec::new();
-    let mut other = Vec::new();
-    for (section, credit, _, _) in rows {
-        match CreditSection::from_key(section) {
-            Some(CreditSection::Musicians) => musicians.push(credit),
-            Some(CreditSection::Production) => production.push(credit),
-            Some(CreditSection::Other) => other.push(credit),
-            None => return Err(DbError::unreadable("a role's section", section)),
-        }
-    }
+    let credits = rows
+        .into_iter()
+        .map(|(section, credit, _, _)| {
+            let section = CreditSection::from_key(section)
+                .ok_or_else(|| DbError::unreadable("a role's section", section))?;
+            Ok((section, credit))
+        })
+        .collect::<Result<Vec<_>, DbError>>()?;
 
     // Each work once, in the order the tracks first perform them.
     let mut performed: Vec<PerformedWork> = Vec::new();
@@ -463,7 +480,10 @@ fn sections(
             Some(index) => index,
             None => {
                 performed.push(PerformedWork {
-                    page: row.work_held.unwrap_or_else(|| row.work_key.clone()),
+                    page: match row.work_held {
+                        Some(work_id) => BridgeWorkPage::Held { work_id },
+                        None => BridgeWorkPage::Lacked { work_key: row.work_key.clone() },
+                    },
                     key: row.work_key,
                     title: row.work_title,
                     tracks: Vec::new(),
@@ -488,23 +508,13 @@ fn sections(
             work_id: key,
             title,
             depth: 0,
-            page_work_id: page,
+            page,
             composers: (!writers.is_empty()).then_some(BridgePeopleLine { people: writers }),
             tracks: covered(&tracks, positions),
         })
         .collect();
 
-    let heading = BridgeWorksHeading::Works;
-    Ok([
-        (!musicians.is_empty()).then_some(BridgeCreditsSection::Musicians { credits: musicians }),
-        (!works.is_empty()).then_some(BridgeCreditsSection::Works { heading, works }),
-        (!production.is_empty())
-            .then_some(BridgeCreditsSection::Production { credits: production }),
-        (!other.is_empty()).then_some(BridgeCreditsSection::Other { credits: other }),
-    ]
-    .into_iter()
-    .flatten()
-    .collect())
+    Ok(sections_of(credits, works, BridgeWorksHeading::Works, false))
 }
 
 #[cfg(test)]

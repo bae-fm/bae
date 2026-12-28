@@ -128,8 +128,8 @@ impl FakeCatalogs {
 
     /// MusicBrainz answers the releases of the release group `release_group_id` with
     /// `raw_json`.
-    pub fn seed_group_releases(&self, release_group_id: &str, raw_json: String) {
-        self.musicbrainz.seed_group_releases(release_group_id, raw_json);
+    pub fn seed_group_releases(&self, release_group_id: &str, offset: usize, raw_json: String) {
+        self.musicbrainz.seed_group_releases(release_group_id, offset, raw_json);
     }
 
     /// MusicBrainz answers the lookup of `page` alone with a link from each

@@ -52,6 +52,12 @@ impl AlbumsServices {
         )
     }
 
+    /// The title of the page of an album the library lacks as it changes; see
+    /// [`live_reads::subscribe_lacked_album_title`].
+    pub fn subscribe_lacked_album_title(&self) -> LiveDetail<String> {
+        live_reads::subscribe_lacked_album_title(self.library.manager(), self.library.store())
+    }
+
     /// The page of an album the library lacks as it changes; see
     /// [`live_reads::subscribe_lacked_album`].
     pub fn subscribe_lacked_album(&self) -> LiveDetail<crate::types::BridgeLackedAlbum> {

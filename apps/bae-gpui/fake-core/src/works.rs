@@ -6,7 +6,10 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{KeyedDetailQuery, WorkPageReads, WorkPageValue};
 
-use crate::{albums::keyed_detail, FakeAnswers, FakeDetailAnswers, OwedAnswers};
+use crate::{
+    albums::{keyed_detail, keyed_title},
+    FakeAnswers, FakeDetailAnswers, OwedAnswers,
+};
 
 #[derive(Clone)]
 enum WorkFixtures {
@@ -149,5 +152,13 @@ impl WorkPageReads for FakeWorkReads {
         id: String,
     ) -> Result<KeyedDetailQuery<String, BridgeLackedWork>, BridgeError> {
         keyed_detail(&self.line, "subscribe_lacked_work", id, self.lacked.clone())
+    }
+
+    fn lacked_work_title(
+        &self,
+        id: String,
+    ) -> Result<KeyedDetailQuery<String, String>, BridgeError> {
+        let pages = self.lacked.clone();
+        keyed_title(&self.line, "subscribe_lacked_work_title", id, pages, |page| page.title)
     }
 }

@@ -25,14 +25,14 @@ public struct MacTrackCredits: View, Equatable {
     /// Open the page of a name, a work or the like, which also closes the
     /// popover.
     let onOpen: (BridgePersonLink) -> Void
-    let onOpenWork: (String) -> Void
+    let onOpenWork: (BridgeWorkPage) -> Void
     let onClose: () -> Void
 
     public init(
         reads: AlbumDetailsReads,
         trackId: String,
         onOpen: @escaping (BridgePersonLink) -> Void,
-        onOpenWork: @escaping (String) -> Void,
+        onOpenWork: @escaping (BridgeWorkPage) -> Void,
         onClose: @escaping () -> Void
     ) {
         self.reads = reads

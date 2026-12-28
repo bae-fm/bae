@@ -171,6 +171,15 @@ impl BridgeAlbums {
         )
     }
 
+    /// The title of the page of an album the library lacks, showing nothing until `set_id`
+    /// names one by the id its lists give it.
+    pub fn subscribe_lacked_album_title(&self) -> Arc<crate::LackedAlbumTitleSubscription> {
+        crate::screens::lacked_album_title(
+            self.services.subscribe_lacked_album_title(),
+            self.runtime.clone(),
+        )
+    }
+
     /// The page of an album the library lacks, showing nothing until `set_id` names one by
     /// the id its lists give it.
     pub fn subscribe_lacked_album(&self) -> Arc<crate::LackedAlbumSubscription> {

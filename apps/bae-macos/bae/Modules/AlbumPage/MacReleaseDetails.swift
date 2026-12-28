@@ -18,7 +18,7 @@ struct MacReleaseDetails: View {
     var pointerOver: String?
     let onDone: () -> Void
     let onOpen: (BridgePersonLink) -> Void
-    let onOpenWork: (String) -> Void
+    let onOpenWork: (BridgeWorkPage) -> Void
 
     /// The left column's width, and the cover's side.
     private static let sideWidth: CGFloat = 300

@@ -14,6 +14,7 @@ import uniffi.bae_bridge_albums.BridgeCreditsSection
 import uniffi.bae_bridge_albums.BridgeDetailsWork
 import uniffi.bae_bridge_albums.BridgeWorksHeading
 import uniffi.bae_bridge_people.BridgeWorkSections
+import uniffi.bae_bridge_shared.BridgeWorkPage
 
 /**
  * The library of the details and works tests as a fake core answers for it: one album of six tracks, whose Details
@@ -37,7 +38,7 @@ internal object SuiteLibrary {
         id: String,
         title: String,
         depth: UInt,
-    ) = BridgeDetailsWork(workId = id, title = title, depth = depth, pageWorkId = SUITE_ID, composers = null, tracks = null)
+    ) = BridgeDetailsWork(workId = id, title = title, depth = depth, page = BridgeWorkPage.Held(SUITE_ID), composers = null, tracks = null)
 
     fun handle(line: AnswerLine): FakeAppHandle {
         val album = BridgeFixtures.album(ALBUM_ID, OTHER_SUITE_ALBUM).copy(artistLine = creditLineNamed("The Lamp Menders"))

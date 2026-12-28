@@ -211,7 +211,7 @@ impl GpuiDetailsCredits<'_> {
         cx: &App,
     ) -> AnyElement {
         let direction = TextDirection::translated(strings);
-        let page = work.page_work_id.clone();
+        let page = work.page.clone();
         let open = self.open_work.clone();
         let id: SharedString = format!("details-work-{section}-{row}").into();
         let title = GpuiLinkText {

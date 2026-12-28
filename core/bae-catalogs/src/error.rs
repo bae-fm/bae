@@ -81,13 +81,25 @@ impl TypedError for CatalogError {
 impl CatalogError {
     /// Whether the catalog answered that it has no page under the id asked
     /// for, which is its answer and not a failure to give one.
-    pub(crate) fn is_absent(&self) -> bool {
+    pub fn is_absent(&self) -> bool {
         matches!(
             self,
             Self::MusicBrainz(MusicBrainzError::NotFound(_))
                 | Self::Wikidata(WikidataError::NotFound(_))
                 | Self::Discogs(DiscogsError::NotFound)
         )
+    }
+
+    /// The catalog that failed; `None` for a picture's service.
+    pub fn catalog(&self) -> Option<Catalog> {
+        match self {
+            Self::MusicBrainz(_) => Some(Catalog::MusicBrainz),
+            Self::Wikidata(_) => Some(Catalog::Wikidata),
+            Self::Discogs(_) | Self::DiscogsNotConfigured => Some(Catalog::Discogs),
+            Self::SourceData { catalog, .. } => Some(*catalog),
+            Self::InvalidKey(invalid) => Some(invalid.catalog),
+            Self::RemoteImage(_) => None,
+        }
     }
 
     /// The class a surface words this failure in: a catalog's failure to

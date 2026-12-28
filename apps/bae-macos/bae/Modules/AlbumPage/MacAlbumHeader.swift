@@ -20,6 +20,7 @@ struct MacAlbumHeader: View {
         case page(MacAlbumActions, lines: [String])
         case details(BridgeReleaseHead, pointerOver: String?)
         case notInLibrary
+        case inLibrary(view: () -> Void)
     }
 
     let title: String
@@ -46,18 +47,21 @@ struct MacAlbumHeader: View {
         self.under = .details(release, pointerOver: pointerOver)
     }
 
-    /// The header of an album the library lacks, which says so where the album page has Play.
+    /// The header of the page of an album the library lacked when it opened. Where the
+    /// album page has Play, it says that the library lacks the album, or once
+    /// `onViewInLibrary` can open it there, links to it.
     init(
         notInLibraryTitle title: String,
         artists: BridgeCreditLine,
         year: Int32?,
-        onOpenArtist: @escaping (BridgePersonLink) -> Void
+        onOpenArtist: @escaping (BridgePersonLink) -> Void,
+        onViewInLibrary: (() -> Void)?
     ) {
         self.title = title
         self.artists = artists
         self.year = year
         self.onOpenArtist = onOpenArtist
-        self.under = .notInLibrary
+        self.under = onViewInLibrary.map(Under.inLibrary) ?? .notInLibrary
     }
 
     /// A header with the album page's actions.
@@ -142,20 +146,33 @@ struct MacAlbumHeader: View {
             case .details(let release, _):
                 MacReleaseLines(release: release)
             case .notInLibrary:
-                // Where the album page's actions stand, as its Not on this
-                // device does.
                 Text(
                     "Not in your library",
                     tableName: "Person",
                     bundle: .baeKit
                 )
-                .themeText(.body)
                 .foregroundStyle(Theme.textSecondary)
-                .frame(minHeight: 28)
-                .padding(.top, ThemeSpace.group)
+                .modifier(WhereActionsStand())
+            case .inLibrary(let view):
+                MacLinkText(
+                    text: String(localized: "View in library"),
+                    tint: Theme.accent,
+                    action: view
+                )
+                .modifier(WhereActionsStand())
             }
         }
         .countsLayout(countsBody)
+    }
+}
+
+/// The line where the album page's actions stand, as its Not on this device does.
+private struct WhereActionsStand: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .themeText(.body)
+            .frame(minHeight: 28)
+            .padding(.top, ThemeSpace.group)
     }
 }
 

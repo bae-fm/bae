@@ -15,7 +15,7 @@ struct MacDetailsCredits: View {
     let sections: [BridgeCreditsSection]
     let pointerOver: String?
     let onOpen: (BridgePersonLink) -> Void
-    let onOpenWork: (String) -> Void
+    let onOpenWork: (BridgeWorkPage) -> Void
 
     /// The grid's first two columns, which every section shares so its roles,
     /// names and tracks line up from section to section.
@@ -113,7 +113,7 @@ struct MacDetailsCredits: View {
                         tint: Theme.accent,
                         drawsHover: pointerOver == work.title
                     ) {
-                        onOpenWork(work.pageWorkId)
+                        onOpenWork(work.page)
                     }
                     .padding(.leading, ThemeSpace.edge * CGFloat(work.depth))
                     .frame(width: Self.roleWidth, alignment: .leading)

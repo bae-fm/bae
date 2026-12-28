@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, DisplayName, LocalizedFailure},
     strings::Strings,
     text, BridgeAlbumDetailRequest, BridgeError, BridgePendingFilter, BridgePersonLink,
-    BridgeSharing, BridgeTrackList, BridgeTriageTab,
+    BridgeSharing, BridgeTrackList, BridgeTriageTab, BridgeWorkPage,
 };
 use bae_gpui_bae_kit_services::DeviceCutOffStep;
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -280,6 +280,14 @@ impl UiStore {
 
     pub fn open_lacked_work(&mut self, id: String, cx: &mut Context<Self>) {
         self.open_page(LibraryPage::LackedWork(id), cx);
+    }
+
+    /// Open the page a work's row names.
+    pub fn open_work_page(&mut self, page: BridgeWorkPage, cx: &mut Context<Self>) {
+        match page {
+            BridgeWorkPage::Held { work_id } => self.open_work(work_id, cx),
+            BridgeWorkPage::Lacked { work_key } => self.open_lacked_work(work_key, cx),
+        }
     }
 
     /// Open the page a name links to: one page shows any person, whichever list

@@ -296,6 +296,13 @@
             return FakeLackedWorkRead(line: line, pages: lackedWorks)
         }
 
+        public override func subscribeLackedWorkTitle()
+            -> LackedWorkTitleSubscription
+        {
+            line.record("subscribeLackedWorkTitle")
+            return FakeLackedWorkTitleRead(line: line, pages: lackedWorks)
+        }
+
         public override func subscribeWorkHead() -> WorkHeadSubscription {
             line.record("subscribeWorkHead")
             return workHeadRead()

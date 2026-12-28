@@ -3,7 +3,7 @@
 use bae_gpui_bae_kit::{
     BridgeCreditLine, BridgeCreditRole, BridgeCreditsSection, BridgeDetailsCredit,
     BridgeDetailsWork, BridgeNameLink, BridgePersonLink, BridgeReleaseDetails, BridgeReleaseHead,
-    BridgeTermLabel, BridgeWorksHeading,
+    BridgeTermLabel, BridgeWorkPage, BridgeWorksHeading,
 };
 
 /// The Details of a release titled `title`, with `person` on the piano and one work.
@@ -45,7 +45,7 @@ pub fn details(title: &str, person: &str) -> BridgeReleaseDetails {
                     work_id: "work".into(),
                     title: "Low Tide Suite".into(),
                     depth: 0,
-                    page_work_id: "work".into(),
+                    page: BridgeWorkPage::Held { work_id: "work".into() },
                     composers: None,
                     tracks: None,
                 }],

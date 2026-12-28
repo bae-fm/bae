@@ -211,7 +211,7 @@ extension ShotScene {
             workId: id,
             title: title,
             depth: depth,
-            pageWorkId: id,
+            page: .held(workId: id),
             composers: composers.isEmpty
                 ? nil : BridgePeopleLine(people: composers.map { person($0) }),
             tracks: tracks

@@ -167,9 +167,9 @@ private struct ListedTrackMenu: ViewModifier {
                 isShowingCredits = false
                 actions.openLink(link)
             },
-            onOpenWork: { workId in
+            onOpenWork: { page in
                 isShowingCredits = false
-                actions.openWork(workId)
+                actions.openWork(page)
             },
             onClose: { isShowingCredits = false }
         )

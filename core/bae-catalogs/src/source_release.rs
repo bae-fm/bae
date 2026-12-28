@@ -418,6 +418,14 @@ impl SourceRelease {
         Shortfall::of(self.unfetched.iter().map(|document| &document.reason))
     }
 
+    /// The catalog of a page this reading asked for and did not get, where asking again
+    /// may get it: the catalog did not answer, or was busy.
+    pub fn may_read_more_from(&self) -> Option<Catalog> {
+        self.failed_pages()
+            .find(|failed| !crate::person_sources::refused(&failed.failure))
+            .map(|failed| failed.source)
+    }
+
     /// The depth this release was read to: complete where the read stopped
     /// short of no page.
     pub fn depth(&self) -> crate::payloads::ReadDepth {

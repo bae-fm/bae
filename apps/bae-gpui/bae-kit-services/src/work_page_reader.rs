@@ -29,6 +29,11 @@ macro_rules! work_reads {
                 &self,
                 id: String,
             ) -> Result<KeyedDetailQuery<String, BridgeLackedWork>, BridgeError>;
+            /// The title of that page, whose read has bae read nothing of the work.
+            fn lacked_work_title(
+                &self,
+                id: String,
+            ) -> Result<KeyedDetailQuery<String, String>, BridgeError>;
         }
 
         impl WorkPageReads for BridgePeople {
@@ -43,6 +48,13 @@ macro_rules! work_reads {
                 id: String,
             ) -> Result<KeyedDetailQuery<String, BridgeLackedWork>, BridgeError> {
                 crate::detail_reader::detail!(self.subscribe_lacked_work(), id)
+            }
+
+            fn lacked_work_title(
+                &self,
+                id: String,
+            ) -> Result<KeyedDetailQuery<String, String>, BridgeError> {
+                crate::detail_reader::detail!(self.subscribe_lacked_work_title(), id)
             }
         }
 

@@ -46,7 +46,7 @@ public struct ListedTrackActions {
     /// The reads and navigation of the track's Credits popover.
     let credits: AlbumDetailsReads
     let openLink: (BridgePersonLink) -> Void
-    let openWork: (String) -> Void
+    let openWork: (BridgeWorkPage) -> Void
 
     /// Actions that do nothing.
     static var none: ListedTrackActions {
@@ -213,7 +213,7 @@ private struct InstallsListedTrackActions: ViewModifier {
             },
             credits: detailsReads,
             openLink: { uiStore.navigate(to: $0) },
-            openWork: { uiStore.openWork($0) }
+            openWork: { uiStore.openWorkPage($0) }
         )
     }
 }

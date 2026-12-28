@@ -137,6 +137,7 @@ extension WorkBudgets {
             goBackFromMemberTurns,
             goBackFromLackedAlbumTurns,
             goBackFromLackedWorkTurns,
+            viewGainedAlbumTurns,
             openLinkCatalogSheetTurns,
             openMergeSheetTurns,
             pickArtistInListTurns,

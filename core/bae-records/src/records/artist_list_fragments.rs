@@ -170,12 +170,8 @@ coven::fragment!(
 // role sections. `identity` tells one album from another across the lists: two
 // catalogs' rows of one release group are one.
 //
-// The library holds the album by the release records of the release group, or
-// of a Discogs page that a listed row of the group names, so that each row of
-// one album finds the same one; an item of no group, by its own Discogs page.
-// CROSS JOIN keeps the person's records the outer loop. A `+` takes a column's
-// affinity away, so that the index of release records by album key answers the
-// lookup.
+// `artist_list_items_held` says which album the library holds of each row.
+// CROSS JOIN keeps the person's records the outer loop.
 coven::fragment!(
     PersonListedAlbum with keys(person_id TEXT) {
         entry_holder: sql,
@@ -209,41 +205,9 @@ coven::fragment!(
            CASE item.list_key WHEN 'discogs' THEN 'discogs' ELSE 'musicbrainz' END AS entry_catalog,
            item.title AS entry_title, item.year AS entry_year, item.credit AS entry_credit,
            item.cover_url AS entry_cover,
-           COALESCE(
-               (SELECT MIN(release.album_id)
-                FROM release_records AS record
-                CROSS JOIN releases AS release ON release.id = record.release_id
-                WHERE record.catalog = 'musicbrainz'
-                  AND (CASE WHEN record.kind = 'album' THEN record.key ELSE record.album_key END)
-                      = +item.release_group),
-               (SELECT MIN(release.album_id)
-                FROM artist_list_items AS linked
-                CROSS JOIN release_records AS record
-                        ON record.catalog = 'discogs'
-                           AND (CASE WHEN record.kind = 'album' THEN record.key
-                                     ELSE record.album_key END) = +linked.discogs_master
-                CROSS JOIN releases AS release ON release.id = record.release_id
-                WHERE linked.release_group = item.release_group),
-               (SELECT MIN(release.album_id)
-                FROM artist_list_items AS linked
-                CROSS JOIN release_records AS record
-                        ON record.catalog = 'discogs' AND record.kind = 'pressing'
-                           AND record.key = linked.discogs_release
-                CROSS JOIN releases AS release ON release.id = record.release_id
-                WHERE linked.release_group = item.release_group),
-               (SELECT MIN(release.album_id)
-                FROM release_records AS record
-                CROSS JOIN releases AS release ON release.id = record.release_id
-                WHERE record.catalog = 'discogs'
-                  AND (CASE WHEN record.kind = 'album' THEN record.key ELSE record.album_key END)
-                      = +item.discogs_master),
-               (SELECT MIN(release.album_id)
-                FROM release_records AS record
-                CROSS JOIN releases AS release ON release.id = record.release_id
-                WHERE record.catalog = 'discogs' AND record.kind = 'pressing'
-                  AND record.key = item.discogs_release)) AS entry_held_album
+           item.held_album AS entry_held_album
     FROM @crate::records::artist_list_fragments::PersonArtistLists(keys: (SELECT * FROM keys)) AS wanted
-    CROSS JOIN artist_list_items AS item
+    CROSS JOIN artist_list_items_held AS item
             ON item.list_key = wanted.list_key AND item.artist_key = wanted.artist_key
     CROSS JOIN artist_list_sections AS listed
             ON listed.list_key = item.list_key AND listed.artist_key = item.artist_key

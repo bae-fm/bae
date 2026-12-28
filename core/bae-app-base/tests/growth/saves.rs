@@ -3,6 +3,7 @@
 
 mod files;
 mod import;
+mod lacked;
 mod members;
 mod people;
 mod playback;
@@ -26,5 +27,6 @@ pub(crate) async fn save(library: &GrownLibrary) {
     Box::pin(settings::save(library)).await;
     Box::pin(transfers::save(library)).await;
     Box::pin(people::save(library)).await;
+    Box::pin(lacked::save(library)).await;
     Box::pin(releases::save(library)).await;
 }

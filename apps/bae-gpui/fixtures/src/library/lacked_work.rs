@@ -4,6 +4,7 @@
 use bae_gpui_bae_kit::{
     BridgeCreditRole, BridgeKeptLackedWork, BridgeLackedWork, BridgeLackedWorkContent,
     BridgeLackedWorkPart, BridgeLackedWorkWriter, BridgePersonLink, BridgeTermLabel,
+    BridgeWorkPage,
 };
 use bae_gpui_fake_core::FakeLibrary;
 
@@ -26,6 +27,7 @@ pub fn second_harbor(content: BridgeLackedWorkContent) -> BridgeLackedWork {
     BridgeLackedWork {
         title: "Second Harbor".into(),
         musicbrainz_url: "https://example.com/musicbrainz".parse().expect("a fixed address parses"),
+        held_work_id: None,
         content,
     }
 }
@@ -42,8 +44,7 @@ pub fn kept() -> BridgeLackedWorkContent {
         },
     };
     let part = |title: &str| BridgeLackedWorkPart {
-        work_id: title.into(),
-        held_work_id: None,
+        page: BridgeWorkPage::Lacked { work_key: title.into() },
         title: title.into(),
         writers: Some(PICTURED.into()),
     };

@@ -345,7 +345,9 @@ impl GrownLibrary {
             "people" => list(&json!([person()])),
             "work" => text(credited_work(0)),
             // The last album the catalogs list for the named person, which the library lacks.
-            "item" => text(catalogued_group(self.holds.credits.div_ceil(10))),
+            "item" | "item_key" => text(catalogued_group(self.holds.credits.div_ceil(10))),
+            // The last work the catalogs list for them, which the library lacks.
+            "work_key" => text(format!("catalogued work {}", self.holds.credits * 3 - 1)),
 
             // Two tracks that a selection runs between.
             "anchor" | "target" if asks("work") => text(credited_track(0)),

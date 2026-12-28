@@ -16,7 +16,7 @@
 //! records each wait, which the Activity panel shows.
 
 use super::artist_list_downloads::ListWorker;
-use super::lacked_downloads::{LackedPageLookedAt, LackedPages};
+use super::lacked_downloads::{LackedPageLookedAt, LackedWorker, ShownLackedPages};
 use super::person_download_queue::{QueuedDownload, Turn};
 use super::Records;
 use bae_catalogs::person_fill::{FetchedPerson, PersonFetcher, PictureImages};
@@ -149,8 +149,9 @@ pub struct PersonDownloads {
     tasks: OwnedTasks,
     /// Where a catalog's cover is fetched, and what keeps it.
     covers: super::catalog_covers::CatalogCovers,
-    /// The reads of the lacked albums whose pages are open.
-    lacked_pages: LackedPages,
+    /// Tells which lacked page each view of them shows, to the reads of the lacked albums
+    /// and works whose pages are open.
+    lacked_pages: ShownLackedPages,
 }
 
 impl PersonDownloads {
@@ -177,12 +178,14 @@ impl PersonDownloads {
             images.clone(),
             diagnostics.clone(),
         );
-        let lacked_pages = LackedPages::new(
+        let (lacked_pages, shown) = mpsc::unbounded_channel();
+        let lacked = LackedWorker::new(
             records.clone(),
             sources.clone(),
             diagnostics.clone(),
             clock.clone(),
             tasks.clone(),
+            shown,
         );
         let lists = ListWorker::new(
             records.clone(),
@@ -215,18 +218,26 @@ impl PersonDownloads {
         tasks
             .spawn_to_end("read catalog artists' lists", lists.run(), |_| {})
             .expect("downloads being started have not closed");
+        tasks
+            .spawn_to_end("read lacked pages", lacked.run(), |_| {})
+            .expect("downloads being started have not closed");
         Ok(Self { looked_at, opened, tasks, covers, lacked_pages })
     }
 
     /// A guard for one view of a release's details, which names no release
     /// until [`ReleaseLookedAt::at`] does.
     pub fn looking_at_release(&self) -> ReleaseLookedAt {
+        ReleaseLookedAt { looked_at: self.looked_at.clone(), key: self.new_view_key() }
+    }
+
+    /// The key of a new view of something, which wakes nothing.
+    fn new_view_key(&self) -> u64 {
         let mut key = 0;
         self.looked_at.send_if_modified(|looked_at| {
             key = looked_at.new_key();
             false
         });
-        ReleaseLookedAt { looked_at: self.looked_at.clone(), key }
+        key
     }
 
     /// The page of the person `person_id` is open until the guard drops. They
@@ -251,7 +262,7 @@ impl PersonDownloads {
     /// A guard for one view of the pages of what the library lacks: bae reads what the page
     /// that [`LackedPageLookedAt::at`] names shows and keeps it, unless it keeps it already.
     pub fn looking_at_lacked_page(&self) -> LackedPageLookedAt {
-        self.lacked_pages.looked_at()
+        LackedPageLookedAt::new(self.lacked_pages.clone(), self.new_view_key())
     }
 
     /// The cover a catalog serves at `url` for an album the library lacks:

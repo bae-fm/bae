@@ -4,7 +4,7 @@
 use bae_gpui_app_host::people_fixtures::work_pages;
 use bae_gpui_app_host::release_details_fixtures::details;
 use bae_gpui_bae_kit::{
-    BridgeCreditsSection, BridgeDetailsWork, BridgeTrackCredits, BridgeWorksHeading,
+    BridgeCreditsSection, BridgeDetailsWork, BridgeTrackCredits, BridgeWorkPage, BridgeWorksHeading,
 };
 use bae_gpui_fake_core::{FakeAnswers, FakePeopleFixtures};
 use bae_gpui_services::ui_store::LibraryBrowserMode;
@@ -72,7 +72,7 @@ async fn album_naming_the_work(cx: &mut TestAppContext) -> LibraryStage {
         work_id: WORK.into(),
         title: "Low Tide Suite".into(),
         depth: 0,
-        page_work_id: WORK.into(),
+        page: BridgeWorkPage::Held { work_id: WORK.into() },
         composers: None,
         tracks: None,
     };

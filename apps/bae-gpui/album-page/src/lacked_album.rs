@@ -6,17 +6,18 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_album_tracks::{
-    read_failure, CreditsParts, GpuiTrackLead, GpuiTrackRow, OpenWork, TrackRowLead, TrackRowPlace,
+    read_failure, CreditsParts, GpuiTrackLead, GpuiTrackRow, TrackRowLead, TrackRowPlace,
 };
 use bae_gpui_bae_kit::{
     bridge_catalog_name,
-    bridge_words::{BridgeText, DisplayError, LocalizedFailure, SourceNamed},
+    bridge_words::{BridgeText, DisplayError, LocalizedFailure},
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, ThemeSpace},
-    BridgeCoverImageSource, BridgeCreditLine, BridgeCreditedName, BridgeError, BridgeImageRef,
-    BridgeKeptLackedAlbum, BridgeLackedAlbum, BridgeLackedAlbumContent, BridgeLackedTrack,
-    BridgeLackedTrackGroup, BridgePictureTurn, BridgeTrackRating, SiteMarkKind,
+    BridgeCoverImageSource, BridgeCreditLine, BridgeCreditedName, BridgeError, BridgeErrorCategory,
+    BridgeImageRef, BridgeKeptLackedAlbum, BridgeLackedAlbum, BridgeLackedAlbumContent,
+    BridgeLackedFailure, BridgeLackedTrack, BridgeLackedTrackGroup, BridgePictureTurn,
+    BridgeTrackRating, SiteMarkKind,
 };
 use bae_gpui_bae_kit_services::{
     AlbumDetailsReads, DetailReader, ImageContent, ImageCore, ImageStore,
@@ -24,6 +25,7 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::{Delivery, UnansweredCount};
 use bae_gpui_bae_kit_views::{
     shot_elements::labelled_image, view_work_counter::ViewWorkCounter, GpuiSpinner, NoticeDetails,
+    WindowAction,
 };
 use bae_gpui_components::{
     Artwork, GpuiDiscogsDataNotice, GpuiNote, GpuiSiteLink, GpuiSiteLinks, OpenWebPage,
@@ -52,10 +54,22 @@ pub struct LackedAlbumScrolled(pub Pixels);
 /// The window's parts a lacked album's page opens with.
 #[derive(Clone)]
 pub struct LackedAlbumParts {
-    /// Opens a catalog's page, or the page with the album's Discogs data.
-    pub open_web_page: OpenWebPage,
-    pub ui: Entity<UiStore>,
-    pub unanswered: UnansweredCount,
+    open_web_page: OpenWebPage,
+    ui: Entity<UiStore>,
+    unanswered: UnansweredCount,
+}
+
+impl LackedAlbumParts {
+    /// The parts of a window whose `ui` shows a failed read, which counts its reads not yet
+    /// answered in `unanswered`. `open_web_page` opens a catalog's page, or the page with
+    /// the album's Discogs data.
+    pub fn new(
+        open_web_page: OpenWebPage,
+        ui: Entity<UiStore>,
+        unanswered: UnansweredCount,
+    ) -> Self {
+        Self { open_web_page, ui, unanswered }
+    }
 }
 
 /// The page of the lacked album the person picked, whose read it keeps open.
@@ -184,12 +198,16 @@ where
         };
         let side = self.side(page, theme, window, cx);
         let artists = artists(page);
+        let under = match &page.held_album_id {
+            Some(album) => HeaderUnder::InLibrary(self.open_held(album.clone())),
+            None => HeaderUnder::NotInLibrary,
+        };
         let head = GpuiAlbumHeader {
             title: &page.title,
             artists: &artists,
             year: page.year,
             open_artist: self.credits.open_link.clone(),
-            under: HeaderUnder::NotInLibrary,
+            under,
         }
         .element(theme, &self.credits.strings, window, cx);
         let main = div().flex_1().min_w_0().flex().flex_col().gap(ThemeSpace::SECTION).child(head);
@@ -200,15 +218,8 @@ where
                 let spinner = GpuiSpinner::new(line, theme);
                 main.child(div().flex().justify_center().py(ThemeSpace::PAGE).child(spinner))
             }
-            BridgeLackedAlbumContent::Unreachable { catalog, .. } => {
-                let words = self.credits.strings.read(cx);
-                let line = text!(
-                    words,
-                    Person,
-                    "bae cannot reach %@, so there are no tracks or credits yet.",
-                    catalog.name(words)
-                )
-                .into_owned();
+            BridgeLackedAlbumContent::Unread { catalog, failure, .. } => {
+                let line = unread_line(*failure, catalog, self.credits.strings.read(cx));
                 main.child(GpuiNote(line.into()).element(theme, cx))
             }
             BridgeLackedAlbumContent::Kept { album } => {
@@ -225,6 +236,15 @@ where
             .child(side)
             .child(main)
             .into_any_element()
+    }
+
+    /// Opens the page of the album the library holds by the id `album`.
+    fn open_held(&self, album: String) -> WindowAction {
+        let ui = self.parts.ui.clone();
+        Rc::new(move |_, cx| {
+            let album = album.clone();
+            ui.update(cx, |ui, cx| ui.navigate_to_album(album, None, None, cx));
+        })
     }
 
     /// The cover, the catalogs' links and the Discogs data notice.
@@ -269,8 +289,9 @@ where
         });
         let discogs_page = match &page.content {
             BridgeLackedAlbumContent::Kept { album } => album.discogs_page.clone(),
-            BridgeLackedAlbumContent::Fetching { .. }
-            | BridgeLackedAlbumContent::Unreachable { .. } => None,
+            BridgeLackedAlbumContent::Fetching { .. } | BridgeLackedAlbumContent::Unread { .. } => {
+                None
+            }
         };
         div()
             .flex_none()
@@ -383,21 +404,6 @@ where
         div().h(height).child(row).into_any_element()
     }
 
-    /// What a press of a work's row opens: the work's page in the library, or the one of a
-    /// work the library lacks.
-    fn open_work(&self, album: &BridgeKeptLackedAlbum) -> OpenWork {
-        let lacked = album.lacked_works.clone();
-        let held = self.credits.open_work.clone();
-        let ui = self.parts.ui.clone();
-        Rc::new(move |work, window, cx| {
-            if lacked.contains(&work) {
-                ui.update(cx, |ui, cx| ui.open_lacked_work(work, cx));
-            } else {
-                held(work, window, cx);
-            }
-        })
-    }
-
     /// The album's credits and works, as Details draws a release's.
     fn sections(
         &self,
@@ -410,7 +416,7 @@ where
         let credits = GpuiDetailsCredits {
             sections: &album.sections,
             open_link: self.credits.open_link.clone(),
-            open_work: self.open_work(album),
+            open_work: self.credits.open_work.clone(),
             theme,
         };
         // The credits' rows take the window while they are worded, so they borrow the
@@ -419,12 +425,44 @@ where
     }
 }
 
+/// What the page says of why it has no tracks or credits of the album.
+fn unread_line(failure: BridgeLackedFailure, catalog: &str, words: &Strings) -> String {
+    match failure {
+        BridgeLackedFailure::Unreachable => text!(
+            words,
+            Person,
+            "bae cannot reach %@, so there are no tracks or credits yet.",
+            catalog
+        )
+        .into_owned(),
+        BridgeLackedFailure::NeedsKey => BridgeErrorCategory::DiscogsKeyMissing.text(words),
+        BridgeLackedFailure::KeyRefused => {
+            text!(words, Person, "Discogs refused the API key. Change it in import settings.")
+                .into_owned()
+        }
+        BridgeLackedFailure::NoRecord => text!(
+            words,
+            Person,
+            "%@ has no record of this album, so there are no tracks or credits.",
+            catalog
+        )
+        .into_owned(),
+        BridgeLackedFailure::Unreadable => text!(
+            words,
+            Person,
+            "bae could not read this album from %@, so there are no tracks or credits.",
+            catalog
+        )
+        .into_owned(),
+    }
+}
+
 /// The kept release's artists, else the line the lists print.
 fn artists(page: &BridgeLackedAlbum) -> BridgeCreditLine {
     match &page.content {
         BridgeLackedAlbumContent::Kept { album } => album.artist_line.clone(),
         BridgeLackedAlbumContent::Fetching { credit }
-        | BridgeLackedAlbumContent::Unreachable { credit, .. } => BridgeCreditLine {
+        | BridgeLackedAlbumContent::Unread { credit, .. } => BridgeCreditLine {
             names: credit
                 .iter()
                 .map(|name| BridgeCreditedName { name: name.clone(), join: None, link: None })

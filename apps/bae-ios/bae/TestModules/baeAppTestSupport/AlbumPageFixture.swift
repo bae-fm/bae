@@ -175,7 +175,7 @@ enum AlbumPageFixture {
                         workId: "survey-outward",
                         title: "Outward Traverse",
                         depth: 1,
-                        pageWorkId: work.workId,
+                        page: .held(workId: work.workId),
                         composers: nil,
                         tracks: nil
                     )

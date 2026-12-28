@@ -34,6 +34,7 @@ import uniffi.bae_bridge_shared.BridgeSourceAudioDescriptor
 import uniffi.bae_bridge_shared.BridgeSourceAudioLayout
 import uniffi.bae_bridge_shared.BridgeSourceAudioSummary
 import uniffi.bae_bridge_shared.BridgeTermLabel
+import uniffi.bae_bridge_shared.BridgeWorkPage
 
 /** The shots of the album page scrolled to its details and of a track's Credits, which draw what core gives, as the boards do. */
 class AlbumDetailsBoardShots : BaeBoardShot() {
@@ -130,7 +131,7 @@ private fun work(
     workId = "work-$title",
     title = title,
     depth = depth,
-    pageWorkId = "work-$title",
+    page = BridgeWorkPage.Held("work-$title"),
     composers = composers.takeIf { it.isNotEmpty() }?.let { BridgePeopleLine(it.split(" and ").map(::person)) },
     tracks = covered(*tracks),
 )

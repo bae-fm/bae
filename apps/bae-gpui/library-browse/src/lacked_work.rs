@@ -7,11 +7,13 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     bridge_catalog_name,
     bridge_words::{BridgeText, DisplayError, LocalizedFailure, StatusTone},
+    strings::Strings,
     text,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeCatalog, BridgeError, BridgeKeptLackedWork, BridgeLackedWork, BridgeLackedWorkContent,
-    BridgeLackedWorkPart, BridgeLackedWorkWriter, SiteMarkKind,
+    BridgeCatalog, BridgeError, BridgeErrorCategory, BridgeKeptLackedWork, BridgeLackedFailure,
+    BridgeLackedWork, BridgeLackedWorkContent, BridgeLackedWorkPart, BridgeLackedWorkWriter,
+    SiteMarkKind,
 };
 use bae_gpui_bae_kit_services::{DetailReader, ImageCore, WorkPageReads};
 use bae_gpui_bae_kit_store::Delivery;
@@ -19,7 +21,7 @@ use bae_gpui_bae_kit_views::{
     shot_elements::shown_text, view_work_counter::ViewWorkCounter, GpuiNotice, GpuiSpinner,
     NoticeDetails, NoticeHeading, NoticeLook,
 };
-use bae_gpui_components::{GpuiNote, GpuiSiteLink, GpuiSiteLinks};
+use bae_gpui_components::{GpuiLinkText, GpuiNote, GpuiSiteLink, GpuiSiteLinks};
 use bae_gpui_library_kit::{
     LibraryRowAction, LibraryRowFace, LibraryRowPicture, LibraryRowPlace, LibraryRowShown,
 };
@@ -160,15 +162,8 @@ where
                 let spinner = GpuiSpinner::new(line, theme);
                 content.child(div().flex().justify_center().py(ThemeSpace::PAGE).child(spinner))
             }
-            BridgeLackedWorkContent::Unreachable => {
-                let words = self.services.pictures.strings().read(cx);
-                let line = text!(
-                    words,
-                    Person,
-                    "bae cannot reach %@, so there are no credits or parts yet.",
-                    bridge_catalog_name(BridgeCatalog::MusicBrainz)
-                )
-                .into_owned();
+            BridgeLackedWorkContent::Unread { failure } => {
+                let line = unread_line(*failure, self.services.pictures.strings().read(cx));
                 content.child(GpuiNote(line.into()).element(theme, cx))
             }
             BridgeLackedWorkContent::Kept { work } => self.kept(content, work, theme, window, cx),
@@ -177,7 +172,7 @@ where
     }
 
     /// The work's type where MusicBrainz states one, over the line that says the library
-    /// lacks it.
+    /// lacks it, or once the library holds it a link to its page there.
     fn kind(
         &self,
         page: &BridgeLackedWork,
@@ -186,10 +181,29 @@ where
     ) -> impl IntoElement {
         let work_type = match &page.content {
             BridgeLackedWorkContent::Kept { work } => work.work_type.clone(),
-            BridgeLackedWorkContent::Fetching | BridgeLackedWorkContent::Unreachable => None,
+            BridgeLackedWorkContent::Fetching | BridgeLackedWorkContent::Unread { .. } => None,
         };
         let words = self.services.pictures.strings().read(cx);
-        let lacked = text!(words, Person, "Not in your library").into_owned();
+        let library = match &page.held_work_id {
+            Some(work) => {
+                let (ui, work) = (self.services.pictures.ui().clone(), work.clone());
+                let link = GpuiLinkText {
+                    id: "lacked-work-view-in-library".into(),
+                    text: text!(words, Localizable, "View in library").into_owned().into(),
+                    tint: Some(theme.accent()),
+                    theme,
+                    open: Rc::new(move |_, cx| {
+                        let work = work.clone();
+                        ui.update(cx, |ui, cx| ui.open_work(work, cx));
+                    }),
+                };
+                link.into_any_element()
+            }
+            None => {
+                let lacked = text!(words, Person, "Not in your library").into_owned();
+                shown_text(SharedString::from(lacked), cx).into_any_element()
+            }
+        };
         div()
             .flex()
             .flex_col()
@@ -200,11 +214,7 @@ where
                     .styled_div(true)
                     .child(shown_text(SharedString::from(work_type), cx))
             }))
-            .child(
-                GpuiThemeTextStyle::BODY
-                    .styled_div(true)
-                    .child(shown_text(SharedString::from(lacked), cx)),
-            )
+            .child(GpuiThemeTextStyle::BODY.styled_div(true).child(library))
     }
 
     /// The writers under Credits and the parts under Works, each where the work has any.
@@ -286,12 +296,9 @@ where
     ) -> AnyElement {
         let id = ElementId::Name(format!("lacked-part:{at}").into());
         let ui = self.services.pictures.ui().clone();
-        let (held, key) = (part.held_work_id.clone(), part.work_id.clone());
+        let page = part.page.clone();
         let press = row_press(&id, window, cx, move |_, cx| {
-            ui.update(cx, |ui, cx| match &held {
-                Some(held) => ui.open_work(held.clone(), cx),
-                None => ui.open_lacked_work(key.clone(), cx),
-            });
+            ui.update(cx, |ui, cx| ui.open_work_page(page.clone(), cx));
         });
         let shown = LibraryRowShown {
             picture: LibraryRowPicture::Cover(None),
@@ -319,6 +326,40 @@ where
             open: Rc::new(move |window, cx| open(url.clone(), window, cx)),
         }])
         .element(theme)
+    }
+}
+
+/// What the page says of why it has no credits or parts of the work.
+fn unread_line(failure: BridgeLackedFailure, words: &Strings) -> String {
+    let catalog = bridge_catalog_name(BridgeCatalog::MusicBrainz);
+    match failure {
+        BridgeLackedFailure::Unreachable => text!(
+            words,
+            Person,
+            "bae cannot reach %@, so there are no credits or parts yet.",
+            catalog
+        )
+        .into_owned(),
+        // MusicBrainz takes no key, so only a Discogs page meets these.
+        BridgeLackedFailure::NeedsKey => BridgeErrorCategory::DiscogsKeyMissing.text(words),
+        BridgeLackedFailure::KeyRefused => {
+            text!(words, Person, "Discogs refused the API key. Change it in import settings.")
+                .into_owned()
+        }
+        BridgeLackedFailure::NoRecord => text!(
+            words,
+            Person,
+            "%@ has no record of this work, so there are no credits or parts.",
+            catalog
+        )
+        .into_owned(),
+        BridgeLackedFailure::Unreadable => text!(
+            words,
+            Person,
+            "bae could not read this work from %@, so there are no credits or parts.",
+            catalog
+        )
+        .into_owned(),
     }
 }
 

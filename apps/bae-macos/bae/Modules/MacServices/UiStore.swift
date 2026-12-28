@@ -548,6 +548,16 @@ extension UiStore {
         openLibraryPage(.work(workId))
     }
 
+    /// Open the page a work's row names.
+    public func openWorkPage(_ page: BridgeWorkPage) {
+        switch page {
+        case .held(let workId):
+            openWork(workId)
+        case .lacked(let workKey):
+            openLackedWork(workKey)
+        }
+    }
+
     public func openLackedAlbum(_ itemId: String) {
         openLibraryPage(.lackedAlbum(itemId))
     }

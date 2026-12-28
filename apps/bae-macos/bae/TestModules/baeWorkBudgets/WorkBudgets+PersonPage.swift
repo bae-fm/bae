@@ -147,6 +147,55 @@ extension WorkBudgets {
         ]
     )
 
+    /// A link on a lacked page to one of the library's works, whose page draws
+    /// as it appears and as its read answers, with a back button that reads
+    /// the lacked page's title.
+    static let openHeldWorkFromLackedPageExceptions: [Exception] =
+        ([.openHeldWorkFromLackedAlbum, .openHeldPart, .viewGainedWork]
+        as [PersonPageInteraction])
+        .flatMap { interaction in
+            exceptions(
+                of: .personPage(interaction),
+                [
+                    backReadsTheLackedPagesTitle,
+                    (
+                        "the work's page draws as it appears and as its read answers",
+                        ["MacLibraryWork": [.body: 2]]
+                    ),
+                ]
+            )
+        }
+
+    /// A link on a lacked page to another work the library lacks.
+    static let openLackedWorkFromLackedPageExceptions: [Exception] =
+        ([.openLackedWorkFromLackedAlbum, .openLackedPart]
+        as [PersonPageInteraction])
+        .flatMap { interaction in
+            exceptions(
+                of: .personPage(interaction),
+                [
+                    backReadsTheLackedPagesTitle,
+                    (
+                        "the work's page draws as it appears and as its read answers",
+                        ["MacLackedWork": [.body: 2]]
+                    ),
+                ]
+            )
+        }
+
+    private static let backReadsTheLackedPagesTitle:
+        (reason: String, views: [String: [ViewWork: Int]]) = (
+            "the back button draws as it appears and again as the lacked page's title is read",
+            ["MacBackButton": [.body: 2], "MacLibraryBack": [.body: 2]]
+        )
+
+    static let viewGainedAlbumTurns = TurnException(
+        interaction: .personPage(.viewGainedAlbum),
+        turns: 4,
+        reason:
+            "the window lays out again at each step as the lacked album's page gives way to the album grid and the grid opens the album"
+    )
+
     /// A section of a person's page lays out its preview's places before the
     /// list has delivered, so that the sections under it stand where they are.
     static let rowsTakeTheirIds:

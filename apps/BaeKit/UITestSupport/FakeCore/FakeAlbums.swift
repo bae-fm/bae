@@ -142,16 +142,7 @@
                         read: "albumTrackList"
                     )
                 else { return nil }
-                var list = page.page.trackList
-                let ratings = trackRatings.value
-                for group in list.trackGroups.indices {
-                    for row in list.trackGroups[group].tracks.indices {
-                        let id = list.trackGroups[group].tracks[row].id
-                        if let rating = ratings[id] {
-                            list.trackGroups[group].tracks[row].rating = rating
-                        }
-                    }
-                }
+                var list = Self.rated(page.page.trackList, trackRatings.value)
                 if let id = request.trackId {
                     list = Self.revealing(id, in: list)
                 }
@@ -185,6 +176,10 @@
         public override func subscribeLackedAlbum() -> LackedAlbumSubscription {
             FakeLackedAlbumRead(line: line, pages: lackedAlbums)
         }
+
+        public override func subscribeLackedAlbumTitle()
+            -> LackedAlbumTitleSubscription
+        { FakeLackedAlbumTitleRead(line: line, pages: lackedAlbums) }
 
         public override func subscribeReleaseDetails()
             -> ReleaseDetailsSubscription
@@ -288,6 +283,23 @@
     }
 
     extension FakeAlbumPages {
+        /// `list` with the rating of each track that `ratings` has one of.
+        private static func rated(
+            _ list: BridgeAlbumTrackList,
+            _ ratings: [String: BridgeTrackRating]
+        ) -> BridgeAlbumTrackList {
+            var list = list
+            for group in list.trackGroups.indices {
+                for row in list.trackGroups[group].tracks.indices {
+                    let id = list.trackGroups[group].tracks[row].id
+                    if let rating = ratings[id] {
+                        list.trackGroups[group].tracks[row].rating = rating
+                    }
+                }
+            }
+            return list
+        }
+
         /// The release `releaseId` left the library: the reads of its Details,
         /// storage and files answer without it. The page's own reads change
         /// with `replacePages`.

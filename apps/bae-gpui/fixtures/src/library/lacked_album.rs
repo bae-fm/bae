@@ -34,14 +34,16 @@ pub fn lantern_year(content: BridgeLackedAlbumContent) -> BridgeLackedAlbum {
         BridgeLackedAlbumContent::Kept { .. } => {
             vec![musicbrainz, record(BridgeCatalog::Discogs, "https://example.com/discogs/284731")]
         }
-        BridgeLackedAlbumContent::Fetching { .. }
-        | BridgeLackedAlbumContent::Unreachable { .. } => vec![musicbrainz],
+        BridgeLackedAlbumContent::Fetching { .. } | BridgeLackedAlbumContent::Unread { .. } => {
+            vec![musicbrainz]
+        }
     };
     BridgeLackedAlbum {
         catalogs,
         title: "Lantern Year".into(),
         year: Some(1968),
         cover_url: Some("Lantern Year".into()),
+        held_album_id: None,
         content,
     }
 }
@@ -108,7 +110,6 @@ pub fn kept() -> BridgeLackedAlbumContent {
                 ],
             },
         ],
-        lacked_works: Vec::new(),
     };
     BridgeLackedAlbumContent::Kept { album }
 }

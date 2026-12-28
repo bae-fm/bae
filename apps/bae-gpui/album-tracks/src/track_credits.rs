@@ -10,6 +10,7 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
     BridgeCreditsSection, BridgeDetailsCredit, BridgeDetailsWork, BridgeError, BridgeTrackCredits,
+    BridgeWorkPage,
 };
 use bae_gpui_bae_kit_services::{AlbumDetailsReads, DetailReader};
 use bae_gpui_bae_kit_store::{Delivery, UnansweredCount};
@@ -29,8 +30,8 @@ use crate::{
     CloseCredits, CreditsParts, GpuiCreditSection, GpuiPeopleText, OpenLink,
 };
 
-/// Opens the page of the work with this id.
-pub type OpenWork = Rc<dyn Fn(String, &mut Window, &mut App)>;
+/// Opens the page a work's row names.
+pub type OpenWork = Rc<dyn Fn(BridgeWorkPage, &mut Window, &mut App)>;
 
 /// The width of the popover's content.
 const WIDTH: Pixels = px(420.);
@@ -150,7 +151,7 @@ impl GpuiTrackCreditsFace<'_> {
     ) -> AnyElement {
         let direction = TextDirection::translated(strings);
         let id: SharedString = format!("track-credit-{section}-{row}").into();
-        let page = work.page_work_id.clone();
+        let page = work.page.clone();
         let open = self.open_work.clone();
         let title = GpuiLinkText {
             id: ElementId::NamedInteger("track-credits-work".into(), row as u64),

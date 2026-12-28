@@ -1,7 +1,9 @@
 //! The page of a work the library lacks (§2.3, "A lacked work's page"): its title, and once
 //! bae has read the work from MusicBrainz, its type, its writers and its parts.
 
-use bae_bridge_shared::{BridgeCreditRole, BridgeImageRef, BridgePersonLink};
+use bae_bridge_shared::{
+    BridgeCreditRole, BridgeImageRef, BridgeLackedFailure, BridgePersonLink, BridgeWorkPage,
+};
 
 /// The page of a work the library lacks.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -9,6 +11,9 @@ pub struct BridgeLackedWork {
     pub title: String,
     /// The work's page on MusicBrainz.
     pub musicbrainz_url: url::Url,
+    /// The work the library has gained of this one since the page opened it as lacked;
+    /// `None` while the library lacks it.
+    pub held_work_id: Option<String>,
     pub content: BridgeLackedWorkContent,
 }
 
@@ -17,8 +22,8 @@ pub struct BridgeLackedWork {
 pub enum BridgeLackedWorkContent {
     /// bae is reading the work.
     Fetching,
-    /// The read of the work failed, or the device has no usable network.
-    Unreachable,
+    /// The work could not be read, or the device has no usable network.
+    Unread { failure: BridgeLackedFailure },
     /// bae keeps what it read of the work.
     Kept { work: BridgeKeptLackedWork },
 }
@@ -49,10 +54,8 @@ pub struct BridgeLackedWorkWriter {
 /// One part of a work the library lacks.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeLackedWorkPart {
-    /// The work's MusicBrainz id, which opens the page of a part the library lacks.
-    pub work_id: String,
-    /// The work the library holds of the part, whose page the part opens.
-    pub held_work_id: Option<String>,
+    /// The page the part opens.
+    pub page: BridgeWorkPage,
     pub title: String,
     /// The line of its writers, where the catalogs' lists print one.
     pub writers: Option<String>,

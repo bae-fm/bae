@@ -32,9 +32,9 @@ pub struct DbNamedPerson {
 
 /// Consecutive tracks of a release, in playing order.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DbTrackRun {
-    pub first: TrackPosition,
-    pub last: TrackPosition,
+pub struct DbTrackRun<P = TrackPosition> {
+    pub first: P,
+    pub last: P,
     /// How many tracks the run holds.
     pub count: u32,
 }
@@ -61,7 +61,7 @@ pub struct DbDetailsCredit {
 impl DbDetailsCredit {
     /// The tracks the row covers as runs of consecutive tracks.
     pub fn runs(&self) -> Vec<DbTrackRun> {
-        runs_of(&self.tracks)
+        runs_of(placed(&self.tracks))
     }
 }
 
@@ -173,26 +173,27 @@ fn places_of(document: &str, places: Vec<PlaceJson>) -> Result<Vec<DbPlacedTrack
 }
 
 /// The runs of consecutive ranks among `places`, which are in playing order.
-fn runs_of(places: &[DbPlacedTrack]) -> Vec<DbTrackRun> {
-    let mut runs: Vec<(DbTrackRun, u32)> = Vec::new();
-    for place in places {
+/// The runs of consecutive tracks among `places`, each a track's number in playing order
+/// with its position, in that order.
+pub fn runs_of<P: Clone>(places: impl IntoIterator<Item = (u32, P)>) -> Vec<DbTrackRun<P>> {
+    let mut runs: Vec<(DbTrackRun<P>, u32)> = Vec::new();
+    for (place, position) in places {
         match runs.last_mut() {
-            Some((run, rank)) if *rank + 1 == place.rank => {
-                run.last = place.position.clone();
+            Some((run, rank)) if *rank + 1 == place => {
+                run.last = position;
                 run.count += 1;
-                *rank = place.rank;
+                *rank = place;
             }
-            _ => runs.push((
-                DbTrackRun {
-                    first: place.position.clone(),
-                    last: place.position.clone(),
-                    count: 1,
-                },
-                place.rank,
-            )),
+            _ => {
+                runs.push((DbTrackRun { first: position.clone(), last: position, count: 1 }, place))
+            }
         }
     }
     runs.into_iter().map(|(run, _)| run).collect()
+}
+
+fn placed(places: &[DbPlacedTrack]) -> impl Iterator<Item = (u32, TrackPosition)> + '_ {
+    places.iter().map(|place| (place.rank, place.position.clone()))
 }
 
 /// The credit rows of a release's or a track's document `json`, in its order.
@@ -228,7 +229,7 @@ pub fn details_works_of_json(json: &str) -> Result<Vec<DbDetailsWork>, DbError> 
                 depth: work.depth,
                 parent_work_id: work.parent_work_id,
                 composers: persons_of(DOCUMENT, work.composers)?,
-                tracks: runs_of(&places_of(DOCUMENT, work.tracks)?),
+                tracks: runs_of(placed(&places_of(DOCUMENT, work.tracks)?)),
             })
         })
         .collect()

@@ -9,13 +9,33 @@ use bae_catalogs::listed_albums::ListedAlbumKey;
 use bae_catalogs::providers::CatalogSession;
 use bae_catalogs::rate_limiter::{CallClass, CallPriority};
 
-const GROUP: &str = "0c4a9f9c-1111-4222-8333-944455556666";
+pub(crate) const GROUP: &str = "0c4a9f9c-1111-4222-8333-944455556666";
 const RELEASE: &str = "0c4a9f9c-7777-4222-8333-944455556666";
 
 /// The release of an album with two tracks, each performing its own work with its own
 /// composer, credited to "Artist Name".
 async fn release() -> SourceRelease {
     let fakes = FakeCatalogs::offline();
+    seed_release(&fakes);
+    let session = CatalogSession::new(None, vec![LookupCatalog::MusicBrainz], fakes.providers());
+    let class = CallClass::of_work(CallPriority::Background, fakes.providers().new_work());
+    session.read_listed_album(&ListedAlbumKey::of(GROUP), class).await.expect("the release answers")
+}
+
+/// MusicBrainz answers the group [`GROUP`] and its one release.
+pub(crate) fn seed_release(fakes: &FakeCatalogs) {
+    seed_release_without_its_group(fakes);
+    seed_release_group(fakes);
+}
+
+/// The release group's own page, which a complete read of the release asks for.
+pub(crate) fn seed_release_group(fakes: &FakeCatalogs) {
+    let group = serde_json::json!({ "id": GROUP, "title": "Album Title" });
+    fakes.seed_musicbrainz_release_group(GROUP, group.to_string());
+}
+
+/// The release [`seed_release`] seeds, where the catalog does not answer for its group.
+pub(crate) fn seed_release_without_its_group(fakes: &FakeCatalogs) {
     let mut document = bae_catalogs::test_releases::mb_release_with_works(
         RELEASE,
         "lacked",
@@ -34,13 +54,11 @@ async fn release() -> SourceRelease {
         }]);
     }
     fakes.seed_musicbrainz_release(RELEASE, document.to_string());
-    fakes.seed_group_releases(
-        GROUP,
-        serde_json::json!({ "releases": [{ "id": RELEASE, "status": "Official" }] }).to_string(),
-    );
-    let session = CatalogSession::new(None, vec![LookupCatalog::MusicBrainz], fakes.providers());
-    let class = CallClass::of_work(CallPriority::Background, fakes.providers().new_work());
-    session.read_listed_album(&ListedAlbumKey::of(GROUP), class).await.expect("the release answers")
+    let releases = serde_json::json!({
+        "release-count": 1,
+        "releases": [{ "id": RELEASE, "status": "Official" }],
+    });
+    fakes.seed_group_releases(GROUP, 0, releases.to_string());
 }
 
 #[tokio::test]
@@ -57,8 +75,9 @@ async fn a_lacked_album_is_kept_once_with_its_people() {
     assert!(records.lacked_album_kept(GROUP).await.unwrap());
     let rows = records.store.read_row(LackedRowsParams {}).await.unwrap();
     assert_eq!((rows.tracks, rows.works, rows.writers), (2, 2, 2));
-    // The album's artist, and each track's composer as a role: three credits and the two
-    // composers of the works, who are the same two artists.
-    assert!(rows.credits >= 3, "{}", rows.credits);
+    // The album's artist, and each track's composer as a role.
+    assert_eq!(rows.credits, 3);
+    // The library's artist, the release's "Artist Name", which its MusicBrainz id sets
+    // apart from the library's, and the two composers.
     assert_eq!(rows.people, 4);
 }

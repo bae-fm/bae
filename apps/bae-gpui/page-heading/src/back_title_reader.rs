@@ -1,9 +1,6 @@
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{
-    BridgeAlbumHead, BridgeError, BridgeLackedAlbum, BridgeLackedWork, BridgePersonHead,
-    BridgeWorkSummary,
-};
+use bae_gpui_bae_kit::{BridgeAlbumHead, BridgeError, BridgePersonHead, BridgeWorkSummary};
 use bae_gpui_bae_kit_services::{
     AlbumDetailsReads, AlbumPageReads, KeyedDetailQuery, KeyedDetailReader, Library,
     LibrarySessionHandle, PersonReads, WorkPageReads,
@@ -73,8 +70,8 @@ pub(crate) struct BackTitleReader {
     person: HeadRead<BridgePersonHead>,
     work: HeadRead<BridgeWorkSummary>,
     album: HeadRead<BridgeAlbumHead>,
-    lacked_album: HeadRead<BridgeLackedAlbum>,
-    lacked_work: HeadRead<BridgeLackedWork>,
+    lacked_album: HeadRead<String>,
+    lacked_work: HeadRead<String>,
     unanswered: UnansweredCount,
     report: Report,
     cancel_failed: CancelFailed,
@@ -98,8 +95,8 @@ impl BackTitleReader {
             person: HeadRead::new(move |id| people.person_head(id)),
             work: HeadRead::new(move |id| works.subscribe_work_head(id)),
             album: HeadRead::new(move |id| albums.subscribe_album_head(id)),
-            lacked_album: HeadRead::new(move |id| lacked.lacked_album(id)),
-            lacked_work: HeadRead::new(move |id| lacked_works.lacked_work(id)),
+            lacked_album: HeadRead::new(move |id| lacked.lacked_album_title(id)),
+            lacked_work: HeadRead::new(move |id| lacked_works.lacked_work_title(id)),
             unanswered,
             report: Rc::new(report),
             cancel_failed: Rc::new(cancel_failed),
@@ -149,14 +146,14 @@ impl BackTitleReader {
                 work.close();
                 album.close();
                 lacked_work.close();
-                lacked_album.show(id, |page| page.title, unanswered, report, cancel_failed, cx);
+                lacked_album.show(id, |title| title, unanswered, report, cancel_failed, cx);
             }
             Some(LibraryBackTarget::Page(LibraryPage::LackedWork(id))) => {
                 person.close();
                 work.close();
                 album.close();
                 lacked_album.close();
-                lacked_work.show(id, |page| page.title, unanswered, report, cancel_failed, cx);
+                lacked_work.show(id, |title| title, unanswered, report, cancel_failed, cx);
             }
             Some(LibraryBackTarget::Album(id)) => {
                 person.close();

@@ -98,11 +98,21 @@ coven::fragment!(
 "#
 );
 
-// Whether this device's last read of the lacked work `work_key` failed.
+// The work the library holds of the lacked work `work_key`; null while the library lacks
+// it.
 coven::fragment!(
-    LackedWorkReadFailed complete(work_key: String) { read_failed: bool },
+    LackedWorkHeld complete(work_key: String) { held_work: Option<String> },
     r#"
-    SELECT EXISTS (SELECT 1 FROM lacked_work_failures WHERE work_key = :work_key)
-           AS read_failed
+    SELECT (SELECT MIN(work.id) FROM works AS work
+            WHERE work.musicbrainz_work_id = :work_key) AS held_work
+"#
+);
+
+// Why this device's last read of the lacked work `work_key` did not keep it; null where it
+// did not fail.
+coven::fragment!(
+    LackedWorkReadFailure complete(work_key: String) { failure: Option<String> },
+    r#"
+    SELECT (SELECT failure FROM lacked_work_failures WHERE work_key = :work_key) AS failure
 "#
 );

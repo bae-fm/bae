@@ -75,7 +75,9 @@ enum BoardDetails {
                     workId: BoardLibrary.id("Low Tide Suite: I. Ebb"),
                     title: "Low Tide Suite: I. Ebb",
                     depth: 0,
-                    pageWorkId: BoardLibrary.id("Low Tide Suite: I. Ebb"),
+                    page: .held(
+                        workId: BoardLibrary.id("Low Tide Suite: I. Ebb")
+                    ),
                     composers: BridgePeopleLine(people: [name("Ada Lindqvist")]),
                     tracks: nil
                 )
@@ -190,7 +192,7 @@ enum BoardDetails {
             workId: BoardLibrary.id(title),
             title: title,
             depth: depth,
-            pageWorkId: BoardLibrary.id(title),
+            page: .held(workId: BoardLibrary.id(title)),
             composers: composers.isEmpty
                 ? nil : BridgePeopleLine(people: composers.map(name)),
             tracks: covered(runs)

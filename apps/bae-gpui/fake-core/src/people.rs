@@ -685,4 +685,11 @@ impl WorkPageReads for FakePeople {
     ) -> Result<KeyedDetailQuery<String, BridgeLackedWork>, BridgeError> {
         self.works.lacked_work(id)
     }
+
+    fn lacked_work_title(
+        &self,
+        id: String,
+    ) -> Result<KeyedDetailQuery<String, String>, BridgeError> {
+        self.works.lacked_work_title(id)
+    }
 }

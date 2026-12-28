@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use bae_gpui_app_host::SceneHands;
-use bae_gpui_bae_kit::{BridgeLackedAlbumContent, BridgeLackedWorkContent, BridgeLookupCatalog};
+use bae_gpui_bae_kit::{BridgeLackedAlbumContent, BridgeLackedFailure, BridgeLackedWorkContent};
 use bae_gpui_fake_core::{FakeAnswers, FakeBridgeHost, FakeLibrary};
 use bae_gpui_fixtures::library::{
     self as fixture, lacked_album as lacked_fixture, lacked_work as lacked_work_fixture,
@@ -141,9 +141,10 @@ fn lacked_album_unreachable(
     name: &str,
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
-    let content = BridgeLackedAlbumContent::Unreachable {
+    let content = BridgeLackedAlbumContent::Unread {
         credit: Some("Odile Fen".into()),
-        catalog: BridgeLookupCatalog::MusicBrainz,
+        catalog: "MusicBrainz".into(),
+        failure: BridgeLackedFailure::Unreachable,
     };
     lacked_page(r, name, board, content)
 }
@@ -190,7 +191,8 @@ fn lacked_work_unreachable(
     name: &str,
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
-    lacked_work_page(r, name, board, BridgeLackedWorkContent::Unreachable)
+    let content = BridgeLackedWorkContent::Unread { failure: BridgeLackedFailure::Unreachable };
+    lacked_work_page(r, name, board, content)
 }
 
 fn link_ask(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {

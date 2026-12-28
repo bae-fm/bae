@@ -1,6 +1,352 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ has no record of this album, so there are no tracks or credits." : {
+      "comment" : "The page of an album the library lacks; %@ is a catalog's name, such as MusicBrainz",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يوجد لدى %@ سجل لهذا الألبوم، لذا لا توجد مقاطع أو مشاركون."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ няма запис за този албум, затова няма песни и участници."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nemá o tomto albu žádný záznam, takže tu nejsou skladby ani tvůrci."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ har ingen post om dette album, så der er ingen numre eller medvirkende."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat keinen Eintrag zu diesem Album, daher gibt es keine Titel oder Mitwirkenden."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το %@ δεν έχει καταχώριση για αυτό το άλμπουμ, γι’ αυτό δεν υπάρχουν κομμάτια ή συντελεστές."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ has no record of this album, so there are no tracks or credits."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no tiene ningún registro de este álbum, así que no hay pistas ni créditos."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palvelussa %@ ei ole tietuetta tästä albumista, joten kappaleita tai tekijätietoja ei ole."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a aucune fiche sur cet album ; il n’y a donc ni pistes ni crédits."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ל-%@ אין רשומה של האלבום הזה, ולכן אין רצועות או קרדיטים."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nema zapis o ovom albumu, pa nema pjesama ni zasluga."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A(z) %@ szolgáltatásban nincs bejegyzés erről az albumról, ezért nincsenek számok és közreműködők."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non ha alcuna scheda di questo album, quindi non ci sono tracce né crediti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ にはこのアルバムの情報がないため、トラックとクレジットはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에 이 앨범의 정보가 없어 트랙과 크레딧이 없습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ har ingen oppføring for dette albumet, så det finnes ingen spor eller medvirkende."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ heeft geen vermelding van dit album, dus er zijn geen tracks of credits."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nie ma wpisu o tym albumie, więc nie ma utworów ani twórców."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ não tem registro deste álbum, então não há faixas nem créditos."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ não tem registo deste álbum, por isso não há faixas nem créditos."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nu are nicio înregistrare a acestui album, așa că nu există piese sau credite."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nemá o tomto albume žiadny záznam, takže tu nie sú skladby ani tvorcovia."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ har ingen post om det här albumet, så det finns inga spår eller medverkande."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ üzerinde bu albümün kaydı yok, bu yüzden parça veya katkıda bulunan yok."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У %@ немає запису про цей альбом, тому треків і учасників немає."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 没有这张专辑的记录，因此没有曲目和制作人员。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 沒有這張專輯的紀錄，因此沒有曲目與製作人員。"
+          }
+        }
+      }
+    },
+    "%@ has no record of this work, so there are no credits or parts." : {
+      "comment" : "The page of a work the library lacks; %@ is a catalog's name, such as MusicBrainz",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يوجد لدى %@ سجل لهذا العمل، لذا لا يوجد مشاركون أو أجزاء."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ няма запис за това произведение, затова няма участници и части."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nemá o tomto díle žádný záznam, takže tu nejsou tvůrci ani části."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ har ingen post om dette værk, så der er ingen medvirkende eller dele."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat keinen Eintrag zu diesem Werk, daher gibt es keine Mitwirkenden oder Teile."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το %@ δεν έχει καταχώριση για αυτό το έργο, γι’ αυτό δεν υπάρχουν συντελεστές ή μέρη."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ has no record of this work, so there are no credits or parts."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no tiene ningún registro de esta obra, así que no hay créditos ni partes."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palvelussa %@ ei ole tietuetta tästä teoksesta, joten tekijätietoja tai osia ei ole."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a aucune fiche sur cette œuvre ; il n’y a donc ni crédits ni parties."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ל-%@ אין רשומה של היצירה הזו, ולכן אין קרדיטים או חלקים."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nema zapis o ovom djelu, pa nema zasluga ni dijelova."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A(z) %@ szolgáltatásban nincs bejegyzés erről a műről, ezért nincsenek közreműködők és részek."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non ha alcuna scheda di quest’opera, quindi non ci sono crediti né parti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ にはこの作品の情報がないため、クレジットとパートはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에 이 작품의 정보가 없어 크레딧과 파트가 없습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ har ingen oppføring for dette verket, så det finnes ingen medvirkende eller deler."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ heeft geen vermelding van dit werk, dus er zijn geen credits of delen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nie ma wpisu o tym dziele, więc nie ma twórców ani części."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ não tem registro desta obra, então não há créditos nem partes."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ não tem registo desta obra, por isso não há créditos nem partes."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nu are nicio înregistrare a acestei lucrări, așa că nu există credite sau părți."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nemá o tomto diele žiadny záznam, takže tu nie sú tvorcovia ani časti."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ har ingen post om det här verket, så det finns inga medverkande eller delar."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ üzerinde bu eserin kaydı yok, bu yüzden katkıda bulunan veya bölüm yok."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У %@ немає запису про цей твір, тому учасників і частин немає."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 没有这部作品的记录，因此没有制作人员和乐章。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 沒有這部作品的紀錄，因此沒有製作人員與樂章。"
+          }
+        }
+      }
+    },
     "%@, %@" : {
       "comment" : "A list of names on one line, each after the first set off by the language's comma, as in \"Wikipedia, Discogs\"",
       "localizations" : {
@@ -686,6 +1032,525 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "bae cannot reach %@ offline, so the name stays as it is."
+          }
+        }
+      }
+    },
+    "bae could not read this album from %@, so there are no tracks or credits." : {
+      "comment" : "The page of an album the library lacks; %@ is a catalog's name, such as MusicBrainz",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّرت على bae قراءة هذا الألبوم من %@، لذا لا توجد مقاطع أو مشاركون."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae не успя да прочете този албум от %@, затова няма песни и участници."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nedokázal toto album z %@ načíst, takže tu nejsou skladby ani tvůrci."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kunne ikke læse dette album fra %@, så der er ingen numre eller medvirkende."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae konnte dieses Album von %@ nicht lesen, daher gibt es keine Titel oder Mitwirkenden."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το bae δεν μπόρεσε να διαβάσει αυτό το άλμπουμ από το %@, γι’ αυτό δεν υπάρχουν κομμάτια ή συντελεστές."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae could not read this album from %@, so there are no tracks or credits."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae no ha podido leer este álbum de %@, así que no hay pistas ni créditos."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae ei pystynyt lukemaan tätä albumia palvelusta %@, joten kappaleita tai tekijätietoja ei ole."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae n’a pas pu lire cet album depuis %@ ; il n’y a donc ni pistes ni crédits."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae לא הצליח לקרוא את האלבום הזה מ-%@, ולכן אין רצועות או קרדיטים."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nije uspio pročitati ovaj album s %@, pa nema pjesama ni zasluga."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bae nem tudta beolvasni ezt az albumot innen: %@, ezért nincsenek számok és közreműködők."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae non è riuscito a leggere questo album da %@, quindi non ci sono tracce né crediti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae は %@ からこのアルバムを読み込めなかったため、トラックとクレジットはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae가 %@에서 이 앨범을 읽지 못해 트랙과 크레딧이 없습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kunne ikke lese dette albumet fra %@, så det finnes ingen spor eller medvirkende."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kon dit album niet lezen van %@, dus er zijn geen tracks of credits."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nie mógł odczytać tego albumu z %@, więc nie ma utworów ani twórców."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae não conseguiu ler este álbum do %@, então não há faixas nem créditos."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae não conseguiu ler este álbum do %@, por isso não há faixas nem créditos."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nu a putut citi acest album de pe %@, așa că nu există piese sau credite."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nedokázal tento album z %@ načítať, takže tu nie sú skladby ani tvorcovia."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kunde inte läsa det här albumet från %@, så det finns inga spår eller medverkande."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae bu albümü %@ üzerinden okuyamadı, bu yüzden parça veya katkıda bulunan yok."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae не зміг прочитати цей альбом з %@, тому треків і учасників немає."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 无法从 %@ 读取这张专辑，因此没有曲目和制作人员。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 無法從 %@ 讀取這張專輯，因此沒有曲目與製作人員。"
+          }
+        }
+      }
+    },
+    "bae could not read this work from %@, so there are no credits or parts." : {
+      "comment" : "The page of a work the library lacks; %@ is a catalog's name, such as MusicBrainz",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّرت على bae قراءة هذا العمل من %@، لذا لا يوجد مشاركون أو أجزاء."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae не успя да прочете това произведение от %@, затова няма участници и части."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nedokázal toto dílo z %@ načíst, takže tu nejsou tvůrci ani části."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kunne ikke læse dette værk fra %@, så der er ingen medvirkende eller dele."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae konnte dieses Werk von %@ nicht lesen, daher gibt es keine Mitwirkenden oder Teile."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το bae δεν μπόρεσε να διαβάσει αυτό το έργο από το %@, γι’ αυτό δεν υπάρχουν συντελεστές ή μέρη."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae could not read this work from %@, so there are no credits or parts."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae no ha podido leer esta obra de %@, así que no hay créditos ni partes."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae ei pystynyt lukemaan tätä teosta palvelusta %@, joten tekijätietoja tai osia ei ole."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae n’a pas pu lire cette œuvre depuis %@ ; il n’y a donc ni crédits ni parties."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae לא הצליח לקרוא את היצירה הזו מ-%@, ולכן אין קרדיטים או חלקים."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nije uspio pročitati ovo djelo s %@, pa nema zasluga ni dijelova."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bae nem tudta beolvasni ezt a művet innen: %@, ezért nincsenek közreműködők és részek."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae non è riuscito a leggere quest’opera da %@, quindi non ci sono crediti né parti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae は %@ からこの作品を読み込めなかったため、クレジットとパートはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae가 %@에서 이 작품을 읽지 못해 크레딧과 파트가 없습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kunne ikke lese dette verket fra %@, så det finnes ingen medvirkende eller deler."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kon dit werk niet lezen van %@, dus er zijn geen credits of delen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nie mógł odczytać tego dzieła z %@, więc nie ma twórców ani części."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae não conseguiu ler esta obra do %@, então não há créditos nem partes."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae não conseguiu ler esta obra do %@, por isso não há créditos nem partes."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nu a putut citi această lucrare de pe %@, așa că nu există credite sau părți."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nedokázal toto dielo z %@ načítať, takže tu nie sú tvorcovia ani časti."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kunde inte läsa det här verket från %@, så det finns inga medverkande eller delar."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae bu eseri %@ üzerinden okuyamadı, bu yüzden katkıda bulunan veya bölüm yok."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae не зміг прочитати цей твір з %@, тому учасників і частин немає."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 无法从 %@ 读取这部作品，因此没有制作人员和乐章。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 無法從 %@ 讀取這部作品，因此沒有製作人員與樂章。"
+          }
+        }
+      }
+    },
+    "Discogs refused the API key. Change it in import settings." : {
+      "comment" : "The page of an album or work the library lacks, where Discogs refused the person's key",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رفض Discogs مفتاح API. غيّره في إعدادات الاستيراد."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs отхвърли API ключа. Сменете го в настройките за импортиране."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs odmítl API klíč. Změňte ho v nastavení importu."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs afviste API-nøglen. Skift den i importindstillingerne."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs hat den API-Schlüssel abgelehnt. Ändere ihn in den Importeinstellungen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το Discogs απέρριψε το κλειδί API. Αλλάξτε το στις ρυθμίσεις εισαγωγής."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs refused the API key. Change it in import settings."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs ha rechazado la clave de API. Cámbiala en los ajustes de importación."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs hylkäsi API-avaimen. Vaihda se tuontiasetuksissa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs a refusé la clé d’API. Modifiez-la dans les réglages d’importation."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs דחה את מפתח ה-API. יש להחליף אותו בהגדרות הייבוא."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs je odbio API ključ. Promijenite ga u postavkama uvoza."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Discogs elutasította az API-kulcsot. Cseréld le az importálási beállításokban."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs ha rifiutato la chiave API. Modificala nelle impostazioni di importazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs が API キーを拒否しました。インポート設定で変更してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs에서 API 키를 거부했습니다. 가져오기 설정에서 변경하세요."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs avviste API-nøkkelen. Bytt den i importinnstillingene."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs heeft de API-sleutel geweigerd. Wijzig die bij de importinstellingen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs odrzucił klucz API. Zmień go w ustawieniach importu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Discogs recusou a chave de API. Altere-a nos ajustes de importação."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Discogs recusou a chave de API. Altere-a nas definições de importação."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs a refuzat cheia API. Schimb-o în setările de import."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs odmietol kľúč API. Zmeňte ho v nastaveniach importu."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs nekade API-nyckeln. Byt den i importinställningarna."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs API anahtarını reddetti. İçe aktarma ayarlarından değiştirin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs відхилив ключ API. Змініть його в налаштуваннях імпортування."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs 拒绝了 API 密钥。请在导入设置中更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs 拒絕了 API 金鑰。請在匯入設定中變更。"
           }
         }
       }

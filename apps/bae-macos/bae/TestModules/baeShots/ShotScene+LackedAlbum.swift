@@ -42,7 +42,11 @@ extension ShotScene {
         ) {
             lackedAlbumStage(
                 boardLackedAlbum(
-                    .unreachable(credit: "Odile Fen", catalog: .musicBrainz)
+                    .unread(
+                        credit: "Odile Fen",
+                        catalog: "MusicBrainz",
+                        failure: .unreachable
+                    )
                 ),
                 height: 640
             )
@@ -96,6 +100,7 @@ extension ShotScene {
             year: 1968,
             coverUrl: "Lantern Year",
             catalogs: catalogs(content),
+            heldAlbumId: nil,
             content: content
         )
     }
@@ -118,7 +123,7 @@ extension ShotScene {
                     url: URL(string: "https://example.com/discogs/284731")!
                 ),
             ]
-        case .fetching, .unreachable:
+        case .fetching, .unread:
             return [musicBrainz]
         }
     }
@@ -174,8 +179,7 @@ extension ShotScene {
                     credit("Producer", ["Ines Varga"]),
                     credit("Engineer", ["Pell Marsh"]),
                 ]),
-            ],
-            lackedWorks: []
+            ]
         )
     )
 

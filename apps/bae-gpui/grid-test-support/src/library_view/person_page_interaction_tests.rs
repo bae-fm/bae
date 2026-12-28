@@ -5,17 +5,18 @@ use std::sync::Arc;
 
 use bae_gpui_app_host::people_fixtures::{add_person, head, list_key, section, works, PERSON};
 use bae_gpui_bae_kit::{
-    BridgeCreditLine, BridgeCreditedName, BridgeDurationClock, BridgeKeptLackedAlbum,
-    BridgeKeptLackedWork, BridgeLackedAlbum, BridgeLackedAlbumContent, BridgeLackedItem,
-    BridgeLackedTrack, BridgeLackedTrackGroup, BridgeLackedWork, BridgeLackedWorkContent,
-    BridgeLackedWorkPart, BridgeListedAlbum, BridgeListedRows, BridgeListedSection,
-    BridgeListedWork, BridgeMembershipDiscogsPages, BridgeOtherName, BridgePeopleListRows,
-    BridgePersonHead, BridgePersonMember, BridgePersonSectionKind,
+    BridgeCreditLine, BridgeCreditedName, BridgeCreditsSection, BridgeDetailsWork,
+    BridgeDurationClock, BridgeKeptLackedAlbum, BridgeKeptLackedWork, BridgeLackedAlbum,
+    BridgeLackedAlbumContent, BridgeLackedItem, BridgeLackedTrack, BridgeLackedTrackGroup,
+    BridgeLackedWork, BridgeLackedWorkContent, BridgeLackedWorkPart, BridgeListedAlbum,
+    BridgeListedRows, BridgeListedSection, BridgeListedWork, BridgeMembershipDiscogsPages,
+    BridgeOtherName, BridgePeopleListRows, BridgePersonHead, BridgePersonMember,
+    BridgePersonSectionKind, BridgeWorkPage, BridgeWorksHeading,
 };
 use bae_gpui_fake_core::{FakeAnswers, FakePeopleFixtures};
-use bae_gpui_services::ui_store::{LibraryBrowserMode, LibraryPage};
+use bae_gpui_services::ui_store::{LibraryBrowserMode, LibraryPage, UiStore};
 use bae_gpui_work_budgets::{library_press, person_renamed};
-use gpui::TestAppContext;
+use gpui::{Entity, TestAppContext};
 
 use super::stage::{numbered_album, Fixture, LibraryStage};
 
@@ -80,20 +81,39 @@ fn lacked_album_page() -> BridgeLackedAlbum {
             tracks: vec![track],
             second_column_start: None,
         }],
-        sections: Vec::new(),
-        lacked_works: Vec::new(),
+        sections: vec![BridgeCreditsSection::Works {
+            heading: BridgeWorksHeading::Works,
+            works: vec![
+                performed("Held Work", BridgeWorkPage::Held { work_id: "held-work".into() }),
+                performed("Lacked Work", BridgeWorkPage::Lacked { work_key: "lacked-work".into() }),
+            ],
+        }],
     };
     BridgeLackedAlbum {
         title: "Lacked Album".into(),
         year: Some(1975),
         cover_url: None,
         catalogs: Vec::new(),
+        held_album_id: None,
         content: BridgeLackedAlbumContent::Kept { album },
     }
 }
 
-#[gpui::test]
-async fn a_lacked_album_opens_and_back_returns(cx: &mut TestAppContext) {
+/// A work that the lacked album's track performs, whose row opens `page`.
+fn performed(title: &str, page: BridgeWorkPage) -> BridgeDetailsWork {
+    BridgeDetailsWork {
+        work_id: title.into(),
+        title: title.into(),
+        depth: 0,
+        page,
+        composers: None,
+        tracks: None,
+    }
+}
+
+/// The page of a person who has one album that the library lacks, with that album's page
+/// and the page of its lacked work.
+async fn person_with_a_lacked_album(cx: &mut TestAppContext) -> (LibraryStage, Entity<UiStore>) {
     let albums = BridgeListedSection { held: 0, ..section(BridgePersonSectionKind::Albums, 1, 1) };
     let mut people = FakePeopleFixtures::default();
     add_person(&mut people, PERSON, "Person Name", vec![albums], Vec::new());
@@ -112,12 +132,22 @@ async fn a_lacked_album_opens_and_back_returns(cx: &mut TestAppContext) {
     people.listed.set(list_key(BridgePersonSectionKind::Albums), vec![Ok(rows)]);
     let mut lacked_albums = FakeAnswers::default();
     lacked_albums.set("lacked-album".into(), vec![Ok(Some(lacked_album_page()))]);
+    let mut lacked_works = FakeAnswers::default();
+    lacked_works.set("lacked-work".into(), vec![Ok(Some(lacked_work_page()))]);
+    people.lacked_works = Arc::new(lacked_works);
     let fixture = Fixture { people, lacked_albums, ..Fixture::default() };
     let mut stage = LibraryStage::open(fixture, cx).await;
     let ui = stage.browse.ui.clone();
     stage.update(|cx| ui.update(cx, |ui, cx| ui.open_person(PERSON.into(), cx)));
 
-    stage.within(library_press("Open a lacked album's page", 5), |stage| {
+    (stage, ui)
+}
+
+#[gpui::test]
+async fn a_lacked_album_opens_and_back_returns(cx: &mut TestAppContext) {
+    let (mut stage, ui) = person_with_a_lacked_album(cx).await;
+
+    stage.within(library_press("Open a lacked album's page", 3), |stage| {
         stage.click_named("Lacked Album, 1975, Not in your library");
     });
 
@@ -135,22 +165,45 @@ async fn a_lacked_album_opens_and_back_returns(cx: &mut TestAppContext) {
     stage.close();
 }
 
-/// The page of a work the library lacks, with one part.
-fn lacked_work_page() -> BridgeLackedWork {
-    let part = BridgeLackedWorkPart {
-        work_id: "lacked-part".into(),
-        held_work_id: None,
-        title: "Lacked Part".into(),
-        writers: None,
+#[gpui::test]
+async fn a_lacked_albums_works_open_their_pages(cx: &mut TestAppContext) {
+    let (mut stage, ui) = person_with_a_lacked_album(cx).await;
+    stage.click_named("Lacked Album, 1975, Not in your library");
+    let shown = |stage: &mut LibraryStage| {
+        stage.window.visual.update(|_, cx| ui.read(cx).library_pages().last().cloned())
     };
+
+    stage.within(library_press("Open a held work of a lacked album", 2), |stage| {
+        stage.click_named("Held Work");
+    });
+
+    assert_eq!(shown(&mut stage), Some(LibraryPage::Work("held-work".into())));
+    stage.click("library-back");
+
+    stage.within(library_press("Open a lacked work of a lacked album", 3), |stage| {
+        stage.click_named("Lacked Work");
+    });
+
+    assert_eq!(shown(&mut stage), Some(LibraryPage::LackedWork("lacked-work".into())));
+    assert!(stage.paints("Lacked Part"), "{:?}", stage.words());
+    stage.close();
+}
+
+/// The page of a work the library lacks, with a part the library holds and one it lacks.
+fn lacked_work_page() -> BridgeLackedWork {
+    let part =
+        |title: &str, page| BridgeLackedWorkPart { page, title: title.into(), writers: None };
+    let held = BridgeWorkPage::Held { work_id: "held-work".into() };
+    let lacked = BridgeWorkPage::Lacked { work_key: "lacked-part".into() };
     let work = BridgeKeptLackedWork {
         work_type: Some("Suite".into()),
         writers: Vec::new(),
-        parts: vec![part],
+        parts: vec![part("Held Part", held), part("Lacked Part", lacked)],
     };
     BridgeLackedWork {
         title: "Lacked Work".into(),
         musicbrainz_url: "https://example.com/work".parse().expect("a fixed address parses"),
+        held_work_id: None,
         content: BridgeLackedWorkContent::Kept { work },
     }
 }
@@ -176,7 +229,7 @@ async fn a_lacked_work_opens_and_back_returns(cx: &mut TestAppContext) {
     let ui = stage.browse.ui.clone();
     stage.update(|cx| ui.update(cx, |ui, cx| ui.open_person(PERSON.into(), cx)));
 
-    stage.within(library_press("Open a lacked work's page", 5), |stage| {
+    stage.within(library_press("Open a lacked work's page", 3), |stage| {
         stage.click_named("Lacked Work, Not in your library");
     });
 
@@ -191,6 +244,72 @@ async fn a_lacked_work_opens_and_back_returns(cx: &mut TestAppContext) {
 
     assert!(stage.paints("Person Name"), "{:?}", stage.words());
     assert!(!stage.paints("Lacked Part"), "{:?}", stage.words());
+    stage.close();
+}
+
+#[gpui::test]
+async fn a_lacked_works_parts_open_their_pages(cx: &mut TestAppContext) {
+    let mut lacked_works = FakeAnswers::default();
+    for work in ["lacked-work", "lacked-part"] {
+        lacked_works.set(work.into(), vec![Ok(Some(lacked_work_page()))]);
+    }
+    let people = FakePeopleFixtures { lacked_works: Arc::new(lacked_works), ..Default::default() };
+    let mut stage = LibraryStage::open(Fixture { people, ..Fixture::default() }, cx).await;
+    let ui = stage.browse.ui.clone();
+    stage.update(|cx| ui.update(cx, |ui, cx| ui.open_lacked_work("lacked-work".into(), cx)));
+    let shown = |stage: &mut LibraryStage| {
+        stage.window.visual.update(|_, cx| ui.read(cx).library_pages().last().cloned())
+    };
+
+    stage.within(library_press("Open a held part of a lacked work", 2), |stage| {
+        stage.click_named("Held Part");
+    });
+
+    assert_eq!(shown(&mut stage), Some(LibraryPage::Work("held-work".into())));
+    stage.click("library-back");
+
+    stage.within(library_press("Open a lacked part of a lacked work", 3), |stage| {
+        stage.click_named("Lacked Part");
+    });
+
+    assert_eq!(shown(&mut stage), Some(LibraryPage::LackedWork("lacked-part".into())));
+    stage.close();
+}
+
+#[gpui::test]
+async fn a_gained_album_opens_from_its_lacked_page(cx: &mut TestAppContext) {
+    let gained = BridgeLackedAlbum { held_album_id: Some("album-1".into()), ..lacked_album_page() };
+    let mut lacked_albums = FakeAnswers::default();
+    lacked_albums.set("lacked-album".into(), vec![Ok(Some(gained))]);
+    let mut stage = LibraryStage::open(Fixture { lacked_albums, ..Fixture::default() }, cx).await;
+    let ui = stage.browse.ui.clone();
+    stage.update(|cx| ui.update(cx, |ui, cx| ui.open_lacked_album("lacked-album".into(), cx)));
+
+    stage.within(library_press("View a gained album in the library", 6), |stage| {
+        stage.click_named_opening("View in library");
+        stage.answer_album_page(1);
+    });
+
+    assert!(stage.paints("Album 1 Track 1-01"), "{:?}", stage.words());
+    stage.close();
+}
+
+#[gpui::test]
+async fn a_gained_work_opens_from_its_lacked_page(cx: &mut TestAppContext) {
+    let gained = BridgeLackedWork { held_work_id: Some("held-work".into()), ..lacked_work_page() };
+    let mut lacked_works = FakeAnswers::default();
+    lacked_works.set("lacked-work".into(), vec![Ok(Some(gained))]);
+    let people = FakePeopleFixtures { lacked_works: Arc::new(lacked_works), ..Default::default() };
+    let mut stage = LibraryStage::open(Fixture { people, ..Fixture::default() }, cx).await;
+    let ui = stage.browse.ui.clone();
+    stage.update(|cx| ui.update(cx, |ui, cx| ui.open_lacked_work("lacked-work".into(), cx)));
+
+    stage.within(library_press("View a gained work in the library", 2), |stage| {
+        stage.click_named("View in library");
+    });
+
+    let shown = stage.window.visual.update(|_, cx| ui.read(cx).library_pages().last().cloned());
+    assert_eq!(shown, Some(LibraryPage::Work("held-work".into())));
     stage.close();
 }
 

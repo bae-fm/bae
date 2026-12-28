@@ -88,6 +88,17 @@ pub(crate) fn subscribe_track_credits(
     detail_read(library, query, |credits| credits)
 }
 
+/// The title of the page of an album the library lacks as it changes, read for the item id
+/// the subscription is set to. Unlike [`subscribe_lacked_album`], reading it has bae read
+/// nothing of the album.
+pub(crate) fn subscribe_lacked_album_title(
+    library: &LibraryManager,
+    store: &bae_store::Store,
+) -> bae_bridge_shared::live_reads::LiveDetail<String> {
+    let query = crate::reads::lacked_album::subscribe_lacked_album_title(store);
+    detail_read(library, query, |title| title)
+}
+
 /// The page of an album the library lacks as it changes, read for the item id the
 /// subscription is set to. While the read lives, bae reads the release of the album it was
 /// last set to.

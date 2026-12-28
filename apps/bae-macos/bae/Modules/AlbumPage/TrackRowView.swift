@@ -190,9 +190,9 @@ struct TrackRowView: View, @MainActor Equatable {
                 isShowingCredits = false
                 uiStore.navigate(to: link)
             },
-            onOpenWork: { workId in
+            onOpenWork: { page in
                 isShowingCredits = false
-                uiStore.openWork(workId)
+                uiStore.openWorkPage(page)
             },
             onClose: { isShowingCredits = false }
         )

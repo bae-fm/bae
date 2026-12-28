@@ -1208,6 +1208,12 @@ task_types = [
     "bae_gpui_album_page::album_panel_container::AlbumPageParts",
     "bae_gpui_album_page::album_panel_container::GpuiAlbumPanelContainer",
     "bae_gpui_album_page::album_panel_container::Pictures",
+    # The page of an album or a work the library lacks is built as it opens, and keeps its
+    # reads while it is the open page.
+    "bae_gpui_album_page::lacked_album::GpuiLackedAlbum",
+    "bae_gpui_album_page::lacked_album::LackedAlbumParts",
+    "bae_gpui_library_browse::lacked_work::GpuiLackedWork",
+    "bae_gpui_library_screen::lacked_album_page::LackedAlbumPage",
     # The pictures sheet keeps a person's live reads and writes until it closes. A source's
     # picture keeps its read while its window draws it.
     "bae_gpui_picture_gallery::kept_pictures::KeptPictures",
@@ -1385,6 +1391,10 @@ task_types = [
     "bae_bridge_import::screens::detail::InvalidCandidateFilesSubscription",
     "bae_bridge_import::screens::detail::InvalidCandidateHeadSubscription",
     "bae_bridge_import::screens::detail::InvalidCandidateImagesSubscription",
+    "bae_bridge_albums::screens::detail::LackedAlbumSubscription",
+    "bae_bridge_albums::screens::detail::LackedAlbumTitleSubscription",
+    "bae_bridge_people::screens::detail::LackedWorkSubscription",
+    "bae_bridge_people::screens::detail::LackedWorkTitleSubscription",
     "bae_bridge_import::screens::detail::SheetLineChoicesSubscription",
     "bae_bridge_settings::screens::InvitesSubscription",
     "bae_bridge_settings::screens::LibraryNameSubscription",
@@ -1738,6 +1748,7 @@ task_types = [
 # A person's open page, whose data downloads first while it is open, and the
 # apps' object that keeps it.
 "bae_records::records::person_downloads::OpenPersonPage" = "bae_records::records::person_downloads::PersonDownloads"
+"bae_records::records::lacked_downloads::LackedPageLookedAt" = "bae_records::records::person_downloads::PersonDownloads"
 "bae_bridge_people::open_person_page::BridgeOpenPersonPage" = "bae_bridge_people::BridgePeople"
 
 # Facets (Appendix F.3): each exposes part of its owner's methods and keeps
@@ -2646,7 +2657,7 @@ task_types = [
 # else shares.
 "core/bae-records/src/records/artist_list_downloads.rs" = ["ListWorker::new"]
 "core/bae-records/src/records/catalog_covers.rs" = ["CatalogCovers::new"]
-"core/bae-records/src/records/lacked_downloads.rs" = ["LackedPages::new"]
+"core/bae-records/src/records/lacked_downloads.rs" = ["LackedWorker::new"]
 # A schema's `static` builds it once in the process, and it keeps what coven
 # checked of it for each open of its libraries.
 "core/bae-store/src/schema.rs" = ["Schema::new"]

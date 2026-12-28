@@ -42,6 +42,7 @@ import uniffi.bae_bridge_albums.BridgeDetailsWork
 import uniffi.bae_bridge_albums.BridgeNameLink
 import uniffi.bae_bridge_albums.BridgeWorksHeading
 import uniffi.bae_bridge_shared.BridgePersonLink
+import uniffi.bae_bridge_shared.BridgeWorkPage
 
 // The rows of Details and of a track's Credits, which core grouped and ordered: these draw them, a row for each of
 // core's, and add no grouping or filtering.
@@ -162,20 +163,29 @@ fun DetailsRow(
 /** Links in their row's own text colour, as a track's credits draw them. A link with no styles takes Material's. */
 private val ROW_COLOUR_LINKS = TextLinkStyles(style = SpanStyle())
 
-/** A work's title, which opens the page [pageWorkId] when tapped, in [styles] when given. */
+/**
+ * A work's title, which [open]s the work of [page] when tapped, in [styles] when given. The title of a work the library
+ * lacks opens nothing, as the app has no page for one.
+ */
 fun workTitle(
     title: String,
-    pageWorkId: String,
+    page: BridgeWorkPage,
     open: (String) -> Unit,
     styles: TextLinkStyles? = null,
 ): AnnotatedString =
     buildAnnotatedString {
         append(title)
-        addLink(
-            LinkAnnotation.Clickable(tag = pageWorkId, styles = styles, linkInteractionListener = { open(pageWorkId) }),
-            0,
-            title.length,
-        )
+        if (page is BridgeWorkPage.Held) {
+            addLink(
+                LinkAnnotation.Clickable(
+                    tag = page.workId,
+                    styles = styles,
+                    linkInteractionListener = { open(page.workId) },
+                ),
+                0,
+                title.length,
+            )
+        }
     }
 
 /** One section of credits or works, headed as core heads it, its rows as core gives them. */
@@ -255,7 +265,7 @@ private fun DetailsWorks(
     val context = LocalContext.current
     works.forEach { work ->
         DetailsRow(
-            name = workTitle(work.title, work.pageWorkId, opens.work, ROW_COLOUR_LINKS),
+            name = workTitle(work.title, work.page, opens.work, ROW_COLOUR_LINKS),
             role = work.composers?.let { linkedNames(it.people, opens.person, ROW_COLOUR_LINKS) },
             tracks = work.tracks?.let(context::trackRunsText),
             indent = work.depth.toInt(),
