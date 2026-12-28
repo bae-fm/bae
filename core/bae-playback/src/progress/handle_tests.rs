@@ -258,3 +258,18 @@ async fn a_position_tick_moves_only_the_positions_and_a_state_change_moves_no_po
         (crate::Volume::new(1.0).unwrap(), false)
     );
 }
+
+/// A close writes and forwards what was sent before it, and waits for no
+/// sender that is still there.
+#[tokio::test]
+async fn a_close_writes_what_was_sent_and_waits_for_no_sender() {
+    let (handle, progress_tx, db, _tmp) = started().await;
+    let mut events = handle.subscribe_all();
+
+    progress_tx.send(PlaybackProgress::VolumeChanged { volume: 0.25 }).unwrap();
+    timeout(HANG_GUARD, handle.close()).await.expect("the close ends with a sender left");
+
+    assert!(events.0.try_recv().is_ok(), "the event is forwarded");
+    assert_eq!(crate::tables::now_playing(&db).await.unwrap().volume, 0.25);
+    drop(progress_tx);
+}

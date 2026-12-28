@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use tokio::sync::mpsc as tokio_mpsc;
 #[cfg(any(test, feature = "test-utils"))]
 use tokio::sync::watch;
+use tokio_util::sync::CancellationToken;
 use tracing::{error, info};
 /// Fans one progress stream out to every subscriber, puts what playback is
 /// doing into the device's `playback_now` row, and folds the stream into the
@@ -13,6 +14,8 @@ use tracing::{error, info};
 #[derive(Clone)]
 pub struct PlaybackProgressHandle {
     subscriptions: Arc<Mutex<Vec<tokio_mpsc::UnboundedSender<PlaybackProgress>>>>,
+    /// The fan-out task, which [`Self::close`] ends.
+    fan_out: bae_diagnostics::OwnedTasks,
     #[cfg(any(test, feature = "test-utils"))]
     positions: watch::Receiver<PlaybackPositions>,
 }
@@ -97,12 +100,23 @@ impl PlaybackProgressHandle {
         let subscriptions_clone = subscriptions.clone();
         #[cfg(any(test, feature = "test-utils"))]
         let (positions_tx, positions_watch) = watch::channel(PlaybackPositions::initial());
-        let fan_out_diagnostics = diagnostics.clone();
+        let tasks = bae_diagnostics::OwnedTasks::new(
+            diagnostics.clone(),
+            runtime_handle,
+            CancellationToken::new(),
+        );
+        let stop = tasks.stop_token();
         let fan_out = async move {
             let mut positions = PlaybackPositions::initial();
             let mut fold = TimelineFold::new();
             loop {
-                match progress_rx.recv_counted().await {
+                // Each event already sent is taken before a close ends this.
+                let next = tokio::select! {
+                    biased;
+                    next = progress_rx.recv_counted() => next,
+                    () = stop.cancelled() => None,
+                };
+                match next {
                     // The event's part of the count drops at the end of this
                     // arm, once the rows it changes are written.
                     Some(counted) => {
@@ -205,7 +219,7 @@ impl PlaybackProgressHandle {
                         }
                     }
                     None => {
-                        info!("Playback progress channel closed, exiting");
+                        info!("Playback progress ended, exiting");
                         break;
                     }
                 }
@@ -214,18 +228,25 @@ impl PlaybackProgressHandle {
         // Each event's fold catches its own panic. A panic outside them ends
         // the fan-out, and its subscribers' feeds end with it.
         let ended_subscriptions = subscriptions.clone();
-        drop(fan_out_diagnostics.spawn_reported(
-            &runtime_handle,
-            "fan out playback progress",
-            fan_out,
-            move |_| ended_subscriptions.lock().unwrap_or_else(PoisonError::into_inner).clear(),
-        ));
+        tasks
+            .spawn_to_end("fan out playback progress", fan_out, move |_| {
+                ended_subscriptions.lock().unwrap_or_else(PoisonError::into_inner).clear()
+            })
+            .expect("a set just made takes tasks");
         Self {
             subscriptions,
+            fan_out: tasks,
             #[cfg(any(test, feature = "test-utils"))]
             positions: positions_watch,
         }
     }
+    /// Write and forward each event already sent, then end the fan-out and
+    /// wait for it. Playback's shutdown calls this once its thread has ended:
+    /// the fan-out does not wait for a sender that is still there.
+    pub(crate) async fn close(&self) {
+        self.fan_out.close().await;
+    }
+
     /// Every progress update from now on. Dropping the feed unsubscribes
     /// (the fan-out prunes closed senders).
     pub fn subscribe_all(&self) -> PlaybackProgressFeed {

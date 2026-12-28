@@ -811,6 +811,9 @@ impl PlaybackHandle {
                 await_shutdown_ack(rx)
             })
             .await;
+        // What the service told as it ended is in the rows before the library
+        // closes its store.
+        self.progress_handle.close().await;
     }
 
     /// Teardown for `Drop`, needing no async runtime: stop the service and join
