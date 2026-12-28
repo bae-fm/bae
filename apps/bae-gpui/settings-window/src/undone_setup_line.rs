@@ -5,8 +5,7 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::{LocalizedFailure, StatusTone},
-    diagnostics::error_failed_call,
+    bridge_words::{BridgeErrorDetails, LocalizedFailure, StatusTone},
     text, BridgeUndoneStorageSetup,
 };
 use bae_gpui_bae_kit_services::{Sync as LibrarySync, SyncStatusStore};
@@ -62,9 +61,9 @@ impl<S: LibrarySync> UndoneSetupLine<S> {
         let mut command = self.parts.command();
         self.dismissing = Some(cx.spawn(async move |line, cx| {
             if let Err(error) = command.run(call).await {
-                error_failed_call("Dismiss the undone storage setup", &error);
                 cx.update(|cx| {
-                    if let Some(error) = error.display_error(strings.read(cx)) {
+                    let what = "Dismiss the undone storage setup";
+                    if let Some(error) = error.failure(what, strings.read(cx)) {
                         ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx));
                     }
                 });

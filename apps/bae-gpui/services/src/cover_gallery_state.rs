@@ -1,8 +1,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::{BridgeErrorDetails, DisplayError, LocalizedFailure},
-    diagnostics,
+    bridge_words::{BridgeErrorDetails, DisplayError},
     strings::Strings,
     text, BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverKey, BridgeError,
     BridgeReleaseGallery, BridgeReleaseGalleryRequest,
@@ -236,8 +235,7 @@ impl CoverGalleryState {
                 self.content = content;
             }
             Err(error) => {
-                log_failure("Read the cover gallery", &error);
-                self.read_failure = error.display_error(self.strings.read(cx));
+                self.read_failure = error.failure("Read the cover gallery", self.strings.read(cx));
             }
         }
         if self.read_failure.is_some() {
@@ -263,25 +261,17 @@ impl CoverGalleryState {
     fn looked_up(&mut self, answer: Result<(), BridgeError>, cx: &mut Context<Self>) {
         self.refreshing = None;
         if let Err(error) = answer {
-            log_failure("Look up the catalogs' pictures", &error);
             let strings = self.strings.read(cx);
-            self.failure = error.display_error(strings).map(|failure| {
-                failure.rewording(|line| {
-                    text!(strings, Localizable, "Failed to load covers: %@", line).into_owned()
-                })
-            });
+            self.failure =
+                error.failure("Look up the catalogs' pictures", strings).map(|failure| {
+                    failure.rewording(|line| {
+                        text!(strings, Localizable, "Failed to load covers: %@", line).into_owned()
+                    })
+                });
             if let Some(failure) = &self.failure {
                 cx.emit(LookupFailed(failure.clone()));
             }
         }
         cx.notify();
-    }
-}
-
-/// Logs a failed `operation` of a gallery, which shows why itself. It sends the crash reporter
-/// nothing: core reports the bugs behind the errors it answers.
-fn log_failure(operation: &str, error: &BridgeError) {
-    if !error.is_silent() {
-        diagnostics::error_failed_call(operation, error);
     }
 }

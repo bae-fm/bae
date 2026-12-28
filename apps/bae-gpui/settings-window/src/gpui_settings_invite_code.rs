@@ -3,9 +3,9 @@ use std::{future::Future, rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{
-        DisplayError, InviteProgress, LocalizedFailure, MemberAccessWords, PendingReasonFailure,
+        BridgeErrorDetails, DisplayError, InviteProgress, LocalizedFailure, MemberAccessWords,
+        PendingReasonFailure,
     },
-    diagnostics::error_failed_call,
     strings::Strings,
     text,
     theme::{GpuiTheme, ThemeSpace},
@@ -245,7 +245,7 @@ where
         cx.spawn(async move |sheet, cx| {
             let answer = command.run(call).await;
             if let Err(error) = &answer {
-                error_failed_call(which.operation(), error);
+                error.log_failure(which.operation());
             }
             cx.update(|cx| {
                 let shown = sheet.upgrade().filter(|sheet| {

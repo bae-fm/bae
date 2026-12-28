@@ -4,8 +4,7 @@ use std::{future::Future, rc::Rc};
 
 use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased};
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, LocalizedFailure},
-    diagnostics::error_failed_call,
+    bridge_words::{BridgeErrorDetails, DisplayError, LocalizedFailure},
     strings::Strings,
     text,
     text_direction::TextDirection,
@@ -157,7 +156,7 @@ where
                     sheet.update_unless_released(cx, |sheet, cx| sheet.close(window, cx));
                 }),
                 Err(error) => {
-                    error_failed_call(operation, &error);
+                    error.log_failure(operation);
                     let in_sheet = window
                         .update(cx, |_, window, cx| {
                             sheet.update(cx, |sheet, cx| sheet.show_failure(&error, window, cx))

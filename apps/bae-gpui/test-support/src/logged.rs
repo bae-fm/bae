@@ -8,7 +8,7 @@ use tracing::{
     span, Event, Metadata, Subscriber,
 };
 
-/// Keeps each event's fields, written one after another.
+/// Keeps each event's level, then its fields, written one after another.
 struct Events(Arc<Mutex<Vec<String>>>);
 
 impl Subscriber for Events {
@@ -25,7 +25,7 @@ impl Subscriber for Events {
     fn record_follows_from(&self, _: &span::Id, _: &span::Id) {}
 
     fn event(&self, event: &Event<'_>) {
-        let mut line = Line(String::new());
+        let mut line = Line(format!("{} ", event.metadata().level()));
         event.record(&mut line);
         self.0.lock().unwrap().push(line.0);
     }
@@ -43,7 +43,8 @@ impl Visit for Line {
     }
 }
 
-/// What `run` returns, and what this thread logs while it runs.
+/// What `run` returns, and what this thread logs while it runs, each line as
+/// `LEVEL field=value;`.
 pub fn logged<T>(run: impl FnOnce() -> T) -> (T, Vec<String>) {
     let events = Arc::new(Mutex::new(Vec::new()));
     let returned = tracing::subscriber::with_default(Events(events.clone()), run);

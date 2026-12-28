@@ -5,7 +5,7 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_validation_reason_key,
-    bridge_words::{BridgeErrorDetails, DisplayError, LocalizedFailure},
+    bridge_words::{BridgeErrorDetails, DisplayError},
     diagnostics::warn_unsent_write,
     diagnostics::BugReports,
     strings::Strings,
@@ -400,12 +400,8 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
         cx: &mut AsyncApp,
     ) {
         for answer in command.run(shown).await {
-            match answer {
-                Err(error) if !error.is_silent() => {
-                    session.update(cx, |session, cx| session.fail(&error, cx))
-                }
-                // A cancelled call and a closing runtime end the wait.
-                Ok(()) | Err(_) => {}
+            if let Err(error) = answer {
+                session.update(cx, |session, cx| session.fail(&error, cx));
             }
         }
     }
@@ -422,8 +418,11 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
     }
 
     fn fail(&mut self, error: &BridgeError, cx: &mut Context<Self>) {
-        tracing::error!(?error, "The release editor could not read or change the release");
-        self.failure = error.display_error(self.services.strings.read(cx));
+        let strings = self.services.strings.read(cx);
+        let what = "The release editor could not read or change the release";
+        // A silent error leaves the failure that shows.
+        let Some(failure) = error.failure(what, strings) else { return };
+        self.failure = Some(failure);
         cx.emit(ReleaseSessionChange::Command);
     }
 
@@ -484,9 +483,6 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
                     shown: session.hold(form, cx),
                     then: Some(ReleaseSessionChange::Saved { album_id }),
                 },
-                // The person stopped the save as it waited, or the library closed under it:
-                // no failure to log or show.
-                Err(error) if error.is_silent() => Answered::default(),
                 Err(BridgeError::Diagnostic {
                     category: BridgeErrorCategory::TrackDataWouldBeLost,
                     ..
@@ -590,8 +586,6 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
     ) -> Answered {
         match answer {
             Ok(form) => Answered { shown: self.hold(form, cx), then: None },
-            // A cancelled call or a closing library: no failure to log or show.
-            Err(error) if error.is_silent() => Answered::default(),
             Err(error) => {
                 self.fail(&error, cx);
                 Answered::default()
@@ -685,16 +679,14 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
     }
 
     fn save_failed(&mut self, error: &BridgeError, cx: &mut Context<Self>) {
-        tracing::error!(?error, "Saving the release failed");
         let strings = self.services.strings.read(cx);
-        let failure = error.display_error(strings).map(|failure| {
-            failure
-                .rewording(|line| text!(strings, Localizable, "Save failed: %@", line).into_owned())
-        });
+        let Some(failure) = error.failure("Saving the release failed", strings) else { return };
+        let failure = failure
+            .rewording(|line| text!(strings, Localizable, "Save failed: %@", line).into_owned());
         if self.open {
-            self.failure = failure;
+            self.failure = Some(failure);
             cx.emit(ReleaseSessionChange::Command);
-        } else if let Some(failure) = failure {
+        } else {
             let window = self.window;
             self.services.ui.update(cx, |ui, cx| ui.show_error(window, failure, None, cx));
         }

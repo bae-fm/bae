@@ -2,8 +2,8 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, diagnostics::error_failed_call, text, BridgeError,
-    BridgeInviteAccess,
+    bridge_words::{BridgeErrorDetails, LocalizedFailure},
+    text, BridgeError, BridgeInviteAccess,
 };
 use bae_gpui_bae_kit_services::{InviteStorage, MembershipReads, Sync as LibrarySync};
 use bae_gpui_bae_kit_views::{
@@ -125,7 +125,7 @@ impl<S: LibrarySync, R: MembershipReads + 'static> GpuiSettingsInvite<S, R> {
         cx.spawn(async move |sheet, cx| {
             let answer = command.run(call).await;
             if let Err(error) = &answer {
-                error_failed_call("Create an invite", error);
+                error.log_failure("Create an invite");
             }
             cx.update(|cx| {
                 let shown = sheet.upgrade().filter(|sheet| {

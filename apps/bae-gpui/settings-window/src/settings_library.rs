@@ -5,8 +5,9 @@ use std::{path::PathBuf, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, FactList, LocalizedFailure, StatusTone, StatusWords},
-    diagnostics::error_failed_call,
+    bridge_words::{
+        BridgeErrorDetails, DisplayError, FactList, LocalizedFailure, StatusTone, StatusWords,
+    },
     strings::Strings,
     text,
     theme::GpuiTheme,
@@ -176,7 +177,7 @@ fn follow_name<C: LibraryNameCalls>(
     unanswered: &UnansweredCount,
     cx: &mut Context<LibraryNameStore<C>>,
 ) -> LibraryNameFollower {
-    name.follow(unanswered, |error| error_failed_call("Stop reading the library name", &error), cx)
+    name.follow(unanswered, |error| error.log_failure("Stop reading the library name"), cx)
 }
 
 /// The focus of each control of the pane's own rows, and of the Back button of its pages.

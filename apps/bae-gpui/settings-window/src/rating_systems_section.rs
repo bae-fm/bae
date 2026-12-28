@@ -4,8 +4,7 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::{LocalizedFailure, Title},
-    diagnostics::error_failed_call,
+    bridge_words::{BridgeErrorDetails, LocalizedFailure, Title},
     strings::Strings,
     text,
     theme::GpuiTheme,
@@ -32,7 +31,7 @@ pub(crate) fn follow_rating_systems<C: RatingSystemsCalls>(
         store.follow(
             calls.as_ref(),
             parts.unanswered(),
-            |error| error_failed_call("Stop reading the rating systems", &error),
+            |error| error.log_failure("Stop reading the rating systems"),
             cx,
         )
     });

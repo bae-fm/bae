@@ -2,8 +2,8 @@
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, Label, LocalizedFailure, SharingWords},
-    diagnostics, entered_name_is_blank, text,
+    bridge_words::{BridgeErrorDetails, DisplayError, Label, SharingWords},
+    entered_name_is_blank, text,
     text_direction::TextDirection,
     theme::{GpuiThemeColor, ThemeSpace},
     BridgeError, BridgeSharing,
@@ -204,8 +204,8 @@ impl<H: LibrarySessionHandle> PlaylistSheet<H> {
             }
             Ok(_) => {}
             Err(error) => {
-                diagnostics::error_failed_call("Save a playlist", &error);
-                let Some(failure) = error.display_error(self.parts.strings.read(cx)) else {
+                let strings = self.parts.strings.read(cx);
+                let Some(failure) = error.failure("Save a playlist", strings) else {
                     return;
                 };
                 if open {

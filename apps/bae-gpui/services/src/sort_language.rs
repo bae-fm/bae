@@ -2,7 +2,7 @@
 
 use std::{cell::RefCell, future::Future, pin::Pin, rc::Rc};
 
-use bae_gpui_bae_kit::{strings::Strings, BridgeError};
+use bae_gpui_bae_kit::{bridge_words::BridgeErrorDetails, strings::Strings, BridgeError};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{App, Entity, Task};
 
@@ -69,7 +69,7 @@ impl SortLanguage {
                     cx.update(|cx| show_error(&error, cx));
                 }
                 // A newer language or a closed library has no alert to show this in.
-                None => tracing::error!(%error, "Could not apply a replaced sort language"),
+                None => error.log_failure("Could not apply a replaced sort language"),
             }
         }));
     }

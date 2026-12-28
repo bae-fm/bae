@@ -2,7 +2,9 @@ use std::{future::Future, rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, diagnostics::BugReports, strings::Strings,
+    bridge_words::{BridgeErrorDetails, LocalizedFailure},
+    diagnostics::BugReports,
+    strings::Strings,
     BridgeCanCreatePlaylist, BridgeError, BridgeLibrarySearchSnapshot, BridgePlaylistCard,
     BridgePlaylistEntryRow, BridgePlaylistHead, BridgePlaylistListRow,
 };
@@ -280,7 +282,7 @@ impl LibraryProjectionStore {
                 }
             }
             Err(error) => {
-                tracing::error!(?error, "the library search could not take its text");
+                error.log_failure("the library search could not take its text");
                 search.target = None;
                 // A cleared field has no search to say the failure of.
                 if query.is_none() {
@@ -300,7 +302,7 @@ impl LibraryProjectionStore {
         answer: Result<BridgeLibrarySearchSnapshot, BridgeError>,
     ) -> Delivery {
         if let Err(error) = &answer {
-            tracing::error!(?error, "a library search read failed");
+            error.log_failure("a library search read failed");
         }
         let Some(search) = self.search.active.as_mut() else { return Delivery::Stale };
         let result = match (search.target.as_ref(), answer) {
@@ -379,7 +381,7 @@ macro_rules! playlist_states {
                             cx,
                             |store, value| {
                                 if let Err(error) = &value {
-                                    tracing::error!(?error, "a playlists read failed");
+                                    error.log_failure("a playlists read failed");
                                 }
                                 apply(&mut store.playlists.$field, value.map(Some), &store.strings)
                             },
@@ -495,7 +497,7 @@ macro_rules! playlist_page_read {
                     cx,
                     |store, id, value| {
                         if let Err(error) = &value {
-                            tracing::error!(?error, "a playlist page read failed");
+                            error.log_failure("a playlist page read failed");
                         }
                         let playlists = &mut store.playlists;
                         // A read with no answer on the page yet has nothing to keep.
@@ -509,7 +511,7 @@ macro_rules! playlist_page_read {
                     move |error| cancel_error(error),
                 );
                 if let Err(error) = opened {
-                    tracing::error!(?error, "a playlist page read did not open");
+                    error.log_failure("a playlist page read did not open");
                     apply(&mut self.playlists.page.$state, Err(error), &self.strings);
                 }
             }

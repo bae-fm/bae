@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, LocalizedFailure, StatusTone},
-    diagnostics::{error_failed_call, warn_discogs_key_missing},
+    bridge_words::{BridgeErrorDetails, DisplayError, StatusTone},
+    diagnostics::warn_discogs_key_missing,
     text,
     text_direction::TextDirection,
     theme::GpuiTheme,
@@ -197,9 +197,9 @@ impl<S: LibrarySettings> DiscogsKey<S> {
             }
             Ok(None) => warn_discogs_key_missing(),
             Err(error) => {
-                error_failed_call("Read the stored Discogs key", &error);
                 let strings = self.parts.strings.read(cx);
-                self.read_error = error.display_error(strings).map(|error| {
+                let failure = error.failure("Read the stored Discogs key", strings);
+                self.read_error = failure.map(|error| {
                     error.rewording(|line| {
                         text!(
                             strings,
@@ -233,9 +233,9 @@ impl<S: LibrarySettings> DiscogsKey<S> {
     fn rechecked(&mut self, outcome: Result<(), BridgeError>, cx: &mut Context<Self>) {
         let changed = std::mem::take(&mut self.checking) || outcome.is_err();
         if let Err(error) = outcome {
-            error_failed_call("Re-check the Discogs key", &error);
             let strings = self.parts.strings.read(cx);
-            self.save_error = error.display_error(strings).map(|error| {
+            let failure = error.failure("Re-check the Discogs key", strings);
+            self.save_error = failure.map(|error| {
                 error.rewording(|line| {
                     text!(strings, Localizable, "Could not re-check the Discogs key: %@", line)
                         .into_owned()
@@ -270,10 +270,7 @@ impl<S: LibrarySettings> DiscogsKey<S> {
                         Some(DisplayError::new(text!(strings, Localizable, "Invalid key").into()))
                     }
                     Ok(_) => None,
-                    Err(error) => {
-                        error_failed_call("Save the Discogs key", &error);
-                        error.display_error(strings)
-                    }
+                    Err(error) => error.failure("Save the Discogs key", strings),
                 };
                 let failure = failure.map(|failure| {
                     failure.rewording(|line| {

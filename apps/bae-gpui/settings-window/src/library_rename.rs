@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessClosed;
-use bae_gpui_bae_kit::{diagnostics::error_failed_call, text};
+use bae_gpui_bae_kit::{bridge_words::BridgeErrorDetails, text};
 use bae_gpui_bae_kit_services::{Library, LibraryCalls, LibrarySessionHandle, Sync};
 use bae_gpui_services::{
     library_name_store::{LibraryNameCalls, LibraryNameStore},
@@ -63,7 +63,7 @@ impl<C: LibraryNameCalls, H: LibrarySessionHandle + LibraryCalls> LibraryRename<
                     open_name_sheet(RENAME_LIBRARY, name, write, self.parts, window, cx);
                 }
                 Err(error) => {
-                    error_failed_call("Read the library name", &error);
+                    error.log_failure("Read the library name");
                     let window = window.window_handle().window_id();
                     let (ui, strings) = (&self.parts.ui, &self.parts.strings);
                     ui_store::show_error(ui, strings, window, &error, None, cx);

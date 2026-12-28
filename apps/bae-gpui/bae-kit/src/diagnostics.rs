@@ -100,11 +100,6 @@ impl BugReports {
     }
 }
 
-/// A retry of the upload queue that core refused.
-pub fn error_upload_retry(error: &crate::BridgeError) {
-    tracing::error!(target: "bae_gpui", ?error, "upload retry failed");
-}
-
 /// A read of the save formats that could not be ended.
 pub fn warn_save_formats(detail: &str) {
     tracing::warn!(detail, "Save formats");
@@ -150,11 +145,6 @@ pub fn error_folder_read(path: &std::path::Path, error: &std::io::Error) {
 /// The failure of a write that a later choice of the same setting replaced, so nothing shows it.
 pub fn warn_replaced_write(operation: &str, error: &crate::BridgeError) {
     tracing::warn!(operation, ?error, "A replaced write failed");
-}
-
-/// A failed call whose caller says why on screen.
-pub fn error_failed_call(operation: &str, error: &dyn std::fmt::Debug) {
-    tracing::error!(operation, ?error, "Operation failed");
 }
 
 /// The Discogs status says a key is saved, and the keyring has none.

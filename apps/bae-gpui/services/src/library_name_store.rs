@@ -1,6 +1,6 @@
 use std::{future::Future, sync::Arc};
 
-use bae_gpui_bae_kit::{BridgeError, BridgeSettings};
+use bae_gpui_bae_kit::{bridge_words::BridgeErrorDetails, BridgeError, BridgeSettings};
 use bae_gpui_bae_kit_services::SettingsAnswer;
 use bae_gpui_bae_kit_store::{
     pulled, PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount,
@@ -75,9 +75,9 @@ impl<C: LibraryNameCalls> LibraryNameStore<C> {
             count,
             cx,
             |store, answer| {
-                store.name.receive(answer, |error| {
-                    tracing::error!(?error, "Could not read the library name")
-                })
+                store
+                    .name
+                    .receive(answer, |error| error.log_failure("Could not read the library name"))
             },
             on_end_error,
         );

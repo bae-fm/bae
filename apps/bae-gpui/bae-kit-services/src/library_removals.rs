@@ -232,7 +232,7 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
                     }),
                     Err(error) if error.is_silent() => RemovalState::Idle,
                     Err(error) => {
-                        tracing::error!(?error, "Could not count what a removal would lose");
+                        error.log_failure("Could not count what a removal would lose");
                         RemovalState::Failed(FailedRemoval { library, error, retry: Retry::Ask })
                     }
                 };
@@ -275,7 +275,7 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
                 model.leftover = match result {
                     BridgeLibraryRemoval::Removed => None,
                     BridgeLibraryRemoval::Unfinished { removal } => {
-                        tracing::error!(error = ?removal.error, "Could not delete a removed library's files");
+                        removal.error.log_failure("Could not delete a removed library's files");
                         Some(removal)
                     }
                 };
@@ -313,15 +313,18 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
                     }
                     RemovalAction::Remove(RemovalLoss::Counted { .. }) => {
                         let opening = opening.expect("A counted removal opens the library");
-                        let handle = wiring.open_handle(id, false, opening, &background)
+                        let handle = wiring
+                            .open_handle(id, false, opening, &background)
                             .await
                             .map_err(open_error)?;
                         let result = host.remove_library(handle.clone(), closing).await;
                         if result.is_err() {
-                            if let Err(error) = background.spawn(async move {
-                                handle.close_library(None)
-                            }).await {
-                                tracing::error!(%error, "Could not close the library after its removal failed");
+                            if let Err(error) =
+                                background.spawn(async move { handle.close_library(None) }).await
+                            {
+                                error.log_failure(
+                                    "Could not close the library after its removal failed",
+                                );
                             }
                         }
                         result
@@ -332,12 +335,12 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
                 model.state = match result {
                     Ok(BridgeLibraryRemoval::Removed) => RemovalState::Idle,
                     Ok(BridgeLibraryRemoval::Unfinished { removal }) => {
-                        tracing::error!(error = ?removal.error, "The library's removal is unfinished");
+                        removal.error.log_failure("The library's removal is unfinished");
                         model.leftover = Some(removal);
                         RemovalState::Idle
                     }
                     Err(error) => {
-                        tracing::error!(?error, "Could not remove the library");
+                        error.log_failure("Could not remove the library");
                         RemovalState::Failed(FailedRemoval {
                             library,
                             error,

@@ -1,7 +1,7 @@
 //! Saving the cover picked, one save at a time.
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, LocalizedFailure},
+    bridge_words::{BridgeErrorDetails, DisplayError},
     strings::Strings,
     text,
 };
@@ -66,14 +66,14 @@ impl CoverPickerState {
                     }
                 }
                 Err(error) => {
-                    tracing::error!("Changing the cover failed: {error}");
                     let strings = strings.read(cx);
-                    let failure = error.display_error(strings).map(|failure| {
-                        failure.rewording(|line| {
-                            text!(strings, Localizable, "Could not change the cover: %@", line)
-                                .into_owned()
-                        })
-                    });
+                    let failure =
+                        error.failure("Changing the cover failed", strings).map(|failure| {
+                            failure.rewording(|line| {
+                                text!(strings, Localizable, "Could not change the cover: %@", line)
+                                    .into_owned()
+                            })
+                        });
                     let settled = state.update(cx, |state, cx| {
                         state.saving = false;
                         state.error.clone_from(&failure);

@@ -1,6 +1,9 @@
 use std::{future::Future, sync::Arc};
 
-use bae_gpui_bae_kit::{BridgeConfig, BridgeError, BridgeOpenError};
+use bae_gpui_bae_kit::{
+    bridge_words::{BridgeErrorDetails, OpenFailure},
+    BridgeConfig, BridgeError, BridgeOpenError,
+};
 use gpui::{App, AsyncApp, BackgroundExecutor};
 
 use crate::{
@@ -97,7 +100,7 @@ impl<H: LibrarySessionHandle, S> LibrarySessionOpener<H, S> {
             Ok(handle) => handle,
             // Before the keychain's arm: a newer open reads the keychain itself.
             Err(error) if !is_current() => {
-                tracing::error!(%error, "Failed to open a library whose open was replaced");
+                error.error().log_failure("Failed to open a library whose open was replaced");
                 return Outcome::Superseded;
             }
             // Core fails every open, by id or of what a create, restore or reset returned, this
@@ -121,7 +124,7 @@ impl<H: LibrarySessionHandle, S> LibrarySessionOpener<H, S> {
                 Outcome::Superseded
             }
             Err(error) => {
-                tracing::error!(%error, "Could not read the library's initial settings");
+                error.log_failure("Could not read the library's initial settings");
                 let cleanup = close_library(handle, &self.background, None).await.err();
                 Outcome::Failed { error: BridgeOpenError::Failed { error }, cleanup }
             }
@@ -155,7 +158,7 @@ impl<H: LibrarySessionHandle, S> LibrarySessionOpener<H, S> {
 
     async fn close_superseded(&self, handle: Arc<H>) {
         if let Err(error) = close_library(handle, &self.background, None).await {
-            tracing::error!(%error, "Could not close the superseded library");
+            error.log_failure("Could not close the superseded library");
         }
     }
 }

@@ -1,4 +1,5 @@
 mod codes;
+mod display_error;
 mod rows_links;
 mod side_pause;
 mod sides;

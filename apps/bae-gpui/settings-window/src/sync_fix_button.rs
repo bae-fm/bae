@@ -3,8 +3,9 @@
 use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, DisplayName, LocalizedFailure, SyncRetryFailure},
-    diagnostics::error_failed_call,
+    bridge_words::{
+        BridgeErrorDetails, DisplayError, DisplayName, LocalizedFailure, SyncRetryFailure,
+    },
     strings::Strings,
     text,
     theme::ThemeSpace,
@@ -217,7 +218,7 @@ where
         cx.spawn(async move |button, cx| {
             let answer = command.run(call).await;
             if let Err(error) = &answer {
-                error_failed_call(operation, error);
+                error.log_failure(operation);
             }
             button.update_unless_released(cx, |button, cx| {
                 if button.presses != press {

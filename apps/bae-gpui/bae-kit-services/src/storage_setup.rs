@@ -2,9 +2,9 @@ use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::BridgeErrorDetails, diagnostics::error_failed_call, BridgeError,
-    BridgeSetupCancellation, BridgeStorageSetup, BridgeStorageSetupChange,
-    BridgeStorageSetupProgress, BridgeStorageSetupRun, BridgeStorageSetupStream,
+    bridge_words::BridgeErrorDetails, BridgeError, BridgeSetupCancellation, BridgeStorageSetup,
+    BridgeStorageSetupChange, BridgeStorageSetupProgress, BridgeStorageSetupRun,
+    BridgeStorageSetupStream,
 };
 use bae_gpui_bae_kit_store::{
     pulled, FastStream, LatestFeed, LatestSource, LatestStream, PulledValues, ScreenSubscription,
@@ -174,7 +174,7 @@ impl StorageSetupRunner {
                 tracing::debug!(?error, "A cancelled storage setup failed");
             }
             Err(error) => {
-                error_failed_call("Set up storage", &error);
+                error.log_failure("Set up storage");
                 cx.emit(StorageSetupEnd::Failed(error));
             }
         }

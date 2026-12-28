@@ -5,8 +5,7 @@ use std::future::Future;
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, LocalizedFailure},
-    diagnostics::error_failed_call,
+    bridge_words::{BridgeErrorDetails, DisplayError},
     strings::Strings,
     text, BridgeError,
 };
@@ -164,8 +163,7 @@ impl<P: ShowsChanges> PageChange<P> {
                     done(answer, cx);
                 }
                 Err(error) => {
-                    error_failed_call(operation, &error);
-                    let failure = error.display_error(change.strings.read(cx));
+                    let failure = error.failure(operation, change.strings.read(cx));
                     let shown = change
                         .page
                         .update(cx, |page, cx| {

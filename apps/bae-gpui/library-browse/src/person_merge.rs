@@ -2,8 +2,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased};
 use bae_gpui_bae_kit::{
-    bridge_words::{comma_line, LocalizedFailure, Title},
-    diagnostics,
+    bridge_words::{comma_line, BridgeErrorDetails, LocalizedFailure, Title},
     strings::Strings,
     text,
     theme::{GpuiTheme, ThemeSpace},
@@ -201,7 +200,7 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
         let failure = search.error(cx);
         if failure != self.search_failure.as_ref() {
             if let Some(error) = failure {
-                diagnostics::error_failed_call("Find the people to merge with", error);
+                error.log_failure("Find the people to merge with");
             }
             self.search_failure = failure.cloned();
         }
@@ -253,7 +252,7 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
         if !self.asking {
             drop(self.preview.stop());
         }
-        diagnostics::error_failed_call("Read the merge preview", error);
+        error.log_failure("Read the merge preview");
         self.pictures.show_error(window, error, cx);
     }
 
@@ -299,7 +298,7 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
                     sheet.update_unless_released(cx, |sheet, cx| sheet.close(window, cx));
                 }),
                 Err(error) => {
-                    diagnostics::error_failed_call("Merge two people", &error);
+                    error.log_failure("Merge two people");
                     // The sheet keeps the choice; one the person closed hears nothing.
                     sheet.update_unless_released(cx, |sheet, cx| {
                         sheet.merging = false;

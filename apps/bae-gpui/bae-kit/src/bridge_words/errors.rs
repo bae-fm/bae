@@ -130,6 +130,15 @@ pub trait BridgeErrorDetails {
     /// Whether the failure has nothing to tell anyone: the call was cancelled, or the closing
     /// app dropped it.
     fn is_silent(&self) -> bool;
+
+    /// Logs at error level that `what` failed with this error. A silent error is no failure,
+    /// and this logs it at debug level.
+    fn log_failure(&self, what: &str);
+
+    /// What to show of this error, which [`log_failure`](Self::log_failure) logs: none for a
+    /// silent error. A place that logs a failure and shows it asks here, so that it logs no
+    /// error for what it shows nothing of.
+    fn failure(&self, what: &str, strings: &Strings) -> Option<DisplayError>;
 }
 
 impl BridgeErrorDetails for BridgeError {
@@ -145,6 +154,19 @@ impl BridgeErrorDetails for BridgeError {
 
     fn is_silent(&self) -> bool {
         matches!(self, Self::Cancelled | Self::ShuttingDown)
+    }
+
+    fn log_failure(&self, what: &str) {
+        if self.is_silent() {
+            tracing::debug!(error = ?self, "{what}, with nothing to show");
+        } else {
+            tracing::error!(error = ?self, "{what}");
+        }
+    }
+
+    fn failure(&self, what: &str, strings: &Strings) -> Option<DisplayError> {
+        self.log_failure(what);
+        self.display_error(strings)
     }
 }
 

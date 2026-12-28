@@ -2,7 +2,7 @@ use std::{collections::BTreeSet, rc::Rc};
 
 use bae_gpui_bae_kit::{
     bridge_candidate_key_text,
-    bridge_words::{BridgeErrorDetails, DisplayError, LocalizedFailure},
+    bridge_words::{BridgeErrorDetails, DisplayError},
     diagnostics::BugReports,
     strings::Strings,
     BridgeCandidateAction, BridgeError, BridgeImportListRequest, BridgeSelectionActionFailure,
@@ -575,13 +575,11 @@ impl ImportSelection {
         let reported: Vec<DisplayError> = failures
             .iter()
             .filter_map(|failure| {
-                tracing::error!(
-                    ?action,
-                    key = %bridge_candidate_key_text(failure.candidate_key.clone()),
-                    error = ?failure.error,
-                    "An action over the import list failed on a row"
+                let what = format!(
+                    "{action:?} over the import list failed on the row {}",
+                    bridge_candidate_key_text(failure.candidate_key.clone())
                 );
-                let error = failure.error.display_error(strings)?;
+                let error = failure.error.failure(&what, strings)?;
                 Some(error.adding_context(&failure.name, strings))
             })
             .collect();

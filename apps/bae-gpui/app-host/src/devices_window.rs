@@ -3,7 +3,7 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    diagnostics::error_failed_call,
+    bridge_words::BridgeErrorDetails,
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiWindowTheme},
@@ -79,7 +79,7 @@ impl DevicesWindow {
                 handle.membership_reads(),
                 &unanswered,
                 reporter.clone(),
-                |error| error_failed_call("Read the people", error),
+                |error| error.log_failure("Read the people"),
                 cx,
             );
             membership.start(cx);

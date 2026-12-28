@@ -9,12 +9,14 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
+    bridge_words::{BridgeErrorDetails, OpenFailure},
     configure_rust_diagnostics,
     diagnostics::{AppBug, BugReports},
     stack_addresses,
     strings::{LocaleReadError, MessageBugs},
     BridgeAppDiagnosticMetadata, BridgeDatadogDiagnosticsConfig, BridgeDiagnostics,
-    BridgeDiagnosticsConfig, BridgeError, BugReporter, CauseChain, ErrorFields, PanicDetails,
+    BridgeDiagnosticsConfig, BridgeError, BridgeOpenError, BugReporter, CauseChain, ErrorFields,
+    PanicDetails,
 };
 
 use crate::{instance::Edition, release_stamps};
@@ -229,8 +231,16 @@ pub(crate) fn report_font(reporter: &Reporter, error: &io::Error) {
     reporter.bug_reports().report("Load bundled fonts", bug);
 }
 
-/// Log a desktop operation's failure with its causes and stack.
+/// Log a desktop operation's failure with its causes and stack. A library's silent error, its
+/// own or a failed open's, is no failure, and this logs it at debug level.
 pub fn log_failure(operation: &str, error: &(dyn Error + 'static)) {
+    let library_error = error
+        .downcast_ref::<BridgeError>()
+        .or_else(|| error.downcast_ref::<BridgeOpenError>().map(OpenFailure::error));
+    if let Some(silent) = library_error.filter(|error| error.is_silent()) {
+        silent.log_failure(operation);
+        return;
+    }
     let detail = CauseChain(error);
     let backtrace = Backtrace::force_capture();
     tracing::error!(target: "bae_gpui", operation, %detail, %backtrace, "Operation failed");

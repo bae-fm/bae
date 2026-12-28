@@ -2,7 +2,8 @@ use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeRatedItems, BridgeRatingSystem, BridgeRatingSystems, BridgeSettings,
+    bridge_words::BridgeErrorDetails, BridgeError, BridgeRatedItems, BridgeRatingSystem,
+    BridgeRatingSystems, BridgeSettings,
 };
 use bae_gpui_bae_kit_services::SettingsAnswer;
 use bae_gpui_bae_kit_store::{
@@ -68,9 +69,9 @@ impl RatingSystemsStore {
             count,
             cx,
             |store, answer| {
-                store.systems.receive(answer, |error| {
-                    tracing::error!(?error, "Could not read the rating systems")
-                })
+                store
+                    .systems
+                    .receive(answer, |error| error.log_failure("Could not read the rating systems"))
             },
             on_end_error,
         );

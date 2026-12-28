@@ -5,8 +5,9 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::{AdminChangeWords, DisplayError, LocalizedFailure, StatusTone},
-    diagnostics::error_failed_call,
+    bridge_words::{
+        AdminChangeWords, BridgeErrorDetails, DisplayError, LocalizedFailure, StatusTone,
+    },
     strings::Strings,
     text,
     theme::GpuiTheme,
@@ -161,7 +162,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> AdminChangesSection<H> {
                 if released {
                     cx.update(|cx| report("Dismiss an admin change", &error, cx));
                 } else {
-                    error_failed_call("Dismiss an admin change", &error);
+                    error.log_failure("Dismiss an admin change");
                 }
             }
             drop(sent);

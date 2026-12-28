@@ -303,7 +303,7 @@ async fn a_save_that_the_close_ends_logs_no_error(_cx: &mut TestAppContext) {
 
     let ((), events) = logged(|| editor.press_answering("Save", SAVE, 2));
 
-    assert!(!events.iter().any(|event| event.contains("ShuttingDown")), "{events:?}");
+    assert!(!events.iter().any(|event| event.starts_with("ERROR")), "{events:?}");
     assert_eq!(editor.calls("save_release_edit").len(), 1);
     assert!(editor.is_open() && editor.field_reads("Saved title"));
     assert!(!editor.paints("Save failed"));
@@ -318,7 +318,7 @@ async fn a_replace_that_the_close_ends_logs_no_error(_cx: &mut TestAppContext) {
 
     let ((), events) = logged(|| editor.accept_metadata_command(1));
 
-    assert!(!events.iter().any(|event| event.contains("ShuttingDown")), "{events:?}");
+    assert!(!events.iter().any(|event| event.starts_with("ERROR")), "{events:?}");
     assert_eq!(editor.calls("clear_release_edit"), [format!("{RELEASE}, Clear")]);
     assert!(editor.is_open());
     assert_eq!(editor.alert_message(), None);

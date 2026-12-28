@@ -3,7 +3,7 @@
 use std::future::Future;
 
 use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased};
-use bae_gpui_bae_kit::{diagnostics::error_failed_call, BridgeError};
+use bae_gpui_bae_kit::{bridge_words::BridgeErrorDetails, BridgeError};
 use bae_gpui_bae_kit_services::{send_command, ImageCore};
 use bae_gpui_picture_gallery::PictureServices;
 use gpui::{Context, Window};
@@ -28,7 +28,7 @@ pub(crate) fn run_sheet_write<T: 'static, S: 'static, H: ImageCore>(
             sheet.update_unless_released(cx, |sheet, cx| done(sheet, window, cx));
         }),
         Err(error) => {
-            error_failed_call(operation, &error);
+            error.log_failure(operation);
             // A closed sheet has no button to turn back on.
             sheet.update_unless_released(cx, failed);
             failures.show_error(window.window_id(), &error, cx);

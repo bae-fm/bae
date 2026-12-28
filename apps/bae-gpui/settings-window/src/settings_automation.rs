@@ -4,8 +4,7 @@
 use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, LocalizedFailure},
-    diagnostics::error_failed_call,
+    bridge_words::{BridgeErrorDetails, DisplayError, LocalizedFailure},
     strings::Strings,
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
@@ -106,7 +105,7 @@ impl<A: Automation> GpuiSettingsAutomation<A> {
     ) -> Self {
         let status = cx.new(|_| {
             SettingsRead::new(parts.unanswered(), reporter, |error| {
-                error_failed_call("Read the MCP server's status", &error)
+                error.log_failure("Read the MCP server's status")
             })
         });
         let subscribed = calls.clone();
@@ -524,8 +523,7 @@ impl<A: Automation> Render for GpuiSettingsAutomation<A> {
 /// The line of a failed command, or none for a failure that says nothing, such
 /// as a cancellation.
 fn failure(command: Command, error: &BridgeError, strings: &Strings) -> Option<DisplayError> {
-    error_failed_call(command.operation(), error);
-    let shown = error.display_error(strings)?;
+    let shown = error.failure(command.operation(), strings)?;
     Some(DisplayError { line: command.line(&shown.line, strings), ..shown })
 }
 

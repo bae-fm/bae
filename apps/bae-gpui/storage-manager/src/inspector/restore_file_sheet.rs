@@ -1,7 +1,7 @@
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, LocalizedFailure, StatusTone},
-    diagnostics, text,
+    bridge_words::{BridgeErrorDetails, DisplayError, StatusTone},
+    text,
     theme::{GpuiTheme, GpuiThemeColor},
     BridgeError,
 };
@@ -129,9 +129,8 @@ impl RestoreFileSheet {
             }
             return;
         };
-        diagnostics::error_upload_retry(&error);
         let strings = self.services.strings.read(cx);
-        let Some(failure) = error.display_error(strings) else { return };
+        let Some(failure) = error.failure("Retry an upload", strings) else { return };
         if presented {
             self.error = Some(failure);
             return;

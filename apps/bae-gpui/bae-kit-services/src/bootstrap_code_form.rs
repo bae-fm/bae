@@ -508,7 +508,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
     fn show_error(&mut self, error: BridgeError, cx: &mut Context<Self>) {
         self.step = match error.unreadable_installation_library_id() {
             Some(id) => {
-                tracing::error!(?error, "Could not read an unfinished join or restore");
+                error.log_failure("Could not read an unfinished join or restore");
                 CodeStep::Damaged(id.to_owned())
             }
             None => CodeStep::Entering,
