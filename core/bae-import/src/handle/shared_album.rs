@@ -111,10 +111,8 @@ impl ImportServiceHandle {
             }
             Ok::<_, crate::ImportError>((offered, records, releases))
         });
-        let link = crate::tables::album_link_waits::AlbumLinkWaitId::new(&*self.services.ids);
         let (offered, records, releases) =
-            Box::pin(self.release_reads.during_album_link(link, &candidate_key, work, reads))
-                .await?;
+            Box::pin(self.release_reads.during_album_link(&candidate_key, work, reads)).await?;
         let draft = crate::shared_album::shared_draft(
             &current.metadata.draft,
             &crate::audio_layout::audio_units(&candidate.files),

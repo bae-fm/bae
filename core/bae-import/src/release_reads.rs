@@ -41,6 +41,8 @@ pub struct ReleaseReads {
     /// The import service's set, which the delete of a dropped apply's step
     /// runs in.
     tasks: bae_diagnostics::OwnedTasks,
+    /// The links to an album that wait on MusicBrainz, which their row states.
+    waiting_links: wait_writes::WaitingLinks,
 }
 
 impl ReleaseReads {
@@ -52,7 +54,8 @@ impl ReleaseReads {
         diagnostics: bae_diagnostics::Diagnostics,
         tasks: bae_diagnostics::OwnedTasks,
     ) -> Self {
-        Self { tables, catalogs, diagnostics, tasks }
+        let waiting_links = wait_writes::WaitingLinks::default();
+        Self { tables, catalogs, diagnostics, tasks, waiting_links }
     }
 
     /// The release `release_ref` names, read to `depth`, from storage or
