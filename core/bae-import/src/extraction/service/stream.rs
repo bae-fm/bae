@@ -5,7 +5,7 @@
 
 use super::{
     emit_signals, Artwork, ArtworkPass, ExtractionInputs, ExtractionServiceInner, Gathered,
-    RunningExtraction, SignalsSnapshot,
+    RunningExtraction, SettledReading, SignalsSnapshot,
 };
 use crate::extraction::analyzer::{ArtworkAnalysis, ArtworkAnalyzer};
 use crate::extraction::candidate_text::{Source, SourcedLine};
@@ -134,13 +134,13 @@ async fn abandon(reads: VecDeque<ImageRead<'_>>, diagnostics: &bae_diagnostics::
 
 /// Stream snapshots over the artwork pass — one before the first image and
 /// one after each image but the last — then send the settled one, kept first
-/// under `settled_key`, where every input was read, so a run started by
+/// as the reading of `files`, where every input was read, so a run started by
 /// anything that heard it reuses it.
 pub(super) async fn stream_extraction(
     inner: &Arc<ExtractionServiceInner>,
     extraction: &RunningExtraction,
     token: &CancellationToken,
-    settled_key: Option<String>,
+    files: Option<crate::folder_scanner::CategorizedFiles>,
     extraction_inputs: ExtractionInputs,
 ) {
     let ExtractionInputs { mut gathered, artwork, inputs: reads } = extraction_inputs;
@@ -280,7 +280,7 @@ pub(super) async fn stream_extraction(
         return;
     }
 
-    let settled_key = settled_key.filter(|_| reads.all_read());
+    let files = files.filter(|_| reads.all_read());
     let classification = gathered.pool.classify();
     let barcode = if has_artwork || !gathered.barcodes.is_empty() {
         BarcodeSignal::Settled { codes: gathered.barcodes }
@@ -305,8 +305,10 @@ pub(super) async fn stream_extraction(
         audio: gathered.audio,
         artwork: finished,
     };
-    if let Some(key) = settled_key {
-        inner.settled.put(key, settled.clone());
+    if let Some(files) = files {
+        inner
+            .settled
+            .put(files.content_hash(), SettledReading { files, snapshot: settled.clone() });
     }
     emit_signals(inner, extraction, settled);
 }

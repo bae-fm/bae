@@ -491,6 +491,46 @@ async fn a_settled_reading_is_kept_before_it_is_announced() {
     assert!(kept, "the settled reading is kept before it is announced");
 }
 
+/// A sheet the person sets aside after a run hashes no disc in the next one,
+/// though the folder's files are the ones the first run read.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_sheet_ignored_between_runs_hashes_no_disc_in_the_second() {
+    let tmp = TestFolder::new();
+    let folder = tmp.path().join("Album Title");
+    tmp.create_folder(&folder);
+    let fixture = bae_audio::test_fixtures::cue_flac_dir();
+    for file in ["Test Album.flac", "Test Album.cue"] {
+        tmp.copy_fixture(fixture.join(file), folder.join(file));
+    }
+    let (handle, _tx, mut rx, _lib_tmp) = make_service().await;
+    let source = folder_source(folder);
+    let ExtractionSource::Candidate { mut candidate } = source.clone() else {
+        unreachable!("a folder source is a candidate");
+    };
+    let mut edits = crate::folder_scanner::CandidateFileEdits { revision: 1, ..Default::default() };
+    edits
+        .sheet_places
+        .set("Test Album.cue".to_string(), crate::folder_scanner::SheetPlace::Ignored);
+    candidate.files.apply_candidate_file_edits(&edits).unwrap();
+    candidate.file_edit_revision = 1;
+    let key = crate::CandidateKey::test("cand-1");
+
+    let mut first_run = handle.start(IdentifyRunId::for_test(1), key.clone(), source);
+    let first = collect_signals(&mut rx, 1).await;
+    run_ended(&mut first_run).await;
+    let mut second_run =
+        handle.start(IdentifyRunId::for_test(2), key, ExtractionSource::Candidate { candidate });
+    let second = collect_signals(&mut rx, 1).await;
+    run_ended(&mut second_run).await;
+
+    assert!(
+        matches!(&first[0].disc_id, DiscIdSignal::Computed { discs } if discs.len() == 1),
+        "{:?}",
+        first[0].disc_id
+    );
+    assert_eq!(second[0].disc_id, DiscIdSignal::Absent);
+}
+
 /// A second run over an unchanged folder reuses the first run's settled
 /// reading and reads no image again.
 #[tokio::test(flavor = "multi_thread")]

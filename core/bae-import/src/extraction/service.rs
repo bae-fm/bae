@@ -110,15 +110,24 @@ struct ExtractionServiceInner {
     files: coven::FileBudget,
     /// Where a panic in a pass is reported as the bug it is.
     diagnostics: bae_diagnostics::Diagnostics,
-    /// Each folder's settled snapshot this session, so a later run over the
-    /// same files does not read every image again.
-    settled: SessionCache<SignalsSnapshot>,
+    /// Each folder's settled reading this session, by the hash of its files,
+    /// so a later run over the same files does not read every image again.
+    settled: SessionCache<SettledReading>,
     /// The record the bus keeps each candidate in, which holds the
     /// candidate's extraction in flight.
     candidates: CandidateRuntime,
     /// `IMAGES_IN_FLIGHT` permits, one held by each image being read, so
     /// passes running at once share the limit.
     image_reads: Arc<Semaphore>,
+}
+
+/// A folder's settled snapshot with what it was read from.
+#[derive(Clone)]
+struct SettledReading {
+    /// The files as the person's decisions had settled them: a sheet bound or
+    /// ignored since hashes other discs from the same files.
+    files: crate::folder_scanner::CategorizedFiles,
+    snapshot: SignalsSnapshot,
 }
 
 /// One extraction in flight.
@@ -294,13 +303,16 @@ async fn extract(
 
     match source {
         ExtractionSource::Candidate { candidate } => {
-            let settled_key = candidate.files.content_hash();
-            if let Some(settled) = inner.settled.get_cloned(&settled_key) {
+            let settled = inner
+                .settled
+                .get_cloned(&candidate.files.content_hash())
+                .filter(|settled| settled.files == candidate.files);
+            if let Some(settled) = settled {
                 debug!(
                     "signals: {} was read before with these files; reusing that reading",
                     extraction.key
                 );
-                emit_signals(inner, extraction, settled);
+                emit_signals(inner, extraction, settled.snapshot);
                 return;
             }
             let volume = match inner.tables.folder_scan_volume(&candidate.watched_folder_path).await
@@ -322,6 +334,7 @@ async fn extract(
             let lease = bae_store::lease_one(&inner.files).await;
             let inputs = Arc::new(FolderInputs::new(inner.diagnostics.clone(), volume));
             let pass_inputs = inputs.clone();
+            let files = candidate.files.clone();
             let fast = match run_fast_pass_blocking(&inner.diagnostics, move || {
                 gather_non_ocr_sources(
                     &candidate.source_folders(),
@@ -360,7 +373,7 @@ async fn extract(
                 inner,
                 extraction,
                 token,
-                Some(settled_key),
+                Some(files),
                 ExtractionInputs {
                     gathered: Gathered {
                         origin: fast.origin,

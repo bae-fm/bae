@@ -3463,9 +3463,14 @@ which opens the error's words, and *Retry*. A folder
 holding audio of more than 32 bits per sample is one bae can't import (§3.1),
 so identification never reads it.
 
-Identification reads the audio's tags from the files on every run, so the
-scan's stored reading keeps none of the ISRCs, labels, copyright lines or
-store markers: nothing else uses them.
+Until bae quits, a later run uses what an earlier one read of a folder again
+while the folder's files, and the person's decisions about its CUE sheets, are
+the same. A run after such a decision reads the folder again, because the
+decision can change its Disc IDs.
+
+Identification reads the audio's tags from the files itself, so the scan's
+stored reading keeps none of the ISRCs, labels, copyright lines or store
+markers: nothing else uses them.
 
 Text in the files is often in a code page older than Unicode. A CUE sheet, a
 rip log or a text file is decoded from its bytes: a byte order mark names its
