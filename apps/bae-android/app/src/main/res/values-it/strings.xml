@@ -610,6 +610,11 @@
     <string name="back_to_artists">Torna agli artisti</string>
     <string name="back_to_composers">Torna ai compositori</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
+    <string name="person_section_count_in_library">%1$d, di cui %2$d nella tua libreria</string>
+    <string name="person_item_not_in_library">Non è nella tua libreria</string>
+    <string name="person_lists_fetching">Recupero di altri album e opere…</string>
+    <string name="person_lists_unreachable">bae non riesce a raggiungere MusicBrainz o Discogs, quindi in questi elenchi potrebbero mancare album e opere.</string>
+    <string name="person_lists_no_record">bae non ha schede di MusicBrainz o Discogs per questa persona, quindi la pagina elenca solo la tua libreria.</string>
     <string name="person_edit_title">Modifica</string>
     <string name="person_pictures">Immagini</string>
     <string name="person_edit_main">Principale</string>

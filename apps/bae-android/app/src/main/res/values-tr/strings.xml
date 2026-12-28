@@ -603,6 +603,11 @@
     <string name="back_to_artists">Sanatçılara dön</string>
     <string name="back_to_composers">Bestecilere dön</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
+    <string name="person_section_count_in_library">%1$d, %2$d tanesi kitaplığınızda</string>
+    <string name="person_item_not_in_library">Kitaplığınızda yok</string>
+    <string name="person_lists_fetching">Daha fazla albüm ve eser alınıyor…</string>
+    <string name="person_lists_unreachable">bae, MusicBrainz veya Discogs’a ulaşamıyor; bu yüzden bu listelerde albüm ve eserler eksik olabilir.</string>
+    <string name="person_lists_no_record">bae’de bu kişinin MusicBrainz veya Discogs kaydı yok; bu yüzden bu sayfa yalnızca kitaplığınızı listeliyor.</string>
     <string name="person_edit_title">Düzenle</string>
     <string name="person_pictures">Resimler</string>
     <string name="person_edit_main">Ana</string>

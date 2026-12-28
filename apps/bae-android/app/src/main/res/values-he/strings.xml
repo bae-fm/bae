@@ -612,6 +612,11 @@
     <string name="back_to_artists">חזרה לאמנים</string>
     <string name="back_to_composers">חזרה למלחינים</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
+    <string name="person_section_count_in_library">%1$d, מתוכם %2$d בספרייה שלך</string>
+    <string name="person_item_not_in_library">לא בספרייה שלך</string>
+    <string name="person_lists_fetching">מביא אלבומים ויצירות נוספים…</string>
+    <string name="person_lists_unreachable">bae לא יכול להגיע אל MusicBrainz או אל Discogs, ולכן ייתכן שחסרים ברשימות האלה אלבומים ויצירות.</string>
+    <string name="person_lists_no_record">ל‑bae אין רשומה של MusicBrainz או Discogs על האדם הזה, ולכן הדף מציג רק את הספרייה שלך.</string>
     <string name="person_edit_title">עריכה</string>
     <string name="person_pictures">תמונות</string>
     <string name="person_edit_main">ראשית</string>

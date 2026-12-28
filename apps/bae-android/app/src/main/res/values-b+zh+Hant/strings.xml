@@ -594,6 +594,11 @@
     <string name="back_to_artists">返回藝人</string>
     <string name="back_to_composers">返回作曲者</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
+    <string name="person_section_count_in_library">%1$d，資料庫中有 %2$d</string>
+    <string name="person_item_not_in_library">不在你的資料庫中</string>
+    <string name="person_lists_fetching">正在取得更多專輯和作品…</string>
+    <string name="person_lists_unreachable">bae 無法連線到 MusicBrainz 或 Discogs，這些列表可能缺少專輯和作品。</string>
+    <string name="person_lists_no_record">bae 沒有此人的 MusicBrainz 或 Discogs 記錄，此頁面僅列出你的資料庫。</string>
     <string name="person_edit_title">編輯</string>
     <string name="person_pictures">圖片</string>
     <string name="person_edit_main">主圖</string>

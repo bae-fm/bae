@@ -601,6 +601,11 @@
     <string name="back_to_artists">Takaisin esittäjiin</string>
     <string name="back_to_composers">Takaisin säveltäjiin</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
+    <string name="person_section_count_in_library">%1$d, joista %2$d kirjastossasi</string>
+    <string name="person_item_not_in_library">Ei kirjastossasi</string>
+    <string name="person_lists_fetching">Haetaan lisää albumeita ja teoksia…</string>
+    <string name="person_lists_unreachable">bae ei tavoita MusicBrainzia tai Discogsia, joten näistä luetteloista voi puuttua albumeita ja teoksia.</string>
+    <string name="person_lists_no_record">bae:llä ei ole tästä henkilöstä MusicBrainz- tai Discogs-tietuetta, joten sivu näyttää vain kirjastosi.</string>
     <string name="person_edit_title">Muokkaa</string>
     <string name="person_pictures">Kuvat</string>
     <string name="person_edit_main">Pääkuva</string>

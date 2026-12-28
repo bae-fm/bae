@@ -1925,7 +1925,9 @@ library only.* The line is above the sections on the person's page, not in the
 list *See all* opens.
 
 bae downloads the cover of an album that the library lacks when a tile that shows
-it is on screen, and keeps it (`catalog_covers`).
+it is on screen, and keeps it (`catalog_covers`). An album whose catalog serves no
+cover shows the empty cover, as does, on a phone, one whose cover does not
+download.
 
 **Band membership.** A band's members and a person's bands are rows between
 two artists, each with what the member plays in the band (`person_members`).

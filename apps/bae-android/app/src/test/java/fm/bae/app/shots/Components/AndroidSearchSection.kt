@@ -18,6 +18,12 @@ class AndroidSearchSectionShots : BaeBoardShot() {
         }
 
     @Test
+    fun androidComponentSearchSectionSomeNotInTheLibrary() =
+        component("android.component.search-section.some-not-in-the-library") {
+            AndroidSearchSection("Works", count = { 2 }, inLibrary = { 1 })
+        }
+
+    @Test
     fun androidComponentSearchSectionSeeAll() =
         component("android.component.search-section.see-all") {
             AndroidSearchSection("Albums", count = { 24 }, onSeeAll = {})

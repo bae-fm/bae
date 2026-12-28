@@ -612,6 +612,11 @@
     <string name="back_to_artists">Natrag na izvođače</string>
     <string name="back_to_composers">Natrag na skladatelje</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
+    <string name="person_section_count_in_library">%1$d, od toga %2$d u vašoj fonoteci</string>
+    <string name="person_item_not_in_library">Nije u vašoj fonoteci</string>
+    <string name="person_lists_fetching">Dohvaćaju se dodatni albumi i djela…</string>
+    <string name="person_lists_unreachable">bae ne može doći do MusicBrainza ili Discogsa, pa na ovim popisima možda nedostaju albumi i djela.</string>
+    <string name="person_lists_no_record">bae nema zapis iz MusicBrainza ili Discogsa o ovoj osobi, pa ova stranica navodi samo vašu fonoteku.</string>
     <string name="person_edit_title">Uredi</string>
     <string name="person_pictures">Slike</string>
     <string name="person_edit_main">Glavna</string>

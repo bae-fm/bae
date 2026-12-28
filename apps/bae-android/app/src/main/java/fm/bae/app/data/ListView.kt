@@ -1,5 +1,6 @@
 package fm.bae.app.data
 
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -20,21 +21,29 @@ import uniffi.bae_bridge_transfers.BridgeTransfersListCount
 
 /** Where a section of a person's page ends, as a delivery of its list's rows says. */
 sealed interface PersonSectionEnd {
+    /** The page the Discogs data notice at the end of the whole list opens, while it has one. */
+    val wholeListDiscogsPage: Uri?
+
     /** The page shows the list's first [rows] rows. */
     data class Shown(
         val rows: Int,
-    ) : PersonSectionEnd
+    ) : PersonSectionEnd {
+        override val wholeListDiscogsPage: Uri? get() = null
+    }
 
-    /** An album or role section of [rows] albums. */
+    /** An album or role section of [rows] albums, the library's and those it lacks. */
     data class Listed(
         val rows: Int,
+        override val wholeListDiscogsPage: Uri?,
     ) : PersonSectionEnd
 
-    /** A membership section of [rows] people, with where its Discogs data notice leads. */
+    /** A membership section of [rows] people, with where its Discogs data notices lead. */
     data class Members(
         val rows: Int,
         val discogs: BridgeMembershipDiscogsPages,
-    ) : PersonSectionEnd
+    ) : PersonSectionEnd {
+        override val wholeListDiscogsPage: Uri? get() = discogs.seeAll
+    }
 }
 
 /**

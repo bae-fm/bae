@@ -610,6 +610,11 @@
     <string name="back_to_artists">Volver a artistas</string>
     <string name="back_to_composers">Volver a compositores</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
+    <string name="person_section_count_in_library">%1$d, %2$d en tu biblioteca</string>
+    <string name="person_item_not_in_library">No está en tu biblioteca</string>
+    <string name="person_lists_fetching">Obteniendo más álbumes y obras…</string>
+    <string name="person_lists_unreachable">bae no puede conectar con MusicBrainz o Discogs, así que puede que falten álbumes y obras en estas listas.</string>
+    <string name="person_lists_no_record">bae no tiene ningún registro de MusicBrainz o Discogs de esta persona, así que esta página solo muestra tu biblioteca.</string>
     <string name="person_edit_title">Editar</string>
     <string name="person_pictures">Imágenes</string>
     <string name="person_edit_main">Principal</string>

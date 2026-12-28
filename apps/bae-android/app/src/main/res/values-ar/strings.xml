@@ -639,6 +639,11 @@
     <string name="back_to_artists">العودة إلى الفنانين</string>
     <string name="back_to_composers">العودة إلى المؤلفين</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
+    <string name="person_section_count_in_library">%1$d، منها %2$d في مكتبتك</string>
+    <string name="person_item_not_in_library">ليس في مكتبتك</string>
+    <string name="person_lists_fetching">جارٍ جلب المزيد من الألبومات والأعمال…</string>
+    <string name="person_lists_unreachable">لا يستطيع bae الوصول إلى MusicBrainz أو Discogs، لذا قد تنقص هذه القوائم ألبومات وأعمالًا.</string>
+    <string name="person_lists_no_record">ليس لدى bae سجل لهذا الشخص في MusicBrainz أو Discogs، لذا تعرض هذه الصفحة مكتبتك فقط.</string>
     <string name="person_edit_title">تعديل</string>
     <string name="person_pictures">الصور</string>
     <string name="person_edit_main">الرئيسية</string>

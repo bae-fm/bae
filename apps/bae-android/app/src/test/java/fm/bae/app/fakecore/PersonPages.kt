@@ -11,10 +11,12 @@ import fm.bae.app.MATCH_NOTE
 import fm.bae.app.OTHER_MATCH
 import fm.bae.app.OTHER_SEARCH
 import fm.bae.app.WIKIPEDIA_BIO
+import fm.bae.app.data.catalogued
 import uniffi.bae_bridge_people.BridgeArtistSearchResult
 import uniffi.bae_bridge_people.BridgeCatalogArtistMatch
 import uniffi.bae_bridge_people.BridgeCatalogSays
 import uniffi.bae_bridge_people.BridgeCatalogSearchState
+import uniffi.bae_bridge_people.BridgeCataloguedSection
 import uniffi.bae_bridge_people.BridgeEditLanguage
 import uniffi.bae_bridge_people.BridgeFetchedSource
 import uniffi.bae_bridge_people.BridgeKeptName
@@ -23,12 +25,9 @@ import uniffi.bae_bridge_people.BridgeLinkedSourceMenus
 import uniffi.bae_bridge_people.BridgeLinksMenu
 import uniffi.bae_bridge_people.BridgeLinksMenuRow
 import uniffi.bae_bridge_people.BridgeLinksRowState
-import uniffi.bae_bridge_people.BridgeMembershipDiscogsPages
+import uniffi.bae_bridge_people.BridgeListedSection
+import uniffi.bae_bridge_people.BridgeListsNotice
 import uniffi.bae_bridge_people.BridgeMergeCandidate
-import uniffi.bae_bridge_people.BridgeMergePerson
-import uniffi.bae_bridge_people.BridgeMergePreview
-import uniffi.bae_bridge_people.BridgeMergeSection
-import uniffi.bae_bridge_people.BridgeMergedPage
 import uniffi.bae_bridge_people.BridgeNameChange
 import uniffi.bae_bridge_people.BridgePeopleList
 import uniffi.bae_bridge_people.BridgePeopleListCount
@@ -39,11 +38,11 @@ import uniffi.bae_bridge_people.BridgePersonEdit
 import uniffi.bae_bridge_people.BridgePersonEditText
 import uniffi.bae_bridge_people.BridgePersonEditTextRequest
 import uniffi.bae_bridge_people.BridgePersonHead
+import uniffi.bae_bridge_people.BridgePersonListing
+import uniffi.bae_bridge_people.BridgePersonListingView
 import uniffi.bae_bridge_people.BridgePersonPicture
 import uniffi.bae_bridge_people.BridgePersonPictures
-import uniffi.bae_bridge_people.BridgePersonSection
 import uniffi.bae_bridge_people.BridgePersonSectionKind
-import uniffi.bae_bridge_people.BridgePersonSections
 import uniffi.bae_bridge_people.BridgePersonShownText
 import uniffi.bae_bridge_people.BridgePersonSource
 import uniffi.bae_bridge_people.BridgePersonSourceMenus
@@ -58,6 +57,7 @@ import uniffi.bae_bridge_people.BridgeWebLink
 import uniffi.bae_bridge_people.NoHandle
 import uniffi.bae_bridge_people.PeopleListCountSubscription
 import uniffi.bae_bridge_people.PeopleListViewSubscription
+import uniffi.bae_bridge_people.PersonListingViewSubscription
 import uniffi.bae_bridge_people.SourcePictureKeptSubscription
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
@@ -70,77 +70,6 @@ import uniffi.bae_bridge_shared.BridgeOtherName
 import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicReference
-
-/** The head, editor text, and section windows that the bridge reads for one person. */
-internal class PersonPageModel(
-    var head: BridgePersonHead,
-    val sections: MutableList<PersonSectionModel>,
-) {
-    var nameSource: BridgePersonSource? = null
-
-    /** The page of the Discogs record core gives with the editor's text and menus; none while they name none. */
-    var discogsRecordPage: Uri? = null
-
-    /** Whether the person links a record; a seeded Discogs record counts, which the head doesn't list. */
-    val linksARecord: Boolean get() = head.linked.isNotEmpty() || discogsRecordPage != null
-    val texts = mutableMapOf<String, PersonText>()
-    val shownTextReads = mutableMapOf<String, Delivery<BridgePersonShownText>>()
-    val sourcePictureReads = Delivery<BridgePersonSourcePictures>()
-
-    /** The page of the Discogs section's notice; none while the person has no such section. */
-    var discogsSectionPage: Uri? = null
-    val pictures = mutableListOf<BridgePersonPicture>()
-    val sectionReads = Delivery<BridgePersonSections>()
-    val sectionLists = mutableMapOf<BridgePersonSectionKind, PersonSectionReads>()
-    val pictureReads = Delivery<BridgePersonPictures>()
-
-    val pictureOrigins: Iterable<String> get() = pictures.asSequence().mapNotNull(BridgePersonPicture::originUrl).asIterable()
-}
-
-internal data class PersonText(
-    val shown: BridgePersonShownText = BridgePersonShownText(null, null, null),
-    val linksSource: BridgePersonSource? = null,
-)
-
-internal class PersonSectionModel(
-    val section: BridgePersonSection,
-    val rows: BridgePeopleListRows,
-)
-
-/** The open list reads of a section, including while it has no rows. */
-internal class PersonSectionReads {
-    val views = Delivery<BridgePeopleListView>()
-    val counts = Delivery<BridgePeopleListCount>()
-
-    fun publish(
-        kind: BridgePersonSectionKind,
-        model: PersonSectionModel?,
-    ) {
-        val rows =
-            model?.rows ?: when (kind) {
-                BridgePersonSectionKind.Albums, is BridgePersonSectionKind.Role -> {
-                    BridgePeopleListRows.Albums(emptyList(), 0uL)
-                }
-
-                BridgePersonSectionKind.Works -> {
-                    BridgePeopleListRows.PersonWorks(emptyList(), 0uL)
-                }
-
-                BridgePersonSectionKind.Members, BridgePersonSectionKind.MemberOf -> {
-                    BridgePeopleListRows.PersonMembers(emptyList(), 0uL, BridgeMembershipDiscogsPages(null, null))
-                }
-            }
-        val size =
-            when (rows) {
-                is BridgePeopleListRows.Albums -> rows.rows.size
-                is BridgePeopleListRows.PersonWorks -> rows.rows.size
-                is BridgePeopleListRows.PersonMembers -> rows.rows.size
-                else -> unfaked("subscribeListView or subscribeListCount of $kind")
-            }
-        views.publish(BridgePeopleListView(0uL, rows, 0L))
-        counts.publish(BridgePeopleListCount(size.toULong(), model?.section?.count ?: 0uL))
-    }
-}
 
 internal class PersonPages(
     private val line: AnswerLine,
@@ -156,10 +85,20 @@ internal class PersonPages(
         val last: ULong,
     )
 
+    /** A window of the list of a section with what the catalogs list. */
+    data class ListingWindow(
+        val personId: String,
+        val section: BridgeCataloguedSection,
+        val first: ULong,
+        val last: ULong,
+    )
+
     private val openedWindows = mutableListOf<ListWindow>()
-    private val reportedWindows = ConcurrentLinkedQueue<ListWindow>()
+    private val openedListings = mutableListOf<ListingWindow>()
+    private val reportedListings = ConcurrentLinkedQueue<ListingWindow>()
     val listViews: List<ListWindow> get() = synchronized(this) { openedWindows.toList() }
-    val visibleWindows: List<ListWindow> get() = reportedWindows.toList()
+    val listingViews: List<ListingWindow> get() = synchronized(this) { openedListings.toList() }
+    val visibleListings: List<ListingWindow> get() = reportedListings.toList()
     val sectionReads: List<BridgePeopleList.PersonSection> get() = listViews.mapNotNull { it.list as? BridgePeopleList.PersonSection }
     val mergeQueries: List<BridgePeopleList.PersonMerge> get() = listViews.mapNotNull { it.list as? BridgePeopleList.PersonMerge }
 
@@ -180,6 +119,9 @@ internal class PersonPages(
     /** The Discogs search page a catalog's search answers with; none while it names none. */
     var catalogSearchPage: Uri? = null
     private var nextPicture = 0
+
+    /** The addresses a catalog serves a cover at. */
+    val catalogCovers = mutableSetOf<String>()
     private val sourceKeptReads = mutableMapOf<Pair<String, String>, Delivery<Boolean>>()
 
     /** Gives [id]'s page the sections [sections], before the app opens it. */
@@ -198,22 +140,32 @@ internal class PersonPages(
     fun answerSectionRows(
         id: String,
         kind: BridgePersonSectionKind,
-        rows: BridgePeopleListRows,
+        rows: PersonSectionRows,
         movedBy: Long,
     ) = synchronized(this) {
         person(id)
             .sectionLists
             .getOrPut(kind) { PersonSectionReads() }
-            .views
-            .publish(BridgePeopleListView(0uL, rows, movedBy))
+            .publishView(rows, movedBy)
     }
 
-    /** The open read of [id]'s sections answers [sections]. */
-    fun answerSections(
+    /** The open read of [id]'s listing answers [sections]. */
+    fun answerListing(
         id: String,
-        sections: List<BridgePersonSection>,
+        sections: List<BridgeListedSection>,
     ) = synchronized(this) {
-        person(id).sectionReads.publish(BridgePersonSections(sections))
+        val page = person(id)
+        page.listingReads.publish(BridgePersonListing(sections, page.notice))
+    }
+
+    /** The lists of what the catalogs list for [id] stand as [notice] says, or are saved whole without one. */
+    fun setNotice(
+        id: String,
+        notice: BridgeListsNotice?,
+    ) = synchronized(this) {
+        val page = person(id)
+        page.notice = notice
+        page.publishListing()
     }
 
     /** The open count of the section [kind] of [id]'s page answers [rows] rows of [items] items. */
@@ -311,11 +263,53 @@ internal class PersonPages(
         reads.forEach { it.reload() }
     }
 
-    fun sections(id: String) =
+    fun listing(id: String) =
         synchronized(this) {
             val page = person(id)
-            page.sectionReads.publish(BridgePersonSections(page.sections.map { it.section }))
-            FakePersonSectionsSubscription(line).also { page.sectionReads.add(it.pulls::deliver) }
+            page.publishListing()
+            FakePersonListingSubscription(line).also { page.listingReads.add(it.pulls::deliver) }
+        }
+
+    fun openListingView(
+        personId: String,
+        section: BridgeCataloguedSection,
+        rows: BridgeRowsOnScreen,
+    ): PersonListingViewSubscription =
+        synchronized(this) {
+            openedListings += ListingWindow(personId, section, rows.first, rows.last)
+            val pulls = PullChannel<BridgePersonListingView>(line)
+            listingList(personId, section).listingViews.add(pulls::deliver)
+            val windows = reportedListings
+            object : PersonListingViewSubscription(NoHandle) {
+                override fun setVisible(rows: BridgeRowsOnScreen) {
+                    windows += ListingWindow(personId, section, rows.first, rows.last)
+                }
+
+                override suspend fun next() = pulls.next()
+
+                override suspend fun cancel() = pulls.cancel()
+
+                override fun close() = pulls.cancel()
+            }
+        }
+
+    fun openListingCount(
+        personId: String,
+        section: BridgeCataloguedSection,
+    ): PeopleListCountSubscription =
+        synchronized(this) {
+            val pulls = PullChannel<BridgePeopleListCount>(line)
+            listingList(personId, section).counts.add(pulls::deliver)
+            countSubscription(pulls)
+        }
+
+    private fun countSubscription(pulls: PullChannel<BridgePeopleListCount>) =
+        object : PeopleListCountSubscription(NoHandle) {
+            override suspend fun next() = pulls.next()
+
+            override suspend fun cancel() = pulls.cancel()
+
+            override fun close() = pulls.cancel()
         }
 
     fun pictures(id: String) =
@@ -585,6 +579,13 @@ internal class PersonPages(
         url: String,
     ) = url in person(id).pictureOrigins
 
+    /** The cover a catalog serves at [url] for an album the library lacks; none where the test serves none. */
+    fun catalogCoverBytes(url: String): ByteArray? =
+        synchronized(this) {
+            recorded += PersonCall.CatalogCoverBytes(url)
+            personPictureJpeg.takeIf { url in catalogCovers }
+        }
+
     fun sourcePictureBytes(url: String): ByteArray =
         synchronized(this) {
             recorded += PersonCall.SourcePictureBytes(url)
@@ -676,7 +677,7 @@ internal class PersonPages(
             val pulls = PullChannel<BridgePeopleListView>(line)
             when (request) {
                 is BridgePeopleList.PersonSection -> {
-                    sectionList(request).views.add(pulls::deliver)
+                    sectionList(request).membershipViews.add(pulls::deliver)
                 }
 
                 is BridgePeopleList.PersonMerge -> {
@@ -687,11 +688,8 @@ internal class PersonPages(
                     unfaked("subscribeListView of $request")
                 }
             }
-            val windows = reportedWindows
             object : PeopleListViewSubscription(NoHandle) {
-                override fun setVisible(rows: BridgeRowsOnScreen) {
-                    windows += ListWindow(request, rows.first, rows.last)
-                }
+                override fun setVisible(rows: BridgeRowsOnScreen) = Unit
 
                 override suspend fun next() = pulls.next()
 
@@ -718,19 +716,43 @@ internal class PersonPages(
                     unfaked("subscribeListCount of $request")
                 }
             }
-            object : PeopleListCountSubscription(NoHandle) {
-                override suspend fun next() = pulls.next()
-
-                override suspend fun cancel() = pulls.cancel()
-
-                override fun close() = pulls.cancel()
-            }
+            countSubscription(pulls)
         }
 
     private fun sectionList(request: BridgePeopleList.PersonSection): PersonSectionReads {
-        val page = person(request.personId)
-        return page.sectionLists.getOrPut(request.section) {
-            PersonSectionReads().also { read -> read.publish(request.section, page.section(request.section)) }
+        check(request.section.catalogued == null) { "${request.section} is read with what the catalogs list" }
+        return sectionReadsOf(request.personId, request.section)
+    }
+
+    /** The reads of the list that core reads as [section] of the page of [personId]. */
+    private fun listingList(
+        personId: String,
+        section: BridgeCataloguedSection,
+    ): PersonSectionReads {
+        val kind =
+            when (section) {
+                BridgeCataloguedSection.Albums -> {
+                    BridgePersonSectionKind.Albums
+                }
+
+                BridgeCataloguedSection.Works -> {
+                    BridgePersonSectionKind.Works
+                }
+
+                is BridgeCataloguedSection.Role -> {
+                    person(personId).sections.map { it.section.kind }.first { it.catalogued == section }
+                }
+            }
+        return sectionReadsOf(personId, kind)
+    }
+
+    private fun sectionReadsOf(
+        personId: String,
+        kind: BridgePersonSectionKind,
+    ): PersonSectionReads {
+        val page = person(personId)
+        return page.sectionLists.getOrPut(kind) {
+            PersonSectionReads().also { read -> read.publish(kind, page.section(kind)) }
         }
     }
 
@@ -853,82 +875,17 @@ internal class PersonPages(
             from?.let(into::takeReadersFrom)
         }
 
-        survivor.sectionReads.publish(BridgePersonSections(survivor.sections.map { it.section }))
-        survivor.sectionReads.takeReadersFrom(other.sectionReads)
+        survivor.publishListing()
+        survivor.listingReads.takeReadersFrom(other.listingReads)
         other.sectionLists.keys.forEach { survivor.sectionLists.getOrPut(it) { PersonSectionReads() } }
         survivor.sectionLists.forEach { (kind, read) ->
             read.publish(kind, survivor.section(kind))
             other.sectionLists[kind]?.let {
-                read.views.takeReadersFrom(it.views)
+                read.membershipViews.takeReadersFrom(it.membershipViews)
+                read.listingViews.takeReadersFrom(it.listingViews)
                 read.counts.takeReadersFrom(it.counts)
             }
         }
-    }
-
-    private class PersonMerge(
-        val first: PersonPageModel,
-        val second: PersonPageModel,
-    ) {
-        val survivor = if (first.head.personId < second.head.personId) first else second
-        val absorbed = if (survivor === first) second else first
-
-        fun picture() = survivor.head.picture ?: absorbed.head.picture
-
-        fun preview() =
-            BridgeMergePreview(
-                first.mergePerson(),
-                second.mergePerson(),
-                BridgeMergedPage(picture(), sections("subscribeMergePreview").map { it.mergeSection() }),
-            )
-
-        fun sections(method: String): List<PersonSectionModel> =
-            (survivor.sections + absorbed.sections)
-                .groupBy { it.section.kind }
-                .mapNotNull { (kind, group) ->
-                    when (kind) {
-                        BridgePersonSectionKind.Albums, is BridgePersonSectionKind.Role -> {
-                            val albums =
-                                group
-                                    .flatMap {
-                                        (it.rows as? BridgePeopleListRows.Albums)?.rows ?: unfaked("$method for $kind")
-                                    }.distinctBy { it.album.id }
-                                    .sortedBy { it.album.title }
-                            PeopleLibrary.albumSection(kind, albums)
-                        }
-
-                        BridgePersonSectionKind.Works -> {
-                            val works =
-                                group
-                                    .flatMap {
-                                        (it.rows as? BridgePeopleListRows.PersonWorks)?.rows ?: unfaked("$method for $kind")
-                                    }.distinctBy { it.work.workId to it.pageWorkId }
-                                    .mapIndexed { index, work -> work.copy(id = index.toLong()) }
-                            // The people a test merges have at most five works, so the page shows each row.
-                            PeopleLibrary.workSection(works, shown = works.size)
-                        }
-
-                        BridgePersonSectionKind.Members, BridgePersonSectionKind.MemberOf -> {
-                            val members =
-                                group
-                                    .flatMap {
-                                        (it.rows as? BridgePeopleListRows.PersonMembers)?.rows ?: unfaked("$method for $kind")
-                                    }.filter { it.personId != first.head.personId && it.personId != second.head.personId }
-                                    .groupBy { it.personId }
-                                    .values
-                                    .map { rows -> rows.first().copy(instruments = rows.flatMap { it.instruments }.distinct()) }
-                                    .sortedBy { it.name }
-                            val count = members.size.toULong()
-                            if (members.isEmpty()) {
-                                null
-                            } else {
-                                PersonSectionModel(
-                                    BridgePersonSection(kind, count, count, 5uL, false),
-                                    BridgePeopleListRows.PersonMembers(members, count, BridgeMembershipDiscogsPages(null, null)),
-                                )
-                            }
-                        }
-                    }
-                }.sortedBy { sectionRank(it.section.kind) }
     }
 
     companion object {
@@ -956,19 +913,6 @@ private fun webLink(url: String): BridgeWebLink {
     val wikipedia = url.startsWith("https://en.wikipedia.org/")
     return BridgeWebLink(url, if (wikipedia) BridgeLinkSite.WIKIPEDIA else BridgeLinkSite.WEBSITE, opensAtOnce = wikipedia)
 }
-
-private fun PersonPageModel.mergePerson() = BridgeMergePerson(head, sections.map { it.mergeSection() })
-
-private fun PersonSectionModel.mergeSection() = BridgeMergeSection(section.kind, section.count)
-
-private fun sectionRank(kind: BridgePersonSectionKind): Int =
-    when (kind) {
-        BridgePersonSectionKind.Albums -> 0
-        BridgePersonSectionKind.Works -> 1
-        BridgePersonSectionKind.Members -> 2
-        BridgePersonSectionKind.MemberOf -> 3
-        is BridgePersonSectionKind.Role -> 4
-    }
 
 private fun keepOtherNames(
     name: String,

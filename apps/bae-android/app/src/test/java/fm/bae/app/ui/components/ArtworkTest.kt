@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.core.view.drawToBitmap
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.data.ImageContent
 import fm.bae.app.data.ImageStore
 import fm.bae.app.data.LocalImageStore
 import fm.bae.app.data.TestImages
@@ -31,7 +33,8 @@ import java.io.IOException
 
 /**
  * A cover that exists but couldn't be read shows its own tile, one tap reads it
- * again, and only an album with no cover shows the no-cover glyph.
+ * again, and only an album with no cover shows the no-cover glyph. The cover that
+ * a catalog serves for an album the library lacks shows no failure.
  */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
@@ -80,21 +83,64 @@ class ArtworkTest {
         compose.onNodeWithContentDescription(FAILED).assertDoesNotExist()
     }
 
+    @Test
+    fun aCatalogCoverWhoseDownloadFailsShowsNoFailure() {
+        var reads = 0
+
+        showCatalogCover {
+            reads += 1
+            throw IOException("download failed")
+        }
+
+        assertEquals(1, reads)
+        compose.onNodeWithContentDescription(FAILED).assertDoesNotExist()
+    }
+
+    @Test
+    fun anAddressThatServesNoCatalogCoverShowsNoFailure() {
+        var reads = 0
+
+        showCatalogCover {
+            reads += 1
+            null
+        }
+
+        assertEquals(1, reads)
+        compose.onNodeWithContentDescription(FAILED).assertDoesNotExist()
+    }
+
     private fun store(read: () -> ByteArray?) = ImageStore(fetchLibraryImageBytes = { _, _ -> read() }, dispatcher = Dispatchers.Unconfined)
 
     private fun show(
         store: ImageStore,
         cover: BridgeImageRef?,
+    ) = showOver(store) {
+        Artwork(
+            cover = cover,
+            cornerRadius = 4.dp,
+            iconPadding = 8.dp,
+            modifier = Modifier.size(64.dp),
+        )
+    }
+
+    private fun showCatalogCover(read: () -> ByteArray?) =
+        showOver(ImageStore(fetchCatalogCoverBytes = { read() }, dispatcher = Dispatchers.Unconfined)) {
+            ImageSlot(
+                content = ImageContent.CatalogCover("https://example.test/cover"),
+                cornerRadius = 4.dp,
+                iconPadding = 8.dp,
+                modifier = Modifier.size(64.dp),
+            )
+        }
+
+    private fun showOver(
+        store: ImageStore,
+        picture: @Composable () -> Unit,
     ) {
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalImageStore provides store) {
-                    Artwork(
-                        cover = cover,
-                        cornerRadius = 4.dp,
-                        iconPadding = 8.dp,
-                        modifier = Modifier.size(64.dp),
-                    )
+                    picture()
                 }
             }
         }

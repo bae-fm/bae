@@ -27,6 +27,7 @@ import fm.bae.app.data.PersonSectionPageStore
 import fm.bae.app.data.PersonSectionRequest
 import fm.bae.app.data.Shown
 import fm.bae.app.data.answer
+import fm.bae.app.data.catalogued
 import fm.bae.app.data.collectShownFor
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.components.AndroidDetailScreen
@@ -44,8 +45,9 @@ import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.settings.SettingsRead
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.screensubscription.PulledSubscription
+import uniffi.bae_bridge_people.BridgeListedSection
 import uniffi.bae_bridge_people.BridgePersonHead
-import uniffi.bae_bridge_people.BridgePersonSection
+import uniffi.bae_bridge_people.BridgePersonListing
 import uniffi.bae_bridge_people.BridgePersonSectionKind
 import uniffi.bae_bridge_people.BridgeWebLink
 import uniffi.bae_bridge_shared.BridgeRowsOnScreen
@@ -163,24 +165,24 @@ private fun PersonPageOf(
     var asking by remember(head.personId) { mutableStateOf<BridgeWebLink?>(null) }
     val id = head.personId
     val name = head.name
-    val sections =
-        rememberPersonRead(session, id, "a person's sections", keptWithScreen = true) { it.personSections(id) }
+    val listing =
+        rememberPersonRead(session, id, "a person's sections", keptWithScreen = true) { it.personListing(id) }
     val deviceLanguage = LocalConfiguration.current.locales[0].toLanguageTag()
     val text =
         rememberPersonRead(session, id, "a person's text", listOf(deviceLanguage), keptWithScreen = true) {
             it.personShownText(id, deviceLanguage)
         }
     // Derived, so that the page runs again only when a read fails: the answers go to the list, which reads them.
-    val failure by remember(sections, text) {
-        derivedStateOf { listOf(sections, text).firstNotNullOfOrNull { it.state as? LiveValue.Failed } }
+    val failure by remember(listing, text) {
+        derivedStateOf { listOf(listing, text).firstNotNullOfOrNull { it.state as? LiveValue.Failed } }
     }
     failure?.let { failed ->
         ReadFailure(error = failed.error, onRetry = {
-            listOf(sections, text).forEach { it.watch() }
+            listOf(listing, text).forEach { it.watch() }
         }, modifier = Modifier.countsLayout("PersonPageOf"))
         return
     }
-    val shown = rememberSectionsShown(session, id, sections.value?.sections.orEmpty())
+    val notice = remember(listing) { derivedStateOf { listing.value?.notice } }
     // What the page draws of its text, so that a text with neither a bio nor links runs nothing as it answers.
     val bio = remember(text) { derivedStateOf { text.value?.bio } }
     val discogsPage = remember(text) { derivedStateOf { text.value?.discogsPage } }
@@ -190,7 +192,8 @@ private fun PersonPageOf(
         bio = bio,
         discogsPage = discogsPage,
         links = links,
-        sections = shown,
+        notice = notice,
+        sections = rememberSectionsShown(session, id, listing),
         state = listState,
         opens = opens,
         // Takes the id and the name alone, so that the headings are skipped as the rest of the head changes.
@@ -253,16 +256,19 @@ internal fun <Value> rememberPersonRead(
 }
 
 /**
- * The sections [sections] lists, each with the read of its rows, open while the page shows them. The list stays the
+ * The sections [listing] lists, each with the read of its rows, open while the page shows them. The list stays the
  * same one while its sections do, so that the page is skipped as another of its reads answers.
  */
 @Composable
 private fun rememberSectionsShown(
     session: OpenLibrary,
     personId: String,
-    sections: List<BridgePersonSection>,
+    listing: SettingsRead<BridgePersonListing>,
 ): List<PersonSectionShown> {
     val context = LocalContext.current
+    // Derived with a structural policy, so that the page runs again for the listing only when its sections change.
+    val sections by
+        remember(listing) { derivedStateOf(structuralEqualityPolicy()) { listing.value?.sections.orEmpty() } }
     val shown =
         sections.map { section ->
             key(section.kind) {
@@ -287,7 +293,7 @@ internal fun Context.sectionTitle(kind: BridgePersonSectionKind): String =
 private fun rememberSectionShown(
     session: OpenLibrary,
     personId: String,
-    section: BridgePersonSection,
+    section: BridgeListedSection,
     title: String,
 ): PersonSectionShown {
     val store = rememberKept(session, personId, section.kind) { session.browserPages.personSection() }
@@ -305,12 +311,16 @@ private fun rememberSectionShown(
     // policy is what keeps an equal number from counting as a change to the list, whose content is derived from it.
     val positions =
         remember(store, section) { derivedStateOf(structuralEqualityPolicy()) { store.positionsLaidOut(section) } }
-    // Derived with the same policy, so that the list's items run again only when the notice comes, goes or leads
-    // elsewhere.
+    // A membership section's notice arrives with its rows; the listing says where the notice of another leads. Derived
+    // with the same policy, so that the list's items run again only when the notice comes, goes or leads elsewhere.
     val discogsPage =
-        remember(store) {
+        remember(store, section) {
             derivedStateOf(structuralEqualityPolicy()) {
-                (store.sectionEnd as? PersonSectionEnd.Members)?.discogs?.personPage
+                if (section.kind.catalogued == null) {
+                    (store.sectionEnd as? PersonSectionEnd.Members)?.discogs?.personPage
+                } else {
+                    section.discogsPage
+                }
             }
         }
     // Kept while the section is the same, so that its heading does not run again as the page's other reads answer.
@@ -324,7 +334,7 @@ private fun rememberSectionShown(
  * the section ends, an album, role or membership section cut at `most`. Until the rows arrive, it is the section's
  * `shown`.
  */
-private fun PersonSectionPageStore.positionsLaidOut(section: BridgePersonSection): Int =
+private fun PersonSectionPageStore.positionsLaidOut(section: BridgeListedSection): Int =
     when (val end = sectionEnd) {
         null -> section.shown.toInt()
         is PersonSectionEnd.Shown -> end.rows

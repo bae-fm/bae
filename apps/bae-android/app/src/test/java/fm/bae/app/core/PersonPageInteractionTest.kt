@@ -36,6 +36,7 @@ import fm.bae.app.PeopleFakeApp
 import fm.bae.app.fakecore.BrowseLibrary
 import fm.bae.app.fakecore.PeopleLibrary
 import fm.bae.app.fakecore.PersonSectionModel
+import fm.bae.app.fakecore.PersonSectionRows
 import fm.bae.app.plainCreditText
 import fm.bae.app.ui.components.BAR_SUBJECT_TAG
 import fm.bae.app.ui.work.Interaction
@@ -48,11 +49,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
+import uniffi.bae_bridge_people.BridgeCataloguedSection
 import uniffi.bae_bridge_people.BridgeMembershipDiscogsPages
-import uniffi.bae_bridge_people.BridgePeopleList
 import uniffi.bae_bridge_people.BridgePeopleListRows
 import uniffi.bae_bridge_people.BridgePersonMember
-import uniffi.bae_bridge_people.BridgePersonSection
 import uniffi.bae_bridge_people.BridgePersonSectionKind
 import uniffi.bae_bridge_people.BridgePersonSource
 import uniffi.bae_bridge_people.BridgePersonWork
@@ -148,10 +148,8 @@ class PersonPageInteractionTest : PersonInteraction() {
                 compose.onNodeWithText("See all").assertIsDisplayed()
                 compose.onNodeWithContentDescription("Back to artists").assertIsDisplayed()
                 assertEquals(personId(HARBOR_ARTIST), people.personHeadsRead.last())
-                assertEquals(
-                    BridgePeopleList.PersonSection(personId(HARBOR_ARTIST), BridgePersonSectionKind.Albums),
-                    peoplePages.sectionReads.last(),
-                )
+                val read = peoplePages.listingViews.last()
+                assertEquals(personId(HARBOR_ARTIST) to BridgeCataloguedSection.Albums, read.personId to read.section)
             },
         )
     }
@@ -422,17 +420,15 @@ class PersonPageInteractionTest : PersonInteraction() {
 
     private fun member(number: Int) = BridgePersonMember("member-$number", "Member $number", null, emptyList())
 
-    private fun membersSection(
-        kind: BridgePersonSectionKind,
+    private fun membersRows(
         members: List<BridgePersonMember>,
-        most: Int,
-    ) = PersonSectionModel(
-        BridgePersonSection(kind, members.size.toULong(), members.size.toULong(), most.toULong(), false),
-        BridgePeopleListRows.PersonMembers(members, members.size.toULong(), BridgeMembershipDiscogsPages(null, null)),
+        count: Int = members.size,
+    ) = PersonSectionRows.Members(
+        BridgePeopleListRows.PersonMembers(members, count.toULong(), BridgeMembershipDiscogsPages(null, null)),
     )
 
     /** The section under the one a test scrolls into, with rows enough to put that one's last row on top. */
-    private val below = membersSection(BridgePersonSectionKind.MemberOf, (0 until 20).map(::member), most = 20)
+    private val below = PeopleLibrary.membersSection(BridgePersonSectionKind.MemberOf, (0 until 20).map(::member), most = 20)
 
     /** Opens [HARBOR_COMPOSER]'s page with [section], scrolled to the middle of the row at its item [item]. */
     private fun openIntoTheRow(
@@ -469,7 +465,7 @@ class PersonPageInteractionTest : PersonInteraction() {
                 peoplePages.answerSectionRows(composer, kind, section.rows, movedBy = 1)
                 compose.waitForIdle()
                 assertEquals(top, topOf(row))
-                peoplePages.answerSections(composer, listOf(section.section, below.section))
+                peoplePages.answerListing(composer, listOf(section.section, below.section))
                 compose.waitForIdle()
                 assertEquals(top, topOf(row))
                 peoplePages.answerSectionCount(composer, kind, rows = size, items = items)
@@ -498,11 +494,11 @@ class PersonPageInteractionTest : PersonInteraction() {
     @Test
     fun aMemberThatArrivesBeforeItsSectionCountsItLeavesTheTopRowInPlace() {
         val three = (100 until 103).map(::member)
-        openIntoTheRow(membersSection(BridgePersonSectionKind.Members, three, most = 5), item = 4)
+        openIntoTheRow(PeopleLibrary.membersSection(BridgePersonSectionKind.Members, three, most = 5), item = 4)
 
         arriveAbove(
             Interaction.SYNC_MEMBER_ON_A_PERSON_PAGE,
-            membersSection(BridgePersonSectionKind.Members, listOf(member(200)) + three, most = 5),
+            PeopleLibrary.membersSection(BridgePersonSectionKind.Members, listOf(member(200)) + three, most = 5),
             row = "Member 102",
             items = 4,
             size = 4,
@@ -514,12 +510,12 @@ class PersonPageInteractionTest : PersonInteraction() {
         val composer = personId(HARBOR_COMPOSER)
         val kind = BridgePersonSectionKind.Members
         val five = (100 until 105).map(::member)
-        peoplePages.setSections(composer, listOf(membersSection(kind, five, most = 5), below))
+        peoplePages.setSections(composer, listOf(PeopleLibrary.membersSection(kind, five, most = 5), below))
         // The window answers three of the five rows.
         peoplePages.answerSectionRows(
             composer,
             kind,
-            BridgePeopleListRows.PersonMembers(five.take(3), 5uL, BridgeMembershipDiscogsPages(null, null)),
+            membersRows(five.take(3), count = 5),
             movedBy = 0,
         )
         compose.openComposer(HARBOR_COMPOSER)
@@ -528,7 +524,7 @@ class PersonPageInteractionTest : PersonInteraction() {
         peoplePages.answerSectionRows(
             composer,
             kind,
-            BridgePeopleListRows.PersonMembers(five, 5uL, BridgeMembershipDiscogsPages(null, null)),
+            membersRows(five),
             movedBy = 0,
         )
         compose.waitForIdle()
@@ -541,8 +537,8 @@ class PersonPageInteractionTest : PersonInteraction() {
         val composer = personId(HARBOR_COMPOSER)
         val kind = BridgePersonSectionKind.Members
         val three = (100 until 103).map(::member)
-        val two = membersSection(kind, three.take(2), most = 5)
-        peoplePages.setSections(composer, listOf(membersSection(kind, three, most = 5), below))
+        val two = PeopleLibrary.membersSection(kind, three.take(2), most = 5)
+        peoplePages.setSections(composer, listOf(PeopleLibrary.membersSection(kind, three, most = 5), below))
         compose.openComposer(HARBOR_COMPOSER)
         val under = topOf("Member of")
         val pitch = topOf("Member 101") - topOf("Member 100")
@@ -555,7 +551,7 @@ class PersonPageInteractionTest : PersonInteraction() {
         compose.waitForIdle()
         assertEquals(under - pitch, topOf("Member of"))
 
-        peoplePages.answerSections(composer, listOf(two.section, below.section))
+        peoplePages.answerListing(composer, listOf(two.section, below.section))
         compose.waitForIdle()
         assertEquals(under - pitch, topOf("Member of"))
     }
@@ -564,7 +560,7 @@ class PersonPageInteractionTest : PersonInteraction() {
     fun theLastMemberThatLeavesBeforeTheSectionsLeavesNoBlankRow() {
         val composer = personId(HARBOR_COMPOSER)
         val kind = BridgePersonSectionKind.Members
-        peoplePages.setSections(composer, listOf(membersSection(kind, listOf(member(100)), most = 5), below))
+        peoplePages.setSections(composer, listOf(PeopleLibrary.membersSection(kind, listOf(member(100)), most = 5), below))
         compose.openComposer(HARBOR_COMPOSER)
         val under = topOf("Member of")
         val pitch = topOf("Member 1") - topOf("Member 0")
@@ -572,7 +568,7 @@ class PersonPageInteractionTest : PersonInteraction() {
         peoplePages.answerSectionRows(
             composer,
             kind,
-            BridgePeopleListRows.PersonMembers(emptyList(), 0uL, BridgeMembershipDiscogsPages(null, null)),
+            membersRows(emptyList()),
             movedBy = 0,
         )
         compose.waitForIdle()
@@ -584,8 +580,9 @@ class PersonPageInteractionTest : PersonInteraction() {
     fun aSectionThatDeliversAnotherListsRowsShowsAFailedReadAndReportsIt() {
         val composer = personId(HARBOR_COMPOSER)
         val kind = BridgePersonSectionKind.Members
-        peoplePages.setSections(composer, listOf(membersSection(kind, listOf(member(100)), most = 5), below))
-        peoplePages.answerSectionRows(composer, kind, BridgePeopleListRows.ComposerPage(emptyList()), movedBy = 0)
+        peoplePages.setSections(composer, listOf(PeopleLibrary.membersSection(kind, listOf(member(100)), most = 5), below))
+        val composerRows = PersonSectionRows.Members(BridgePeopleListRows.ComposerPage(emptyList()))
+        peoplePages.answerSectionRows(composer, kind, composerRows, movedBy = 0)
 
         compose.openComposer(HARBOR_COMPOSER)
 

@@ -610,6 +610,11 @@
     <string name="back_to_artists">Înapoi la artiști</string>
     <string name="back_to_composers">Înapoi la compozitori</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
+    <string name="person_section_count_in_library">%1$d, din care %2$d în biblioteca ta</string>
+    <string name="person_item_not_in_library">Nu este în biblioteca ta</string>
+    <string name="person_lists_fetching">Se preiau mai multe albume și lucrări…</string>
+    <string name="person_lists_unreachable">bae nu poate ajunge la MusicBrainz sau Discogs, așa că din aceste liste pot lipsi albume și lucrări.</string>
+    <string name="person_lists_no_record">bae nu are nicio înregistrare MusicBrainz sau Discogs pentru această persoană, așa că pagina listează doar biblioteca ta.</string>
     <string name="person_edit_title">Editează</string>
     <string name="person_pictures">Imagini</string>
     <string name="person_edit_main">Principală</string>

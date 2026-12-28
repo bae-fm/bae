@@ -6,17 +6,17 @@ import kotlinx.coroutines.channels.Channel
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge_people.BridgeCatalogSearchState
 import uniffi.bae_bridge_people.BridgeMergePreview
+import uniffi.bae_bridge_people.BridgePersonListing
 import uniffi.bae_bridge_people.BridgePersonPicture
 import uniffi.bae_bridge_people.BridgePersonPictures
-import uniffi.bae_bridge_people.BridgePersonSections
 import uniffi.bae_bridge_people.BridgePersonShownText
 import uniffi.bae_bridge_people.BridgePersonSourceMenus
 import uniffi.bae_bridge_people.BridgePersonSourcePictures
 import uniffi.bae_bridge_people.CatalogArtistSearchSubscription
 import uniffi.bae_bridge_people.MergePreviewSubscription
+import uniffi.bae_bridge_people.PersonListingSubscription
 import uniffi.bae_bridge_people.PersonPictureSubscription
 import uniffi.bae_bridge_people.PersonPicturesSubscription
-import uniffi.bae_bridge_people.PersonSectionsSubscription
 import uniffi.bae_bridge_people.PersonShownTextSubscription
 import uniffi.bae_bridge_people.PersonSourceMenusSubscription
 import uniffi.bae_bridge_people.PersonSourcePicturesSubscription
@@ -136,13 +136,13 @@ internal class FakeLibraryNameSubscription(
     override fun close() = pulls.cancel()
 }
 
-/** A person page's sections a test hands the app. */
-internal class FakePersonSectionsSubscription(
+/** A person page's listing a test hands the app. */
+internal class FakePersonListingSubscription(
     line: AnswerLine? = null,
-) : PersonSectionsSubscription(PeopleNoHandle) {
-    val pulls = PullChannel<BridgePersonSections>(line)
+) : PersonListingSubscription(PeopleNoHandle) {
+    val pulls = PullChannel<BridgePersonListing>(line)
 
-    override suspend fun next(): BridgePersonSections = pulls.next()
+    override suspend fun next(): BridgePersonListing = pulls.next()
 
     override suspend fun cancel() = pulls.cancel()
 

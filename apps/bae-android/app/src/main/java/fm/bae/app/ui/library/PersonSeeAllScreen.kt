@@ -10,7 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import fm.bae.app.R
 import fm.bae.app.data.ListPageState
-import fm.bae.app.data.PersonSectionEnd
 import fm.bae.app.data.collectShownFor
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.FollowPageRows
@@ -78,7 +77,7 @@ fun PersonSeeAllScreen(
                         val row = rows.rowAt(index)
                         if (row == null) AndroidLibraryRowPlaceholder(inset = true) else PersonRowContent(row, opens)
                     }
-                    (rows.sectionEnd as? PersonSectionEnd.Members)?.discogs?.seeAll?.let { page ->
+                    rows.sectionEnd?.wholeListDiscogsPage?.let { page ->
                         item(key = "discogs-notice") {
                             AndroidDiscogsDataNotice(words = bridgeDiscogsDataNotice(), page = page)
                         }

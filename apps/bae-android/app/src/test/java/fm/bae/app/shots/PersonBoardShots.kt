@@ -34,6 +34,9 @@ import fm.bae.app.ui.library.personMergeParts
 import org.junit.Test
 import uniffi.bae_bridge_people.BridgeArtistSearchResult
 import uniffi.bae_bridge_people.BridgeKeptName
+import uniffi.bae_bridge_people.BridgeLackedItem
+import uniffi.bae_bridge_people.BridgeListedSection
+import uniffi.bae_bridge_people.BridgeListsNotice
 import uniffi.bae_bridge_people.BridgeMergeCandidate
 import uniffi.bae_bridge_people.BridgeMergePerson
 import uniffi.bae_bridge_people.BridgeMergePreview
@@ -43,7 +46,6 @@ import uniffi.bae_bridge_people.BridgePersonBio
 import uniffi.bae_bridge_people.BridgePersonHead
 import uniffi.bae_bridge_people.BridgePersonMember
 import uniffi.bae_bridge_people.BridgePersonRoleKey
-import uniffi.bae_bridge_people.BridgePersonSection
 import uniffi.bae_bridge_people.BridgePersonSectionKind
 import uniffi.bae_bridge_people.BridgePersonShownText
 import uniffi.bae_bridge_people.BridgePersonSource
@@ -92,6 +94,7 @@ class PersonBoardShots : BaeBoardShot() {
                     bio = rememberUpdatedState(person.text.bio),
                     discogsPage = rememberUpdatedState(person.text.discogsPage),
                     links = rememberUpdatedState(person.text.links),
+                    notice = rememberUpdatedState(person.notice),
                     sections = person.sections,
                     state = state,
                     opens = PersonOpens(onAlbum = {}, onWork = {}, onPerson = {}),
@@ -110,6 +113,27 @@ class PersonBoardShots : BaeBoardShot() {
     /** A person with long sections: five rows, and See all in the heading. */
     @Test
     fun androidLibraryPersonLong() = shot("android.library.person.long") { ScreenScene { Page(maraQuill) } }
+
+    /** A person with albums and works that the library lacks: each section's after the library's, dimmed. */
+    @Test
+    fun androidLibraryPersonNotInLibrary() = shot("android.library.person.not-in-library") { ScreenScene { Page(odileFen) } }
+
+    /** A page whose lists the catalogs have not answered in full: a spinner and its line above the sections. */
+    @Test
+    fun androidLibraryPersonListsFetching() = shot("android.library.person.lists-fetching") { ScreenScene { Page(odileFenFetching) } }
+
+    /** A page whose lists bae could not ask a catalog for. */
+    @Test
+    fun androidLibraryPersonListsUnreachable() =
+        shot("android.library.person.lists-unreachable") { ScreenScene { Page(odileFenUnreachable) } }
+
+    /** A person with no record of any catalog. */
+    @Test
+    fun androidLibraryPersonNoRecord() = shot("android.library.person.no-record") { ScreenScene { Page(tomasBrell) } }
+
+    /** Discogs' data notice under a section where Discogs named an album that the library lacks. */
+    @Test
+    fun androidLibraryPersonDiscogsNotice() = shot("android.library.person.discogs-notice") { ScreenScene { Page(odileFenDiscogs) } }
 
     /** The page scrolled until half of the header is gone, the bar's picture and name half shown. */
     @Test
@@ -270,11 +294,12 @@ private val playingGlassWeather =
             ),
     )
 
-/** What a person's page draws: its header, the text of its language and its sections. */
+/** What a person's page draws: its header, the text of its language, its sections and the line above them. */
 private class PersonFixture(
     val head: BridgePersonHead,
     val text: BridgePersonShownText,
     val sections: List<PersonSectionShown>,
+    val notice: BridgeListsNotice? = null,
 )
 
 private val PERSON_MENU_TOP = 112.dp
@@ -360,20 +385,37 @@ private fun works(
         )
     }
 
+/** Albums that the library lacks, each with the cover that its catalog serves. */
+private fun lackedAlbums(
+    titles: List<Pair<String, Int>>,
+    credit: String? = null,
+): List<PersonRow?> =
+    titles.map { (title, year) ->
+        PersonRow.LackedAlbum(BridgeLackedItem(title, title, year.toUInt(), credit, "https://example.test/$title"))
+    }
+
+private fun lackedWorks(
+    composer: String,
+    vararg titles: String,
+): List<PersonRow?> = titles.map { PersonRow.LackedWork(BridgeLackedItem(it, it, null, composer, null)) }
+
 private fun section(
     kind: BridgePersonSectionKind,
     title: String,
     rows: List<PersonRow?>,
     count: Int = rows.size,
     discogsPage: Uri? = null,
+    held: Int = count,
 ) = PersonSectionShown(
     section =
-        BridgePersonSection(
+        BridgeListedSection(
             kind = kind,
             count = count.toULong(),
+            held = held.toULong(),
             shown = rows.size.toULong(),
             most = rows.size.toULong(),
             showsSeeAll = count > rows.size,
+            discogsPage = discogsPage,
         ),
     title = title,
     failure = null,
@@ -458,7 +500,7 @@ private val maraQuill =
         text = maraQuillText,
         sections =
             listOf(
-                section(BridgePersonSectionKind.Albums, "Albums", albums(maraAlbums), count = 24),
+                section(BridgePersonSectionKind.Albums, "Albums", albums(maraAlbums), count = 41, held = 24),
                 section(
                     BridgePersonSectionKind.MemberOf,
                     "Member of",
@@ -467,7 +509,7 @@ private val maraQuill =
                         member("Northlight String Quartet", "First violin", withPicture = true),
                     ),
                 ),
-                section(BridgePersonSectionKind.Works, "Works", works("Mara Quill", *maraWorks), count = 31),
+                section(BridgePersonSectionKind.Works, "Works", works("Mara Quill", *maraWorks), count = 58, held = 31),
             ),
     )
 
@@ -581,11 +623,12 @@ private fun mergePreview() =
 /** The sections of Mara Quill as the boards draw them behind the merge dialog and after the merge. */
 private fun maraSections(
     guitarCount: Int,
+    guitarHeld: Int,
     vararg guitar: List<PersonRow?>,
 ) = listOf(
-    section(BridgePersonSectionKind.Albums, "Albums", albums(maraAlbums.take(3)), count = 24),
-    section(BridgePersonSectionKind.Works, "Works", works("Mara Quill", *maraWorks.copyOfRange(0, 2)), count = 31),
-    section(roleGuitar, "Guitar", guitar.flatMap { it }, count = guitarCount),
+    section(BridgePersonSectionKind.Albums, "Albums", albums(maraAlbums.take(3)), count = 41, held = 24),
+    section(BridgePersonSectionKind.Works, "Works", works("Mara Quill", *maraWorks.copyOfRange(0, 2)), count = 58, held = 31),
+    section(roleGuitar, "Guitar", guitar.flatMap { it }, count = guitarCount, held = guitarHeld),
 )
 
 private val copperSky = albums(listOf("Copper Sky" to 1972), line = "Odile Fen")
@@ -599,7 +642,7 @@ private val maraBeforeMerge =
     PersonFixture(
         head = head("Mara Quill"),
         text = maraQuillText,
-        sections = maraSections(14, copperSky, glassHarbor),
+        sections = maraSections(22, 14, copperSky, glassHarbor),
     )
 
 /** Mara Quill after the merge: the sections of both people. */
@@ -608,8 +651,113 @@ private val maraMerged =
         head = head("Mara Quill", otherNames = listOf("Mara Quil")),
         text = maraQuillText,
         sections =
-            maraSections(15, harborBells, copperSky, glassHarbor) +
+            maraSections(23, 15, harborBells, copperSky, glassHarbor) +
                 section(roleProducer, "Producer", harborBells),
+    )
+
+private val odileFenText =
+    text(
+        "Odile Fen is a singer and pedal steel player who has made nine albums of slow country songs, most of them " +
+            "recorded at home. She sings on records by other bands, writes for radio plays, and tours each summer " +
+            "with a borrowed van.",
+        BridgeLinkSite.WIKIPEDIA,
+        BridgeLinkSite.WEBSITE,
+        BridgeLinkSite.DISCOGS,
+        BridgeLinkSite.MUSIC_BRAINZ,
+    )
+
+private val odileHeld = listOf("Winter Kitchen" to 1971, "Copper Sky" to 1972)
+
+private val odileLacked = listOf("Lantern Year" to 1968, "Quiet Machinery" to 1975)
+
+private val odileWorks =
+    works(
+        "Odile Fen",
+        WorkFixture("Copper Sky", "Copper Sky"),
+        WorkFixture("Copper Wire", "Copper Sky"),
+        WorkFixture("Margins", "Winter Kitchen"),
+    )
+
+/** Odile Fen's page with the albums and works the library lacks, and Discogs' notice at [discogsPage]. */
+private fun odileFenWithLacked(discogsPage: Uri? = null) =
+    PersonFixture(
+        head = head("Odile Fen"),
+        text = odileFenText,
+        sections =
+            listOf(
+                section(
+                    BridgePersonSectionKind.Albums,
+                    "Albums",
+                    albums(odileHeld) + lackedAlbums(odileLacked + ("North Window" to 1978)),
+                    count = 9,
+                    held = 2,
+                    discogsPage = discogsPage,
+                ),
+                section(
+                    BridgePersonSectionKind.Works,
+                    "Works",
+                    odileWorks + lackedWorks("Odile Fen", "Paper Weather", "Second Harbor"),
+                    count = 12,
+                    held = 3,
+                ),
+                section(
+                    roleVocals,
+                    "Vocals",
+                    albums(listOf("Glass Harbor" to 1959), line = "Ines Varga Trio") +
+                        lackedAlbums(listOf("Wire Songs" to 1980), credit = "Tomas Brell") +
+                        lackedAlbums(listOf("Glass Orchard" to 1991), credit = "Ines Varga Trio"),
+                    held = 1,
+                ),
+            ),
+    )
+
+private val odileFen = odileFenWithLacked()
+
+private val odileFenDiscogs = odileFenWithLacked(discogsPage = Uri.parse("https://example.test/discogs"))
+
+/** Odile Fen's page while bae fetches the catalogs' lists, which so far hold two albums the library lacks. */
+private val odileFenFetching =
+    PersonFixture(
+        head = head("Odile Fen"),
+        text = odileFenText,
+        sections =
+            listOf(
+                section(
+                    BridgePersonSectionKind.Albums,
+                    "Albums",
+                    albums(odileHeld) + lackedAlbums(odileLacked),
+                    held = 2,
+                ),
+                section(BridgePersonSectionKind.Works, "Works", odileWorks),
+            ),
+        notice = BridgeListsNotice.FETCHING,
+    )
+
+private val odileFenUnreachable =
+    PersonFixture(
+        head = head("Odile Fen"),
+        text = odileFenText,
+        sections =
+            listOf(
+                section(BridgePersonSectionKind.Albums, "Albums", albums(odileHeld)),
+                section(BridgePersonSectionKind.Works, "Works", odileWorks),
+            ),
+        notice = BridgeListsNotice.UNREACHABLE,
+    )
+
+private val tomasBrell =
+    PersonFixture(
+        head = head("Tomas Brell").copy(picture = null),
+        text = BridgePersonShownText(bio = null, links = null, discogsPage = null),
+        sections =
+            listOf(
+                section(
+                    BridgePersonSectionKind.Albums,
+                    "Albums",
+                    albums(listOf("Night Crossing" to 1982, "Tin Roof" to 1985)),
+                ),
+            ),
+        notice = BridgeListsNotice.NO_RECORD,
     )
 
 /** Juno Vale with a second role, whose rows make the page long enough to scroll Works under the bar. */

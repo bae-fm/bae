@@ -594,6 +594,11 @@
     <string name="back_to_artists">アーティストに戻る</string>
     <string name="back_to_composers">作曲者に戻る</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
+    <string name="person_section_count_in_library">%1$d件、うちライブラリに%2$d件</string>
+    <string name="person_item_not_in_library">ライブラリにありません</string>
+    <string name="person_lists_fetching">ほかのアルバムと作品を取得しています…</string>
+    <string name="person_lists_unreachable">bae は MusicBrainz または Discogs に接続できないため、これらのリストに欠けているアルバムや作品があるかもしれません。</string>
+    <string name="person_lists_no_record">bae にはこの人物の MusicBrainz や Discogs の情報がないため、このページにはライブラリの内容だけが表示されます。</string>
     <string name="person_edit_title">編集</string>
     <string name="person_pictures">画像</string>
     <string name="person_edit_main">メイン</string>

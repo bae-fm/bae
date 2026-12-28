@@ -601,6 +601,11 @@
     <string name="back_to_artists">Πίσω στους καλλιτέχνες</string>
     <string name="back_to_composers">Πίσω στους συνθέτες</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
+    <string name="person_section_count_in_library">%1$d, από τα οποία %2$d στη βιβλιοθήκη σας</string>
+    <string name="person_item_not_in_library">Δεν υπάρχει στη βιβλιοθήκη σας</string>
+    <string name="person_lists_fetching">Λήψη περισσότερων άλμπουμ και έργων…</string>
+    <string name="person_lists_unreachable">Το bae δεν μπορεί να φτάσει το MusicBrainz ή το Discogs, οπότε από αυτές τις λίστες μπορεί να λείπουν άλμπουμ και έργα.</string>
+    <string name="person_lists_no_record">Το bae δεν έχει εγγραφή του MusicBrainz ή του Discogs για αυτό το άτομο, οπότε η σελίδα εμφανίζει μόνο τη βιβλιοθήκη σας.</string>
     <string name="person_edit_title">Επεξεργασία</string>
     <string name="person_pictures">Εικόνες</string>
     <string name="person_edit_main">Κύρια</string>

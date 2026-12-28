@@ -11,10 +11,11 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_people.BridgeCataloguedSection
 import uniffi.bae_bridge_people.BridgeKeptName
+import uniffi.bae_bridge_people.BridgeListedAlbum
+import uniffi.bae_bridge_people.BridgeListedRows
 import uniffi.bae_bridge_people.BridgeMergeSection
-import uniffi.bae_bridge_people.BridgePeopleList
-import uniffi.bae_bridge_people.BridgePeopleListRows
 import uniffi.bae_bridge_people.BridgePersonEdit
 import uniffi.bae_bridge_people.BridgePersonSectionKind
 import uniffi.bae_bridge_shared.BridgeAlbumAppearance
@@ -55,10 +56,10 @@ class PersonPagesTest {
             val head = pages.openHead()
             head.setId(band)
             assertEquals(preview.first.head, head.next().second)
-            val openSections = pages.sections(band)
+            val openListing = pages.listing(band)
             val openText = pages.shownText(band, "en")
             val openPictures = pages.pictures(band)
-            openSections.next()
+            openListing.next()
             assertEquals(null, openText.next().bio)
             val initialPictures = openPictures.next()
 
@@ -71,7 +72,7 @@ class PersonPagesTest {
             assertEquals(picture.copy(id = composer), merged.picture)
             assertEquals(
                 sections,
-                openSections.next().sections.map { BridgeMergeSection(it.kind, it.count) },
+                openListing.next().sections.map { BridgeMergeSection(it.kind, it.count) },
             )
             head.setId(composer)
             assertEquals(merged, head.next().second)
@@ -92,13 +93,13 @@ class PersonPagesTest {
         val person = BrowseLibrary.personId(HARBOR_ARTIST)
         val page = PersonPageModel(BrowseLibrary.personHead(HARBOR_ARTIST), mutableListOf(albumSection("first")))
         val pages = PersonPages(line, mapOf(person to page))
-        val section = BridgePeopleList.PersonSection(person, BridgePersonSectionKind.Albums)
+        val albums = BridgeCataloguedSection.Albums
 
-        val view = pages.openView(section, BridgeRowsOnScreen(0uL, 1uL, keepsTopRow = false))
+        val view = pages.openListingView(person, albums, BridgeRowsOnScreen(0uL, 1uL, keepsTopRow = false))
         view.setVisible(BridgeRowsOnScreen(1uL, 2uL, keepsTopRow = false))
 
-        assertEquals(listOf(PersonPages.ListWindow(section, 0uL, 1uL)), pages.listViews)
-        assertEquals(listOf(PersonPages.ListWindow(section, 1uL, 2uL)), pages.visibleWindows)
+        assertEquals(listOf(PersonPages.ListingWindow(person, albums, 0uL, 1uL)), pages.listingViews)
+        assertEquals(listOf(PersonPages.ListingWindow(person, albums, 1uL, 2uL)), pages.visibleListings)
     }
 
     @Test
@@ -115,9 +116,9 @@ class PersonPagesTest {
                     ),
                 )
             line.release()
-            val request = BridgePeopleList.PersonSection(first, BridgePersonSectionKind.Albums)
-            val view = pages.openView(request, BridgeRowsOnScreen(0uL, 1uL, keepsTopRow = false))
-            val read = pages.sections(first)
+            val view =
+                pages.openListingView(first, BridgeCataloguedSection.Albums, BridgeRowsOnScreen(0uL, 1uL, keepsTopRow = false))
+            val read = pages.listing(first)
             view.next()
             assertEquals(
                 1uL,
@@ -133,8 +134,8 @@ class PersonPagesTest {
             val section = read.next().sections.single()
             assertEquals(2uL, section.shown)
             assertEquals(false, section.showsSeeAll)
-            val albums = view.next().rows as BridgePeopleListRows.Albums
-            assertEquals(listOf("first", "second"), albums.rows.map { it.album.id })
+            val albums = view.next().rows as BridgeListedRows.Albums
+            assertEquals(listOf("first", "second"), albums.rows.map { (it as BridgeListedAlbum.Held).album.album.id })
         }
 
     private fun albumSection(id: String) =

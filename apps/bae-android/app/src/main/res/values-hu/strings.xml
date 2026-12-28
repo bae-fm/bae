@@ -601,6 +601,11 @@
     <string name="back_to_artists">Vissza az előadókhoz</string>
     <string name="back_to_composers">Vissza a zeneszerzőkhöz</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
+    <string name="person_section_count_in_library">%1$d, ebből %2$d a könyvtáradban</string>
+    <string name="person_item_not_in_library">Nincs a könyvtáradban</string>
+    <string name="person_lists_fetching">További albumok és művek lekérése…</string>
+    <string name="person_lists_unreachable">A bae nem éri el a MusicBrainzet vagy a Discogsot, ezért ezekből a listákból hiányozhatnak albumok és művek.</string>
+    <string name="person_lists_no_record">A bae-nek nincs MusicBrainz- vagy Discogs-bejegyzése erről a személyről, ezért az oldal csak a könyvtáradat sorolja fel.</string>
     <string name="person_edit_title">Szerkesztés</string>
     <string name="person_pictures">Képek</string>
     <string name="person_edit_main">Fő</string>

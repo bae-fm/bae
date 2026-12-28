@@ -131,8 +131,9 @@ fun ImageStore.firstFrameState(
         else -> cachedImage(content, size)?.let { SlotState.Loaded(it) } ?: SlotState.Loading
     }
 
-/** [content] decoded at [size], Absent when core has no such image, or Failed
- *  when reading or decoding it failed (logged here). */
+/** [content] decoded at [size], Absent when core has no such image, or, when
+ *  reading or decoding it failed (logged here), Failed, or Absent for content
+ *  whose slot shows no failure. */
 suspend fun ImageStore.loadedState(
     content: ImageContent,
     size: DecodeSize.Slot,
@@ -147,7 +148,7 @@ suspend fun ImageStore.loadedState(
         throw e
     } catch (e: Exception) {
         logger.error("Failed to load ${content.description}", e)
-        SlotState.Failed
+        if (content.showsFailure) SlotState.Failed else SlotState.Absent
     }
 }
 

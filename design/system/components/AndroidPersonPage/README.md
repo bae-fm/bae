@@ -4,6 +4,8 @@ A person's page on Android, for an artist, a composer or any credited person, in
 
 A long section shows five rows and See all in its heading (`seeAll`). A person bae has no picture of draws an empty round picture (`noImage`). `scrolled` draws the page scrolled that many points, with `pinned` (`Works:2`) the section heading held under the bar while its rows scroll; the bar shows the person's small picture and name at a strength in step with how much of the header is gone (`titlePicture` and `titleStrength` of `AndroidDetailScreen`).
 
-When the bio or the picture is from Discogs, `discogsNotice` draws `AndroidDiscogsDataNotice` after the bio, and a bio from Discogs has no `source`. Members and Member of end with `AndroidDiscogsDataNotice` when Discogs named a membership they show.
+While what the catalogs list for the person is not saved whole, one line above the sections says why (`listsLine`): Fetching more albums and works…, beside a spinner (`fetching`), or that bae cannot reach MusicBrainz or Discogs, or that it has no record of the person.
+
+When the bio or the picture is from Discogs, `discogsNotice` draws `AndroidDiscogsDataNotice` after the bio, and a bio from Discogs has no `source`. Members and Member of end with `AndroidDiscogsDataNotice` when Discogs named a membership they show, and an Albums or role section ends with it when Discogs named an album that the library lacks among the rows it shows.
 
 **In the code:** Android: `AndroidPersonPage` (`ui/library/AndroidPersonPage.kt`).

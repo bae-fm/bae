@@ -594,6 +594,11 @@
     <string name="back_to_artists">返回艺人</string>
     <string name="back_to_composers">返回作曲家</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
+    <string name="person_section_count_in_library">%1$d，库中有 %2$d</string>
+    <string name="person_item_not_in_library">不在你的库中</string>
+    <string name="person_lists_fetching">正在获取更多专辑和作品…</string>
+    <string name="person_lists_unreachable">bae 无法连接 MusicBrainz 或 Discogs，这些列表可能缺少专辑和作品。</string>
+    <string name="person_lists_no_record">bae 没有此人的 MusicBrainz 或 Discogs 记录，此页面仅列出你的库。</string>
     <string name="person_edit_title">编辑</string>
     <string name="person_pictures">图片</string>
     <string name="person_edit_main">主图</string>

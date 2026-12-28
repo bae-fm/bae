@@ -621,6 +621,11 @@
     <string name="back_to_artists">Zpět na interprety</string>
     <string name="back_to_composers">Zpět na skladatele</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
+    <string name="person_section_count_in_library">%1$d, z toho %2$d ve vaší knihovně</string>
+    <string name="person_item_not_in_library">Není ve vaší knihovně</string>
+    <string name="person_lists_fetching">Načítají se další alba a díla…</string>
+    <string name="person_lists_unreachable">bae se nemůže spojit s MusicBrainz nebo Discogs, takže v těchto seznamech mohou chybět alba a díla.</string>
+    <string name="person_lists_no_record">bae nemá k této osobě žádný záznam z MusicBrainz ani Discogs, takže tato stránka uvádí jen vaši knihovnu.</string>
     <string name="person_edit_title">Upravit</string>
     <string name="person_pictures">Obrázky</string>
     <string name="person_edit_main">Hlavní</string>

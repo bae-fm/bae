@@ -8,10 +8,14 @@ import fm.bae.app.BridgeFixtures
 import fm.bae.app.HARBOR_ARTIST
 import fm.bae.app.RUN_LIBRARY
 import fm.bae.app.plainCreditText
+import uniffi.bae_bridge_people.BridgeLackedItem
+import uniffi.bae_bridge_people.BridgeListedAlbum
+import uniffi.bae_bridge_people.BridgeListedRows
+import uniffi.bae_bridge_people.BridgeListedSection
+import uniffi.bae_bridge_people.BridgeListedWork
 import uniffi.bae_bridge_people.BridgeMembershipDiscogsPages
 import uniffi.bae_bridge_people.BridgePeopleListRows
 import uniffi.bae_bridge_people.BridgePersonMember
-import uniffi.bae_bridge_people.BridgePersonSection
 import uniffi.bae_bridge_people.BridgePersonSectionKind
 import uniffi.bae_bridge_people.BridgePersonWork
 import uniffi.bae_bridge_shared.BridgeAlbum
@@ -19,6 +23,11 @@ import uniffi.bae_bridge_shared.BridgeAlbumAppearance
 
 /** The browse library with its artists' albums and composers' works. */
 internal object PeopleLibrary {
+    /**
+     * How many albums of a section a phone's page shows, as core does, which lists them as rows.
+     */
+    private const val ALBUMS_SHOWN = 5
+
     fun device(bandMembers: Boolean = false) =
         FakeCoreState(listOf(FakeCoreState.deviceLibrary("people-library", RUN_LIBRARY))) { _, line ->
             FakeCoreState.withStartValues(BrowseLibrary.handle(line, bandMembers))
@@ -68,41 +77,74 @@ internal object PeopleLibrary {
             )
         }
 
+    /**
+     * A section of the [albums] the library holds and then the [lacked] ones. [discogsPage] is where the notice under
+     * the page's section opens, and [wholeListDiscogsPage] where the one under See all does.
+     */
     fun albumSection(
         kind: BridgePersonSectionKind,
         albums: List<BridgeAlbumAppearance>,
-    ) = PersonSectionModel(
-        section(kind, albums.size, shown = minOf(5, albums.size), most = 5),
-        BridgePeopleListRows.Albums(albums, albums.size.toULong()),
-    )
+        lacked: List<BridgeLackedItem> = emptyList(),
+        discogsPage: Uri? = null,
+        wholeListDiscogsPage: Uri? = null,
+        most: Int = ALBUMS_SHOWN,
+    ): PersonSectionModel {
+        val rows = albums.map(BridgeListedAlbum::Held) + lacked.map(BridgeListedAlbum::Lacked)
+        return PersonSectionModel(
+            section(kind, rows.size, albums.size, shown = minOf(most, rows.size), most = most, discogsPage = discogsPage),
+            PersonSectionRows.Listed(BridgeListedRows.Albums(rows, rows.size.toULong(), wholeListDiscogsPage)),
+        )
+    }
 
-    /** The Works section of [works], of which the page shows the first [shown] rows. */
+    /** The Works section of the credited [works], of which the page shows the first [shown] rows. */
     fun workSection(
         works: List<BridgePersonWork>,
         shown: Int,
-    ) = PersonSectionModel(
-        section(BridgePersonSectionKind.Works, works.count { !it.part }, shown, most = 5, showsSeeAll = shown < works.size),
-        BridgePeopleListRows.PersonWorks(works, shown.toULong()),
-    )
+    ) = listedWorkSection(works.map(BridgeListedWork::Credited), shown)
+
+    /** The Works section of [rows], of which the page shows the first [shown]; a work's parts count no work. */
+    fun listedWorkSection(
+        rows: List<BridgeListedWork>,
+        shown: Int,
+    ): PersonSectionModel {
+        val works = rows.filterNot { it is BridgeListedWork.Credited && it.work.part }
+        val held = works.count { it !is BridgeListedWork.Lacked }
+        return PersonSectionModel(
+            section(BridgePersonSectionKind.Works, works.size, held, shown, most = 5, showsSeeAll = shown < rows.size),
+            PersonSectionRows.Listed(BridgeListedRows.Works(rows, shown.toULong())),
+        )
+    }
 
     fun memberSection(
         kind: BridgePersonSectionKind,
         name: String,
         discogsPage: Uri? = null,
+    ) = membersSection(
+        kind,
+        listOf(BridgePersonMember(BrowseLibrary.personId(name), name, null, listOf("Piano"))),
+        discogsPages = BridgeMembershipDiscogsPages(discogsPage, discogsPage),
+    )
+
+    /** A membership section of [members], of which the page shows at most [most]. */
+    fun membersSection(
+        kind: BridgePersonSectionKind,
+        members: List<BridgePersonMember>,
+        most: Int = 5,
+        discogsPages: BridgeMembershipDiscogsPages = BridgeMembershipDiscogsPages(null, null),
     ) = PersonSectionModel(
-        section(kind, 1, shown = 1, most = 5),
-        BridgePeopleListRows.PersonMembers(
-            listOf(BridgePersonMember(BrowseLibrary.personId(name), name, null, listOf("Piano"))),
-            1uL,
-            BridgeMembershipDiscogsPages(discogsPage, discogsPage),
+        section(kind, members.size, members.size, shown = minOf(members.size, most), most = most),
+        PersonSectionRows.Members(
+            BridgePeopleListRows.PersonMembers(members, members.size.toULong(), discogsPages),
         ),
     )
 
     private fun section(
         kind: BridgePersonSectionKind,
         count: Int,
+        held: Int,
         shown: Int,
         most: Int,
         showsSeeAll: Boolean = count > shown,
-    ) = BridgePersonSection(kind, count.toULong(), shown.toULong(), most.toULong(), showsSeeAll)
+        discogsPage: Uri? = null,
+    ) = BridgeListedSection(kind, count.toULong(), held.toULong(), shown.toULong(), most.toULong(), showsSeeAll, discogsPage)
 }

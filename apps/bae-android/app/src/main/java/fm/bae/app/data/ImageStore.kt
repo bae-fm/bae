@@ -65,6 +65,18 @@ sealed interface ImageContent {
         val address: String,
     ) : ImageContent
 
+    /** The cover a catalog serves at [url] for an album the library lacks, which core fetches once and keeps. */
+    data class CatalogCover(
+        val url: String,
+    ) : ImageContent
+
+    /**
+     * Whether a slot shows that a load of this content failed, with a tap that reads it again. A catalog cover's slot
+     * shows the plain tile instead, as it does where the catalog has no cover.
+     */
+    val showsFailure: Boolean
+        get() = this !is CatalogCover
+
     /** The picture the viewer zooms, as core names it for its tiles; null for an artist's image or an avatar, which
      *  no viewer zooms. */
     val tiledSource: BridgeCoverImageSource?
@@ -78,7 +90,7 @@ sealed interface ImageContent {
                     BridgeCoverImageSource.ReleaseImage(releaseId, source)
                 }
 
-                is Avatar, is SourcePicture -> {
+                is Avatar, is SourcePicture, is CatalogCover -> {
                     null
                 }
             }
@@ -91,6 +103,7 @@ sealed interface ImageContent {
                 is ReleaseImage -> "release image: $releaseId"
                 is Avatar -> "avatar of: $person"
                 is SourcePicture -> "source picture: $address"
+                is CatalogCover -> "catalog cover: $url"
             }
 }
 
@@ -166,6 +179,8 @@ class ImageStore(
     private val fetchAvatarBytes: suspend (person: String) -> ByteArray? = { null },
     /** Bytes of the picture a source shows at an address. */
     private val fetchSourcePictureBytes: suspend (address: String) -> ByteArray = { throw ImageStoreUnavailable() },
+    /** Bytes of the cover a catalog serves at an address, or null when the address serves no image. */
+    private val fetchCatalogCoverBytes: suspend (url: String) -> ByteArray? = { throw ImageStoreUnavailable() },
     /** What the decoded cache holds at most, in bitmap bytes. */
     decodedBudget: Int = DECODED_IMAGE_BUDGET,
     /** Where fetches and decodes run. Injected so tests drive them on their own
@@ -184,6 +199,7 @@ class ImageStore(
         },
         fetchAvatarBytes = { handle.settingsArea.avatar(it) },
         fetchSourcePictureBytes = { handle.peopleArea.sourcePictureBytes(it) },
+        fetchCatalogCoverBytes = { handle.peopleArea.fetchCatalogCoverBytes(it) },
         dispatcher = dispatcher,
         reads = reads,
     )
@@ -290,6 +306,12 @@ class ImageStore(
             is ImageContent.SourcePicture -> {
                 fetchSourcePictureBytes(content.address)
             }
+
+            is ImageContent.CatalogCover -> {
+                fetchCatalogCoverBytes(content.url).also {
+                    if (it == null) logger.debug("no image is served for ${content.description}")
+                }
+            }
         }
 
     /**
@@ -333,6 +355,11 @@ class ImageStore(
             // A source's address names the same picture until the source changes it; a cached decode lasts the session.
             is ImageContent.SourcePicture -> {
                 "source:${content.address}"
+            }
+
+            // Core keeps one cover for an address, so the address names the bytes.
+            is ImageContent.CatalogCover -> {
+                "catalog-cover:${content.url}"
             }
         }
 

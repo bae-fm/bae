@@ -39,6 +39,7 @@ kt_jvm_library(
         "PersonEditReads.kt",
         "PersonLinking.kt",
         "PersonMerging.kt",
+        "PersonRowContent.kt",
         "PersonSeeAllScreen.kt",
         "PersonSourceMenu.kt",
         "PersonSourcePictures.kt",

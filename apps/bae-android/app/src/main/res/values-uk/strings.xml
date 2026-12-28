@@ -621,6 +621,11 @@
     <string name="back_to_artists">Назад до виконавців</string>
     <string name="back_to_composers">Назад до композиторів</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
+    <string name="person_section_count_in_library">%1$d, з них %2$d у вашій бібліотеці</string>
+    <string name="person_item_not_in_library">Немає у вашій бібліотеці</string>
+    <string name="person_lists_fetching">Отримання інших альбомів і творів…</string>
+    <string name="person_lists_unreachable">bae не може зв’язатися з MusicBrainz або Discogs, тому в цих списках може бракувати альбомів і творів.</string>
+    <string name="person_lists_no_record">bae не має запису про цю людину з MusicBrainz чи Discogs, тому на цій сторінці лише ваша бібліотека.</string>
     <string name="person_edit_title">Редагувати</string>
     <string name="person_pictures">Зображення</string>
     <string name="person_edit_main">Основне</string>

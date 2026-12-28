@@ -35,6 +35,11 @@ android.library.albums.grouped-scrolled
 android.library.albums.no-covers
 android.library.albums.scrolled
 android.library.person
+android.library.person.not-in-library
+android.library.person.lists-fetching
+android.library.person.lists-unreachable
+android.library.person.no-record
+android.library.person.discogs-notice
 android.library.avatar-menu
 android.library.person-edit.svenska
 android.library.person.composer

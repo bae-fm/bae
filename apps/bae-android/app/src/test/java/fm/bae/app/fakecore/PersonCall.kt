@@ -40,6 +40,10 @@ internal sealed interface PersonCall {
         val url: String,
     ) : PersonCall
 
+    data class CatalogCoverBytes(
+        val url: String,
+    ) : PersonCall
+
     data class KeepPicture(
         val id: String,
         val bytes: List<Byte>,

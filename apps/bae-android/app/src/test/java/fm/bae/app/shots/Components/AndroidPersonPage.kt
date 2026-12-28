@@ -15,6 +15,7 @@ import fm.bae.app.ui.library.AndroidPersonPage
 import fm.bae.app.ui.library.PersonOpens
 import fm.bae.app.ui.library.PersonSectionShown
 import org.junit.Test
+import uniffi.bae_bridge_people.BridgeListsNotice
 import uniffi.bae_bridge_people.BridgePersonHead
 import uniffi.bae_bridge_people.BridgePersonSectionKind
 
@@ -50,6 +51,14 @@ class AndroidPersonPageShots : BaeBoardShot() {
         component("android.component.person-page.discogs-notice") {
             Page(height = 520, discogsPage = Uri.parse("https://example.test/discogs/284731"))
         }
+
+    @Test
+    fun androidComponentPersonPageListsFetching() =
+        component("android.component.person-page.lists-fetching") { Page(height = 520, notice = BridgeListsNotice.FETCHING) }
+
+    @Test
+    fun androidComponentPersonPageListsUnreachable() =
+        component("android.component.person-page.lists-unreachable") { Page(height = 520, notice = BridgeListsNotice.UNREACHABLE) }
 
     @Test
     fun androidComponentPersonPageMembers() =
@@ -119,6 +128,7 @@ private fun Page(
     height: Int,
     head: BridgePersonHead = previewPersonHead(),
     discogsPage: Uri? = null,
+    notice: BridgeListsNotice? = null,
     sections: List<PersonSectionShown> = emptyList(),
     scrolledPastFirstSection: Dp? = null,
 ) {
@@ -133,6 +143,7 @@ private fun Page(
                 bio = rememberUpdatedState(previewPersonBio),
                 discogsPage = rememberUpdatedState(discogsPage),
                 links = rememberUpdatedState(previewPersonLinks),
+                notice = rememberUpdatedState(notice),
                 sections = sections,
                 state = state,
                 opens = PersonOpens(onAlbum = {}, onWork = {}, onPerson = {}),

@@ -601,6 +601,11 @@
     <string name="back_to_artists">Tillbaka till artister</string>
     <string name="back_to_composers">Tillbaka till kompositörer</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
+    <string name="person_section_count_in_library">%1$d, varav %2$d i ditt bibliotek</string>
+    <string name="person_item_not_in_library">Finns inte i ditt bibliotek</string>
+    <string name="person_lists_fetching">Hämtar fler album och verk…</string>
+    <string name="person_lists_unreachable">bae kan inte nå MusicBrainz eller Discogs, så det kan saknas album och verk i de här listorna.</string>
+    <string name="person_lists_no_record">bae har ingen post om den här personen från MusicBrainz eller Discogs, så sidan visar bara ditt bibliotek.</string>
     <string name="person_edit_title">Redigera</string>
     <string name="person_pictures">Bilder</string>
     <string name="person_edit_main">Huvudbild</string>

@@ -25,6 +25,7 @@ import uniffi.bae_bridge_albums.BridgeReleaseStorageBand
 import uniffi.bae_bridge_albums.BridgeTrackCredits
 import uniffi.bae_bridge_people.BridgeAlbumLayout
 import uniffi.bae_bridge_people.BridgeCatalogSearchState
+import uniffi.bae_bridge_people.BridgeCataloguedSection
 import uniffi.bae_bridge_people.BridgeMergeCandidate
 import uniffi.bae_bridge_people.BridgeMergePreview
 import uniffi.bae_bridge_people.BridgePeopleList
@@ -32,9 +33,9 @@ import uniffi.bae_bridge_people.BridgePeopleListRows
 import uniffi.bae_bridge_people.BridgePersonEditText
 import uniffi.bae_bridge_people.BridgePersonEditTextRequest
 import uniffi.bae_bridge_people.BridgePersonHead
+import uniffi.bae_bridge_people.BridgePersonListing
 import uniffi.bae_bridge_people.BridgePersonPictures
 import uniffi.bae_bridge_people.BridgePersonSectionKind
-import uniffi.bae_bridge_people.BridgePersonSections
 import uniffi.bae_bridge_people.BridgePersonShownText
 import uniffi.bae_bridge_people.BridgePersonSourceMenus
 import uniffi.bae_bridge_people.BridgePersonSourcePictures
@@ -379,9 +380,12 @@ class Library(
     ): PulledSubscription<BridgeCatalogSearchState> =
         handle.peopleArea.subscribeCatalogArtistSearch(catalog, name).let { pulled(it::next, it::cancel) }
 
-    /** The sections the page of [personId] has, with their counts and how many rows the page shows of each. */
-    fun personSections(personId: String): PulledSubscription<BridgePersonSections> =
-        handle.peopleArea.subscribePersonSections(personId, BridgeAlbumLayout.Rows).let { pulled(it::next, it::cancel) }
+    /**
+     * The sections the page of [personId] lists, each with how many albums, works or people it lists, how many of them
+     * the library holds and how many rows the page shows, and whether the catalogs' lists are saved whole.
+     */
+    fun personListing(personId: String): PulledSubscription<BridgePersonListing> =
+        handle.peopleArea.subscribePersonListing(personId, BridgeAlbumLayout.Rows).let { pulled(it::next, it::cancel) }
 
     /** The bio and links the page of [personId] shows for a device set to the language [deviceLanguage], a tag. */
     fun personShownText(
@@ -392,27 +396,47 @@ class Library(
 
     /**
      * The rows of one section of [personId]'s page: albums for the Albums and role sections, the works with their
-     * parts for Works, people for Members and Member of.
+     * parts for Works, each with the library's first and then what the catalogs list beyond them, and people for
+     * Members and Member of.
      */
     internal fun personSectionList(
         personId: String,
         section: BridgePersonSectionKind,
     ): ListReads<PersonRow> =
-        peopleListReads(BridgePeopleList.PersonSection(personId, section)) { rows ->
-            when (section) {
-                BridgePersonSectionKind.Works -> {
-                    (rows as? BridgePeopleListRows.PersonWorks)?.rows?.map(PersonRow::Work)
-                }
-
-                BridgePersonSectionKind.Members, BridgePersonSectionKind.MemberOf -> {
+        when (val catalogued = section.catalogued) {
+            null -> {
+                peopleListReads(BridgePeopleList.PersonSection(personId, section)) { rows ->
                     (rows as? BridgePeopleListRows.PersonMembers)?.rows?.map(PersonRow::Member)
                 }
+            }
 
-                else -> {
-                    (rows as? BridgePeopleListRows.Albums)?.rows?.map(PersonRow::Album)
-                }
+            else -> {
+                personListingReads(personId, catalogued)
             }
         }
+
+    /** The window and count of the list of [section] of [personId]'s page, with what the catalogs list. */
+    private fun personListingReads(
+        personId: String,
+        section: BridgeCataloguedSection,
+    ): ListReads<PersonRow> =
+        ListReads(
+            view =
+                listView(
+                    subscribe = { shown -> handle.peopleArea.subscribePersonListingView(personId, section, shown) },
+                    viewPulls = { pulled(it::next, it::cancel) },
+                    reportVisible = { view, shown -> view.setVisible(shown) },
+                    delivery = {
+                        val own = bugs.ownListAnswer(listedRows(section, it.rows), "Read a person's section")
+                        viewDelivery(it.start, own, it.topRowMovedBy, sectionEnd(it.rows))
+                    },
+                ),
+            count = {
+                handle.peopleArea.subscribePersonListingCount(personId, section).let {
+                    pulled(it::next, it::cancel).map { count -> LibraryListCount.Library(count.asListCount()) }
+                }
+            },
+        )
 
     internal fun workHead(): DetailRead<String, BridgeWorkSummary> =
         handle.peopleArea.subscribeWorkHead().let { read ->

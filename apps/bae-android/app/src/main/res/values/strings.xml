@@ -109,6 +109,11 @@
     <string name="person_section_member_of">Member of</string>
     <string name="person_see_all">See all</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
+    <string name="person_section_count_in_library">%1$d, %2$d in your library</string>
+    <string name="person_item_not_in_library">Not in your library</string>
+    <string name="person_lists_fetching">Fetching more albums and works…</string>
+    <string name="person_lists_unreachable">bae cannot reach MusicBrainz or Discogs, so these lists may be missing albums and works.</string>
+    <string name="person_lists_no_record">bae has no MusicBrainz or Discogs record of this person, so this page lists your library only.</string>
     <string name="person_links">Links</string>
     <string name="person_bio_more">More</string>
     <string name="person_bio_source">From %1$s</string>

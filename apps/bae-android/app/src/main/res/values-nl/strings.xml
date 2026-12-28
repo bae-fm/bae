@@ -603,6 +603,11 @@
     <string name="back_to_artists">Terug naar artiesten</string>
     <string name="back_to_composers">Terug naar componisten</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
+    <string name="person_section_count_in_library">%1$d, waarvan %2$d in je bibliotheek</string>
+    <string name="person_item_not_in_library">Niet in je bibliotheek</string>
+    <string name="person_lists_fetching">Meer albums en werken ophalen…</string>
+    <string name="person_lists_unreachable">bae kan MusicBrainz of Discogs niet bereiken, dus in deze lijsten kunnen albums en werken ontbreken.</string>
+    <string name="person_lists_no_record">bae heeft geen MusicBrainz- of Discogs-vermelding van deze persoon, dus deze pagina toont alleen je bibliotheek.</string>
     <string name="person_edit_title">Bewerken</string>
     <string name="person_pictures">Afbeeldingen</string>
     <string name="person_edit_main">Hoofdafbeelding</string>

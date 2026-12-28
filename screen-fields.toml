@@ -110,7 +110,6 @@ android = [
     "BridgeMessageArg.name",
     "BridgePeopleListRows::ComposerPage.rows",
     "BridgePeopleListRows::WorkChildren.rows",
-    "BridgePersonSections.sections",
     "BridgePhoneReleaseRow.artist_line",
     "BridgePhoneReleaseRow.cover",
     "BridgePhoneReleaseRow.place",

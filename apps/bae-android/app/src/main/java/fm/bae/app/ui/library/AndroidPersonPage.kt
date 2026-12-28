@@ -35,7 +35,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fm.bae.app.DisplayError
 import fm.bae.app.R
-import fm.bae.app.creditLineText
 import fm.bae.app.data.PageError
 import fm.bae.app.data.PersonRow
 import fm.bae.app.namesLine
@@ -43,18 +42,18 @@ import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidDiscogsDataNotice
-import fm.bae.app.ui.components.AndroidLibraryRow
 import fm.bae.app.ui.components.AndroidLibraryRowPlaceholder
 import fm.bae.app.ui.components.AndroidSearchSection
+import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.PageErrorNotice
 import fm.bae.app.ui.components.PersonPicture
 import fm.bae.app.ui.components.SiteLinkRow
 import fm.bae.app.ui.components.name
 import fm.bae.app.ui.work.countsLayout
-import fm.bae.app.yearText
+import uniffi.bae_bridge_people.BridgeListedSection
+import uniffi.bae_bridge_people.BridgeListsNotice
 import uniffi.bae_bridge_people.BridgePersonBio
 import uniffi.bae_bridge_people.BridgePersonHead
-import uniffi.bae_bridge_people.BridgePersonSection
 import uniffi.bae_bridge_people.BridgePersonSectionKind
 import uniffi.bae_bridge_people.BridgePersonSource
 import uniffi.bae_bridge_people.BridgeWebLink
@@ -73,7 +72,7 @@ private val PERSON_HEAD_PICTURE = 96.dp
 
 /** One section of a person's page: what core says it has, its heading's words, and the rows it lists on the page. */
 class PersonSectionShown(
-    val section: BridgePersonSection,
+    val section: BridgeListedSection,
     val title: String,
     /** Why the section's rows could not be read, while a read of them stands failed. */
     val failure: PageError?,
@@ -88,11 +87,11 @@ class PersonSectionShown(
 }
 
 /**
- * A person's page below its bar: the header, the bio, each section under its pinned heading, then the links as
- * rows. [state] is the list's scroll, which the bar reads to show the person's small picture and name. The page
- * takes its bio, the Discogs page its data notice opens and its links as states that only their own composables and
- * this page read, so that the text's answer runs those and not the screen above. [discogsDataNotice] gives the words
- * of the notice.
+ * A person's page below its bar: the header, the bio, a line above the sections where [notice] says that what the
+ * catalogs list is not saved whole, each section under its pinned heading, then the links as rows. [state] is the
+ * list's scroll, which the bar reads to show the person's small picture and name. The page takes its bio, the Discogs
+ * page its data notice opens, its links and its notice as states that only their own composables and this page read,
+ * so that their answers run those and not the screen above. [discogsDataNotice] gives the words of Discogs' notice.
  */
 @Composable
 fun AndroidPersonPage(
@@ -100,6 +99,7 @@ fun AndroidPersonPage(
     bio: State<BridgePersonBio?>,
     discogsPage: State<Uri?>,
     links: State<List<BridgeWebLink>?>,
+    notice: State<BridgeListsNotice?>,
     sections: List<PersonSectionShown>,
     state: LazyListState,
     opens: PersonOpens,
@@ -112,13 +112,14 @@ fun AndroidPersonPage(
     // Read here, in the page's own body, so that the links' answer runs the page and not the screen above it.
     val shownLinks = links.value
     LazyColumn(state = state, modifier = modifier.fillMaxSize().countsLayout("AndroidPersonPage")) {
-        // The page's header, which the bar's title follows as it scrolls away: the head, the bio and the notice about
-        // data from Discogs.
+        // The page's header, which the bar's title follows as it scrolls away: the head, the bio, the notice about data
+        // from Discogs and the line about the catalogs' lists.
         item(key = "head") {
             Column(modifier = Modifier.countsLayout("PersonPageHeader")) {
                 PersonHeader(head)
                 ShownBio(bio)
                 ShownDiscogsNotice(discogsPage, discogsDataNotice)
+                ShownListsNotice(notice)
             }
         }
         for (section in sections) {
@@ -139,6 +140,7 @@ fun AndroidPersonPage(
                     AndroidSearchSection(
                         title = section.title,
                         count = { section.section.count.toInt() },
+                        inLibrary = { section.section.heldIfSomeAreLacked() },
                         onSeeAll = if (section.section.showsSeeAll) ({ onSeeAll(section) }) else null,
                     )
                 }
@@ -166,6 +168,39 @@ fun AndroidPersonPage(
             }
         }
     }
+}
+
+/** How many of the section's items the library holds, where it lists some that the library lacks. */
+private fun BridgeListedSection.heldIfSomeAreLacked(): Int? = if (held < count) held.toInt() else null
+
+/** The line above the sections, while what the catalogs list for the person is not saved whole. */
+@Composable
+private fun ShownListsNotice(notice: State<BridgeListsNotice?>) {
+    val shown = notice.value ?: return
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(start = ThemeSpace.edge, end = ThemeSpace.edge, top = ThemeSpace.edge)
+                .countsLayout("ShownListsNotice"),
+    ) {
+        when (shown) {
+            BridgeListsNotice.FETCHING -> AndroidSpinner(text = stringResource(R.string.person_lists_fetching))
+            BridgeListsNotice.UNREACHABLE -> ListsLine(stringResource(R.string.person_lists_unreachable))
+            BridgeListsNotice.NO_RECORD -> ListsLine(stringResource(R.string.person_lists_no_record))
+        }
+    }
+}
+
+/** A line that says why the lists stay short, in the detail style. */
+@Composable
+private fun ListsLine(words: String) {
+    Text(
+        text = words,
+        style = ThemeText.detail.style,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.countsLayout("ListsLine"),
+    )
 }
 
 /** The bio, once the text has one. */
@@ -269,58 +304,6 @@ private fun PersonBio(bio: BridgePersonBio) {
 private const val BIO_LINES = 4
 
 internal fun BridgePersonSource.siteName(): String = bridgePersonSourceName(this)
-
-/** One row of a section: an album, or a work. */
-@Composable
-internal fun PersonRowContent(
-    row: PersonRow,
-    opens: PersonOpens,
-) {
-    val context = LocalContext.current
-    when (row) {
-        is PersonRow.Album -> {
-            val album = row.appearance.album
-            AndroidLibraryRow(
-                title = album.title,
-                subtitle =
-                    context.namesLine(
-                        listOf(
-                            row.appearance.displayArtistLine?.let(context::creditLineText),
-                            album.year?.let(context::yearText),
-                        ),
-                    ),
-                art = album.cover,
-                inset = true,
-                onClick = { opens.onAlbum(album.id) },
-                modifier = Modifier.countsLayout("PersonRowContent"),
-            )
-        }
-
-        is PersonRow.Member -> {
-            AndroidLibraryRow(
-                title = row.member.name,
-                subtitle = context.namesLine(row.member.instruments),
-                art = row.member.picture,
-                missing = row.member.picture == null,
-                inset = true,
-                onClick = { opens.onPerson(row.member.personId) },
-                modifier = Modifier.countsLayout("PersonRowContent"),
-            )
-        }
-
-        is PersonRow.Work -> {
-            AndroidLibraryRow(
-                title = row.work.work.title,
-                subtitle = row.work.work.composerNames,
-                art = row.work.work.representativeCover,
-                part = row.work.part,
-                inset = true,
-                onClick = { opens.onWork(row.work.pageWorkId) },
-                modifier = Modifier.countsLayout("PersonRowContent"),
-            )
-        }
-    }
-}
 
 /** A link: its site's mark and the site's name, with no web address. */
 @Composable

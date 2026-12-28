@@ -6858,6 +6858,38 @@
    "x": 1476,
    "y": 407562
   },
+  "android.library.person.lists-fetching.dc.html": {
+   "h": 1180,
+   "page": "home",
+   "title": "Person, the catalogs' lists still fetching",
+   "w": 412,
+   "x": 0,
+   "y": 785000
+  },
+  "android.library.person.lists-unreachable.dc.html": {
+   "h": 1060,
+   "page": "home",
+   "title": "Person, the catalogs cannot be reached",
+   "w": 412,
+   "x": 492,
+   "y": 785000
+  },
+  "android.library.person.no-record.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person, no catalog record",
+   "w": 412,
+   "x": 984,
+   "y": 785000
+  },
+  "android.library.person.discogs-notice.dc.html": {
+   "h": 1560,
+   "page": "home",
+   "title": "Person, Discogs' data notice under a section",
+   "w": 412,
+   "x": 1476,
+   "y": 785000
+  },
   "android.library.person.scrolled-half.dc.html": {
    "h": 916,
    "page": "home",
@@ -14505,6 +14537,10 @@
   "android.library.person.band.dc.html",
   "android.library.person.long.dc.html",
   "android.library.person.not-in-library.dc.html",
+  "android.library.person.lists-fetching.dc.html",
+  "android.library.person.lists-unreachable.dc.html",
+  "android.library.person.no-record.dc.html",
+  "android.library.person.discogs-notice.dc.html",
   "android.library.person.scrolled-half.dc.html",
   "android.library.person.scrolled.dc.html",
   "android.library.person.scrolled-long-name.dc.html",

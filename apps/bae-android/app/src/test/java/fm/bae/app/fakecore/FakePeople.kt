@@ -1,6 +1,7 @@
 package fm.bae.app.fakecore
 
 import uniffi.bae_bridge_people.BridgeAlbumLayout
+import uniffi.bae_bridge_people.BridgeCataloguedSection
 import uniffi.bae_bridge_people.BridgeComposerDetailRow
 import uniffi.bae_bridge_people.BridgeKeptName
 import uniffi.bae_bridge_people.BridgeOpenPersonPage
@@ -21,9 +22,10 @@ import uniffi.bae_bridge_people.PeopleListCountSubscription
 import uniffi.bae_bridge_people.PeopleListPageSubscription
 import uniffi.bae_bridge_people.PersonEditTextSubscription
 import uniffi.bae_bridge_people.PersonHeadSubscription
+import uniffi.bae_bridge_people.PersonListingSubscription
+import uniffi.bae_bridge_people.PersonListingViewSubscription
 import uniffi.bae_bridge_people.PersonPictureSubscription
 import uniffi.bae_bridge_people.PersonPicturesSubscription
-import uniffi.bae_bridge_people.PersonSectionsSubscription
 import uniffi.bae_bridge_people.PersonShownTextSubscription
 import uniffi.bae_bridge_people.PersonSourceMenusSubscription
 import uniffi.bae_bridge_people.PersonSourcePicturesSubscription
@@ -127,10 +129,23 @@ internal class FakePeople(
         edit: BridgePersonEdit,
     ) = pages("editPerson").edit(personId, edit)
 
-    override fun subscribePersonSections(
+    override fun subscribePersonListing(
         personId: String,
         albumLayout: BridgeAlbumLayout,
-    ): PersonSectionsSubscription = personPages?.sections(personId) ?: FakePersonSectionsSubscription(line)
+    ): PersonListingSubscription = personPages?.listing(personId) ?: FakePersonListingSubscription(line)
+
+    override fun subscribePersonListingView(
+        personId: String,
+        section: BridgeCataloguedSection,
+        rows: BridgeRowsOnScreen,
+    ): PersonListingViewSubscription = pages("subscribePersonListingView").openListingView(personId, section, rows)
+
+    override fun subscribePersonListingCount(
+        personId: String,
+        section: BridgeCataloguedSection,
+    ): PeopleListCountSubscription = pages("subscribePersonListingCount").openListingCount(personId, section)
+
+    override suspend fun fetchCatalogCoverBytes(url: String): ByteArray? = pages("fetchCatalogCoverBytes").catalogCoverBytes(url)
 
     override suspend fun subscribePersonSourceMenus(
         personId: String,
