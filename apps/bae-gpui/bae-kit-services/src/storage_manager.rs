@@ -1,9 +1,9 @@
 use std::{collections::BTreeSet, future::Future, ops::Range, pin::Pin, rc::Rc, sync::Arc};
 
 use bae_bridge_transfers::{
-    BridgeHeldStorageSelection, BridgeReleaseQueueRun, BridgeStorageListExtension,
-    BridgeStorageListRelease, BridgeStorageRow, BridgeStorageSelection, BridgeTransfers,
-    BridgeTransfersList, BridgeTransfersListCountExtra, BridgeUploadQueueRun,
+    BridgeHeldStorageSelection, BridgeReleaseQueueRun, BridgeStorageInspectorRequest,
+    BridgeStorageListExtension, BridgeStorageListRelease, BridgeStorageRow, BridgeStorageSelection,
+    BridgeTransfers, BridgeTransfersList, BridgeTransfersListCountExtra, BridgeUploadQueueRun,
 };
 use bae_gpui_bae_kit::{
     diagnostics::BugReports, BridgeError, BridgeStorageFilter, BridgeStorageSort,
@@ -208,16 +208,6 @@ enum IdsRead {
     },
 }
 
-/// Core's answer about the selected releases, or the lack of one.
-enum SelectionAnswer {
-    /// Core has not answered for the request on screen and the selection. `sole` is the one
-    /// release the last answer named, before the request or the selection changed.
-    Unanswered {
-        sole: Option<String>,
-    },
-    Answered(BridgeStorageSelection),
-}
-
 pub struct StorageManagerStore {
     reads: StorageManagerReads,
     unanswered: UnansweredCount,
@@ -229,7 +219,9 @@ pub struct StorageManagerStore {
     request_identity: Rc<()>,
     selected: BTreeSet<String>,
     picked: Option<Picked>,
-    answer: SelectionAnswer,
+    /// Core's answer about the selected releases; none while core owes it for the request on
+    /// screen and the selection.
+    answer: Option<BridgeStorageSelection>,
     ids_read: Option<IdsRead>,
 }
 
@@ -247,7 +239,7 @@ impl StorageManagerStore {
             request_identity: Rc::new(()),
             selected: BTreeSet::new(),
             picked: None,
-            answer: SelectionAnswer::Unanswered { sole: None },
+            answer: None,
             ids_read: None,
         }
     }
@@ -334,7 +326,7 @@ impl StorageManagerStore {
         self.end_what_another_list_ends(same_releases);
         // Core's answer and the read that gives it follow the releases listed, not their order.
         if !same_releases {
-            self.await_answer();
+            self.answer = None;
             self.reopen_selection(cx);
         }
         cx.notify();
@@ -603,32 +595,26 @@ impl StorageManagerStore {
 
     /// Whether core has answered about the selection as it is now.
     pub fn selection_answered(&self) -> bool {
-        matches!(self.answer, SelectionAnswer::Answered(_))
+        self.answer.is_some()
     }
 
     pub fn held_selection(&self) -> Option<&BridgeHeldStorageSelection> {
-        match &self.answer {
-            SelectionAnswer::Answered(answer) => answer.held.as_ref(),
-            SelectionAnswer::Unanswered { .. } => None,
-        }
+        self.answer.as_ref()?.held.as_ref()
     }
 
-    /// The one selected release the list holds. While core owes the answer about a new
-    /// selection, filter or search, it is the last answer's, and [`Self::held_selection`] has
-    /// none for an action to run over.
-    pub fn sole_release(&self) -> Option<&str> {
-        match &self.answer {
-            SelectionAnswer::Answered(answer) => {
-                Some(answer.held.as_ref()?.sole.as_ref()?.release_id.as_str())
-            }
-            SelectionAnswer::Unanswered { sole } => sole.as_deref(),
-        }
+    /// What the inspector asks core about: the releases selected, in the list on screen. None
+    /// before the first request, and after [`Self::suspend`].
+    pub fn inspector_request(&self) -> Option<BridgeStorageInspectorRequest> {
+        let shown = &self.open.as_ref()?.requests.shown;
+        Some(BridgeStorageInspectorRequest {
+            filter: shown.filter,
+            search: shown.search.clone(),
+            selected: self.selected.iter().cloned().collect(),
+        })
     }
 
     pub fn suspend(&mut self, cx: &mut Context<Self>) {
         self.invalidate_selection();
-        // No read follows the selection now, so no release is known to be in a list.
-        self.answer = SelectionAnswer::Unanswered { sole: None };
         self.request_identity = Rc::new(());
         // The next request starts a list of its own, so that no row of this one shows under it.
         if let Some(open) = self.open.take() {
@@ -681,13 +667,7 @@ impl StorageManagerStore {
     /// End the read of the releases to select, and wait for core's answer about the selection.
     fn invalidate_selection(&mut self) {
         self.ids_read = None;
-        self.await_answer();
-    }
-
-    /// Core owes another answer. The inspector stays on its release until that one comes.
-    fn await_answer(&mut self) {
-        let sole = self.sole_release().map(str::to_owned);
-        self.answer = SelectionAnswer::Unanswered { sole };
+        self.answer = None;
     }
 
     /// Read the selection under the request on screen again, in place of the read that runs.
@@ -710,7 +690,6 @@ impl StorageManagerStore {
             Ok(()) => open.selection_read.expect_answer(&self.unanswered),
             Err(error) => {
                 drop(open.selection_read.stop());
-                self.answer = SelectionAnswer::Unanswered { sole: None };
                 (self.on_error)(error);
             }
         }
@@ -722,16 +701,13 @@ impl StorageManagerStore {
                 if answer.asked.len() == self.selected.len()
                     && answer.asked.iter().all(|id| self.selected.contains(id)) =>
             {
-                let changed = !matches!(
-                    &self.answer,
-                    SelectionAnswer::Answered(last) if *last == answer
-                );
-                self.answer = SelectionAnswer::Answered(answer);
+                let changed = self.answer.as_ref() != Some(&answer);
+                self.answer = Some(answer);
                 return if changed { Delivery::Changed } else { Delivery::Unchanged };
             }
             Ok(_) => return Delivery::Stale,
             Err(error) => {
-                self.answer = SelectionAnswer::Unanswered { sole: None };
+                self.answer = None;
                 (self.on_error)(error);
             }
         }

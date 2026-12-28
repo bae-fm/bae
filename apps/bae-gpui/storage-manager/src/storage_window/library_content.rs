@@ -320,8 +320,9 @@ impl LibraryContent {
     fn inspects(&self, release: &str, cx: &App) -> bool {
         let manager = self.manager.read(cx);
         let selected = manager.selected();
+        let sole = manager.held_selection().and_then(|held| held.sole.as_ref());
         self.inspector.is_some()
-            && (manager.sole_release() == Some(release)
+            && (sole.is_some_and(|sole| sole.release_id == release)
                 || (selected.len() == 1 && selected.contains(release)))
     }
 

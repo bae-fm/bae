@@ -1,7 +1,8 @@
-//! The Storage Manager inspector's read of one release, and its file details.
+//! The Storage Manager inspector's read of the one release the list has among
+//! the selected ones, and its file details.
 
 use super::*;
-use crate::types::{BridgeDownloadState, BridgeOutputKind};
+use crate::types::{BridgeDownloadState, BridgeOutputKind, BridgeStorageFilter};
 use bae_app_base::test_libraries::{
     connect_storage, insert_local_release_with_files, insert_release_with_queued_uploads,
     storage_library, TestLibrary,
@@ -9,6 +10,7 @@ use bae_app_base::test_libraries::{
 use bae_records::test_fixtures::aggregate_ordering::{
     insert_files_out_of_natural_order, release_detail_db, FILES_IN_NATURAL_ORDER,
 };
+use bae_records::test_fixtures::storage_listing::{write_library, RELEASE_EARLY, RELEASE_LATE};
 use bae_records::test_fixtures::*;
 use bae_store::test_fixtures::query_plan::query_plan;
 use bae_transfers::ReleaseQueueEntry;
@@ -46,10 +48,19 @@ fn export(release_id: &str) -> ReleaseQueueEntry<OutputRequest> {
 }
 
 type Inspector = coven::ReconfigurableLiveQuery<
-    Option<String>,
+    Option<BridgeStorageInspectorRequest>,
     Option<BridgeStorageInspector>,
     bae_store::DbError,
 >;
+
+/// The request for the releases `selected` in the list of every release.
+fn selecting(selected: &[&str]) -> BridgeStorageInspectorRequest {
+    BridgeStorageInspectorRequest {
+        filter: BridgeStorageFilter::All,
+        search: String::new(),
+        selected: selected.iter().map(|id| id.to_string()).collect(),
+    }
+}
 
 /// The first value `inspector` gives from now that `accept` takes.
 async fn shown_until(
@@ -69,8 +80,26 @@ async fn shown_until(
 }
 
 async fn shown(store: &Store, release_id: &str) -> BridgeStorageInspector {
-    let mut inspector = subscribe_storage_inspector(store, Some(release_id.to_string()));
+    let mut inspector = subscribe_storage_inspector(store, Some(selecting(&[release_id])));
     shown_until(&mut inspector, |_| true).await
+}
+
+/// What `inspector` answers for `request`, once it is set to it.
+async fn answer_for(
+    inspector: &mut Inspector,
+    request: BridgeStorageInspectorRequest,
+) -> Option<BridgeStorageInspector> {
+    inspector.requests().set(Some(request.clone())).expect("the query is open");
+    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
+        loop {
+            let event = inspector.next_inline().await.expect("the query stays open");
+            if event.request.as_ref() == Some(&request) {
+                break event.result.unwrap();
+            }
+        }
+    })
+    .await
+    .expect("the inspector's read answers the request")
 }
 
 /// A release with a file waiting to upload, pinned and exported while it
@@ -188,7 +217,8 @@ async fn a_failed_move_shows_with_its_changed_file_until_cancelled() {
     .await;
     folder.write("failed/a.flac", b"changed after the move");
     library.transfers().drain_uploads_expecting_work().await.unwrap();
-    let mut inspector = subscribe_storage_inspector(library.store(), Some(release.id.clone()));
+    let mut inspector =
+        subscribe_storage_inspector(library.store(), Some(selecting(&[&release.id])));
 
     let failed = shown_until(&mut inspector, |_| true).await;
 
@@ -255,9 +285,9 @@ fn a_file_shows_what_its_moves_record_says_of_its_original() {
     assert_eq!(problem(None), None);
 }
 
-/// The inspector's read of one release holds its entry in each queue and
-/// nothing of another release's, and reads no release the library does not
-/// hold.
+/// The inspector's read holds the sole release's entry in each queue and
+/// nothing of another release's, and leaves out a selected release the library
+/// does not hold.
 #[tokio::test]
 async fn the_inspectors_read_holds_the_releases_own_entries() {
     let (db, _tmp) = bae_store::test_fixtures::temp_db(bae_app_base::SCHEMA).await;
@@ -268,23 +298,85 @@ async fn the_inspectors_read_holds_the_releases_own_entries() {
         .unwrap();
     Outputs::new(db.clone()).enqueue_all(vec![export(RELEASE_B)]).await.unwrap();
 
-    let mut live = subscribe_storage_inspector(&db, Some(RELEASE_B.to_string()));
-    let read = live.next_inline().await.expect("the query stays open").result.unwrap();
-    assert_eq!(read, None, "the library holds no RELEASE_B");
+    let mut live = subscribe_storage_inspector(&db, None);
+    let unheld = answer_for(&mut live, selecting(&[RELEASE_B])).await;
+    assert_eq!(unheld, None, "the library holds no RELEASE_B");
 
-    live.requests().set(Some(RELEASE_A.to_string())).expect("the query is open");
-    let read = loop {
-        let event = live.next_inline().await.expect("the query stays open");
-        if event.request.as_deref() == Some(RELEASE_A) {
-            break event.result.unwrap().expect("the library holds RELEASE_A");
-        }
-    };
+    let read = answer_for(&mut live, selecting(&[RELEASE_A, RELEASE_B])).await;
+    let read = read.expect("the list has RELEASE_A alone of the two");
+    assert_eq!(read.release_id, RELEASE_A);
     let [BridgeStorageInspectorTransfer::Download { operation, .. }] = read.transfers.as_slice()
     else {
         panic!("only RELEASE_A's download is queued: {:?}", read.transfers);
     };
     assert_eq!(operation.release_id, RELEASE_A);
     assert!(!read.has_files, "RELEASE_A has no files");
+}
+
+/// The inspector's read answers a release when the list has exactly one of the
+/// selected ones, under its filter and its search, and none otherwise.
+#[tokio::test]
+async fn the_inspector_reads_the_sole_release_the_list_has() {
+    let (db, _tmp) = bae_store::test_fixtures::temp_db(bae_app_base::SCHEMA).await;
+    write_library(&test_records(&db)).await;
+    let mut live = subscribe_storage_inspector(&db, None);
+    let mut release_of = async |request: BridgeStorageInspectorRequest| {
+        answer_for(&mut live, request).await.map(|inspector| inspector.release_id)
+    };
+
+    assert_eq!(release_of(selecting(&[RELEASE_EARLY])).await.as_deref(), Some(RELEASE_EARLY));
+    assert_eq!(release_of(selecting(&[RELEASE_EARLY, RELEASE_LATE])).await, None);
+    assert_eq!(release_of(selecting(&[])).await, None);
+    let filtered_out = BridgeStorageInspectorRequest {
+        filter: BridgeStorageFilter::Remote,
+        ..selecting(&[RELEASE_EARLY])
+    };
+    assert_eq!(release_of(filtered_out).await, None, "the Cloud list lacks a local release");
+    let searched_out = BridgeStorageInspectorRequest {
+        search: "no such words".to_string(),
+        ..selecting(&[RELEASE_EARLY])
+    };
+    assert_eq!(release_of(searched_out).await, None, "the search lists no release");
+    assert_eq!(
+        release_of(selecting(&[RELEASE_LATE, "no-such-release"])).await.as_deref(),
+        Some(RELEASE_LATE),
+        "a selected release the list lacks is left out"
+    );
+}
+
+/// A selected release that leaves the list, as one that finishes uploading
+/// leaves the Local list, leaves the inspector.
+#[tokio::test]
+async fn a_release_that_leaves_the_list_leaves_the_inspector() {
+    let (library, _storage, folder) = cloud_library().await;
+    let release = insert_release_with_queued_uploads(
+        &library,
+        &folder,
+        "leaving",
+        "Album Title",
+        &[("a.flac", &vec![b'a'; 1000])],
+    )
+    .await;
+    let local = BridgeStorageInspectorRequest {
+        filter: BridgeStorageFilter::Local,
+        ..selecting(&[&release.id])
+    };
+    let mut inspector = subscribe_storage_inspector(library.store(), Some(local));
+    let uploading = shown_until(&mut inspector, |_| true).await;
+    assert_eq!(uploading.release_id, release.id);
+
+    library.transfers().drain_uploads_expecting_work().await.unwrap();
+
+    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
+        loop {
+            let event = inspector.next_inline().await.expect("the inspector's read runs");
+            if event.result.unwrap().is_none() {
+                break;
+            }
+        }
+    })
+    .await
+    .expect("the uploaded release leaves the Local list's inspector");
 }
 
 /// The inspector's file details read the one file they show by its id, and
@@ -341,7 +433,8 @@ async fn the_files_read_walks_the_releases_order_index() {
     let (db, tmp) = release_detail_db(bae_app_base::SCHEMA).await;
     insert_files_out_of_natural_order(&db, &tmp).await;
 
-    let plan = query_plan(&db, InspectedFilesParams { release: RELEASE_A.into() }).await;
+    let selected = serde_json::to_string(&[RELEASE_A]).unwrap();
+    let plan = query_plan(&db, InspectedFilesParams { selected, stored: None, search: None }).await;
 
     assert!(
         plan.iter().any(|step| step.contains("USING INDEX idx_release_files_release_order"))

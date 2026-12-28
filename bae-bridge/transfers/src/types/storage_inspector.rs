@@ -1,8 +1,22 @@
-use super::{BridgeDownloadKind, BridgeDownloadOp, BridgeOutputOp, BridgeStorageInspectorFile};
+use super::{
+    BridgeDownloadKind, BridgeDownloadOp, BridgeOutputOp, BridgeStorageFilter,
+    BridgeStorageInspectorFile,
+};
 
-/// What the Storage Manager's inspector shows of the release it is set to.
+/// The releases the Storage Manager's inspector asks about: the ones selected
+/// in the list under `filter` and the `search` text.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeStorageInspectorRequest {
+    pub filter: BridgeStorageFilter,
+    pub search: String,
+    pub selected: Vec<String>,
+}
+
+/// What the Storage Manager's inspector shows of the one release the list has
+/// among the selected ones.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeStorageInspector {
+    pub release_id: String,
     /// The release's entry in each transfer queue that holds one: downloads,
     /// then exports, then uploads; while coven fetches the copies its pins
     /// wait for, that fetch after its download.

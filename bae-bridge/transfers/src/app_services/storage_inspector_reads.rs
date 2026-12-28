@@ -3,12 +3,14 @@
 use super::*;
 
 impl TransfersServices {
-    /// What the inspector shows of the release the subscription is set to,
-    /// as it changes; see
-    /// [`crate::live_reads::subscribe_storage_inspector`].
+    /// What the inspector shows of the request the subscription is set to, as
+    /// it changes; see [`crate::live_reads::subscribe_storage_inspector`].
     pub fn subscribe_storage_inspector(
         &self,
-    ) -> bae_bridge_shared::live_reads::LiveDetail<crate::types::BridgeStorageInspector> {
+    ) -> bae_bridge_shared::live_reads::LiveDetail<
+        crate::types::BridgeStorageInspector,
+        crate::types::BridgeStorageInspectorRequest,
+    > {
         crate::live_reads::subscribe_storage_inspector(self.library.manager(), self.library.store())
     }
 

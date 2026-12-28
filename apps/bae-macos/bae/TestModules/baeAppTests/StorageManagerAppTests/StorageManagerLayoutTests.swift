@@ -116,9 +116,12 @@ struct StorageManagerLayoutTests {
         try await run.settled()
         let coordinator = try #require(table.delegate as? MacTable.Coordinator)
         try #require(table.selectedRowIndexes == [row])
+        let releaseId = StorageManagerFixture.rows[row].id
         try #require(
-            coordinator.storageManagerStore.soleRelease
-                == StorageManagerFixture.rows[row].id
+            coordinator.storageManagerStore.answered(for: [releaseId])?
+                .held?
+                .sole?
+                .releaseId == releaseId
         )
     }
 
@@ -196,7 +199,10 @@ extension StorageManagerLayoutTests {
                 tableView.delegate as? MacTable.Coordinator
             )
             try await run.settled("the selection to reach the store") {
-                coordinator.storageManagerStore.soleRelease != nil
+                coordinator.storageManagerStore.answered(
+                    for: [StorageManagerFixture.rows[0].id]
+                )?
+                .held != nil
             }
 
             #expect(abs(tableScrollView.frame.width - widthBeforeOpening) <= 1)

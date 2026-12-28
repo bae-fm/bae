@@ -258,6 +258,7 @@ enum StorageManagerFixture {
                 )
             ]
         return BridgeStorageInspector(
+            releaseId: row.id,
             transfers: [],
             waitingFile: nil,
             hasFiles: true,

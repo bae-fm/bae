@@ -47,13 +47,16 @@ extension WorkBudgets {
         .storageManager(.cancelFailedPin): 1,
         .storageManager(.cancelFailedMove): 1,
         .storageManager(.retryPin): 146,
-        .storageManager(.extendSelectionByArrow): 14,
-        .storageManager(.shiftClickRelease): 14,
+        // *Select a release* takes the release's place inside the inspector's
+        // contents, which stay on screen with its read: the contents' layout
+        // answers 11 questions, and *Select a release* 14.
+        .storageManager(.extendSelectionByArrow): 25,
+        .storageManager(.shiftClickRelease): 25,
         .storageManager(.commandClickRelease): 86,
         .storageManager(.typeInList): 0,
         .storageManager(.takeOutRelease): 75,
-        .storageManager(.deselectReleases): 14,
-        .storageManager(.selectAll): 14,
+        .storageManager(.deselectReleases): 25,
+        .storageManager(.selectAll): 25,
         .storageManager(.openRowMenuWhileCoreReads): 0,
         .storageManager(.showInspector): 117,
         .storageManager(.hideInspector): 86,

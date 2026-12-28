@@ -587,18 +587,19 @@ impl Render for GpuiStorageInspector {
             .size_full()
             .flex()
             .flex_col();
-        let Some(shown) = &self.shown else {
+        if self.inspector.read(cx).has_no_release() {
             let strings = self.services.strings.read(cx);
             let title = text!(strings, Localizable, "Select a release").into_owned().into();
             let empty = GpuiContentUnavailable { title, description: None, actions: Vec::new() };
             return pane.child(empty.element(theme, cx));
-        };
+        }
         if let Some(error) = self.inspector.read(cx).release_failure() {
             let error = error.display_error(self.services.strings.read(cx));
             return pane.children(error.map(|error| self.release_failure(error, window, cx)));
         }
-        // The release's read is local; nothing shows until it answers.
+        // The release's read is local; nothing shows while it answers after a failure.
         let Some(release) = self.inspector.read(cx).release() else { return pane };
+        let Some(shown) = &self.shown else { return pane };
         let transfers = release.transfers.clone();
         let (has_files, count) = (release.has_files, release.files.len());
         let transfers: Vec<_> =

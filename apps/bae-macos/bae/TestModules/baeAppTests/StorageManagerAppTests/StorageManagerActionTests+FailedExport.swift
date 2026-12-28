@@ -72,6 +72,7 @@ extension StorageManagerActionTests {
                 }
                 run.app.handle.fakeTransfers.storage.deliverInspector(
                     BridgeStorageInspector(
+                        releaseId: StorageManagerFixture.local.id,
                         transfers: [],
                         waitingFile: nil,
                         hasFiles: true,
@@ -108,6 +109,7 @@ extension StorageManagerActionTests {
         try await run.settled()
         run.app.handle.fakeTransfers.storage.deliverInspector(
             BridgeStorageInspector(
+                releaseId: release.id,
                 transfers: [
                     StorageManagerFixture.failedExport(error: exportError)
                 ],

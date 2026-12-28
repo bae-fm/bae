@@ -472,10 +472,21 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
         .await;
 }
 
+/// The inspector's request for the release `release_id`, selected in the list
+/// of every release.
+pub(crate) fn inspecting(release_id: &str) -> bae_bridge_transfers::BridgeStorageInspectorRequest {
+    bae_bridge_transfers::BridgeStorageInspectorRequest {
+        filter: bae_bridge_transfers::BridgeStorageFilter::All,
+        search: String::new(),
+        selected: vec![release_id.to_string()],
+    }
+}
+
 /// Follow the inspector until it shows a value `accept` takes.
 pub(crate) async fn inspector_until(
     inspector: &bae_bridge_shared::live_reads::LiveDetail<
         bae_bridge_transfers::BridgeStorageInspector,
+        bae_bridge_transfers::BridgeStorageInspectorRequest,
     >,
     accept: impl Fn(&bae_bridge_transfers::BridgeStorageInspector) -> bool,
 ) -> bae_bridge_transfers::BridgeStorageInspector {
@@ -501,7 +512,7 @@ async fn the_inspector_shows_each_files_upload_and_its_missing_original() {
         manager.manager(),
         manager.store(),
     );
-    inspector.set(Some(release.id.clone())).unwrap();
+    inspector.set(Some(inspecting(&release.id))).unwrap();
     use bae_bridge_transfers::BridgeStorageInspectorTransfer as StorageInspectorTransfer;
     let waiting = inspector_until(&inspector, |value| {
         value.files.iter().any(|row| row.id == file_id && row.upload.is_some())
@@ -534,7 +545,7 @@ async fn the_inspector_shows_the_error_an_upload_met() {
         manager.manager(),
         manager.store(),
     );
-    inspector.set(Some(release.id.clone())).unwrap();
+    inspector.set(Some(inspecting(&release.id))).unwrap();
     storage
         .set_faults(coven::Faults {
             refuse_file_uploads: 1,

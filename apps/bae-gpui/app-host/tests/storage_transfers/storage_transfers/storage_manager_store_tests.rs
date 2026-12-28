@@ -1,8 +1,8 @@
-use std::{cell::RefCell, collections::BTreeSet, rc::Rc};
+use std::collections::BTreeSet;
 
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeReleaseQueueRun, BridgeReleaseStorageAction, BridgeSortDirection,
-    BridgeStorageFilter, BridgeStorageSort, BridgeStorageSortField, BridgeUploadQueueRun,
+    BridgeReleaseQueueRun, BridgeReleaseStorageAction, BridgeSortDirection, BridgeStorageFilter,
+    BridgeStorageInspectorRequest, BridgeStorageSort, BridgeStorageSortField, BridgeUploadQueueRun,
 };
 use bae_gpui_bae_kit_services::{StorageInspector, StorageListRequest, StorageManagerStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -40,6 +40,7 @@ fn filter_change_drops_the_inspectors_release(cx: &mut TestAppContext) {
     storage.selection_read().owe(Ok(selection(&["rel-1"], &["rel-1"])));
     settling.wait(cx, |_| 0).unwrap();
     let old_inspector = storage.inspector_read();
+    let local = storage.inspector_request();
     line.hold("storage_ids");
     manager.update(cx, |store, cx| store.select_all(cx));
     cx.run_until_parked();
@@ -52,14 +53,16 @@ fn filter_change_drops_the_inspectors_release(cx: &mut TestAppContext) {
     }
     storage.selection_read().owe(Ok(selection(&["rel-1"], &[])));
     old_inspector.owe(Ok(bae_gpui_bae_kit_services::KeyedDetailDelivery {
-        id: Some("rel-1".into()),
+        id: Some(local),
         value: Some(bae_gpui_bae_kit::BridgeStorageInspector {
+            release_id: "rel-1".into(),
             transfers: Vec::new(),
             waiting_file: None,
             has_files: false,
             files: Vec::new(),
         }),
     }));
+    storage.answer_inspector(None);
     line.release("storage_ids");
     settling.wait(cx, |_| count.value()).unwrap();
     assert!(inspector.read_with(cx, |store, _| store.release().is_none()));
@@ -91,11 +94,6 @@ struct ManagerTest {
 
 impl ManagerTest {
     fn new(cx: &mut TestAppContext) -> Self {
-        Self::reporting(cx, |error| panic!("{error}"))
-    }
-
-    /// [`Self::new`], with a store that reports its errors to `on_error`.
-    fn reporting(cx: &mut TestAppContext, on_error: impl Fn(BridgeError) + 'static) -> Self {
         let line = OwedAnswers::default();
         let mut storage = FakeStorage::new(line.clone());
         storage.rows = ["rel-1", "rel-2", "rel-3"].into_iter().map(storage_row).collect();
@@ -107,8 +105,11 @@ impl ManagerTest {
         let count = UnansweredCount::default();
         let (settling, work) =
             cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
-        let manager =
-            cx.new(|_| StorageManagerStore::new(storage.manager_reads(), count.clone(), on_error));
+        let manager = cx.new(|_| {
+            StorageManagerStore::new(storage.manager_reads(), count.clone(), |error| {
+                panic!("{error}")
+            })
+        });
         Self { line, storage, settling, count, manager, work }
     }
 
@@ -250,7 +251,7 @@ fn selection_actions_are_cores_answer(cx: &mut TestAppContext) {
     test.answer(cx, &["rel-1", "rel-2"], &["rel-1", "rel-2"]);
     test.manager.read_with(cx, |store, _| {
         assert_eq!(store.held_selection().unwrap().actions, [BridgeReleaseStorageAction::Upload]);
-        assert_eq!(store.sole_release(), None);
+        assert_eq!(store.held_selection().unwrap().sole, None);
     });
     assert_eq!(test.calls("storage_selection.set_selected"), [r#"["rel-1", "rel-2"]"#]);
     test.select(cx, &["rel-1", "rel-2", "rel-3"]);
@@ -259,16 +260,36 @@ fn selection_actions_are_cores_answer(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn sole_release_is_cores_answer(cx: &mut TestAppContext) {
+fn inspector_request_follows_the_list_on_screen(cx: &mut TestAppContext) {
     let test = ManagerTest::new(cx);
+    let asked =
+        |cx: &TestAppContext| test.manager.read_with(cx, |store, _| store.inspector_request());
+    let request_of = |search: &str| BridgeStorageInspectorRequest {
+        filter: BridgeStorageFilter::All,
+        search: search.into(),
+        selected: vec!["rel-1".into(), "rel-2".into()],
+    };
+    test.select(cx, &["rel-2", "rel-1"]);
+    assert_eq!(asked(cx), None, "before the list's first request there is nothing to ask about");
     test.open(cx, request(BridgeStorageFilter::All));
-    test.select(cx, &["rel-1"]);
-    test.answer(cx, &["rel-1"], &["rel-1"]);
-    test.manager.read_with(cx, |store, _| assert_eq!(store.sole_release(), Some("rel-1")));
-    test.select(cx, &["rel-1", "rel-2"]);
-    test.answer_retarget(cx, &["rel-1", "rel-2"], &["rel-1", "rel-2"]);
-    test.manager.read_with(cx, |store, _| assert_eq!(store.sole_release(), None));
-    test.check("Read the release for the storage inspector");
+    test.answer(cx, &["rel-1", "rel-2"], &["rel-1", "rel-2"]);
+    assert_eq!(asked(cx), Some(request_of("")));
+    let selection_reads = test.calls("subscribe_storage_selection");
+
+    test.open(cx, by_size(BridgeStorageFilter::All, ""));
+
+    assert_eq!(asked(cx), Some(request_of("")));
+    assert_eq!(test.calls("subscribe_storage_selection"), selection_reads);
+
+    test.manager
+        .update(cx, |store, cx| store.update(by_size(BridgeStorageFilter::All, "tide"), cx));
+    assert_eq!(asked(cx), Some(request_of("")), "the list on screen has no search");
+    cx.run_until_parked();
+    test.hand_on(cx);
+
+    assert_eq!(asked(cx), Some(request_of("tide")));
+    test.answer(cx, &["rel-1", "rel-2"], &[]);
+    test.check("Ask about the selection in the list on screen");
 }
 
 #[gpui::test]
@@ -371,56 +392,6 @@ fn another_sort_or_search_keeps_the_picked_release(cx: &mut TestAppContext) {
     test.open(cx, by_size(BridgeStorageFilter::All, "tide"));
 
     assert_eq!(test.moves_from(cx), ["rel-2"]);
-}
-
-#[gpui::test]
-fn sole_release_stays_through_a_sort_and_a_search(cx: &mut TestAppContext) {
-    let test = ManagerTest::listing(cx);
-    test.select(cx, &["rel-1"]);
-    test.answer(cx, &["rel-1"], &["rel-1"]);
-    let selection_reads = test.calls("subscribe_storage_selection");
-
-    test.open(cx, request(BridgeStorageFilter::All));
-
-    test.manager.read_with(cx, |store, _| {
-        assert_eq!(store.sole_release(), Some("rel-1"));
-        assert!(store.held_selection().is_some());
-    });
-    assert_eq!(test.calls("subscribe_storage_selection"), selection_reads);
-
-    // The inspector keeps its release while core owes the answer about the search.
-    test.open(cx, by_size(BridgeStorageFilter::All, "tide"));
-
-    test.manager.read_with(cx, |store, _| {
-        assert_eq!(store.sole_release(), Some("rel-1"));
-        assert!(store.held_selection().is_none());
-    });
-    assert_eq!(test.calls("subscribe_storage_selection").len(), selection_reads.len() + 1);
-    test.answer(cx, &["rel-1"], &[]);
-    test.manager.read_with(cx, |store, _| assert_eq!(store.sole_release(), None));
-    test.check("Read the storage inspector's release across a sort and a search");
-}
-
-#[gpui::test]
-fn a_failed_selection_read_drops_the_sole_release(cx: &mut TestAppContext) {
-    let failures: Rc<RefCell<Vec<String>>> = Rc::default();
-    let reported = failures.clone();
-    let test =
-        ManagerTest::reporting(cx, move |error| reported.borrow_mut().push(error.to_string()));
-    test.open(cx, by_size(BridgeStorageFilter::All, ""));
-    test.answer(cx, &[], &[]);
-    test.select(cx, &["rel-1"]);
-    test.answer(cx, &["rel-1"], &["rel-1"]);
-    test.manager.read_with(cx, |store, _| assert_eq!(store.sole_release(), Some("rel-1")));
-
-    test.open(cx, by_size(BridgeStorageFilter::All, "tide"));
-    let failure = BridgeError::internal("The selection could not be read");
-    test.storage.selection_read().owe(Err(failure.clone()));
-    test.settling.wait(cx, |_| test.count.value()).unwrap();
-
-    assert_eq!(*failures.borrow(), [failure.to_string()]);
-    test.manager.read_with(cx, |store, _| assert_eq!(store.sole_release(), None));
-    test.check("Drop the storage inspector's release when its read fails");
 }
 
 /// Another sort lists the same releases, so Select All still applies. A Shift range follows the

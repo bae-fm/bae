@@ -36,12 +36,12 @@ extension StorageManagerSelectionTests {
                 try await run.settled("the list to answer the search") {
                     table.numberOfRows == 1
                 }
-                try Self.expectInspected("rel-row-2", in: run)
+                try Self.expectInspected("rel-row-2", searching: "2", in: run)
                 try #require(
                     run.app.line.handOn(read: "StorageSelectionSubscription")
                 )
                 try await run.settled()
-                try Self.expectInspected("rel-row-2", in: run)
+                try Self.expectInspected("rel-row-2", searching: "2", in: run)
             }
         }
     }

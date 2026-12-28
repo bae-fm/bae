@@ -4,10 +4,10 @@ import BaeKitViews
 import MacComponents
 import SwiftUI
 
-/// The selected release's transfers and files, read for it in core, and the
-/// details of the file selected among them, read for that file by its id.
-/// Detail observation lives here so list rows depend only on their summary
-/// projection.
+/// The transfers and files of the one release the list has among the selected
+/// ones, read for them in core, and the details of the file selected among its
+/// files, read for that file by its id. Detail observation lives here so list
+/// rows depend only on their summary projection.
 struct StorageContentsInspector: View {
     @CountsBody(StorageContentsInspector.self)
     private var countsBody
@@ -15,7 +15,6 @@ struct StorageContentsInspector: View {
     @Environment(StorageReads.self)
     private var storageReads
 
-    let releaseId: String
     /// The inspector's Restore source file… sheet, which the transfer
     /// controls open and which closes once a read says the upload no longer
     /// waits for its file.
@@ -23,22 +22,27 @@ struct StorageContentsInspector: View {
     private var restoring: RestoreFileSheetState?
 
     init(
-        releaseId: String,
         initialSelectedFileId: String?,
         restoring: Binding<RestoreFileSheetState?>
     ) {
-        self.releaseId = releaseId
         _restoring = restoring
         _selectedFileId = State(initialValue: initialSelectedFileId)
     }
 
-    /// The inspector's one read, moved as `releaseId` changes.
+    /// The inspector's one read, moved as the store's request changes.
     @State
-    private var reader: DetailReader<BridgeStorageInspector>?
+    private var reader:
+        KeyedDetailReader<
+            BridgeStorageInspector, BridgeStorageInspectorRequest
+        >?
     /// What the pane shows of core's answers. A release stays until core
-    /// answers for the one `releaseId` names now.
+    /// answers for the store's request.
     @State
-    private var shown = Shown.nothing
+    private var shown = Shown.noRelease
+    /// The request the release shown answers. Nothing draws from it, so that
+    /// the same release answered for another request draws nothing.
+    @State
+    private var answered: BridgeStorageInspectorRequest?
     /// The file selected in the list; `nil` while none is selected, and again
     /// once the pane leaves its release or core answers that the library holds
     /// no such release.
@@ -55,13 +59,26 @@ struct StorageContentsInspector: View {
     private var shownFile: ShownFile?
 
     private enum Shown {
-        /// No answer to show: core owes the first one, or the library holds
-        /// no such release. Core answers a release within a frame or two, so
-        /// the pane stays empty until it does rather than flashing a spinner.
-        case nothing
-        case release(id: String, BridgeStorageInspector)
-        /// Why the release's last read failed.
-        case failure(DisplayError)
+        /// No release: the list has none or several of the selected ones, or
+        /// core has answered nothing yet.
+        case noRelease
+        /// Core owes the answer that follows a failed read. It answers within
+        /// a frame or two, so the pane stays empty until it does rather than
+        /// flashing a spinner.
+        case reading
+        case release(BridgeStorageInspector)
+        /// Why the last read failed, and the release the pane showed for the
+        /// same request before it.
+        case failure(DisplayError, releaseId: String?)
+
+        /// The release the selected file belongs to.
+        var releaseId: String? {
+            switch self {
+            case .release(let inspector): inspector.releaseId
+            case .failure(_, let releaseId): releaseId
+            case .noRelease, .reading: nil
+            }
+        }
     }
 
     private enum ShownFile {
@@ -72,13 +89,13 @@ struct StorageContentsInspector: View {
     var body: some View {
         Group {
             switch shown {
-            case .failure(let error):
+            case .failure(let error, _):
                 MacNotice(
                     error: error,
                     look: .centered,
                     action: error.retryAction { reader?.retry() }
                 )
-            case .release(let id, let inspector):
+            case .release(let inspector):
                 VStack(spacing: 0) {
                     StorageTransferControls(
                         items: inspector.transfers,
@@ -89,17 +106,16 @@ struct StorageContentsInspector: View {
                     underList
                 }
                 // Another release's list starts at its top.
-                .id(id)
-            case .nothing:
+                .id(inspector.releaseId)
+            case .noRelease:
+                MacContentUnavailable(title: "Select a release")
+            case .reading:
                 Color.clear
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .readOnAppear {
-            showRelease(releaseId)
-            readFile(selectedFileId)
-        }
-        .readOnChange(of: releaseId) { showRelease(releaseId) }
+        .modifier(InspectorRequestReads(show: showRequest))
+        .readOnAppear { readFile(selectedFileId) }
         .readOnChange(of: selectedFileId) { readFile(selectedFileId) }
         .onDisappear {
             reader?.close()
@@ -151,54 +167,64 @@ struct StorageContentsInspector: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func showRelease(_ releaseId: String) {
-        if let named = reader?.id, named != releaseId {
-            // A release stays on the pane, with its selected file, until
-            // core answers for this one. Anything else goes now.
-            switch shown {
-            case .release:
-                break
-            case .nothing, .failure:
-                shown = .nothing
-                deselectFile()
-            }
+    private func showRequest(_ request: BridgeStorageInspectorRequest?) {
+        guard let request else {
+            // With no list on screen, there is nothing to ask core about.
+            reader?.close()
+            // A file named before any release showed stays for the first.
+            if shown.releaseId != nil { leaveRelease() }
+            shown = .noRelease
+            return
+        }
+        // A release stays on the pane, with its selected file, until core
+        // answers for this request. A failure goes now.
+        if let asked = reader?.id, asked != request, case .failure = shown {
+            leaveRelease()
+            shown = .reading
         }
         let reader =
             reader
-            ?? DetailReader(
+            ?? KeyedDetailReader(
                 open: storageReads.storageInspector,
-                onValue: { id, value in
+                onValue: { request, value in
                     // A file goes with its release, when the pane leaves
-                    // that release and when the library no longer holds it.
-                    let leaves =
-                        if case .release(let shownId, _) = shown {
-                            shownId != id
-                        }
-                        else {
-                            false
-                        }
-                    if leaves || value == nil {
-                        deselectFile()
+                    // that release.
+                    if let last = shown.releaseId, last != value?.releaseId {
+                        leaveRelease()
                     }
-                    shown =
-                        value.map { .release(id: id, $0) } ?? .nothing
+                    answered = request
+                    show(value)
                     if let sheet = restoring,
                         value?.waitingFile != sheet.missing
                     {
                         restoring = nil
                     }
                 },
-                onError: { id, error in
+                onError: { request, error in
                     guard let failure = DisplayError(error) else { return }
-                    // A release kept from before leaves with its file.
-                    if case .release(let shownId, _) = shown, shownId != id {
-                        deselectFile()
+                    // A release that answered an earlier request leaves with
+                    // its file.
+                    if case .release = shown, answered != request {
+                        leaveRelease()
+                        shown = .noRelease
                     }
-                    shown = .failure(failure)
+                    shown = .failure(failure, releaseId: shown.releaseId)
                 }
             )
         self.reader = reader
-        reader.show(releaseId)
+        reader.show(request)
+    }
+
+    /// Show core's answer, unless the pane shows it already.
+    private func show(_ inspector: BridgeStorageInspector?) {
+        switch (shown, inspector) {
+        case (.noRelease, nil):
+            break
+        case (.release(let last), let next?) where last == next:
+            break
+        default:
+            shown = inspector.map(Shown.release) ?? .noRelease
+        }
     }
 
     /// Read the file `fileId` names for its details, or end the read when no
@@ -228,9 +254,34 @@ struct StorageContentsInspector: View {
         fileReader.show(fileId)
     }
 
+    /// Drop what belongs to the release on the pane: its selected file and
+    /// its restore sheet.
+    private func leaveRelease() {
+        deselectFile()
+        restoring = nil
+    }
+
     /// Deselect the file and drop what shows under the list.
     private func deselectFile() {
         selectedFileId = nil
         shownFile = nil
+    }
+}
+
+/// Hands `show` the store's request as the inspector appears and as the request
+/// changes. It reads the request in its own body, so that a new request runs no
+/// body of the inspector.
+private struct InspectorRequestReads: ViewModifier {
+    @Environment(StorageManagerStore.self)
+    private var storageManagerStore
+
+    let show: @MainActor (BridgeStorageInspectorRequest?) -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .readOnAppear { show(storageManagerStore.inspectorRequest) }
+            .readOnChange(of: storageManagerStore.inspectorRequest) {
+                show(storageManagerStore.inspectorRequest)
+            }
     }
 }

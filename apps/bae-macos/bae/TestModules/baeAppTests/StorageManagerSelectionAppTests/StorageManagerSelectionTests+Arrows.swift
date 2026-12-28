@@ -568,7 +568,7 @@ extension StorageManagerSelectionTests {
                 run.lastSelection() == "[\"rel-row-2\"]"
             )
             // The inspector stays on the release through the sort.
-            #expect(run.calls("storageInspector.setId") == ["rel-row-2"])
+            #expect(run.calls("storageInspector.setId") == ["", "rel-row-2"])
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }

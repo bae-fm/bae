@@ -96,7 +96,7 @@ extension StorageManagerSelectionTests {
             #expect(try !run.lists(StorageManagerFixture.busyWords))
             #expect(
                 run.calls("storageInspector.setId")
-                    == ["rel-row-1", "rel-row-2", "rel-row-2"]
+                    == ["", "rel-row-1", "rel-row-2", "rel-row-2"]
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }

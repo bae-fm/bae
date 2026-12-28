@@ -17,6 +17,10 @@
         /// Each count read of the list, with what it counts.
         private let countReads = CallLog<CountRead>()
         private let selectionReads = CallLog<FakeStorageSelectionRead>()
+        #if os(macOS)
+            /// What else answers again when the library's releases change.
+            private let followers = CallLog<@Sendable () -> Void>()
+        #endif
         /// What the list's count reads fail with, when a test sets it.
         private let countFailure = Recorded<BridgeError?>(nil)
 
@@ -54,6 +58,12 @@
                 }
                 changeList()
                 for read in selectionReads.all { read.listChanged() }
+                for changed in followers.all { changed() }
+            }
+
+            /// Call `changed` whenever the library's releases change.
+            func follow(_ changed: @escaping @Sendable () -> Void) {
+                followers.record(changed)
             }
         #endif
 
@@ -259,7 +269,7 @@
 
         /// Core's answer for `asked`: the releases the list holds among
         /// them, and the actions every one of them allows.
-        private func answer(
+        func answer(
             for asked: [String],
             _ filter: BridgeStorageFilter,
             _ search: String

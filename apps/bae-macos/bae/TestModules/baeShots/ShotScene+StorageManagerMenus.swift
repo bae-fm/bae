@@ -92,6 +92,7 @@ extension ShotScene {
             rows: rows,
             inspectors: [
                 "rel-row-1": BridgeStorageInspector(
+                    releaseId: "rel-row-1",
                     transfers: [],
                     waitingFile: nil,
                     hasFiles: true,
@@ -127,6 +128,7 @@ extension ShotScene {
     private static var failedNorthbound: BridgeStorageInspector {
         let changed = "01 Northbound.flac"
         return BridgeStorageInspector(
+            releaseId: "rel-row-9",
             transfers: [
                 .moveFailed(
                     release: BridgeInspectedRelease(

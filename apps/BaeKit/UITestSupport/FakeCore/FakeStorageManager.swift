@@ -111,7 +111,17 @@
 
         #if os(macOS)
             func inspector() -> FakeStorageInspectorRead {
-                let read = FakeStorageInspectorRead(line: line) { id in
+                let read = FakeStorageInspectorRead(line: line) { request in
+                    // The release is the one the list's selection answer
+                    // names as its sole one.
+                    let selection = self.list.answer(
+                        for: request.selected,
+                        request.filter,
+                        request.search
+                    )
+                    guard let id = selection.held?.sole?.releaseId else {
+                        return nil
+                    }
                     if let failure = self.inspectorFailures.value[id] {
                         throw failure
                     }
@@ -121,6 +131,7 @@
                     return self.fixture.inspectors[id]
                 }
                 inspectorReads.record(read)
+                list.follow { read.listChanged() }
                 return read
             }
 
@@ -133,7 +144,7 @@
                 changedInspectors.change {
                     $0.updateValue(inspector, forKey: id)
                 }
-                for read in inspectorReads.all { read.changed(id: id) }
+                for read in inspectorReads.all { read.changed(releaseId: id) }
             }
 
             /// Core fails to read the release `id` names with `error`, or
@@ -260,29 +271,33 @@
     }
 
     #if os(macOS)
-        /// The inspector's read of one release: nothing until `setId`, then
-        /// the value the fixture gives that release.
+        /// The inspector's read: nothing until `setId` names a request, then
+        /// what `answer` gives that request.
         final class FakeStorageInspectorRead: StorageInspectorSubscription,
             @unchecked Sendable
         {
             private let read:
-                SelectedRead<String, BridgeStorageInspectorSnapshot>
+                SelectedRead<
+                    BridgeStorageInspectorRequest,
+                    BridgeStorageInspectorSnapshot
+                >
 
             init(
                 line: OwedAnswers,
                 answer:
-                    @escaping @Sendable (String) throws
+                    @escaping @Sendable (BridgeStorageInspectorRequest) throws
                     -> BridgeStorageInspector?
             ) {
                 read = SelectedRead(
                     line: line,
                     name: "StorageInspectorSubscription",
                     setIdCall: "storageInspector.setId",
-                    awaitsFirstAnswer: true
-                ) { id in
+                    awaitsFirstAnswer: true,
+                    describeId: Self.describe
+                ) { request in
                     BridgeStorageInspectorSnapshot(
-                        id: id,
-                        value: try answer(id)
+                        id: request,
+                        value: try answer(request)
                     )
                 }
                 super.init(noHandle: StorageInspectorSubscription.NoHandle())
@@ -292,9 +307,30 @@
                 preconditionFailure("a fake read is made by init(line:answer:)")
             }
 
-            override func setId(id: String) throws { read.setId(id) }
+            /// The selected ids of `request`, followed by its filter and
+            /// search text where they narrow the list.
+            private static func describe(
+                _ request: BridgeStorageInspectorRequest
+            ) -> String {
+                var words = [request.selected.joined(separator: ", ")]
+                if request.filter != .all { words.append("\(request.filter)") }
+                if !request.search.isEmpty { words.append(request.search) }
+                return words.joined(separator: " ")
+            }
 
-            func changed(id: String) { read.changed(id: id) }
+            override func setId(id: BridgeStorageInspectorRequest) throws {
+                read.setId(id)
+            }
+
+            /// The release `releaseId` names changed: a read that asks about
+            /// it answers again.
+            func changed(releaseId: String) {
+                read.changed { $0.selected.contains(releaseId) }
+            }
+
+            /// The list's releases changed: the read answers for the request
+            /// it was last set to.
+            func listChanged() { read.changed { _ in true } }
 
             override func next() async throws -> BridgeStorageInspectorSnapshot
             {

@@ -51,7 +51,7 @@ async fn clicks_release(_cx: &mut TestAppContext) {
     let selected = stage.calls("storage_selection.set_selected");
     assert_eq!(selected.last().map(String::as_str), Some(r#"["rel-row-2"]"#));
     let inspected = stage.calls("subscribe_storage_inspector.set_request");
-    assert_eq!(inspected.last().map(String::as_str), Some(r#""rel-row-2""#));
+    assert_eq!(inspected.last().map(String::as_str), Some(r#"["rel-row-2"]"#));
     stage.point_of("rel-row-2.flac");
     assert_eq!(stage.selected_rows(), [1]);
     stage.finish();
@@ -80,12 +80,12 @@ async fn another_click_takes_the_inspector_to_the_next_release(_cx: &mut TestApp
         // Core owes the release the selection now names, and the inspector still keeps the other.
         let painted = input.painted_words();
         assert!(painted.iter().any(|words| words == "rel-row-1.flac"), "{painted:?}");
-        WindowStage::owe_inspector(&storage, id(2));
+        WindowStage::owe_inspector(&storage, Some(id(2)));
     });
 
     stage.point_of("rel-row-2.flac");
     let inspected = stage.calls("subscribe_storage_inspector.set_request");
-    assert_eq!(inspected, [r#""rel-row-1""#, r#""rel-row-2""#]);
+    assert_eq!(inspected, ["[]", r#"["rel-row-1"]"#, r#"["rel-row-2"]"#]);
     stage.finish();
 }
 
@@ -136,8 +136,8 @@ async fn retry_reads_a_failed_release_again(_cx: &mut TestAppContext) {
         input.click("storage-release-failed-retry");
         input.visual.run_until_parked();
         let asked = line.arguments("subscribe_storage_inspector.set_request");
-        assert_eq!(asked, [r#""rel-row-1""#, r#""rel-row-2""#, r#""rel-row-2""#]);
-        WindowStage::owe_inspector(&storage, id(2));
+        assert_eq!(asked, ["[]", r#"["rel-row-1"]"#, r#"["rel-row-2"]"#, r#"["rel-row-2"]"#]);
+        WindowStage::owe_inspector(&storage, Some(id(2)));
         hand_on(input, &line);
     });
     let painted = stage.window.input.painted_words();
@@ -212,10 +212,10 @@ fn arrow(stage: &mut WindowStage, key: &str, selected: &[usize]) {
         input.shortcut(key);
         hand_on(input, &line);
         storage.selection_read().owe(Ok(answered(selected)));
-        // The inspector asks about a sole release once the selection's answer names it.
+        // The inspector's read asks about the selection beside the selection's read.
         hand_on(input, &line);
         if let (true, [release]) = (inspecting, selected) {
-            WindowStage::owe_inspector(&storage, id(*release));
+            WindowStage::owe_inspector(&storage, Some(id(*release)));
         }
     });
 }
@@ -320,7 +320,7 @@ async fn arrows_move_the_selection(_cx: &mut TestAppContext) {
     arrow(&mut stage, "down", &[3]);
     assert_eq!(selected(&stage), r#"["rel-row-3"]"#);
     let inspected = stage.calls("subscribe_storage_inspector.set_request");
-    assert_eq!(inspected.last().map(String::as_str), Some(r#""rel-row-3""#));
+    assert_eq!(inspected.last().map(String::as_str), Some(r#"["rel-row-3"]"#));
     stage.point_of("rel-row-3.flac");
     assert_eq!(stage.selected_rows(), [2]);
     arrow(&mut stage, "up", &[2]);
@@ -675,22 +675,24 @@ fn pick_the_file_of_album_two(stage: &mut WindowStage) {
 }
 
 /// Send `input`, which asks for another list that has Album 02, the selected release. The
-/// inspector keeps that release and its picked file while core owes the selection's answer and
-/// once it answers, and opens the release's read no second time.
+/// inspector keeps that release and its picked file while core owes its answers about that list
+/// and once they come, and opens its read no second time.
 fn ask_keeping_the_inspector(
     stage: &mut WindowStage,
     label: &'static str,
     input: impl FnOnce(&mut HarnessWindow),
 ) {
     let line = stage.window.app.host.line.clone();
-    let opened = stage.calls("subscribe_storage_inspector.set_request");
+    let storage = stage.storage.clone();
+    let opened = stage.calls("subscribe_storage_inspector");
     stage.ask_answering(label, &[2], |window| {
         input(window);
         hand_on(window, &line);
         assert_shows_the_picked_file(window);
+        WindowStage::owe_inspector(&storage, Some(id(2)));
     });
     assert_shows_the_picked_file(&mut stage.window.input);
-    assert_eq!(stage.calls("subscribe_storage_inspector.set_request"), opened);
+    assert_eq!(stage.calls("subscribe_storage_inspector"), opened);
 }
 
 /// The inspector shows a release and a picked file's details.

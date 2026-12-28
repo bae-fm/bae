@@ -35,20 +35,14 @@ public final class StorageManagerStore {
     /// holds, wherever in the list they sit, with the storage actions every
     /// one of them allows, and whether Cancel is the only action one of them
     /// offers.
-    private var answer: BridgeStorageSelection? {
-        didSet {
-            // With no answer, `soleRelease` stays as it is.
-            guard let answer else { return }
-            let sole = answer.held?.sole?.releaseId
-            if sole != soleRelease { soleRelease = sole }
-        }
-    }
-    /// The one release the list holds among the ones core last answered for,
-    /// when it holds exactly one; `nil` for none or several. While core reads
-    /// which selected releases a new filter or search lists, it stays, even
-    /// when the new list lacks it. It changes only when that release does, so
-    /// a new answer for the same release runs no view that shows it.
-    public private(set) var soleRelease: String?
+    private var answer: BridgeStorageSelection?
+    #if os(macOS)
+        /// What the inspector asks core about: the releases selected, in the
+        /// list on screen. `nil` before the first list shows. It changes only
+        /// when one of its parts does, so a new sort runs no view that reads
+        /// it.
+        public private(set) var inspectorRequest: BridgeStorageInspectorRequest?
+    #endif
 
     @ObservationIgnored
     private let library: Library
@@ -142,6 +136,7 @@ public final class StorageManagerStore {
         let old = list
         shown = next
         old?.cancel()
+        updateInspectorRequest()
         if !sameReleases {
             openSelection(filter: next.filter, search: next.search)
         }
@@ -164,7 +159,21 @@ public final class StorageManagerStore {
     /// Ask which of `selection` the list holds.
     public func select(_ selection: Set<String>) {
         self.selection = selection
+        updateInspectorRequest()
         setSelected()
+    }
+
+    private func updateInspectorRequest() {
+        #if os(macOS)
+            let request = shown.map {
+                BridgeStorageInspectorRequest(
+                    filter: $0.filter,
+                    search: $0.search,
+                    selected: selection.sorted()
+                )
+            }
+            if request != inspectorRequest { inspectorRequest = request }
+        #endif
     }
 
     private func openQueues() {
@@ -199,7 +208,7 @@ public final class StorageManagerStore {
             onValue: { [weak self] value in
                 self?.answer = value
             },
-            onError: { [weak self] error in self?.selectionFailed(error) }
+            onError: { [weak self] error in self?.onError(error) }
         )
         setSelected()
     }
@@ -209,16 +218,8 @@ public final class StorageManagerStore {
             try selectionQuery?.setSelected(Array(selection))
         }
         catch {
-            selectionFailed(error)
+            onError(error)
         }
-    }
-
-    /// Report that the selection read failed. When core has not answered for
-    /// the list on screen, nothing says it has the release `soleRelease`
-    /// names, so that goes.
-    private func selectionFailed(_ error: any Error) {
-        if answer == nil { soleRelease = nil }
-        onError(error)
     }
 
     /// Core's answer, when it is for `selection` and not for an earlier
@@ -240,10 +241,10 @@ public final class StorageManagerStore {
         releasesGeneration += 1
         selection = []
         answer = nil
-        soleRelease = nil
         rebuildTask.cancel()
         list?.cancel()
         shown = nil
+        updateInspectorRequest()
         selectionDeliveries?.stop()
         selectionDeliveries = nil
         selectionQuery = nil

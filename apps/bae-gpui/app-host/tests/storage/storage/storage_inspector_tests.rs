@@ -173,8 +173,7 @@ async fn a_release_that_is_gone_deselects_the_file(_cx: &mut TestAppContext) {
 
     let budget = WorkBudget::discrete("The library no longer holds the release");
     test.view.counted(budget, |input| {
-        let gone = KeyedDetailDelivery { id: Some(RELEASE.into()), value: None };
-        storage.inspector_read().owe(Ok(gone));
+        storage.answer_inspector(None);
         input.visual.run_until_parked();
     });
     assert!(test.view.input.visual.debug_bounds("storage-file-close").is_none());
@@ -204,8 +203,7 @@ async fn a_release_that_is_gone_after_a_failed_read_deselects_the_file(_cx: &mut
 
     let budget = WorkBudget::discrete("The library no longer holds the release");
     test.view.counted(budget, |input| {
-        let gone = KeyedDetailDelivery { id: Some(RELEASE.into()), value: None };
-        storage.inspector_read().owe(Ok(gone));
+        storage.answer_inspector(None);
         input.visual.run_until_parked();
     });
     // The release listed again shows no file picked.

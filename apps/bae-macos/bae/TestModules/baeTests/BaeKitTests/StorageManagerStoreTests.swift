@@ -39,8 +39,6 @@ private final class OpenedReads: @unchecked Sendable {
     private var lists: [List] = []
     private var selections: [[String]] = []
     private var selectionReads = 0
-    private var selectionGate: FetchGate?
-    private var failsSelectionReads = false
     private var idsGate: FetchGate?
     private let runs = CallLog<Run>()
     private let everyAsks = CallLog<
@@ -50,18 +48,6 @@ private final class OpenedReads: @unchecked Sendable {
     var opened: [List] { lock.withLock { lists } }
     var selected: [[String]] { lock.withLock { selections } }
     var selectionReadsOpened: Int { lock.withLock { selectionReads } }
-
-    /// Each selection read opened from now on answers once the gate opens.
-    func holdSelectionAnswers() -> FetchGate {
-        let gate = FetchGate()
-        lock.withLock { selectionGate = gate }
-        return gate
-    }
-
-    /// Each selection read opened from now on fails its first read.
-    func failSelectionReads() {
-        lock.withLock { failsSelectionReads = true }
-    }
 
     /// The reads of a Shift range and of Select All asked from now on wait
     /// for the gate to open.
@@ -94,11 +80,7 @@ private final class OpenedReads: @unchecked Sendable {
     private func openSelection(
         answers: [Set<String>: BridgeStorageSelection]
     ) -> StorageSelectionQuery {
-        let (fails, gate) = lock.withLock {
-            selectionReads += 1
-            return (failsSelectionReads, selectionGate)
-        }
-        if fails { return .failingOnce() }
+        lock.withLock { selectionReads += 1 }
         let fixed = StorageSelectionQuery.fixed(
             answers: UnansweredCount()
         ) { ids in
@@ -112,23 +94,15 @@ private final class OpenedReads: @unchecked Sendable {
                 lock.withLock { selections.append(ids.sorted()) }
                 try fixed.setSelected(ids)
             },
-            values: PulledValues(
-                read: {
-                    await gate?.pass()
-                    return try await fixed.values.next()
-                },
-                cancel: { try await fixed.values.cancel() }
-            )
+            values: fixed.values
         )
     }
 
     /// A library over `rows` whose selection read answers each set of ids
-    /// with its entry in `answers`, and under a search with its entry in
-    /// `searched`.
+    /// with its entry in `answers`.
     func library(
         rows: [BridgeStorageRow],
-        answers: [Set<String>: BridgeStorageSelection] = [[]: .nothing],
-        searched: [Set<String>: BridgeStorageSelection] = [[]: .nothing]
+        answers: [Set<String>: BridgeStorageSelection] = [[]: .nothing]
     ) -> Library {
         Library(
             storageManagerReads: StorageManagerReads(
@@ -138,10 +112,8 @@ private final class OpenedReads: @unchecked Sendable {
                         List(sort: sort, filter: filter, search: search)
                     )
                 },
-                storageSelection: { [self] _, search in
-                    openSelection(
-                        answers: search.isEmpty ? answers : searched
-                    )
+                storageSelection: { [self] _, _ in
+                    openSelection(answers: answers)
                 },
                 storageIdsBetween: { [self] sort, filter, search, from, to in
                     let gate = lock.withLock { idsGate }
@@ -270,11 +242,6 @@ struct StorageManagerStoreTests {
                 == commonActions(of: [rows[0], rows[1]])
         )
         #expect(
-            store.soleRelease == nil,
-            "when the list holds two of the selected releases, the store has no sole release"
-        )
-
-        #expect(
             store.answered(for: selected.union([rows[2].id])) == nil,
             "the store has no answer for a selection that core has not answered"
         )
@@ -286,41 +253,63 @@ struct StorageManagerStoreTests {
     }
 
     @MainActor
-    @Test("the inspector's release is the one release the list holds")
-    func soleReleaseIsCoresAnswer() async throws {
+    @Test(
+        "the inspector asks about the releases selected in the list on screen"
+    )
+    func inspectorRequestFollowsTheListOnScreen() async throws {
         let reads = OpenedReads()
         let rows = Array(PreviewData.storageRows.prefix(3))
+        let selected: Set<String> = [rows[1].id, rows[0].id]
         let store = StorageManagerStore(
             library: reads.library(
                 rows: rows,
                 answers: [
                     []: .nothing,
-                    [rows[0].id]: .of(
-                        [rows[0]],
-                        actions: rows[0].release.storageActions,
-                        sole: BridgeStorageSoleRelease(
-                            releaseId: rows[0].id,
-                            albumTitle: rows[0].album.title
-                        )
-                    ),
-                    [rows[0].id, rows[1].id]: .of(
+                    selected: .of(
                         [rows[0], rows[1]],
                         actions: commonActions(of: [rows[0], rows[1]])
                     ),
                 ]
             ),
-            onError: { _ in }
+            onError: { Issue.record("Read failed: \($0)") }
+        )
+        store.select(selected)
+        #expect(
+            store.inspectorRequest == nil,
+            "before the list shows, there is no list to ask about"
         )
         store.update(filter: .all, sort: byTitle, search: "")
-        store.select([rows[0].id])
-        try await Wait.until { store.soleRelease == rows[0].id }
+        try await Wait.until { store.list != nil }
+        let asked = BridgeStorageInspectorRequest(
+            filter: .all,
+            search: "",
+            selected: selected.sorted()
+        )
+        #expect(store.inspectorRequest == asked)
 
-        store.select([rows[0].id, rows[1].id])
-        try await Wait.until {
-            store.answered(for: [rows[0].id, rows[1].id]) != nil
-        }
-        #expect(store.soleRelease == nil)
+        let byTitleList = store.list
+        store.update(filter: .all, sort: bySize, search: "")
+        try await Wait.until { store.list !== byTitleList }
+        #expect(store.inspectorRequest == asked)
+        #expect(reads.selectionReadsOpened == 1)
+
+        let unsearched = store.list
+        store.update(filter: .all, sort: bySize, search: "Album")
+        #expect(
+            store.inspectorRequest == asked,
+            "the list on screen is still the one without a search"
+        )
+        try await Wait.until { store.list !== unsearched }
+        #expect(
+            store.inspectorRequest
+                == BridgeStorageInspectorRequest(
+                    filter: .all,
+                    search: "Album",
+                    selected: selected.sorted()
+                )
+        )
         store.cancel()
+        #expect(store.inspectorRequest == nil)
     }
 
     @MainActor
@@ -373,100 +362,9 @@ struct StorageManagerStoreTests {
     }
 }
 
-/// What the inspector's release and the reads of a range and of Select All do
-/// when the list takes another sort or search text.
+/// What the reads of a range and of Select All do when the list takes another
+/// sort or search text.
 extension StorageManagerStoreTests {
-    @MainActor
-    @Test(
-        "the inspector's release stays through a sort, and through a search until core answers"
-    )
-    func soleReleaseStaysThroughASortAndASearch() async throws {
-        let reads = OpenedReads()
-        let rows = Array(PreviewData.storageRows.prefix(3))
-        let store = StorageManagerStore(
-            library: reads.library(
-                rows: rows,
-                answers: [
-                    []: .nothing,
-                    [rows[0].id]: .of(
-                        [rows[0]],
-                        actions: rows[0].release.storageActions,
-                        sole: BridgeStorageSoleRelease(
-                            releaseId: rows[0].id,
-                            albumTitle: rows[0].album.title
-                        )
-                    ),
-                ],
-                searched: [
-                    [rows[0].id]: BridgeStorageSelection(
-                        asked: [rows[0].id],
-                        held: nil
-                    )
-                ]
-            ),
-            onError: { Issue.record("Read failed: \($0)") }
-        )
-        store.update(filter: .all, sort: byTitle, search: "")
-        store.select([rows[0].id])
-        try await Wait.until { store.soleRelease == rows[0].id }
-
-        let byTitleList = store.list
-        store.update(filter: .all, sort: bySize, search: "")
-        try await Wait.until { store.list !== byTitleList }
-        #expect(reads.selectionReadsOpened == 1)
-        #expect(store.soleRelease == rows[0].id)
-
-        let searched = reads.holdSelectionAnswers()
-        let unsearched = store.list
-        store.update(filter: .all, sort: bySize, search: "Album")
-        try await Wait.until { store.list !== unsearched }
-        #expect(reads.selectionReadsOpened == 2)
-        #expect(store.soleRelease == rows[0].id)
-        #expect(store.answered(for: [rows[0].id]) == nil)
-
-        await searched.open()
-        try await Wait.until { store.answered(for: [rows[0].id]) != nil }
-        #expect(store.soleRelease == nil)
-        store.cancel()
-    }
-
-    @MainActor
-    @Test(
-        "the inspector drops its release when the read about a new search fails"
-    )
-    func aFailedSelectionReadDropsTheSoleRelease() async throws {
-        let reads = OpenedReads()
-        let rows = Array(PreviewData.storageRows.prefix(3))
-        let failures = CallLog<String>()
-        let store = StorageManagerStore(
-            library: reads.library(
-                rows: rows,
-                answers: [
-                    []: .nothing,
-                    [rows[0].id]: .of(
-                        [rows[0]],
-                        actions: rows[0].release.storageActions,
-                        sole: BridgeStorageSoleRelease(
-                            releaseId: rows[0].id,
-                            albumTitle: rows[0].album.title
-                        )
-                    ),
-                ]
-            ),
-            onError: { failures.record("\($0)") }
-        )
-        store.update(filter: .all, sort: byTitle, search: "")
-        store.select([rows[0].id])
-        try await Wait.until { store.soleRelease == rows[0].id }
-
-        reads.failSelectionReads()
-        store.update(filter: .all, sort: byTitle, search: "Album")
-        try await Wait.until { failures.all.count == 1 }
-
-        #expect(store.soleRelease == nil)
-        store.cancel()
-    }
-
     @MainActor
     @Test(
         "another sort ends the read of a Shift range and keeps Select All, which another search ends"
@@ -504,23 +402,6 @@ extension StorageManagerStoreTests {
     }
 }
 
-/// A selection read that failed, in the store's tests.
-private struct SelectionReadFailure: Error {}
-
-extension StorageSelectionQuery {
-    /// A selection read whose first read fails, and which then ends.
-    fileprivate static func failingOnce() -> StorageSelectionQuery {
-        let pulls = Counter()
-        return StorageSelectionQuery(
-            setSelected: { _ in },
-            values: PulledValues(read: {
-                if pulls.increment() == 1 { throw SelectionReadFailure() }
-                throw BridgeError.Cancelled
-            })
-        )
-    }
-}
-
 extension BridgeStorageSelection {
     /// Core's answer for a selection of no releases.
     fileprivate static let nothing = BridgeStorageSelection(
@@ -528,20 +409,18 @@ extension BridgeStorageSelection {
         held: nil
     )
 
-    /// Core's answer when the list holds every release in `rows`: core
-    /// offers `actions` and names `sole`, with its album's title, as the one
-    /// release when the selection has only one.
+    /// Core's answer when the list holds every release in `rows`, which are
+    /// several: core offers `actions`.
     fileprivate static func of(
         _ rows: [BridgeStorageRow],
-        actions: [BridgeReleaseStorageAction],
-        sole: BridgeStorageSoleRelease? = nil
+        actions: [BridgeReleaseStorageAction]
     ) -> BridgeStorageSelection {
         BridgeStorageSelection(
             asked: rows.map(\.id),
             held: BridgeHeldStorageSelection(
                 releaseIds: rows.map(\.id),
                 releaseCount: Int64(rows.count),
-                sole: sole,
+                sole: nil,
                 actions: actions,
                 cancelOnly: false
             )

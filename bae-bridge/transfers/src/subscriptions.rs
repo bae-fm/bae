@@ -97,8 +97,8 @@ impl BridgeTransfers {
 #[cfg(desktop)]
 #[uniffi::export]
 impl BridgeTransfers {
-    /// The Storage Manager inspector's read of one release, showing nothing
-    /// until `set_id`.
+    /// The Storage Manager inspector's read of the one release the list has
+    /// among the selected ones, showing nothing until `set_id` names them.
     pub fn subscribe_storage_inspector(&self) -> Arc<crate::StorageInspectorSubscription> {
         crate::screens::storage_inspector(
             self.services.subscribe_storage_inspector(),

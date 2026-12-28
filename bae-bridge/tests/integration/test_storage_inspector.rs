@@ -1,13 +1,14 @@
 //! What the Storage Manager inspector shows of each file while a release pins,
 //! and counts while it moves to this device.
 
-use crate::test_live_reads::inspector_until as shown_until;
+use crate::test_live_reads::{inspecting, inspector_until as shown_until};
 use bae_app_base::test_libraries::{
     all_files_kept, connect_storage, insert_local_release_with_files, storage_library, TestLibrary,
 };
 use bae_bridge_shared::live_reads::LiveDetail;
 use bae_bridge_transfers::{
-    BridgeDownloadKind, BridgeFileDownload, BridgeStorageInspector, BridgeStorageInspectorTransfer,
+    BridgeDownloadKind, BridgeFileDownload, BridgeStorageInspector, BridgeStorageInspectorRequest,
+    BridgeStorageInspectorTransfer,
 };
 use bae_transfers::tables::worker_moves;
 use bae_transfers::DownloadRequest;
@@ -37,12 +38,15 @@ async fn library_with_uploaded_release() -> (TestLibrary, String, TestFolder) {
 }
 
 /// The inspector of `release_id`, read live.
-fn inspector_of(library: &TestLibrary, release_id: &str) -> LiveDetail<BridgeStorageInspector> {
+fn inspector_of(
+    library: &TestLibrary,
+    release_id: &str,
+) -> LiveDetail<BridgeStorageInspector, BridgeStorageInspectorRequest> {
     let inspector = bae_bridge_transfers::live_reads::subscribe_storage_inspector(
         library.manager(),
         library.store(),
     );
-    inspector.set(Some(release_id.to_string())).unwrap();
+    inspector.set(Some(inspecting(release_id))).unwrap();
     inspector
 }
 

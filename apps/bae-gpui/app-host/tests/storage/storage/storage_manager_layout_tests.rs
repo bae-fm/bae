@@ -60,7 +60,7 @@ mod window {
             WindowStage::press(input, at, Modifiers::none(), 2);
             input.visual.run_until_parked();
             if let Some(index) = opens {
-                WindowStage::owe_inspector(&storage, id(index));
+                WindowStage::owe_inspector(&storage, Some(id(index)));
             }
         });
     }

@@ -168,6 +168,7 @@ struct StorageInspectorTests {
         files: [BridgeStorageInspectorFile] = []
     ) -> BridgeStorageInspector {
         BridgeStorageInspector(
+            releaseId: StorageManagerFixture.local.id,
             transfers: transfers,
             waitingFile: nil,
             hasFiles: true,

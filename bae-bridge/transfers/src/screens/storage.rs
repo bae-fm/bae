@@ -12,9 +12,8 @@ pub struct BridgeStorageSelection {
     pub held: Option<crate::types::BridgeHeldStorageSelection>,
 }
 
-/// The one release the Storage Manager list holds among the selected ones:
-/// the release the inspector shows, and its album's title, which the Unpin
-/// alert names.
+/// The one release the Storage Manager list holds among the selected ones, and
+/// its album's title, which the Unpin alert names.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeStorageSoleRelease {
     pub release_id: String,

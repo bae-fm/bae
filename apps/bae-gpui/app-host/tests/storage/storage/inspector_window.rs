@@ -171,9 +171,7 @@ impl InspectorTest {
                 while line.hand_on_next() {
                     app.cx.run_until_parked();
                 }
-                test.storage
-                    .inspector_read()
-                    .owe(Ok(KeyedDetailDelivery { id: Some(RELEASE.into()), value: Some(value) }));
+                test.storage.answer_inspector(Some(value));
             },
         );
         test
@@ -183,9 +181,7 @@ impl InspectorTest {
     pub(super) fn counted_delivery(&mut self, label: &'static str, value: BridgeStorageInspector) {
         let storage = self.storage.clone();
         self.view.counted(WorkBudget::discrete(label), |input| {
-            storage
-                .inspector_read()
-                .owe(Ok(KeyedDetailDelivery { id: Some(RELEASE.into()), value: Some(value) }));
+            storage.answer_inspector(Some(value));
             input.visual.run_until_parked();
         });
     }
@@ -215,7 +211,8 @@ pub(super) fn inspector(
     transfers: Vec<BridgeStorageInspectorTransfer>,
     files: Vec<BridgeStorageInspectorFile>,
 ) -> BridgeStorageInspector {
-    BridgeStorageInspector { transfers, waiting_file: None, has_files: true, files }
+    let release_id = RELEASE.into();
+    BridgeStorageInspector { release_id, transfers, waiting_file: None, has_files: true, files }
 }
 
 /// The release while its upload waits for the file `missing`.

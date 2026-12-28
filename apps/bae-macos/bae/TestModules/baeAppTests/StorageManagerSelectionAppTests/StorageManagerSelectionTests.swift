@@ -212,10 +212,18 @@ struct StorageManagerSelectionTests {
     }
 
     /// Expects the screen to have told core that the release `id` names is
-    /// selected alone, and the inspector to list its file.
-    static func expectInspected(_ id: String, in run: HarnessWindow) throws {
+    /// selected alone, in a list searched for `search`, and the inspector to
+    /// list its file.
+    static func expectInspected(
+        _ id: String,
+        searching search: String? = nil,
+        in run: HarnessWindow
+    ) throws {
         #expect(run.lastSelection() == "[\"\(id)\"]")
-        #expect(run.calls("storageInspector.setId").last == id)
+        #expect(
+            run.calls("storageInspector.setId").last
+                == [id, search].compactMap { $0 }.joined(separator: " ")
+        )
         let file = StorageManagerFixture.audioName(of: id)
         #expect(try run.nodes().contains { run.isRow($0, titled: file) })
     }

@@ -479,10 +479,14 @@ extension MacTable.Coordinator {
         // it, or when the selection is the release alone, which the answer
         // will show: a second double-click that comes before the answer
         // closes the inspector the first one opened.
+        let sole =
+            storageManagerStore.answered(for: selection.wrappedValue.ids)?
+            .held?
+            .sole?
+            .releaseId
         let isOpenForRelease =
             inspectorPresented.wrappedValue
-            && (storageManagerStore.soleRelease == releaseId
-                || selection.wrappedValue.ids == [releaseId])
+            && (sole == releaseId || selection.wrappedValue.ids == [releaseId])
         setInspectorPresented(!isOpenForRelease, releaseId: releaseId)
     }
 }

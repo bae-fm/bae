@@ -14,13 +14,12 @@ use bae_gpui_bae_kit::{
     diagnostics::BugReports,
     strings::DesktopTimeZone,
     theme::{AccentChoice, GpuiWindowTheme},
-    BridgeError, BridgeHeldStorageSelection, BridgeReleaseStorageAction, BridgeStorageRow,
-    BridgeStorageRowStatus, BridgeStorageSelection, BridgeStorageSoleRelease,
+    BridgeError, BridgeHeldStorageSelection, BridgeReleaseStorageAction, BridgeStorageInspector,
+    BridgeStorageRow, BridgeStorageRowStatus, BridgeStorageSelection, BridgeStorageSoleRelease,
     BridgeTransfersFastValueChange, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    DeviceTimeZone, ImageStore, KeyedDetailDelivery, LibrarySessionHandle, PreparedLibrary,
-    StorageManagerStore,
+    DeviceTimeZone, ImageStore, LibrarySessionHandle, PreparedLibrary, StorageManagerStore,
 };
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
 use bae_gpui_bae_kit_views::focus;
@@ -433,6 +432,8 @@ impl WindowStage {
         let storage = self.storage.clone();
         let line = self.window.app.host.line.clone();
         let inspecting = self.inspecting;
+        // The fake answers the inspector's read of none or several releases itself.
+        let alone = selection.asked.len() == 1;
         let sole = selection.held.as_ref().and_then(|held| held.sole.clone());
         let budget = WorkBudget::discrete("Click a release")
             .allow_draws(2 + answers, "GPUI draws the press, the release and each answer");
@@ -441,10 +442,10 @@ impl WindowStage {
             // A click with Shift asks core for the range before it selects.
             hand_on(input, &line);
             storage.selection_read().owe(Ok(selection));
-            // The inspector asks about a sole release once the selection's answer names it.
+            // The inspector's read asks about the selection beside the selection's read.
             hand_on(input, &line);
-            if let (true, Some(sole)) = (inspecting, sole) {
-                Self::owe_inspector(&storage, sole.release_id);
+            if inspecting && alone {
+                Self::owe_inspector(&storage, sole.map(|sole| sole.release_id));
             }
         });
     }
@@ -493,11 +494,13 @@ impl WindowStage {
         footer.expect("the footer counts the releases").1
     }
 
-    /// Owe the inspector's read of `release`, which has one file named after its id.
-    pub(super) fn owe_inspector(storage: &FakeStorage, release: String) {
-        let value = inspector(Vec::new(), vec![file(&release)]);
-        let answer = KeyedDetailDelivery { id: Some(release), value: Some(value) };
-        storage.inspector_read().owe(Ok(answer));
+    /// Owe the inspector's read its answer: `release`, which has one file named after its id,
+    /// or none.
+    pub(super) fn owe_inspector(storage: &FakeStorage, release: Option<String>) {
+        storage.answer_inspector(release.map(|release_id| {
+            let value = inspector(Vec::new(), vec![file(&release_id)]);
+            BridgeStorageInspector { release_id, ..value }
+        }));
     }
 
     /// The arguments of each call `name` that core received.

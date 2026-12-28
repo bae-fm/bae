@@ -178,6 +178,7 @@ struct StorageManagerRestoreTests {
             )
         }
         return BridgeStorageInspector(
+            releaseId: StorageManagerFixture.local.id,
             transfers: upload.map { [$0] } ?? [],
             waitingFile: missing,
             hasFiles: true,

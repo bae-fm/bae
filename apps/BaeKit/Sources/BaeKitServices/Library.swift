@@ -383,7 +383,7 @@ where Id == String, Value == BridgeReleaseStorageBand {
 #if os(macOS)
 
     extension KeyedDetailQuery
-    where Id == String, Value == BridgeStorageInspector {
+    where Id == BridgeStorageInspectorRequest, Value == BridgeStorageInspector {
         init(
             _ subscription: StorageInspectorSubscription,
             unanswered: UnansweredCount?
@@ -391,7 +391,7 @@ where Id == String, Value == BridgeReleaseStorageBand {
             self.init(
                 setId: { try subscription.setId(id: $0) },
                 values: PulledValues(subscription, unanswered: unanswered) {
-                    DetailDelivery(id: $0.id, value: $0.value)
+                    KeyedDetailDelivery(id: $0.id, value: $0.value)
                 }
             )
         }

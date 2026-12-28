@@ -1,12 +1,14 @@
-//! The Storage Manager inspector's release: its files, each beside its
-//! download or upload while one waits, and the release's entry in each
-//! transfer queue. Each value is read in one go for the release id the read is
-//! set to. The inspector's file details are a read of their own.
+//! The Storage Manager inspector's release, the one release the list has among
+//! the selected ones: its files, each beside its download or upload while one
+//! waits, and the release's entry in each transfer queue. One query finds that
+//! release and reads them for the request it is set to. The inspector's file
+//! details are a read of their own.
 
+use crate::reads::storage_list::order::StorageScope;
 use crate::types::{
     BridgeDownloadKind, BridgeFileDownload, BridgeFileProblem, BridgeInspectedRelease,
-    BridgePendingWait, BridgeStorageInspector, BridgeStorageInspectorTransfer,
-    BridgeUploadFileState,
+    BridgePendingWait, BridgeStorageInspector, BridgeStorageInspectorRequest,
+    BridgeStorageInspectorTransfer, BridgeUploadFileState,
 };
 use bae_bridge_shared::{
     BridgeMoveFailure, BridgeReleaseUpload, BridgeTransferCount, BridgeUploadStep,
@@ -16,19 +18,30 @@ use bae_store::{at_most_one, DbError, Store};
 use bae_transfers::file_downloads::FileDownloadStage;
 use bae_transfers::TransferStage;
 
-// The release `release` as the inspector's transfers show it: its album's
-// title, its storage row (its files' count and size, its upload and its failed
-// move), its entries in the download and export queues, and, while the download
-// queue pins it or moves it to this device, how many of its files are
-// downloading, waiting and done. No row for a release the library does not
-// hold.
+// The sole release the list has among `selected`, as the inspector's transfers
+// show it: its album's title, its storage row (its files' count and size, its
+// upload and its failed move), its entries in the download and export queues,
+// and, while the download queue pins it or moves it to this device, how many of
+// its files are downloading, waiting and done. No row while the list has none of
+// the selected releases, or several.
+//
+// Both statements compare with the sole release as a scalar subquery of `sole`,
+// and never join `sole`: SQLite moves such a comparison into a joined fragment,
+// where for a column of a joined table it makes the whole fragment first, and it
+// walks the files in their order with no sort.
 coven::read!(
-    InspectedRelease(release: String) {
+    InspectedRelease(selected: String, stored: Option<i64>, search: Option<String>) {
         struct StageCounts { downloading: u32, waiting: u32, done: u32 }
+        inspected_release: String,
         stages: json<Option<StageCounts>>,
     },
     r#"
-    SELECT album.*, storage.*, download.*, output.*,
+    WITH sole AS MATERIALIZED (
+        SELECT found.release_id
+        FROM @crate::reads::storage_selection::SoleSelected(
+                 selected: :selected, stored: :stored, search: :search) AS found
+    )
+    SELECT held.release_id AS inspected_release, album.*, storage.*, download.*, output.*,
            (SELECT json_object(
                        'downloading',
                        COUNT(*) FILTER (WHERE fetching.download_stage = 'downloading'),
@@ -36,25 +49,26 @@ coven::read!(
                        COUNT(*) FILTER (WHERE fetching.download_stage = 'waiting'),
                        'done', COUNT(*) FILTER (WHERE fetching.download_stage = 'done'))
             FROM @bae_transfers::file_downloads::ReleaseFileDownload AS fetching
-            WHERE fetching.download_release_id = :release
+            WHERE fetching.download_release_id = (SELECT release_id FROM sole)
             HAVING COUNT(*) > 0) AS stages
     FROM @bae_records::records::fragments::ReleaseAlbum AS held
     JOIN @bae_records::records::fragments::AlbumTitle AS album
       ON album.album_id = held.album_id
     JOIN @bae_records::release_storage::ReleaseStorage AS storage
-      ON storage.release_id = :release
+      ON storage.release_id = (SELECT release_id FROM sole)
     LEFT JOIN @crate::reads::transfer_rows::ShownDownload AS download
-           ON download.release_id = :release
+           ON download.release_id = (SELECT release_id FROM sole)
     LEFT JOIN @crate::reads::output_rows::ShownOutput AS output
-           ON output.release_id = :release
-    WHERE held.release_id = :release
+           ON output.release_id = (SELECT release_id FROM sole)
+    WHERE held.release_id = (SELECT release_id FROM sole)
 "#
 );
 
-// Each file of the release that waits in this device's upload queue, as the
-// inspector shows it: whether it is being sent, and why it waits when it does.
+// Each file that waits in this device's upload queue, as the inspector shows
+// it: whether it is being sent, and why it waits when it does.
 coven::fragment!(
-    InspectedUpload(release: String) {
+    InspectedUpload {
+        upload_release_id: sql,
         uploading_file: coven::FileId,
         sending: bool,
         pending: Option<coven::PendingRecord>,
@@ -68,11 +82,11 @@ coven::fragment!(
             crate::reads::storage_inspector::pending_wait(pending, pending_cause),
     },
     r#"
-    SELECT queued.uploading_file, queued.sending, queued.pending, queued.pending_cause
+    SELECT file.release_id AS upload_release_id, queued.uploading_file, queued.sending,
+           queued.pending, queued.pending_cause
     FROM @bae_records::records::file_fragments::ReleaseFileName AS file
     CROSS JOIN @bae_records::records::queued_uploads::FileUpload AS queued
             ON queued.uploading_file = file.file
-    WHERE file.release_id = :release
 "#
 );
 
@@ -92,11 +106,12 @@ coven::fragment!(
 "#
 );
 
-// The files of the release `release` in natural filename order, each with its
-// download while the release has one, its upload while it waits in the queue,
-// and what a move that found its original missing or changed waits on.
+// The files of the sole release the list has among `selected`, in natural
+// filename order, each with its download while the release has one, its upload
+// while it waits in the queue, and what a move that found its original missing
+// or changed waits on.
 coven::read!(
-    InspectedFiles(release: String) {
+    InspectedFiles(selected: String, stored: Option<i64>, search: Option<String>) {
         file_id: String,
         original_filename: String,
         file_size: Option<u64>,
@@ -114,17 +129,23 @@ coven::read!(
             crate::reads::storage_inspector::problem(move_record),
     },
     r#"
+    WITH sole AS MATERIALIZED (
+        SELECT found.release_id
+        FROM @crate::reads::storage_selection::SoleSelected(
+                 selected: :selected, stored: :stored, search: :search) AS found
+    )
     SELECT file.id AS file_id, file.original_filename, file.file_size, file.file AS stored_file,
            download.*, upload.*, moved.move_record
     FROM @bae_records::records::file_fragments::ReleaseFileName AS file
     LEFT JOIN @crate::reads::storage_inspector::InspectedDownload AS download
-           ON download.download_release_id = :release AND download.download_file_id = file.id
-    LEFT JOIN @crate::reads::storage_inspector::InspectedUpload(release: :release)
-           AS upload
-           ON upload.uploading_file = file.file
+           ON download.download_release_id = (SELECT release_id FROM sole)
+          AND download.download_file_id = file.id
+    LEFT JOIN @crate::reads::storage_inspector::InspectedUpload AS upload
+           ON upload.upload_release_id = (SELECT release_id FROM sole)
+          AND upload.uploading_file = file.file
     LEFT JOIN @bae_records::records::queued_uploads::OriginalMoveRecord AS moved
            ON moved.original_file = file.file
-    WHERE file.release_id = :release
+    WHERE file.release_id = (SELECT release_id FROM sole)
     ORDER BY file.original_filename COLLATE natural_order, file.id
 "#
 );
@@ -187,10 +208,10 @@ struct InspectedTransfers {
     has_files: bool,
 }
 
-fn transfers_of(release_id: &str, row: InspectedReleaseRow) -> Result<InspectedTransfers, DbError> {
-    let InspectedReleaseRow { album, storage, download, output, stages } = row;
+fn transfers_of(row: InspectedReleaseRow) -> Result<InspectedTransfers, DbError> {
+    let InspectedReleaseRow { inspected_release, album, storage, download, output, stages } = row;
     let release = BridgeInspectedRelease {
-        id: release_id.to_string(),
+        id: inspected_release,
         title: album.into_title(),
         file_count: file_count(&storage)?,
         total_size: storage.total_size()?,
@@ -263,27 +284,32 @@ fn download_summary(
     .collect()
 }
 
-/// The reads of the release `release_id` as the inspector shows it.
-fn inspector_read(release_id: &str) -> coven::Both<InspectedReleaseParams, InspectedFilesParams> {
-    let release = release_id.to_string();
-    coven::Both(
-        InspectedReleaseParams { release: release.clone() },
-        InspectedFilesParams { release },
-    )
+/// The reads of the inspector for `request`.
+fn inspector_read(
+    request: &BridgeStorageInspectorRequest,
+) -> Result<coven::Both<InspectedReleaseParams, InspectedFilesParams>, DbError> {
+    let selected = serde_json::to_string(&request.selected)
+        .map_err(|error| DbError::encode("selected release ids", error))?;
+    let (stored, search) = StorageScope::new(request.filter, &request.search).bound();
+    Ok(coven::Both(
+        InspectedReleaseParams { selected: selected.clone(), stored, search: search.clone() },
+        InspectedFilesParams { selected, stored, search },
+    ))
 }
 
-/// The release as the inspector's rows hold it; `None` when the library holds
-/// no such release.
+/// The release as the inspector's rows hold it; `None` when they hold no
+/// release.
 fn inspector_of(
-    release_id: &str,
     release: Vec<InspectedReleaseRow>,
     files: Vec<InspectedFilesRow>,
 ) -> Result<Option<BridgeStorageInspector>, DbError> {
     let Some(row) = at_most_one::<InspectedReleaseParams, _>(release)? else {
         return Ok(None);
     };
-    let InspectedTransfers { transfers, waiting_file, has_files } = transfers_of(release_id, row)?;
+    let release_id = row.inspected_release.clone();
+    let InspectedTransfers { transfers, waiting_file, has_files } = transfers_of(row)?;
     Ok(Some(BridgeStorageInspector {
+        release_id,
         transfers,
         waiting_file,
         has_files,
@@ -291,22 +317,27 @@ fn inspector_of(
     }))
 }
 
-/// Follow the release `initial` names, or none, as the inspector shows it;
-/// none while no such release exists. Another release is a new request on the
-/// same query.
+/// Follow the sole release the list has among the selected ones of the request
+/// `initial` names, or of none, as the inspector shows it; none while the list
+/// has no such release. Another selection, filter or search is a new request on
+/// the same query.
 pub(crate) fn subscribe_storage_inspector(
     store: &Store,
-    initial: Option<String>,
-) -> coven::ReconfigurableLiveQuery<Option<String>, Option<BridgeStorageInspector>, DbError> {
+    initial: Option<BridgeStorageInspectorRequest>,
+) -> coven::ReconfigurableLiveQuery<
+    Option<BridgeStorageInspectorRequest>,
+    Option<BridgeStorageInspector>,
+    DbError,
+> {
     store
-        .subscribe_reconfigurable(initial, |release_id| {
-            Ok(coven::Maybe::new(release_id.clone(), |release_id| inspector_read(release_id)))
+        .subscribe_reconfigurable(initial, |request| {
+            coven::Maybe::try_new(request.clone(), inspector_read)
         })
         .process(|_, rows| {
-            let Some((release_id, (release, files))) = rows else {
+            let Some((_, (release, files))) = rows else {
                 return Ok(None);
             };
-            inspector_of(&release_id, release, files)
+            inspector_of(release, files)
         })
 }
 

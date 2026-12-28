@@ -195,6 +195,7 @@ extension ShotScene {
             rows: rows,
             inspectors: [
                 releaseId: BridgeStorageInspector(
+                    releaseId: releaseId,
                     transfers: transfers,
                     waitingFile: waitingFile,
                     hasFiles: true,

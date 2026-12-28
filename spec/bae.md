@@ -10446,14 +10446,13 @@ still reads, since the answer depends on the order.
 
 **The Storage manager's inspector** shows the release's files and its entries
 in the download, export and upload queues as they stand together. With no
-release selected, or several, it says *Select a release*. While bae reads a
-changed selection, and then the release it newly names, the inspector keeps the
-release it shows. A new sort leaves the inspector and the selection's actions as
-they are. The inspector also keeps that release while bae reads which selected
-releases a new filter or search lists. When that read fails, the inspector says
-*Select a release*. When the inspector's read of a release fails, the
-inspector says why in place of the release, the one it showed before included,
-with *Details* (§9.6) and, where reading again can help, *Retry*. For a
+release selected, or several, it says *Select a release*. One read finds the
+release the list shows among the selected ones and reads what the inspector
+says about it. While bae reads for a changed selection, or for a new filter or
+search, the inspector keeps the release it shows. A new sort leaves the
+inspector and the selection's actions as they are. When the inspector's read
+fails, the inspector says why in place of the release, the one it showed before
+included, with *Details* (§9.6) and, where reading again can help, *Retry*. For a
 release with no files, it says *No files* in place of the file list. The Storage
 Manager's queue controls apply to the whole queue (§4.2). For an
 upload, the inspector counts files uploading, queued and stored, omits

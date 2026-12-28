@@ -386,7 +386,9 @@ fn inspector(
     transfers: Vec<BridgeStorageInspectorTransfer>,
     files: Vec<BridgeStorageInspectorFile>,
 ) -> BridgeStorageInspector {
-    BridgeStorageInspector { transfers, waiting_file: None, has_files: true, files }
+    // The fake core names the release that is selected.
+    let release_id = String::new();
+    BridgeStorageInspector { release_id, transfers, waiting_file: None, has_files: true, files }
 }
 
 fn counts(counts: &[(&str, u64, BridgeTransferStage)]) -> Vec<BridgeTransferCount> {

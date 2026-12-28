@@ -5,16 +5,20 @@ use crate::reads::storage_inspector;
 use bae_bridge_shared::live_reads::detail_read;
 use bae_store::Store;
 
-/// The Storage Manager inspector's release as it changes, read for the id the
-/// subscription is set to: its files, each beside its download and its upload
-/// while one waits, and its entry in the download, export and upload queues. A
-/// change that leaves what it shows as it was sends nothing; how fast its
-/// uploads and downloads go are their transfers. Another release is a new id on
-/// the same read.
+/// The Storage Manager inspector's release as it changes, the one release the
+/// list has among the selected ones of the request the subscription is set to:
+/// its files, each beside its download and its upload while one waits, and its
+/// entry in the download, export and upload queues. A change that leaves what it
+/// shows as it was sends nothing; how fast its uploads and downloads go are
+/// their transfers. Another selection, filter or search is a new request on the
+/// same read.
 pub fn subscribe_storage_inspector(
     library: &LibraryManager,
     store: &Store,
-) -> bae_bridge_shared::live_reads::LiveDetail<crate::types::BridgeStorageInspector> {
+) -> bae_bridge_shared::live_reads::LiveDetail<
+    crate::types::BridgeStorageInspector,
+    crate::types::BridgeStorageInspectorRequest,
+> {
     detail_read(library, storage_inspector::subscribe_storage_inspector(store, None), |inspector| {
         inspector
     })

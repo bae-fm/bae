@@ -21,12 +21,24 @@ fn transfers_services(services: &AppServices) -> bae_bridge_transfers::Transfers
     bae_bridge_transfers::TransfersServices::new(services.library.clone())
 }
 
+/// The storage inspector's request for the release `release_id`, selected in
+/// the list of every release.
+#[cfg(desktop)]
+fn inspecting(release_id: &str) -> bae_bridge_transfers::BridgeStorageInspectorRequest {
+    bae_bridge_transfers::BridgeStorageInspectorRequest {
+        filter: bae_bridge_transfers::BridgeStorageFilter::All,
+        search: String::new(),
+        selected: vec![release_id.to_string()],
+    }
+}
+
 /// Wait until the storage inspector, set to one release, shows its export
 /// entry as `matches` looks for.
 #[cfg(desktop)]
 async fn inspected_export_until(
     inspector: &bae_bridge_shared::live_reads::LiveDetail<
         bae_bridge_transfers::BridgeStorageInspector,
+        bae_bridge_transfers::BridgeStorageInspectorRequest,
     >,
     matches: impl Fn(&bae_bridge_transfers::BridgeOutputOp) -> bool,
 ) -> bae_bridge_transfers::BridgeOutputOp {
@@ -63,7 +75,7 @@ async fn a_queued_release_shows_its_title_as_edited_while_it_waits() {
     transfers.enqueue_export(release_id, temp_dir.path().join("export-out")).await.unwrap();
 
     let inspector = transfers_services(&services).subscribe_storage_inspector();
-    inspector.set(Some(release_id.to_string())).unwrap();
+    inspector.set(Some(inspecting(release_id))).unwrap();
     let queued = inspected_export_until(&inspector, |row| row.release.is_some()).await;
     let release = queued.release.as_ref().unwrap();
     assert_eq!(release.title, "Album Title");
@@ -124,7 +136,7 @@ async fn the_storage_inspector_reads_the_release_it_is_set_to() {
     transfers.enqueue_export(release_id, temp_dir.path().join("export-out")).await.unwrap();
 
     let inspector = transfers_services(&services).subscribe_storage_inspector();
-    inspector.set(Some(release_id.to_string())).unwrap();
+    inspector.set(Some(inspecting(release_id))).unwrap();
     let next = || async {
         tokio::time::timeout(HANG_GUARD, inspector.next())
             .await
@@ -133,7 +145,7 @@ async fn the_storage_inspector_reads_the_release_it_is_set_to() {
     };
     let shown = loop {
         let snapshot = next().await;
-        assert_eq!(snapshot.id.as_deref(), Some(release_id));
+        assert_eq!(snapshot.id, Some(inspecting(release_id)));
         let value = snapshot.value.expect("the library holds the release");
         if !value.transfers.is_empty() {
             break value;
@@ -146,9 +158,9 @@ async fn the_storage_inspector_reads_the_release_it_is_set_to() {
     assert!(shown.files.is_empty(), "the seeded release has no files");
 
     let missing = "f0a5c8e2-7d61-4b9e-a3c4-1e2d3f4a5b6c";
-    inspector.set(Some(missing.to_string())).unwrap();
+    inspector.set(Some(inspecting(missing))).unwrap();
     let gone = next().await;
-    assert_eq!(gone.id.as_deref(), Some(missing));
+    assert_eq!(gone.id, Some(inspecting(missing)));
     assert!(gone.value.is_none(), "no such release");
 }
 

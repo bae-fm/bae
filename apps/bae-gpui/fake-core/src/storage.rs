@@ -3,9 +3,9 @@ use std::sync::{Arc, Mutex};
 use bae_gpui_bae_kit::{
     BridgeError, BridgeFile, BridgeImportFastValueChange, BridgeReleaseFilesRequest,
     BridgeReleaseQueueRun, BridgeReleaseStorageBand, BridgeSortDirection, BridgeStorageInspector,
-    BridgeStorageListExtension, BridgeStorageListRelease, BridgeStorageRow, BridgeStorageSelection,
-    BridgeStorageSort, BridgeStorageSortField, BridgeTransfersFastValueChange,
-    BridgeTransfersListCountExtra, BridgeUploadQueueRun,
+    BridgeStorageInspectorRequest, BridgeStorageListExtension, BridgeStorageListRelease,
+    BridgeStorageRow, BridgeStorageSelection, BridgeStorageSort, BridgeStorageSortField,
+    BridgeTransfersFastValueChange, BridgeTransfersListCountExtra, BridgeUploadQueueRun,
 };
 use bae_gpui_bae_kit_services::{
     BesideRows, KeyedDetailDelivery, KeyedDetailQuery, LibraryListCount, StorageListRequest,
@@ -26,7 +26,9 @@ type DetailSource<I, V> = Arc<PullQueue<KeyedDetailDelivery<I, V>>>;
 #[derive(Default)]
 struct Reads {
     selection: Option<Arc<PullQueue<BridgeStorageSelection>>>,
-    inspector: Option<DetailSource<String, BridgeStorageInspector>>,
+    inspector: Option<DetailSource<BridgeStorageInspectorRequest, BridgeStorageInspector>>,
+    /// The request the inspector's read was set to last.
+    inspector_request: Option<BridgeStorageInspectorRequest>,
     file: Option<DetailSource<String, BridgeFile>>,
     release_band: Option<DetailSource<String, BridgeReleaseStorageBand>>,
     release_files: Option<DetailSource<BridgeReleaseFilesRequest, Vec<BridgeFile>>>,
@@ -57,7 +59,9 @@ pub struct FakeStorage {
     /// What core answers a range from one release to another with; without it a range asked of
     /// core fails the test.
     pub ranges: Option<Ranges>,
-    /// What the inspector reads of any release, in place of an answer the test owes.
+    /// What the inspector reads of whichever release is selected alone, in place of an answer
+    /// the test owes. The fake's list has each selected release, so with none or several
+    /// selected the inspector reads none without it.
     pub inspected: Option<Result<BridgeStorageInspector, BridgeError>>,
     /// What the read of any file's details answers, in place of one the test owes.
     pub file_details: Option<Result<BridgeFile, BridgeError>>,
@@ -164,8 +168,21 @@ impl FakeStorage {
         self.reads.lock().unwrap().selection.clone().expect("The test opened a selection")
     }
 
-    pub fn inspector_read(&self) -> DetailSource<String, BridgeStorageInspector> {
+    pub fn inspector_read(
+        &self,
+    ) -> DetailSource<BridgeStorageInspectorRequest, BridgeStorageInspector> {
         self.reads.lock().unwrap().inspector.clone().expect("The test opened an inspector")
+    }
+
+    /// The request the inspector's read was set to last.
+    pub fn inspector_request(&self) -> BridgeStorageInspectorRequest {
+        self.reads.lock().unwrap().inspector_request.clone().expect("The inspector asked core")
+    }
+
+    /// Owe the inspector's read the answer `release` to the request it was set to last.
+    pub fn answer_inspector(&self, release: Option<BridgeStorageInspector>) {
+        let id = Some(self.inspector_request());
+        self.inspector_read().owe(Ok(KeyedDetailDelivery { id, value: release }));
     }
 
     pub fn file_read(&self) -> DetailSource<String, BridgeFile> {
@@ -382,11 +399,24 @@ impl FakeStorage {
         let files = self.clone();
         StorageReads {
             inspector: Box::new(move || {
-                detail(
+                let (inspected, reads) = (inspector.inspected.clone(), inspector.reads.clone());
+                keyed(
                     &inspector.line,
                     "subscribe_storage_inspector",
                     &mut inspector.reads.lock().unwrap().inspector,
-                    inspector.inspected.clone(),
+                    |request: &BridgeStorageInspectorRequest| format!("{:?}", request.selected),
+                    move |request: &BridgeStorageInspectorRequest| {
+                        reads.lock().unwrap().inspector_request = Some(request.clone());
+                        match request.selected.as_slice() {
+                            [release] => inspected.clone().map(|answered| {
+                                answered.map(|inspector| {
+                                    let release_id = release.clone();
+                                    Some(BridgeStorageInspector { release_id, ..inspector })
+                                })
+                            }),
+                            _ => Some(Ok(None)),
+                        }
+                    },
                 )
             }),
             file: Box::new(move || {
@@ -424,6 +454,28 @@ where
     I: Clone + PartialEq + Send + std::fmt::Debug + 'static,
     V: Clone + Send + Sync + 'static,
 {
+    keyed(
+        line,
+        name,
+        opened,
+        |id: &I| format!("{id:?}"),
+        move |_| answered.clone().map(|answered| answered.map(Some)),
+    )
+}
+
+/// A keyed read, which records each request as `described` words it and answers it with what
+/// `answered` gives for it, where it gives anything.
+fn keyed<I, V>(
+    line: &OwedAnswers,
+    name: &str,
+    opened: &mut Option<DetailSource<I, V>>,
+    described: impl Fn(&I) -> String + 'static,
+    answered: impl Fn(&I) -> Option<Result<Option<V>, BridgeError>> + 'static,
+) -> KeyedDetailQuery<I, V>
+where
+    I: Clone + PartialEq + Send + std::fmt::Debug + 'static,
+    V: Clone + Send + Sync + 'static,
+{
     let source = PullQueue::new(line, name);
     *opened = Some(source.clone());
     let name = format!("{name}.set_request");
@@ -432,13 +484,13 @@ where
     let (read, requested) = (source.clone(), awaiting.clone());
     KeyedDetailQuery {
         set_id: Box::new(move |id: I| {
-            line.record(&RecordedCall::new(&name, &format!("{id:?}")))?;
+            line.record(&RecordedCall::new(&name, &described(&id)))?;
             // The read owes an answer to this request, whatever it answered before.
             *requested.lock().unwrap() = Some(id.clone());
             read.expect_answer();
-            if let Some(answered) = &answered {
-                let delivered = |value| KeyedDetailDelivery { id: Some(id), value: Some(value) };
-                read.owe(answered.clone().map(delivered));
+            if let Some(answered) = answered(&id) {
+                let delivered = |value| KeyedDetailDelivery { id: Some(id), value };
+                read.owe(answered.map(delivered));
             }
             Ok(())
         }),

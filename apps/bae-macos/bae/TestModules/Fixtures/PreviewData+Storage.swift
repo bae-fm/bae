@@ -545,9 +545,15 @@ extension PreviewData {
         .merging(replaced) { _, replacement in replacement }
         return StorageReads(
             storageInspector: {
-                .fixed(answers: answers) { id in
+                .fixed(answers: answers) { request in
+                    // Core reads a release when the list has exactly one of
+                    // the selected ones.
+                    let held = rows.filter { request.selected.contains($0.id) }
+                    guard held.count == 1, let row = held.first else {
+                        return nil
+                    }
                     if let inspectorFailure { throw inspectorFailure }
-                    return inspectors[id]
+                    return inspectors[row.id]
                 }
             },
             storageFile: {
@@ -746,6 +752,7 @@ extension PreviewData {
             )
         }
         return BridgeStorageInspector(
+            releaseId: row.id,
             transfers: transfers,
             waitingFile: nil,
             hasFiles: row.release.fileCount > 0,

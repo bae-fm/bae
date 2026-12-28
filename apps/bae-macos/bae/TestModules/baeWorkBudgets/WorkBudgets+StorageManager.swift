@@ -275,24 +275,6 @@ extension WorkBudgets {
                 ]
             ),
             exceptions(
-                of: .storageManager(.selectRelease),
-                [
-                    (
-                        "the inspector builds its contents once the selection is the release and again as the release's read answers",
-                        ["StorageContentsInspector": [.body: 2]]
-                    )
-                ]
-            ),
-            exceptions(
-                of: .storageManager(.takeOutRelease),
-                [
-                    (
-                        "the inspector builds its contents once the selection is the one release left and again as the release's read answers",
-                        ["StorageContentsInspector": [.body: 2]]
-                    )
-                ]
-            ),
-            exceptions(
                 of: .storageManager(.showInspector),
                 [
                     (
@@ -326,15 +308,6 @@ extension WorkBudgets {
             )
         }
         + [
-            exceptions(
-                of: .storageManager(.selectReleaseWithStalledFiles),
-                [
-                    (
-                        "the inspector builds its contents once the selection is the release and again as the release's read answers",
-                        ["StorageContentsInspector": [.body: 2]]
-                    )
-                ]
-            ),
             exceptions(
                 of: .storageManager(.selectFileBeforeAnswer),
                 [
@@ -387,24 +360,6 @@ extension WorkBudgets {
                             "StorageListTable": [.body: 2],
                             "StorageReleaseList": [.body: 2],
                         ]
-                    )
-                ]
-            ),
-            exceptions(
-                of: .storageManager(.selectAnotherRelease),
-                [
-                    (
-                        "the inspector takes the clicked release, then draws its contents as the release's read answers",
-                        ["StorageContentsInspector": [.body: 2]]
-                    )
-                ]
-            ),
-            exceptions(
-                of: .storageManager(.selectNextRelease),
-                [
-                    (
-                        "the inspector takes the next release, then draws its contents as the release's read answers",
-                        ["StorageContentsInspector": [.body: 2]]
                     )
                 ]
             ),

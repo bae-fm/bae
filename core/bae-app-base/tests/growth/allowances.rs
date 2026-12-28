@@ -412,12 +412,16 @@ const GROW: &[Grows] = &[
     Grows {
         with: &[ALBUMS, ALBUMS_OF_ONE_PERSON],
         why: SEARCHED_STORAGE,
-        reads: &["bae_bridge_transfers::reads::storage_list::reads::StorageBetween"],
+        reads: &[
+            "bae_bridge_transfers::reads::storage_inspector::InspectedFiles",
+            "bae_bridge_transfers::reads::storage_list::reads::StorageBetween",
+        ],
     },
     Grows {
         with: &[ALBUMS, ALBUMS_OF_ONE_PERSON, TRACKS],
         why: SEARCHED_STORAGE,
         reads: &[
+            "bae_bridge_transfers::reads::storage_inspector::InspectedRelease",
             "bae_bridge_transfers::reads::storage_list::reads::StorageReleasePosition",
             "bae_bridge_transfers::reads::storage_selection::StorageSelectionOf",
         ],

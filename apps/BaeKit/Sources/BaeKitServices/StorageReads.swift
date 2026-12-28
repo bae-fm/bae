@@ -9,11 +9,16 @@ import BaeKitStore
     /// Storage sheet's band and file table. A phone has neither screen, and
     /// its bindings hold none of these reads.
     public final class StorageReads: Sendable, Observable {
-        /// Open the Storage Manager inspector's live read of the release it
-        /// shows: its files beside their uploads and its entry in each
-        /// transfer queue, read in core.
-        public let storageInspector:
-            @Sendable () -> DetailQuery<BridgeStorageInspector>
+        /// The Storage Manager inspector's live read, which names each value
+        /// by the request it answers.
+        public typealias InspectorQuery = KeyedDetailQuery<
+            BridgeStorageInspector, BridgeStorageInspectorRequest
+        >
+        /// Open the Storage Manager inspector's live read of the one release
+        /// its list has among the selected ones: its files beside their
+        /// uploads and its entry in each transfer queue, read in core. The
+        /// caller sets the request.
+        public let storageInspector: @Sendable () -> InspectorQuery
         /// Open the Storage Manager inspector's live read of one release
         /// file, which the inspector's file details show. The caller sets the
         /// file's id.
@@ -27,11 +32,9 @@ import BaeKitStore
         public let releaseFiles: @Sendable () -> ReleaseFilesQuery
 
         public init(
-            storageInspector:
-                @escaping @Sendable () -> DetailQuery<BridgeStorageInspector> =
-                {
-                    fatalError("Storage inspector reads are not installed")
-                },
+            storageInspector: @escaping @Sendable () -> InspectorQuery = {
+                fatalError("Storage inspector reads are not installed")
+            },
             storageFile: @escaping @Sendable () -> DetailQuery<BridgeFile> = {
                 fatalError("Storage file reads are not installed")
             },
@@ -57,7 +60,7 @@ import BaeKitStore
         ) {
             self.init(
                 storageInspector: {
-                    DetailQuery(
+                    InspectorQuery(
                         handle.transfers().subscribeStorageInspector(),
                         unanswered: unanswered
                     )
