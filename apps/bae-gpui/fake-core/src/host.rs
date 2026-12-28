@@ -247,7 +247,7 @@ pub struct FakeLibrary {
     pub(super) download_counts: Mutex<SessionRead<BridgeDownloadCounts>>,
     pub(super) device_storage: Arc<Mutex<SessionRead<BridgeDeviceStorage>>>,
     /// The share that a deletion of the data from before a reset has reached, which its stream
-    /// says as the library opens, for a picture of a running deletion.
+    /// says as it opens, for a picture of a running deletion.
     pub deletion_share: Option<f64>,
     /// The stored key and Discogs' answers, which a test changes while the library is open.
     pub discogs: Arc<Mutex<crate::FakeDiscogs>>,

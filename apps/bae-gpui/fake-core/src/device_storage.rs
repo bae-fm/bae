@@ -12,27 +12,31 @@ use crate::{FakeLibrary, FakeSettings, FakeStream, OwedAnswers};
 pub struct FakeDeviceStorage {
     line: OwedAnswers,
     storage: Arc<Mutex<SessionRead<BridgeDeviceStorage>>>,
-    /// The share a running deletion of the data from before a reset reports.
-    deletion_shares: Arc<FakeStream<BeforeResetDeletionChange>>,
+    /// The share that a deletion of the data from before a reset has reached, which its stream
+    /// says as it opens.
+    deletion_share: Option<f64>,
 }
 
 impl FakeDeviceStorage {
     pub(super) fn new(line: OwedAnswers, library: &FakeLibrary) -> Self {
-        let deletion_shares = FakeStream::new(&line, "feed_before_reset_deletion");
-        if let Some(share) = library.deletion_share {
-            deletion_shares
-                .owe(Ok(vec![BeforeResetDeletionChange { key: Vec::new(), value: Some(share) }]));
+        Self {
+            line,
+            storage: library.device_storage.clone(),
+            deletion_share: library.deletion_share,
         }
-        Self { line, storage: library.device_storage.clone(), deletion_shares }
     }
 
     pub fn subscribe_device_storage(&self) -> Arc<PulledValues<BridgeDeviceStorage>> {
         self.storage.lock().unwrap().subscribe(&self.line, "subscribe_device_storage")
     }
 
-    /// The stream a running deletion reports its share in.
-    pub fn deletion_shares(&self) -> Arc<FakeStream<BeforeResetDeletionChange>> {
-        self.deletion_shares.clone()
+    /// Open the stream a running deletion reports its share in.
+    fn feed_before_reset_deletion(&self) -> Arc<FakeStream<BeforeResetDeletionChange>> {
+        let shares = FakeStream::new(&self.line, "feed_before_reset_deletion");
+        if let Some(share) = self.deletion_share {
+            shares.owe(Ok(vec![BeforeResetDeletionChange { key: Vec::new(), value: Some(share) }]));
+        }
+        shares
     }
 
     pub fn publish_device_storage(&self, storage: Result<BridgeDeviceStorage, BridgeError>) {
@@ -110,7 +114,7 @@ impl DeviceStorageCalls for FakeSettings {
         cx: &App,
     ) -> (LatestStream<f64>, LatestFeed<f64>) {
         LatestStream::feed(
-            self.device_storage.deletion_shares(),
+            self.device_storage.feed_before_reset_deletion(),
             |change: BeforeResetDeletionChange| (change.key, change.value),
             move |error, _| {
                 reporter.report_bug_unless_silent(
