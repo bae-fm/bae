@@ -16,7 +16,7 @@
 //! records each wait, which the Activity panel shows.
 
 use super::artist_list_downloads::ListWorker;
-use super::lacked_album_downloads::{LackedAlbumPages, OpenLackedAlbumPage};
+use super::lacked_album_downloads::{LackedAlbumLookedAt, LackedAlbumPages};
 use super::person_download_queue::{QueuedDownload, Turn};
 use super::Records;
 use bae_catalogs::person_fill::{FetchedPerson, PersonFetcher, PictureImages};
@@ -248,10 +248,10 @@ impl PersonDownloads {
         OpenPersonPage { looked_at: self.looked_at.clone(), key }
     }
 
-    /// The page of the lacked album `item_key` is open until the guard drops: bae reads the
-    /// album's release and keeps it, unless it keeps it already.
-    pub fn open_lacked_album_page(&self, item_key: &str) -> OpenLackedAlbumPage {
-        self.lacked_albums.open(item_key)
+    /// A guard for one view of the lacked albums' pages: bae reads the release of the album
+    /// that [`LackedAlbumLookedAt::at`] names and keeps it, unless it keeps it already.
+    pub fn looking_at_lacked_album(&self) -> LackedAlbumLookedAt {
+        self.lacked_albums.looked_at()
     }
 
     /// The cover a catalog serves at `url` for an album the library lacks:

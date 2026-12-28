@@ -8,6 +8,7 @@ pub mod album_track_list;
 pub mod artist_list;
 pub mod browse_tracks;
 pub mod composer_list;
+pub mod lacked_album;
 mod list_sort;
 #[cfg(any(test, feature = "test-utils"))]
 pub(crate) mod list_window_cost;

@@ -15,8 +15,24 @@ use std::sync::Arc;
 use tokio_util::sync::{CancellationToken, DropGuard};
 
 /// Says that the page of a lacked album is open while it lives, so that bae reads its release.
-pub struct OpenLackedAlbumPage {
+struct OpenLackedAlbumPage {
     _reading: DropGuard,
+}
+
+/// Says which lacked album's page one view of the pages shows now, so that bae reads it.
+pub struct LackedAlbumLookedAt {
+    pages: LackedAlbumPages,
+    open: std::sync::Mutex<Option<(String, OpenLackedAlbumPage)>>,
+}
+
+impl LackedAlbumLookedAt {
+    /// The view shows the page of the lacked album `item_key`, or none.
+    pub fn at(&self, item_key: Option<&str>) {
+        let mut open = self.open.lock().unwrap();
+        if open.as_ref().map(|(key, _)| key.as_str()) != item_key {
+            *open = item_key.map(|key| (key.to_string(), self.pages.open(key)));
+        }
+    }
 }
 
 /// What reading the lacked albums of the open pages takes.
@@ -71,9 +87,15 @@ impl LackedAlbumPages {
         Self { records, sources, diagnostics, clock, tasks }
     }
 
+    /// The guard of one view of the lacked albums' pages, which shows none until
+    /// [`LackedAlbumLookedAt::at`] says so.
+    pub(super) fn looked_at(&self) -> LackedAlbumLookedAt {
+        LackedAlbumLookedAt { pages: self.clone(), open: Default::default() }
+    }
+
     /// Read the release of the lacked album `item_key` while the guard lives, unless its page
     /// is kept.
-    pub(super) fn open(&self, item_key: &str) -> OpenLackedAlbumPage {
+    fn open(&self, item_key: &str) -> OpenLackedAlbumPage {
         let stop = self.tasks.stop_token();
         let (pages, item_key, reading) = (self.clone(), item_key.to_string(), stop.clone());
         let started = self.tasks.spawn_to_end(

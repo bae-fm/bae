@@ -11,7 +11,7 @@ pub(crate) use album_selection::{AlbumSelectionSnapshot, LiveAlbumSelection};
 pub use detail::{subscribe_album_head, subscribe_release_storage_band};
 pub(crate) use detail::{
     subscribe_album_release, subscribe_album_release_choices, subscribe_album_track_list,
-    subscribe_release_details, subscribe_track_credits,
+    subscribe_lacked_album, subscribe_release_details, subscribe_track_credits,
 };
 #[cfg(desktop)]
 pub(crate) use release_files::*;

@@ -87,3 +87,18 @@ pub(crate) fn subscribe_track_credits(
     let query = crate::reads::release_details::subscribe_track_credits(store);
     detail_read(library, query, |credits| credits)
 }
+
+/// The page of an album the library lacks as it changes, read for the item id the
+/// subscription is set to. While the read lives, bae reads the release of the album it was
+/// last set to.
+pub(crate) fn subscribe_lacked_album(
+    library: &LibraryManager,
+    store: &bae_store::Store,
+    looked_at: bae_records::LackedAlbumLookedAt,
+) -> bae_bridge_shared::live_reads::LiveDetail<crate::types::BridgeLackedAlbum> {
+    let query = crate::reads::lacked_album::subscribe_lacked_album(store);
+    follow_request(library, query, move |id: &Option<String>, album| {
+        looked_at.at(id.as_deref());
+        DetailSnapshot { id: id.clone(), value: album }
+    })
+}

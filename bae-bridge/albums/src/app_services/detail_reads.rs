@@ -52,6 +52,16 @@ impl AlbumsServices {
         )
     }
 
+    /// The page of an album the library lacks as it changes; see
+    /// [`live_reads::subscribe_lacked_album`].
+    pub fn subscribe_lacked_album(&self) -> LiveDetail<crate::types::BridgeLackedAlbum> {
+        live_reads::subscribe_lacked_album(
+            self.library.manager(),
+            self.library.store(),
+            self.library.person_downloads().looking_at_lacked_album(),
+        )
+    }
+
     /// A track's Credits as they change; see
     /// [`live_reads::subscribe_track_credits`].
     pub fn subscribe_track_credits(&self) -> LiveDetail<crate::types::BridgeTrackCredits> {

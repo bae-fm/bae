@@ -171,6 +171,12 @@ impl BridgeAlbums {
         )
     }
 
+    /// The page of an album the library lacks, showing nothing until `set_id` names one by
+    /// the id its lists give it.
+    pub fn subscribe_lacked_album(&self) -> Arc<crate::LackedAlbumSubscription> {
+        crate::screens::lacked_album(self.services.subscribe_lacked_album(), self.runtime.clone())
+    }
+
     /// A track's Credits read, showing nothing until `set_id` names a track.
     pub fn subscribe_track_credits(&self) -> Arc<crate::TrackCreditsSubscription> {
         crate::screens::track_credits(self.services.subscribe_track_credits(), self.runtime.clone())

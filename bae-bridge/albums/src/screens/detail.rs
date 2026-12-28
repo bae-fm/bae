@@ -49,6 +49,14 @@ detail_subscription! {
 }
 
 detail_subscription! {
+    object: LackedAlbumSubscription,
+    built by lacked_album,
+    snapshot: BridgeLackedAlbumSnapshot,
+    record: crate::types::BridgeLackedAlbum,
+    id: String = String,
+}
+
+detail_subscription! {
     object: TrackCreditsSubscription,
     built by track_credits,
     snapshot: BridgeTrackCreditsSnapshot,

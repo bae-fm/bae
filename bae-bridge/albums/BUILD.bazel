@@ -845,6 +845,7 @@ rust_test(
     deps = select({
         "//bazel/config:dev": [
             "//core/bae-app-base:bae-app-base",
+            "//core/bae-catalogs:bae-catalogs",
             "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-members:bae-members",
             "//core/bae-playback:bae-playback",
@@ -857,6 +858,7 @@ rust_test(
         ],
         "//bazel/config:dev_baeium": [
             "//core/bae-app-base:bae-app-base",
+            "//core/bae-catalogs:bae-catalogs",
             "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-members:bae-members",
             "//core/bae-playback:bae-playback",
@@ -869,6 +871,7 @@ rust_test(
         ],
         "//bazel/config:dev_linux": [
             "//core/bae-app-base:bae-app-base",
+            "//core/bae-catalogs:bae-catalogs",
             "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-members:bae-members",
             "//core/bae-playback:bae-playback",
@@ -881,6 +884,7 @@ rust_test(
         ],
         "//bazel/config:dev_windows": [
             "//core/bae-app-base:bae-app-base",
+            "//core/bae-catalogs:bae-catalogs",
             "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-members:bae-members",
             "//core/bae-playback:bae-playback",
@@ -893,6 +897,7 @@ rust_test(
         ],
         "//bazel/config:dev_windows_baeium": [
             "//core/bae-app-base:bae-app-base",
+            "//core/bae-catalogs:bae-catalogs",
             "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-members:bae-members",
             "//core/bae-playback:bae-playback",

@@ -23,6 +23,7 @@ uniffi::use_remote_type!(bae_bridge_shared::Url);
 bae_bridge_albums_records!(remote_records);
 
 mod album_page;
+mod lacked_album;
 mod ratings;
 mod release_details;
 mod release_files;
@@ -33,6 +34,7 @@ mod sort;
 mod tracks;
 
 pub use album_page::*;
+pub use lacked_album::*;
 pub use ratings::*;
 pub use release_details::*;
 pub use release_files::*;
