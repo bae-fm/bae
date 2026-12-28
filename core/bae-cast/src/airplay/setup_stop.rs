@@ -36,7 +36,7 @@ impl SetupStop {
         if setups.ended {
             return Err(io::Error::new(
                 io::ErrorKind::ConnectionAborted,
-                "casting is closing, so no receiver is set up",
+                "bae is closing casting, so it sets up no receiver",
             ));
         }
         let number = setups.next;
