@@ -986,6 +986,9 @@ task_types = [
     # What runs on a saved release's form, with what ends it and the read of a catalog apply's
     # step, for as long as it runs.
     "bae_gpui_release_editing::release_metadata_edit_session::Operation",
+    # Where the cast that the person started last is: while it connects, the tasks that run it
+    # and read its prompts, which end when a later start, a Cancel or its own end replaces it.
+    "bae_gpui_bae_kit_services::cast_start::LastCast",
     # A shared image load ends when it delivers or its consumers leave.
     "bae_bridge_shared::types::picture::BridgePictureTurnSignal",
     "bae_gpui_bae_kit::image_decode_queue::DecodeAdmission",

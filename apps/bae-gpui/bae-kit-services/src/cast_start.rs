@@ -122,7 +122,8 @@ impl CastStart {
 
     /// The cast connecting, while one is.
     pub fn connecting(&self) -> Option<&Connecting> {
-        Some(&self.casting()?.connecting)
+        let LastCast::Connecting(casting) = &self.last else { return None };
+        Some(&casting.connecting)
     }
 
     /// Whether `attempt`, what a place was given when it asked, is the start that connected. A place
@@ -139,7 +140,7 @@ impl CastStart {
 
     /// The sheet that asks for the code the receiver of the cast connecting wants, while it is open.
     pub fn code_sheet(&self) -> Option<CodeSheet<'_>> {
-        let casting = self.casting()?;
+        let LastCast::Connecting(casting) = &self.last else { return None };
         let code = casting.code.as_ref()?;
         Some(CodeSheet {
             id: casting.id,
@@ -225,12 +226,6 @@ impl CastStart {
     pub fn close(&mut self, cx: &mut Context<Self>) {
         self.last = LastCast::Idle;
         cx.notify();
-    }
-
-    /// The cast connecting, while one is.
-    fn casting(&self) -> Option<&Casting> {
-        let LastCast::Connecting(casting) = &self.last else { return None };
-        Some(casting)
     }
 
     /// Show what the prompt of the cast connecting sent.
