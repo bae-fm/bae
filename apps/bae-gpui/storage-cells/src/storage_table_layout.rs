@@ -5,7 +5,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use bae_gpui_services::user_defaults_codable::replace_preference_file;
+use bae_gpui_bae_kit::device_preferences::replace_file;
 use serde::{Deserialize, Serialize};
 
 use crate::StorageTableColumn;
@@ -136,6 +136,6 @@ impl StorageTableLayoutFile {
     }
 
     pub fn write(&self, layout: &StorageTableLayout) -> io::Result<()> {
-        replace_preference_file(&self.0, FILE, &serde_json::to_vec(&layout.0)?)
+        replace_file(&self.0.join(FILE), &serde_json::to_vec(&layout.0)?)
     }
 }

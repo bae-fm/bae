@@ -2236,7 +2236,6 @@ dependencies = [
  "bae-gpui-bae-kit-store",
  "bae-gpui-bae-kit-views",
  "bae-gpui-components",
- "bae-gpui-services",
  "gpui",
  "serde",
  "serde_json",

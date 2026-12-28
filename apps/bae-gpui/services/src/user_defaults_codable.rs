@@ -1,12 +1,12 @@
 use std::{
     collections::BTreeMap,
     fs, io,
-    io::Write,
     path::{Path, PathBuf},
-    time::SystemTime,
 };
 
-use bae_gpui_bae_kit::{BridgeImportListOrder, BridgeSortDirection};
+use bae_gpui_bae_kit::{
+    device_preferences::replace_file, BridgeImportListOrder, BridgeSortDirection,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::sort_criterion_representable::{SortCriteria, SortCriterionField};
@@ -83,9 +83,8 @@ impl BrowseSortPreferences {
     }
 
     pub fn set_import_order(&self, order: BridgeImportListOrder) -> io::Result<()> {
-        replace_preference_file(
-            &self.0,
-            IMPORT_ORDER_FILE,
+        replace_file(
+            &self.0.join(IMPORT_ORDER_FILE),
             &serde_json::to_vec(import_order_key(order))?,
         )
     }
@@ -155,27 +154,6 @@ impl BrowseSortPreferences {
             })
             .collect::<Vec<_>>();
         let bytes = serde_json::to_vec(&stored)?;
-        replace_preference_file(&self.0, F::FILE, &bytes)
+        replace_file(&self.0.join(F::FILE), &bytes)
     }
-}
-
-/// Replace `file` in `directory` with `bytes` whole, or leave it as it was.
-#[expect(clippy::disallowed_methods, reason = "device preferences live outside the library")]
-pub fn replace_preference_file(directory: &Path, file: &str, bytes: &[u8]) -> io::Result<()> {
-    fs::create_dir_all(directory)?;
-    let timestamp = SystemTime::now()
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .map_err(io::Error::other)?
-        .as_nanos();
-    let temp = directory.join(format!(".{file}-{}-{timestamp}", std::process::id()));
-    let mut out = fs::OpenOptions::new().write(true).create_new(true).open(&temp)?;
-    let written = out.write_all(bytes).and_then(|()| out.sync_all());
-    drop(out);
-    let result = written.and_then(|()| fs::rename(&temp, directory.join(file)));
-    if result.is_err() {
-        if let Err(error) = fs::remove_file(&temp) {
-            tracing::warn!(path = %temp.display(), %error, "Could not remove a temporary preference file");
-        }
-    }
-    result
 }

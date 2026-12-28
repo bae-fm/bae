@@ -15,7 +15,6 @@ bae-gpui-bae-kit-services = { workspace = true }
 bae-gpui-bae-kit-store = { workspace = true }
 bae-gpui-bae-kit-views = { workspace = true }
 bae-gpui-components = { workspace = true }
-bae-gpui-services = { workspace = true }
 gpui = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }

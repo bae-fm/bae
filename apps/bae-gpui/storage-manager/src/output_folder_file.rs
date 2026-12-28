@@ -5,8 +5,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use bae_gpui_bae_kit::{path_bytes, path_from_bytes};
-use bae_gpui_services::user_defaults_codable::replace_preference_file;
+use bae_gpui_bae_kit::{device_preferences::replace_file, path_bytes, path_from_bytes};
 
 const FILE: &str = "output-folder";
 
@@ -39,6 +38,6 @@ impl OutputFolderFile {
 
     /// Remember `folder`.
     pub(crate) fn write(&self, folder: &Path) -> io::Result<()> {
-        replace_preference_file(&self.0, FILE, &path_bytes(folder))
+        replace_file(&self.0.join(FILE), &path_bytes(folder))
     }
 }
