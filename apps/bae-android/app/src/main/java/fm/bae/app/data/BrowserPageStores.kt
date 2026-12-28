@@ -42,7 +42,7 @@ class PageError(
 
 /**
  * What a failed list read's notice says. A read that answered another list's is a bug, so it says core's line for one
- * in place of [headline], and it offers Retry, which opens the list's reads again, though core offers none for a bug.
+ * in place of [headline].
  */
 private fun failedReadShown(
     headline: String,
@@ -51,7 +51,7 @@ private fun failedReadShown(
 ): DisplayError {
     val core = errors.display(failure)
     if (failure.isOtherListsAnswer) {
-        return checkNotNull(core) { "core words every diagnostic" }.copy(offersRetry = true)
+        return checkNotNull(core) { "core words every diagnostic" }
     }
     // Core shows nothing for a cancellation, so the notice still offers Retry.
     return DisplayError(headline, failure.diagnosticDetail, core?.offersRetry != false)

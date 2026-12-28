@@ -161,11 +161,11 @@ class ListBrowserPageStoreTest {
             .first()
 
     /**
-     * Rows of another list are a bug: the page shows a failed read, reported once, which offers Retry though core offers
-     * none for a bug, and Retry reads again.
+     * Rows of another list are a bug: the page shows a failed read, reported once, which offers no Retry, as core offers
+     * none for a bug. The list reads again when the person leaves it and comes back.
      */
     @Test
-    fun rowsOfAnotherListFailTheReadUntilRetry() {
+    fun rowsOfAnotherListFailTheReadUntilTheListOpensAgain() {
         val artists = oneArtist()
         val store = openArtists(artists)
 
@@ -177,10 +177,11 @@ class ListBrowserPageStoreTest {
         val failed = store.state as ListPageState.Failed
         // Core's line for the failure, in place of the list's headline.
         assertEquals("failed", failed.error.error.line)
-        assertEquals(true, failed.error.error.offersRetry)
+        assertEquals(false, failed.error.error.offersRetry)
         assertEquals("bug: Read the artist list failed", reportedBug())
 
-        failed.error.onRetry()
+        store.deactivate()
+        store.activate(BridgeArtistSortCriterion(BridgeArtistSortField.NAME, BridgeSortDirection.ASCENDING))
         idle()
 
         assertEquals(ListPageState.Listed(isEmpty = false), store.state)

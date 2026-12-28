@@ -8278,8 +8278,9 @@ A list's read that answers another list's rows or count, which core never does,
 is a bug: bae reports it, logs it at error level and fails the read. The list
 shows its failed read in its rows' place, as for any other failed read. On
 Android that notice says *Something went wrong*, under *Details* where the
-notice has a title of its own, and offers *Retry*, which reads the list again.
-A media browser's request that waits for such an answer fails.
+notice has a title of its own, and the list reads again when the person leaves
+it and comes back. A media browser's request that waits for such an answer
+fails.
 
 - **Launching offline.** A failed connect at start-up opens the library with
   sync not running, and the Sync page says why, with *Reconnect* as the fix,
@@ -10777,14 +10778,12 @@ line alone, since its detail is the same sentence again in English.
 An app offers *Retry* on an error only when making the same call again can get
 past it: a busy database, the network or a keychain locked this second can
 pass; a damaged database, a bug, an edit to fix or a call only another call
-answers can't. The one exception is Android's list whose read answered another
-list's rows or count (above), a bug that offers *Retry*. A database failure
-says which it met, from SQLite's or coven's own answer: busy (another
-connection held it past SQLite's wait, the store open in another process,
-coven's own work the call waits on, or what it read changed under it), damaged
-(a page SQLite can't read, a file that isn't a database, a stored value nothing
-writes), or refused (anything else). A full disk is none of these: whatever
-operation meets it, the failure is `DiskFull`.
+answers can't. A database failure says which it met, from SQLite's or coven's
+own answer: busy (another connection held it past SQLite's wait, the store
+open in another process, coven's own work the call waits on, or what it read
+changed under it), damaged (a page SQLite can't read, a file that isn't a
+database, a stored value nothing writes), or refused (anything else). A full
+disk is none of these: whatever operation meets it, the failure is `DiskFull`.
 bae-store's `database_failure.rs` classes `CompiledSchemaUnchecked` as refused,
 and so `CompiledSchemaDiffers`: an open refuses a library whose schema differs
 from the one bae's build compiled for it.
@@ -13616,9 +13615,7 @@ waiting on a download, and a `Storage`, `StorageCheck` or `S3VersioningUnknown` 
 provider reason coven retries by itself: the network, throttling, a conflict,
 an expired session, an object not there yet, a read a transfer changed, the
 provider's quota, a local file, or catching up first. A cancellation, a
-library that isn't there, and every other category offer none, except that
-Android's list whose read answered another list's offers *Retry* on its
-`Internal` failure (§9.6).
+library that isn't there, and every other category offer none.
 
 ### G.2 Why a found release isn't picked
 
