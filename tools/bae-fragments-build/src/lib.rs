@@ -142,6 +142,9 @@ fn check_crate(
             // The desktop schema checks the calls that desktop builds
             // compile, and the phone schema those that phone builds do.
             cfgs: BTreeMap::from([("desktop".to_owned(), desktop)]),
+            // bae takes no list of its reads from the compiler, so it names
+            // no feature whose reads the list would leave out.
+            test_features: Vec::new(),
         });
         let label = if desktop { "desktop" } else { "phone" };
         match compiled {

@@ -54,6 +54,7 @@ fn refusals(people: &str) -> Vec<String> {
         },
         views: Views::InSchema,
         cfgs: Default::default(),
+        test_features: Vec::new(),
     })
     .unwrap_or_else(|errors| panic!("{errors:?}"));
     foreign_reads(
