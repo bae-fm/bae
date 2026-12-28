@@ -72,8 +72,9 @@ impl HeadWatch {
 
 macro_rules! candidate_pane {
     (
-        $pane:ident, $candidate:ident, $first:ident, $reads:ident;
+        $pane:ident, $candidate:ident, $first:ident, $selection:ident, $reads:ident;
         keeps { $($kept:ident: $kept_type:ty),* };
+        folder keeps { $($of_folder:ident: $of_folder_type:ty),* };
         head: $head_read:ident => $head_value:ty;
         $($part:ident: $read:ident => $value:ty),+ $(,)?
     ) => {
@@ -82,6 +83,10 @@ macro_rules! candidate_pane {
             pub key: Vec<u8>,
             pub head: Entity<Option<$head_value>>,
             $(pub $part: Entity<Option<$value>>,)+
+            $(
+                /// What only the screen has of the folder, which its reads leave as it is.
+                pub $of_folder: Entity<$of_folder_type>,
+            )*
         }
 
         #[derive(Default)]
@@ -90,13 +95,20 @@ macro_rules! candidate_pane {
             $($part: Option<Option<$value>>,)+
         }
 
+        /// What the pane has while a folder is selected.
+        struct $selection {
+            /// The selected folder's key.
+            key: Vec<u8>,
+            /// What the folder's reads have answered, until each one has.
+            first: Option<$first>,
+            /// The rows of the folder once each of its reads has answered, and the previous
+            /// folder's until then.
+            shown: Option<$candidate>,
+        }
+
         pub struct $pane {
             queries: Arc<dyn $reads>,
-            /// The key of the selected folder, whose rows `shown` holds once each of its
-            /// reads has answered and the previous folder's until then.
-            selected: Option<Vec<u8>>,
-            first: Option<$first>,
-            shown: Option<$candidate>,
+            selected: Option<$selection>,
             $($kept: $kept_type,)*
             count: UnansweredCount,
             report: Rc<ReportError>,
@@ -115,8 +127,6 @@ macro_rules! candidate_pane {
                 Self {
                     queries,
                     selected: None,
-                    first: None,
-                    shown: None,
                     $($kept: Default::default(),)*
                     count,
                     report: Rc::new(report),
@@ -127,7 +137,12 @@ macro_rules! candidate_pane {
             }
 
             pub fn shown(&self, cx: &App) -> Option<&$candidate> {
-                self.shown.as_ref().filter(|shown| shown.head.read(cx).is_some())
+                let shown = self.selected.as_ref()?.shown.as_ref();
+                shown.filter(|shown| shown.head.read(cx).is_some())
+            }
+
+            fn selected_key(&self) -> Option<&[u8]> {
+                self.selected.as_ref().map(|selected| selected.key.as_slice())
             }
 
             pub fn selection_changed(
@@ -135,23 +150,20 @@ macro_rules! candidate_pane {
                 key: Option<Vec<u8>>,
                 cx: &mut Context<Self>,
             ) {
-                if self.selected == key {
+                if self.selected_key() == key.as_deref() {
                     return;
                 }
-                self.selected = key;
-                if let Some(key) = self.selected.clone() {
+                if let Some(key) = key {
                     self.follow(key, cx);
                 } else {
                     drop(self.close());
-                    self.first = None;
-                    self.shown = None;
-                    self.cleared();
+                    self.selected = None;
                 }
                 cx.notify();
             }
 
             pub fn retry(&mut self, cx: &mut Context<Self>) {
-                if let Some(key) = self.selected.clone() {
+                if let Some(key) = self.selected_key().map(<[u8]>::to_vec) {
                     drop(self.close());
                     self.follow(key, cx);
                 }
@@ -164,22 +176,40 @@ macro_rules! candidate_pane {
             }
 
             fn follow(&mut self, key: Vec<u8>, cx: &mut Context<Self>) {
-                self.first = Some($first::default());
+                let first = Some($first::default());
+                match &mut self.selected {
+                    Some(selected) => {
+                        selected.key = key.clone();
+                        selected.first = first;
+                    }
+                    None => {
+                        self.selected = Some($selection { key: key.clone(), first, shown: None });
+                    }
+                }
                 candidate_pane!(@follow self, key, cx, head, $head_read);
                 $(candidate_pane!(@follow self, key, cx, $part, $read);)+
             }
 
             fn publish_first(&mut self, key: Vec<u8>, cx: &mut Context<Self>) -> Delivery {
-                if !matches!(&self.first, Some($first { head: Some(_), $($part: Some(_),)+ })) {
+                let selected =
+                    self.selected.as_mut().expect("A read answers while its folder is selected");
+                if !matches!(&selected.first, Some($first { head: Some(_), $($part: Some(_),)+ })) {
                     return Delivery::Unchanged;
                 }
-                let first = self.first.take().expect("The candidate's reads have answered");
-                self.shown = Some($candidate {
+                let first = selected.first.take().expect("The candidate's reads have answered");
+                selected.shown = Some($candidate {
+                    // A folder the selection left and came back to before another's rows
+                    // showed keeps what the screen has of it.
+                    $($of_folder: selected
+                        .shown
+                        .as_ref()
+                        .filter(|shown| shown.key == key)
+                        .map(|shown| shown.$of_folder.clone())
+                        .unwrap_or_else(|| cx.new(|_| <$of_folder_type>::default())),)*
                     key,
                     head: cx.new(|_| first.head.flatten()),
                     $($part: cx.new(|_| first.$part.flatten()),)+
                 });
-                self.published(cx);
                 Delivery::Changed
             }
         }
@@ -194,11 +224,14 @@ macro_rules! candidate_pane {
             |pane, key, answer, cx| match answer {
                 Ok(value) => {
                     candidate_pane!(@heard $part, pane, key, value, cx);
-                    if let Some(first) = pane.first.as_mut() {
+                    let selected =
+                        pane.selected.as_mut().expect("A read answers while its folder is selected");
+                    if let Some(first) = selected.first.as_mut() {
                         first.$part = Some(value);
                         pane.publish_first(key, cx)
                     } else {
-                        let shown = pane.shown.as_ref().expect("The pane has published its reads");
+                        let shown =
+                            selected.shown.as_ref().expect("The pane has published its reads");
                         let changed = candidate_pane!(@visibility $part, shown, value, cx);
                         shown.$part.update(cx, |part, cx| {
                             *part = value;
@@ -235,8 +268,9 @@ macro_rules! candidate_pane {
 }
 
 candidate_pane! {
-    ImportSelectionObservation, Candidate, FirstCandidate, ImportCandidateQueries;
-    keeps { state: Option<(Vec<u8>, Entity<CandidatePaneState>)>, selected_keys: BTreeSet<Vec<u8>> };
+    ImportSelectionObservation, Candidate, FirstCandidate, SelectedCandidate, ImportCandidateQueries;
+    keeps { selected_keys: BTreeSet<Vec<u8>> };
+    folder keeps { state: CandidatePaneState };
     head: subscribe_import_candidate_head => BridgeImportCandidateHead;
     summary: subscribe_import_candidate_summary => BridgeCandidateDraftSummary,
     album_artists: subscribe_import_candidate_album_artists => BridgeArtistField,
@@ -248,8 +282,13 @@ candidate_pane! {
 }
 
 candidate_pane! {
-    InvalidCandidateSelectionObservation, InvalidFolder, FirstInvalidFolder, InvalidCandidateQueries;
+    InvalidCandidateSelectionObservation,
+    InvalidFolder,
+    FirstInvalidFolder,
+    SelectedInvalidFolder,
+    InvalidCandidateQueries;
     keeps {};
+    folder keeps {};
     head: subscribe_invalid_candidate_head => BridgeInvalidCandidate;
     files: subscribe_invalid_candidate_files => BridgeInvalidCandidateFiles,
     images: subscribe_invalid_candidate_images => BridgeCandidateImages,
@@ -272,7 +311,7 @@ impl ImportSelectionObservation {
     /// Whether the pane's controls act on the candidate at `key`: the pane reads it, and the
     /// person still has it selected.
     pub fn is_selected(&self, key: &[u8]) -> bool {
-        self.selected.as_deref() == Some(key) && self.selected_keys.contains(key)
+        self.selected_key() == Some(key) && self.selected_keys.contains(key)
     }
 
     /// Takes the selection as it is now: the keys the person has selected, and the one folder
@@ -287,7 +326,7 @@ impl ImportSelectionObservation {
         self.selection_changed(folder, cx);
         // The pane draws whether the folder it reads is selected, and no other part of the keys.
         let reads_selected =
-            |pane: &Self| pane.selected.as_deref().is_some_and(|key| pane.is_selected(key));
+            |pane: &Self| pane.selected_key().is_some_and(|key| pane.is_selected(key));
         let drawn = reads_selected(self);
         self.selected_keys = keys.clone();
         if reads_selected(self) != drawn {
@@ -298,11 +337,12 @@ impl ImportSelectionObservation {
     /// What the pane holds of the candidate it shows: where the person moved it and what they
     /// typed. None while it shows none.
     pub fn state(&self) -> Option<&Entity<CandidatePaneState>> {
-        self.state.as_ref().map(|(_, state)| state)
+        self.selected.as_ref()?.shown.as_ref().map(|shown| &shown.state)
     }
 
     pub(crate) fn state_of(&self, key: &[u8]) -> Option<Entity<CandidatePaneState>> {
-        self.state.as_ref().filter(|(shown, _)| shown == key).map(|(_, state)| state.clone())
+        let shown = self.selected.as_ref()?.shown.as_ref();
+        shown.filter(|shown| shown.key == key).map(|shown| shown.state.clone())
     }
 
     /// Whether the pane shows the candidate at `key` on Find online.
@@ -329,19 +369,6 @@ impl ImportSelectionObservation {
         let audio = head.map(|head| head.candidate.file_metadata_identity.clone());
         cx.emit(CandidateHeadArrived { key: key.to_vec(), audio });
     }
-
-    /// Keep the pane's own state for a candidate the selection left and came back to before
-    /// another returned; another candidate starts with none.
-    fn published(&mut self, cx: &mut Context<Self>) {
-        let Some(shown) = &self.shown else { return };
-        if self.state_of(&shown.key).is_none() {
-            self.state = Some((shown.key.clone(), cx.new(|_| CandidatePaneState::default())));
-        }
-    }
-
-    fn cleared(&mut self) {
-        self.state = None;
-    }
 }
 
 impl InvalidCandidateSelectionObservation {
@@ -352,10 +379,6 @@ impl InvalidCandidateSelectionObservation {
         _cx: &mut Context<Self>,
     ) {
     }
-
-    fn published(&mut self, _cx: &mut Context<Self>) {}
-
-    fn cleared(&mut self) {}
 }
 
 /// Moves the pane of the candidate at `key` as `pane_move` says, while `pane` shows it.
