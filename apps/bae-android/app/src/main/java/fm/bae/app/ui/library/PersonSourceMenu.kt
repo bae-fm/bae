@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
+import fm.bae.app.coreString
 import fm.bae.app.data.LiveValue
 import fm.bae.app.namesLine
 import fm.bae.app.ui.appearance.ThemeRadius
@@ -30,6 +31,7 @@ import uniffi.bae_bridge_people.BridgePersonSourceMenus
 import uniffi.bae_bridge_people.BridgeTextMenu
 import uniffi.bae_bridge_people.BridgeTextRowState
 import uniffi.bae_bridge_shared.bridgeDiscogsDataNotice
+import uniffi.bae_bridge_shared.bridgeMusicbrainzBusyKey
 
 /** The fields of the editor that take a value from a source's menu. */
 enum class EditField { NAME, BIO, LINKS }
@@ -102,7 +104,7 @@ fun ColumnScope.TextMenuItems(
     checked: BridgePersonSource?,
     onPick: (BridgePersonSource, String) -> Unit,
 ) {
-    MenuFrame(sources, field, menu, { it.unreachable }, { it.discogsPage }) { shown ->
+    MenuFrame(sources, field, menu, { it.musicbrainzBusy }, { it.unreachable }, { it.discogsPage }) { shown ->
         shown.rows.forEach { row ->
             when (val state = row.state) {
                 BridgeTextRowState.Asking -> {
@@ -133,7 +135,14 @@ internal fun ColumnScope.LinksMenuItems(
     onPick: (BridgePersonSource, List<String>) -> Unit,
 ) {
     val context = LocalContext.current
-    MenuFrame(sources, EditField.LINKS, { it.links }, { it.unreachable }, { it.discogsPage }) { shown ->
+    MenuFrame(
+        sources,
+        EditField.LINKS,
+        { it.links },
+        { it.musicbrainzBusy },
+        { it.unreachable },
+        { it.discogsPage },
+    ) { shown ->
         shown.rows.forEach { row ->
             when (val state = row.state) {
                 BridgeLinksRowState.Asking -> {
@@ -160,14 +169,16 @@ internal fun ColumnScope.LinksMenuItems(
 
 /**
  * What every field's menu draws around its rows: the failure of the sources read with Retry, a spinner while it
- * waits, or the menu [pick]ed from it with its [rows], then the line that names the sources bae cannot reach
- * ([unreachable]), then Discogs' data notice while a row shows Discogs' data ([discogsPage]).
+ * waits, or the menu [pick]ed from it with its [rows], then the line that says a busy MusicBrainz keeps the sources
+ * asking ([musicBrainzBusy]), then the line that names the sources bae cannot reach ([unreachable]), then Discogs'
+ * data notice while a row shows Discogs' data ([discogsPage]).
  */
 @Composable
 private fun <M> ColumnScope.MenuFrame(
     sources: SourcesShown,
     field: EditField,
     pick: (BridgePersonSourceMenus) -> M,
+    musicBrainzBusy: (M) -> Boolean,
     unreachable: (M) -> List<BridgePersonSource>?,
     discogsPage: (M) -> Uri?,
     rows: @Composable ColumnScope.(M) -> Unit,
@@ -194,18 +205,27 @@ private fun <M> ColumnScope.MenuFrame(
         modifier = Modifier.widthIn(max = SOURCE_MENU_MAX_WIDTH).padding(horizontal = SOURCE_MENU_PADDING),
     ) {
         rows(menu)
+        if (musicBrainzBusy(menu)) {
+            MenuNote(LocalContext.current.coreString(bridgeMusicbrainzBusyKey()))
+        }
         unreachable(menu)?.let { names ->
-            Text(
-                text = stringResource(field.unreachableLine(), names.map { it.siteName() }.orLine()),
-                style = ThemeText.detail.style,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = ThemeSpace.fieldInset, vertical = ThemeSpace.related),
-            )
+            MenuNote(stringResource(field.unreachableLine(), names.map { it.siteName() }.orLine()))
         }
         discogsPage(menu)?.let { page ->
             AndroidDiscogsDataNotice(words = sources.discogsDataNotice(), page = page, inset = ThemeSpace.fieldInset)
         }
     }
+}
+
+/** A line under a source menu's rows. */
+@Composable
+private fun MenuNote(words: String) {
+    Text(
+        text = words,
+        style = ThemeText.detail.style,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = ThemeSpace.fieldInset, vertical = ThemeSpace.related),
+    )
 }
 
 /** The line that names the sources bae cannot reach and says the field stays as it is. */

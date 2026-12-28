@@ -30,11 +30,14 @@ pub struct MenuRow<V> {
 
 /// A field's menu: a row for each source that can be asked, the sources that
 /// cannot be reached, which the menu names in one line (none when every source
-/// can be reached), and the page its Discogs data notice opens.
+/// can be reached), whether a busy MusicBrainz keeps the rows asking, and the
+/// page its Discogs data notice opens.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FieldMenu<V> {
     pub rows: Vec<MenuRow<V>>,
     pub unreachable: Option<Vec<PersonSource>>,
+    /// Whether MusicBrainz turns everyone away and keeps the ask waiting.
+    pub musicbrainz_busy: bool,
     /// The page of the Discogs record the person links, when a row shows a
     /// value from Discogs.
     pub discogs_page: Option<url::Url>,
@@ -92,6 +95,7 @@ fn menu<V>(
     FieldMenu {
         rows,
         unreachable: (!unreachable.is_empty()).then_some(unreachable),
+        musicbrainz_busy: snapshot.musicbrainz_busy,
         discogs_page: discogs_page.filter(|_| lists_discogs).cloned(),
     }
 }
@@ -149,14 +153,16 @@ pub struct PictureSection {
 }
 
 /// The pictures every source that gives pictures shows, the sources still
-/// asked, which the screen names in one line while they ask, and the sources
-/// that could not be reached, which it names in one line; each is none when
-/// no source is in that state.
+/// asked, which the screen names in one line while they ask, the sources that
+/// could not be reached, which it names in one line, each none when no source
+/// is in that state, and whether a busy MusicBrainz keeps the sources asked
+/// waiting, which the screen says in that first line's place.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourcePictureSections {
     pub sections: Vec<PictureSection>,
     pub asking: Option<Vec<FetchedSource>>,
     pub unreachable: Option<Vec<FetchedSource>>,
+    pub musicbrainz_busy: bool,
 }
 
 impl SourcePictureSections {
@@ -219,6 +225,7 @@ impl SourcePictureSections {
             sections,
             asking: (!asking.is_empty()).then_some(asking),
             unreachable: (!unreachable.is_empty()).then_some(unreachable),
+            musicbrainz_busy: snapshot.musicbrainz_busy,
         }
     }
 

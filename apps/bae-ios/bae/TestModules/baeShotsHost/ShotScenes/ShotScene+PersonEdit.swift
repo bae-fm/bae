@@ -12,6 +12,9 @@ extension ShotScene {
     static let personEditScenes: [ShotScene] = [
         ShotScene(id: "ios.library.person-edit") { editor() },
         ShotScene(id: "ios.library.person-edit.loading") { editor(opening: .bio, menu: .loading) },
+        ShotScene(id: "ios.library.person-edit.musicbrainz-busy") {
+            editor(opening: .bio, menu: .busy)
+        },
         ShotScene(id: "ios.library.person-edit.sources") { editor(opening: .bio, menu: .loaded) },
         ShotScene(id: "ios.library.person-edit.offline") { editor(opening: .bio, menu: .offline) },
         ShotScene(id: "ios.library.person-edit.svenska") { editor(language: "sv") },
@@ -25,7 +28,7 @@ extension ShotScene {
 
     /// What a field's source menu shows in the editor's scene.
     private enum SourceMenuShot {
-        case loading, loaded, offline
+        case loading, busy, loaded, offline
     }
 
     /// Juno Vale's editor over her page, with the bio's menu open when
@@ -153,59 +156,98 @@ extension ShotScene {
     /// What core hands the editor's source menus: the three sources'
     /// answers, the sources still being asked, or none reached.
     private static func sourceMenus(_ shot: SourceMenuShot) -> BridgePersonSourceMenus {
-        let sources: [BridgePersonSource] = [.wikipedia, .discogs, .musicBrainz]
         switch shot {
-        case .loading:
-            let rows = sources.map { BridgeTextMenuRow(source: $0, state: .asking) }
-            let links = sources.map { BridgeLinksMenuRow(source: $0, state: .asking) }
-            return BridgePersonSourceMenus(
-                name: BridgeTextMenu(rows: rows, unreachable: nil, discogsPage: nil),
-                bio: BridgeTextMenu(rows: rows, unreachable: nil, discogsPage: nil),
-                links: BridgeLinksMenu(rows: links, unreachable: nil, discogsPage: nil)
-            )
-        case .offline:
-            let text = BridgeTextMenu(
-                rows: [],
-                unreachable: [.wikipedia, .discogs],
-                discogsPage: nil
-            )
-            return BridgePersonSourceMenus(
-                name: text,
-                bio: text,
-                links: BridgeLinksMenu(
-                    rows: [],
-                    unreachable: [.wikipedia, .discogs],
-                    discogsPage: nil
-                )
-            )
-        case .loaded:
-            let none = BridgeTextMenu(rows: [], unreachable: nil, discogsPage: nil)
-            return BridgePersonSourceMenus(
-                name: none,
-                bio: BridgeTextMenu(
-                    rows: [
-                        BridgeTextMenuRow(
-                            source: .wikipedia,
-                            state: .gives(
-                                value:
-                                    "Juno Vale is a singer and pianist from Bergen who writes slow, close songs for voice and piano. Her fourth record came out in 2009."
-                            )
-                        ),
-                        BridgeTextMenuRow(
-                            source: .discogs,
-                            state: .gives(
-                                value:
-                                    "Singer and pianist from Bergen. Records for Northlight Recordings."
-                            )
-                        ),
-                        BridgeTextMenuRow(source: .musicBrainz, state: .nothing),
-                    ],
-                    unreachable: nil,
-                    discogsPage: BoardDetails.discogsPage
-                ),
-                links: BridgeLinksMenu(rows: [], unreachable: nil, discogsPage: nil)
-            )
+        case .loading: askingMenus(musicBrainzBusy: false)
+        case .busy: askingMenus(musicBrainzBusy: true)
+        case .offline: unreachableMenus
+        case .loaded: answeredMenus
         }
+    }
+
+    /// The menus while each source is asked, saying that MusicBrainz is busy
+    /// when `musicBrainzBusy`.
+    private static func askingMenus(musicBrainzBusy: Bool) -> BridgePersonSourceMenus {
+        let sources: [BridgePersonSource] = [.wikipedia, .discogs, .musicBrainz]
+        let text = textMenu(
+            sources.map { BridgeTextMenuRow(source: $0, state: .asking) },
+            musicBrainzBusy: musicBrainzBusy
+        )
+        return BridgePersonSourceMenus(
+            name: text,
+            bio: text,
+            links: linksMenu(
+                sources.map { BridgeLinksMenuRow(source: $0, state: .asking) },
+                musicBrainzBusy: musicBrainzBusy
+            )
+        )
+    }
+
+    /// The menus when Wikipedia and Discogs cannot be reached.
+    private static var unreachableMenus: BridgePersonSourceMenus {
+        let unreachable: [BridgePersonSource] = [.wikipedia, .discogs]
+        let text = textMenu([], unreachable: unreachable)
+        return BridgePersonSourceMenus(
+            name: text,
+            bio: text,
+            links: linksMenu([], unreachable: unreachable)
+        )
+    }
+
+    /// The menus once each source has answered, of which the board draws the
+    /// bio's.
+    private static var answeredMenus: BridgePersonSourceMenus {
+        let none = textMenu([])
+        return BridgePersonSourceMenus(
+            name: none,
+            bio: textMenu(
+                [
+                    BridgeTextMenuRow(
+                        source: .wikipedia,
+                        state: .gives(
+                            value:
+                                "Juno Vale is a singer and pianist from Bergen who writes slow, close songs for voice and piano. Her fourth record came out in 2009."
+                        )
+                    ),
+                    BridgeTextMenuRow(
+                        source: .discogs,
+                        state: .gives(
+                            value:
+                                "Singer and pianist from Bergen. Records for Northlight Recordings."
+                        )
+                    ),
+                    BridgeTextMenuRow(source: .musicBrainz, state: .nothing),
+                ],
+                discogsPage: BoardDetails.discogsPage
+            ),
+            links: linksMenu([])
+        )
+    }
+
+    private static func textMenu(
+        _ rows: [BridgeTextMenuRow],
+        unreachable: [BridgePersonSource]? = nil,
+        musicBrainzBusy: Bool = false,
+        discogsPage: URL? = nil
+    ) -> BridgeTextMenu {
+        BridgeTextMenu(
+            rows: rows,
+            unreachable: unreachable,
+            musicbrainzBusy: musicBrainzBusy,
+            discogsPage: discogsPage
+        )
+    }
+
+    private static func linksMenu(
+        _ rows: [BridgeLinksMenuRow],
+        unreachable: [BridgePersonSource]? = nil,
+        musicBrainzBusy: Bool = false
+    ) -> BridgeLinksMenu {
+        BridgeLinksMenu(
+            rows: rows,
+            unreachable: unreachable,
+            musicbrainzBusy: musicBrainzBusy,
+            discogsPage: nil
+        )
     }
 
     // MARK: - Merge

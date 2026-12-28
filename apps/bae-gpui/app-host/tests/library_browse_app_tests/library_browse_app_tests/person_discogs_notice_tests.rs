@@ -139,8 +139,12 @@ fn a_discogs_notice_that_leaves_the_pictures_gives_its_keys_to_the_sheet(cx: &mu
     kept.discogs_page = Some(PAGE.parse().expect("a valid address"));
     let answer = vec![Ok(Some(kept))];
     fixtures.editor.picture.set((PERSON.into(), "kept-1".into()), answer);
-    let sources =
-        BridgePersonSourcePictures { sections: Vec::new(), asking: None, unreachable: None };
+    let sources = BridgePersonSourcePictures {
+        sections: Vec::new(),
+        asking: None,
+        musicbrainz_busy: false,
+        unreachable: None,
+    };
     fixtures.editor.source_pictures.set(PERSON.into(), vec![Ok(sources)]);
     let mut stage = PersonStage::open(fixtures, cx);
     open_editor(&mut stage, cx);

@@ -45,6 +45,7 @@ android.library.artists
 android.library.artists.empty
 android.library.libraries
 android.library.more-menu
+android.library.person-edit.musicbrainz-busy
 android.library.person.menu
 android.library.person.scrolled-long-name
 android.library.view-menu
@@ -530,6 +531,7 @@ ios.album.page.upload-queued
 ios.album.track-menu
 ios.history.page
 ios.history.page.track-menu
+ios.library.person-edit.musicbrainz-busy
 ios.library.work.track-menu
 ios.playback.queue.track-menu
 ios.playlists.track-menu
@@ -613,6 +615,8 @@ mac.library.composers
 mac.library.person.band
 mac.library.person.composer
 mac.library.composers.empty
+mac.library.person-edit.musicbrainz-busy
+mac.library.person-pictures.musicbrainz-busy
 mac.library.view-failed
 mac.library.view-menu
 mac.library.work

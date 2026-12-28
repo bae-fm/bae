@@ -10,7 +10,7 @@ import Foundation
 /// sheet in each, which both the person page's scenes and
 /// `MacPictureSections`'s rows read.
 enum PicturesShot {
-    case sources, commons, kept, fetching, offline, added, main,
+    case sources, commons, kept, fetching, busy, offline, added, main,
         copyAlreadyKept
 
     /// The picture the person just added with Add picture…, when the
@@ -28,7 +28,7 @@ enum PicturesShot {
     var keptSources: Set<String> {
         switch self {
         case .sources, .kept, .copyAlreadyKept: [Self.address(.discogs, 3)]
-        case .commons, .fetching, .offline, .added, .main: []
+        case .commons, .fetching, .busy, .offline, .added, .main: []
         }
     }
 
@@ -67,7 +67,8 @@ enum PicturesShot {
             )
         case .copyAlreadyKept: Self.sourcePick(3)
         case .kept: .kept(pictureId: kept[1].pictureId)
-        case .fetching, .offline, .main: .kept(pictureId: kept[0].pictureId)
+        case .fetching, .busy, .offline, .main:
+            .kept(pictureId: kept[0].pictureId)
         case .added: .kept(pictureId: kept[2].pictureId)
         }
     }
@@ -96,23 +97,26 @@ enum PicturesShot {
             )
         }
         switch self {
-        case .fetching:
+        case .fetching, .busy:
             return BridgePersonSourcePictures(
                 sections: [],
                 asking: [.commons, .discogs],
-                unreachable: nil
+                unreachable: nil,
+                musicbrainzBusy: self == .busy
             )
         case .offline:
             return BridgePersonSourcePictures(
                 sections: [],
                 asking: nil,
-                unreachable: [.commons, .discogs]
+                unreachable: [.commons, .discogs],
+                musicbrainzBusy: false
             )
         default:
             return BridgePersonSourcePictures(
                 sections: [section(.commons, 3), section(.discogs, 4)],
                 asking: nil,
-                unreachable: nil
+                unreachable: nil,
+                musicbrainzBusy: false
             )
         }
     }

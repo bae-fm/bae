@@ -6,7 +6,8 @@ import SwiftUI
 extension SourceMenuModel {
     /// What the pop-up of a field lists: a row for each source with its value
     /// under its name, a source with nothing for the field or that needs a
-    /// key dimmed, one line that names the sources core could not reach, last
+    /// key dimmed, one line that says a busy MusicBrainz keeps the sources
+    /// asking, one line that names the sources core could not reach, last
     /// Discogs' data notice as a link that `open` opens while a row shows a
     /// value from Discogs, and a spinner until core has answered (`model` is
     /// `nil`).
@@ -27,6 +28,9 @@ extension SourceMenuModel {
                     choose: row.line.choose
                 )
             )
+        }
+        if model.musicBrainzBusy {
+            entries.append(.note(.musicBrainzBusy))
         }
         if let unreachable = model.unreachable {
             entries.append(.note(offline(unreachable.named())))

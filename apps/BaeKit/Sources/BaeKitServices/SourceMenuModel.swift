@@ -33,9 +33,10 @@ extension SourceMenuLine {
 }
 
 /// What a field's pop-up lists, as core hands it over: a row for each source
-/// that can give the field, the sources core could not reach, and the page the
-/// Discogs data notice at its end opens. The editor sets what choosing a row
-/// does from the typed menu of the field.
+/// that can give the field, whether a busy MusicBrainz keeps them asking, the
+/// sources core could not reach, and the page the Discogs data notice at its
+/// end opens. The editor sets what choosing a row does from the typed menu of
+/// the field.
 public struct SourceMenuModel {
     public struct Row {
         public let source: BridgePersonSource
@@ -43,16 +44,19 @@ public struct SourceMenuModel {
     }
 
     public let rows: [Row]
+    public let musicBrainzBusy: Bool
     public let unreachable: [BridgePersonSource]?
     /// `nil` while no row shows a value from Discogs.
     public let discogsPage: URL?
 
     public init(
         rows: [Row],
+        musicBrainzBusy: Bool,
         unreachable: [BridgePersonSource]?,
         discogsPage: URL?
     ) {
         self.rows = rows
+        self.musicBrainzBusy = musicBrainzBusy
         self.unreachable = unreachable
         self.discogsPage = discogsPage
     }
@@ -70,6 +74,7 @@ extension SourceMenuModel {
                     pick(row.source, $0)
                 }
             },
+            musicBrainzBusy: menu.musicbrainzBusy,
             unreachable: menu.unreachable,
             discogsPage: menu.discogsPage
         )
@@ -97,6 +102,7 @@ extension SourceMenuModel {
                     Row(source: row.source, state: .needsKey) { _ in }
                 }
             },
+            musicBrainzBusy: menu.musicbrainzBusy,
             unreachable: menu.unreachable,
             discogsPage: menu.discogsPage
         )

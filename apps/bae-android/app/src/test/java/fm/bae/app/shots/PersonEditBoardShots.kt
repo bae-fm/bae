@@ -83,6 +83,13 @@ class PersonEditBoardShots : BaeBoardShot() {
             Portraits { ScreenScene { EditorWithMenu(sources(asking = true)) } }
         }
 
+    /** The editor with the bio's menu open while a busy MusicBrainz keeps each source asking. */
+    @Test
+    fun androidLibraryPersonEditMusicbrainzBusy() =
+        shot("android.library.person-edit.musicbrainz-busy") {
+            Portraits { ScreenScene { EditorWithMenu(sources(asking = true, musicBrainzBusy = true)) } }
+        }
+
     /** The editor with the bio's menu open while no source can be reached. */
     @Test
     fun androidLibraryPersonEditOffline() =
@@ -253,16 +260,29 @@ private fun row(
 private fun bioMenu(
     rows: List<BridgeTextMenuRow>,
     unreachable: List<BridgePersonSource>? = null,
+    musicBrainzBusy: Boolean = false,
 ) = BridgePersonSourceMenus(
-    name = BridgeTextMenu(emptyList(), null, discogsPage = null),
-    bio = BridgeTextMenu(rows, unreachable, discogsPage = DISCOGS_PAGE.takeIf { rows.any { it.givesDiscogs() } }),
-    links = BridgeLinksMenu(emptyList(), null, discogsPage = null),
+    name = BridgeTextMenu(emptyList(), null, musicbrainzBusy = false, discogsPage = null),
+    bio =
+        BridgeTextMenu(
+            rows,
+            unreachable,
+            musicbrainzBusy = musicBrainzBusy,
+            discogsPage =
+                DISCOGS_PAGE.takeIf {
+                    rows.any { it.givesDiscogs() }
+                },
+        ),
+    links = BridgeLinksMenu(emptyList(), null, musicbrainzBusy = false, discogsPage = null),
 )
 
 private fun BridgeTextMenuRow.givesDiscogs() = source == BridgePersonSource.DISCOGS && state is BridgeTextRowState.Gives
 
 /** The bio menu with each source's answer, or [asking] while none has answered. */
-private fun sources(asking: Boolean): BridgePersonSourceMenus {
+private fun sources(
+    asking: Boolean,
+    musicBrainzBusy: Boolean = false,
+): BridgePersonSourceMenus {
     fun gives(text: String) = if (asking) BridgeTextRowState.Asking else BridgeTextRowState.Gives(text)
     return bioMenu(
         listOf(
@@ -270,6 +290,7 @@ private fun sources(asking: Boolean): BridgePersonSourceMenus {
             row(BridgePersonSource.DISCOGS, gives("Singer and pianist from Bergen. Records for Northlight Recordings.")),
             row(BridgePersonSource.MUSIC_BRAINZ, if (asking) BridgeTextRowState.Asking else BridgeTextRowState.Nothing),
         ),
+        musicBrainzBusy = musicBrainzBusy,
     )
 }
 
@@ -300,6 +321,7 @@ private fun pictureSources() =
             ),
         asking = null,
         unreachable = null,
+        musicbrainzBusy = false,
     )
 
 /** The pictures screen when Wikimedia Commons and Discogs cannot be reached. */
@@ -308,6 +330,7 @@ private fun unreachablePictures() =
         sections = emptyList(),
         asking = null,
         unreachable = listOf(BridgeFetchedSource.COMMONS, BridgeFetchedSource.DISCOGS),
+        musicbrainzBusy = false,
     )
 
 private fun head(otherNames: List<String>) =
@@ -411,11 +434,12 @@ internal fun previewPictureSources() = pictureSources()
 internal fun previewUnreachablePictures() = unreachablePictures()
 
 /** Both sources still answering. */
-internal fun previewFetchingPictures() =
+internal fun previewFetchingPictures(musicBrainzBusy: Boolean = false) =
     BridgePersonSourcePictures(
         sections = emptyList(),
         asking = listOf(BridgeFetchedSource.COMMONS, BridgeFetchedSource.DISCOGS),
         unreachable = null,
+        musicbrainzBusy = musicBrainzBusy,
     )
 
 internal fun previewKeptPicture(

@@ -4,6 +4,8 @@ use crate::discogs::client::DiscogsClient;
 use crate::fake_catalogs::FakeCatalogs;
 use crate::test_fixtures::routed_server;
 use bae_util::http::Http;
+use bae_util::test_channels::HANG_GUARD;
+use bae_util::test_host::FakeHost;
 use std::sync::Arc;
 use tokio::sync::watch;
 
@@ -106,6 +108,38 @@ async fn a_blank_name_is_no_name() {
     let last = ask(&providers, Some(&discogs), request(true, true)).await;
     assert_eq!(answered(&last, FetchedSource::MusicBrainz).name, None);
     assert_eq!(answered(&last, FetchedSource::Discogs).name, None);
+}
+
+/// While MusicBrainz turns everyone away, the states say it is busy, and
+/// stop saying it once it answers.
+#[tokio::test]
+async fn the_states_say_musicbrainz_is_busy_until_it_answers() {
+    const ARTIST: &str = "/ws/2/artist/mb-1";
+    let host = FakeHost::start().await;
+    host.reroute_with_headers(ARTIST, 503, "x-ratelimit-zone: global\r\nretry-after: 1\r\n");
+    host.route("Special:EntityData/Q42", 200, WIKIDATA_ITEM);
+    host.route("/summary/Test_Person", 200, SUMMARY);
+    host.hold(ARTIST);
+    let providers = FakeCatalogs::over(http_over(host.base_url())).providers();
+    let asked = request(true, false);
+    let (states, mut watch) = watch::channel(SourcesSnapshot::asking(&asked));
+    let asking = ask_sources(&providers, None, asked, &states, CallClass::REQUESTED);
+    let answering = async {
+        // The first refusal begins the row, and the second goes on with it.
+        host.wait_for_request(ARTIST, 1).await;
+        host.let_one_through();
+        host.wait_for_request(ARTIST, 2).await;
+        watch.wait_for(|snapshot| snapshot.musicbrainz_busy).await.unwrap();
+        host.reroute(ARTIST, 200, MB_ARTIST);
+        host.release();
+        watch.wait_for(|snapshot| !snapshot.musicbrainz_busy).await.unwrap();
+    };
+    tokio::time::timeout(HANG_GUARD, async { tokio::join!(asking, answering) })
+        .await
+        .expect("the sources finish");
+    let last = states.borrow();
+    assert!(!last.musicbrainz_busy);
+    assert_eq!(answered(&last, FetchedSource::MusicBrainz).name.as_deref(), Some("Test Person"));
 }
 
 /// The first pull names every source of the linked records as still asking;

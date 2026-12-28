@@ -56,6 +56,13 @@ extension ShotScene {
             personPageStage(.juno, height: 1140, modal: .editor(.loading))
         },
         ShotScene(
+            id: "mac.library.person-edit.musicbrainz-busy",
+            size: CGSize(width: 1200, height: 1140),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            personPageStage(.juno, height: 1140, modal: .editor(.busy))
+        },
+        ShotScene(
             id: "mac.library.person-edit.sources",
             size: CGSize(width: 1200, height: 1140),
             frame: .window(title: "bae", titleBar: .hidden)
@@ -110,6 +117,13 @@ extension ShotScene {
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             personPageStage(.juno, height: 1140, modal: .pictures(.fetching))
+        },
+        ShotScene(
+            id: "mac.library.person-pictures.musicbrainz-busy",
+            size: CGSize(width: 1200, height: 1140),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            personPageStage(.juno, height: 1140, modal: .pictures(.busy))
         },
         ShotScene(
             id: "mac.library.person-pictures.offline",
@@ -218,7 +232,8 @@ extension ShotScene {
         var pictures = BridgePersonSourcePictures(
             sections: [],
             asking: nil,
-            unreachable: nil
+            unreachable: nil,
+            musicbrainzBusy: false
         )
         var search = BridgeCatalogSearchState.searching
         switch modal {
@@ -285,11 +300,13 @@ extension ShotScene {
         let text = BridgeTextMenu(
             rows: rows.map { BridgeTextMenuRow(source: $0, state: .asking) },
             unreachable: unreachable,
+            musicbrainzBusy: shot == .busy,
             discogsPage: nil
         )
         let links = BridgeLinksMenu(
             rows: rows.map { BridgeLinksMenuRow(source: $0, state: .asking) },
             unreachable: unreachable,
+            musicbrainzBusy: shot == .busy,
             discogsPage: nil
         )
         return BridgePersonSourceMenus(
@@ -303,7 +320,7 @@ extension ShotScene {
     private static func sourceMenus(_ shot: EditorShot)
         -> BridgePersonSourceMenus
     {
-        if shot == .loading || shot == .offline {
+        if shot == .loading || shot == .busy || shot == .offline {
             return unansweredMenus(shot)
         }
         func row(_ source: BridgePersonSource, _ state: BridgeTextRowState)
@@ -316,6 +333,7 @@ extension ShotScene {
             BridgeTextMenu(
                 rows: rows,
                 unreachable: nil,
+                musicbrainzBusy: false,
                 discogsPage: ShotScene.boardDiscogsPage
             )
         }
@@ -352,6 +370,7 @@ extension ShotScene {
                     BridgeLinksMenuRow(source: .musicBrainz, state: .nothing),
                 ],
                 unreachable: nil,
+                musicbrainzBusy: false,
                 discogsPage: nil
             )
         )
@@ -495,11 +514,12 @@ extension ShotScene {
 
     /// The editor's states the boards draw.
     fileprivate enum EditorShot {
-        case plain, loading, sources, offline, svenska, otherNames
+        case plain, loading, busy, sources, offline, svenska, otherNames
 
         /// Whether the state shows the bio's source menu open.
         var opensBioMenu: Bool {
-            self == .loading || self == .sources || self == .offline
+            self == .loading || self == .busy || self == .sources
+                || self == .offline
         }
 
         /// The person's other names, which one state shows.

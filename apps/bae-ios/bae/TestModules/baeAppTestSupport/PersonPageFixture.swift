@@ -208,7 +208,8 @@ extension PersonPageFixture {
             )
         ],
         asking: nil,
-        unreachable: nil
+        unreachable: nil,
+        musicbrainzBusy: false
     )
     /// One picture of Discogs', in a section whose notice opens `page`.
     static func discogsSources(page: URL) -> BridgePersonSourcePictures {
@@ -224,7 +225,8 @@ extension PersonPageFixture {
                 )
             ],
             asking: nil,
-            unreachable: nil
+            unreachable: nil,
+            musicbrainzBusy: false
         )
     }
     static let menus = BridgePersonSourceMenus(
@@ -233,6 +235,7 @@ extension PersonPageFixture {
                 BridgeTextMenuRow(source: .musicBrainz, state: .gives(value: revisedName))
             ],
             unreachable: nil,
+            musicbrainzBusy: false,
             discogsPage: nil
         ),
         bio: BridgeTextMenu(
@@ -240,6 +243,7 @@ extension PersonPageFixture {
                 BridgeTextMenuRow(source: .wikipedia, state: .gives(value: sourceBio))
             ],
             unreachable: nil,
+            musicbrainzBusy: false,
             discogsPage: nil
         ),
         links: BridgeLinksMenu(
@@ -247,6 +251,7 @@ extension PersonPageFixture {
                 BridgeLinksMenuRow(source: .musicBrainz, state: .gives(value: [website.url]))
             ],
             unreachable: nil,
+            musicbrainzBusy: false,
             discogsPage: nil
         )
     )

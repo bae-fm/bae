@@ -6,10 +6,12 @@
 //!
 //! The ask publishes every source's state as it stands: still asking,
 //! answered with the values its fields can take (an answer with none is a
-//! source with nothing to give), needing a key, or unreachable. The caller
-//! runs the ask on a task of its own and reads the states it publishes.
+//! source with nothing to give), needing a key, or unreachable. It also says
+//! while a busy MusicBrainz keeps the ask waiting. The caller runs the ask on
+//! a task of its own and reads the states it publishes.
 
 use std::collections::BTreeMap;
+use std::convert::Infallible;
 use std::sync::Arc;
 
 use tokio::sync::watch;
@@ -118,6 +120,8 @@ pub struct PersonSourcesRequest {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourcesSnapshot {
     pub sources: Vec<(FetchedSource, SourceState)>,
+    /// Whether MusicBrainz turns everyone away and keeps the ask waiting.
+    pub musicbrainz_busy: bool,
 }
 
 /// The language a source's English text is kept under.
@@ -139,7 +143,10 @@ impl SourcesSnapshot {
             asked.push(FetchedSource::Wikipedia);
             asked.push(FetchedSource::Commons);
         }
-        Self { sources: asked.into_iter().map(|source| (source, SourceState::Asking)).collect() }
+        Self {
+            sources: asked.into_iter().map(|source| (source, SourceState::Asking)).collect(),
+            musicbrainz_busy: false,
+        }
     }
 
     fn publish(&mut self, source: FetchedSource, state: SourceState) {
@@ -213,7 +220,8 @@ fn commons_file_address(file: &str) -> String {
 
 /// Ask the sources the records of `request` lead to, publishing each one's
 /// state on `states` (which starts as [`SourcesSnapshot::asking`]) as it
-/// answers, each call admitted as `class`. Returns once every source has.
+/// answers, and whether a busy MusicBrainz keeps the ask waiting, each call
+/// admitted as `class`. Returns once every source has.
 pub(crate) async fn ask_sources(
     providers: &Providers,
     discogs: Option<&Arc<DiscogsClient>>,
@@ -224,6 +232,28 @@ pub(crate) async fn ask_sources(
     if states.borrow().sources.is_empty() {
         return;
     }
+    // The ask's calls are one piece of work, so that its states can say
+    // while MusicBrainz keeps one of them waiting.
+    let (class, work) = class.in_work(|| providers.new_work());
+    let say = |busy| {
+        states.send_modify(|snapshot| snapshot.musicbrainz_busy = busy);
+        std::future::ready(Ok::<(), Infallible>(()))
+    };
+    let asking = answer_sources(providers, discogs, request, states, class);
+    let Ok(((), waiting)) = providers.saying_musicbrainz_waits(work, asking, say).await;
+    if waiting {
+        states.send_modify(|snapshot| snapshot.musicbrainz_busy = false);
+    }
+}
+
+/// Publish each source's state on `states` as it answers.
+async fn answer_sources(
+    providers: &Providers,
+    discogs: Option<&Arc<DiscogsClient>>,
+    request: PersonSourcesRequest,
+    states: &watch::Sender<SourcesSnapshot>,
+    class: CallClass,
+) {
     let publish = |source, state: SourceState| {
         states.send_modify(|snapshot| snapshot.publish(source, state.clone()));
         state

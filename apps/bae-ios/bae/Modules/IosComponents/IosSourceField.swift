@@ -7,8 +7,9 @@ import SwiftUI
 /// names the source the value came from, then the value as text the person
 /// can't type into. Opening the pop-up (`menu`) asks every linked source for
 /// its value as it is now: a source that has not answered shows a spinner, a
-/// source with nothing for the field is dimmed with `none`, and when core
-/// could not reach sources one line says so (`offline`). While a source shows
+/// source with nothing for the field is dimmed with `none`, one line says
+/// that a busy MusicBrainz keeps the sources asking, and when core could not
+/// reach sources one line says so (`offline`). While a source shows
 /// a value from Discogs, Discogs' data notice ends the pop-up. Picking a source
 /// fills the field with its value.
 public struct IosSourceField: View {
@@ -113,11 +114,11 @@ public struct IosSourceField: View {
                     ForEach(Array(model.rows.enumerated()), id: \.offset) { _, row in
                         rowView(row)
                     }
+                    if model.musicBrainzBusy {
+                        note(.musicBrainzBusy)
+                    }
                     if let unreachable = model.unreachable {
-                        Text(verbatim: offline(unreachable.map(\.name).sentenceLine))
-                            .themeText(.detail)
-                            .foregroundStyle(Theme.textSecondary)
-                            .padding(ThemeSpace.related)
+                        note(offline(unreachable.map(\.name).sentenceLine))
                     }
                     if let discogsPage = model.discogsPage {
                         IosDiscogsDataNotice(
@@ -141,6 +142,14 @@ public struct IosSourceField: View {
                 offset: Self.menuShadowOffset
             )
         }
+    }
+
+    /// A line under the sources' rows.
+    private func note(_ words: String) -> some View {
+        Text(verbatim: words)
+            .themeText(.detail)
+            .foregroundStyle(Theme.textSecondary)
+            .padding(ThemeSpace.related)
     }
 
     @ViewBuilder

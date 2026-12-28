@@ -28,7 +28,7 @@
         return h(React.Fragment, { key: s.name }, h(p.Heading, { title: s.name, count: s.n }), h('div', { className: 'bae-pp-pics-grid' }, tiles),
           props.discogsNotice && s.name === 'Discogs' ? phoneDiscogsDataNotice(p.platform) : null);
       }),
-      props.remote === 'fetching' ? h('div', { className: 'bae-pp-pics-note' }, h(p.Spinner), 'Fetching pictures from ' + names.join(' and ') + '…') : null,
+      props.remote === 'fetching' || props.remote === 'busy' ? h('div', { className: 'bae-pp-pics-note' }, h(p.Spinner), props.remote === 'busy' ? 'MusicBrainz is busy. Waiting…' : 'Fetching pictures from ' + names.join(' and ') + '…') : null,
       props.remote === 'offline' ? h('div', { className: 'bae-pp-pics-note' }, 'bae cannot reach ' + names.join(' or ') + ' offline, so only kept pictures show.') : null);
   }
 

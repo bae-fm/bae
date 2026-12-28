@@ -2,7 +2,7 @@ use std::{collections::HashMap, ops::Range, rc::Rc};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::{SourceNamed, SourceNames},
+    bridge_words::{bridge_musicbrainz_busy_line, SourceNamed, SourceNames},
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
     BridgePersonPicture, BridgePersonSourcePictures, BridgePictureSectionState, BridgePictureTurn,
@@ -213,8 +213,12 @@ where
             }
         }
         if let Some(asking) = &sources.asking {
-            let names = asking.named_together(strings);
-            let line = text!(strings, Localizable, "Fetching pictures from %@…", names);
+            let line = if sources.musicbrainz_busy {
+                strings.message(&bridge_musicbrainz_busy_line())
+            } else {
+                let names = asking.named_together(strings);
+                text!(strings, Localizable, "Fetching pictures from %@…", names)
+            };
             rows.push(Row::Note { line: line.into_owned().into(), asking: true });
         }
         if let Some(unreachable) = &sources.unreachable {

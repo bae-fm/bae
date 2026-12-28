@@ -10,8 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
+import fm.bae.app.coreString
 import fm.bae.app.data.ImageContent
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
@@ -25,6 +27,7 @@ import uniffi.bae_bridge_people.BridgePictureSection
 import uniffi.bae_bridge_people.BridgePictureSectionState
 import uniffi.bae_bridge_people.BridgeSourcePicture
 import uniffi.bae_bridge_shared.bridgeDiscogsDataNotice
+import uniffi.bae_bridge_shared.bridgeMusicbrainzBusyKey
 
 /**
  * The sections of the sources that show pictures, then the one line with a spinner that names the sources still asked,
@@ -46,7 +49,11 @@ fun SourceSections(
     }
     shown.asking?.let { asking ->
         SourceNote(
-            stringResource(R.string.person_pictures_fetching_from, asking.map { it.siteName() }.andLine()),
+            if (shown.musicbrainzBusy) {
+                LocalContext.current.coreString(bridgeMusicbrainzBusyKey())
+            } else {
+                stringResource(R.string.person_pictures_fetching_from, asking.map { it.siteName() }.andLine())
+            },
             fetching = true,
         )
     }

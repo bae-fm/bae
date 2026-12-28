@@ -34,6 +34,7 @@ const SOURCES: [(BridgeFetchedSource, usize); 2] =
 pub(super) enum Remote {
     Answered,
     Fetching,
+    Busy,
     Offline,
 }
 
@@ -59,9 +60,12 @@ fn discogs_page(source: BridgeFetchedSource) -> Option<url::Url> {
         .then(|| "https://example.invalid/discogs".parse().expect("a valid address"))
 }
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 4] = [
     component("gpui.component.picture-sections.fetching", |w, cx| {
         draw(Sample { remote: Remote::Fetching, ..SAMPLE }, 1, false, w, cx)
+    }),
+    component("gpui.component.picture-sections.waiting-on-musicbrainz", |w, cx| {
+        draw(Sample { remote: Remote::Busy, ..SAMPLE }, 1, false, w, cx)
     }),
     component("gpui.component.picture-sections.offline", |w, cx| {
         draw(Sample { remote: Remote::Offline, ..SAMPLE }, 1, false, w, cx)
@@ -180,7 +184,8 @@ pub(super) fn services(
     let answered = sample.remote == Remote::Answered;
     let sources = BridgePersonSourcePictures {
         sections: if answered { sections } else { Vec::new() },
-        asking: (sample.remote == Remote::Fetching).then(|| asked.clone()),
+        asking: matches!(sample.remote, Remote::Fetching | Remote::Busy).then(|| asked.clone()),
+        musicbrainz_busy: sample.remote == Remote::Busy,
         unreachable: (sample.remote == Remote::Offline).then_some(asked),
     };
     editor.source_pictures.set(PERSON.into(), vec![Ok(sources)]);

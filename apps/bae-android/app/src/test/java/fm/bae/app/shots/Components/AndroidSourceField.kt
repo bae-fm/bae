@@ -55,17 +55,13 @@ class AndroidSourceFieldShots : BaeBoardShot() {
     @Test
     fun androidComponentSourceFieldAskingEachSource() =
         component("android.component.source-field.asking-each-source", enterMillis = SPINNER_ARC_MILLIS) {
-            OpenBioMenu(
-                220.dp,
-                BridgeTextMenu(
-                    listOf(
-                        BridgeTextMenuRow(BridgePersonSource.WIKIPEDIA, BridgeTextRowState.Asking),
-                        BridgeTextMenuRow(BridgePersonSource.DISCOGS, BridgeTextRowState.Asking),
-                    ),
-                    null,
-                    discogsPage = null,
-                ),
-            )
+            OpenBioMenu(220.dp, askingMenu(musicBrainzBusy = false))
+        }
+
+    @Test
+    fun androidComponentSourceFieldAskingWhileMusicbrainzIsBusy() =
+        component("android.component.source-field.asking-while-musicbrainz-is-busy", enterMillis = SPINNER_ARC_MILLIS) {
+            OpenBioMenu(260.dp, askingMenu(musicBrainzBusy = true))
         }
 
     @Test
@@ -83,6 +79,7 @@ class AndroidSourceFieldShots : BaeBoardShot() {
                         BridgeTextMenuRow(BridgePersonSource.MUSIC_BRAINZ, BridgeTextRowState.Nothing),
                     ),
                     null,
+                    musicbrainzBusy = false,
                     discogsPage = Uri.parse("https://example.test/discogs/284731"),
                 ),
             )
@@ -93,10 +90,27 @@ class AndroidSourceFieldShots : BaeBoardShot() {
         component("android.component.source-field.offline") {
             OpenBioMenu(
                 150.dp,
-                BridgeTextMenu(emptyList(), listOf(BridgePersonSource.WIKIPEDIA, BridgePersonSource.DISCOGS), discogsPage = null),
+                BridgeTextMenu(
+                    emptyList(),
+                    listOf(BridgePersonSource.WIKIPEDIA, BridgePersonSource.DISCOGS),
+                    musicbrainzBusy = false,
+                    discogsPage = null,
+                ),
             )
         }
 }
+
+/** The bio's menu while both sources ask. */
+private fun askingMenu(musicBrainzBusy: Boolean) =
+    BridgeTextMenu(
+        listOf(
+            BridgeTextMenuRow(BridgePersonSource.WIKIPEDIA, BridgeTextRowState.Asking),
+            BridgeTextMenuRow(BridgePersonSource.DISCOGS, BridgeTextRowState.Asking),
+        ),
+        null,
+        musicbrainzBusy = musicBrainzBusy,
+        discogsPage = null,
+    )
 
 /** Where the board hangs a field's menu under the field's top. */
 private val MENU_TOP = 24.dp
@@ -120,9 +134,9 @@ private fun OpenBioMenu(
 ) {
     val data =
         BridgePersonSourceMenus(
-            BridgeTextMenu(emptyList(), null, discogsPage = null),
+            BridgeTextMenu(emptyList(), null, musicbrainzBusy = false, discogsPage = null),
             bio,
-            BridgeLinksMenu(emptyList(), null, discogsPage = null),
+            BridgeLinksMenu(emptyList(), null, musicbrainzBusy = false, discogsPage = null),
         )
     InScreenColumn(ThemeSpace.section) {
         Box(modifier = Modifier.height(height)) {

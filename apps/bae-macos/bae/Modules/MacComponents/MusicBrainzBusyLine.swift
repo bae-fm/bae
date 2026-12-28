@@ -14,7 +14,7 @@ public struct MusicBrainzBusyLine: View {
 
     public var body: some View {
         MacProgress(
-            title: BridgeImportStep.musicBrainzBusyText,
+            title: String.musicBrainzBusy,
             bar: ProgressTrackBar(progress: nil)
         )
         .countsLayout(countsBody)

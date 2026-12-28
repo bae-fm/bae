@@ -57,8 +57,9 @@ struct PictureSection<Tiles: View>: View {
 }
 
 /// The sections of the sources the pictures sheet asked, as core hands them
-/// over, then one line with a spinner that names the sources still asked, and
-/// one line that names the sources core could not reach.
+/// over, then one line with a spinner that names the sources still asked, or
+/// says that a busy MusicBrainz keeps them waiting, and one line that names
+/// the sources core could not reach.
 struct MacPictureSources: View {
     @CountsBody(MacPictureSources.self)
     private var countsBody
@@ -75,7 +76,7 @@ struct MacPictureSources: View {
                 ForEach(pictures.sections, id: \.source) { section in
                     self.section(section)
                 }
-                fetchingLine(pictures.asking)
+                fetchingLine(pictures)
                 if let unreachable = pictures.unreachable {
                     Text(
                         verbatim: String(
@@ -94,17 +95,22 @@ struct MacPictureSources: View {
         .countsLayout(countsBody)
     }
 
-    /// One line with a spinner naming the sources still asked.
+    /// One line with a spinner naming the sources still asked, or saying that
+    /// a busy MusicBrainz keeps them waiting.
     @ViewBuilder
-    private func fetchingLine(_ asking: [BridgeFetchedSource]?) -> some View {
-        if let asking {
+    private func fetchingLine(
+        _ pictures: BridgePersonSourcePictures
+    ) -> some View {
+        if let asking = pictures.asking {
             HStack(spacing: ThemeSpace.related) {
                 MacSpinner()
                 Text(
-                    verbatim: String(
-                        localized:
-                            "Fetching pictures from \(asking.named(.and))…"
-                    )
+                    verbatim: pictures.musicbrainzBusy
+                        ? .musicBrainzBusy
+                        : String(
+                            localized:
+                                "Fetching pictures from \(asking.named(.and))…"
+                        )
                 )
                 .themeText(.body)
                 .foregroundStyle(Theme.textSecondary)

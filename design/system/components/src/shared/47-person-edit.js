@@ -19,8 +19,8 @@
       var gives = p.named && props.menu === 'loaded' && !!s.value;
       return h(gives ? 'button' : 'div', Object.assign({ key: s.name, className: cx('bae-pp-srcmenu-item', gives && 'bae-plainbtn bae-pp-srcmenu-btn', on && 'bae-pp-srcmenu-on', props.menu === 'loaded' && !s.value && 'bae-pp-srcmenu-none') }, gives ? { type: 'button', 'aria-label': (on ? '✓ ' : '') + s.name + ', ' + s.value } : { role: 'menuitem' }),
         h('b', null, (on ? '✓ ' : '') + s.name),
-        props.menu === 'loading' ? h('span', { className: 'bae-pp-srcmenu-wait' }, h(p.Spinner)) : h('span', null, s.value || props.none));
-    }), props.menu === 'loaded' && props.discogsMenuNotice ? h('div', { key: 'notice', className: 'bae-pp-srcmenu-notice' }, phoneDiscogsDataNotice(p.platform, false, false, p.platform === 'ios' ? 'related' : 'field')) : null);
+        props.menu === 'loading' || props.menu === 'busy' ? h('span', { className: 'bae-pp-srcmenu-wait' }, h(p.Spinner)) : h('span', null, s.value || props.none));
+    }), props.menu === 'busy' ? h('div', { key: 'busy', className: 'bae-pp-srcmenu-off' }, 'MusicBrainz is busy. Waiting…') : null, props.menu === 'loaded' && props.discogsMenuNotice ? h('div', { key: 'notice', className: 'bae-pp-srcmenu-notice' }, phoneDiscogsDataNotice(p.platform, false, false, p.platform === 'ios' ? 'related' : 'field')) : null);
     var field = h('div', { className: cx('bae-pp-field', 'bae-pp-' + p.platform) },
       h('div', { className: 'bae-pp-field-top' }, h('span', null, props.label), h('button', { type: 'button', className: 'bae-plainbtn bae-pp-field-src', 'aria-haspopup': 'menu', 'aria-label': 'Source' }, props.source ? h('span', { className: 'bae-pp-field-src-name' }, props.source) : null, h(p.Chevron))),
       h('div', { className: 'bae-pp-field-value' }, props.value),

@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     bridge_discogs_data_notice,
-    bridge_words::{SourceNamed, SourceNames},
+    bridge_words::{bridge_musicbrainz_busy_line, SourceNamed, SourceNames},
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
@@ -81,8 +81,8 @@ impl PersonField {
 pub type PickSource<V> = Rc<dyn Fn(BridgePersonSource, &V, &mut Window, &mut App)>;
 
 /// The lines of the menu of a source field: a row for each source with its value under its name,
-/// a source with nothing for the field or that needs a key off, one line that names the sources
-/// core could not reach, last Discogs' data notice as a link that `open` opens while a row shows
+/// a source with nothing for the field or that needs a key off, one line that says a busy
+/// MusicBrainz keeps the sources asking, one line that names the sources core could not reach, last Discogs' data notice as a link that `open` opens while a row shows
 /// a value from Discogs, and a spinner until core has answered (`model` is none). `shown` words
 /// a value for its row, and `checked` is the source the field's value came from.
 pub fn source_menu_lines<V: Clone + 'static>(
@@ -126,6 +126,10 @@ pub fn source_menu_lines<V: Clone + 'static>(
             MenuEntry::Item(item)
         })
         .collect();
+    if model.musicbrainz_busy {
+        let busy = strings.message(&bridge_musicbrainz_busy_line()).into_owned();
+        entries.push(MenuEntry::Note(busy.into()));
+    }
     if let Some(unreachable) = model.unreachable {
         entries.push(MenuEntry::Note(field.offline(&unreachable, strings)));
     }

@@ -119,17 +119,22 @@ public struct IosPictureSections: View {
         }
     }
 
-    /// The line with a spinner for the sources still asked, and the line for
-    /// the sources bae can't reach.
+    /// The line with a spinner for the sources still asked, which says
+    /// instead that a busy MusicBrainz keeps them waiting while one does, and
+    /// the line for the sources bae can't reach.
     @ViewBuilder
     private func notes(_ answer: BridgePersonSourcePictures) -> some View {
         if let asking = answer.asking {
             HStack(spacing: ThemeSpace.related) {
                 IosSpinner()
-                Text("Fetching pictures from \(asking.named(.and))…")
-                    .themeText(.detail)
-                    .foregroundStyle(Theme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(
+                    verbatim: answer.musicbrainzBusy
+                        ? .musicBrainzBusy
+                        : String(localized: "Fetching pictures from \(asking.named(.and))…")
+                )
+                .themeText(.detail)
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
             }
             .padding(ThemeSpace.edge)
         }

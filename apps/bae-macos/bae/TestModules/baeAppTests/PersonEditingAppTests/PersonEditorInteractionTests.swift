@@ -111,7 +111,8 @@ struct PersonEditorInteractionTests {
                     BridgePictureSection(source: .discogs, state: .needsKey)
                 ],
                 asking: [.commons],
-                unreachable: nil
+                unreachable: nil,
+                musicbrainzBusy: false
             )
         ) { run in
             try await run.pickPerson("Artist", showing: "Albums")

@@ -21,6 +21,8 @@ pub struct SourceMenuRow<V> {
 #[derive(Debug, PartialEq, Eq)]
 pub struct SourceMenuModel<V> {
     pub rows: Vec<SourceMenuRow<V>>,
+    /// Whether a busy MusicBrainz keeps the sources asking.
+    pub musicbrainz_busy: bool,
     pub unreachable: Option<Vec<BridgePersonSource>>,
     /// The page the Discogs data notice at the menu's end opens, none while no row shows a
     /// value from Discogs.
@@ -45,6 +47,7 @@ macro_rules! menu {
                             },
                         })
                         .collect(),
+                    musicbrainz_busy: menu.musicbrainz_busy,
                     unreachable: menu.unreachable,
                     discogs_page: menu.discogs_page,
                 }

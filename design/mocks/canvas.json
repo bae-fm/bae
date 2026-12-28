@@ -6450,6 +6450,14 @@
    "x": 3840,
    "y": 42670
   },
+  "mac.library.person-edit.musicbrainz-busy.dc.html": {
+   "h": 1140,
+   "page": "home",
+   "title": "Person: edit, MusicBrainz busy",
+   "w": 1200,
+   "x": 5120,
+   "y": 42670
+  },
   "mac.library.person-edit.sources.dc.html": {
    "h": 1140,
    "page": "home",
@@ -6504,6 +6512,14 @@
    "title": "Person: pictures, fetching",
    "w": 1200,
    "x": 2560,
+   "y": 73470
+  },
+  "mac.library.person-pictures.musicbrainz-busy.dc.html": {
+   "h": 1140,
+   "page": "home",
+   "title": "Person: pictures, MusicBrainz busy",
+   "w": 1200,
+   "x": 3840,
    "y": 73470
   },
   "mac.library.person-pictures.offline.dc.html": {
@@ -6664,6 +6680,14 @@
    "title": "Person: edit, asking each source",
    "w": 402,
    "x": 0,
+   "y": 225864
+  },
+  "ios.library.person-edit.musicbrainz-busy.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person: edit, MusicBrainz busy",
+   "w": 402,
+   "x": 482,
    "y": 225864
   },
   "ios.library.person-edit.sources.dc.html": {
@@ -6872,6 +6896,14 @@
    "title": "Person: edit, asking each source",
    "w": 412,
    "x": 0,
+   "y": 557018
+  },
+  "android.library.person-edit.musicbrainz-busy.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person: edit, MusicBrainz busy",
+   "w": 412,
+   "x": 492,
    "y": 557018
   },
   "android.library.person-edit.sources.dc.html": {
@@ -8954,6 +8986,14 @@
    "x": 1280,
    "y": 10570
   },
+  "gpui.library.person-edit.musicbrainz-busy.dc.html": {
+   "h": 1140,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Edit while MusicBrainz is busy",
+   "w": 1200,
+   "x": 7680,
+   "y": 10570
+  },
   "gpui.library.person-edit.sources.dc.html": {
    "h": 1140,
    "page": "gpui-library",
@@ -9008,6 +9048,14 @@
    "title": "Windows and Linux: Fetch pictures",
    "w": 1200,
    "x": 2560,
+   "y": 12350
+  },
+  "gpui.library.person-pictures.musicbrainz-busy.dc.html": {
+   "h": 1140,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Fetch pictures while MusicBrainz is busy",
+   "w": 1200,
+   "x": 6400,
    "y": 12350
   },
   "gpui.library.person-pictures.offline.dc.html": {
@@ -14316,6 +14364,7 @@
   "mac.library.person.link-ask.dc.html",
   "mac.library.person-edit.dc.html",
   "mac.library.person-edit.loading.dc.html",
+  "mac.library.person-edit.musicbrainz-busy.dc.html",
   "mac.library.person-edit.sources.dc.html",
   "mac.library.person-edit.offline.dc.html",
   "mac.library.person-edit.svenska.dc.html",
@@ -14323,6 +14372,7 @@
   "mac.library.person-pictures.dc.html",
   "mac.library.person-pictures.kept.dc.html",
   "mac.library.person-pictures.fetching.dc.html",
+  "mac.library.person-pictures.musicbrainz-busy.dc.html",
   "mac.library.person-pictures.offline.dc.html",
   "mac.library.person-pictures.added.dc.html",
   "mac.library.person.link.dc.html",
@@ -14343,6 +14393,7 @@
   "ios.library.person.failed.dc.html",
   "ios.library.person-edit.dc.html",
   "ios.library.person-edit.loading.dc.html",
+  "ios.library.person-edit.musicbrainz-busy.dc.html",
   "ios.library.person-edit.sources.dc.html",
   "ios.library.person-edit.offline.dc.html",
   "ios.library.person-edit.svenska.dc.html",
@@ -14369,6 +14420,7 @@
   "android.library.person.failed.dc.html",
   "android.library.person-edit.dc.html",
   "android.library.person-edit.loading.dc.html",
+  "android.library.person-edit.musicbrainz-busy.dc.html",
   "android.library.person-edit.sources.dc.html",
   "android.library.person-edit.offline.dc.html",
   "android.library.person-edit.svenska.dc.html",
@@ -14592,6 +14644,7 @@
   "gpui.library.person.link.dc.html",
   "gpui.library.person-edit.dc.html",
   "gpui.library.person-edit.loading.dc.html",
+  "gpui.library.person-edit.musicbrainz-busy.dc.html",
   "gpui.library.person-edit.sources.dc.html",
   "gpui.library.person-edit.offline.dc.html",
   "gpui.library.person-edit.svenska.dc.html",
@@ -14599,6 +14652,7 @@
   "gpui.library.person-pictures.dc.html",
   "gpui.library.person-pictures.kept.dc.html",
   "gpui.library.person-pictures.fetching.dc.html",
+  "gpui.library.person-pictures.musicbrainz-busy.dc.html",
   "gpui.library.person-pictures.offline.dc.html",
   "gpui.library.person-pictures.added.dc.html",
   "gpui.library.person.merge.dc.html",

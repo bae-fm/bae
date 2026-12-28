@@ -27,7 +27,7 @@
                 h('div', { className: 'bae-m-cgal-row' }, tiles),
                 props.discogsNotice && section.name === 'Discogs' ? h('div', { className: 'bae-m-pgal-notice' }, h(P.DiscogsDataNotice)) : null);
             }),
-            props.remote === 'fetching' ? h('div', { className: 'bae-m-cgal-sec bae-muted bae-m-pgal-note' }, h(P.Spinner), 'Fetching pictures from ' + names.join(' and ') + '…') : null,
+            props.remote === 'fetching' || props.remote === 'busy' ? h('div', { className: 'bae-m-cgal-sec bae-muted bae-m-pgal-note' }, h(P.Spinner), props.remote === 'busy' ? 'MusicBrainz is busy. Waiting…' : 'Fetching pictures from ' + names.join(' and ') + '…') : null,
             props.remote === 'offline' ? h('div', { className: 'bae-m-cgal-sec bae-muted bae-m-pgal-note' }, 'bae cannot reach ' + names.join(' or ') + ' offline, so only kept pictures show.') : null)),
           h(P.PictureViewer, props)));
     }

@@ -8,8 +8,9 @@ import SwiftUI
 
 extension ShotScene {
     /// `IosSourceField`: a name and a bio with the source each came from, and
-    /// the bio's pop-up while it asks each source, once each has answered, and
-    /// while the sources cannot be reached.
+    /// the bio's pop-up while it asks each source, while a busy MusicBrainz
+    /// keeps them asking, once each has answered, and while the sources cannot
+    /// be reached.
     static var iosSourceFieldScenes: [ShotScene] {
         [
             component("ios.component.source-field.name") {
@@ -25,18 +26,10 @@ extension ShotScene {
                 sourceField(.bio, bio)
             },
             component("ios.component.source-field.asking-each-source") {
-                sourceField(
-                    .bio,
-                    bio,
-                    menu: SourceMenuModel(
-                        rows: [
-                            .init(source: .wikipedia, state: .asking) { _ in },
-                            .init(source: .discogs, state: .asking) { _ in },
-                        ],
-                        unreachable: nil,
-                        discogsPage: nil
-                    )
-                )
+                sourceField(.bio, bio, menu: askingMenu(musicBrainzBusy: false))
+            },
+            component("ios.component.source-field.asking-while-musicbrainz-is-busy") {
+                sourceField(.bio, bio, menu: askingMenu(musicBrainzBusy: true))
             },
             component("ios.component.source-field.each-source-answered") {
                 sourceField(
@@ -56,6 +49,7 @@ extension ShotScene {
                             ) { _ in },
                             .init(source: .musicBrainz, state: .nothing) { _ in },
                         ],
+                        musicBrainzBusy: false,
                         unreachable: nil,
                         discogsPage: BoardDetails.discogsPage
                     )
@@ -67,12 +61,26 @@ extension ShotScene {
                     bio,
                     menu: SourceMenuModel(
                         rows: [],
+                        musicBrainzBusy: false,
                         unreachable: [.wikipedia, .discogs],
                         discogsPage: nil
                     )
                 )
             },
         ]
+    }
+
+    /// The pop-up while both sources ask.
+    private static func askingMenu(musicBrainzBusy: Bool) -> SourceMenuModel {
+        SourceMenuModel(
+            rows: [
+                .init(source: .wikipedia, state: .asking) { _ in },
+                .init(source: .discogs, state: .asking) { _ in },
+            ],
+            musicBrainzBusy: musicBrainzBusy,
+            unreachable: nil,
+            discogsPage: nil
+        )
     }
 
     private static var bio: String {

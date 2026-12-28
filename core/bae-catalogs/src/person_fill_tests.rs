@@ -25,7 +25,7 @@ fn member(catalog: LookupCatalog, id: &str, instruments: &[&str]) -> CatalogMemb
 }
 
 fn snapshot(sources: Vec<(FetchedSource, SourceState)>) -> SourcesSnapshot {
-    SourcesSnapshot { sources }
+    SourcesSnapshot { sources, musicbrainz_busy: false }
 }
 
 /// Each language takes Wikipedia's bio where Wikipedia has an article in it,

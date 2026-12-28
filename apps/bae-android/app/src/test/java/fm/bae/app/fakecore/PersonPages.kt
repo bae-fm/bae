@@ -488,6 +488,7 @@ internal class PersonPages(
             BridgeTextMenu(
                 listOf(textRow(BridgePersonSource.MUSIC_BRAINZ, CATALOG_NAME), textRow(BridgePersonSource.WIKIPEDIA, null)),
                 null,
+                musicbrainzBusy = false,
                 discogsPage = null,
             )
         val discogsPage = person(id).discogsRecordPage
@@ -500,6 +501,7 @@ internal class PersonPages(
                     textRow(BridgePersonSource.WIKIPEDIA, WIKIPEDIA_BIO),
                 ),
                 null,
+                musicbrainzBusy = false,
                 discogsPage = discogsPage,
             )
         val links =
@@ -509,6 +511,7 @@ internal class PersonPages(
                     BridgeLinksMenuRow(BridgePersonSource.WIKIPEDIA, BridgeLinksRowState.Gives(listOf(WIKIPEDIA_URL))),
                 ),
                 null,
+                musicbrainzBusy = false,
                 discogsPage = null,
             )
         FakePersonSourceMenusSubscription(line).also { it.pulls.deliver(BridgePersonSourceMenus(name, bio, links)) }
@@ -534,7 +537,7 @@ internal class PersonPages(
             }
         val discogs =
             page.discogsSectionPage?.let { sourceSection(BridgeFetchedSource.DISCOGS, DISCOGS_SOURCE_PICTURE, keptUrls, it) }
-        page.sourcePictureReads.publish(BridgePersonSourcePictures(listOfNotNull(commons, discogs), null, null))
+        page.sourcePictureReads.publish(BridgePersonSourcePictures(listOfNotNull(commons, discogs), null, null, musicbrainzBusy = false))
     }
 
     private fun sourceSection(

@@ -1,8 +1,4 @@
-use super::super::{BridgeCatalog, BridgeMessage, BridgeMessageArg};
-
-/// The key of the words that each wait on a MusicBrainz that turns everyone
-/// away says, an import's preparation and an apply's read included.
-pub const MUSICBRAINZ_BUSY_KEY: &str = "core.import.prepare.musicbrainz_busy";
+use super::super::{BridgeCatalog, BridgeMessage, BridgeMessageArg, MUSICBRAINZ_BUSY_KEY};
 
 /// A network read an apply of a catalog release waits on: an import pick or
 /// the release editor's. Mirrors `bae_import::CatalogApplyStep`.

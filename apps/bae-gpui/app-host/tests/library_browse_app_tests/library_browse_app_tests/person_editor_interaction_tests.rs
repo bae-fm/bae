@@ -3,7 +3,7 @@
 use bae_gpui_bae_kit::{
     text, theme::ThemeSpace, BridgeFetchedSource, BridgeLookupCatalog, BridgeNameChange,
     BridgePersonEditTextRequest, BridgePersonHead, BridgePersonSource, BridgePersonSourcePictures,
-    BridgePictureSection, BridgePictureSectionState,
+    BridgePictureSection, BridgePictureSectionState, BridgeTextRowState,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_work_budgets::{
@@ -265,6 +265,7 @@ fn browse_sources_opens_the_pictures(cx: &mut TestAppContext) {
             state: BridgePictureSectionState::NeedsKey,
         }],
         asking: Some(vec![BridgeFetchedSource::Commons]),
+        musicbrainz_busy: false,
         unreachable: None,
     };
     fixtures.editor.source_pictures.set(PERSON.into(), vec![Ok(sources)]);
@@ -288,6 +289,48 @@ fn browse_sources_opens_the_pictures(cx: &mut TestAppContext) {
     let fetching = words.iter().position(|painted| painted == line);
     let fetching = fetching.unwrap_or_else(|| panic!("{line} is not in {words:?}"));
     assert!(needs < fetching, "{words:?}");
+    stage.close();
+}
+
+const BUSY: &str = "MusicBrainz is busy. Waiting…";
+
+/// While a busy MusicBrainz keeps the sources waiting, an open source menu says so.
+#[gpui::test]
+fn a_source_menu_says_music_brainz_is_busy(cx: &mut TestAppContext) {
+    let mut fixtures = editor_fixtures();
+    let mut menus = bio_menus(BridgePersonSource::MusicBrainz, "A bio.");
+    menus.bio.rows[0].state = BridgeTextRowState::Asking;
+    menus.bio.musicbrainz_busy = true;
+    fixtures.editor.menus.set((PERSON.into(), None), vec![Ok(menus)]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    open_editor(&mut stage, cx);
+
+    stage.press(Role::Text, "Wikipedia", cx);
+
+    assert!(shows(&mut stage, BUSY), "{:?}", stage.words());
+    stage.close();
+}
+
+/// While a busy MusicBrainz keeps the sources waiting, the pictures sheet's line under its
+/// sections says so in place of the sources' names.
+#[gpui::test]
+fn the_pictures_sheet_says_music_brainz_is_busy(cx: &mut TestAppContext) {
+    let mut fixtures = editor_fixtures();
+    let sources = BridgePersonSourcePictures {
+        sections: Vec::new(),
+        asking: Some(vec![BridgeFetchedSource::Commons]),
+        musicbrainz_busy: true,
+        unreachable: None,
+    };
+    fixtures.editor.source_pictures.set(PERSON.into(), vec![Ok(sources)]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    open_editor(&mut stage, cx);
+
+    stage.press(Role::Button, "Browse sources…", cx);
+
+    let words = stage.words();
+    assert!(words.iter().any(|painted| painted == BUSY), "{words:?}");
+    assert!(!words.iter().any(|painted| painted.starts_with("Fetching pictures")), "{words:?}");
     stage.close();
 }
 

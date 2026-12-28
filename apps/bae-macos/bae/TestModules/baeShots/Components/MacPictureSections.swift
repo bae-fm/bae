@@ -30,6 +30,10 @@ extension ShotScene {
             .copyAlreadyKept
         ),
         pictureSections("mac.component.picture-sections.fetching", .fetching),
+        pictureSections(
+            "mac.component.picture-sections.waiting-on-musicbrainz",
+            .busy
+        ),
         pictureSections("mac.component.picture-sections.offline", .offline),
         pictureSections("mac.component.picture-sections.picture-added", .added),
     ]
@@ -53,7 +57,7 @@ extension ShotScene {
         // Each source picture spins until its bytes are drawn, so the sheet
         // is drawn once the only spinner left is the one that names the
         // sources still asked.
-        let spinners = shot == .fetching ? 1 : 0
+        let spinners = shot == .fetching || shot == .busy ? 1 : 0
         let isDrawn: @MainActor (NSView) -> Bool = { host in
             spinnerCount(under: host) == spinners
         }
@@ -105,11 +109,21 @@ extension ShotScene {
     /// The menus of the person editor's sources, which the sheet never
     /// reads.
     static var emptySourceMenus: BridgePersonSourceMenus {
-        let text = BridgeTextMenu(rows: [], unreachable: nil, discogsPage: nil)
+        let text = BridgeTextMenu(
+            rows: [],
+            unreachable: nil,
+            musicbrainzBusy: false,
+            discogsPage: nil
+        )
         return BridgePersonSourceMenus(
             name: text,
             bio: text,
-            links: BridgeLinksMenu(rows: [], unreachable: nil, discogsPage: nil)
+            links: BridgeLinksMenu(
+                rows: [],
+                unreachable: nil,
+                musicbrainzBusy: false,
+                discogsPage: nil
+            )
         )
     }
 }

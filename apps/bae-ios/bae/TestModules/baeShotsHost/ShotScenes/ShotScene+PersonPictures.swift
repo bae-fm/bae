@@ -25,7 +25,7 @@ extension ShotScene {
 
     /// What core hands the pictures sheet.
     enum PicturesShot {
-        case sources, fetching, offline
+        case sources, fetching, busy, offline
 
         /// How many sources' pictures the sheet shows.
         @MainActor
@@ -206,19 +206,22 @@ extension ShotScene {
             return BridgePersonSourcePictures(
                 sections: [section(.commons, 3), section(.discogs, 4)],
                 asking: nil,
-                unreachable: nil
+                unreachable: nil,
+                musicbrainzBusy: false
             )
-        case .fetching:
+        case .fetching, .busy:
             return BridgePersonSourcePictures(
                 sections: [],
                 asking: [.commons, .discogs],
-                unreachable: nil
+                unreachable: nil,
+                musicbrainzBusy: shot == .busy
             )
         case .offline:
             return BridgePersonSourcePictures(
                 sections: [],
                 asking: nil,
-                unreachable: [.commons, .discogs]
+                unreachable: [.commons, .discogs],
+                musicbrainzBusy: false
             )
         }
     }

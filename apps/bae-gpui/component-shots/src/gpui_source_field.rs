@@ -22,11 +22,12 @@ const BIO: &str = "Juno Vale is a singer and pianist who writes slow, close song
 enum Menu {
     Closed,
     Asking,
+    Busy,
     Answered,
     Offline,
 }
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 6] = [
     component("gpui.component.source-field.name", |window, cx| {
         let pop_up = pop_up("Discogs", false, window, cx);
         preview(field("Name", "Juno Vale", pop_up))
@@ -34,6 +35,9 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
     component("gpui.component.source-field.bio", |w, cx| bio(Menu::Closed, px(0.), w, cx)),
     component("gpui.component.source-field.asking-each-source", |w, cx| {
         bio(Menu::Asking, px(220.), w, cx)
+    }),
+    component("gpui.component.source-field.asking-while-musicbrainz-is-busy", |w, cx| {
+        bio(Menu::Busy, px(260.), w, cx)
     }),
     component("gpui.component.source-field.each-source-answered", |w, cx| {
         bio(Menu::Answered, px(280.), w, cx)
@@ -105,8 +109,9 @@ fn model(menu: Menu) -> Option<SourceMenuModel<String>> {
     };
     match menu {
         Menu::Closed => None,
-        Menu::Asking => Some(SourceMenuModel {
+        Menu::Asking | Menu::Busy => Some(SourceMenuModel {
             rows: rows([SourceMenuLine::Asking, SourceMenuLine::Asking, SourceMenuLine::Asking]),
+            musicbrainz_busy: matches!(menu, Menu::Busy),
             unreachable: None,
             discogs_page: None,
         }),
@@ -120,6 +125,7 @@ fn model(menu: Menu) -> Option<SourceMenuModel<String>> {
                 SourceMenuLine::Gives("Singer and pianist from Bergen.".into()),
                 SourceMenuLine::Nothing,
             ]),
+            musicbrainz_busy: false,
             unreachable: None,
             discogs_page: Some(
                 "https://www.discogs.com/artist/1".parse().expect("a valid address"),
@@ -127,6 +133,7 @@ fn model(menu: Menu) -> Option<SourceMenuModel<String>> {
         }),
         Menu::Offline => Some(SourceMenuModel {
             rows: Vec::new(),
+            musicbrainz_busy: false,
             unreachable: Some(sources.into()),
             discogs_page: None,
         }),

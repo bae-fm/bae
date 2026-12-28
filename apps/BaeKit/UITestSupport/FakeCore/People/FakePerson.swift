@@ -49,7 +49,8 @@
                 BridgePersonSourcePictures(
                     sections: [],
                     asking: nil,
-                    unreachable: nil
+                    unreachable: nil,
+                    musicbrainzBusy: false
                 )
         ) {
             self.head = head

@@ -1855,7 +1855,9 @@ Only Discogs and Wikimedia Commons
 give pictures, so the sections are theirs, and a source that gave none has no
 section; a Discogs section without a stored key says it needs the key. While
 sources still answer, one line with a spinner under the sections names them
-("Fetching pictures from Wikimedia Commons and Discogs…"). Offline,
+("Fetching pictures from Wikimedia Commons and Discogs…"), and while
+MusicBrainz turns everyone away and keeps them waiting (§3.4), that line says
+"MusicBrainz is busy. Waiting…" instead. Offline,
 only the kept pictures show, and one line under them names every source bae
 can't reach ("bae cannot reach Wikimedia Commons or Discogs offline, so only
 kept pictures show."). bae fetches the bytes of each source picture on every
@@ -1925,7 +1927,9 @@ a stored Discogs key, and the menu shows Discogs as needing the key; a phone
 stores no key, so on a phone Discogs always needs it. A source bae can't reach
 has no row: the menu says in one line which sources, naming every one of them
 ("bae cannot reach Wikipedia or Discogs offline, so the bio stays as it is."),
-and the field stays as it is. Switching the language asks the sources
+and the field stays as it is. While MusicBrainz turns everyone away and keeps
+the sources waiting (§3.4), an open menu also says "MusicBrainz is busy.
+Waiting…" under its rows. Switching the language asks the sources
 again. The editor has no *Edited* choice and no note that a source has changed.
 While the name, or the bio or the links of the
 language shown, have a value from Discogs, one Discogs data notice (§2.5,

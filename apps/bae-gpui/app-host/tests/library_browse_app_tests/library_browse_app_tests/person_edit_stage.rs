@@ -84,13 +84,24 @@ pub(super) fn text(language: &str, bio: &str) -> BridgePersonEditText {
 pub(super) fn bio_menus(source: BridgePersonSource, bio: &str) -> BridgePersonSourceMenus {
     let state = BridgeTextRowState::Gives { value: bio.into() };
     BridgePersonSourceMenus {
-        name: BridgeTextMenu { rows: Vec::new(), unreachable: None, discogs_page: None },
-        bio: BridgeTextMenu {
-            rows: vec![BridgeTextMenuRow { source, state }],
+        name: BridgeTextMenu {
+            rows: Vec::new(),
+            musicbrainz_busy: false,
             unreachable: None,
             discogs_page: None,
         },
-        links: BridgeLinksMenu { rows: Vec::new(), unreachable: None, discogs_page: None },
+        bio: BridgeTextMenu {
+            rows: vec![BridgeTextMenuRow { source, state }],
+            musicbrainz_busy: false,
+            unreachable: None,
+            discogs_page: None,
+        },
+        links: BridgeLinksMenu {
+            rows: Vec::new(),
+            musicbrainz_busy: false,
+            unreachable: None,
+            discogs_page: None,
+        },
     }
 }
 

@@ -85,6 +85,7 @@ fn fixtures() -> FakePeopleFixtures {
             section(BridgeFetchedSource::Discogs, DISCOGS),
         ],
         asking: None,
+        musicbrainz_busy: false,
         unreachable: None,
     };
     editor.source_pictures.set(PERSON.into(), vec![Ok(sections)]);
@@ -511,6 +512,7 @@ async fn a_tile_is_named_by_its_source_and_chip(_cx: &mut TestAppContext) {
             },
         }],
         asking: None,
+        musicbrainz_busy: false,
         unreachable: None,
     };
     fixtures.editor.source_pictures.set(PERSON.into(), vec![Ok(sections)]);
@@ -560,6 +562,7 @@ fn paged_fixtures() -> FakePeopleFixtures {
     let sections = BridgePersonSourcePictures {
         sections: vec![section(BridgeFetchedSource::Commons, COMMONS), discogs],
         asking: None,
+        musicbrainz_busy: false,
         unreachable: None,
     };
     fixtures.editor.source_pictures.set(PERSON.into(), vec![Ok(sections)]);

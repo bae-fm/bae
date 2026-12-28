@@ -23,6 +23,12 @@ class AndroidPictureSectionsShots : BaeBoardShot() {
         component("android.component.picture-sections.fetching") { Sections(previewKeptPictures(2), previewFetchingPictures()) }
 
     @Test
+    fun androidComponentPictureSectionsWaitingOnMusicbrainz() =
+        component("android.component.picture-sections.waiting-on-musicbrainz") {
+            Sections(previewKeptPictures(2), previewFetchingPictures(musicBrainzBusy = true))
+        }
+
+    @Test
     fun androidComponentPictureSectionsOffline() =
         component("android.component.picture-sections.offline") { Sections(previewKeptPictures(2), previewUnreachablePictures()) }
 }

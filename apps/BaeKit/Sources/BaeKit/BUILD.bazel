@@ -150,6 +150,7 @@ baekit_swift_library(
         "StillLayer.swift",
         "StorageActionDidNothing.swift",
         "StorageUsage.swift",
+        "String+MusicBrainzBusy.swift",
         "Theme.swift",
         "ThemeAccent.swift",
         "ThemeSurface.swift",

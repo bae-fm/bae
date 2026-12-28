@@ -8,6 +8,7 @@ bae_swift_test_library(
         "PersonEditorFixture.swift",
         "PersonEditorInteractionTests.swift",
         "PersonEditorInteractionTests+Discogs.swift",
+        "PersonEditorInteractionTests+MusicBrainzBusy.swift",
         "PersonMergeInteractionTests.swift",
         "PersonMergeInteractionTests+Question.swift",
         "PersonPicturesInteractionTests.swift",

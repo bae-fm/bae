@@ -43,7 +43,8 @@ macro_rules! field_menu_types {
         }
 
         /// A field's source menu: a row for each source that can be asked, in
-        /// the order sources show, and the sources that could not be reached,
+        /// the order sources show, whether a busy MusicBrainz keeps the rows
+        /// asking, and the sources that could not be reached,
         /// which the menu names in one line ("bae can't reach Wikipedia or
         /// Discogs offline, so the bio stays as it is.") and gives no row; none
         /// while every source can be reached. `discogs_page` is the page the
@@ -53,6 +54,9 @@ macro_rules! field_menu_types {
         pub struct $menu {
             pub rows: Vec<$row>,
             pub unreachable: Option<Vec<crate::types::BridgePersonSource>>,
+            /// Whether MusicBrainz turns everyone away and keeps the ask
+            /// waiting, which the menu says.
+            pub musicbrainz_busy: bool,
             pub discogs_page: Option<url::Url>,
         }
 
@@ -79,6 +83,7 @@ macro_rules! field_menu_types {
                             .map(crate::types::BridgePersonSource::from_core)
                             .collect()
                     }),
+                    musicbrainz_busy: menu.musicbrainz_busy,
                     discogs_page: menu.discogs_page,
                 }
             }
@@ -158,6 +163,9 @@ pub struct BridgePersonSourcePictures {
     pub asking: Option<Vec<BridgeFetchedSource>>,
     /// None while every source can be reached.
     pub unreachable: Option<Vec<BridgeFetchedSource>>,
+    /// Whether MusicBrainz turns everyone away and keeps the sources asked
+    /// waiting, which the screen says in place of their names.
+    pub musicbrainz_busy: bool,
 }
 
 impl BridgePersonSourcePictures {
@@ -194,6 +202,7 @@ impl BridgePersonSourcePictures {
             unreachable: pictures
                 .unreachable
                 .map(|sources| sources.into_iter().map(BridgeFetchedSource::from_core).collect()),
+            musicbrainz_busy: pictures.musicbrainz_busy,
         }
     }
 }

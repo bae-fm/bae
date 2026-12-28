@@ -29,6 +29,18 @@ extension ShotScene {
                 rows: [.wikipedia, .discogs]
                     .map { BridgeTextMenuRow(source: $0, state: .asking) },
                 unreachable: nil,
+                musicbrainzBusy: false,
+                discogsPage: nil
+            )
+        ),
+        sourceField(
+            "mac.component.source-field.asking-while-musicbrainz-is-busy",
+            height: 260,
+            menu: BridgeTextMenu(
+                rows: [.wikipedia, .discogs]
+                    .map { BridgeTextMenuRow(source: $0, state: .asking) },
+                unreachable: nil,
+                musicbrainzBusy: true,
                 discogsPage: nil
             )
         ),
@@ -51,6 +63,7 @@ extension ShotScene {
                     BridgeTextMenuRow(source: .musicBrainz, state: .nothing),
                 ],
                 unreachable: nil,
+                musicbrainzBusy: false,
                 discogsPage: boardDiscogsPage
             )
         ),
@@ -60,6 +73,7 @@ extension ShotScene {
             menu: BridgeTextMenu(
                 rows: [],
                 unreachable: [.wikipedia, .discogs],
+                musicbrainzBusy: false,
                 discogsPage: nil
             )
         ),

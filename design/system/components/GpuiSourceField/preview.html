@@ -23,6 +23,7 @@
     W('Name', h('div', { style: { width: 620 } }, h(B.GpuiSourceField, { label: 'Name', value: 'Juno Vale', source: 'Discogs' }))),
     W('Bio', bio()),
     W('Asking each source', bio('loading', 220)),
+    W('Asking while MusicBrainz is busy', bio('busy', 260)),
     W('Each source answered', bio('loaded', 280)),
     W('Offline', bio('offline', 150))));
 </script>
