@@ -496,7 +496,7 @@ extension ReleaseEditorPressingInteractionTests {
             }
             #expect(run.calls("releaseEdit.withPressingFact") == ["\(fact)"])
             #expect(
-                try hasField(named: name, value: label, in: sheet, run: run)
+                try run.field(name, shows: label, in: sheet)
             )
             #expect(run.calls("saveReleaseEdit").isEmpty)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")

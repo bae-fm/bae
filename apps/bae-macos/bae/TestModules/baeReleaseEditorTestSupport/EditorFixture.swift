@@ -602,12 +602,7 @@ extension EditorFixture {
         run: HarnessWindow
     ) throws {
         #expect(
-            try hasField(
-                named: "Album title",
-                value: value,
-                in: sheet,
-                run: run
-            )
+            try run.field("Album title", shows: value, in: sheet)
         )
     }
 
@@ -700,20 +695,6 @@ extension EditorFixture {
             run.calls("saveReleaseEdit").count >= count
         }
     }
-}
-
-@MainActor
-func hasField(
-    named name: String,
-    value: String,
-    in window: NSWindow,
-    run: HarnessWindow
-) throws -> Bool {
-    try AccessibilityTree.layerNodes(in: window)
-        .contains { node in
-            guard case .text(let text) = node.value else { return false }
-            return run.names(node).contains(name) && text == value
-        }
 }
 
 /// The line `name` of the open menu, once the menu lists it.

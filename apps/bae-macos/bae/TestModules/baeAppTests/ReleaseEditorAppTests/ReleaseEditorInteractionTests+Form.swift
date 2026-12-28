@@ -154,12 +154,11 @@ extension ReleaseEditorInteractionTests {
             let pick = BridgeAlbumPick.album(albumId: album.id)
             #expect(run.calls("releaseEdit.withAlbum") == ["\(pick)"])
             #expect(
-                try hasField(
-                    named: "Album",
-                    value: FactList.joined([album.title, album.artistLine.text]
+                try run.field(
+                    "Album",
+                    shows: FactList.joined([album.title, album.artistLine.text]
                     ),
-                    in: editor,
-                    run: run
+                    in: editor
                 )
             )
             #expect(run.calls("saveReleaseEdit").isEmpty)
@@ -213,11 +212,10 @@ extension ReleaseEditorInteractionTests {
             #expect(run.window.attachedSheet === editor)
             #expect(editor.attachedSheet == nil)
             #expect(
-                try hasField(
-                    named: "Side or disc",
-                    value: localizedCoreString("ui.import.sheet.ignored"),
-                    in: editor,
-                    run: run
+                try run.field(
+                    "Side or disc",
+                    shows: localizedCoreString("ui.import.sheet.ignored"),
+                    in: editor
                 )
             )
             #expect(run.calls("saveReleaseEdit").count == 1)
@@ -293,14 +291,13 @@ extension ReleaseEditorInteractionTests {
                 #expect(choose.accessibilityPerformPress())
             }
             #expect(
-                try hasField(
-                    named: "Album",
-                    value: FactList.joined([
+                try run.field(
+                    "Album",
+                    shows: FactList.joined([
                         EditorFixture.album.album.title,
                         EditorFixture.kept.joined(separator: ", "),
                     ]),
-                    in: sheet,
-                    run: run
+                    in: sheet
                 )
             )
             #expect(
@@ -835,11 +832,10 @@ extension ReleaseEditorInteractionTests {
             }
             #expect(run.calls("releaseEdit.withField") == ["\(field), \(year)"])
             #expect(
-                try hasField(
-                    named: field == .albumYear ? "Album year" : "Year",
-                    value: year,
-                    in: sheet,
-                    run: run
+                try run.field(
+                    field == .albumYear ? "Album year" : "Year",
+                    shows: year,
+                    in: sheet
                 )
             )
             #expect(run.calls("saveReleaseEdit").isEmpty)

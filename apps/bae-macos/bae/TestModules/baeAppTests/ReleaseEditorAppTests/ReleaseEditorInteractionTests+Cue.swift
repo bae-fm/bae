@@ -21,12 +21,7 @@ extension ReleaseEditorInteractionTests {
             try await EditorFixture.openEditor(in: run)
             let menu = try await run.layerElement("Side or disc")
             #expect(
-                try hasField(
-                    named: "Side or disc",
-                    value: "Disc 1",
-                    in: menu.window,
-                    run: run
-                )
+                try run.field("Side or disc", shows: "Disc 1", in: menu.window)
             )
             try run.press(menu)
             let second = try await menuLine("Disc 2", in: run)
@@ -36,12 +31,7 @@ extension ReleaseEditorInteractionTests {
                 #expect(second.accessibilityPerformPress())
             }
             #expect(
-                try hasField(
-                    named: "Side or disc",
-                    value: "Disc 2",
-                    in: menu.window,
-                    run: run
-                )
+                try run.field("Side or disc", shows: "Disc 2", in: menu.window)
             )
             let place = BridgeSheetPlace.on(side: .firstOf(2))
             #expect(
@@ -74,11 +64,10 @@ extension ReleaseEditorInteractionTests {
                 #expect(alternative.accessibilityPerformPress())
             }
             #expect(
-                try hasField(
-                    named: "Audio file",
-                    value: EditorCue.replacement.name,
-                    in: audio.window,
-                    run: run
+                try run.field(
+                    "Audio file",
+                    shows: EditorCue.replacement.name,
+                    in: audio.window
                 )
             )
             let file = String(
@@ -120,20 +109,10 @@ extension ReleaseEditorInteractionTests {
                 ]
             )
             #expect(
-                try hasField(
-                    named: "Side or disc",
-                    value: ignored,
-                    in: sheet,
-                    run: run
-                )
+                try run.field("Side or disc", shows: ignored, in: sheet)
             )
             #expect(
-                try hasField(
-                    named: "Title",
-                    value: "Disc audio",
-                    in: sheet,
-                    run: run
-                )
+                try run.field("Title", shows: "Disc audio", in: sheet)
             )
             #expect(try !run.layerWords(in: sheet).contains("Play"))
             #expect(run.calls("saveReleaseEdit").isEmpty)
@@ -193,11 +172,10 @@ extension ReleaseEditorInteractionTests {
             #expect(run.calls("releaseEdit.withSheetFile").isEmpty)
             #expect(run.calls("saveReleaseEdit").isEmpty)
             #expect(
-                try hasField(
-                    named: "Audio file",
-                    value: "Disc audio.flac",
-                    in: audio.window,
-                    run: run
+                try run.field(
+                    "Audio file",
+                    shows: "Disc audio.flac",
+                    in: audio.window
                 )
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")

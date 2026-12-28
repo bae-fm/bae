@@ -87,11 +87,10 @@ extension ReleaseEditorPressingInteractionTests {
                 .releaseEditor(.pickReleasePressing),
                 settling: "the form to show the picked release",
                 until: {
-                    try hasField(
-                        named: "Album title",
-                        value: EditorFixture.pickedTitle,
-                        in: pressing.window,
-                        run: run
+                    try run.field(
+                        "Album title",
+                        shows: EditorFixture.pickedTitle,
+                        in: pressing.window
                     )
                 }
             ) {
