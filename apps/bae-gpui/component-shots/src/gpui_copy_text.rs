@@ -1,7 +1,4 @@
-use bae_gpui_bae_kit::{
-    strings::{LocalePreferences, MessageBugs, Strings},
-    theme::ThemeSpace,
-};
+use bae_gpui_bae_kit::theme::ThemeSpace;
 use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use bae_gpui_components::{BoxRow, GpuiBox, GpuiServedAddresses, ServedAddress};
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
@@ -34,11 +31,7 @@ pub(super) fn settle_hovered(
 
 fn draw(several: bool, window: &mut Window, cx: &mut App) -> AnyElement {
     let theme = BaeShotLook::theme();
-    let strings = Strings::new(
-        LocalePreferences { languages: vec!["en".into()], ..Default::default() }.resolve(),
-        MessageBugs::new(|message| panic!("{message}")),
-    );
-    let strings = cx.new(|_| strings);
+    let strings = cx.new(|_| BaeShotLook::strings());
     let address = |url: &'static str, network: &'static str| ServedAddress {
         url: url.into(),
         network: Some(network.into()),
