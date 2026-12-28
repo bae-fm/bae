@@ -21,6 +21,9 @@ _OPTIONS = PLATFORM_OPTIONS.keys()
 _EDITION = "//bazel:edition"
 _KIND = "//bazel:kind"
 
+# Whether bae's own crates in the bridge compile optimized.
+_OPTIMIZE = "//bazel:optimize_workspace_crates"
+
 # The Mac app's build of its bridge, as bridge_library's attributes. The phones'
 # bridge for the Android tests on a Mac and the GPUI app's Mac program build with
 # it too, so that the crates that the bridge configuration does not change
@@ -40,6 +43,7 @@ def _bridge_transition_impl(settings, attr):
     out["//bazel/config:bridge"] = attr.config
     out[_EDITION] = "bae"
     out[_KIND] = "dev"
+    out[_OPTIMIZE] = attr.optimize
 
     # The APK, the unit tests and a direct build of the Kotlin bindings all
     # reach the Android bridge, and the Kotlin libraries and the tests reach the
@@ -70,7 +74,7 @@ def _bridge_transition_impl(settings, attr):
         })
     return out
 
-_OUTPUTS = _OPTIONS + ["//bazel/config:bridge", _EDITION, _KIND]
+_OUTPUTS = _OPTIONS + ["//bazel/config:bridge", _EDITION, _KIND, _OPTIMIZE]
 
 _bridge_transition = transition(
     implementation = _bridge_transition_impl,
@@ -91,7 +95,7 @@ def mac_program_settings(settings, config):
     Returns:
         The changed settings, those of the Mac app's bridge in `config`.
     """
-    return _bridge_transition_impl(settings, struct(config = config, **_MAC_APP_BUILD))
+    return _bridge_transition_impl(settings, struct(config = config, optimize = False, **_MAC_APP_BUILD))
 
 def _mac_program_transition_impl(settings, _attr):
     return mac_program_settings(settings, "dev")
@@ -131,6 +135,9 @@ bindings generators read, are those of `components` when it names them, and
         "config": attr.string(mandatory = True),
         "library": attr.label(mandatory = True, cfg = _bridge_transition),
         "minimum_os": attr.string(doc = "The Apple build's deployment target."),
+        "optimize": attr.bool(
+            doc = "Whether bae's own crates compile optimized. Development builds the third-party crates so already.",
+        ),
         "platform": attr.label(),
         "_allowlist_function_transition": attr.label(
             default = "@bazel_tools//tools/allowlists/function_transition_allowlist",

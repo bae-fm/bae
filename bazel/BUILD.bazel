@@ -1,4 +1,4 @@
-load("@bazel_skylib//rules:common_settings.bzl", "string_flag", "string_setting")
+load("@bazel_skylib//rules:common_settings.bzl", "bool_flag", "string_flag", "string_setting")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel/config:mac_bridge_crate_configs.bzl", "MAC_BRIDGE_CRATE_CONFIGS")
@@ -48,6 +48,24 @@ string_flag(
         "dev",
         "release",
     ],
+    visibility = ["//visibility:public"],
+)
+
+# Whether the workspace's own crates compile at opt-level 3 (member_rustc.bzl).
+# Development compiles the third-party crates so already. The transition of a
+# local release's bridge turns it on (bazel/bridge/defs.bzl), and the rest of
+# that app keeps the configuration of the development build. The third-party
+# crates and the steps that no feature changes turn it off again, as they reset
+# //bazel/config:bridge.
+bool_flag(
+    name = "optimize_workspace_crates",
+    build_setting_default = False,
+    visibility = ["//visibility:public"],
+)
+
+config_setting(
+    name = "workspace_crates_optimized",
+    flag_values = {":optimize_workspace_crates": "True"},
     visibility = ["//visibility:public"],
 )
 

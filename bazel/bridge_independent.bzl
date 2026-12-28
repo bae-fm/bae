@@ -12,6 +12,7 @@ for each platform, whichever bridge the crates that use them build for.
 # its own crates.
 _VALUES = {
     "//bazel/config:bridge": "dev",
+    "//bazel:optimize_workspace_crates": False,
     "@rules_rust//rust/settings:always_enable_metadata_output_groups": False,
 }
 

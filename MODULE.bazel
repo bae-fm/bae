@@ -1504,10 +1504,14 @@ bazel_dep(name = "rules_android", version = "0.8.2")
 # Android's build instead, so that a build can move it off the Mac. A toolchain
 # builds in the configuration of the APK's libraries, which take some of the same
 # files.
+#
+# rules_android marks each APK of a development build as debuggable. Android runs
+# such an app slower, and nothing here debugs one, so the patch marks none.
 single_version_override(
     module_name = "rules_android",
     patch_strip = 1,
     patches = [
+        "//bazel/patches:rules_android-no-debuggable-apk.patch",
         "//bazel/patches:rules_android-no-unconstrained-toolchains.patch",
         "//bazel/patches:rules_android-one-exec-group.patch",
         "//bazel/patches:rules_android-one-library-configuration.patch",

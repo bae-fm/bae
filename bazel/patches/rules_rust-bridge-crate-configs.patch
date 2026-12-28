@@ -13,18 +13,20 @@ diff --git a/rust/private/rust.bzl b/rust/private/rust.bzl
 
      rust_lib_name = determine_lib_name(
          crate_name,
-@@ -1046,11 +1051,39 @@
+@@ -1046,11 +1051,41 @@
          """),
      ),
  } | _COVERAGE_ATTRS | _EXPERIMENTAL_USE_CC_COMMON_LINK_ATTRS
 +
 +_BRIDGE_FLAG = "@@//bazel/config:bridge"
++_OPTIMIZE_FLAG = "@@//bazel:optimize_workspace_crates"
 +_MAC_BRIDGE_CRATE_CONFIGS = "@@//bazel:mac_bridge_crate_configs"
 +
 +def _bridge_crate_transition_impl(settings, attr):
-+    # Crate-universe targets already encode their platform feature set.
++    # Crate-universe targets already encode their platform feature set, and
++    # development compiles them optimized.
 +    if "cargo-bazel" in attr.tags:
-+        return {_BRIDGE_FLAG: "dev"}
++        return {_BRIDGE_FLAG: "dev", _OPTIMIZE_FLAG: False}
 +    config = settings[_BRIDGE_FLAG]
 +    # Generated workspace libraries name their crate root in their package.
 +    # Use that package and the target name before the attributes select.
@@ -33,12 +35,12 @@ diff --git a/rust/private/rust.bzl b/rust/private/rust.bzl
 +        label = "//%s:%s" % (crate_root.package, attr.name)
 +        configs = json.decode(settings[_MAC_BRIDGE_CRATE_CONFIGS])
 +        config = configs.get(label, {}).get(config, config)
-+    return {_BRIDGE_FLAG: config}
++    return {_BRIDGE_FLAG: config, _OPTIMIZE_FLAG: settings[_OPTIMIZE_FLAG]}
 
 +_bridge_crate_transition = transition(
 +    implementation = _bridge_crate_transition_impl,
-+    inputs = [_BRIDGE_FLAG, _MAC_BRIDGE_CRATE_CONFIGS],
-+    outputs = [_BRIDGE_FLAG],
++    inputs = [_BRIDGE_FLAG, _MAC_BRIDGE_CRATE_CONFIGS, _OPTIMIZE_FLAG],
++    outputs = [_BRIDGE_FLAG, _OPTIMIZE_FLAG],
 +)
 +
  rust_library = rule(

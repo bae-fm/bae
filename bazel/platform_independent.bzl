@@ -29,10 +29,11 @@ PLATFORM_OPTIONS = {
     "//command_line_option:watchos_minimum_os": None,
 }
 
-# What selects the bridge's features, which only the bridge's Rust reads, and
-# what the GPUI app's Windows check asks of rustc.
+# What selects the bridge's features and optimizes bae's crates, which only the
+# bridge's Rust reads, and what the GPUI app's Windows check asks of rustc.
 _RUST_OPTIONS = {
     "//bazel/config:bridge": "dev_linux",
+    "//bazel:optimize_workspace_crates": False,
     "@rules_rust//rust/settings:always_enable_metadata_output_groups": False,
     "@rules_rust//rust/settings:extra_rustc_flags": [],
 }

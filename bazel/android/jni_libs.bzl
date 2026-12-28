@@ -9,7 +9,8 @@ load("//bazel:platform_independent.bzl", "platform_independent")
 
 def _android_jni_libs_impl(ctx):
     strip = [f for f in ctx.files._ndk_binaries if f.path.endswith("/bin/llvm-strip")][0]
-    folder = ctx.actions.declare_directory("jniLibs/" + ctx.attr.abi)
+    # Two targets of one ABI have a bridge each, so the folder has the target's name.
+    folder = ctx.actions.declare_directory(ctx.label.name + "/" + ctx.attr.abi)
     ctx.actions.run_shell(
         inputs = [ctx.file.bridge] + ctx.files.libraries,
         tools = [strip],

@@ -3,6 +3,7 @@
 
 load("@aspect_gazelle_prebuilt//:def.bzl", "aspect_gazelle")
 load("@rules_python//python:defs.bzl", "py_test")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//bazel:check_packages.bzl", "PACKAGES")
 load("//bazel:check_srcs.bzl", "check_srcs")
@@ -102,6 +103,28 @@ sh_test(
     ],
     data = [":gazelle.check"] + GAZELLE_INPUTS,
     tags = ["check"],
+)
+
+# The Android app the person uses: `bazel run //apps/bae-android:install-local-release`
+# puts it in ~/Applications/bae-test and installs it on the connected phone
+# (app/install.sh). `builds-next bazel` reads the `person-app` tag, and `manual`
+# keeps CI's `//...` from building the optimized bridge.
+sh_binary(
+    name = "install-local-release",
+    srcs = ["//apps/bae-android/app:install.sh"],
+    args = [
+        "$(rootpath @android_sdk//:adb)",
+        "$(rootpath //apps/bae-android/app:app_local_release.apk)",
+        "bae.apk",
+    ],
+    data = [
+        "//apps/bae-android/app:app_local_release.apk",
+        "@android_sdk//:adb",
+    ],
+    tags = [
+        "manual",
+        "person-app",
+    ],
 )
 
 # The class jars of every source folder that the APK compiles.

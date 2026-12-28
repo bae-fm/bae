@@ -130,6 +130,18 @@ bridge_library(
     platform = "//bazel/platforms:android_arm64",
 )
 
+# The bridge of the Android app's local release: the debug app's, with bae's own
+# crates optimized. It takes the debug app's third-party crates, and it exports
+# what the debug app's Kotlin bindings declare.
+bridge_library(
+    name = "android_arm64_local_release_shared",
+    config = "android",
+    library = "//bae-bridge:bae_bridge_shared",
+    optimize = True,
+    platform = "//bazel/platforms:android_arm64",
+    tags = ["manual"],
+)
+
 bridge_library(
     name = "android_x86_64_shared",
     config = ANDROID_CONFIG,

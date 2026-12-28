@@ -161,6 +161,13 @@ aar_import(
     aar = "//bazel/android:jni_libs_aar",
 )
 
+# The same for the local release, whose bridge has bae's own crates optimized.
+aar_import(
+    name = "local_release_jni_libs",
+    aar = "//bazel/android:jni_libs_arm64_local_release_aar",
+    tags = ["manual"],
+)
+
 # The app's manifest with the minSdkVersion that build.gradle.kts sets.
 # Without it, rules_android links a library's resources at minSdkVersion 24,
 # and the launcher icon's adaptive-icon needs 26.
@@ -285,23 +292,34 @@ DEBUG_LIBRARIES = select({
     ],
 })
 
-# The full APK for arm64 phones, the debug one or under `-c opt` the release
-# one, signed with the key of //bazel/android:debug_keystore.
-android_binary(
-    name = "app",
-    custom_package = "fm.bae.app",
-    debug_key = "//bazel/android:debug_keystore",
-    manifest = ":binary_manifest",
-    manifest_values = MANIFEST_VALUES,
-    resource_files = [NETWORK_SECURITY_CONFIG],
-    # The class jars of its folders, which bae-android's screen fields check
-    # reads.
-    visibility = ["//apps/bae-android:__pkg__"],
-    deps = ENTRY_LIBRARIES + RUNTIME_LIBRARIES + FULL_LIBRARIES + DEBUG_LIBRARIES + [
-        ":jni_libs",
-        ":res",
-    ],
-)
+# The full APKs for arm64 phones, signed with the key of
+# //bazel/android:debug_keystore: `app` is the debug one, or under `-c opt` the
+# release one, and `app_local_release` is the debug one with an optimized
+# bridge. The two have the same Kotlin, resources and libraries, which build
+# once for both. A flag that changed the Kotlin of the second would compile the
+# app's every folder again.
+[
+    android_binary(
+        name = name,
+        custom_package = "fm.bae.app",
+        debug_key = "//bazel/android:debug_keystore",
+        manifest = ":binary_manifest",
+        manifest_values = MANIFEST_VALUES,
+        resource_files = [NETWORK_SECURITY_CONFIG],
+        tags = tags,
+        # bae-android's screen fields check reads the class jars of the debug
+        # APK's folders, and its install-local-release installs the other APK.
+        visibility = ["//apps/bae-android:__pkg__"],
+        deps = ENTRY_LIBRARIES + RUNTIME_LIBRARIES + FULL_LIBRARIES + DEBUG_LIBRARIES + [
+            jni_libs,
+            ":res",
+        ],
+    )
+    for name, jni_libs, tags in [
+        ("app", ":jni_libs", []),
+        ("app_local_release", ":local_release_jni_libs", ["manual"]),
+    ]
+]
 
 # The libraries whose third-party code an edition's APK has. The APK gets the
 # bridge through :jni_libs, which hides its crates, so the bridge is named here.
@@ -374,6 +392,12 @@ third_party_notices(
         "x86_64",
     ]
 ]
+
+# //apps/bae-android:install-local-release runs it too.
+exports_files(
+    ["install.sh"],
+    visibility = ["//apps/bae-android:__pkg__"],
+)
 
 # Builds the APK and installs it on the connected phone (install.sh).
 sh_binary(

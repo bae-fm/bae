@@ -331,21 +331,23 @@ label_flag(
 
 # The jniLibs of each ABI, and the same as an AAR of native libraries alone,
 # which the APK packages as it packages the native libraries of its Maven AARs.
+# The local release's have its own bridge.
 [
     [
         android_jni_libs(
-            name = "jni_libs_" + cpu,
+            name = "jni_libs_" + bridge,
             abi = abi,
-            bridge = "//bazel/bridge:android_%s_shared" % cpu,
+            bridge = "//bazel/bridge:android_%s_shared" % bridge,
             libraries = [
                 "//bazel/deps:ffmpeg_android_" + arch,
                 "//bazel/deps:libvips_android_" + arch,
             ],
+            tags = tags,
         ),
         generated_files(
-            name = "jni_libs_%s_aar" % cpu,
-            srcs = [":jni_libs_" + cpu],
-            outs = ["jni_libs_%s.aar" % cpu],
+            name = "jni_libs_%s_aar" % bridge,
+            srcs = [":jni_libs_" + bridge],
+            outs = ["jni_libs_%s.aar" % bridge],
             by_edition = True,
             cmd = """
 set -euo pipefail
@@ -354,17 +356,20 @@ printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android" pac
 printf 'Manifest-Version: 1.0\\n' > "$$work/MANIFEST.MF"
 $(execpath @bazel_tools//tools/zip:zipper) c "$$work/classes.jar" "META-INF/MANIFEST.MF=$$work/MANIFEST.MF"
 entries=("AndroidManifest.xml=$$work/AndroidManifest.xml" "classes.jar=$$work/classes.jar")
-for lib in $(execpath :jni_libs_{cpu})/*.so; do
+for lib in $(execpath :jni_libs_{bridge})/*.so; do
     entries+=("jni/{abi}/$$(basename "$$lib")=$$lib")
 done
 $(execpath @bazel_tools//tools/zip:zipper) c $@ "$${entries[@]}"
-""".replace("{cpu}", cpu).replace("{abi}", abi),
+""".replace("{bridge}", bridge).replace("{abi}", abi),
+            tags = tags,
             tools = ["@bazel_tools//tools/zip:zipper"],
+            visibility = ["//apps/bae-android:__subpackages__"],
         ),
     ]
-    for cpu, abi, arch in [
-        ("arm64", "arm64-v8a", "aarch64"),
-        ("x86_64", "x86_64", "x86_64"),
+    for bridge, abi, arch, tags in [
+        ("arm64", "arm64-v8a", "aarch64", []),
+        ("arm64_local_release", "arm64-v8a", "aarch64", ["manual"]),
+        ("x86_64", "x86_64", "x86_64", []),
     ]
 ]
 

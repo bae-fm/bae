@@ -1,0 +1,43 @@
+diff --git a/rules/android_binary/impl.bzl b/rules/android_binary/impl.bzl
+--- a/rules/android_binary/impl.bzl
++++ b/rules/android_binary/impl.bzl
+@@ -104,6 +104,8 @@
+         nocompress_extensions = ctx.attr.nocompress_extensions,
+         java_package = java_package,
+         compilation_mode = compilation_mode.get(ctx),
++        # Android runs a debuggable app slower, and bae debugs no APK.
++        debuggable = False,
+         shrink_resources = ctx.attr.shrink_resources,
+         use_android_resource_shrinking = read_possibly_native_flag(ctx, "android_resource_shrinking"),
+         use_android_resource_cycle_shrinking = read_possibly_native_flag(ctx, "experimental_android_resource_cycle_shrinking"),
+diff --git a/rules/resources.bzl b/rules/resources.bzl
+--- a/rules/resources.bzl
++++ b/rules/resources.bzl
+@@ -486,6 +486,7 @@
+         package_id = None,
+         use_r_package = False,
+         compilation_mode = _compilation_mode.FASTBUILD,
++        debuggable = None,
+         shrink_resources = None,
+         use_android_resource_shrinking = None,
+         use_android_resource_cycle_shrinking = None,
+@@ -546,6 +547,8 @@
+         an RPackage class, defaults to false. Used for privacy sandbox.
+       compilation_mode: String. A string that represents compilation mode. The
+         list of expected values are as follows: dbg, fastbuild, opt.
++      debuggable: A boolean. Whether Android lets a debugger attach to the app.
++        Defaults to None, which allows it when compilation_mode is not opt.
+       shrink_resources: Tristate. Whether resource shrinking is enabled by the rule.
+       use_android_resource_shrinking: Bool. Flag that controls the default value for
+         shrink_resources if the tristate value is auto (-1).
+@@ -769,7 +772,9 @@
+         aapt = aapt,
+         busybox = busybox,
+         host_javabase = host_javabase,
+-        debug = (compilation_mode != _compilation_mode.OPT) or ("hwasan" in ctx.features),
++        debug = debuggable if debuggable != None else (
++            (compilation_mode != _compilation_mode.OPT) or ("hwasan" in ctx.features)
++        ),
+         should_throw_on_conflict = should_throw_on_conflict,
+     )
+ 

@@ -11427,7 +11427,7 @@ root node ends that node's modifier chain with a modifier that counts the
 layout questions, and a composable that emits no node of its own, or several,
 counts its composition runs alone. A commit hook refuses a composable, a View
 class or a position callback of the Android app that does not count its work,
-and an optimized build counts nothing.
+and a release build has no counters.
 
 A test also reads each name's instances: the distinct nodes or Views that did
 layout work under it. An interaction test fails when a composable or View class
@@ -11584,7 +11584,7 @@ once, closes it and copies it into each of those tests' app directories.
 The creation test starts with an empty device and creates its own library
 through the host. The fixture track lasts a second. The audio output stops
 pulling after three quarters of a second, so a play counts (§5.3) and the
-output stops pulling before the track ends. An optimized build counts no work.
+output stops pulling before the track ends. A release build counts no work.
 
 The Android app's `CoreWiringSmokeTest` runs four tests on the real core, in the
 app's own activity: the grid shows the
@@ -13702,6 +13702,13 @@ a Mac, beside the Mac app. No release has that build. Its bundle ID is
 the same libraries and read the same keychain items, and while one app has a
 library open, the other cannot open it. The build has no iCloud entitlement, so
 it does not sync a library kept in iCloud.
+
+A developer can install an optimized dev build of the Android app on a phone.
+Its Rust is optimized and its Kotlin is the debug build's, with the counters of
+§11.4. The debug key signs it and its application ID is `fm.bae.app`, so it
+replaces a debug build on the phone and keeps its libraries, and Android refuses
+to install it over a release build. No build of the Android app accepts a
+debugger, because Android runs an app more slowly when the app accepts one.
 
 ---
 
