@@ -231,6 +231,7 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
             }
             redrawChangedRows(in: tableView)
             noteHeights(in: tableView)
+            replaceRowsOfAnotherKind(in: tableView)
         }
         pinnedStrip.forget()
     }
@@ -283,6 +284,35 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
             forRowIndexes: stale,
             columnIndexes: IndexSet(integer: 0)
         )
+    }
+
+    /// Replace each row whose row view was made for a header and now shows a
+    /// release, or the reverse: reloading a row's cell keeps its row view,
+    /// and AppKit draws no selection in a group row's. A row still loading
+    /// shows no selection, so it keeps its row view, and its height, until
+    /// its item lands. The table deselects a row it removes, and `update`
+    /// highlights the selected rows again.
+    private func replaceRowsOfAnotherKind(
+        in tableView: ImportCandidateTableView
+    ) {
+        var replaced = IndexSet()
+        tableView.enumerateAvailableRowViews { rowView, row in
+            guard row >= 0, row < rowCount, item(at: row) != nil else { return }
+            let isHeader = self.tableView(tableView, isGroupRow: row)
+            if rowView.isGroupRowStyle != isHeader {
+                replaced.insert(row)
+            }
+        }
+        guard !replaced.isEmpty else { return }
+        // `didRemove` gets -1 for a row the table removes, so the hold its
+        // placeholder took on the page ends here.
+        for row in replaced {
+            drawnHolds.removeValue(forKey: row)?.cancel()
+        }
+        tableView.beginUpdates()
+        tableView.removeRows(at: replaced, withAnimation: [])
+        tableView.insertRows(at: replaced, withAnimation: [])
+        tableView.endUpdates()
     }
 
     /// Draw every row anew, and the pinned header with them.

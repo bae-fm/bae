@@ -363,6 +363,100 @@ extension ImportCandidateTablePlaceTests {
 }
 
 extension ImportCandidateTablePlaceTests {
+    // MARK: A header's position that becomes a release's
+
+    @MainActor
+    @Test("a selected release where a header was shows the selection's tint")
+    func aReleaseWhereAHeaderWasShowsItsSelection() async throws {
+        try await Self.withHeaderAtRowTwo { table, slot, source in
+            await source.replaceItems((0..<80).map(Self.candidateItem))
+            try await Self.expectTintOnRowTwo(table, slot)
+        }
+    }
+
+    /// The list's window can leave the header's row, which draws blank until
+    /// the window holds it again, with a release there by then.
+    @MainActor
+    @Test("a selected release where a header was, once loaded, shows its tint")
+    func aReleaseLoadedWhereAHeaderWasShowsItsSelection() async throws {
+        try await Self.withHeaderAtRowTwo { table, slot, source in
+            let coordinator = try Self.coordinator(of: table)
+            let list = try #require(slot.list)
+            // The list's window stays around row 60 until the body returns.
+            try await list.withPage(containing: 60) {
+                await source.replaceItems((0..<80).map(Self.candidateItem))
+                try await Wait.untilLaidOut(table) {
+                    list.row(at: 2) == nil && coordinator.seenItem(at: 2) == nil
+                }
+            }
+            try await Self.expectTintOnRowTwo(table, slot)
+        }
+    }
+
+    /// Run `body` with a table of eighty rows that draws a group's header at
+    /// row 2 and releases at the others.
+    @MainActor
+    private static func withHeaderAtRowTwo(
+        _ body:
+            @MainActor (NSTableView, ImportListSlot, MutableImportList)
+            async throws -> Void
+    ) async throws {
+        var items = (0..<80).map(Self.candidateItem)
+        items[2] = headerItem(2)
+        let source = MutableImportList(items: items)
+        let store = ImportStore()
+        let uiStore = UiStore()
+        let slot = try await loadedSlot(source, store, uiStore)
+        try await ImportListHosting.withList(
+            store: store,
+            slot: slot,
+            uiStore: uiStore,
+            size: size
+        ) { table in
+            try await untilRowsDrawn(table, slot)
+            try await body(table, slot, source)
+        }
+    }
+
+    /// Select the releases at rows 2 and 4 once the table draws them, and
+    /// expect the same tint on both, and none on row 5.
+    @MainActor
+    private static func expectTintOnRowTwo(
+        _ table: NSTableView,
+        _ slot: ImportListSlot
+    ) async throws {
+        let coordinator = try coordinator(of: table)
+        let keys = [2, 4].map { Data(folderPath($0).utf8) }
+        try await Wait.untilLaidOut(table) {
+            coordinator.seenItem(at: 2)?.selectionKey == keys[0]
+                && coordinator.seenItem(at: 4)?.selectionKey == keys[1]
+        }
+        slot.selection.select(Set(keys))
+        try await Wait.untilLaidOut(table) {
+            table.selectedRowIndexes == [2, 4]
+        }
+        let selected = try background(ofRow: 4, in: table)
+        #expect(try background(ofRow: 5, in: table) != selected)
+        #expect(try background(ofRow: 2, in: table) == selected)
+    }
+
+    /// The colour `row` draws near its trailing edge, past its text.
+    @MainActor
+    private static func background(
+        ofRow row: Int,
+        in table: NSTableView
+    ) throws -> NSColor {
+        let rowView = try #require(
+            table.rowView(atRow: row, makeIfNecessary: false)
+        )
+        return try SnapshotTestSupport.colour(
+            in: SnapshotTestSupport.bitmap(of: rowView),
+            across: 0.95
+        )
+    }
+}
+
+extension ImportCandidateTablePlaceTests {
     // MARK: No animation
 
     /// A row that changes height, and each row it moves, is drawn at its
