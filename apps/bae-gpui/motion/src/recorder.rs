@@ -18,7 +18,7 @@ use bae_gpui_motion::{
     trace::{RefreshRate, Trace, VERSION},
 };
 use flate2::{read::GzDecoder, write::GzEncoder, Compression};
-use gpui::motion;
+use gpui::{motion, AnyWindowHandle, AsyncApp};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
@@ -63,11 +63,23 @@ fn output_line<T: Serialize>(output: &mut impl Write, event: &T) -> Result<()> {
     Ok(())
 }
 
-fn run_scene(
+/// What one scene's run leaves to write.
+struct Recorded {
+    trace: Trace,
+    frames: motion::Recording,
+    driver: Vec<DriverEvent>,
+}
+
+/// Runs `scene` in the running app. `window` is the previous scene's window, and
+/// this leaves this scene's there.
+async fn record_scene(
     scene: Scene,
     rate: RefreshRate,
-) -> Result<(Trace, motion::Recording, Vec<DriverEvent>)> {
+    window: &mut Option<AnyWindowHandle>,
+    cx: &mut AsyncApp,
+) -> Result<Recorded> {
     let capture = motion::Capture::new(RECORDS);
+    cx.update(|cx| cx.set_motion_capture(capture.clone()));
     let (events, inbox) = mpsc::sync_channel::<DriverEvent>(256);
     let writer = thread::spawn(move || -> std::result::Result<Vec<DriverEvent>, String> {
         let mut output = io::stdout().lock();
@@ -78,35 +90,19 @@ fn run_scene(
         }
         Ok(events)
     });
-
-    let run = Rc::new(RefCell::new(None));
-    let run_in_app = Rc::clone(&run);
-    let capture_for_app = capture.clone();
-    gpui_platform::application().run(move |cx| {
-        cx.set_motion_capture(capture_for_app);
-        cx.set_app_identity("fm.bae.motion", "bae motion recorder");
-        cx.spawn(async move |cx| {
-            let result = SceneRun::open(scene, rate, events, cx).await;
-            let failed = result.is_err();
-            *run_in_app.borrow_mut() = Some(result);
-            if failed {
-                cx.update(|cx| cx.quit());
-            }
-        })
-        .detach();
-        cx.activate(true);
-    });
-
-    let capture = capture.finish();
-    let result = run.borrow_mut().take().ok_or("GPUI did not start the scene")?;
+    let result = SceneRun::record(scene, rate, events, *window, cx).await;
+    let frames = capture.finish();
     let trace = match result {
-        Ok(run) => capture::trace(scene, run.borrow_mut().take_result(), &capture),
+        Ok((opened, run)) => {
+            *window = Some(opened);
+            capture::trace(scene, run, &frames)
+        }
         Err(error) => Trace {
             version: VERSION,
             scene: scene.name().to_owned(),
             completed: false,
             issues: vec![format!("GPUI could not open the window: {error}")],
-            lost_records: capture.lost,
+            lost_records: frames.lost,
             modes: Vec::new(),
             actions: Vec::new(),
             draws: Vec::new(),
@@ -114,7 +110,7 @@ fn run_scene(
         },
     };
     let driver = writer.join().map_err(|_| "The driver event writer panicked")??;
-    Ok((trace, capture, driver))
+    Ok(Recorded { trace, frames, driver })
 }
 
 fn artifact(output: &Path, name: String) -> Result<Artifact> {
@@ -156,21 +152,22 @@ fn write_manifest(
     )
 }
 
-fn capture_run(
+/// Writes a scene's trace, summary and manifest into `output`.
+fn write_scene(
     scene: Scene,
-    rate: RefreshRate,
+    recorded: Recorded,
     output: &Path,
     run: &str,
     commit: &str,
 ) -> Result<Verdict> {
-    let (trace, capture, driver) = run_scene(scene, rate)?;
+    let Recorded { trace, frames, driver } = recorded;
     let summary = score(&trace);
     let trace_name = "trace.json.gz";
     let mut gzip =
         GzEncoder::new(File::create_new(output.join(trace_name))?, Compression::default());
     serde_json::to_writer(
         &mut gzip,
-        &CaptureFile { trace: &trace, frames: &capture.records, driver: &driver },
+        &CaptureFile { trace: &trace, frames: &frames.records, driver: &driver },
     )?;
     gzip.finish()?.sync_all()?;
     let trace_file = artifact(output, trace_name.to_owned())?;
@@ -235,11 +232,7 @@ fn run() -> Result<Verdict> {
                 .split(',')
                 .map(|name| Scene::named(name).ok_or_else(|| format!("Unknown scene {name}")))
                 .collect::<std::result::Result<Vec<_>, _>>()?;
-            if let [scene] = scenes.as_slice() {
-                capture_run(*scene, rate, &output, run, commit)
-            } else {
-                capture_batch(&args, &scenes, &output, run, commit)
-            }
+            record(scenes, rate, output, run.clone(), commit.clone())
         }
         _ => Err(
             "Run record-motion record SCENES HZ OUTPUT RUN COMMIT or record-motion replay TRACE"
@@ -248,30 +241,53 @@ fn run() -> Result<Verdict> {
     }
 }
 
-fn capture_batch(
-    args: &[String],
+/// Records `scenes` in turn in one launch of the app.
+fn record(
+    scenes: Vec<Scene>,
+    rate: RefreshRate,
+    output: PathBuf,
+    run: String,
+    commit: String,
+) -> Result<Verdict> {
+    let recorded = Rc::new(RefCell::new(None));
+    let recorded_in_app = Rc::clone(&recorded);
+    gpui_platform::application().run(move |cx| {
+        cx.set_app_identity("fm.bae.motion", "bae motion recorder");
+        cx.spawn(async move |cx| {
+            let verdict = record_scenes(&scenes, rate, &output, &run, &commit, cx).await;
+            *recorded_in_app.borrow_mut() = Some(verdict);
+            cx.update(|cx| cx.quit());
+        })
+        .detach();
+        cx.activate(true);
+    });
+    let verdict = recorded.borrow_mut().take();
+    verdict.ok_or("GPUI quit before the recorder wrote every scene")?
+}
+
+/// One scene's files go into `output` itself. Several scenes get a folder each,
+/// with a summary and a manifest of them all beside the folders.
+async fn record_scenes(
     scenes: &[Scene],
+    rate: RefreshRate,
     output: &Path,
     run: &str,
     commit: &str,
+    cx: &mut AsyncApp,
 ) -> Result<Verdict> {
+    let mut window = None;
+    if let [scene] = scenes {
+        let recorded = record_scene(*scene, rate, &mut window, cx).await?;
+        return write_scene(*scene, recorded, output, run, commit);
+    }
     let mut status = Verdict::Pass;
     let mut summaries = Vec::new();
     let mut files = Vec::new();
-    let executable = env::current_exe()?;
-    for scene in scenes {
+    for &scene in scenes {
         let folder = output.join(scene.name());
         fs::create_dir(&folder)?;
-        let child = std::process::Command::new(&executable)
-            .args(["record", scene.name(), &args[2]])
-            .arg(&folder)
-            .args([run, commit])
-            .status()?;
-        let verdict = match child.code() {
-            Some(0) => Verdict::Pass,
-            Some(1) if folder.join("manifest.json").exists() => Verdict::Fail,
-            _ => Verdict::Incomplete,
-        };
+        let recorded = record_scene(scene, rate, &mut window, cx).await?;
+        let verdict = write_scene(scene, recorded, &folder, run, commit)?;
         status = match (status, verdict) {
             (Verdict::Incomplete, _) | (_, Verdict::Incomplete) => Verdict::Incomplete,
             (Verdict::Fail, _) | (_, Verdict::Fail) => Verdict::Fail,

@@ -78,6 +78,7 @@ rust_library(
         ],
         "//bazel/config:gpui_motion_linux": [
             "//apps/bae-gpui/fake-core:bae-gpui-fake-core",
+            "@crates_motion//:async-channel-2.5.0",
             "@crates_motion//:flate2-1.1.10",
             "@crates_motion//:gpui-0.3.0",
             "@crates_motion//:gpui_platform-0.3.0",
@@ -87,6 +88,7 @@ rust_library(
         ],
         "//bazel/config:gpui_motion_windows": [
             "//apps/bae-gpui/fake-core:bae-gpui-fake-core",
+            "@crates_motion//:async-channel-2.5.0",
             "@crates_motion//:flate2-1.1.10",
             "@crates_motion//:gpui-0.3.0",
             "@crates_motion//:gpui_platform-0.3.0",
@@ -193,6 +195,7 @@ rust_binary(
         "//bazel/config:gpui_motion_linux": [
             "//apps/bae-gpui/fake-core:bae-gpui-fake-core",
             ":bae-gpui-motion",
+            "@crates_motion//:async-channel-2.5.0",
             "@crates_motion//:flate2-1.1.10",
             "@crates_motion//:gpui-0.3.0",
             "@crates_motion//:gpui_platform-0.3.0",
@@ -203,6 +206,7 @@ rust_binary(
         "//bazel/config:gpui_motion_windows": [
             "//apps/bae-gpui/fake-core:bae-gpui-fake-core",
             ":bae-gpui-motion",
+            "@crates_motion//:async-channel-2.5.0",
             "@crates_motion//:flate2-1.1.10",
             "@crates_motion//:gpui-0.3.0",
             "@crates_motion//:gpui_platform-0.3.0",

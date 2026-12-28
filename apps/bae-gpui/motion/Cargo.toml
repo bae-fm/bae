@@ -12,6 +12,7 @@ path = "src/main.rs"
 required-features = ["recorder"]
 
 [dependencies]
+async-channel = { workspace = true, optional = true }
 bae-gpui-fake-core = { workspace = true, features = ["test-utils"], optional = true }
 flate2 = { workspace = true, optional = true }
 gpui = { workspace = true, features = ["profiler"], optional = true }
@@ -22,6 +23,7 @@ sha2 = { workspace = true, optional = true }
 
 [features]
 recorder = [
+    "dep:async-channel",
     "dep:bae-gpui-fake-core",
     "dep:flate2",
     "dep:gpui",

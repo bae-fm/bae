@@ -12464,9 +12464,10 @@ the window. The moving rectangle changes on 120 refresh callbacks. Desktop
 drivers can use the recorder’s events to coordinate a native border drag or
 an output move while the rectangle moves.
 
-Each recorder run supplies its frame capture to GPUI before opening a window.
-The recorder reports delivery as incomplete on backends that supply no
-display receipts.
+One launch of the recorder runs the named scenes in turn. Each scene has a
+window and a frame capture of its own, and the recorder supplies the capture
+to GPUI before it opens the window. The recorder reports delivery as
+incomplete on backends that supply no display receipts.
 
 The recorder writes a versioned trace, a summary and a manifest with file
 digests. The trace relates the window’s requests, inputs, draws and

@@ -6,10 +6,12 @@ use std::{
     time::{Duration, Instant},
 };
 
+use async_channel::Sender;
 use bae_gpui_fake_core::{FakeBridgeHost, OwedAnswers};
 use gpui::{
-    canvas, div, fill, point, prelude::*, px, rgb, size, App, AsyncApp, Bounds, Context, Entity,
-    GpuSpecs, MouseMoveEvent, PlatformInput, Render, Window, WindowBounds, WindowOptions,
+    canvas, div, fill, point, prelude::*, px, rgb, size, AnyWindowHandle, App, AsyncApp, Bounds,
+    Context, Entity, GpuSpecs, MouseMoveEvent, PlatformInput, Render, Window, WindowBounds,
+    WindowOptions,
 };
 use serde::Serialize;
 
@@ -184,8 +186,9 @@ pub struct SceneRun {
     losses: u64,
     started: Option<Started>,
     observed_native_change: bool,
-    completed: bool,
-    ended: bool,
+    /// Takes whether the scene reached its end condition. `None` once the
+    /// scene has ended.
+    ending: Option<Sender<bool>>,
 }
 
 /// The first refresh callback on which the window was active and visible.
@@ -203,27 +206,33 @@ pub struct SceneResult {
 }
 
 impl SceneRun {
-    pub async fn open(
+    /// Runs `scene` to its end in a new window, which it returns with the
+    /// result. `previous` is the window of the scene before, which closes once
+    /// the new one is open.
+    pub async fn record(
         scene: Scene,
         rate: RefreshRate,
         events: SyncSender<DriverEvent>,
+        previous: Option<AnyWindowHandle>,
         cx: &mut AsyncApp,
-    ) -> gpui::Result<Rc<RefCell<Self>>> {
-        Self::open_script(scene.script(), rate, events, cx, |window, cx, _, run| {
+    ) -> gpui::Result<(AnyWindowHandle, SceneResult)> {
+        Self::record_script(scene.script(), rate, events, previous, cx, |window, cx, _, run| {
             window.set_window_title("bae motion recorder");
             cx.new(|_| Rectangle { revision: 0, run })
         })
         .await
     }
 
-    pub async fn open_script<V: Render + 'static>(
+    /// [`Self::record`] for a script and a root view of the caller's.
+    pub async fn record_script<V: Render + 'static>(
         script: SceneScript,
         rate: RefreshRate,
         events: SyncSender<DriverEvent>,
+        previous: Option<AnyWindowHandle>,
         cx: &mut AsyncApp,
         root: impl FnOnce(&mut Window, &mut App, Arc<FakeBridgeHost>, Rc<RefCell<Self>>) -> Entity<V>
             + 'static,
-    ) -> gpui::Result<Rc<RefCell<Self>>> {
+    ) -> gpui::Result<(AnyWindowHandle, SceneResult)> {
         let fixture = Arc::new((script.fixture)());
         let action = Action {
             name: script.name.to_owned(),
@@ -239,6 +248,7 @@ impl SceneRun {
                 })
                 .collect(),
         };
+        let (ending, ended) = async_channel::bounded(1);
         let run = Rc::new(RefCell::new(Self {
             scene: script.name,
             fixture_name: script.fixture_name,
@@ -253,8 +263,7 @@ impl SceneRun {
             losses: 0,
             started: None,
             observed_native_change: false,
-            completed: false,
-            ended: false,
+            ending: Some(ending),
         }));
         let run_in_window = Rc::clone(&run);
         let options = cx.update(|cx| WindowOptions {
@@ -268,19 +277,38 @@ impl SceneRun {
         let window = cx
             .open_window(options, move |window, cx| root(window, cx, fixture, run_in_window))
             .await?;
-        window.update(cx, |_, window, cx| {
-            window.set_app_id("fm.bae.motion");
-            window.activate_window();
-            arm(window, window.window_handle(), Rc::clone(&run));
-            let deadline = cx.background_executor().timer(Duration::from_secs(15));
-            let run = Rc::clone(&run);
-            cx.spawn(async move |_, cx| {
-                deadline.await;
-                cx.update(|cx| run.borrow_mut().end(false, cx));
+        // The previous window closes only now, so that the recorder stays in
+        // front between scenes: Windows gives a new window focus when the
+        // program that opens it is already in front.
+        if let Some(previous) = previous {
+            previous
+                .update(cx, |_, window, _| window.remove_window())
+                .expect("the previous scene's window is open");
+        }
+        let deadline = window
+            .update(cx, |_, window, cx| {
+                window.set_app_id("fm.bae.motion");
+                window.activate_window();
+                // Closing the window ends its scene. The window stays until
+                // the next scene's opens.
+                let closing = Rc::clone(&run);
+                window.on_window_should_close(cx, move |_, _| {
+                    closing.borrow_mut().end(false);
+                    false
+                });
+                arm(window, window.window_handle(), Rc::clone(&run));
+                let deadline = cx.background_executor().timer(Duration::from_secs(15));
+                let run = Rc::clone(&run);
+                cx.spawn(async move |_, _| {
+                    deadline.await;
+                    run.borrow_mut().end(false);
+                })
             })
-            .detach();
-        })?;
-        Ok(run)
+            .expect("the scene's window is open");
+        let completed = ended.recv().await.expect("a run keeps its sender until it ends");
+        drop(deadline);
+        let result = run.borrow_mut().take_result(completed);
+        Ok((window.into(), result))
     }
 
     fn emit(&mut self, event: DriverEvent) {
@@ -291,18 +319,14 @@ impl SceneRun {
         }
     }
 
-    fn end(&mut self, completed: bool, cx: &App) {
-        if self.ended {
-            return;
+    fn end(&mut self, completed: bool) {
+        if let Some(ending) = self.ending.take() {
+            ending.try_send(completed).expect("the recorder waits for its scene to end");
         }
-        self.completed = completed;
-        self.ended = true;
-        cx.quit();
     }
 
-    pub fn take_result(&mut self) -> SceneResult {
+    fn take_result(&mut self, completed: bool) -> SceneResult {
         let scene = self.scene;
-        let completed = self.completed;
         self.emit(DriverEvent::Complete { scene, completed });
         drop(self.events.take());
         SceneResult {
@@ -321,7 +345,7 @@ fn arm(window: &Window, handle: gpui::AnyWindowHandle, run: Rc<RefCell<SceneRun>
         let viewport = Viewport::read(window, cx);
         let mut state = run.borrow_mut();
         let scene = state.scene;
-        if state.ended {
+        if state.ending.is_none() {
             return;
         }
         if state.started.is_none() && viewport.active && viewport.visible {
@@ -378,7 +402,7 @@ fn arm(window: &Window, handle: gpui::AnyWindowHandle, run: Rc<RefCell<SceneRun>
                     viewport,
                     state.observed_native_change,
                 );
-                state.end(completed, cx);
+                state.end(completed);
                 return;
             }
         }
@@ -402,8 +426,13 @@ impl Render for Rectangle {
             .on_mouse_move(cx.listener(move |this, event: &MouseMoveEvent, _, cx| {
                 let x = f32::from(event.position.x);
                 let revision = ((x - RECTANGLE_START) / 3.0).round() as u64;
+                let run = run.borrow();
+                // The window stays open after its scene ends, until the next
+                // one's opens, and the real pointer can still move over it.
+                if run.ending.is_none() {
+                    return;
+                }
                 let expected = run
-                    .borrow()
                     .action
                     .as_ref()
                     .expect("active scene action")

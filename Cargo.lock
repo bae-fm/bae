@@ -1947,6 +1947,7 @@ dependencies = [
 name = "bae-gpui-motion"
 version = "0.0.0-dev"
 dependencies = [
+ "async-channel",
  "bae-gpui-fake-core",
  "flate2",
  "gpui",
