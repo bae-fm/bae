@@ -9032,7 +9032,9 @@ seeks nowhere.
 
 A label whose text changes over time while nothing else on screen does keeps
 its width as its text changes: the seek bars' times, the side pane's
-elapsed time, and a transfer's bytes, speed and percent. The label's width is
+elapsed time, a transfer's bytes, speed and percent, and the count of the
+identifying popover, which keeps the width of the widest count of as many
+digits as the batch has releases. The label's width is
 that of the widest text it can show, or the width its row gives it, never the
 width of its current text, and its digits are as wide as each other. On macOS,
 Windows and Linux, a clock label reserves the width of a localized clock with

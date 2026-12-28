@@ -5,6 +5,7 @@ import Foundation
 import Testing
 
 @testable import ImportWindow
+@testable import MacComponents
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -277,5 +278,54 @@ struct ImportListControlsTests {
                 }
                 : []
         )
+    }
+}
+
+/// The count of the identifying popover as it changes.
+extension ImportListControlsTests {
+    @Test(
+        "The identifying popover keeps its count's width as it gains a digit"
+    )
+    func theIdentifyingPopoverKeepsItsCountsWidthAsItGainsADigit()
+        async throws
+    {
+        try await ImportListFixture.open { run in
+            try await run.withKeyFocus {
+                Self.publishCounts(in: run, identified: 9, admitted: 130)
+                try await run.settled("the identification to start")
+                try run.press("Identifying")
+                let row = try await run.layerControl(
+                    containing: "9 of 130",
+                    "the identifying popover to open"
+                )
+                // The bar fills the room that the count leaves it.
+                let oneDigit = try Self.barWidths(in: row.window)
+
+                for identified: UInt32 in [10, 100] {
+                    Self.publishCounts(
+                        in: run,
+                        identified: identified,
+                        admitted: 130
+                    )
+                    _ = try await run.layerControl(
+                        containing: "\(identified) of 130",
+                        "the popover to follow the count"
+                    )
+                    try await run.settled()
+                    #expect(try Self.barWidths(in: row.window) == oneDigit)
+                }
+            }
+        }
+    }
+
+    /// The width of each progress bar that `window` shows.
+    private static func barWidths(in window: NSWindow) throws -> [CGFloat] {
+        let content = try #require(window.contentView)
+        let widths = SnapshotTestSupport.descendants(of: content)
+            .compactMap { $0 as? ProgressTrackNSView }
+            .filter { !$0.isHiddenOrHasHiddenAncestor }
+            .map(\.frame.width)
+        try #require(!widths.isEmpty, "the window shows no progress bar")
+        return widths
     }
 }

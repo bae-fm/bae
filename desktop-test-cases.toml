@@ -5172,7 +5172,6 @@ reason = "One of the two GPUI tests starts the other in a display of its own."
 
 [[owed]]
 tests = [
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_controls_tests.rs::the_identifying_popover_keeps_its_counts_width_as_it_gains_a_digit",
     "apps/bae-gpui/app-host/tests/import_stores/import_stores/cover_gallery_tests.rs::a_failed_read_or_lookup_of_the_gallery_is_logged",
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_previous_imported_folders_search_takes_no_pick",
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_search_opened_from_a_previous_folders_cover_is_off",

@@ -25,10 +25,8 @@ struct IdentificationProgressView: View {
                 MacProgressLine(
                     String(localized: "Identifying"),
                     progress: progress.fraction,
-                    detail: String(
-                        localized:
-                            "\(progress.identified.formatted()) of \(progress.total.formatted())"
-                    )
+                    detail: Self.count(progress.identified, of: progress.total),
+                    widestDetail: widestCount
                 )
                 .themeText(.body)
                 .contentShape(Rectangle())
@@ -42,6 +40,22 @@ struct IdentificationProgressView: View {
                 )
         }
         .countsLayout(countsBody)
+    }
+
+    /// The count with as many nines in each number as the batch's total has
+    /// digits. The count's digits are as wide as each other, so no count of
+    /// this batch is wider.
+    private var widestCount: String {
+        var nines = 9 as UInt32
+        while nines < progress.total {
+            nines = nines * 10 + 9
+        }
+        return Self.count(nines, of: nines)
+    }
+
+    private static func count(_ identified: UInt32, of total: UInt32) -> String
+    {
+        String(localized: "\(identified.formatted()) of \(total.formatted())")
     }
 }
 

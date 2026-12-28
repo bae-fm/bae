@@ -12,6 +12,10 @@ public struct MacProgressLine<Label: View, Bar: View>: View {
     let bar: Bar
     /// The count after the bar. Nil when the line has only a phase to name.
     let detail: String?
+    /// The widest words the count can show, whose width it keeps, so that the
+    /// bar keeps its own as the count changes. Nil when the line has no count
+    /// that changes.
+    let widestDetail: String?
     let label: Label
     /// The words VoiceOver reads for the bar: the phase, as text.
     let barName: String
@@ -19,11 +23,13 @@ public struct MacProgressLine<Label: View, Bar: View>: View {
     public init(
         bar: Bar,
         detail: String? = nil,
+        widestDetail: String? = nil,
         barName: String,
         @ViewBuilder label: () -> Label
     ) {
         self.bar = bar
         self.detail = detail
+        self.widestDetail = widestDetail
         self.barName = barName
         self.label = label()
     }
@@ -65,11 +71,16 @@ public struct MacProgressLine<Label: View, Bar: View>: View {
                 .frame(minWidth: 48)
                 .accessibilityLabel(barName)
             if let detail {
-                Text(detail)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .foregroundStyle(Theme.textSecondary)
-                    .fixedSize()
+                ZStack(alignment: .trailing) {
+                    if let widestDetail {
+                        Text(widestDetail).hidden()
+                    }
+                    Text(detail)
+                }
+                .monospacedDigit()
+                .lineLimit(1)
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize()
             }
         }
     }
@@ -81,12 +92,14 @@ extension MacProgressLine where Bar == ProgressTrackBar {
     public init(
         progress: Double?,
         detail: String? = nil,
+        widestDetail: String? = nil,
         barName: String,
         @ViewBuilder label: () -> Label
     ) {
         self.init(
             bar: ProgressTrackBar(progress: progress),
             detail: detail,
+            widestDetail: widestDetail,
             barName: barName,
             label: label
         )
@@ -94,8 +107,18 @@ extension MacProgressLine where Bar == ProgressTrackBar {
 }
 
 extension MacProgressLine where Label == Text, Bar == ProgressTrackBar {
-    public init(_ label: String, progress: Double?, detail: String? = nil) {
-        self.init(progress: progress, detail: detail, barName: label) {
+    public init(
+        _ label: String,
+        progress: Double?,
+        detail: String? = nil,
+        widestDetail: String? = nil
+    ) {
+        self.init(
+            progress: progress,
+            detail: detail,
+            widestDetail: widestDetail,
+            barName: label
+        ) {
             Text(label)
         }
     }
