@@ -1,5 +1,5 @@
 //! A candidate's file tags: the stored reading while its audio is unchanged,
-//! a new complete reading when the files, the scan or a file decision moved,
+//! a new complete reading when a file changed,
 //! and the cover applying the tags selects.
 
 use super::*;
@@ -208,11 +208,10 @@ async fn changed_file_observations_read_the_tags_again() {
     shut_down(handle).await;
 }
 
-/// A scan that finds the same files leaves the stored reading standing — it
-/// re-read the very files that reading was taken from — while a file decision
-/// makes the candidate a different shape and its tags are read again.
+/// The reading is of the audio files, so a scan that finds the same files
+/// keeps it.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_file_decision_makes_the_tags_read_again() {
+async fn a_scan_that_finds_the_same_files_keeps_the_tag_reading() {
     let StoredCandidate { mut handle, candidate, key, tmp: _tmp, .. } =
         unread_stored_candidate().await;
     let reader = std::sync::Arc::new(CountingFileTagReader::immediate());
@@ -220,16 +219,21 @@ async fn a_file_decision_makes_the_tags_read_again() {
 
     rescan_into(&handle.services.tables, candidate).await;
 
-    let after_generation =
-        handle.read_file_tag_snapshot(&key, reader.clone()).await.unwrap().snapshot;
-    assert_eq!(reader.read_count(), 2);
-    assert_eq!(titles(&after_generation), vec![Some("Track Title 1"), Some("Track Title 2")]);
+    let after = handle.read_file_tag_snapshot(&key, reader.clone()).await.unwrap().snapshot;
+    assert_eq!(reader.read_count(), 2, "the stored reading answers");
+    assert_eq!(titles(&after), vec![Some("Track Title 1"), Some("Track Title 2")]);
     shut_down(handle).await;
+}
 
+/// The reading is of the audio files, and a decision about a sheet changes none
+/// of them, so the decision keeps it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_file_decision_keeps_the_tag_reading() {
     let StoredCandidate { mut handle, key, tmp: _tmp, .. } =
         stored_candidate_with_sheet(SECOND_FILE_IN_TWO).await;
     let reader = std::sync::Arc::new(CountingFileTagReader::immediate());
     pick_file_tags(&mut handle, &key, reader.clone()).await.unwrap();
+    let before = stored_tags(&handle, &key).await.expect("the pick stored its reading");
 
     handle
         .set_sheet_place(
@@ -240,10 +244,10 @@ async fn a_file_decision_makes_the_tags_read_again() {
         .await
         .unwrap();
 
-    let after_file_edit =
-        handle.read_file_tag_snapshot(&key, reader.clone()).await.unwrap().snapshot;
-    assert_eq!(reader.read_count(), 4);
-    assert_eq!(titles(&after_file_edit), vec![Some("Track Title 3"), Some("Track Title 4")]);
+    let decided = reader.read_count();
+    let after = handle.read_file_tag_snapshot(&key, reader.clone()).await.unwrap().snapshot;
+    assert_eq!(reader.read_count(), decided, "the stored reading answers");
+    assert_eq!(after, before);
     shut_down(handle).await;
 }
 
@@ -302,10 +306,10 @@ async fn file_tags_cannot_restore_mappings_read_before_a_file_decision() {
     shut_down(handle).await;
 }
 
-/// Tags read while a scan stored the candidate again describe an older scan,
-/// so picking them reads them again and stores the reading of the newer one.
+/// A scan that finds the same files while their tags are read leaves the
+/// reading good, so the pick stores it and reads no file a second time.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_scan_that_moves_during_tag_reading_makes_the_pick_read_again() {
+async fn a_scan_of_the_same_files_during_tag_reading_reads_no_tags_again() {
     let StoredCandidate { mut handle, candidate, key, tmp: _tmp, .. } =
         unread_stored_candidate().await;
     let (reader, reached, gate) = CountingFileTagReader::held();
@@ -321,19 +325,10 @@ async fn a_scan_that_moves_during_tag_reading_makes_the_pick_read_again() {
     rescan_into(&handle.services.tables, candidate.clone()).await;
     gate.open();
 
-    operation.await.unwrap().expect("the pick reads the tags of the newer scan");
-    let stored = handle
-        .services
-        .tables
-        .load_candidate_file_tag_snapshot(&key)
-        .await
-        .unwrap()
-        .expect("the candidate remains stored");
-    assert_eq!(reader.read_count(), 4, "the tags were read twice");
-    assert_eq!(
-        stored.snapshot.map(|snapshot| snapshot.scan_generation),
-        Some(stored.entry.generation)
-    );
+    operation.await.unwrap().expect("the pick stores the tags it read");
+    assert_eq!(reader.read_count(), 2, "each file was read once");
+    let stored = stored_tags(&handle, &key).await.expect("the pick stored its reading");
+    assert_eq!(titles(&stored), [Some("Track Title 1"), Some("Track Title 2")]);
     shut_down(handle).await;
 }
 

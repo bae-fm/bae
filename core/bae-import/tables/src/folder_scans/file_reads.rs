@@ -7,10 +7,10 @@
 use super::fragments::{ScanItems, Sidecars, SnapshotFileTags};
 use super::read::{CandidateRow, CoveredFolders};
 use super::sidecar::sidecar_of;
-use super::tag_snapshot::{track_readings, StoredSnapshot};
+use super::tag_snapshot::{stored_snapshot, track_readings};
 use super::*;
 use bae_import_base::file_tag_reader::FileTagReader;
-use bae_import_base::file_tag_snapshot::{FileObservation, FileTagReading, TagReading};
+use bae_import_base::file_tag_snapshot::{FileObservation, FileTagSnapshot, TagReading};
 use bae_import_base::folder_scanner::{
     FileReads, FileVersion, FolderEntry, FolderReleaseDecisions, ScanItem, StoredCandidateEdits,
 };
@@ -387,7 +387,7 @@ pub enum ScanItemReadings {
     /// The tag reading stored for the item's candidate, when it reads the
     /// same files: none for an item with no tracks or no such reading. Its
     /// pictures are loaded only for the files that are unchanged.
-    Stored(Option<FileTagReading>),
+    Stored(Option<FileTagSnapshot>),
 }
 
 /// One candidate [`ImportTables::load_scan_batch_readings`] asks after.
@@ -547,10 +547,7 @@ fn read_batch(
                         .then_some(ScanItemReadings::Unchanged),
                 }
             } else {
-                let reading = tags
-                    .map(|tags| StoredSnapshot::of(&candidate.key, tags))
-                    .transpose()?
-                    .map(StoredSnapshot::reading);
+                let reading = tags.map(|tags| stored_snapshot(&candidate.key, tags)).transpose()?;
                 Some(ScanItemReadings::Stored(reading))
             };
             Ok((asked.at, reading))

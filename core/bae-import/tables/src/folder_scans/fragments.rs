@@ -260,14 +260,10 @@ coven::fragment!(
 coven::fragment!(
     TagSnapshot with wanted(at INTEGER, candidate_key BLOB, found TEXT) {
         snapshot_at: sql,
-        scan_generation: i64,
-        tag_file_edit_revision: i64,
         tag_pictures: String
     },
     r#"
     SELECT wanted.at AS snapshot_at,
-        snapshot.scan_generation,
-        snapshot.file_edit_revision AS tag_file_edit_revision,
         (SELECT json_group_array(json_object('hash', picture.hash,
                     'content_type', picture.content_type, 'data', hex(picture.data))
                 ORDER BY picture.position)

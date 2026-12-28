@@ -4162,7 +4162,10 @@ sheet back on it restores the release. Ignoring a sheet in the pane leaves its
 disc in place the same way.
 
 A file decision is kept under the files' hash, so it settles every folder
-holding the same files in one write, each found by that hash.
+holding the same files in one write, each found by that hash. bae keeps the
+tags that it read from a folder's audio files until one of those files changes,
+so the person can import the folder right after a file decision, or after a scan
+that found another file in it.
 
 **What the files' tags say.** The tags are read whole: a tag stating a value
 more than once (two `ARTIST` comments, an ID3v2.4 frame of two values) states

@@ -258,15 +258,6 @@ impl ImportServiceHandle {
                         "file decision produced no settled candidate for {candidate_key}"
                     ),
                 })?;
-            let scan_generation = self
-                .services
-                .tables
-                .load_candidate_entry(candidate_key)
-                .await?
-                .ok_or_else(|| crate::ImportError::Internal {
-                    detail: format!("{candidate_key} has no scanned tag snapshot identity"),
-                })?
-                .generation;
             let mut replacement = current_candidate.clone();
             replacement.files = settled_files.clone();
             let reads = crate::folder_scanner::FileReads::new(
@@ -278,13 +269,8 @@ impl ImportServiceHandle {
                 .services
                 .diagnostics
                 .blocking("read the files' track metadata", move || {
-                    crate::file_metadata_seed::FileMetadataSeed::read(
-                        &replacement,
-                        scan_generation,
-                        &reads,
-                        None,
-                    )
-                    .map(|seed| seed.draft)
+                    crate::file_metadata_seed::FileMetadataSeed::read(&replacement, &reads, None)
+                        .map(|seed| seed.draft)
                 })
                 .await??;
             let redrawn = crate::pane::redraw_draft_for_files(

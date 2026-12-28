@@ -66,8 +66,6 @@ fn embedded_picture(id: &str, release_file_ids: Vec<String>) -> bae_records::New
 
 fn snapshot_with_picture(hash: Option<&str>) -> crate::file_tag_snapshot::FileTagSnapshot {
     crate::file_tag_snapshot::FileTagSnapshot {
-        scan_generation: 1,
-        file_edit_revision: 0,
         files: Vec::new(),
         pictures: hash
             .map(|hash| crate::file_tag_snapshot::EmbeddedPictureFact {

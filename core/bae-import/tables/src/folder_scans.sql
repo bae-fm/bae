@@ -223,12 +223,11 @@ CREATE TABLE IF NOT EXISTS scan_candidate_file (
 CREATE INDEX IF NOT EXISTS idx_scan_candidate_file_absolute
     ON scan_candidate_file (absolute_path);
 
--- What a candidate's files were probed at.
+-- That a candidate's audio files' tags were read: the files as they were read
+-- are its scan_candidate_file_tag rows.
 CREATE TABLE IF NOT EXISTS scan_candidate_tag_snapshot (
     watched_folder_path BLOB NOT NULL,
     candidate_path      BLOB NOT NULL,
-    scan_generation     INTEGER NOT NULL CHECK (scan_generation >= 0),
-    file_edit_revision  INTEGER NOT NULL CHECK (file_edit_revision >= 0),
     PRIMARY KEY (watched_folder_path, candidate_path),
     FOREIGN KEY (watched_folder_path, candidate_path)
         REFERENCES scan_candidate (watched_folder_path, path) ON DELETE CASCADE

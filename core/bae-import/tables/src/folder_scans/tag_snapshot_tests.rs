@@ -5,7 +5,6 @@ use crate::tests::*;
 use bae_import_base::file_tag_snapshot::{FileObservation, FileTagFact, FileTagSnapshot};
 use bae_import_base::folder_scanner::{InvalidCandidate, ScanItem};
 use bae_store::Store;
-use bae_store::WriteStatements as _;
 
 /// How many file-tag rows the candidate at `key` holds: the reading's own row
 /// and one row per file it was read from.
@@ -27,22 +26,20 @@ pub(crate) async fn stored_reading_rows(
 }
 
 #[tokio::test]
-async fn file_tag_snapshot_round_trips_with_current_candidate_stamp() {
+async fn file_tag_snapshot_round_trips_with_its_candidate() {
     let (db, _tmp, root) = watched_root().await;
     let tables = crate::ImportTables::new(db.clone());
-    let (candidate, generation) = scanned_tagged_candidate(&db, &root).await;
+    let candidate = scanned_tagged_candidate(&db, &root).await;
     let key = bae_import_base::CandidateKey::folder(&candidate.path);
 
     let empty = tables.load_candidate_file_tag_snapshot(&key).await.unwrap().unwrap();
-    assert_eq!(empty.entry.generation, generation);
     assert_eq!(empty.entry.candidate.file_edit_revision, 0);
     assert_eq!(empty.snapshot, None);
 
-    let expected = tag_snapshot(generation, 0);
+    let expected = tag_snapshot();
     assert!(tables.replace_candidate_file_tag_snapshot(&root, &key, &expected).await.unwrap());
 
     let loaded = tables.load_candidate_file_tag_snapshot(&key).await.unwrap().unwrap();
-    assert_eq!(loaded.entry.generation, generation);
     assert_eq!(loaded.entry.candidate, candidate);
     assert_eq!(loaded.snapshot, Some(expected));
 }
@@ -51,16 +48,11 @@ async fn file_tag_snapshot_round_trips_with_current_candidate_stamp() {
 async fn replacement_removes_every_prior_file_and_embedded_picture() {
     let (db, _tmp, root) = watched_root().await;
     let tables = crate::ImportTables::new(db.clone());
-    let (candidate, generation) = scanned_tagged_candidate(&db, &root).await;
+    let candidate = scanned_tagged_candidate(&db, &root).await;
     let key = bae_import_base::CandidateKey::folder(&candidate.path);
-    tables
-        .replace_candidate_file_tag_snapshot(&root, &key, &tag_snapshot(generation, 0))
-        .await
-        .unwrap();
+    tables.replace_candidate_file_tag_snapshot(&root, &key, &tag_snapshot()).await.unwrap();
 
     let replacement = FileTagSnapshot {
-        scan_generation: generation,
-        file_edit_revision: 0,
         files: vec![
             FileTagFact {
                 pictures: Vec::new(),
@@ -115,16 +107,15 @@ async fn replacement_removes_every_prior_file_and_embedded_picture() {
     assert_eq!(loaded.snapshot, Some(replacement));
 }
 
-/// A scan that finds the same files carries the stored reading forward with
-/// the row it hangs off — it re-read the very files that reading was taken
-/// from. A write still stamped with the generation before it is refused.
+/// A scan that finds the same files keeps the stored reading: it was taken
+/// from the files that the scan found.
 #[tokio::test]
-async fn a_rescan_carries_the_reading_forward_and_refuses_an_older_stamp() {
+async fn a_rescan_that_finds_the_same_files_keeps_the_reading() {
     let (db, _tmp, root) = watched_root().await;
     let tables = crate::ImportTables::new(db.clone());
-    let (candidate, first_generation) = scanned_tagged_candidate(&db, &root).await;
+    let candidate = scanned_tagged_candidate(&db, &root).await;
     let key = bae_import_base::CandidateKey::folder(&candidate.path);
-    let stored = tag_snapshot(first_generation, 0);
+    let stored = tag_snapshot();
     tables.replace_candidate_file_tag_snapshot(&root, &key, &stored).await.unwrap();
 
     let current_generation =
@@ -138,52 +129,41 @@ async fn a_rescan_carries_the_reading_forward_and_refuses_an_older_stamp() {
     let loaded = tables.load_candidate_file_tag_snapshot(&key).await.unwrap().unwrap();
     assert_eq!(loaded.entry.generation, current_generation);
     assert_eq!(loaded.entry.candidate.file_edit_revision, 0);
-    let carried = loaded.snapshot.clone().expect("the reading is still stored");
-    assert_eq!(carried.scan_generation, current_generation);
-    assert_eq!(carried.files, stored.files);
-
-    assert!(!tables.replace_candidate_file_tag_snapshot(&root, &key, &stored).await.unwrap());
-    assert_eq!(
-        tables.load_candidate_file_tag_snapshot(&key).await.unwrap().unwrap().snapshot,
-        Some(carried)
-    );
+    assert_eq!(loaded.snapshot, Some(stored));
 }
 
+/// A reading of other audio files than the candidate holds, by their paths or
+/// their sizes, replaces nothing.
 #[tokio::test]
-async fn stale_file_edit_revision_cannot_replace_snapshot() {
+async fn a_reading_of_other_audio_files_replaces_nothing() {
     let (db, _tmp, root) = watched_root().await;
     let tables = crate::ImportTables::new(db.clone());
-    let (candidate, generation) = scanned_tagged_candidate(&db, &root).await;
+    let candidate = scanned_tagged_candidate(&db, &root).await;
     let key = bae_import_base::CandidateKey::folder(&candidate.path);
-    let stored = tag_snapshot(generation, 0);
+    let stored = tag_snapshot();
     tables.replace_candidate_file_tag_snapshot(&root, &key, &stored).await.unwrap();
 
-    let root_owned = coven::path_bytes(&root);
-    let key_owned = key.clone();
-    db.call(move |sql| {
-        sql.run(&super::super::file_decisions::SetFileEditRevisionParams {
-            watched_folder_path: root_owned,
-            path: &key_owned,
-            file_edit_revision: 1,
-        })?;
-        Ok(())
-    })
-    .await
-    .unwrap();
+    let mut fewer = stored.clone();
+    fewer.files.pop();
+    let mut resized = stored.clone();
+    resized.files[0].observation.size += 1;
+    let mut renamed = stored.clone();
+    renamed.files[0].observation.relative_path = "03.flac".into();
+    for other in [fewer, resized, renamed] {
+        assert!(!tables.replace_candidate_file_tag_snapshot(&root, &key, &other).await.unwrap());
+    }
 
     let loaded = tables.load_candidate_file_tag_snapshot(&key).await.unwrap().unwrap();
-    assert_eq!(loaded.entry.candidate.file_edit_revision, 1);
-    assert_eq!(loaded.snapshot, Some(stored.clone()));
-    assert!(!tables.replace_candidate_file_tag_snapshot(&root, &key, &stored).await.unwrap());
+    assert_eq!(loaded.snapshot, Some(stored));
 }
 
 #[tokio::test]
 async fn failed_whole_replacement_preserves_the_previous_snapshot() {
     let (db, _tmp, root) = watched_root().await;
     let tables = crate::ImportTables::new(db.clone());
-    let (candidate, generation) = scanned_tagged_candidate(&db, &root).await;
+    let candidate = scanned_tagged_candidate(&db, &root).await;
     let key = bae_import_base::CandidateKey::folder(&candidate.path);
-    let stored = tag_snapshot(generation, 0);
+    let stored = tag_snapshot();
     tables.replace_candidate_file_tag_snapshot(&root, &key, &stored).await.unwrap();
 
     let mut invalid = stored.clone();
@@ -204,12 +184,9 @@ async fn failed_whole_replacement_preserves_the_previous_snapshot() {
 async fn a_candidate_that_turns_invalid_drops_the_reading_it_carried() {
     let (db, _tmp, root) = watched_root().await;
     let tables = crate::ImportTables::new(db.clone());
-    let (candidate, generation) = scanned_tagged_candidate(&db, &root).await;
+    let candidate = scanned_tagged_candidate(&db, &root).await;
     let key = bae_import_base::CandidateKey::folder(&candidate.path);
-    tables
-        .replace_candidate_file_tag_snapshot(&root, &key, &tag_snapshot(generation, 0))
-        .await
-        .unwrap();
+    tables.replace_candidate_file_tag_snapshot(&root, &key, &tag_snapshot()).await.unwrap();
     assert_eq!(stored_reading_rows(&db, &root, &key).await, (1, 2));
 
     let generation =
@@ -246,12 +223,9 @@ async fn a_candidate_that_turns_invalid_drops_the_reading_it_carried() {
 async fn a_rescan_that_finds_other_audio_drops_the_reading_it_carried() {
     let (db, _tmp, root) = watched_root().await;
     let tables = crate::ImportTables::new(db.clone());
-    let (candidate, generation) = scanned_tagged_candidate(&db, &root).await;
+    let candidate = scanned_tagged_candidate(&db, &root).await;
     let key = bae_import_base::CandidateKey::folder(&candidate.path);
-    tables
-        .replace_candidate_file_tag_snapshot(&root, &key, &tag_snapshot(generation, 0))
-        .await
-        .unwrap();
+    tables.replace_candidate_file_tag_snapshot(&root, &key, &tag_snapshot()).await.unwrap();
     assert_eq!(stored_reading_rows(&db, &root, &key).await, (1, 2));
 
     let mut without_second_file = candidate.clone();

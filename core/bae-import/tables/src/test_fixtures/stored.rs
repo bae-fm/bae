@@ -6,11 +6,8 @@ use bae_import_base::folder_scanner::{FolderCandidate, ScanItem};
 use bae_import_base::test_fixtures::tagged::{snapshot_pictures, tag_snapshot, tagged_candidate};
 use bae_store::Store;
 
-/// [`tagged_candidate`] as a finished scan stores it, with the scan's generation.
-pub async fn scanned_tagged_candidate(
-    db: &Store,
-    root: &std::path::Path,
-) -> (FolderCandidate, u64) {
+/// [`tagged_candidate`] as a finished scan stores it.
+pub async fn scanned_tagged_candidate(db: &Store, root: &std::path::Path) -> FolderCandidate {
     let tables = ImportTables::new(db.clone());
     tables.add_watched_import_folder(root).await.unwrap();
     let generation =
@@ -21,7 +18,7 @@ pub async fn scanned_tagged_candidate(
         .await
         .unwrap();
     tables.finish_folder_scan(root, generation, None).await.unwrap();
-    (candidate, generation)
+    candidate
 }
 
 /// What [`scanned_tagged_candidate_choosing_its_back_picture`] stored.
@@ -42,7 +39,7 @@ pub async fn scanned_tagged_candidate_choosing_its_back_picture(
     root: &std::path::Path,
 ) -> TaggedCandidate {
     let tables = ImportTables::new(db.clone());
-    let (candidate, generation) = scanned_tagged_candidate(db, root).await;
+    let candidate = scanned_tagged_candidate(db, root).await;
     let key = bae_import_base::CandidateKey::folder(&candidate.path);
     let content_hash = candidate.files.content_hash();
     let draft = tables.load_import_candidate_pane_rows(&content_hash).await.unwrap().draft;
@@ -55,7 +52,7 @@ pub async fn scanned_tagged_candidate_choosing_its_back_picture(
                 file_edit_revision: 0,
                 metadata_revision: 0,
             },
-            &tag_snapshot(generation, 0),
+            &tag_snapshot(),
             &draft,
             Some(&bae_import_base::cover_art::PreparedCover::Embedded(back.hash.clone())),
             &coven::UuidIds,

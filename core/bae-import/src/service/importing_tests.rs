@@ -618,11 +618,7 @@ async fn an_import_commits_after_a_pass_finds_its_folder_unchanged() {
     let queued = reading().await;
 
     scan.rescan(&root).await.unwrap();
-    assert_ne!(
-        reading().await.scan_generation,
-        queued.scan_generation,
-        "the pass stamps the reading it kept"
-    );
+    assert_eq!(reading().await, queued, "the pass keeps the reading");
 
     test.service.queue_import_for_test(&key, "import-1").await;
     test.service

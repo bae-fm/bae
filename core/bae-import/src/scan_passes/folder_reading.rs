@@ -437,7 +437,6 @@ async fn store_folder_reading(
             tables,
             &services.diagnostics,
             &releases,
-            stamp.generation,
             reads.clone(),
             &moved,
         )

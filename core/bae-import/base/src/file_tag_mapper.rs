@@ -21,7 +21,7 @@ use super::file_tag_reader::non_empty;
 #[cfg(test)]
 use super::file_tag_reader::LoftyFileTagReader;
 #[cfg(test)]
-use super::file_tag_snapshot::extract_file_tag_reading;
+use super::file_tag_snapshot::extract_file_tag_snapshot;
 use super::file_tag_snapshot::FileTagFact;
 use crate::folder_scanner::CategorizedFiles;
 #[cfg(test)]
@@ -90,7 +90,7 @@ pub fn read_file_tags(
             ))
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let reading = extract_file_tag_reading(
+    let reading = extract_file_tag_snapshot(
         &scanned,
         &LoftyFileTagReader,
         &bae_util::test_files::lease(),

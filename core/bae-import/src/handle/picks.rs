@@ -212,48 +212,32 @@ impl ImportServiceHandle {
         let (candidate, stored) = self.metadata_write_base(&candidate_key).await?;
         let current = stored.preparation;
         let content_hash = candidate.files.content_hash();
-        loop {
-            // Read tags before taking the commit lock: a network share can be
-            // slow, and every pane control waits on this lock.
-            let read = self
-                .read_file_tag_snapshot(&candidate_key, self.services.file_tags.clone())
-                .await?;
-            let seed = crate::file_metadata_seed::FileMetadataSeed::project(
-                &read.candidate,
-                read.snapshot,
-                Some(&current.metadata.draft.tracks),
-            )?;
-            let commit = self.services.folder_state_commit.lock("pick file tags").await;
-            // A scan that stored the candidate while its tags were read gave it
-            // a newer generation, and the write only accepts tags read at the
-            // current one: read again.
-            let stored_generation = self
-                .services
-                .tables
-                .load_candidate_entry(&candidate_key)
-                .await?
-                .map(|entry| entry.generation);
-            if stored_generation != Some(seed.snapshot.scan_generation) {
-                drop(commit);
-                continue;
-            }
-            return self
-                .services
-                .tables
-                .apply_file_metadata(
-                    &candidate_key,
-                    &crate::CandidateAsRead {
-                        content_hash: content_hash.clone(),
-                        file_edit_revision: current.file_edits.revision,
-                        metadata_revision: current.metadata_revision,
-                    },
-                    &seed.snapshot,
-                    &seed.draft,
-                    seed.cover.as_ref(),
-                    self.services.ids.as_ref(),
-                )
-                .await;
-        }
+        // Read tags before taking the commit lock: a network share can be
+        // slow, and every pane control waits on this lock. The write refuses
+        // them when a scan has stored other files for the candidate since.
+        let read =
+            self.read_file_tag_snapshot(&candidate_key, self.services.file_tags.clone()).await?;
+        let seed = crate::file_metadata_seed::FileMetadataSeed::project(
+            &read.candidate,
+            read.snapshot,
+            Some(&current.metadata.draft.tracks),
+        )?;
+        let _commit = self.services.folder_state_commit.lock("pick file tags").await;
+        self.services
+            .tables
+            .apply_file_metadata(
+                &candidate_key,
+                &crate::CandidateAsRead {
+                    content_hash,
+                    file_edit_revision: current.file_edits.revision,
+                    metadata_revision: current.metadata_revision,
+                },
+                &seed.snapshot,
+                &seed.draft,
+                seed.cover.as_ref(),
+                self.services.ids.as_ref(),
+            )
+            .await
     }
 
     /// Link the candidate to the release `link` names and read its draft

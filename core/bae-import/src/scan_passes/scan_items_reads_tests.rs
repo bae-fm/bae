@@ -127,7 +127,6 @@ async fn an_unchanged_release_is_not_seeded_and_its_picture_is_not_loaded() {
     let tables = &services.tables;
     let items = tables.load_folder_scan_items(&root).await.unwrap();
     assert_eq!(items.len(), 3, "every release was scanned");
-    let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
     let counter = services.store.track_work_for_test().await.unwrap();
     let known = tables
         .load_known_of_root(&root, services.file_tags.clone(), services.files.clone())
@@ -138,16 +137,10 @@ async fn an_unchanged_release_is_not_seeded_and_its_picture_is_not_loaded() {
 
     let readings = tables.load_scan_batch_readings(&items, &HashSet::new()).await.unwrap();
     assert_eq!(counter.take().app_read_statements, 1, "one statement reads unchanged items");
-    let seeds = scan_item_seeds(
-        tables,
-        &services.diagnostics,
-        &items,
-        generation,
-        reads.clone(),
-        &HashSet::new(),
-    )
-    .await
-    .unwrap();
+    let seeds =
+        scan_item_seeds(tables, &services.diagnostics, &items, reads.clone(), &HashSet::new())
+            .await
+            .unwrap();
 
     assert_eq!(picture_bytes(&readings), 0, "no stored picture is loaded");
     let seeded =
@@ -294,7 +287,6 @@ async fn an_entry_changed_between_the_read_and_the_write_is_read_again() {
         .expect("the release is stored")
         .snapshot
         .expect("its reading is stored");
-    assert_eq!(snapshot.scan_generation, generation, "the reading is the pass's");
     assert_eq!(
         snapshot.pictures.first().map(|picture| picture.data.len()),
         Some(PICTURE_BYTES),
@@ -403,14 +395,10 @@ async fn a_folder_whose_tags_cannot_be_read_for_its_draft_fails_its_seed() {
     .unwrap();
     // The walk finds the release tentative, then settled.
     let item = found.last().expect("the release was found");
-    let generation =
-        test.tables().begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
-
     let seed = scan_item_seed(
         test.tables(),
         &bae_diagnostics::Diagnostics::noop(),
         item,
-        generation,
         Arc::new(crate::folder_scanner::FileReads::new(
             Arc::new(VanishedShareTagReader),
             coven::FileBudget::for_test(),

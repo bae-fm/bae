@@ -227,10 +227,11 @@ impl DistinctPictures {
     }
 }
 
+/// A reading of a release's audio files' tags and embedded pictures. It is of
+/// the files it names, each at the version it was read at, and of nothing else:
+/// no scan and no decision about the release's files makes it another reading.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FileTagSnapshot {
-    pub scan_generation: u64,
-    pub file_edit_revision: u64,
     pub files: Vec<FileTagFact>,
     /// The distinct pictures the files' tags embed, in the order each first
     /// appears.
@@ -267,40 +268,6 @@ impl FileTagSnapshot {
             }
         }
         facts.next().is_none()
-    }
-
-    /// Whether `other` says what this reading says about the same files at the
-    /// same file edit revision. The scan stamp is left out: a pass that finds
-    /// the candidate unchanged moves its stamp onto the reading it keeps.
-    pub fn same_reading(&self, other: &Self) -> bool {
-        let Self { scan_generation: _, file_edit_revision, files, pictures } = self;
-        *file_edit_revision == other.file_edit_revision
-            && *files == other.files
-            && *pictures == other.pictures
-    }
-}
-
-/// A reading of a release's files' tags and embedded pictures.
-#[derive(Debug, Clone, PartialEq)]
-pub struct FileTagReading {
-    pub files: Vec<FileTagFact>,
-    /// The distinct pictures its files' tags embed.
-    pub pictures: Vec<EmbeddedPictureFact>,
-}
-
-impl FileTagReading {
-    pub fn into_snapshot(self, scan_generation: u64, file_edit_revision: u64) -> FileTagSnapshot {
-        FileTagSnapshot {
-            scan_generation,
-            file_edit_revision,
-            files: self.files,
-            pictures: self.pictures,
-        }
-    }
-
-    /// The bytes of the picture named `hash`.
-    pub fn picture(&self, hash: &str) -> Option<&EmbeddedPictureFact> {
-        self.pictures.iter().find(|picture| picture.hash == hash)
     }
 }
 
@@ -438,26 +405,14 @@ pub fn read_delivered_file_tags(
         .collect()
 }
 
+/// The tags of each of `audio_files` as `reader` reads them now, opening each
+/// file in a place of `lease`, given up once `stop` is cancelled.
 pub fn extract_file_tag_snapshot(
     audio_files: &[ScannedFile],
-    scan_generation: u64,
-    file_edit_revision: u64,
     reader: &dyn FileTagReader,
     lease: &FileLease,
     stop: &CancellationToken,
 ) -> Result<FileTagSnapshot, ImportError> {
-    Ok(extract_file_tag_reading(audio_files, reader, lease, stop)?
-        .into_snapshot(scan_generation, file_edit_revision))
-}
-
-/// The tags of each of `audio_files` as `reader` reads them now, opening each
-/// file in a place of `lease`, given up once `stop` is cancelled.
-pub fn extract_file_tag_reading(
-    audio_files: &[ScannedFile],
-    reader: &dyn FileTagReader,
-    lease: &FileLease,
-    stop: &CancellationToken,
-) -> Result<FileTagReading, ImportError> {
     let mut facts = Vec::with_capacity(audio_files.len());
     let mut distinct = DistinctPictures::default();
     for file in audio_files {
@@ -477,7 +432,7 @@ pub fn extract_file_tag_reading(
         };
         facts.push(FileTagFact { observation: before, tags, pictures });
     }
-    Ok(FileTagReading { files: facts, pictures: distinct.into_pictures() })
+    Ok(FileTagSnapshot { files: facts, pictures: distinct.into_pictures() })
 }
 
 /// `file` as it stands now, refused when its size is no longer the scanned

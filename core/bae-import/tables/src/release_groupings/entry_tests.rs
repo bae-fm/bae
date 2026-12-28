@@ -15,9 +15,9 @@ use bae_store::Store;
 async fn scanned(
 ) -> (Store, bae_util::test_files::TestFolder, ImportTables, FolderCandidate, FileTagSnapshot) {
     let (db, temp, root) = watched_root().await;
-    let (candidate, generation) = scanned_tagged_candidate(&db, &root).await;
+    let candidate = scanned_tagged_candidate(&db, &root).await;
     let tables = ImportTables::new(db.clone());
-    let snapshot = tag_snapshot(generation, 0);
+    let snapshot = tag_snapshot();
     assert!(tables
         .replace_candidate_file_tag_snapshot(&root, &candidate.key(), &snapshot)
         .await
@@ -27,7 +27,7 @@ async fn scanned(
 
 #[tokio::test]
 async fn one_statement_reads_the_entry_and_where_it_stands() {
-    let (db, _temp, tables, candidate, snapshot) = scanned().await;
+    let (db, _temp, tables, candidate, _) = scanned().await;
     let key = candidate.key();
     tables.set_import_candidate_skipped(&candidate.path, true).await.unwrap();
     tables.claim_candidate_import(&key, "import-1", None).await.unwrap();
@@ -36,7 +36,6 @@ async fn one_statement_reads_the_entry_and_where_it_stands() {
     let entry = tables.load_candidate_entry(&key).await.unwrap().expect("the scan stores it");
     assert_eq!(counter.take().app_read_statements, 1);
     assert_eq!(entry.candidate, candidate);
-    assert_eq!(entry.generation, snapshot.scan_generation);
     assert!(entry.actionable());
     assert_eq!(
         entry.standing(),

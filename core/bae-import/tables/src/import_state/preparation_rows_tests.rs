@@ -22,10 +22,10 @@ fn save_expectation(
 async fn superseded_preparation_leaves_snapshot_facts_and_cover_unchanged() {
     let (db, _tmp, root) = watched_root().await;
     let tables = crate::ImportTables::new(db.clone());
-    let (candidate, generation) = scanned_tagged_candidate(&db, &root).await;
+    let candidate = scanned_tagged_candidate(&db, &root).await;
     let key = bae_import_base::CandidateKey::folder(&candidate.path);
     let hash = candidate.files.content_hash();
-    let reading = tag_snapshot(generation, 0);
+    let reading = tag_snapshot();
     tables.replace_candidate_file_tag_snapshot(&root, &key, &reading).await.unwrap();
     let mut stale =
         tables.load_candidate_preparation(&hash).await.unwrap().unwrap().stored().unwrap();
@@ -70,7 +70,7 @@ async fn superseded_preparation_leaves_snapshot_facts_and_cover_unchanged() {
 async fn preparation_reshape_stores_complete_tags_after_their_file_rows() {
     let (db, _tmp, root) = watched_root().await;
     let tables = crate::ImportTables::new(db.clone());
-    let (candidate, generation) = scanned_tagged_candidate(&db, &root).await;
+    let candidate = scanned_tagged_candidate(&db, &root).await;
     let key = bae_import_base::CandidateKey::folder(&candidate.path);
     let hash = candidate.files.content_hash();
     let mut prep =
@@ -78,7 +78,7 @@ async fn preparation_reshape_stores_complete_tags_after_their_file_rows() {
     let expected = save_expectation(&candidate, &prep);
     prep.file_edits.revision += 1;
     prep.metadata_revision += 1;
-    let reading = tag_snapshot(generation, prep.file_edits.revision);
+    let reading = tag_snapshot();
     let result = tables
         .save_candidate_preparation(
             prep,
@@ -156,50 +156,35 @@ async fn one_statement_answers_which_files_hold_a_verdict() {
     }
 }
 
-/// A file-tag reading is taken from the audio its stamp names, so one that
-/// misses a file of it, or names a cover outside it, is a bug of bae's own:
-/// the save fails with the bug the store reports.
+/// A file-tag reading holds each picture that its files name, so one that names
+/// a picture outside it is a bug of bae's own: the save fails with the bug the
+/// store reports.
 #[tokio::test]
-async fn a_save_of_a_tag_reading_outside_its_audio_is_a_bug() {
-    for (invalid_cover, said) in
-        [(false, "does not cover"), (true, "names a picture it does not hold")]
-    {
-        let (db, _tmp, heard) =
-            bae_store::test_fixtures::temp_db_hearing_bugs(crate::TEST_SCHEMA).await;
-        let root = bae_import_base::watched_path::host_root("/music");
-        let tables = crate::ImportTables::new(db.clone());
-        let (candidate, generation) = scanned_tagged_candidate(&db, &root).await;
-        let key = bae_import_base::CandidateKey::folder(&candidate.path);
-        let hash = candidate.files.content_hash();
-        let original = tag_snapshot(generation, 0);
-        tables.replace_candidate_file_tag_snapshot(&root, &key, &original).await.unwrap();
-        let before =
-            tables.load_candidate_preparation(&hash).await.unwrap().unwrap().stored().unwrap();
-        let expected = save_expectation(&candidate, &before);
-        let mut prep = before.clone();
-        prep.metadata_revision += 1;
-        let mut invalid = original.clone();
-        if invalid_cover {
-            invalid.files[0].pictures[0].hash = "unheld".into();
-        } else {
-            invalid.files.pop();
-        }
+async fn a_save_of_a_tag_reading_naming_a_picture_outside_it_is_a_bug() {
+    let (db, _tmp, heard) =
+        bae_store::test_fixtures::temp_db_hearing_bugs(crate::TEST_SCHEMA).await;
+    let root = bae_import_base::watched_path::host_root("/music");
+    let tables = crate::ImportTables::new(db.clone());
+    let candidate = scanned_tagged_candidate(&db, &root).await;
+    let hash = candidate.files.content_hash();
+    let mut prep =
+        tables.load_candidate_preparation(&hash).await.unwrap().unwrap().stored().unwrap();
+    let expected = save_expectation(&candidate, &prep);
+    prep.metadata_revision += 1;
+    let mut invalid = tag_snapshot();
+    invalid.files[0].pictures[0].hash = "unheld".into();
 
-        let failed = tables
-            .save_candidate_preparation(
-                prep,
-                expected,
-                crate::CandidateSaveExtras {
-                    file_tag_snapshot: Some(invalid),
-                    ..Default::default()
-                },
-            )
-            .await
-            .unwrap_err();
+    let failed = tables
+        .save_candidate_preparation(
+            prep,
+            expected,
+            crate::CandidateSaveExtras { file_tag_snapshot: Some(invalid), ..Default::default() },
+        )
+        .await
+        .unwrap_err();
 
-        let bug = the_reported_bug(&heard, &failed);
-        assert!(bug.contains(said), "{bug}");
-    }
+    let bug = the_reported_bug(&heard, &failed);
+    assert!(bug.contains("names a picture it does not hold"), "{bug}");
 }
 
 /// A pick of a release nothing stored is refused and leaves nothing behind.
@@ -242,7 +227,7 @@ async fn a_pick_of_a_release_nothing_stored_is_refused() {
 async fn a_preparation_whose_author_contradicts_its_provenance_is_refused() {
     let (db, _tmp, root) = watched_root().await;
     let tables = crate::ImportTables::new(db.clone());
-    let (candidate, _generation) = scanned_tagged_candidate(&db, &root).await;
+    let candidate = scanned_tagged_candidate(&db, &root).await;
     let hash = candidate.files.content_hash();
     let before = tables.load_candidate_preparation(&hash).await.unwrap().unwrap().stored().unwrap();
     let expected = save_expectation(&candidate, &before);
@@ -281,7 +266,7 @@ async fn a_preparation_whose_author_contradicts_its_provenance_is_refused() {
 async fn a_run_verdict_keeping_a_cover_the_scan_does_not_hold_is_refused_as_the_cover() {
     let (db, _tmp, root) = watched_root().await;
     let tables = crate::ImportTables::new(db.clone());
-    let (candidate, _generation) = scanned_tagged_candidate(&db, &root).await;
+    let candidate = scanned_tagged_candidate(&db, &root).await;
     let hash = candidate.files.content_hash();
     let before = tables.load_candidate_preparation(&hash).await.unwrap().unwrap().stored().unwrap();
     let expected = save_expectation(&candidate, &before);
@@ -311,20 +296,20 @@ async fn a_run_verdict_keeping_a_cover_the_scan_does_not_hold_is_refused_as_the_
     );
 }
 
-/// A file-tag reading taken at another revision of the candidate's files
-/// than the save writes is refused as the candidate having changed, and
-/// nothing of the save lands.
+/// A file-tag reading of other audio files than the candidate holds is refused
+/// as the candidate having changed, and nothing of the save lands.
 #[tokio::test]
-async fn a_tag_reading_of_another_file_revision_refuses_the_save_as_changed() {
+async fn a_tag_reading_of_other_audio_refuses_the_save_as_changed() {
     let (db, _tmp, root) = watched_root().await;
     let tables = crate::ImportTables::new(db.clone());
-    let (candidate, generation) = scanned_tagged_candidate(&db, &root).await;
+    let candidate = scanned_tagged_candidate(&db, &root).await;
     let hash = candidate.files.content_hash();
     let before = tables.load_candidate_preparation(&hash).await.unwrap().unwrap().stored().unwrap();
     let expected = save_expectation(&candidate, &before);
     let mut prep = before.clone();
     prep.metadata_revision += 1;
-    let reading = tag_snapshot(generation, prep.file_edits.revision + 1);
+    let mut reading = tag_snapshot();
+    reading.files.pop();
 
     let error = tables
         .save_candidate_preparation(

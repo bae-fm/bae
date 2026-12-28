@@ -45,8 +45,6 @@ fn extraction_reads_every_file_before_returning_one_snapshot() {
 
     let snapshot = extract_file_tag_snapshot(
         &files,
-        8,
-        2,
         &reader,
         &bae_util::test_files::lease(),
         &Default::default(),
@@ -70,8 +68,6 @@ fn extraction_refuses_a_file_whose_scanned_size_changed() {
 
     let error = extract_file_tag_snapshot(
         &[file],
-        1,
-        0,
         &reader,
         &bae_util::test_files::lease(),
         &Default::default(),

@@ -55,7 +55,7 @@ impl ImportServiceHandle {
                 for file in &mut audio_files {
                     file.version.path = originals[&file.relative_path].clone();
                 }
-                let reading = crate::file_tag_snapshot::extract_file_tag_reading(
+                let reading = crate::file_tag_snapshot::extract_file_tag_snapshot(
                     &audio_files,
                     reader.as_ref(),
                     &lease,

@@ -234,8 +234,6 @@ async fn finalize_refuses_metadata_that_changed_after_queue_admission() {
                         metadata_revision: 0,
                     },
                     file_tag_snapshot: bae_import_base::file_tag_snapshot::FileTagSnapshot {
-                        scan_generation: 0,
-                        file_edit_revision: 0,
                         files: Vec::new(),
                         pictures: Vec::new(),
                     },

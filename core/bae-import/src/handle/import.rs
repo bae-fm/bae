@@ -226,7 +226,6 @@ impl ImportServiceHandle {
                 });
             };
             let crate::tables::DbCandidateFileTagSnapshot { entry, snapshot } = stored;
-            let scan_generation = entry.generation;
             let snapshot_candidate = entry.candidate;
             if snapshot_candidate.files.content_hash() != content_hash
                 || snapshot_candidate.file_edit_revision != candidate.file_edit_revision
@@ -244,15 +243,6 @@ impl ImportServiceHandle {
                     ),
                 });
             };
-            if snapshot.scan_generation != scan_generation
-                || snapshot.file_edit_revision != snapshot_candidate.file_edit_revision
-            {
-                return Err(crate::ImportError::FileTags {
-                    detail: format!(
-                        "{candidate_key} changed after its file tags were read; open it again"
-                    ),
-                });
-            }
             snapshot
         };
         let import_id = self.services.ids.new_id().to_string();
@@ -359,7 +349,6 @@ impl ImportServiceHandle {
             &self.services.tables,
             &self.services.diagnostics,
             &item,
-            generation,
             Arc::new(crate::folder_scanner::FileReads::new(
                 self.services.file_tags.clone(),
                 self.services.files.clone(),

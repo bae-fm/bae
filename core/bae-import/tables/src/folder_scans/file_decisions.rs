@@ -60,8 +60,8 @@ pub(crate) fn settle_candidate_files(
                     return Err(PreparationRefusal::Changed(path).into());
                 };
                 // Deleting the file rows deletes the file-tag reading with
-                // them; the files themselves did not change, so it is put
-                // back as it was, at the revision it was taken at.
+                // them. A decision changes no audio file, so the reading is
+                // put back.
                 let reading = tag_snapshot::load_file_tag_snapshot(sql, &path)?;
                 let root = coven::path_bytes(&watched_folder_path);
                 sql.run(&write::DeleteEntryFilesParams { watched_folder_path: &root, key: &path })?;

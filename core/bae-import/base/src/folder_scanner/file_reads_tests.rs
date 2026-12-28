@@ -170,7 +170,7 @@ fn a_release_keeps_every_distinct_picture_its_tracks_embed() {
     let [release] = scan_reading(tmp.path(), &reads).try_into().unwrap();
     let audio = audio_of(&release);
 
-    let reading = reads.tag_snapshot(&audio, 0, 0, None).unwrap();
+    let reading = reads.tag_snapshot(&audio, None).unwrap();
 
     let front_hash = bae_util::fs::hash_bytes(&front.0);
     let back_hash = bae_util::fs::hash_bytes(&back.0);
@@ -212,8 +212,8 @@ fn a_rescan_reads_only_the_changed_tracks_pictures_again() {
     let first = FileReads::new(reader.clone(), coven::FileBudget::for_test());
     let [release] = scan_reading(tmp.path(), &first).try_into().unwrap();
     let mut audio = audio_of(&release);
-    let reading = first.tag_snapshot(&audio, 0, 0, None).unwrap();
-    let stored = FileTagReading { files: reading.files.clone(), pictures: reading.pictures };
+    let reading = first.tag_snapshot(&audio, None).unwrap();
+    let stored = reading.clone();
 
     let changed = album.join("03.flac");
     tmp.write(&changed, [fake_flac(), vec![0]].concat());
@@ -226,7 +226,7 @@ fn a_rescan_reads_only_the_changed_tracks_pictures_again() {
     );
     let rescan = FileReads::new(reader.clone(), coven::FileBudget::for_test());
 
-    let again = rescan.tag_snapshot(&audio, 0, 0, Some(&stored)).unwrap();
+    let again = rescan.tag_snapshot(&audio, Some(&stored)).unwrap();
 
     assert_eq!(reader.reads_of(&audio[0].version.path), 1);
     assert_eq!(reader.reads_of(&audio[1].version.path), 1);
@@ -254,7 +254,7 @@ fn a_pass_lets_the_oldest_picture_go_past_what_it_holds() {
 
     for release in [&second, &first] {
         let audio = audio_of(release);
-        let reading = reads.tag_snapshot(&audio, 0, 0, None).unwrap();
+        let reading = reads.tag_snapshot(&audio, None).unwrap();
         assert!(!reading.pictures.is_empty());
     }
     assert_eq!(reader.reads_of(&audio_of(&second)[0].version.path), 1);

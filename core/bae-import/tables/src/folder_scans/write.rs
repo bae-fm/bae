@@ -186,21 +186,8 @@ coven::write!(
 "#
 );
 
-coven::write!(
-    StampTagSnapshot(
-        watched_folder_path: &'p [u8],
-        path: &'p bae_import_base::CandidateKey,
-        generation: i64,
-    ),
-    r#"
-    UPDATE scan_candidate_tag_snapshot SET scan_generation = :generation
-    WHERE watched_folder_path = :watched_folder_path AND candidate_path = :path
-"#
-);
-
-/// Stamp a candidate row and its file-tag reading with `generation`, changing
-/// nothing else, so the completion prune keeps the row. The row keeps the
-/// files the reading was taken from, so the reading stays current with it.
+/// Stamp a candidate row with `generation`, changing nothing else, so the
+/// completion prune keeps the row.
 pub(crate) fn touch_candidate(
     sql: &WriteContext<'_>,
     watched_folder_path: &Path,
@@ -209,11 +196,6 @@ pub(crate) fn touch_candidate(
 ) -> Result<(), DbError> {
     let watched_folder_path = coven::path_bytes(watched_folder_path);
     sql.run(&StampScanCandidateParams {
-        watched_folder_path: &watched_folder_path,
-        path,
-        generation,
-    })?;
-    sql.run(&StampTagSnapshotParams {
         watched_folder_path: &watched_folder_path,
         path,
         generation,

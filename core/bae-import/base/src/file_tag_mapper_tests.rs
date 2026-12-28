@@ -54,8 +54,6 @@ fn cue_and_loose_audio_both_keep_their_metadata_in_playback_order() {
         parts: Vec::new(),
     };
     let snapshot = FileTagSnapshot {
-        scan_generation: 1,
-        file_edit_revision: 0,
         pictures: Vec::new(),
         files: files
             .audio()
@@ -125,8 +123,6 @@ fn stored_file_tag_facts_project_without_opening_the_source_file() {
         parts: Vec::new(),
     };
     let snapshot = crate::file_tag_snapshot::FileTagSnapshot {
-        scan_generation: 7,
-        file_edit_revision: 3,
         files: vec![crate::file_tag_snapshot::FileTagFact {
             pictures: Vec::new(),
             observation: crate::file_tag_snapshot::FileObservation {
@@ -190,8 +186,6 @@ pub(super) fn map_cue_folder(sheets: Vec<CueSheet>, folder_name: Option<&str>) -
     }
     let files = CategorizedFiles { files: entries, parts: Vec::new() };
     let snapshot = FileTagSnapshot {
-        scan_generation: 1,
-        file_edit_revision: 0,
         pictures: Vec::new(),
         files: files
             .audio()

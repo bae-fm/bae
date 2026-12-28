@@ -6,7 +6,7 @@
 //! source reading, and embedded cover are produced together.
 
 use crate::cover_art::PreparedCover;
-use crate::file_tag_snapshot::{FileTagReading, FileTagSnapshot};
+use crate::file_tag_snapshot::FileTagSnapshot;
 use crate::folder_scanner::FolderCandidate;
 use crate::{CandidateDraft, CandidateTrack, ImportError};
 
@@ -28,17 +28,11 @@ impl FileMetadataSeed {
     /// and a read of whatever neither knows.
     pub fn read(
         candidate: &crate::folder_scanner::FolderCandidate,
-        scan_generation: u64,
         reads: &crate::folder_scanner::FileReads,
-        stored: Option<&FileTagReading>,
+        stored: Option<&FileTagSnapshot>,
     ) -> Result<Self, ImportError> {
         let audio_files = candidate.files.audio().cloned().collect::<Vec<_>>();
-        let snapshot = reads.tag_snapshot(
-            &audio_files,
-            scan_generation,
-            candidate.file_edit_revision,
-            stored,
-        )?;
+        let snapshot = reads.tag_snapshot(&audio_files, stored)?;
         Self::project(candidate, snapshot, None)
     }
 

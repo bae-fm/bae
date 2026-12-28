@@ -50,15 +50,9 @@ async fn persist_scan_items(
             .collect();
         let (releases, edits_read): (Vec<ScanItem>, Vec<Option<(String, u64)>>) =
             with_stored_file_edits(&releases, tables).await?.into_iter().unzip();
-        let seeds = scan_item_seeds(
-            tables,
-            &services.diagnostics,
-            &releases,
-            generation,
-            reads.clone(),
-            &moved,
-        )
-        .await?;
+        let seeds =
+            scan_item_seeds(tables, &services.diagnostics, &releases, reads.clone(), &moved)
+                .await?;
         let mut releases = releases.into_iter().zip(seeds).zip(edits_read);
         let mut prepared = Vec::with_capacity(dated.len());
         for (entry, folder_date) in &dated {
@@ -337,7 +331,6 @@ pub(super) async fn scan_item_seeds(
     tables: &crate::tables::ImportTables,
     diagnostics: &bae_diagnostics::Diagnostics,
     items: &[crate::folder_scanner::ScanItem],
-    generation: u64,
     reads: std::sync::Arc<crate::folder_scanner::FileReads>,
     moved: &HashSet<crate::CandidateKey>,
 ) -> Result<Vec<crate::tables::ScanItemSeed>, crate::ImportError> {
@@ -367,7 +360,6 @@ pub(super) async fn scan_item_seeds(
             .blocking("read a folder's file tags", move || {
                 crate::file_metadata_seed::FileMetadataSeed::read(
                     &candidate,
-                    generation,
                     &reads,
                     stored.as_ref(),
                 )
@@ -384,13 +376,11 @@ pub(crate) async fn scan_item_seed(
     tables: &crate::tables::ImportTables,
     diagnostics: &bae_diagnostics::Diagnostics,
     item: &crate::folder_scanner::ScanItem,
-    generation: u64,
     reads: std::sync::Arc<crate::folder_scanner::FileReads>,
     moved: &HashSet<crate::CandidateKey>,
 ) -> Result<crate::tables::ScanItemSeed, crate::ImportError> {
     let mut seeds =
-        scan_item_seeds(tables, diagnostics, std::slice::from_ref(item), generation, reads, moved)
-            .await?;
+        scan_item_seeds(tables, diagnostics, std::slice::from_ref(item), reads, moved).await?;
     Ok(seeds.pop().expect("one item has one seed"))
 }
 
@@ -410,7 +400,6 @@ pub async fn store_scan_item(
         tables,
         diagnostics,
         item,
-        generation,
         std::sync::Arc::new(crate::folder_scanner::FileReads::new(
             std::sync::Arc::new(crate::file_tag_reader::LoftyFileTagReader),
             coven::FileBudget::for_test(),

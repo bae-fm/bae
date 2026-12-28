@@ -35,12 +35,7 @@ pub async fn read_embedded_cover(
         .collect();
     files[0].pictures.push(front);
     files[0].observation.modified_at_ns = modified_at_ns;
-    let snapshot = FileTagSnapshot {
-        scan_generation: 1,
-        file_edit_revision: 0,
-        files,
-        pictures: vec![picture.clone()],
-    };
+    let snapshot = FileTagSnapshot { files, pictures: vec![picture.clone()] };
     tables
         .apply_file_metadata(
             &candidate.key(),

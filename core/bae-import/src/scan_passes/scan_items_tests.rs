@@ -181,7 +181,7 @@ async fn a_rescan_of_an_unchanged_folder_reads_none_of_its_files() {
         .unwrap()
         .snapshot
         .unwrap();
-    assert!(reread.same_reading(&reading), "{reread:?} != {reading:?}");
+    assert_eq!(reread, reading);
 }
 
 /// An album whose disc folders the scan reads as one release is, on a rescan
@@ -483,7 +483,7 @@ async fn a_release_whose_tracks_did_not_change_keeps_their_stored_tags() {
     .unwrap()
     .expect("the release with the new file is stored");
     assert_eq!(preparation.metadata.draft.tracks.len(), 2);
-    assert!(stored.snapshot.unwrap().same_reading(&reading.snapshot.unwrap()));
+    assert_eq!(stored.snapshot, reading.snapshot);
 }
 
 /// Two folders holding the same names at the same sizes and modification
@@ -723,14 +723,8 @@ async fn pre_fill_seeds_the_discovered_candidate_from_its_file_tags() {
             .collect::<Vec<_>>(),
         vec!["Track Two (White Noise)".to_string(), "Track Three (Brown Noise)".to_string(),]
     );
-    let snapshot = tables
-        .load_candidate_file_tag_snapshot(&key)
-        .await
-        .unwrap()
-        .expect("the candidate has a snapshot")
-        .snapshot
-        .expect("the reading the draft was projected from is stored");
-    assert_eq!(snapshot.file_edit_revision, 0);
+    let reading = tables.load_candidate_file_tag_snapshot(&key).await.unwrap().unwrap().snapshot;
+    assert!(reading.is_some(), "the reading the draft was projected from is stored");
 
     // A scan of a folder nobody touched re-reads no tags: the candidate holds
     // its draft, and the reading it was projected from is carried forward.

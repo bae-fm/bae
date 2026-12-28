@@ -69,7 +69,6 @@ fn tag_draft(root: &Path) -> Vec<(String, u16, u32, String)> {
     };
     let seed = crate::file_metadata_seed::FileMetadataSeed::read(
         candidate,
-        0,
         &FileReads::new(
             Arc::new(crate::file_tag_reader::LoftyFileTagReader),
             coven::FileBudget::for_test(),
@@ -240,7 +239,6 @@ fn a_catalog_tracklist_lands_on_the_files_its_numbers_are_tagged_with() {
     };
     let seed = crate::file_metadata_seed::FileMetadataSeed::read(
         candidate,
-        0,
         &FileReads::new(
             Arc::new(crate::file_tag_reader::LoftyFileTagReader),
             coven::FileBudget::for_test(),

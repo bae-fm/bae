@@ -401,6 +401,77 @@ async fn an_import_of_a_candidate_whose_file_tags_were_not_read_is_refused() {
     shut_down(handle).await;
 }
 
+/// A scan that finds a new text file in a folder of a combined release stores
+/// the release again with the file, and its tags' reading with it, so the
+/// release imports with no pick of its tags in between.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_combined_release_imports_after_a_scan_finds_a_new_text_file_in_it() {
+    let (parts, db, tmp) = setup_test_import().await;
+    let tables = crate::tables::ImportTables::new(db);
+    let root = tmp.path().join("music");
+    let fixture = bae_import_base::test_fixtures::fixtures_dir().join("flac/01 Test Track 1.flac");
+    let folders = ["Live A", "Live B"].map(|live| root.join("Artist").join(live));
+    for folder in &folders {
+        tmp.create_folder(folder);
+        tmp.copy_fixture(&fixture, folder.join("01.flac"));
+    }
+    let root = crate::watched_path::canonical_absolute_root(&root).unwrap();
+    tables.add_watched_import_folder(&root).await.unwrap();
+    let handle = parts.start().await.unwrap();
+    handle.refresh_watched_folder(root.clone()).await.unwrap();
+    let keys = ["Live A", "Live B"]
+        .map(|live| crate::CandidateKey::folder(&root.join("Artist").join(live)))
+        .to_vec();
+    let key = handle.combine_candidates(keys).await.unwrap();
+    let combined = handle.get_release_candidate(&key).await.unwrap().unwrap();
+
+    tmp.write(folders[0].join("notes.txt"), "Notes");
+    handle.refresh_watched_folder(root).await.unwrap();
+
+    let rescanned = handle.get_release_candidate(&key).await.unwrap().unwrap();
+    assert_ne!(rescanned.files.content_hash(), combined.files.content_hash(), "it has the file");
+    handle
+        .set_candidate_album_people(
+            &key,
+            vec![crate::Credited::plain(crate::PersonAssignment::named("Typed Artist"))],
+        )
+        .await
+        .unwrap();
+    let mut events = handle.every_event();
+    let import_id = handle.start_import(&key).await.unwrap().expect_queued();
+    await_import_outcome(&mut events, &import_id).await.expect("the import completes");
+    shut_down(handle).await;
+}
+
+/// A decision about a sheet changes no audio file, so the reading of their
+/// tags still stands, and the release imports with nothing read again.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_release_imports_after_a_sheet_decision() {
+    let StoredCandidate { handle, key, tmp: _tmp, .. } =
+        stored_candidate_with_sheet(SECOND_FILE_IN_TWO).await;
+    handle.select_candidate_file_tags(key.clone()).await.unwrap();
+    handle
+        .set_candidate_album_people(
+            &key,
+            vec![crate::Credited::plain(crate::PersonAssignment::named("Typed Artist"))],
+        )
+        .await
+        .unwrap();
+    handle
+        .set_sheet_place(
+            key.clone(),
+            "Disc.cue".to_string(),
+            crate::folder_scanner::SheetPlace::Ignored,
+        )
+        .await
+        .unwrap();
+
+    let mut events = handle.every_event();
+    let import_id = handle.start_import(&key).await.unwrap().expect_queued();
+    await_import_outcome(&mut events, &import_id).await.expect("the import completes");
+    shut_down(handle).await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn import_refuses_audio_changed_after_the_file_tags_pane_was_read() {
     let (handle, tmp, key, _hash) = pane_fixture().await;

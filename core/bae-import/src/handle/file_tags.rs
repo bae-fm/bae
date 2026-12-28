@@ -3,31 +3,6 @@
 
 use super::*;
 
-#[derive(PartialEq, Eq)]
-enum FileTagSnapshotMatch {
-    Current,
-    CandidateChanged,
-    AudioChanged,
-}
-
-fn file_tag_snapshot_match(
-    snapshot: &crate::file_tag_snapshot::FileTagSnapshot,
-    scan_generation: u64,
-    file_edit_revision: u64,
-    observations: &[crate::file_tag_snapshot::FileObservation],
-) -> FileTagSnapshotMatch {
-    if snapshot.scan_generation != scan_generation
-        || snapshot.file_edit_revision != file_edit_revision
-    {
-        return FileTagSnapshotMatch::CandidateChanged;
-    }
-    if snapshot.files.iter().map(|fact| &fact.observation).eq(observations) {
-        FileTagSnapshotMatch::Current
-    } else {
-        FileTagSnapshotMatch::AudioChanged
-    }
-}
-
 /// A candidate's file tags as [`ImportServiceHandle::read_file_tag_snapshot`]
 /// found them, not yet stored.
 pub(super) struct FileTagSnapshotRead {
@@ -37,8 +12,8 @@ pub(super) struct FileTagSnapshotRead {
 }
 
 impl ImportServiceHandle {
-    /// The stored reading while the candidate and its audio files are unchanged,
-    /// a new reading otherwise. Stores nothing; the caller decides whether the
+    /// The stored reading while the candidate's audio files are as it was read
+    /// from them, a new reading otherwise. Stores nothing; the caller decides whether the
     /// reading is kept.
     pub(super) async fn read_file_tag_snapshot(
         &self,
@@ -58,10 +33,8 @@ impl ImportServiceHandle {
             .workable()
             .map_err(|reason| crate::ImportError::GroupingBlocked { reason })?
             .ok_or_else(missing)?;
-        let scan_generation = entry.generation;
         let candidate = entry.candidate;
         let audio_files = candidate.files.audio().cloned().collect::<Vec<_>>();
-        let file_edit_revision = candidate.file_edit_revision;
         let lease = bae_store::lease_one(&self.services.files).await;
         let stop = self.tasks.stop_token();
         let snapshot = self
@@ -71,19 +44,12 @@ impl ImportServiceHandle {
                 let observations =
                     crate::file_tag_snapshot::observe_audio_files(&audio_files, &stop)?;
                 if let Some(snapshot) = stored_snapshot.filter(|snapshot| {
-                    file_tag_snapshot_match(
-                        snapshot,
-                        scan_generation,
-                        file_edit_revision,
-                        &observations,
-                    ) == FileTagSnapshotMatch::Current
+                    snapshot.files.iter().map(|fact| &fact.observation).eq(&observations)
                 }) {
                     return Ok::<_, crate::ImportError>(snapshot);
                 }
                 crate::file_tag_snapshot::extract_file_tag_snapshot(
                     &audio_files,
-                    scan_generation,
-                    file_edit_revision,
                     reader.as_ref(),
                     &lease,
                     &stop,

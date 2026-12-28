@@ -9,8 +9,6 @@ use std::path::PathBuf;
 /// pictures as hash and type in tag order.
 fn snapshot(files: &[&[(&str, CoverImageType)]]) -> FileTagSnapshot {
     FileTagSnapshot {
-        scan_generation: 1,
-        file_edit_revision: 0,
         files: files
             .iter()
             .enumerate()

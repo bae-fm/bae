@@ -1,9 +1,8 @@
 //! A candidate's file-tag snapshot: the tags read from its audio files and the
-//! pictures embedded in them, stored against the scan generation and file edit
-//! revision it was read at, replaced only while both still stand, and read
-//! back with the stamp it was read under: a candidate's whole reading, every
-//! reading under a root by the file version it was read from, and the
-//! embedded picture a candidate selects by its hash.
+//! pictures embedded in them, stored while the candidate holds those files, and
+//! read back: a candidate's whole reading, every reading under a root by the
+//! file version it was read from, and the embedded picture a candidate selects
+//! by its hash.
 
 use super::fragments::TagSnapshot;
 use super::*;
@@ -11,8 +10,8 @@ use crate::release_groupings::fragments::EnteredCandidate;
 use crate::release_groupings::CandidateEntry;
 use bae_catalogs::remote_image::CoverImageType;
 use bae_import_base::file_tag_snapshot::{
-    EmbeddedPictureFact, FileObservation, FilePictureFact, FileTagFact, FileTagReading,
-    FileTagSnapshot, FileTags, TagReading,
+    EmbeddedPictureFact, FileObservation, FilePictureFact, FileTagFact, FileTagSnapshot, FileTags,
+    TagReading,
 };
 use bae_import_base::folder_scanner::FileVersion;
 use bae_store::statement_optional;
@@ -37,34 +36,14 @@ coven::read!(
 "#
 );
 
-// Match a candidate still at one scan generation and file edit revision: the
-// write changes its row to what it holds, and the count says whether one
-// matched.
-coven::write!(
-    MatchScannedCandidate(
-        watched_folder_path: Vec<u8>,
-        path: &'p bae_import_base::CandidateKey,
-        generation: i64,
-        file_edit_revision: i64,
-    ),
-    r#"
-    UPDATE scan_candidate SET generation = generation
-    WHERE watched_folder_path = :watched_folder_path AND path = :path
-        AND generation = :generation AND file_edit_revision = :file_edit_revision
-"#
-);
-
 coven::write!(
     InsertTagSnapshot(
         watched_folder_path: &'p [u8],
         candidate_path: &'p bae_import_base::CandidateKey,
-        scan_generation: i64,
-        file_edit_revision: i64,
     ),
     r#"
-    INSERT INTO scan_candidate_tag_snapshot
-        (watched_folder_path, candidate_path, scan_generation, file_edit_revision)
-    VALUES (:watched_folder_path, :candidate_path, :scan_generation, :file_edit_revision)
+    INSERT INTO scan_candidate_tag_snapshot (watched_folder_path, candidate_path)
+    VALUES (:watched_folder_path, :candidate_path)
 "#
 );
 
@@ -141,27 +120,15 @@ coven::read!(
 );
 
 /// Replace a candidate's file-tag snapshot, inside the caller's transaction,
-/// if its scan generation and file edit revision still match the snapshot's.
-/// `false` means the candidate changed first and nothing was written.
+/// if the candidate still holds the audio files the snapshot was read from, by
+/// their paths and sizes in play order. `false` means that it holds others and
+/// nothing was written.
 pub(crate) fn replace_candidate_file_tag_snapshot_on(
     sql: &WriteContext<'_>,
     watched_folder_path: &Path,
     candidate_path: &CandidateKey,
     snapshot: &bae_import_base::file_tag_snapshot::FileTagSnapshot,
 ) -> Result<bool, DbError> {
-    let expected_generation = generation_column(snapshot.scan_generation)?;
-    let expected_file_edit_revision =
-        to_i64(snapshot.file_edit_revision, "a file-tag snapshot's file edit revision")?;
-    let matched = sql.run(&MatchScannedCandidateParams {
-        watched_folder_path: coven::path_bytes(watched_folder_path),
-        path: candidate_path,
-        generation: expected_generation,
-        file_edit_revision: expected_file_edit_revision,
-    })?;
-    if matched == 0 {
-        return Ok(false);
-    }
-
     let audio_files: Vec<(String, i64)> = bae_store::statement_rows(
         sql,
         &CandidateAudioFilesParams {
@@ -172,17 +139,14 @@ pub(crate) fn replace_candidate_file_tag_snapshot_on(
     .into_iter()
     .map(|file| (file.relative_path, file.size))
     .collect();
-    // The reading was taken from the audio the candidate held at this
-    // generation and revision, which the match above confirmed it still
-    // holds.
-    assert!(
-        audio_files.len() == snapshot.files.len()
-            && audio_files.iter().zip(&snapshot.files).all(|((relative_path, size), fact)| {
-                relative_path == &fact.observation.relative_path
-                    && u64::try_from(*size).ok() == Some(fact.observation.size)
-            }),
-        "file-tag snapshot for {candidate_path} does not cover its current audio files"
-    );
+    let holds_the_files = audio_files.len() == snapshot.files.len()
+        && audio_files.iter().zip(&snapshot.files).all(|((relative_path, size), fact)| {
+            relative_path == &fact.observation.relative_path
+                && u64::try_from(*size).ok() == Some(fact.observation.size)
+        });
+    if !holds_the_files {
+        return Ok(false);
+    }
     assert!(
         snapshot.files.iter().all(|fact| {
             fact.pictures
@@ -209,15 +173,7 @@ pub(crate) fn replace_candidate_file_tag_snapshot(
         watched_folder_path: &root,
         key: candidate_path,
     })?;
-    sql.run(&InsertTagSnapshotParams {
-        watched_folder_path: &root,
-        candidate_path,
-        scan_generation: to_i64(snapshot.scan_generation, "a file-tag snapshot's scan generation")?,
-        file_edit_revision: to_i64(
-            snapshot.file_edit_revision,
-            "a file-tag snapshot's file edit revision",
-        )?,
-    })?;
+    sql.run(&InsertTagSnapshotParams { watched_folder_path: &root, candidate_path })?;
     for (position, picture) in snapshot.pictures.iter().enumerate() {
         sql.run(&InsertEmbeddedPictureParams {
             watched_folder_path: &root,
@@ -309,9 +265,7 @@ impl ImportTables {
         self.store.read(move |sql| stored_embedded_picture(&sql, &candidate_path, &hash)).await
     }
 
-    /// The candidate's entry and whatever file-tag snapshot is stored for
-    /// it, even an outdated one, so a caller can tell a candidate never read
-    /// from one whose reading is out of date.
+    /// The candidate's entry and any file-tag snapshot stored for it.
     pub async fn load_candidate_file_tag_snapshot(
         &self,
         candidate_path: &CandidateKey,
@@ -345,9 +299,7 @@ impl ImportTables {
 }
 
 /// The candidate's entry and any snapshot stored for it, read as one
-/// statement. The stored snapshot is returned even when its stamp is older
-/// than the entry's, so the caller can distinguish an absent reading from one
-/// invalidated by a newer scan or file decision. A blocked candidate still
+/// statement. A blocked candidate still
 /// displays its stored artwork and metadata: operations enforce
 /// actionability before reading or changing source files.
 pub(crate) fn load_candidate_file_tag_snapshot(
@@ -362,9 +314,7 @@ pub(crate) fn load_candidate_file_tag_snapshot(
     let Some(entry) = CandidateEntry::of(scan, grouping, standing, imported)? else {
         return Ok(None);
     };
-    let snapshot = tags
-        .map(|tags| Ok::<_, DbError>(StoredSnapshot::of(candidate_path, tags)?.snapshot()))
-        .transpose()?;
+    let snapshot = tags.map(|tags| stored_snapshot(candidate_path, tags)).transpose()?;
     Ok(Some(DbCandidateFileTagSnapshot { entry, snapshot }))
 }
 
@@ -376,7 +326,7 @@ pub(crate) fn load_file_tag_snapshot(
 ) -> Result<Option<FileTagSnapshot>, DbError> {
     let request = TagSnapshotAtParams { key: candidate_path.clone() };
     statement_optional(sql, &request)?
-        .map(|row| Ok(StoredSnapshot::of(candidate_path, row.tags)?.snapshot()))
+        .map(|row| stored_snapshot(candidate_path, row.tags))
         .transpose()
 }
 
@@ -417,14 +367,6 @@ pub(super) fn track_readings(
         .collect())
 }
 
-/// A stored file-tag reading, with the bytes of the pictures the read took.
-pub struct StoredSnapshot {
-    scan_generation: u64,
-    file_edit_revision: u64,
-    files: Vec<FileTagFact>,
-    pictures: Vec<EmbeddedPictureFact>,
-}
-
 /// One picture of [`TagSnapshot`]'s `tag_pictures` array.
 #[derive(serde::Deserialize)]
 struct StoredPictureJson {
@@ -433,55 +375,37 @@ struct StoredPictureJson {
     data: String,
 }
 
-impl StoredSnapshot {
-    pub fn of(candidate_path: &CandidateKey, row: TagSnapshot) -> Result<Self, DbError> {
-        let files = file_tags_of(candidate_path, &row.file_tags.tag_files)?
-            .into_iter()
-            .map(|(_, fact)| fact)
-            .collect();
-        let pictures: Vec<StoredPictureJson> =
-            serde_json::from_str(&row.tag_pictures).map_err(|error| {
-                DbError::unreadable_json(
-                    format!("the embedded pictures of {candidate_path}'s tag snapshot"),
-                    &row.tag_pictures,
-                    error,
-                )
-            })?;
-        let pictures = pictures
-            .into_iter()
-            .map(|picture| {
-                Ok(EmbeddedPictureFact {
-                    data: hex::decode(&picture.data).map_err(|_error| {
-                        DbError::unreadable("a stored picture's bytes", &picture.hash)
-                    })?,
-                    content_type: ContentType::from_mime(&picture.content_type),
-                    hash: picture.hash,
-                })
+/// The file-tag reading that `row` stores for the candidate at
+/// `candidate_path`, with the pictures whose bytes the read took.
+pub(super) fn stored_snapshot(
+    candidate_path: &CandidateKey,
+    row: TagSnapshot,
+) -> Result<FileTagSnapshot, DbError> {
+    let files = file_tags_of(candidate_path, &row.file_tags.tag_files)?
+        .into_iter()
+        .map(|(_, fact)| fact)
+        .collect();
+    let pictures: Vec<StoredPictureJson> =
+        serde_json::from_str(&row.tag_pictures).map_err(|error| {
+            DbError::unreadable_json(
+                format!("the embedded pictures of {candidate_path}'s tag snapshot"),
+                &row.tag_pictures,
+                error,
+            )
+        })?;
+    let pictures = pictures
+        .into_iter()
+        .map(|picture| {
+            Ok(EmbeddedPictureFact {
+                data: hex::decode(&picture.data).map_err(|_error| {
+                    DbError::unreadable("a stored picture's bytes", &picture.hash)
+                })?,
+                content_type: ContentType::from_mime(&picture.content_type),
+                hash: picture.hash,
             })
-            .collect::<Result<Vec<_>, DbError>>()?;
-        Ok(Self {
-            scan_generation: to_u64(row.scan_generation, "a file-tag snapshot's scan generation")?,
-            file_edit_revision: to_u64(
-                row.tag_file_edit_revision,
-                "a file-tag snapshot's file edit revision",
-            )?,
-            files,
-            pictures,
         })
-    }
-
-    /// The reading as it seeds a pass: from a read that took the bytes of the
-    /// pictures only the unchanged files embed, since the pass reads a
-    /// changed file from disk.
-    pub(super) fn reading(self) -> FileTagReading {
-        FileTagReading { files: self.files, pictures: self.pictures }
-    }
-
-    /// The reading, from a read that took all its pictures.
-    fn snapshot(self) -> FileTagSnapshot {
-        let (generation, revision) = (self.scan_generation, self.file_edit_revision);
-        self.reading().into_snapshot(generation, revision)
-    }
+        .collect::<Result<Vec<_>, DbError>>()?;
+    Ok(FileTagSnapshot { files, pictures })
 }
 
 coven::read!(
@@ -657,10 +581,8 @@ fn tag_values<T: serde::de::DeserializeOwned>(json: &str, what: &str) -> Result<
     })
 }
 
-/// One candidate's entry and whatever file-tag snapshot is stored beneath
-/// it. The stored snapshot may carry an older stamp: callers compare it with
-/// the entry's before reuse, while replacement uses the entry's pair as a
-/// compare-and-set expectation.
+/// One candidate's entry and any file-tag snapshot stored beneath it, which
+/// was read from the audio files the entry holds.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DbCandidateFileTagSnapshot {
     pub entry: CandidateEntry,

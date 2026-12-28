@@ -51,7 +51,7 @@ pub fn snapshot_pictures() -> (EmbeddedPictureFact, EmbeddedPictureFact) {
 }
 
 /// The tags and pictures a read of [`tagged_candidate`]'s files finds.
-pub fn tag_snapshot(generation: u64, revision: u64) -> FileTagSnapshot {
+pub fn tag_snapshot() -> FileTagSnapshot {
     use bae_catalogs::remote_image::CoverImageType;
     let (front, back) = snapshot_pictures();
     let picture = |picture: &EmbeddedPictureFact, picture_type| FilePictureFact {
@@ -59,8 +59,6 @@ pub fn tag_snapshot(generation: u64, revision: u64) -> FileTagSnapshot {
         picture_type,
     };
     FileTagSnapshot {
-        scan_generation: generation,
-        file_edit_revision: revision,
         files: vec![
             FileTagFact {
                 pictures: vec![picture(&front, CoverImageType::Front)],

@@ -65,11 +65,7 @@ impl ImportExpectation {
         {
             return Err(CandidateMoved::MetadataChanged(candidate_key.clone()));
         }
-        if !current
-            .file_tag_snapshot
-            .as_ref()
-            .is_some_and(|current| current.same_reading(&self.file_tag_snapshot))
-        {
+        if current.file_tag_snapshot.as_ref() != Some(&self.file_tag_snapshot) {
             return Err(CandidateMoved::FileTagsChanged(candidate_key.clone()));
         }
         Ok(())

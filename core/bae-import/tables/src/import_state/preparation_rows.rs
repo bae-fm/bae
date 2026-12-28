@@ -386,15 +386,12 @@ pub(super) fn save_preparation_on(
             .as_ref()
             .zip(edited.as_ref())
             .ok_or(PreparationRefusal::SnapshotOfUnscanned)?;
-        if !prep.file_edits.is_at_revision(snapshot.file_edit_revision)
-            || snapshot.scan_generation != entry.generation
-            || !super::folder_scans::tag_snapshot::replace_candidate_file_tag_snapshot_on(
-                sql,
-                &entry.candidate.watched_folder_path,
-                key,
-                snapshot,
-            )?
-        {
+        if !super::folder_scans::tag_snapshot::replace_candidate_file_tag_snapshot_on(
+            sql,
+            &entry.candidate.watched_folder_path,
+            key,
+            snapshot,
+        )? {
             return Err(PreparationRefusal::TagsChanged(key.clone()).into());
         }
     }

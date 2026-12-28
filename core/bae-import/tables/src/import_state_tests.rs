@@ -661,8 +661,6 @@ pub(crate) async fn stored_reading(
         .unwrap()
         .expect("the scan stored the candidate");
     let snapshot = bae_import_base::file_tag_snapshot::FileTagSnapshot {
-        scan_generation: stored.entry.generation,
-        file_edit_revision: stored.entry.candidate.file_edit_revision,
         files: stored
             .entry
             .candidate

@@ -131,8 +131,6 @@ fn file_metadata_keeps_the_releases_numbering_instead_of_the_tags() {
     use crate::file_tag_snapshot::{FileObservation, FileTagFact, FileTagSnapshot};
     let release = composed(&[folder_at("/music", "Volume B"), folder_at("/archive", "Volume A")]);
     let snapshot = FileTagSnapshot {
-        scan_generation: 1,
-        file_edit_revision: 0,
         pictures: Vec::new(),
         files: release
             .files

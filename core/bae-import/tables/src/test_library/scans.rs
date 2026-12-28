@@ -86,12 +86,7 @@ impl Library {
         let root = self.root.clone();
         Write::step(async move {
             let generation = open_generation(&tables, &root).await;
-            let snapshot = FileTagSnapshot {
-                scan_generation: generation,
-                file_edit_revision: 0,
-                files,
-                pictures: Vec::new(),
-            };
+            let snapshot = FileTagSnapshot { files, pictures: Vec::new() };
             let seed = bae_import_base::file_metadata_seed::FileMetadataSeed::project(
                 &candidate, snapshot, None,
             )
