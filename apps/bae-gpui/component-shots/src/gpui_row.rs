@@ -2,8 +2,8 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::bridge_words::StatusTone;
 use bae_gpui_bae_kit_views::{
-    control::Control, AnchorBounds, ButtonAction, GpuiButton, GpuiRow, RowPress, RowPressKind,
-    RowText, RowValue,
+    control::Control, AnchorBounds, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton,
+    GpuiRow, RowPress, RowPressKind, RowText, RowValue,
 };
 use bae_gpui_components::{BoxRow, GpuiBox};
 use bae_gpui_settings_window::GpuiInfoTip;
@@ -90,7 +90,7 @@ fn value(row: &mut GpuiRow, tone: Option<StatusTone>) {
 }
 
 fn button(label: &'static str, enabled: bool, cx: &App) -> AnyElement {
-    GpuiButton::default().element(
+    GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited).element(
         Control::new("set-up", label, &cx.focus_handle()).enabled(enabled),
         BaeShotLook::COMPONENT.theme(),
         ButtonAction::Press,

@@ -20,7 +20,8 @@ use crate::{
     control::{Control, ControlElement},
     face_shadow, modal_overlay,
     shot_elements::{shown_text, Role as ShotRole, Semantics},
-    ButtonAction, ButtonKind, CountdownLine, GpuiButton, GpuiCheckbox, SheetRequest, WindowFrame,
+    ButtonAction, ButtonKind, ButtonSize, ButtonTone, CountdownLine, GpuiButton, GpuiCheckbox,
+    SheetRequest, WindowFrame,
 };
 
 const CARD_WIDTH: Pixels = px(500.);
@@ -166,21 +167,24 @@ impl GpuiSidePause {
             cx,
         );
         let close = entity.clone();
-        let close = GpuiButton::default().element(
-            Control::new("side-pause-close", close_label, &self.close_focus),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| close.update(cx, |card, cx| card.answer(false, window, cx)),
-            cx,
-        );
+        let close =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("side-pause-close", close_label, &self.close_focus),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| close.update(cx, |card, cx| card.answer(false, window, cx)),
+                    cx,
+                );
         let play = entity.clone();
-        let play = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-            Control::new("side-pause-play", play_label, &self.play_focus),
-            theme,
-            ButtonAction::Default,
-            move |window, cx| play.update(cx, |card, cx| card.answer(true, window, cx)),
-            cx,
-        );
+        let play = GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+            .element(
+                Control::new("side-pause-play", play_label, &self.play_focus),
+                theme,
+                ButtonAction::Default,
+                move |window, cx| play.update(cx, |card, cx| card.answer(true, window, cx)),
+                cx,
+            );
         let mut semantics = Semantics::new(ShotRole::Other, "dialog");
         semantics.label = Some(title.clone());
         let card = GpuiThemeTextStyle::BODY

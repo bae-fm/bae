@@ -9,9 +9,9 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::Control, focus::kept_focus, shot_elements::shown_text, AnchorBounds, ButtonAction,
-    ButtonKind, ButtonTone, ContextMenu, GpuiButton, GpuiMenuItem, GpuiRow, GpuiSpinner, MenuEntry,
-    MenuKind, MenuLines, MenuOpener, MenuPlacement, MenuRequest, NoticeButtons, NoticeLook,
-    NoticeRow, Presentations, RowPress, RowPressKind, RowText,
+    ButtonKind, ButtonSize, ButtonTone, ContextMenu, GpuiButton, GpuiMenuItem, GpuiRow,
+    GpuiSpinner, MenuEntry, MenuKind, MenuLines, MenuOpener, MenuPlacement, MenuRequest,
+    NoticeButtons, NoticeLook, NoticeRow, Presentations, RowPress, RowPressKind, RowText,
 };
 use bae_gpui_components::{
     BoxRow, GpuiBox, GpuiMoreMenu, GpuiProgressContainer, GpuiSheetFooter, MoreMenuLook,
@@ -289,11 +289,8 @@ impl GpuiWelcomeLibraryList {
         let id = row_id("library-remove", &library.id);
         let focus = kept_focus(id.clone(), window, cx);
         let (choose, library) = (self.choose.clone(), library.clone());
-        let look = GpuiButton {
-            kind: ButtonKind::Borderless,
-            tone: ButtonTone::Destructive,
-            ..Default::default()
-        };
+        let look =
+            GpuiButton::new(ButtonKind::Borderless, ButtonSize::Regular, ButtonTone::Destructive);
         look.element(
             Control::new(id, label, &focus).enabled(!self.disabled),
             self.theme,
@@ -311,25 +308,27 @@ impl GpuiWelcomeLibraryList {
         let expanded = opener.is_open();
         let record = opener.anchor().record();
         let (choose, strings) = (self.choose.clone(), self.strings.clone());
-        let button = GpuiButton::default().element(
-            Control::new(id, label, &focus).enabled(!self.disabled),
-            self.theme,
-            ButtonAction::Menu { expanded },
-            move |window, cx| {
-                let entries = add_library_entries(&choose, strings.read(cx));
-                opener.press(
-                    |button, _| MenuRequest {
-                        entries,
-                        kind: MenuKind::Menu,
-                        placement: MenuPlacement::UnderTrailing(button),
-                        highlighted: None,
+        let button =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(id, label, &focus).enabled(!self.disabled),
+                    self.theme,
+                    ButtonAction::Menu { expanded },
+                    move |window, cx| {
+                        let entries = add_library_entries(&choose, strings.read(cx));
+                        opener.press(
+                            |button, _| MenuRequest {
+                                entries,
+                                kind: MenuKind::Menu,
+                                placement: MenuPlacement::UnderTrailing(button),
+                                highlighted: None,
+                            },
+                            window,
+                            cx,
+                        );
                     },
-                    window,
                     cx,
                 );
-            },
-            cx,
-        );
         div().relative().child(button).child(record).into_any_element()
     }
 
@@ -339,13 +338,15 @@ impl GpuiWelcomeLibraryList {
         let label = text!(strings, Localizable, "Discard…").into_owned();
         let focus = kept_focus("welcome-discard", window, cx);
         let choose = self.choose.clone();
-        let discard = GpuiButton::default().element(
-            Control::new("welcome-discard", label, &focus).enabled(!self.disabled),
-            self.theme,
-            ButtonAction::Press,
-            move |window, cx| choose(WelcomeChoice::DiscardInstallation, window, cx),
-            cx,
-        );
+        let discard =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("welcome-discard", label, &focus).enabled(!self.disabled),
+                    self.theme,
+                    ButtonAction::Press,
+                    move |window, cx| choose(WelcomeChoice::DiscardInstallation, window, cx),
+                    cx,
+                );
         GpuiRow {
             note: Some(RowText { text: library_id.to_owned().into(), tone: None }),
             strong: true,

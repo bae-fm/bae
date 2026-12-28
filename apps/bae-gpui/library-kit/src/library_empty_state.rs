@@ -2,7 +2,8 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{strings::Strings, text, theme::GpuiWindowTheme, BridgeConfig};
 use bae_gpui_bae_kit_views::{
-    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, GpuiButton,
+    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, ButtonSize,
+    ButtonTone, GpuiButton,
 };
 use bae_gpui_components::{AddDiscogsKeyButton, GpuiContentUnavailable};
 use bae_gpui_services::ui_store::{LibraryBrowserMode, UiStore};
@@ -87,19 +88,21 @@ impl Render for ImportActions {
         let strings = self.strings.read(cx);
         let theme = self.theme.read(cx).theme();
         let ui = self.ui.clone();
-        let import = GpuiButton::default().element(
-            Control::new(
-                "import-folder",
-                text!(strings, Localizable, "Import folder…"),
-                &self.import_focus,
-            ),
-            theme,
-            ButtonAction::Press,
-            move |_, cx| {
-                ui.update(cx, |ui, cx| ui.set_import_folder_picker_presented(true, cx));
-            },
-            cx,
-        );
+        let import =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        "import-folder",
+                        text!(strings, Localizable, "Import folder…"),
+                        &self.import_focus,
+                    ),
+                    theme,
+                    ButtonAction::Press,
+                    move |_, cx| {
+                        ui.update(cx, |ui, cx| ui.set_import_folder_picker_presented(true, cx));
+                    },
+                    cx,
+                );
         let open = self.open_key_settings.clone();
         let add_key = AddDiscogsKeyButton { focus: &self.key_focus }.element(
             self.discogs_usable,

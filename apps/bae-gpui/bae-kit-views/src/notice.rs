@@ -20,8 +20,9 @@ use crate::{
     control::{help_tip, symbol, Control, OnReturn},
     inks::Inks,
     shot_elements::shown_text,
-    ButtonAction, ButtonKind, ButtonTone, GpuiButton, GpuiItem, GpuiMenuItem, MenuEntry, MenuKind,
-    MenuOpener, MenuPlacement, MenuRequest, Presentations, StatusGlyph, WindowAction,
+    ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiItem, GpuiMenuItem,
+    MenuEntry, MenuKind, MenuOpener, MenuPlacement, MenuRequest, Presentations, StatusGlyph,
+    WindowAction,
 };
 
 /// The height a centred notice fills where its place gives it none.
@@ -429,10 +430,12 @@ impl GpuiNotice {
         let open = details.open.clone();
         Some(
             GpuiButton {
-                kind: ButtonKind::Borderless,
-                tone: if self.on_stage() { ButtonTone::Muted } else { ButtonTone::Inherited },
                 stage: self.on_stage(),
-                ..Default::default()
+                ..GpuiButton::new(
+                    ButtonKind::Borderless,
+                    ButtonSize::Regular,
+                    if self.on_stage() { ButtonTone::Muted } else { ButtonTone::Inherited },
+                )
             }
             .element(
                 control,
@@ -452,10 +455,13 @@ impl GpuiNotice {
         let centered =
             matches!(self.look, NoticeLook::Centered(_) | NoticeLook::CenteredOnStage(_));
         let button = GpuiButton {
-            tone: if centered { ButtonTone::Muted } else { ButtonTone::Inherited },
             stage: self.on_stage(),
             tinted: matches!(self.look, NoticeLook::Filled(_)),
-            ..Default::default()
+            ..GpuiButton::new(
+                ButtonKind::Secondary,
+                ButtonSize::Regular,
+                if centered { ButtonTone::Muted } else { ButtonTone::Inherited },
+            )
         };
         let control = action.control;
         match action.way {

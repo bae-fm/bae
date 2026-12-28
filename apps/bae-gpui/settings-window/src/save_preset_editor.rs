@@ -19,8 +19,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription};
 use bae_gpui_bae_kit_views::{
     control::Control, pop_up_entries, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind,
-    EntitySheet, FailedReadNotice, GpuiButton, GpuiPopUpButton, GpuiRow, PopUpChoose, PopUpEntry,
-    PopUpOption, WindowAction,
+    ButtonSize, ButtonTone, EntitySheet, FailedReadNotice, GpuiButton, GpuiPopUpButton, GpuiRow,
+    PopUpChoose, PopUpEntry, PopUpOption, WindowAction,
 };
 use bae_gpui_components::{
     BoxRow, FieldNote, FieldRowLabel, GpuiBox, GpuiFieldRow, GpuiSheet, GpuiSheetFooter,
@@ -666,21 +666,22 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         let theme = self.parts.theme.read(cx).theme();
         let strings = self.parts.strings.read(cx);
         let target = editor.downgrade();
-        let done = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-            Control::new(
-                "save-format-done",
-                text!(strings, Localizable, "Done").into_owned(),
-                &self.done,
-            )
-            .enabled(self.preset.is_some() && self.name_is_usable(cx)),
-            theme,
-            ButtonAction::Default,
-            move |window, cx| {
-                // A released sheet has closed.
-                target.update_unless_released(cx, |editor, cx| editor.close(window, cx));
-            },
-            cx,
-        );
+        let done = GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+            .element(
+                Control::new(
+                    "save-format-done",
+                    text!(strings, Localizable, "Done").into_owned(),
+                    &self.done,
+                )
+                .enabled(self.preset.is_some() && self.name_is_usable(cx)),
+                theme,
+                ButtonAction::Default,
+                move |window, cx| {
+                    // A released sheet has closed.
+                    target.update_unless_released(cx, |editor, cx| editor.close(window, cx));
+                },
+                cx,
+            );
         GpuiSheet {
             width: px(480.),
             layout: SheetLayout::Content(None),

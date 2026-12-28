@@ -1,4 +1,6 @@
-use bae_gpui_bae_kit_views::{control::Control, ButtonAction, GpuiButton, GpuiHelpTag};
+use bae_gpui_bae_kit_views::{
+    control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiHelpTag,
+};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, relative, AnyElement, App, IntoElement, ParentElement, Styled};
 
@@ -15,13 +17,14 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 )]
 fn help(text: Option<&'static str>, cx: &App) -> AnyElement {
     let theme = BaeShotLook::COMPONENT.theme();
-    let button = GpuiButton::default().element(
-        Control::new("away", "Not on this device", &cx.focus_handle()).enabled(false),
-        theme,
-        ButtonAction::Press,
-        |_, _| {},
-        cx,
-    );
+    let button = GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+        .element(
+            Control::new("away", "Not on this device", &cx.focus_handle()).enabled(false),
+            theme,
+            ButtonAction::Press,
+            |_, _| {},
+            cx,
+        );
     let tag = text.map(|text| {
         div()
             .absolute()

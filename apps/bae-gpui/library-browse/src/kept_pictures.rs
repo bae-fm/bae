@@ -11,8 +11,8 @@ use bae_gpui_bae_kit_views::{
     focus::kept_focus,
     shot_elements::{Role as ShotRole, Semantics},
     view_work_counter::ViewWorkCounter,
-    AnchorBounds, ButtonAction, ContextMenu, GpuiButton, GpuiMenuItem, MenuEntry, Presentations,
-    WindowAction,
+    AnchorBounds, ButtonAction, ButtonKind, ButtonSize, ButtonTone, ContextMenu, GpuiButton,
+    GpuiMenuItem, MenuEntry, Presentations, WindowAction,
 };
 use bae_gpui_components::{Artwork, ArtworkMask, PictureTile, PictureTileChip};
 use bae_gpui_picture_gallery::{
@@ -154,20 +154,26 @@ impl<S: PersonWrites, H: ImageCore> GpuiKeptPictures<S, H> {
     fn buttons(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> [AnyElement; 2] {
         let strings = self.services.strings().read(cx);
         let browse = self.browse.clone();
-        let browses = GpuiButton::default().element(
-            Control::new(
-                "person-browse-sources",
-                text!(strings, Localizable, "Browse sources…").into_owned(),
-                &self.browse_focus,
-            ),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| browse(window, cx),
-            cx,
-        );
+        let browses =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        "person-browse-sources",
+                        text!(strings, Localizable, "Browse sources…").into_owned(),
+                        &self.browse_focus,
+                    ),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| browse(window, cx),
+                    cx,
+                );
         let (writer, dialog) = (self.writer.clone(), self.dialog.clone());
         let words = text!(strings, Localizable, "+ Add").into_owned();
-        let adds = GpuiButton { words: Some(words.into()), ..Default::default() }.element(
+        let adds = GpuiButton {
+            words: Some(words.into()),
+            ..GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+        }
+        .element(
             Control::new(
                 "person-add-picture",
                 text!(strings, Core, "ui.gpui.person.add_picture").into_owned(),

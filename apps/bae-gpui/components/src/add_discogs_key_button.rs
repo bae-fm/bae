@@ -1,7 +1,9 @@
 use bae_gpui_bae_kit::{
     bridge_catalog_name, strings::Strings, text, theme::GpuiTheme, BridgeCatalog,
 };
-use bae_gpui_bae_kit_views::{control::Control, ButtonAction, GpuiButton};
+use bae_gpui_bae_kit_views::{
+    control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton,
+};
 use gpui::{AnyElement, App, FocusHandle, Window};
 
 /// The button that opens the settings where the person enters a Discogs key.
@@ -22,13 +24,14 @@ impl AddDiscogsKeyButton<'_> {
         (!discogs_usable).then(|| {
             let catalog = bridge_catalog_name(BridgeCatalog::Discogs);
             let label = text!(strings, Localizable, "Add %@ key…", catalog);
-            GpuiButton::default().element(
-                Control::new("add-discogs-key", label, self.focus),
-                theme,
-                ButtonAction::Press,
-                open_key_settings,
-                cx,
-            )
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("add-discogs-key", label, self.focus),
+                    theme,
+                    ButtonAction::Press,
+                    open_key_settings,
+                    cx,
+                )
         })
     }
 }

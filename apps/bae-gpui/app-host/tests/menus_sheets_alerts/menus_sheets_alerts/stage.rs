@@ -6,8 +6,8 @@ use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_bae_kit_views::{
     control::Control, focus, view_work_counter::ViewWorkCounter, AnchorBounds, ButtonAction,
-    ContextMenu, GpuiButton, GpuiMenuItem, MenuEntry, MenuKind, MenuPlacement, MenuRequest,
-    PresentationId, Presentations,
+    ButtonKind, ButtonSize, ButtonTone, ContextMenu, GpuiButton, GpuiMenuItem, MenuEntry, MenuKind,
+    MenuPlacement, MenuRequest, PresentationId, Presentations,
 };
 use gpui::{
     div, px, Context, Entity, FocusHandle, InteractiveElement, IntoElement, Modifiers,
@@ -40,13 +40,14 @@ impl Render for Stage {
         let theme = GpuiTheme::resolve(Default::default(), window.appearance());
         let button = |id: &'static str, label: &'static str, focus: &FocusHandle, action| {
             let answers = self.answers.clone();
-            GpuiButton::default().element(
-                Control::new(id, label, focus),
-                theme,
-                action,
-                move |_, _| answers.borrow_mut().push(id.to_owned()),
-                cx,
-            )
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(id, label, focus),
+                    theme,
+                    action,
+                    move |_, _| answers.borrow_mut().push(id.to_owned()),
+                    cx,
+                )
         };
         let opener =
             self.has_opener.then(|| button("opener", "Options", &self.opener, ButtonAction::Press));

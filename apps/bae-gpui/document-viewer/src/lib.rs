@@ -9,8 +9,8 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shown_text, ButtonAction, GpuiButton, GpuiDivider,
-    PresentationId, Presentations, SheetFace, SheetRequest, WindowAction,
+    control::Control, shot_elements::shown_text, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
+    GpuiButton, GpuiDivider, PresentationId, Presentations, SheetFace, SheetRequest, WindowAction,
 };
 use bae_gpui_components::{GpuiSheet, LineCut, SelectableText, SheetLayout};
 use gpui::{
@@ -63,17 +63,19 @@ impl GpuiDocumentViewer {
         let theme = self.theme.read(cx).theme();
         let strings = self.strings.read(cx);
         let done = self.done.clone();
-        let done = GpuiButton::default().element(
-            Control::new(
-                "document-done",
-                text!(strings, Localizable, "Done").into_owned(),
-                &self.done_focus,
-            ),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| done(window, cx),
-            cx,
-        );
+        let done =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        "document-done",
+                        text!(strings, Localizable, "Done").into_owned(),
+                        &self.done_focus,
+                    ),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| done(window, cx),
+                    cx,
+                );
         let name = GpuiThemeTextStyle::BODY
             .styled_div(true)
             .min_w_0()

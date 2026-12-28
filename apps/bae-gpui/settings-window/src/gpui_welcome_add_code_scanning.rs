@@ -9,8 +9,8 @@ use bae_gpui_bae_kit::{
     BridgeError,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, ButtonAction, ButtonKind, EntitySheet, GpuiButton, GpuiErrorLine,
-    Presentations, WindowAction,
+    control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, EntitySheet, GpuiButton,
+    GpuiErrorLine, Presentations, WindowAction,
 };
 use bae_gpui_components::{GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout};
 use bae_gpui_services::{
@@ -208,37 +208,40 @@ impl GpuiWelcomeAddCodeScanning {
         let theme = self.theme.read(cx).theme();
         let strings = self.strings.read(cx);
         let close = close.clone();
-        let cancel = GpuiButton::default().element(
-            Control::new(
-                "qr-scanner-cancel",
-                text!(strings, Localizable, "Cancel").into_owned(),
-                &self.cancel,
-            ),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| close(window, cx),
-            cx,
-        );
+        let cancel =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        "qr-scanner-cancel",
+                        text!(strings, Localizable, "Cancel").into_owned(),
+                        &self.cancel,
+                    ),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| close(window, cx),
+                    cx,
+                );
         let failed = matches!(self.scanner.read(cx).state(), QrScannerState::Failed(_));
         let enter = failed.then(|| {
             let sheet = sheet.downgrade();
             let enter_code = self.enter_code.clone();
-            GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-                Control::new(
-                    "qr-scanner-enter-code",
-                    text!(strings, Localizable, "Enter code").into_owned(),
-                    &self.enter,
-                ),
-                theme,
-                ButtonAction::Default,
-                move |window, cx| {
-                    let closed = sheet.update(cx, |sheet, cx| sheet.close(window, cx));
-                    if closed.is_ok() {
-                        enter_code(window, cx);
-                    }
-                },
-                cx,
-            )
+            GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        "qr-scanner-enter-code",
+                        text!(strings, Localizable, "Enter code").into_owned(),
+                        &self.enter,
+                    ),
+                    theme,
+                    ButtonAction::Default,
+                    move |window, cx| {
+                        let closed = sheet.update(cx, |sheet, cx| sheet.close(window, cx));
+                        if closed.is_ok() {
+                            enter_code(window, cx);
+                        }
+                    },
+                    cx,
+                )
         });
         GpuiSheet {
             width: px(400.),

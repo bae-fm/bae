@@ -3,8 +3,8 @@
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{strings::Strings, text, theme::GpuiWindowTheme};
 use bae_gpui_bae_kit_views::{
-    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, EntitySheet,
-    GpuiButton, Presentations, WindowAction,
+    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, ButtonSize,
+    ButtonTone, EntitySheet, GpuiButton, Presentations, WindowAction,
 };
 use bae_gpui_components::{GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout};
 use gpui::{
@@ -103,26 +103,30 @@ impl Render for GpuiLibraryAvatarMenuNoCloudHome {
         let cancel_label = text!(strings, Localizable, "Cancel").into_owned();
         let set_up_label = text!(strings, Localizable, "Set up a cloud home…").into_owned();
         let sheet = cx.weak_entity();
-        let cancel = GpuiButton::default().element(
-            Control::new("no-cloud-home-cancel", cancel_label, &self.cancel_focus),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| {
-                // A released sheet has closed.
-                sheet.update_unless_released(cx, |sheet, cx| sheet.close(window, cx));
-            },
-            cx,
-        );
+        let cancel =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("no-cloud-home-cancel", cancel_label, &self.cancel_focus),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| {
+                        // A released sheet has closed.
+                        sheet.update_unless_released(cx, |sheet, cx| sheet.close(window, cx));
+                    },
+                    cx,
+                );
         let sheet = cx.weak_entity();
-        let set_up = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-            Control::new("no-cloud-home-set-up", set_up_label, &self.set_up_focus),
-            theme,
-            ButtonAction::Default,
-            move |window, cx| {
-                sheet.update_unless_released(cx, |sheet, cx| sheet.set_up(window, cx));
-            },
-            cx,
-        );
+        let set_up =
+            GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("no-cloud-home-set-up", set_up_label, &self.set_up_focus),
+                    theme,
+                    ButtonAction::Default,
+                    move |window, cx| {
+                        sheet.update_unless_released(cx, |sheet, cx| sheet.set_up(window, cx));
+                    },
+                    cx,
+                );
         GpuiSheetFooter {
             leading: Vec::new(),
             trailing: vec![cancel.into_any_element(), set_up.into_any_element()],

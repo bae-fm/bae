@@ -9,7 +9,8 @@ use bae_gpui_bae_kit::{
     BridgeInvite, BridgeInviteShown, BridgeStorageLocation,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shown_text, ButtonAction, ButtonKind, GpuiButton, WindowAction,
+    control::Control, shot_elements::shown_text, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
+    GpuiButton, WindowAction,
 };
 use bae_gpui_components::{
     GpuiProgress, GpuiProgressTrack, GpuiScanCode, ProgressFill, SelectableText,
@@ -183,7 +184,7 @@ pub(crate) fn done_button(
         "invite-done",
         text!(strings, Localizable, "Done").into_owned(),
         done,
-        GpuiButton { kind: ButtonKind::Primary, ..Default::default() },
+        GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited),
         ButtonAction::Default,
         true,
         theme,

@@ -19,8 +19,8 @@ use bae_gpui_bae_kit_services::{
     SyncStatusStore,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, CountdownLine,
-    GpuiButton, GpuiSection, WindowAction,
+    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, ButtonSize,
+    ButtonTone, CountdownLine, GpuiButton, GpuiSection, WindowAction,
 };
 use bae_gpui_components::GpuiRestoreCode;
 use bae_gpui_services::{
@@ -361,13 +361,16 @@ where
         let set_up = self.of.set_up.clone();
         div()
             .flex()
-            .child(GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-                Control::new("sync-set-up", label, &self.set_up),
-                theme,
-                ButtonAction::Press,
-                move |window, cx| set_up(window, cx),
-                cx,
-            ))
+            .child(
+                GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+                    .element(
+                        Control::new("sync-set-up", label, &self.set_up),
+                        theme,
+                        ButtonAction::Press,
+                        move |window, cx| set_up(window, cx),
+                        cx,
+                    ),
+            )
             .into_any_element()
     }
 

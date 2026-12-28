@@ -2,7 +2,7 @@
 
 use bae_gpui_bae_kit::{strings::Strings, text, theme::GpuiTheme};
 use bae_gpui_bae_kit_views::{
-    control::Control, ButtonAction, ButtonKind, GpuiButton, WindowAction,
+    control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, WindowAction,
 };
 use gpui::{px, AnyElement, App, FocusHandle, IntoElement, Window};
 
@@ -34,28 +34,32 @@ impl GpuiSaveAsSheet<'_> {
         strings: &Strings,
         cx: &App,
     ) -> AnyElement {
-        let cancel = GpuiButton::default().element(
-            Control::new(
-                self.cancel.id,
-                text!(strings, Localizable, "Cancel").into_owned(),
-                self.cancel.focus,
-            ),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| cancel(window, cx),
-            cx,
-        );
-        let proceed = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-            Control::new(
-                self.proceed.id,
-                text!(strings, Core, "ui.gpui.save_as.continue").into_owned(),
-                self.proceed.focus,
-            ),
-            theme,
-            ButtonAction::Default,
-            proceed,
-            cx,
-        );
+        let cancel =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        self.cancel.id,
+                        text!(strings, Localizable, "Cancel").into_owned(),
+                        self.cancel.focus,
+                    ),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| cancel(window, cx),
+                    cx,
+                );
+        let proceed =
+            GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        self.proceed.id,
+                        text!(strings, Core, "ui.gpui.save_as.continue").into_owned(),
+                        self.proceed.focus,
+                    ),
+                    theme,
+                    ButtonAction::Default,
+                    proceed,
+                    cx,
+                );
         GpuiSheet {
             width: px(560.),
             layout: SheetLayout::Content(Some(SheetHeading {

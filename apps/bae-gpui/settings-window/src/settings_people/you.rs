@@ -8,7 +8,9 @@ use bae_gpui_bae_kit::{
     bridge_words::Label, text, theme::GpuiTheme, BridgeHistorySharing, HeldWhileWriting,
 };
 use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls, LibrarySessionHandle, Sync};
-use bae_gpui_bae_kit_views::{control::Control, GpuiButton, GpuiRow, GpuiSection};
+use bae_gpui_bae_kit_views::{
+    control::Control, ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiRow, GpuiSection,
+};
 use bae_gpui_components::{BoxRow, GpuiNote};
 use gpui::{App, Context, IntoElement, SharedString, Window};
 
@@ -101,7 +103,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
                 change,
                 &self.focuses.rename,
                 true,
-                GpuiButton::default(),
+                GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited),
                 rename,
                 theme,
                 cx,

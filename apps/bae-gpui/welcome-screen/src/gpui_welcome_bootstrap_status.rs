@@ -9,7 +9,7 @@ use bae_gpui_bae_kit_services::{LibraryBootstrap, LibraryBootstrapHost};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_bae_kit_views::{
     control::Control, error_details_opener, focus::kept_focus, shot_elements::shown_text,
-    ButtonAction, GpuiButton, GpuiSpinner, Presentations,
+    ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiSpinner, Presentations,
 };
 use bae_gpui_components::GpuiProgressContainer;
 use gpui::{
@@ -118,13 +118,14 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeBootstrapStatus<H> {
         );
         let details = open.map(|open| {
             let focus = kept_focus(("welcome-pending-details", index), window, cx);
-            GpuiButton::default().element(
-                Control::new(("welcome-pending-details", index), details_label, &focus),
-                theme,
-                ButtonAction::Press,
-                move |window, cx| open(window, cx),
-                cx,
-            )
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(("welcome-pending-details", index), details_label, &focus),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| open(window, cx),
+                    cx,
+                )
         });
         div()
             .w_full()
@@ -209,13 +210,15 @@ impl<H: LibraryBootstrapHost> Render for GpuiWelcomeBootstrapStatus<H> {
         let Some(label) = cancel else { return content };
         let focus = kept_focus("reset-sign-in-cancel", window, cx);
         let bootstrap = self.bootstrap.clone();
-        let cancel = GpuiButton::default().element(
-            Control::new("reset-sign-in-cancel", label, &focus),
-            theme,
-            ButtonAction::Press,
-            move |_, cx| bootstrap.read(cx).cancel(),
-            cx,
-        );
+        let cancel =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("reset-sign-in-cancel", label, &focus),
+                    theme,
+                    ButtonAction::Press,
+                    move |_, cx| bootstrap.read(cx).cancel(),
+                    cx,
+                );
         div()
             .flex()
             .flex_col()

@@ -15,7 +15,8 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_views::{
     control::Control, view_work_counter::ViewWorkCounter, AlertButtonRole, AlertRequest,
-    ButtonAction, ButtonTone, FailedReadNotice, GpuiButton, GpuiRow, GpuiSection, PopUpChoose,
+    ButtonAction, ButtonKind, ButtonSize, ButtonTone, FailedReadNotice, GpuiButton, GpuiRow,
+    GpuiSection, PopUpChoose,
 };
 use bae_gpui_components::{BoxRow, GpuiBox, GpuiNote, GpuiStorageUsage};
 use gpui::{
@@ -142,21 +143,23 @@ impl<H: LibrarySessionHandle> GpuiSettingsStorage<H> {
         let strings = self.parts.strings.read(cx);
         let title = words(text!(strings, Localizable, "Cache"));
         let pane = cx.weak_entity();
-        let clear = GpuiButton::default().element(
-            Control::new(
-                "settings-clear-cache",
-                words(text!(strings, Localizable, "Clear cache")),
-                &self.clear_focus,
-            )
-            .enabled(storage.can_clear_cache),
-            theme,
-            ButtonAction::Press,
-            move |_, cx| {
-                // The pane of a pressed button is open.
-                pane.update_unless_released(cx, |pane, cx| pane.clear_cache(cx));
-            },
-            cx,
-        );
+        let clear =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        "settings-clear-cache",
+                        words(text!(strings, Localizable, "Clear cache")),
+                        &self.clear_focus,
+                    )
+                    .enabled(storage.can_clear_cache),
+                    theme,
+                    ButtonAction::Press,
+                    move |_, cx| {
+                        // The pane of a pressed button is open.
+                        pane.update_unless_released(cx, |pane, cx| pane.clear_cache(cx));
+                    },
+                    cx,
+                );
         let mut cached = GpuiRow::new(words(text!(strings, Localizable, "Cached files")));
         cached.note =
             Some(words(text!(strings, Core, "ui.gpui.settings.storage.cached_files_note")).into());
@@ -242,20 +245,24 @@ impl<H: LibrarySessionHandle> GpuiSettingsStorage<H> {
         let title = words(text!(strings, Storage, "From before the reset"));
         let size = ShownFileSize::new(size).text(strings);
         let pane = cx.weak_entity();
-        let delete = GpuiButton { tone: ButtonTone::Destructive, ..Default::default() }.element(
-            Control::new(
-                "settings-delete-old-library",
-                words(text!(strings, Localizable, "Delete…")),
-                &self.delete_focus,
-            ),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| {
-                // The pane of a pressed button is open.
-                pane.update_unless_released(cx, |pane, cx| pane.ask_to_delete(&size, window, cx));
-            },
-            cx,
-        );
+        let delete =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Destructive)
+                .element(
+                    Control::new(
+                        "settings-delete-old-library",
+                        words(text!(strings, Localizable, "Delete…")),
+                        &self.delete_focus,
+                    ),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| {
+                        // The pane of a pressed button is open.
+                        pane.update_unless_released(cx, |pane, cx| {
+                            pane.ask_to_delete(&size, window, cx)
+                        });
+                    },
+                    cx,
+                );
         let mut row = GpuiRow::new(words(text!(strings, Localizable, "Old library")));
         row.note =
             Some(words(text!(strings, Core, "ui.gpui.settings.storage.old_library_note")).into());

@@ -18,13 +18,15 @@ impl Render for TabbedControls {
             view.presses += 1;
             cx.notify();
         });
-        let button = GpuiButton::default().element(
-            Control::new("press", "Press", &self.button),
-            self.theme,
-            ButtonAction::Press,
-            move |window, cx| press(&(), window, cx),
-            cx,
-        );
+        let button =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("press", "Press", &self.button),
+                    self.theme,
+                    ButtonAction::Press,
+                    move |window, cx| press(&(), window, cx),
+                    cx,
+                );
         let checkbox = GpuiCheckbox {
             control: Control::new("check", "Check", &self.checkbox),
             checked: self.checked,

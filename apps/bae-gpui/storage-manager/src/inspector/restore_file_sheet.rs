@@ -7,8 +7,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::StorageInspector;
 use bae_gpui_bae_kit_views::{
-    control::Control, ButtonAction, ButtonKind, EntitySheet, GpuiButton, GpuiNotice, NoticeHeading,
-    NoticeLook, NoticeRow, WindowAction,
+    control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, EntitySheet, GpuiButton,
+    GpuiNotice, NoticeHeading, NoticeLook, NoticeRow, WindowAction,
 };
 use bae_gpui_components::{GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout};
 use gpui::{
@@ -210,34 +210,38 @@ impl RestoreFileSheet {
     ) -> GpuiSheetFooter {
         let strings = self.services.strings.read(cx);
         let cancel = cancel.clone();
-        let cancel = GpuiButton::default().element(
-            Control::new(
-                "restore-file-cancel",
-                text!(strings, Localizable, "Cancel").into_owned(),
-                &self.cancel,
-            )
-            .enabled(!self.retrying),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| cancel(window, cx),
-            cx,
-        );
+        let cancel =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        "restore-file-cancel",
+                        text!(strings, Localizable, "Cancel").into_owned(),
+                        &self.cancel,
+                    )
+                    .enabled(!self.retrying),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| cancel(window, cx),
+                    cx,
+                );
         let sheet = entity.downgrade();
-        let retry = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-            Control::new(
-                "restore-file-retry",
-                text!(strings, Localizable, "Retry").into_owned(),
-                &self.retry,
-            )
-            .enabled(!self.retrying),
-            theme,
-            ButtonAction::Default,
-            move |window, cx| {
-                // A released sheet has closed.
-                sheet.update_unless_released(cx, |sheet, cx| sheet.retry(window, cx));
-            },
-            cx,
-        );
+        let retry =
+            GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        "restore-file-retry",
+                        text!(strings, Localizable, "Retry").into_owned(),
+                        &self.retry,
+                    )
+                    .enabled(!self.retrying),
+                    theme,
+                    ButtonAction::Default,
+                    move |window, cx| {
+                        // A released sheet has closed.
+                        sheet.update_unless_released(cx, |sheet, cx| sheet.retry(window, cx));
+                    },
+                    cx,
+                );
         GpuiSheetFooter { leading: Vec::new(), trailing: vec![cancel, retry] }
     }
 }

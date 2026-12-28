@@ -8,7 +8,8 @@ use bae_gpui_bae_kit::{
     BridgeCatalogFailure,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shown_text, ButtonAction, ButtonKind, GpuiButton, StatusGlyph,
+    control::Control, shot_elements::shown_text, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
+    GpuiButton, StatusGlyph,
 };
 use gpui::{
     div, AnyElement, App, FocusHandle, InteractiveElement, IntoElement, ParentElement, Styled,
@@ -43,13 +44,15 @@ impl FindOnlineFailureLines<'_> {
                 .child(div().min_w_0().child(shown_text(failure.line(strings), cx)))
         });
         let label = text!(strings, Localizable, "Retry");
-        let retry = GpuiButton { kind: ButtonKind::Borderless, ..Default::default() }.element(
-            Control::new("find-online-retry-failures", label, self.retry_focus),
-            theme,
-            ButtonAction::Press,
-            retry,
-            cx,
-        );
+        let retry =
+            GpuiButton::new(ButtonKind::Borderless, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("find-online-retry-failures", label, self.retry_focus),
+                    theme,
+                    ButtonAction::Press,
+                    retry,
+                    cx,
+                );
         let top = if self.follows_band { ThemeSpace::SECTION } else { ThemeSpace::EDGE };
         GpuiThemeTextStyle::BODY
             .styled_div(true)

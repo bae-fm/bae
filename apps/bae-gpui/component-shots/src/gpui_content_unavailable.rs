@@ -1,4 +1,6 @@
-use bae_gpui_bae_kit_views::{control::Control, ButtonAction, GpuiButton};
+use bae_gpui_bae_kit_views::{
+    control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton,
+};
 use bae_gpui_components::GpuiContentUnavailable;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{AnyElement, App};
@@ -21,13 +23,14 @@ fn pane(description: Option<&'static str>, actions: bool, cx: &App) -> AnyElemen
         [("import-folder", "Import folder…"), ("discogs-key", "Add Discogs key…")]
             .into_iter()
             .map(|(id, label)| {
-                GpuiButton::default().element(
-                    Control::new(id, label, &cx.focus_handle()),
-                    theme,
-                    ButtonAction::Press,
-                    |_, _| (),
-                    cx,
-                )
+                GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                    .element(
+                        Control::new(id, label, &cx.focus_handle()),
+                        theme,
+                        ButtonAction::Press,
+                        |_, _| (),
+                        cx,
+                    )
             })
             .collect()
     } else {

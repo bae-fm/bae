@@ -14,9 +14,9 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{Library, LibraryCalls, LibrarySessionHandle, MembershipStore};
 use bae_gpui_bae_kit_views::{
     control::Control, focus::kept_focus, shot_elements::shown_text,
-    view_work_counter::ViewWorkCounter, AlertButtonRole, AlertRequest, ButtonAction,
-    FailedReadNotice, FailureNotice, GpuiButton, GpuiMenuItem, GpuiRow, GpuiSection, MenuEntry,
-    NoticeLook, RowText,
+    view_work_counter::ViewWorkCounter, AlertButtonRole, AlertRequest, ButtonAction, ButtonKind,
+    ButtonSize, ButtonTone, FailedReadNotice, FailureNotice, GpuiButton, GpuiMenuItem, GpuiRow,
+    GpuiSection, MenuEntry, NoticeLook, RowText,
 };
 use bae_gpui_components::{
     BoxRow, GpuiBox, GpuiDisclosure, GpuiMoreMenu, GpuiSheetFooter, MoreMenuLook,
@@ -177,16 +177,18 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
     fn add_button(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> AnyElement {
         let label = text!(self.parts.strings.read(cx), Localizable, "Add device…").into_owned();
         let page = cx.weak_entity();
-        let add = GpuiButton::default().element(
-            Control::new("devices-add", label, &self.add),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| {
-                // A released page has closed.
-                page.update_unless_released(cx, |page, cx| page.add_device(window, cx));
-            },
-            cx,
-        );
+        let add =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("devices-add", label, &self.add),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| {
+                        // A released page has closed.
+                        page.update_unless_released(cx, |page, cx| page.add_device(window, cx));
+                    },
+                    cx,
+                );
         GpuiSheetFooter { leading: Vec::new(), trailing: vec![add.into_any_element()] }
             .into_any_element()
     }

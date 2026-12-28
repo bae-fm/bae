@@ -11,8 +11,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{BootstrapCodeForm, CodeTarget, LibraryBootstrap};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
-    control::Control, focus, view_work_counter::ViewWorkCounter, ButtonAction, GpuiButton,
-    Presentations,
+    control::Control, focus, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind,
+    ButtonSize, ButtonTone, GpuiButton, Presentations,
 };
 use bae_gpui_fake_core::{code_picture, FakeBridgeHost, FakeScannerCamera};
 use bae_gpui_services::scanner_camera::{CameraFailure, CameraFrame};
@@ -71,15 +71,18 @@ impl Render for Screen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let screen = cx.weak_entity();
-        div().size_full().flex().items_start().child(GpuiButton::default().element(
-            Control::new("scan-code", "Scan code", &self.scan),
-            self.theme.read(cx).theme(),
-            ButtonAction::Press,
-            move |window, cx| {
-                screen.update(cx, |screen, cx| screen.open_scanner(window, cx)).unwrap();
-            },
-            cx,
-        ))
+        div().size_full().flex().items_start().child(
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("scan-code", "Scan code", &self.scan),
+                    self.theme.read(cx).theme(),
+                    ButtonAction::Press,
+                    move |window, cx| {
+                        screen.update(cx, |screen, cx| screen.open_scanner(window, cx)).unwrap();
+                    },
+                    cx,
+                ),
+        )
     }
 }
 

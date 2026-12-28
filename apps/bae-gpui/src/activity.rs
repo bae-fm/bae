@@ -15,9 +15,10 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_views::{
     control::Control, error_details_opener, shot_elements::shown_text,
-    view_work_counter::ViewWorkCounter, ButtonAction, ButtonSize, GpuiButton, GpuiNotice,
-    GpuiPopover, GpuiSection, NoticeAction, NoticeButtons, NoticeDetails, NoticeDismiss,
-    NoticeHeading, NoticeLook, NoticeOpening, NoticeRow, Presentations, WindowAction,
+    view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
+    GpuiButton, GpuiNotice, GpuiPopover, GpuiSection, NoticeAction, NoticeButtons, NoticeDetails,
+    NoticeDismiss, NoticeHeading, NoticeLook, NoticeOpening, NoticeRow, Presentations,
+    WindowAction,
 };
 use bae_gpui_components::{BoxRow, GpuiBox};
 use bae_gpui_services::{
@@ -365,16 +366,18 @@ impl GpuiActivity {
         let label = text!(strings, Localizable, "Open storage manager").into_owned();
         let close = self.close.clone();
         let open = self.parts.open_storage_manager.clone();
-        let button = GpuiButton { size: ButtonSize::Small, ..Default::default() }.element(
-            Control::new("activity-storage-manager", label, &self.storage_manager_focus),
-            self.parts.look.theme.read(cx).theme(),
-            ButtonAction::Press,
-            move |window, cx| {
-                close(window, cx);
-                open(window, cx);
-            },
-            cx,
-        );
+        let button =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Small, ButtonTone::Inherited)
+                .element(
+                    Control::new("activity-storage-manager", label, &self.storage_manager_focus),
+                    self.parts.look.theme.read(cx).theme(),
+                    ButtonAction::Press,
+                    move |window, cx| {
+                        close(window, cx);
+                        open(window, cx);
+                    },
+                    cx,
+                );
         div().flex().mt(ThemeSpace::GROUP).child(button)
     }
 }

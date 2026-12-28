@@ -13,8 +13,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit::{diagnostics::BugReports, unless_released::UpdateUnlessReleased};
 use bae_gpui_bae_kit_services::{DeviceTimeZone, Sync as LibrarySync};
 use bae_gpui_bae_kit_views::{
-    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, GpuiButton,
-    WindowAction,
+    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, ButtonSize,
+    ButtonTone, GpuiButton, WindowAction,
 };
 use bae_gpui_services::{
     cloud_sync_setup::CloudSyncSetup,
@@ -255,16 +255,18 @@ where
                 || self.of.actions.check_for_updates.is_some();
             let enabled = checks && !self.of.sign_in.read(cx).is_running(cx);
             div().flex().child(
-                GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-                    Control::new("sync-fix", title, &self.focus).enabled(enabled),
-                    theme,
-                    ButtonAction::Press,
-                    move |window, cx| {
-                        // A released button has left the page.
-                        button.update_unless_released(cx, |button, cx| button.press(window, cx));
-                    },
-                    cx,
-                ),
+                GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+                    .element(
+                        Control::new("sync-fix", title, &self.focus).enabled(enabled),
+                        theme,
+                        ButtonAction::Press,
+                        move |window, cx| {
+                            // A released button has left the page.
+                            button
+                                .update_unless_released(cx, |button, cx| button.press(window, cx));
+                        },
+                        cx,
+                    ),
             )
         });
         let failure = error.map(|error| {

@@ -18,7 +18,7 @@ use bae_gpui_bae_kit_views::{
     control::Control,
     test_work::{TestWork, Work},
     view_work_counter::ViewWorkCounter,
-    ButtonAction, ButtonKind, GpuiButton, GpuiSpinner,
+    ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiSpinner,
 };
 use bae_gpui_components::{GpuiWindow, WindowFrame};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, OwedAnswers};
@@ -250,20 +250,24 @@ impl Render for WorkBudgetBaseline {
             view.pressed = true;
             cx.notify();
         });
-        let button = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-            Control::new("baseline", "Press", &self.focus),
-            self.theme,
-            ButtonAction::Press,
-            move |window, cx| press(&(), window, cx),
-            cx,
-        );
-        let other = GpuiButton::default().element(
-            Control::new("other", "Other", &self.other_focus),
-            self.theme,
-            ButtonAction::Press,
-            |_, _| {},
-            cx,
-        );
+        let button =
+            GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("baseline", "Press", &self.focus),
+                    self.theme,
+                    ButtonAction::Press,
+                    move |window, cx| press(&(), window, cx),
+                    cx,
+                );
+        let other =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("other", "Other", &self.other_focus),
+                    self.theme,
+                    ButtonAction::Press,
+                    |_, _| {},
+                    cx,
+                );
         let root = div().size_full().flex().child(button).child(other);
         ViewWorkCounter::root(root, cx)
     }

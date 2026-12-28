@@ -15,8 +15,9 @@ use bae_gpui_bae_kit::{diagnostics::BugReports, unless_released::UpdateUnlessRel
 use bae_gpui_bae_kit_services::{SectionLoad, SettingsRead};
 use bae_gpui_bae_kit_views::{
     control::Control, focus::kept_focus, shot_elements::shown_text,
-    view_work_counter::ViewWorkCounter, ButtonAction, FailedReadNotice, FailureNotice, GpuiButton,
-    GpuiRow, GpuiSection, NoticeLook, Pasteboard, WindowAction,
+    view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
+    FailedReadNotice, FailureNotice, GpuiButton, GpuiRow, GpuiSection, NoticeLook, Pasteboard,
+    WindowAction,
 };
 use bae_gpui_components::{BoxRow, GpuiBox, GpuiPortField, SelectableText};
 use bae_gpui_form_fields::{EditorEvent, TextEditor};
@@ -304,16 +305,19 @@ impl<A: Automation> GpuiSettingsAutomation<A> {
         let save = text!(strings, Localizable, "Save").into_owned();
         let title = text!(strings, Localizable, "Port").into_owned();
         let pane = cx.weak_entity();
-        let save = GpuiButton::default().element(
-            Control::new("settings-mcp-save", save, &self.save_focus).enabled(!self.working()),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| {
-                // The pane of a pressed button is open.
-                pane.update_unless_released(cx, |pane, cx| pane.save_shown(window, cx));
-            },
-            cx,
-        );
+        let save =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("settings-mcp-save", save, &self.save_focus)
+                        .enabled(!self.working()),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| {
+                        // The pane of a pressed button is open.
+                        pane.update_unless_released(cx, |pane, cx| pane.save_shown(window, cx));
+                    },
+                    cx,
+                );
         let field = div()
             .flex()
             .items_center()
@@ -453,27 +457,33 @@ impl<A: Automation> GpuiSettingsAutomation<A> {
         let copy = text!(strings, Localizable, "Copy token").into_owned();
         let rotate = text!(strings, Localizable, "Rotate token").into_owned();
         let pane = cx.weak_entity();
-        let copy = GpuiButton::default().element(
-            Control::new("settings-mcp-copy-token", copy, &self.copy_focus).enabled(!working),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| {
-                // The pane of a pressed button is open.
-                pane.update_unless_released(cx, |pane, cx| pane.copy_token(window, cx));
-            },
-            cx,
-        );
+        let copy =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("settings-mcp-copy-token", copy, &self.copy_focus)
+                        .enabled(!working),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| {
+                        // The pane of a pressed button is open.
+                        pane.update_unless_released(cx, |pane, cx| pane.copy_token(window, cx));
+                    },
+                    cx,
+                );
         let pane = cx.weak_entity();
-        let rotate = GpuiButton::default().element(
-            Control::new("settings-mcp-rotate-token", rotate, &self.rotate_focus).enabled(!working),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| {
-                // The pane of a pressed button is open.
-                pane.update_unless_released(cx, |pane, cx| pane.rotate_token(window, cx));
-            },
-            cx,
-        );
+        let rotate =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("settings-mcp-rotate-token", rotate, &self.rotate_focus)
+                        .enabled(!working),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| {
+                        // The pane of a pressed button is open.
+                        pane.update_unless_released(cx, |pane, cx| pane.rotate_token(window, cx));
+                    },
+                    cx,
+                );
         div()
             .flex()
             .gap(ThemeSpace::RELATED)

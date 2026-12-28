@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control, OnReturn},
     shot_elements::{shot_button, shown_text, Role as ShotRole, Semantics},
-    ButtonAction, ButtonKind, GpuiButton, WindowAction,
+    ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, WindowAction,
 };
 use bae_gpui_components::{
     Artwork, ArtworkMask, GpuiContentUnavailable, GpuiDiscogsDataNotice, GpuiIconButton,
@@ -180,7 +180,7 @@ fn use_cover_button(
 ) -> AnyElement {
     let label = text!(strings, Localizable, "Use as cover").into_owned();
     let control = Control::new("cover-use", label, focus).enabled(save.is_some());
-    GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
+    GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited).element(
         control,
         theme,
         ButtonAction::Default,

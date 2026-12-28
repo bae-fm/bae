@@ -4,7 +4,8 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, ButtonAction, GpuiButton, WindowAction,
+    control::Control, focus::kept_focus, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
+    GpuiButton, WindowAction,
 };
 use bae_gpui_components::GpuiProgressContainer;
 use gpui::{div, px, App, Entity, IntoElement, ParentElement, Pixels, RenderOnce, Styled, Window};
@@ -27,13 +28,14 @@ impl RenderOnce for GpuiWelcomeAddCodeAdding {
         let cancel = self.cancel.map(|cancel| {
             let label = text!(self.strings.read(cx), Localizable, "Cancel").into_owned();
             let focus = kept_focus("welcome-setup-cancel", window, cx);
-            GpuiButton::default().element(
-                Control::new("welcome-setup-cancel", label, &focus),
-                self.theme,
-                ButtonAction::Press,
-                move |window, cx| cancel(window, cx),
-                cx,
-            )
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("welcome-setup-cancel", label, &focus),
+                    self.theme,
+                    ButtonAction::Press,
+                    move |window, cx| cancel(window, cx),
+                    cx,
+                )
         });
         div()
             .size_full()

@@ -6,8 +6,8 @@ use bae_gpui_bae_kit::{
     BridgeError,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, ButtonAction, ButtonKind, ButtonTone, GpuiButton,
-    Presentations, WindowAction,
+    control::Control, focus::kept_focus, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
+    GpuiButton, Presentations, WindowAction,
 };
 use bae_gpui_bae_kit_views::{NoticeLook, NoticeRow};
 use bae_gpui_components::{
@@ -103,27 +103,24 @@ impl RenderOnce for GpuiWelcomeNameStep {
         let confirm_focus = kept_focus(self.confirm_id, window, cx);
         let (cancel, confirm) = (self.cancel, self.confirm);
         let actions = GpuiStepActions::element([
-            GpuiButton {
-                kind: ButtonKind::Borderless,
-                tone: ButtonTone::Neutral,
-                ..Default::default()
-            }
-            .element(
-                Control::new("welcome-cancel", cancel_label, &cancel_focus)
-                    .enabled(self.can_cancel),
-                theme,
-                ButtonAction::Press,
-                move |window, cx| cancel(window, cx),
-                cx,
-            ),
-            GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-                Control::new(self.confirm_id, self.confirm_label, &confirm_focus)
-                    .enabled(self.can_confirm),
-                theme,
-                ButtonAction::Default,
-                move |window, cx| confirm(window, cx),
-                cx,
-            ),
+            GpuiButton::new(ButtonKind::Borderless, ButtonSize::Regular, ButtonTone::Neutral)
+                .element(
+                    Control::new("welcome-cancel", cancel_label, &cancel_focus)
+                        .enabled(self.can_cancel),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| cancel(window, cx),
+                    cx,
+                ),
+            GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(self.confirm_id, self.confirm_label, &confirm_focus)
+                        .enabled(self.can_confirm),
+                    theme,
+                    ButtonAction::Default,
+                    move |window, cx| confirm(window, cx),
+                    cx,
+                ),
         ]);
         let content = div()
             .flex()

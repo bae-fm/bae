@@ -13,9 +13,9 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{S3SetupField, S3SetupFields};
 use bae_gpui_bae_kit_views::{
-    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, FailureNotice,
-    GpuiButton, GpuiNotice, GpuiSection, NoticeHeading, NoticeLook, NoticeRow, Presentations,
-    WindowAction,
+    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, ButtonSize,
+    ButtonTone, FailureNotice, GpuiButton, GpuiNotice, GpuiSection, NoticeHeading, NoticeLook,
+    NoticeRow, Presentations, WindowAction,
 };
 use bae_gpui_components::{
     BoxRow, FieldNote, FieldRowLabel, GpuiBox, GpuiFieldRow, GpuiS3KeyFields, GpuiSheetFooter,
@@ -219,33 +219,37 @@ impl GpuiS3Form {
     fn buttons(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> GpuiSheetFooter {
         let strings = self.strings.read(cx);
         let cancel = self.cancel.clone();
-        let cancel = GpuiButton::default().element(
-            Control::new(
-                "s3-cancel",
-                text!(strings, Localizable, "Cancel").into_owned(),
-                &self.cancel_focus,
-            ),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| cancel(window, cx),
-            cx,
-        );
+        let cancel =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        "s3-cancel",
+                        text!(strings, Localizable, "Cancel").into_owned(),
+                        &self.cancel_focus,
+                    ),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| cancel(window, cx),
+                    cx,
+                );
         let form = cx.entity().downgrade();
-        let set_up = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-            Control::new(
-                "s3-set-up",
-                text!(strings, Localizable, "Set up").into_owned(),
-                &self.set_up_focus,
-            )
-            .enabled(self.fields.ready()),
-            theme,
-            ButtonAction::Default,
-            move |window, cx| {
-                // A released form has closed.
-                form.update_unless_released(cx, |form, cx| form.submit(window, cx));
-            },
-            cx,
-        );
+        let set_up =
+            GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        "s3-set-up",
+                        text!(strings, Localizable, "Set up").into_owned(),
+                        &self.set_up_focus,
+                    )
+                    .enabled(self.fields.ready()),
+                    theme,
+                    ButtonAction::Default,
+                    move |window, cx| {
+                        // A released form has closed.
+                        form.update_unless_released(cx, |form, cx| form.submit(window, cx));
+                    },
+                    cx,
+                );
         GpuiSheetFooter {
             leading: Vec::new(),
             trailing: vec![cancel.into_any_element(), set_up.into_any_element()],

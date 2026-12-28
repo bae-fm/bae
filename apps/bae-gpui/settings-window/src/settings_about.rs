@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shown_text, view_work_counter::ViewWorkCounter, ButtonAction,
-    FloatingLogo, GpuiButton, LogoSlot, WindowAction,
+    ButtonKind, ButtonSize, ButtonTone, FloatingLogo, GpuiButton, LogoSlot, WindowAction,
 };
 use gpui::{
     div, px, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Pixels, Render,
@@ -93,18 +93,20 @@ impl Render for GpuiSettingsAbout {
                 .child(shown_text(revision, cx))
         });
         let action = self.check_for_updates.clone();
-        let check = GpuiButton::default().element(
-            Control::new("settings-check-for-updates", check, &self.check_focus)
-                .enabled(action.is_some()),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| {
-                if let Some(action) = &action {
-                    action(window, cx);
-                }
-            },
-            cx,
-        );
+        let check =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("settings-check-for-updates", check, &self.check_focus)
+                        .enabled(action.is_some()),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| {
+                        if let Some(action) = &action {
+                            action(window, cx);
+                        }
+                    },
+                    cx,
+                );
         let about = div()
             .flex()
             .flex_col()

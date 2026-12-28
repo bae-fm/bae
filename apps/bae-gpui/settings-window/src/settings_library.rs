@@ -17,8 +17,9 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
-    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, FailedReadNotice,
-    GpuiButton, GpuiRow, GpuiSection, RowPress, RowPressKind, RowText, RowValue, WindowAction,
+    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, ButtonSize,
+    ButtonTone, FailedReadNotice, GpuiButton, GpuiRow, GpuiSection, RowPress, RowPressKind,
+    RowText, RowValue, WindowAction,
 };
 use bae_gpui_components::{BoxRow, GpuiBox};
 use bae_gpui_services::{
@@ -367,7 +368,7 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
         theme: GpuiTheme,
         cx: &Context<Self>,
     ) -> AnyElement {
-        GpuiButton::default().element(
+        GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited).element(
             Control::new(id, label, focus),
             theme,
             ButtonAction::Press,

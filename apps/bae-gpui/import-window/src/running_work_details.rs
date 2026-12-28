@@ -14,7 +14,7 @@ use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
     shot_elements::{shown_painted_text, shown_text},
     view_work_counter::ViewWorkCounter,
-    ButtonAction, ButtonSize, GpuiButton, TickingLabel, WindowAction,
+    ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, TickingLabel, WindowAction,
 };
 use bae_gpui_components::{
     GpuiProgress, GpuiProgressLine, LineCut, ProgressFill, ProgressLineForm,
@@ -226,9 +226,8 @@ impl RunningWorkDetails {
         let controls = self.controls.clone();
         let label = text!(strings, Localizable, "Cancel all").into_owned();
         let look = GpuiButton {
-            size: ButtonSize::Small,
             help: Some(help.into()),
-            ..GpuiButton::default()
+            ..GpuiButton::new(ButtonKind::Secondary, ButtonSize::Small, ButtonTone::Inherited)
         };
         let button = look.element(
             Control::new("import-cancel-all", label, &self.cancel),

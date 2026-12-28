@@ -12,9 +12,9 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{RestoreCodeReveal, RestoreCodeState};
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::labelled_image, ButtonAction, ButtonKind, GpuiButton,
-    GpuiNotice, GpuiSection, GpuiSpinner, NoticeDetails, NoticeHeading, NoticeLook, NoticeOpening,
-    Pasteboard,
+    control::Control, shot_elements::labelled_image, ButtonAction, ButtonKind, ButtonSize,
+    ButtonTone, GpuiButton, GpuiNotice, GpuiSection, GpuiSpinner, NoticeDetails, NoticeHeading,
+    NoticeLook, NoticeOpening, Pasteboard,
 };
 use gpui::{
     div, prelude::FluentBuilder, AnyElement, App, Context, Entity, FocusHandle, IntoElement,
@@ -153,34 +153,38 @@ impl GpuiRestoreCode {
         } else {
             text!(strings, Localizable, "Show")
         };
-        let toggle = GpuiButton::default().element(
-            Control::new("restore-code-show", toggle_label.into_owned(), &self.show_focus),
-            theme,
-            ButtonAction::Press,
-            move |_, cx| {
-                reveal.update(cx, |reveal, cx| {
-                    if shown {
-                        reveal.hide(cx);
-                    } else {
-                        reveal.show(cx);
-                    }
-                });
-            },
-            cx,
-        );
+        let toggle =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("restore-code-show", toggle_label.into_owned(), &self.show_focus),
+                    theme,
+                    ButtonAction::Press,
+                    move |_, cx| {
+                        reveal.update(cx, |reveal, cx| {
+                            if shown {
+                                reveal.hide(cx);
+                            } else {
+                                reveal.show(cx);
+                            }
+                        });
+                    },
+                    cx,
+                );
         let print = self.print.clone();
         let printed = row.share.code.clone();
-        let print = GpuiButton::default().element(
-            Control::new(
-                "restore-code-print",
-                text!(strings, Localizable, "Print…").into_owned(),
-                &self.print_focus,
-            ),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| print(&printed, window, cx),
-            cx,
-        );
+        let print =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        "restore-code-print",
+                        text!(strings, Localizable, "Print…").into_owned(),
+                        &self.print_focus,
+                    ),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| print(&printed, window, cx),
+                    cx,
+                );
         let (icon, copy_label) = if self.copied {
             ("check.svg", text!(strings, Localizable, "Copied"))
         } else {
@@ -188,19 +192,21 @@ impl GpuiRestoreCode {
         };
         let full_code = row.share.code;
         let entity = cx.entity();
-        let copy = GpuiButton { kind: ButtonKind::Icon(icon), ..Default::default() }.element(
-            Control::new("restore-code-copy", copy_label.into_owned(), &self.copy_focus),
-            theme,
-            ButtonAction::Press,
-            move |_, cx| {
-                Pasteboard::copy(&full_code, cx);
-                entity.update(cx, |code, cx| {
-                    code.copied = true;
-                    cx.notify();
-                });
-            },
-            cx,
-        );
+        let copy =
+            GpuiButton::new(ButtonKind::Icon(icon), ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("restore-code-copy", copy_label.into_owned(), &self.copy_focus),
+                    theme,
+                    ButtonAction::Press,
+                    move |_, cx| {
+                        Pasteboard::copy(&full_code, cx);
+                        entity.update(cx, |code, cx| {
+                            code.copied = true;
+                            cx.notify();
+                        });
+                    },
+                    cx,
+                );
         mono.styled_div(true)
             .w_full()
             .flex()

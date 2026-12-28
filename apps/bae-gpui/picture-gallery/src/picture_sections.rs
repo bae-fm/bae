@@ -13,7 +13,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shown_text, view_work_counter::ViewWorkCounter, ButtonAction,
-    GpuiButton, GpuiSpinner, VirtualRows,
+    ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiSpinner, VirtualRows,
 };
 use bae_gpui_components::{
     Artwork, ArtworkMask, GpuiDiscogsDataNotice, GpuiModalHeader, OpenWebPage, PictureTile,
@@ -436,22 +436,24 @@ where
             subtitle: None,
             large: true,
             actions: vec![
-                GpuiButton::default().element(
-                    add,
-                    theme,
-                    ButtonAction::Press,
-                    move |window, cx| {
-                        writer.update(cx, |writer, cx| writer.add_picture(&dialog, window, cx));
-                    },
-                    cx,
-                ),
-                GpuiButton::default().element(
-                    done,
-                    theme,
-                    ButtonAction::Press,
-                    move |window, cx| close(window, cx),
-                    cx,
-                ),
+                GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                    .element(
+                        add,
+                        theme,
+                        ButtonAction::Press,
+                        move |window, cx| {
+                            writer.update(cx, |writer, cx| writer.add_picture(&dialog, window, cx));
+                        },
+                        cx,
+                    ),
+                GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                    .element(
+                        done,
+                        theme,
+                        ButtonAction::Press,
+                        move |window, cx| close(window, cx),
+                        cx,
+                    ),
             ],
             theme,
         }

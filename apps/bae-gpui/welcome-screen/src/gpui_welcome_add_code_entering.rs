@@ -6,8 +6,8 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeMessage,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, ButtonAction, ButtonKind, GpuiButton, GpuiRow, NoticeLook,
-    NoticeRow, Presentations, RowText, RowValue, WindowAction,
+    control::Control, focus::kept_focus, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
+    GpuiButton, GpuiRow, NoticeLook, NoticeRow, Presentations, RowText, RowValue, WindowAction,
 };
 use bae_gpui_components::{GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout};
 use bae_gpui_form_fields::TextEditor;
@@ -108,31 +108,36 @@ impl RenderOnce for GpuiWelcomeAddCodeEntering {
         let scan = scan.map(|scan| {
             let label = text!(self.strings.read(cx), Localizable, "Scan code…").into_owned();
             let focus = kept_focus("welcome-code-scan", window, cx);
-            GpuiButton::default().element(
-                Control::new("welcome-code-scan", label, &focus),
-                theme,
-                ButtonAction::Press,
-                move |window, cx| scan(window, cx),
-                cx,
-            )
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("welcome-code-scan", label, &focus),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| scan(window, cx),
+                    cx,
+                )
         });
         let cancel_focus = kept_focus("welcome-code-cancel", window, cx);
         let confirm_focus = kept_focus(confirm_id, window, cx);
         let (cancel, confirm) = (self.cancel, self.confirm);
-        let cancel = GpuiButton::default().element(
-            Control::new("welcome-code-cancel", cancel_label, &cancel_focus),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| cancel(window, cx),
-            cx,
-        );
-        let confirm = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-            Control::new(confirm_id, confirm_label, &confirm_focus).enabled(can_confirm),
-            theme,
-            ButtonAction::Default,
-            move |window, cx| confirm(window, cx),
-            cx,
-        );
+        let cancel =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("welcome-code-cancel", cancel_label, &cancel_focus),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| cancel(window, cx),
+                    cx,
+                );
+        let confirm =
+            GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(confirm_id, confirm_label, &confirm_focus).enabled(can_confirm),
+                    theme,
+                    ButtonAction::Default,
+                    move |window, cx| confirm(window, cx),
+                    cx,
+                );
         let content = div()
             .flex()
             .flex_col()

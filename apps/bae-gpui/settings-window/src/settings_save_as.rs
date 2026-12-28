@@ -11,8 +11,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::ConfigStore;
 use bae_gpui_bae_kit_views::{
     control::Control, focus::kept_focus, view_work_counter::ViewWorkCounter, AlertAnswer,
-    AlertButtonRole, AlertRequest, ButtonAction, GpuiButton, GpuiMenuItem, GpuiRow, GpuiSection,
-    MenuEntry, RowPress, RowPressKind,
+    AlertButtonRole, AlertRequest, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton,
+    GpuiMenuItem, GpuiRow, GpuiSection, MenuEntry, RowPress, RowPressKind,
 };
 use bae_gpui_components::{
     BoxRow, FileNameAdd, GpuiBox, GpuiFileNameField, GpuiMoreMenu, GpuiSheetFooter, MoreMenuLook,
@@ -436,16 +436,18 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
         let add: SharedString = text!(strings, Localizable, "Add format…").into_owned().into();
         let rows = GpuiBox { rows, empty: None }.element(theme, strings, window, cx);
         let pane = cx.weak_entity();
-        let add = GpuiButton::default().element(
-            Control::new("save-format-add", add, &self.add),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| {
-                // A pane that was left adds nothing.
-                pane.update_unless_released(cx, |pane, cx| pane.add_format(window, cx));
-            },
-            cx,
-        );
+        let add =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("save-format-add", add, &self.add),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| {
+                        // A pane that was left adds nothing.
+                        pane.update_unless_released(cx, |pane, cx| pane.add_format(window, cx));
+                    },
+                    cx,
+                );
         let footer =
             GpuiSheetFooter { leading: Vec::new(), trailing: vec![add.into_any_element()] };
         GpuiSection {

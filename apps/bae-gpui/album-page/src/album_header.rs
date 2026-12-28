@@ -20,7 +20,8 @@ use bae_gpui_bae_kit_views::{
     control::{help_tip, Control},
     focus,
     shot_elements::{shown_mark, shown_text},
-    ButtonAction, ButtonKind, GpuiButton, Heart, MenuLines, Presentations, Stars, WindowAction,
+    ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, Heart, MenuLines, Presentations,
+    Stars, WindowAction,
 };
 use bae_gpui_components::{GpuiMoreMenu, MoreMenuLook};
 use gpui::{
@@ -246,13 +247,16 @@ impl AlbumPageActions<'_> {
                 .child(picker.element(theme, strings, window, cx))
         });
         let play_or_why = match unplayable {
-            None => GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-                Control::new("album-header-play", play_label, &play_focus),
-                theme,
-                ButtonAction::Press,
-                move |window, cx| play(window, cx),
-                cx,
-            ),
+            None => {
+                GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+                    .element(
+                        Control::new("album-header-play", play_label, &play_focus),
+                        theme,
+                        ButtonAction::Press,
+                        move |window, cx| play(window, cx),
+                        cx,
+                    )
+            }
             // The words are the node's value, beside why, its description.
             Some(line) => GpuiThemeTextStyle::BODY
                 .styled_div(true)
@@ -268,13 +272,15 @@ impl AlbumPageActions<'_> {
                 .tooltip(help_tip(line, theme))
                 .into_any_element(),
         };
-        let details = GpuiButton::default().element(
-            Control::new("album-header-details", details_label, &details_focus),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| show_details(window, cx),
-            cx,
-        );
+        let details =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("album-header-details", details_label, &details_focus),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| show_details(window, cx),
+                    cx,
+                );
         let entries_strings = strings.clone();
         let menu_entries: MenuLines = Rc::new(move |cx| menu.entries(entries_strings.read(cx)));
         let more = GpuiMoreMenu {

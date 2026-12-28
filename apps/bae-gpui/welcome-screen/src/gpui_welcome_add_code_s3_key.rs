@@ -1,6 +1,7 @@
 use bae_gpui_bae_kit::{strings::Strings, text, theme::GpuiTheme};
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, ButtonAction, ButtonKind, GpuiButton, WindowAction,
+    control::Control, focus::kept_focus, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
+    GpuiButton, WindowAction,
 };
 use bae_gpui_components::{GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout};
 use gpui::{px, AnyElement, App, Entity, IntoElement, RenderOnce, Window};
@@ -31,20 +32,23 @@ impl RenderOnce for GpuiWelcomeAddCodeS3Key {
         let cancel_focus = kept_focus("welcome-s3-cancel", window, cx);
         let add_focus = kept_focus("welcome-s3-add", window, cx);
         let (cancel, add) = (self.cancel, self.add);
-        let cancel = GpuiButton::default().element(
-            Control::new("welcome-s3-cancel", cancel_label, &cancel_focus),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| cancel(window, cx),
-            cx,
-        );
-        let add = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-            Control::new("welcome-s3-add", add_label, &add_focus).enabled(self.can_add),
-            theme,
-            ButtonAction::Default,
-            move |window, cx| add(window, cx),
-            cx,
-        );
+        let cancel =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("welcome-s3-cancel", cancel_label, &cancel_focus),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| cancel(window, cx),
+                    cx,
+                );
+        let add = GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+            .element(
+                Control::new("welcome-s3-add", add_label, &add_focus).enabled(self.can_add),
+                theme,
+                ButtonAction::Default,
+                move |window, cx| add(window, cx),
+                cx,
+            );
         GpuiSheet {
             width: px(440.),
             layout: SheetLayout::Content(Some(SheetHeading {

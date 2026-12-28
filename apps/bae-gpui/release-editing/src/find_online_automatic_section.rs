@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shown_text, view_work_counter::ViewWorkCounter, ButtonAction,
-    ButtonKind, ButtonSize, GpuiButton, GpuiDivider, WindowAction,
+    ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiDivider, WindowAction,
 };
 use bae_gpui_search_signals::SignalBadgeStyle;
 use bae_gpui_services::{candidate_pane_state::CandidatePaneState, identify_state::IdentifyFacts};
@@ -469,11 +469,11 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
                     let words = text!(strings, Localizable, "No source to search").into_owned();
                     let label = text!(strings, Localizable, "Open settings").into_owned();
                     let open = self.actions.open_settings.clone();
-                    let button = GpuiButton {
-                        kind: ButtonKind::Primary,
-                        size: ButtonSize::Small,
-                        ..Default::default()
-                    }
+                    let button = GpuiButton::new(
+                        ButtonKind::Primary,
+                        ButtonSize::Small,
+                        ButtonTone::Inherited,
+                    )
                     .element(
                         Control::new("find-online-open-settings", label, &self.focus.open_settings),
                         theme,
@@ -492,15 +492,19 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
                 if let Some(cancel) = candidate.map(|actions| actions.cancel_identification.clone())
                 {
                     let label = text!(strings, Localizable, "Cancel").into_owned();
-                    let button = GpuiButton { size: ButtonSize::Small, ..Default::default() }
-                        .element(
-                            Control::new("find-online-cancel", label, &self.focus.cancel)
-                                .enabled(self.shown.enabled),
-                            theme,
-                            ButtonAction::Press,
-                            move |window, cx| cancel(window, cx),
-                            cx,
-                        );
+                    let button = GpuiButton::new(
+                        ButtonKind::Secondary,
+                        ButtonSize::Small,
+                        ButtonTone::Inherited,
+                    )
+                    .element(
+                        Control::new("find-online-cancel", label, &self.focus.cancel)
+                            .enabled(self.shown.enabled),
+                        theme,
+                        ButtonAction::Press,
+                        move |window, cx| cancel(window, cx),
+                        cx,
+                    );
                     zone.push(button.into_any_element());
                 }
                 Some(FindOnlineEmptyZone::element(zone))

@@ -15,9 +15,9 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::S3KeyLine;
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, ButtonAction, GpuiButton, GpuiNotice, GpuiRow,
-    GpuiSection, NoticeDetails, NoticeDismiss, NoticeHeading, NoticeLook, NoticeOpening, NoticeRow,
-    WindowAction,
+    control::Control, focus::kept_focus, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
+    GpuiButton, GpuiNotice, GpuiRow, GpuiSection, NoticeDetails, NoticeDismiss, NoticeHeading,
+    NoticeLook, NoticeOpening, NoticeRow, WindowAction,
 };
 use bae_gpui_components::{BoxRow, GpuiBox};
 use bae_gpui_services::web_links::{OpenPage, WebLinkError};
@@ -334,7 +334,7 @@ impl GpuiCloudHome {
         cx: &mut App,
     ) -> gpui::AnyElement {
         let focus = self.focus(name, window, cx);
-        GpuiButton::default().element(
+        GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited).element(
             Control::new((self.id.clone(), name), label, &focus),
             theme,
             ButtonAction::Press,

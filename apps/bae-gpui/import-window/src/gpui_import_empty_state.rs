@@ -7,8 +7,8 @@ use bae_gpui_bae_kit::{
     BridgeConfig,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, shot_elements::shown_text, ButtonAction, GpuiButton,
-    WindowAction,
+    control::Control, focus::kept_focus, shot_elements::shown_text, ButtonAction, ButtonKind,
+    ButtonSize, ButtonTone, GpuiButton, WindowAction,
 };
 use bae_gpui_components::AddDiscogsKeyButton;
 use gpui::{
@@ -36,17 +36,19 @@ impl RenderOnce for GpuiImportEmptyState {
         let key_focus = kept_focus("import-empty-key", window, cx);
         let strings = strings.read(cx);
         let line = text!(strings, Localizable, "Add a folder to import music from");
-        let import = GpuiButton::default().element(
-            Control::new(
-                "import-folder",
-                text!(strings, Localizable, "Import folder…"),
-                &folder_focus,
-            ),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| on_import_folder(window, cx),
-            cx,
-        );
+        let import =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        "import-folder",
+                        text!(strings, Localizable, "Import folder…"),
+                        &folder_focus,
+                    ),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| on_import_folder(window, cx),
+                    cx,
+                );
         let add_key = AddDiscogsKeyButton { focus: &key_focus }.element(
             config.read(cx).discogs_usable,
             theme,

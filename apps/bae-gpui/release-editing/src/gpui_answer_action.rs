@@ -2,7 +2,8 @@
 
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shown_text, ButtonAction, ButtonSize, GpuiButton,
+    control::Control, shot_elements::shown_text, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
+    GpuiButton,
 };
 use gpui::{
     div, AnyElement, App, ElementId, FocusHandle, IntoElement, ParentElement, SharedString, Styled,
@@ -27,13 +28,9 @@ impl GpuiAnswerAction<'_> {
         cx: &App,
     ) -> AnyElement {
         let control = Control::new(self.id, self.title, self.focus).enabled(!self.off);
-        let button = GpuiButton { size: ButtonSize::Small, ..Default::default() }.element(
-            control,
-            theme,
-            ButtonAction::Press,
-            press,
-            cx,
-        );
+        let button =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Small, ButtonTone::Inherited)
+                .element(control, theme, ButtonAction::Press, press, cx);
         div()
             .flex()
             .flex_col()

@@ -14,8 +14,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::LibrarySettings;
 use bae_gpui_bae_kit_views::{
-    control::Control, ButtonAction, ButtonKind, FailedReadNotice, FailureNotice, GpuiButton,
-    GpuiNotice, GpuiSpinner, NoticeAction, NoticeHeading, NoticeLook,
+    control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, FailedReadNotice,
+    FailureNotice, GpuiButton, GpuiNotice, GpuiSpinner, NoticeAction, NoticeHeading, NoticeLook,
 };
 use bae_gpui_components::{FieldRowLabel, GpuiFieldRow, GpuiNested, GpuiTextField, NestedPart};
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, InputKind, TextEditor};
@@ -391,16 +391,18 @@ impl<S: LibrarySettings> DiscogsKey<S> {
         let save: SharedString = text!(strings, Localizable, "Save").into_owned().into();
         let enabled = on && self.has_draft && !self.runs();
         let key = cx.weak_entity();
-        let save = GpuiButton { kind: ButtonKind::FieldAction, ..Default::default() }.element(
-            Control::new("discogs-key-save", save, &self.save_focus).enabled(enabled),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| {
-                // The button of a closed pane is not on screen.
-                key.update_unless_released(cx, |key, cx| key.save(window, cx));
-            },
-            cx,
-        );
+        let save =
+            GpuiButton::new(ButtonKind::FieldAction, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("discogs-key-save", save, &self.save_focus).enabled(enabled),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| {
+                        // The button of a closed pane is not on screen.
+                        key.update_unless_released(cx, |key, cx| key.save(window, cx));
+                    },
+                    cx,
+                );
         let field = GpuiTextField { label: None, editor: self.field.clone(), note: None }
             .element(None, direction, theme, cx);
         GpuiFieldRow { label: FieldRowLabel::Hidden, field, after: Some(save) }

@@ -13,8 +13,8 @@ use bae_gpui_bae_kit::{
     BridgeError,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, ButtonAction, ButtonKind, EntitySheet, FailureNotice, GpuiButton, NoticeLook,
-    WindowAction,
+    control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, EntitySheet, FailureNotice,
+    GpuiButton, NoticeLook, WindowAction,
 };
 use bae_gpui_components::{
     FieldNote, GpuiSheet, GpuiSheetFooter, GpuiTextField, SheetHeading, SheetLayout,
@@ -234,30 +234,33 @@ where
         let failure =
             self.error.as_ref().map(|error| self.failure(error, words.failure, theme, cx));
         let cancel = cancel.clone();
-        let cancel = GpuiButton::default().element(
-            Control::new(
-                self.kind.cancel_id,
-                text!(strings, Localizable, "Cancel").into_owned(),
-                &self.cancel,
-            )
-            .enabled(!self.saving),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| cancel(window, cx),
-            cx,
-        );
+        let cancel =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        self.kind.cancel_id,
+                        text!(strings, Localizable, "Cancel").into_owned(),
+                        &self.cancel,
+                    )
+                    .enabled(!self.saving),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| cancel(window, cx),
+                    cx,
+                );
         let sheet = sheet.downgrade();
-        let save = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-            Control::new(self.kind.save_id, words.save, &self.save)
-                .enabled(self.new_name(cx).is_some()),
-            theme,
-            ButtonAction::Default,
-            move |window, cx| {
-                // A released sheet has closed.
-                sheet.update_unless_released(cx, |sheet, cx| sheet.save(window, cx));
-            },
-            cx,
-        );
+        let save = GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+            .element(
+                Control::new(self.kind.save_id, words.save, &self.save)
+                    .enabled(self.new_name(cx).is_some()),
+                theme,
+                ButtonAction::Default,
+                move |window, cx| {
+                    // A released sheet has closed.
+                    sheet.update_unless_released(cx, |sheet, cx| sheet.save(window, cx));
+                },
+                cx,
+            );
         GpuiSheet {
             width: px(420.),
             layout: SheetLayout::Content(Some(SheetHeading { title: words.title, message: None })),

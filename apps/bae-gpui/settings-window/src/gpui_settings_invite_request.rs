@@ -3,7 +3,7 @@ use bae_gpui_bae_kit::{
     text,
     theme::{GpuiTheme, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::{ButtonAction, ButtonKind, GpuiButton};
+use bae_gpui_bae_kit_views::{ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton};
 use bae_gpui_components::{GpuiMatchCode, SheetHeading};
 use gpui::{div, px, AnyElement, App, IntoElement, ParentElement, Pixels, Styled};
 
@@ -56,7 +56,7 @@ impl RequestButtons {
             "invite-close",
             text!(strings, Localizable, "Close").into_owned(),
             self.close,
-            GpuiButton::default(),
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited),
             ButtonAction::Press,
             true,
             theme,
@@ -66,7 +66,7 @@ impl RequestButtons {
             "invite-decline",
             text!(strings, Localizable, "Decline").into_owned(),
             self.decline,
-            GpuiButton::default(),
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited),
             ButtonAction::Press,
             !self.busy,
             theme,
@@ -76,7 +76,7 @@ impl RequestButtons {
             "invite-approve",
             text!(strings, Localizable, "Approve").into_owned(),
             self.approve,
-            GpuiButton { kind: ButtonKind::Primary, ..Default::default() },
+            GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited),
             ButtonAction::Press,
             !self.busy,
             theme,

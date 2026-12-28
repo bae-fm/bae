@@ -7,7 +7,8 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shown_text, ButtonAction, GpuiButton, GpuiQrCode, Pasteboard,
+    control::Control, shot_elements::shown_text, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
+    GpuiButton, GpuiQrCode, Pasteboard,
 };
 use gpui::{
     div, prelude::FluentBuilder, AnyElement, App, IntoElement, ParentElement, SharedString, Styled,
@@ -45,30 +46,33 @@ impl GpuiScanCode {
         let qr = GpuiQrCode { payload: self.qr, report_bug: self.report_bug }
             .element(theme, strings, window, cx);
         let code = self.code.clone();
-        let copy = GpuiButton::default().element(
-            Control::new(
-                "scan-code-copy",
-                text!(strings, Localizable, "Copy code").into_owned(),
-                &copy_focus,
-            ),
-            theme,
-            ButtonAction::Press,
-            move |_, cx| Pasteboard::copy(&code, cx),
-            cx,
-        );
+        let copy =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        "scan-code-copy",
+                        text!(strings, Localizable, "Copy code").into_owned(),
+                        &copy_focus,
+                    ),
+                    theme,
+                    ButtonAction::Press,
+                    move |_, cx| Pasteboard::copy(&code, cx),
+                    cx,
+                );
         let share = self.share.map(|share| {
             let code = self.code;
-            GpuiButton::default().element(
-                Control::new(
-                    "scan-code-share",
-                    text!(strings, Localizable, "Share…").into_owned(),
-                    &share_focus,
-                ),
-                theme,
-                ButtonAction::Press,
-                move |window, cx| share(&code, window, cx),
-                cx,
-            )
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        "scan-code-share",
+                        text!(strings, Localizable, "Share…").into_owned(),
+                        &share_focus,
+                    ),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| share(&code, window, cx),
+                    cx,
+                )
         });
         GpuiThemeTextStyle::BODY
             .styled_div(true)

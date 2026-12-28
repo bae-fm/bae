@@ -7,7 +7,8 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{bridge_words::DisplayError, strings::Strings, text, theme::GpuiTheme};
 use bae_gpui_bae_kit_services::{Library, LibraryCalls, LibrarySessionHandle};
 use bae_gpui_bae_kit_views::{
-    control::Control, ButtonAction, ButtonKind, ButtonTone, GpuiButton, GpuiRow, WindowAction,
+    control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiRow,
+    WindowAction,
 };
 use bae_gpui_services::file_panels::{FilePanelError, FilePanelResult};
 use gpui::{AnyElement, App, FocusHandle, Window};
@@ -38,11 +39,11 @@ impl PictureRow<'_> {
         if self.has_picture {
             let label = text!(strings, Localizable, "Remove").into_owned();
             let remove = self.remove;
-            let button = GpuiButton {
-                kind: ButtonKind::Borderless,
-                tone: ButtonTone::Destructive,
-                ..Default::default()
-            };
+            let button = GpuiButton::new(
+                ButtonKind::Borderless,
+                ButtonSize::Regular,
+                ButtonTone::Destructive,
+            );
             row.controls.push(button.element(
                 Control::new("you-picture-remove", label, self.remove_focus).enabled(self.enabled),
                 theme,
@@ -53,13 +54,17 @@ impl PictureRow<'_> {
         }
         let label = text!(strings, Localizable, "Choose…").into_owned();
         let choose = self.choose;
-        row.controls.push(GpuiButton::default().element(
-            Control::new("you-picture-choose", label, self.choose_focus).enabled(self.enabled),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| choose(window, cx),
-            cx,
-        ));
+        row.controls.push(
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("you-picture-choose", label, self.choose_focus)
+                        .enabled(self.enabled),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| choose(window, cx),
+                    cx,
+                ),
+        );
         row
     }
 }

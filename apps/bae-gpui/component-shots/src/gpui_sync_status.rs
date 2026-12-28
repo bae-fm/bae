@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     BridgeCountdown,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, ButtonAction, ButtonKind, CountdownLine, GpuiButton,
+    control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, CountdownLine, GpuiButton,
 };
 use bae_gpui_settings_window::GpuiSyncStatus;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
@@ -86,13 +86,15 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
         }
         State::ToneSuccess => status.tone = Some(StatusTone::Success),
         State::Fix => {
-            let button = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-                Control::new("sync-fix", "Retry now".to_owned(), &focus),
-                theme,
-                ButtonAction::Press,
-                |_, _| (),
-                cx,
-            );
+            let button =
+                GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+                    .element(
+                        Control::new("sync-fix", "Retry now".to_owned(), &focus),
+                        theme,
+                        ButtonAction::Press,
+                        |_, _| (),
+                        cx,
+                    );
             status.fix = Some(div().flex().child(button).into_any_element());
         }
         State::LastSynced => status.last_synced = Some("3 days ago".into()),

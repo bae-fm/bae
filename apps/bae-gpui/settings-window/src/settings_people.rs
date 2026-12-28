@@ -25,8 +25,9 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_views::{
     control::Control, focus::kept_focus, view_work_counter::ViewWorkCounter, AlertButtonRole,
-    AlertRequest, ButtonAction, ButtonKind, FailedReadNotice, FailureNotice, GpuiButton, GpuiRow,
-    GpuiSection, NoticeLook, RowPress, RowPressKind, RowText, WindowAction,
+    AlertRequest, ButtonAction, ButtonKind, ButtonSize, ButtonTone, FailedReadNotice,
+    FailureNotice, GpuiButton, GpuiRow, GpuiSection, NoticeLook, RowPress, RowPressKind, RowText,
+    WindowAction,
 };
 use bae_gpui_components::{Avatar, BoxRow, GpuiBox, GpuiSheetFooter};
 use gpui::{
@@ -619,7 +620,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
                 invite,
                 &self.focuses.invite,
                 true,
-                GpuiButton::default(),
+                GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited),
                 self.action(Self::invite, cx),
                 theme,
                 cx,
@@ -772,7 +773,8 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
         let dismiss = text!(strings, Localizable, "Dismiss").into_owned();
         let press =
             self.action(move |page, window, cx| page.dismiss_refused(operation, window, cx), cx);
-        let look = GpuiButton { kind: ButtonKind::Borderless, ..Default::default() };
+        let look =
+            GpuiButton::new(ButtonKind::Borderless, ButtonSize::Regular, ButtonTone::Inherited);
         row.controls.push(look.element(
             Control::new(id, dismiss, &focus).enabled(!self.changes.running()),
             theme,

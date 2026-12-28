@@ -15,11 +15,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 14] = [
             .child(draw(
                 "small",
                 "Small",
-                GpuiButton {
-                    kind: ButtonKind::Primary,
-                    size: ButtonSize::Small,
-                    ..Default::default()
-                },
+                GpuiButton::new(ButtonKind::Primary, ButtonSize::Small, ButtonTone::Inherited),
                 true,
                 ButtonAction::Press,
                 cx,
@@ -27,7 +23,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 14] = [
             .child(draw(
                 "regular",
                 "Regular",
-                GpuiButton { kind: ButtonKind::Primary, ..Default::default() },
+                GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited),
                 true,
                 ButtonAction::Press,
                 cx,
@@ -35,11 +31,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 14] = [
             .child(draw(
                 "large",
                 "Large",
-                GpuiButton {
-                    kind: ButtonKind::Primary,
-                    size: ButtonSize::Large,
-                    ..Default::default()
-                },
+                GpuiButton::new(ButtonKind::Primary, ButtonSize::Large, ButtonTone::Inherited),
                 true,
                 ButtonAction::Press,
                 cx,
@@ -47,24 +39,31 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 14] = [
         preview(row)
     }),
     component("gpui.component.button.primary", |_, cx| {
-        setup(GpuiButton { kind: ButtonKind::Primary, ..Default::default() }, cx)
+        setup(GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited), cx)
     }),
-    component("gpui.component.button.secondary", |_, cx| setup(GpuiButton::default(), cx)),
+    component("gpui.component.button.secondary", |_, cx| {
+        setup(
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited),
+            cx,
+        )
+    }),
     component("gpui.component.button.destructive", |_, cx| {
-        setup(GpuiButton { tone: ButtonTone::Destructive, ..Default::default() }, cx)
+        setup(
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Destructive),
+            cx,
+        )
     }),
     component("gpui.component.button.borderless", |_, cx| {
-        setup(GpuiButton { kind: ButtonKind::Borderless, ..Default::default() }, cx)
+        setup(
+            GpuiButton::new(ButtonKind::Borderless, ButtonSize::Regular, ButtonTone::Inherited),
+            cx,
+        )
     }),
     component("gpui.component.button.borderless-neutral", |_, cx| {
         preview(draw(
             "cancel",
             "Cancel",
-            GpuiButton {
-                kind: ButtonKind::Borderless,
-                tone: ButtonTone::Neutral,
-                ..Default::default()
-            },
+            GpuiButton::new(ButtonKind::Borderless, ButtonSize::Regular, ButtonTone::Neutral),
             true,
             ButtonAction::Press,
             cx,
@@ -74,7 +73,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 14] = [
         preview(draw(
             "set-up",
             "Set up",
-            GpuiButton { kind: ButtonKind::Primary, ..Default::default() },
+            GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited),
             false,
             ButtonAction::Press,
             cx,
@@ -88,7 +87,11 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 14] = [
                 .child(draw(
                     "copy",
                     "Copy",
-                    GpuiButton { kind: ButtonKind::Icon("content_copy.svg"), ..Default::default() },
+                    GpuiButton::new(
+                        ButtonKind::Icon("content_copy.svg"),
+                        ButtonSize::Regular,
+                        ButtonTone::Inherited,
+                    ),
                     true,
                     ButtonAction::Press,
                     cx,
@@ -96,7 +99,11 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 14] = [
                 .child(draw(
                     "copied",
                     "Copied",
-                    GpuiButton { kind: ButtonKind::Icon("check.svg"), ..Default::default() },
+                    GpuiButton::new(
+                        ButtonKind::Icon("check.svg"),
+                        ButtonSize::Regular,
+                        ButtonTone::Inherited,
+                    ),
                     true,
                     ButtonAction::Press,
                     cx,
@@ -107,14 +114,14 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 14] = [
         preview(draw(
             "set-up",
             "Set up",
-            GpuiButton::default(),
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited),
             true,
             ButtonAction::Menu { expanded: false },
             cx,
         ))
     }),
     component("gpui.component.button.muted", |_, cx| {
-        setup(GpuiButton { tone: ButtonTone::Muted, ..Default::default() }, cx)
+        setup(GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Muted), cx)
     }),
     component("gpui.component.button.stage", |_, cx| {
         let stage =
@@ -122,21 +129,34 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 14] = [
         preview(div().bg(stage).p(px(8.)).child(draw(
             "set-up",
             "Set up",
-            GpuiButton { stage: true, ..Default::default() },
+            GpuiButton {
+                stage: true,
+                ..GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+            },
             true,
             ButtonAction::Press,
             cx,
         )))
     }),
     component("gpui.component.button.size-alert", |_, cx| {
-        setup(GpuiButton { size: ButtonSize::Alert, ..Default::default() }, cx)
+        setup(GpuiButton::new(ButtonKind::Secondary, ButtonSize::Alert, ButtonTone::Inherited), cx)
     }),
     component("gpui.component.button.tinted", |_, cx| {
-        setup(GpuiButton { tinted: true, ..Default::default() }, cx)
+        setup(
+            GpuiButton {
+                tinted: true,
+                ..GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+            },
+            cx,
+        )
     }),
     component("gpui.component.button.focused", |window, cx| {
         let focus = keyboard_focus(window, cx);
-        preview(set_up(GpuiButton::default(), &focus, cx))
+        preview(set_up(
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited),
+            &focus,
+            cx,
+        ))
     }),
 ];
 

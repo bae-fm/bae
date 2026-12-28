@@ -10,8 +10,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{AsyncSubscriptionReader, ImageCore, PersonSources, PersonWrites};
 use bae_gpui_bae_kit_views::{
     control::Control, search_failure, shot_elements::shown_text,
-    view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, EntitySheet, GpuiButton,
-    GpuiSpinner, Presentations, WindowAction,
+    view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
+    EntitySheet, GpuiButton, GpuiSpinner, Presentations, WindowAction,
 };
 use bae_gpui_components::{
     GpuiDiscogsDataNotice, GpuiSheet, GpuiSheetFooter, OpenWebPage, SheetHeading, SheetLayout,
@@ -195,36 +195,39 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> GpuiLibraryPersonLink<S, H> 
         let catalog = self.catalog.name(strings);
         let title = text!(strings, Localizable, "Link %@", catalog).into_owned().into();
         let weak = sheet.downgrade();
-        let cancel = GpuiButton::default().element(
-            Control::new(
-                "person-link-cancel",
-                text!(strings, Localizable, "Cancel").into_owned(),
-                &self.cancel,
-            ),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| {
-                // A released sheet has closed.
-                weak.update_unless_released(cx, |sheet, cx| sheet.close(window, cx));
-            },
-            cx,
-        );
+        let cancel =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        "person-link-cancel",
+                        text!(strings, Localizable, "Cancel").into_owned(),
+                        &self.cancel,
+                    ),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| {
+                        // A released sheet has closed.
+                        weak.update_unless_released(cx, |sheet, cx| sheet.close(window, cx));
+                    },
+                    cx,
+                );
         let weak = sheet.downgrade();
-        let link = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-            Control::new(
-                "person-link-confirm",
-                text!(strings, Localizable, "Link").into_owned(),
-                &self.link,
-            )
-            .enabled(self.selected().is_some() && !self.linking),
-            theme,
-            ButtonAction::Default,
-            move |window, cx| {
-                // A released sheet has closed.
-                weak.update_unless_released(cx, |sheet, cx| sheet.link(window, cx));
-            },
-            cx,
-        );
+        let link = GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+            .element(
+                Control::new(
+                    "person-link-confirm",
+                    text!(strings, Localizable, "Link").into_owned(),
+                    &self.link,
+                )
+                .enabled(self.selected().is_some() && !self.linking),
+                theme,
+                ButtonAction::Default,
+                move |window, cx| {
+                    // A released sheet has closed.
+                    weak.update_unless_released(cx, |sheet, cx| sheet.link(window, cx));
+                },
+                cx,
+            );
         let footer = GpuiSheetFooter { leading: Vec::new(), trailing: vec![cancel, link] };
         GpuiSheet {
             width: WIDTH,

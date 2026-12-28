@@ -16,8 +16,8 @@ use bae_gpui_bae_kit_views::{
     control::Control,
     shot_elements::{shown_text, unspoken},
     view_work_counter::ViewWorkCounter,
-    ButtonAction, FailureNotice, GpuiButton, GpuiDivider, GpuiSpinner, NoticeLook, NoticeRow,
-    PresentationId, Presentations, WindowAction,
+    ButtonAction, ButtonKind, ButtonSize, ButtonTone, FailureNotice, GpuiButton, GpuiDivider,
+    GpuiSpinner, NoticeLook, NoticeRow, PresentationId, Presentations, WindowAction,
 };
 use bae_gpui_components::{Artwork, GpuiBalancedText, GpuiDiscogsDataNotice, GpuiModalHeader};
 use bae_gpui_picture_gallery::{GpuiCoverLightbox, ShowPicture};
@@ -601,13 +601,14 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             let held = held.is_some_and(|held| *held.read(cx));
             let control = Control::new("cover-find-release", label, &self.find_focus)
                 .enabled(!held && !self.picker.read(cx).is_saving());
-            GpuiButton::default().element(
-                control,
-                theme,
-                ButtonAction::Press,
-                move |window, cx| find(window, cx),
-                cx,
-            )
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    control,
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| find(window, cx),
+                    cx,
+                )
         });
         div()
             .flex()
@@ -751,7 +752,12 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             title: text!(strings, Localizable, "Change cover").into_owned().into(),
             subtitle: None,
             large: true,
-            actions: vec![GpuiButton::default().element(
+            actions: vec![GpuiButton::new(
+                ButtonKind::Secondary,
+                ButtonSize::Regular,
+                ButtonTone::Inherited,
+            )
+            .element(
                 control,
                 theme,
                 ButtonAction::Press,

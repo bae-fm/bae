@@ -17,7 +17,8 @@ use bae_gpui_bae_kit_views::{
     choice_group::{Choice, ChoiceGroup},
     control::Control,
     view_work_counter::ViewWorkCounter,
-    ButtonAction, ButtonKind, EntitySheet, GpuiButton, SheetFace, SheetRequest, WindowAction,
+    ButtonAction, ButtonKind, ButtonSize, ButtonTone, EntitySheet, GpuiButton, SheetFace,
+    SheetRequest, WindowAction,
 };
 use bae_gpui_components::{
     GpuiDiscogsDataNotice, GpuiModalHeader, GpuiSegmentedControl, GpuiSheet, GpuiSheetFooter,
@@ -523,36 +524,39 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
     fn footer(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> AnyElement {
         let strings = self.services.pictures.strings().read(cx);
         let editor = cx.weak_entity();
-        let cancel = GpuiButton::default().element(
-            Control::new(
-                "person-edit-cancel",
-                text!(strings, Localizable, "Cancel").into_owned(),
-                &self.cancel,
-            ),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| {
-                // A released editor has closed.
-                editor.update_unless_released(cx, |editor, cx| editor.close(window, cx));
-            },
-            cx,
-        );
+        let cancel =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        "person-edit-cancel",
+                        text!(strings, Localizable, "Cancel").into_owned(),
+                        &self.cancel,
+                    ),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| {
+                        // A released editor has closed.
+                        editor.update_unless_released(cx, |editor, cx| editor.close(window, cx));
+                    },
+                    cx,
+                );
         let editor = cx.weak_entity();
-        let save = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-            Control::new(
-                "person-edit-save",
-                text!(strings, Localizable, "Save").into_owned(),
-                &self.save,
-            )
-            .enabled(self.can_save(cx)),
-            theme,
-            ButtonAction::Default,
-            move |window, cx| {
-                // A released editor has closed.
-                editor.update_unless_released(cx, |editor, cx| editor.save(window, cx));
-            },
-            cx,
-        );
+        let save = GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+            .element(
+                Control::new(
+                    "person-edit-save",
+                    text!(strings, Localizable, "Save").into_owned(),
+                    &self.save,
+                )
+                .enabled(self.can_save(cx)),
+                theme,
+                ButtonAction::Default,
+                move |window, cx| {
+                    // A released editor has closed.
+                    editor.update_unless_released(cx, |editor, cx| editor.save(window, cx));
+                },
+                cx,
+            );
         GpuiSheetFooter { leading: Vec::new(), trailing: vec![cancel, save] }.into_any_element()
     }
 

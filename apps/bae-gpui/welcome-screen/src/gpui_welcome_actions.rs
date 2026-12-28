@@ -4,7 +4,8 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, ButtonAction, ButtonKind, ButtonSize, GpuiButton,
+    control::Control, focus::kept_focus, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
+    GpuiButton,
 };
 use gpui::{
     div, px, AnyElement, App, Entity, IntoElement, ParentElement, Pixels, RenderOnce, Styled,
@@ -76,13 +77,16 @@ impl GpuiWelcomeActions {
         let ActionButton { id, label, choice, kind, action } = button;
         let focus = kept_focus(id, window, cx);
         let choose = self.choose.clone();
-        GpuiButton { kind, size: ButtonSize::Large, fills_width: true, ..Default::default() }
-            .element(
-                Control::new(id, label, &focus).enabled(!self.disabled),
-                self.theme,
-                action,
-                move |window, cx| choose(choice.clone(), window, cx),
-                cx,
-            )
+        GpuiButton {
+            fills_width: true,
+            ..GpuiButton::new(kind, ButtonSize::Large, ButtonTone::Inherited)
+        }
+        .element(
+            Control::new(id, label, &focus).enabled(!self.disabled),
+            self.theme,
+            action,
+            move |window, cx| choose(choice.clone(), window, cx),
+            cx,
+        )
     }
 }

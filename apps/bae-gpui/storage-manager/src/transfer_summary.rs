@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{
     control::Control,
     shot_elements::{shown_mark, shown_text},
-    ButtonAction, ButtonSize, GpuiButton, GpuiDivider, WindowAction,
+    ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiDivider, WindowAction,
 };
 use gpui::{
     div, AnyElement, App, Div, ElementId, FocusHandle, FontWeight, IntoElement, ParentElement,
@@ -30,17 +30,19 @@ pub struct GpuiTransferSummary {
 impl GpuiTransferSummary {
     pub fn element(self, theme: GpuiTheme, strings: &Strings, window: &Window, cx: &App) -> Div {
         let on_cancel = self.on_cancel;
-        let cancel = GpuiButton { size: ButtonSize::Small, ..Default::default() }.element(
-            Control::new(
-                self.id,
-                text!(strings, Localizable, "Cancel").into_owned(),
-                &self.cancel_focus,
-            ),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| on_cancel(window, cx),
-            cx,
-        );
+        let cancel =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Small, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        self.id,
+                        text!(strings, Localizable, "Cancel").into_owned(),
+                        &self.cancel_focus,
+                    ),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| on_cancel(window, cx),
+                    cx,
+                );
         let line = div()
             .flex()
             .items_center()

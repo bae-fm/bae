@@ -19,8 +19,9 @@ use bae_gpui_bae_kit_services::{
     MembershipReads, MembershipStore,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shown_text, ButtonAction, ButtonKind, FailureNotice,
-    GpuiButton, GpuiSpinner, NoticeLook, PresentationId, SheetFace, SheetRequest, WindowAction,
+    control::Control, shot_elements::shown_text, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
+    FailureNotice, GpuiButton, GpuiSpinner, NoticeLook, PresentationId, SheetFace, SheetRequest,
+    WindowAction,
 };
 use bae_gpui_components::{
     GpuiMatchCode, GpuiScanCode, GpuiSheet, GpuiSheetFooter, ShareCode, SheetHeading, SheetLayout,
@@ -296,12 +297,12 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
             ("add-device-add", label, &this.add, ButtonKind::Primary, ButtonAction::Default)
         } else {
             let label = text!(strings, Localizable, "Decline");
-            let kind = ButtonKind::default();
+            let kind = ButtonKind::Secondary;
             ("add-device-decline", label, &this.decline, kind, ButtonAction::Press)
         };
         let control = Control::new(id, label.into_owned(), focus).enabled(!busy);
         let pairing = this.pairing.downgrade();
-        GpuiButton { kind, ..Default::default() }
+        GpuiButton::new(kind, ButtonSize::Regular, ButtonTone::Inherited)
             .element(
                 control,
                 theme,
@@ -417,16 +418,17 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
         let label = text!(this.parts.strings.read(cx), Localizable, "Done").into_owned();
         let control = Control::new("add-device-done", label, &this.done);
         let weak = sheet.downgrade();
-        let done = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-            control,
-            theme,
-            ButtonAction::Default,
-            move |window, cx| {
-                // A released sheet has closed.
-                weak.update_unless_released(cx, |sheet, cx| sheet.close(window, cx));
-            },
-            cx,
-        );
+        let done = GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+            .element(
+                control,
+                theme,
+                ButtonAction::Default,
+                move |window, cx| {
+                    // A released sheet has closed.
+                    weak.update_unless_released(cx, |sheet, cx| sheet.close(window, cx));
+                },
+                cx,
+            );
         GpuiSheetFooter { leading: Vec::new(), trailing: vec![done.into_any_element()] }
             .into_any_element()
     }

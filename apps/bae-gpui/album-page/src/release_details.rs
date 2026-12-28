@@ -15,8 +15,8 @@ use bae_gpui_bae_kit::{
     BridgeReleaseDetails, SiteMarkKind,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::labelled_image, ButtonAction, GpuiButton, NoticeDetails,
-    WindowAction,
+    control::Control, shot_elements::labelled_image, ButtonAction, ButtonKind, ButtonSize,
+    ButtonTone, GpuiButton, NoticeDetails, WindowAction,
 };
 use bae_gpui_components::{
     Artwork, GpuiDiscogsDataNotice, GpuiSiteLink, GpuiSiteLinks, OpenWebPage,
@@ -76,13 +76,15 @@ impl GpuiReleaseDetails<'_> {
         let label = SharedString::from(text!(words, Localizable, "Done").into_owned());
         let corner = TextDirection::translated(words)
             .inset_trailing(div().absolute().top(ThemeSpace::PAGE), ThemeSpace::PAGE);
-        let done = GpuiButton::default().element(
-            Control::new("release-details-done", label, done_focus),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| done(window, cx),
-            cx,
-        );
+        let done =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("release-details-done", label, done_focus),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| done(window, cx),
+                    cx,
+                );
         // Done comes after the content, so it is the last thing a reader
         // reaches.
         div()

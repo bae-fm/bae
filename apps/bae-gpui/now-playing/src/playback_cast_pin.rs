@@ -12,8 +12,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{cast_start::Attempt, CastStart};
 use bae_gpui_bae_kit_views::{
-    control::Control, ButtonAction, ButtonKind, EntitySheet, GpuiButton, GpuiSpinner,
-    Presentations, WindowAction,
+    control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, EntitySheet, GpuiButton,
+    GpuiSpinner, Presentations, WindowAction,
 };
 use bae_gpui_components::{
     FieldNote, GpuiPinField, GpuiSheet, GpuiSheetFooter, GpuiTextField, SheetHeading, SheetLayout,
@@ -241,34 +241,37 @@ impl CodeSheet {
             .element(None, TextDirection::translated(strings), theme, cx),
         };
         let cancel = cancel.clone();
-        let cancel = GpuiButton::default().element(
-            Control::new(
-                "cast-pin-cancel",
-                text!(strings, Localizable, "Cancel").into_owned(),
-                &self.cancel,
-            ),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| cancel(window, cx),
-            cx,
-        );
+        let cancel =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        "cast-pin-cancel",
+                        text!(strings, Localizable, "Cancel").into_owned(),
+                        &self.cancel,
+                    ),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| cancel(window, cx),
+                    cx,
+                );
         let can_pair = self.can_pair(cx);
         let sheet = sheet.downgrade();
-        let pair = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-            Control::new(
-                "cast-pin-pair",
-                text!(strings, Localizable, "Pair").into_owned(),
-                &self.pair,
-            )
-            .enabled(can_pair),
-            theme,
-            ButtonAction::Default,
-            move |_, cx| {
-                // A released sheet has closed.
-                sheet.update_unless_released(cx, |sheet, cx| sheet.pair(cx));
-            },
-            cx,
-        );
+        let pair = GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+            .element(
+                Control::new(
+                    "cast-pin-pair",
+                    text!(strings, Localizable, "Pair").into_owned(),
+                    &self.pair,
+                )
+                .enabled(can_pair),
+                theme,
+                ButtonAction::Default,
+                move |_, cx| {
+                    // A released sheet has closed.
+                    sheet.update_unless_released(cx, |sheet, cx| sheet.pair(cx));
+                },
+                cx,
+            );
         let pairing = self
             .pairing
             .then(|| GpuiSpinner::new(text!(strings, Localizable, "Pairing…").into_owned(), theme));

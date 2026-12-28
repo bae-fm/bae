@@ -14,7 +14,8 @@ use bae_gpui_bae_kit_services::{
     ImageCore, Library, LibraryCalls, LibrarySessionHandle, MembershipStore,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, ButtonAction, GpuiButton, GpuiRow, GpuiSection, RowPress, RowPressKind,
+    control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiRow,
+    GpuiSection, RowPress, RowPressKind,
 };
 use bae_gpui_components::{BoxRow, GpuiBox, GpuiNote};
 use gpui::{
@@ -110,19 +111,23 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPerson<H> {
         if let Some(change) = member.role_change {
             let label = change.role.change_label(strings).into_owned();
             let (page, id) = (cx.weak_entity(), member.id.clone());
-            role.controls.push(GpuiButton::default().element(
-                Control::new("person-role", label, &self.role).enabled(change.enabled && !changing),
-                theme,
-                ButtonAction::Press,
-                move |window, cx| {
-                    let id = id.clone();
-                    // A released page has closed.
-                    page.update_unless_released(cx, |page, cx| {
-                        page.set_role(id, change.role, window, cx)
-                    });
-                },
-                cx,
-            ));
+            role.controls.push(
+                GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                    .element(
+                        Control::new("person-role", label, &self.role)
+                            .enabled(change.enabled && !changing),
+                        theme,
+                        ButtonAction::Press,
+                        move |window, cx| {
+                            let id = id.clone();
+                            // A released page has closed.
+                            page.update_unless_released(cx, |page, cx| {
+                                page.set_role(id, change.role, window, cx)
+                            });
+                        },
+                        cx,
+                    ),
+            );
         }
         let mut rows = vec![BoxRow::Row(Box::new(role))];
         if member.can_remove {

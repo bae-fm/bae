@@ -6,8 +6,9 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::Control, view_work_counter::ViewWorkCounter, AlertAnswer, AlertButtonRole,
-    AlertRequest, ButtonAction, GpuiButton, GpuiSpinner, MotionSettings, PopoverPlacement,
-    PopoverRequest, PresentationId, Presentations, SheetFace, SheetRequest, WindowAction,
+    AlertRequest, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiSpinner,
+    MotionSettings, PopoverPlacement, PopoverRequest, PresentationId, Presentations, SheetFace,
+    SheetRequest, WindowAction,
 };
 use bae_gpui_components::{GpuiSearchField, GpuiSheet, SearchFieldKind, SheetLayout};
 use bae_gpui_document_viewer::GpuiDocumentViewer;
@@ -137,7 +138,8 @@ impl Render for SheetContent {
         ViewWorkCounter::render(window, cx);
         let theme = GpuiTheme::resolve(Default::default(), window.appearance());
         let button = |control: Control| {
-            GpuiButton::default().element(control, theme, ButtonAction::Press, |_, _| {}, cx)
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(control, theme, ButtonAction::Press, |_, _| {}, cx)
         };
         div()
             .flex()
@@ -147,13 +149,14 @@ impl Render for SheetContent {
             .child(button(Control::new("close", "Close", &self.close).enabled(!self.busy)))
             .children(self.done.as_ref().map(|(done, answers)| {
                 let answers = answers.clone();
-                GpuiButton::default().element(
-                    Control::new("done", "Done", done).enabled(!self.busy),
-                    theme,
-                    ButtonAction::Default,
-                    move |_, _| answers.borrow_mut().push("done".to_owned()),
-                    cx,
-                )
+                GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                    .element(
+                        Control::new("done", "Done", done).enabled(!self.busy),
+                        theme,
+                        ButtonAction::Default,
+                        move |_, _| answers.borrow_mut().push("done".to_owned()),
+                        cx,
+                    )
             }))
     }
 }

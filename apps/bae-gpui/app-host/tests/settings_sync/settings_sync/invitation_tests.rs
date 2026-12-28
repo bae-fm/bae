@@ -14,8 +14,8 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
-    control::Control, focus, view_work_counter::ViewWorkCounter, ButtonAction, GpuiButton,
-    Presentations,
+    control::Control, focus, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind,
+    ButtonSize, ButtonTone, GpuiButton, Presentations,
 };
 use bae_gpui_fake_core::{FakeAppHandleSync, FakeBridgeHost, FakeMemberSettings};
 use bae_gpui_services::{
@@ -110,27 +110,36 @@ impl Render for Screen {
             .size_full()
             .flex()
             .items_start()
-            .child(GpuiButton::default().element(
-                Control::new("open-invite", "Invite…", &self.invite),
-                theme,
-                ButtonAction::Press,
-                move |window, cx| form.open_form(InviteStorage::Dropbox, window, cx),
-                cx,
-            ))
-            .child(GpuiButton::default().element(
-                Control::new("open-invite-s3", "Invite to S3…", &self.invite_s3),
-                theme,
-                ButtonAction::Press,
-                move |window, cx| s3.open_form(InviteStorage::S3, window, cx),
-                cx,
-            ))
-            .child(GpuiButton::default().element(
-                Control::new("open-invite-row", EMAIL, &self.row),
-                theme,
-                ButtonAction::Press,
-                move |window, cx| row.open_code(INVITE.into(), window, cx),
-                cx,
-            ))
+            .child(
+                GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                    .element(
+                        Control::new("open-invite", "Invite…", &self.invite),
+                        theme,
+                        ButtonAction::Press,
+                        move |window, cx| form.open_form(InviteStorage::Dropbox, window, cx),
+                        cx,
+                    ),
+            )
+            .child(
+                GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                    .element(
+                        Control::new("open-invite-s3", "Invite to S3…", &self.invite_s3),
+                        theme,
+                        ButtonAction::Press,
+                        move |window, cx| s3.open_form(InviteStorage::S3, window, cx),
+                        cx,
+                    ),
+            )
+            .child(
+                GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                    .element(
+                        Control::new("open-invite-row", EMAIL, &self.row),
+                        theme,
+                        ButtonAction::Press,
+                        move |window, cx| row.open_code(INVITE.into(), window, cx),
+                        cx,
+                    ),
+            )
     }
 }
 

@@ -1,7 +1,9 @@
 //! The button that opens the typed search.
 
 use bae_gpui_bae_kit::{strings::Strings, text, theme::GpuiTheme};
-use bae_gpui_bae_kit_views::{control::Control, ButtonAction, GpuiButton};
+use bae_gpui_bae_kit_views::{
+    control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton,
+};
 use gpui::{AnyElement, App, FocusHandle, Window};
 
 /// Opens the search with the cursor in its first field, for a section with nothing to pick
@@ -19,7 +21,7 @@ impl SearchManuallyButton<'_> {
         cx: &App,
     ) -> AnyElement {
         let label = text!(strings, Localizable, "Search manually");
-        GpuiButton::default().element(
+        GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited).element(
             Control::new("search-manually", label, self.focus),
             theme,
             ButtonAction::Press,

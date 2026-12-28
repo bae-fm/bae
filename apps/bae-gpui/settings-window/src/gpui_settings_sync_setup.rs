@@ -28,8 +28,8 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
     control::Control, error_details_opener, focus, view_work_counter::ViewWorkCounter,
-    ButtonAction, ButtonKind, EntitySheet, GpuiButton, GpuiSpinner, MotionSettings, Presentations,
-    WindowAction,
+    ButtonAction, ButtonKind, ButtonSize, ButtonTone, EntitySheet, GpuiButton, GpuiSpinner,
+    MotionSettings, Presentations, WindowAction,
 };
 use bae_gpui_components::{
     BoxRow, GpuiBox, GpuiNote, GpuiProgress, GpuiProgressContainer, GpuiProgressTrack, GpuiRadio,
@@ -785,7 +785,7 @@ where
             let set_up = text!(strings, Localizable, "Set up").into_owned().into();
             let named = picker.clone();
             leading.push(
-                GpuiButton::default()
+                GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
                     .element(
                         Control::new("sync-setup-new-folder", new_folder, &page.focus.new_folder)
                             .enabled(!naming),
@@ -800,7 +800,7 @@ where
             );
             let listing = browser.clone();
             leading.push(
-                GpuiButton::default()
+                GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
                     .element(
                         Control::new("sync-setup-look-again", look_again, &page.focus.look_again)
                             .enabled(!naming),
@@ -869,7 +869,7 @@ where
         let strings = self.parts.strings.read(cx);
         let label = text!(strings, Localizable, "Cancel").into_owned();
         let sheet = cx.weak_entity();
-        GpuiButton::default()
+        GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
             .element(
                 Control::new("sync-setup-cancel", label, &page.focus.cancel).enabled(enabled),
                 theme,
@@ -895,7 +895,7 @@ where
     ) -> AnyElement {
         let theme = self.parts.theme.read(cx).theme();
         let sheet = cx.weak_entity();
-        GpuiButton { kind: ButtonKind::Primary, ..Default::default() }
+        GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
             .element(
                 Control::new(id, label, &page.focus.primary).enabled(enabled),
                 theme,

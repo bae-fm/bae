@@ -13,7 +13,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shown_text, view_work_counter::ViewWorkCounter, ButtonAction,
-    GpuiButton, GpuiNotice, KeptMeasure, NoticeHeading, NoticeLook, Presentations, WindowAction,
+    ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiNotice, KeptMeasure, NoticeHeading,
+    NoticeLook, Presentations, WindowAction,
 };
 use bae_gpui_storage_cells::{
     transfer_chip_box, GpuiStorageChip, StorageChipParts, StorageChipRelease,
@@ -245,7 +246,13 @@ impl GpuiStorageBand {
     ) -> AnyElement {
         let control = Control::new(id, label, focus);
         let press = move |window: &mut Window, cx: &mut App| press(window, cx);
-        GpuiButton::default().element(control, theme, ButtonAction::Press, press, cx)
+        GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited).element(
+            control,
+            theme,
+            ButtonAction::Press,
+            press,
+            cx,
+        )
     }
 
     /// The button of an action core offers. A pin that waits its turn offers its cancel in

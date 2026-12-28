@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control},
     shot_elements::{labelled_image, shown_text},
-    ButtonAction, ButtonKind, GpuiButton, WindowAction,
+    ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, WindowAction,
 };
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, InteractiveElement, IntoElement,
@@ -81,13 +81,8 @@ impl GpuiPlaylistHeader {
                     })
                     .child(image)
             }));
-        let play = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-            play,
-            theme,
-            ButtonAction::Press,
-            move |window, cx| on_play(window, cx),
-            cx,
-        );
+        let play = GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+            .element(play, theme, ButtonAction::Press, move |window, cx| on_play(window, cx), cx);
         let words = div()
             .flex_1()
             .min_w_0()

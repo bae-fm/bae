@@ -5,7 +5,8 @@ use bae_gpui_bae_kit::{
     BridgeInviteInfo,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, ButtonAction, GpuiButton, WindowAction,
+    control::Control, focus::kept_focus, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
+    GpuiButton, WindowAction,
 };
 use bae_gpui_components::{GpuiMatchCode, GpuiProgressContainer, GpuiStep, GpuiStepActions};
 use gpui::{div, App, Entity, IntoElement, ParentElement, RenderOnce, Styled, Window};
@@ -42,7 +43,12 @@ impl RenderOnce for GpuiWelcomeJoin {
         let cancel_label = text!(strings, Localizable, "Cancel").into_owned();
         let focus = kept_focus("welcome-setup-cancel", window, cx);
         let cancel = self.cancel.map(|cancel| {
-            GpuiStepActions::element([GpuiButton::default().element(
+            GpuiStepActions::element([GpuiButton::new(
+                ButtonKind::Secondary,
+                ButtonSize::Regular,
+                ButtonTone::Inherited,
+            )
+            .element(
                 Control::new("welcome-setup-cancel", cancel_label, &focus),
                 theme,
                 ButtonAction::Press,

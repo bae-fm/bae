@@ -12,10 +12,9 @@ use crate::{
     shot_elements::{shot_button, shown_text, Role as ShotRole, Semantics},
 };
 
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ButtonKind {
     Primary,
-    #[default]
     Secondary,
     FieldAction,
     Borderless,
@@ -23,10 +22,9 @@ pub enum ButtonKind {
     Icon(&'static str),
 }
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy)]
 pub enum ButtonSize {
     Small,
-    #[default]
     Regular,
     Large,
     Alert,
@@ -42,9 +40,8 @@ impl ButtonSize {
     }
 }
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy)]
 pub enum ButtonTone {
-    #[default]
     Inherited,
     Destructive,
     Neutral,
@@ -71,7 +68,6 @@ impl ButtonAction {
 }
 
 /// A text or glyph action in the design system's button styles.
-#[derive(Default)]
 pub struct GpuiButton {
     pub kind: ButtonKind,
     pub size: ButtonSize,
@@ -88,6 +84,21 @@ pub struct GpuiButton {
 }
 
 impl GpuiButton {
+    /// A button that takes its own width on the window's surface, with no fill of its own and
+    /// no words but its name.
+    pub fn new(kind: ButtonKind, size: ButtonSize, tone: ButtonTone) -> Self {
+        Self {
+            kind,
+            size,
+            tone,
+            stage: false,
+            tinted: false,
+            fills_width: false,
+            help: None,
+            words: None,
+        }
+    }
+
     pub fn disabled_opacity() -> f32 {
         ThemeOpacity::OFF
     }

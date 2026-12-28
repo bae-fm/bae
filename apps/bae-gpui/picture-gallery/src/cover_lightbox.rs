@@ -14,7 +14,8 @@ use bae_gpui_bae_kit_views::{
     control::{Control, ControlElement},
     error_details_opener,
     view_work_counter::ViewWorkCounter,
-    ButtonAction, GpuiButton, PresentationId, Presentations, SheetFace, SheetRequest, WindowAction,
+    ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, PresentationId, Presentations,
+    SheetFace, SheetRequest, WindowAction,
 };
 use bae_gpui_components::{GpuiContentUnavailable, GpuiLightbox, OpenWebPage, WindowFrame};
 use bae_gpui_services::{
@@ -178,13 +179,15 @@ impl<H: ImageCore> GpuiCoverLightbox<H> {
         let label = text!(strings, Localizable, "Done").into_owned();
         let control = Control::new("cover-lightbox-done", label, &self.done_focus);
         let dismiss = self.dismiss.clone();
-        let done = GpuiButton::default().element(
-            control,
-            theme,
-            ButtonAction::Default,
-            move |window, cx| dismiss(window, cx),
-            cx,
-        );
+        let done =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    control,
+                    theme,
+                    ButtonAction::Default,
+                    move |window, cx| dismiss(window, cx),
+                    cx,
+                );
         let unavailable =
             GpuiContentUnavailable { title: title.clone(), description: None, actions: vec![done] };
         let view = WindowFrame::for_window(window)

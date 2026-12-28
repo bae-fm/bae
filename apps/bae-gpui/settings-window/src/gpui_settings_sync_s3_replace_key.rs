@@ -14,8 +14,9 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{S3KeyFailure, S3KeyReplacement, Sync as LibrarySync};
 use bae_gpui_bae_kit_views::{
-    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, EntitySheet,
-    FailureNotice, GpuiButton, GpuiNotice, NoticeHeading, NoticeLook, Presentations, WindowAction,
+    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, ButtonSize,
+    ButtonTone, EntitySheet, FailureNotice, GpuiButton, GpuiNotice, NoticeHeading, NoticeLook,
+    Presentations, WindowAction,
 };
 use bae_gpui_components::{
     GpuiProgress, GpuiProgressTrack, GpuiS3KeyFields, GpuiSheet, GpuiSheetFooter, ProgressFill,
@@ -157,33 +158,38 @@ impl<S: LibrarySync> GpuiSettingsSyncS3ReplaceKey<S> {
         let title: SharedString = text!(strings, Localizable, "S3 key").into_owned().into();
         let checking = self.replacement.read(cx).is_checking();
         let weak = sheet.downgrade();
-        let cancel = GpuiButton::default().element(
-            Control::new(
-                "s3-key-cancel",
-                text!(strings, Localizable, "Cancel").into_owned(),
-                &self.cancel,
-            ),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| {
-                // A released sheet has closed.
-                weak.update_unless_released(cx, |sheet, cx| sheet.cancel(window, cx));
-            },
-            cx,
-        );
+        let cancel =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        "s3-key-cancel",
+                        text!(strings, Localizable, "Cancel").into_owned(),
+                        &self.cancel,
+                    ),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| {
+                        // A released sheet has closed.
+                        weak.update_unless_released(cx, |sheet, cx| sheet.cancel(window, cx));
+                    },
+                    cx,
+                );
         let mut trailing = vec![cancel.into_any_element()];
         if !checking {
             let weak = sheet.downgrade();
             let label = text!(strings, Localizable, "Save").into_owned();
-            let save = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-                Control::new("s3-key-save", label, &self.save).enabled(self.typed(cx).is_some()),
-                theme,
-                ButtonAction::Default,
-                move |_, cx| {
-                    weak.update_unless_released(cx, |sheet, cx| sheet.save(cx));
-                },
-                cx,
-            );
+            let save =
+                GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+                    .element(
+                        Control::new("s3-key-save", label, &self.save)
+                            .enabled(self.typed(cx).is_some()),
+                        theme,
+                        ButtonAction::Default,
+                        move |_, cx| {
+                            weak.update_unless_released(cx, |sheet, cx| sheet.save(cx));
+                        },
+                        cx,
+                    );
             trailing.push(save.into_any_element());
         }
         GpuiSheet {

@@ -1,4 +1,6 @@
-use bae_gpui_bae_kit_views::{control::Control, ButtonAction, ButtonKind, GpuiButton};
+use bae_gpui_bae_kit_views::{
+    control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton,
+};
 use bae_gpui_components::GpuiSheetFooter;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{AnyElement, App};
@@ -24,7 +26,7 @@ pub(super) fn footer(leading: &[(&'static str, &'static str)], cx: &App) -> Gpui
 
 pub(super) fn button(id: &'static str, label: &'static str, primary: bool, cx: &App) -> AnyElement {
     let kind = if primary { ButtonKind::Primary } else { ButtonKind::Secondary };
-    GpuiButton { kind, ..Default::default() }.element(
+    GpuiButton::new(kind, ButtonSize::Regular, ButtonTone::Inherited).element(
         Control::new(id, label, &cx.focus_handle()),
         BaeShotLook::COMPONENT.theme(),
         ButtonAction::Press,

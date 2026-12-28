@@ -15,7 +15,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{MembershipReads, Sync as LibrarySync};
 use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter, AlertAnswer, AlertButtonRole, AlertRequest, ButtonAction,
-    EntitySheet, GpuiButton, WindowAction,
+    ButtonKind, ButtonSize, ButtonTone, EntitySheet, GpuiButton, WindowAction,
 };
 use bae_gpui_components::{GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout};
 #[cfg(target_os = "windows")]
@@ -446,7 +446,11 @@ where
                     "invite-cancel-invite",
                     text!(strings, Localizable, "Cancel invite").into_owned(),
                     cancel,
-                    GpuiButton::default(),
+                    GpuiButton::new(
+                        ButtonKind::Secondary,
+                        ButtonSize::Regular,
+                        ButtonTone::Inherited,
+                    ),
                     ButtonAction::Press,
                     !self.busy,
                     theme,

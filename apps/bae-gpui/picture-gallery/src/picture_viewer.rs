@@ -11,7 +11,7 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::PulledValues;
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shown_text, view_work_counter::ViewWorkCounter, ButtonAction,
-    ButtonKind, GpuiButton, GpuiDivider,
+    ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiDivider,
 };
 use bae_gpui_components::{Artwork, ArtworkMask, GpuiDiscogsDataNotice, OpenWebPage};
 use gpui::{
@@ -155,7 +155,7 @@ where
         cx: &Context<Self>,
     ) -> AnyElement {
         let viewer = cx.weak_entity();
-        GpuiButton { kind, ..Default::default() }.element(
+        GpuiButton::new(kind, ButtonSize::Regular, ButtonTone::Inherited).element(
             control,
             theme,
             ButtonAction::Press,

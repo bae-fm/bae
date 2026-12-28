@@ -16,8 +16,8 @@ use bae_gpui_bae_kit_views::{
     control::{symbol, Control, OnReturn},
     focus::kept_focus,
     shot_elements::shown_text,
-    AnchorBounds, ButtonAction, ButtonKind, ButtonSize, GpuiButton, GpuiItem, GpuiMenuItem,
-    GpuiSpinner, MenuEntry, MenuLines, Presentations, WindowAction,
+    AnchorBounds, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiItem,
+    GpuiMenuItem, GpuiSpinner, MenuEntry, MenuLines, Presentations, WindowAction,
 };
 use bae_gpui_components::{GpuiMoreMenu, MoreMenuLook};
 use gpui::{
@@ -231,11 +231,11 @@ impl RenderOnce for GpuiCastRow {
                 cast_button(in_picker(div()).child(item(spinner)), on_cast)
             }
             (CastRowRole::Casting { on_disconnect }, None) => {
-                let disconnect = GpuiButton {
-                    kind: ButtonKind::Borderless,
-                    size: ButtonSize::Small,
-                    ..Default::default()
-                }
+                let disconnect = GpuiButton::new(
+                    ButtonKind::Borderless,
+                    ButtonSize::Small,
+                    ButtonTone::Inherited,
+                )
                 .element(
                     Control::new(
                         element_id(format!("disconnect-{id}")),

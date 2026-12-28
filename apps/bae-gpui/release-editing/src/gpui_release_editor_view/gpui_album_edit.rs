@@ -8,8 +8,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageCore, PersonSources, ReleaseEditing};
 use bae_gpui_bae_kit_views::{
-    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, EntitySheet, GpuiButton,
-    WindowAction,
+    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, ButtonSize,
+    ButtonTone, EntitySheet, GpuiButton, WindowAction,
 };
 use bae_gpui_components::{GpuiModalHeader, GpuiSheet, SheetLayout};
 use bae_gpui_services::{importer::Importer, ui_store::show_error, ui_store::UiStore};
@@ -172,15 +172,17 @@ where
         let title = text!(strings, Localizable, "Edit release").into_owned();
         let close_words = text!(strings, Localizable, "Close").into_owned();
         let sheet = cx.weak_entity();
-        let close = GpuiButton::default().element(
-            Control::new("release-edit-close", close_words, &self.close_focus),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| {
-                sheet.update_unless_released(cx, |sheet, cx| sheet.close(window, cx));
-            },
-            cx,
-        );
+        let close =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("release-edit-close", close_words, &self.close_focus),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| {
+                        sheet.update_unless_released(cx, |sheet, cx| sheet.close(window, cx));
+                    },
+                    cx,
+                );
         let header = GpuiModalHeader {
             title: title.into(),
             subtitle: Some(self.name.clone()),

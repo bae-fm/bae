@@ -7,8 +7,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{InviteStorage, MembershipReads, Sync as LibrarySync};
 use bae_gpui_bae_kit_views::{
-    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, EntitySheet,
-    GpuiButton, WindowAction,
+    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, ButtonSize,
+    ButtonTone, EntitySheet, GpuiButton, WindowAction,
 };
 use bae_gpui_components::{GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout};
 use bae_gpui_services::ui_store::show_reworded_error;
@@ -192,45 +192,57 @@ impl<S: LibrarySync, R: MembershipReads + 'static> GpuiSettingsInvite<S, R> {
                     text!(strings, Localizable, "Use their own key instead")
                 };
                 let sheet = sheet.clone();
-                Some(GpuiButton::default().element(
-                    Control::new("invite-key-owner", label.into_owned(), &self.key_owner),
-                    theme,
-                    ButtonAction::Press,
-                    move |_, cx| {
-                        sheet.update_unless_released(cx, |sheet, cx| sheet.set_own_key(own, cx));
-                    },
-                    cx,
-                ))
+                Some(
+                    GpuiButton::new(
+                        ButtonKind::Secondary,
+                        ButtonSize::Regular,
+                        ButtonTone::Inherited,
+                    )
+                    .element(
+                        Control::new("invite-key-owner", label.into_owned(), &self.key_owner),
+                        theme,
+                        ButtonAction::Press,
+                        move |_, cx| {
+                            sheet
+                                .update_unless_released(cx, |sheet, cx| sheet.set_own_key(own, cx));
+                        },
+                        cx,
+                    ),
+                )
             }
             InviteAccessFields::Dropbox(_) | InviteAccessFields::OneDrive(_) => None,
         };
         let cancel = cancel.clone();
-        let cancel = GpuiButton::default().element(
-            Control::new(
-                "invite-cancel",
-                text!(strings, Localizable, "Cancel").into_owned(),
-                &self.cancel,
-            )
-            .enabled(!self.creating),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| cancel(window, cx),
-            cx,
-        );
-        let create = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-            Control::new(
-                "invite-create",
-                text!(strings, Localizable, "Create invite").into_owned(),
-                &self.create,
-            )
-            .enabled(self.askable(cx).is_some()),
-            theme,
-            ButtonAction::Default,
-            move |window, cx| {
-                sheet.update_unless_released(cx, |sheet, cx| sheet.create(window, cx));
-            },
-            cx,
-        );
+        let cancel =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        "invite-cancel",
+                        text!(strings, Localizable, "Cancel").into_owned(),
+                        &self.cancel,
+                    )
+                    .enabled(!self.creating),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| cancel(window, cx),
+                    cx,
+                );
+        let create =
+            GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        "invite-create",
+                        text!(strings, Localizable, "Create invite").into_owned(),
+                        &self.create,
+                    )
+                    .enabled(self.askable(cx).is_some()),
+                    theme,
+                    ButtonAction::Default,
+                    move |window, cx| {
+                        sheet.update_unless_released(cx, |sheet, cx| sheet.create(window, cx));
+                    },
+                    cx,
+                );
         GpuiSheet {
             width: INVITE_WIDTH,
             layout: SheetLayout::Content(Some(SheetHeading {

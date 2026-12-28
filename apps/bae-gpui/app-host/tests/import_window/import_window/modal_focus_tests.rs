@@ -4,7 +4,9 @@
 use bae_gpui_app_host::{folder_fixtures::FIRST, stage, test_strings::english, FakeApp};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::theme::GpuiWindowTheme;
-use bae_gpui_bae_kit_views::{control::Control, ButtonAction, GpuiButton};
+use bae_gpui_bae_kit_views::{
+    control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton,
+};
 use bae_gpui_document_viewer::GpuiDocumentViewer;
 use bae_gpui_fake_core::FakeBridgeHost;
 use gpui::{div, IntoElement, ParentElement, TestAppContext};
@@ -38,7 +40,8 @@ async fn document(_cx: &mut TestAppContext) {
         let buttons = [("under-one", "Under one"), ("under-two", "Under two")];
         let buttons = buttons.into_iter().zip(&handles).map(|((id, label), handle)| {
             let control = Control::new(id, label, handle);
-            GpuiButton::default().element(control, theme, ButtonAction::Press, |_, _| {}, cx)
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(control, theme, ButtonAction::Press, |_, _| {}, cx)
         });
         div().children(buttons).into_any_element()
     })

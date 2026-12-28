@@ -60,7 +60,7 @@ impl GpuiAlertButton {
         } else {
             ButtonAction::Press
         };
-        GpuiButton { kind, tone, size: ButtonSize::Alert, ..Default::default() }.element(
+        GpuiButton::new(kind, ButtonSize::Alert, tone).element(
             self.control,
             theme,
             activation,

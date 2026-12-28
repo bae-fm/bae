@@ -6,7 +6,9 @@ use bae_gpui_bae_kit::{text, theme::GpuiTheme};
 #[cfg(all(feature = "dev-reset", unix))]
 use bae_gpui_bae_kit_services::LibrarySetupSteps;
 use bae_gpui_bae_kit_services::{LibraryBootstrapHost, LibraryClosingSteps, LibraryOpenProgress};
-use bae_gpui_bae_kit_views::{control::Control, ButtonAction, ButtonKind, GpuiButton};
+use bae_gpui_bae_kit_views::{
+    control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton,
+};
 use bae_gpui_components::{GpuiProgressContainer, GpuiStep, GpuiStepActions};
 use bae_gpui_services::desktop_services::DesktopServices;
 use bae_gpui_welcome_screen::{GpuiWelcomeReset, ResetCause, ResetChoice, ResetPrompt};
@@ -86,13 +88,14 @@ pub(super) fn keychain_locked<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     let line = text!(strings, Core, "ui.gpui.library_locked.line").into_owned();
     let retry_label = text!(strings, Localizable, "Try again");
     let request = cx.listener(|root, _: &(), _, cx| root.retry_locked_open(cx));
-    let button = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-        Control::new("retry-library", retry_label, &view.retry_focus),
-        theme,
-        ButtonAction::Press,
-        move |window, cx| request(&(), window, cx),
-        cx,
-    );
+    let button = GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+        .element(
+            Control::new("retry-library", retry_label, &view.retry_focus),
+            theme,
+            ButtonAction::Press,
+            move |window, cx| request(&(), window, cx),
+            cx,
+        );
     GpuiStep { title: title.into(), text: Some(line.into()), theme }
         .element(
             "library-locked-title",

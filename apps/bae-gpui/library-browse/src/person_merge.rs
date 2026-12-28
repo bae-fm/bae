@@ -13,8 +13,9 @@ use bae_gpui_bae_kit_services::{
     ImageCore, KeyedRead, ListAnchor, LiveSearchResults, PersonEditorReads, PersonWrites,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, ButtonAction, ButtonKind, EntitySheet, FailureNotice,
-    GpuiButton, NoticeLook, Presentations, VisiblePositions, WindowAction,
+    control::Control, focus::kept_focus, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
+    EntitySheet, FailureNotice, GpuiButton, NoticeLook, Presentations, VisiblePositions,
+    WindowAction,
 };
 use bae_gpui_components::{GpuiRadio, GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout};
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, InputKind, TextEditor};
@@ -538,24 +539,28 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
             // A released sheet has closed.
             sheet.update_unless_released(cx, |sheet, cx| perform(sheet, window, cx));
         });
-        let primary = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-            confirm,
-            theme,
-            ButtonAction::Default,
-            move |window, cx| perform(window, cx),
-            cx,
-        );
+        let primary =
+            GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    confirm,
+                    theme,
+                    ButtonAction::Default,
+                    move |window, cx| perform(window, cx),
+                    cx,
+                );
         let content =
             div().flex().flex_col().gap(ThemeSpace::RELATED + ThemeSpace::LINE).children(parts);
         let label = text!(self.pictures.strings().read(cx), Localizable, "Cancel").into_owned();
         let cancel = cancel.clone();
-        let cancel = GpuiButton::default().element(
-            Control::new("person-merge-cancel", label, &self.cancel_focus),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| cancel(window, cx),
-            cx,
-        );
+        let cancel =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("person-merge-cancel", label, &self.cancel_focus),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| cancel(window, cx),
+                    cx,
+                );
         GpuiSheet {
             width,
             layout: SheetLayout::Content(Some(heading)),

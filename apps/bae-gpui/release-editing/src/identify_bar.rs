@@ -10,7 +10,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::Control, focus::kept_focus, shot_elements::shown_text, ButtonAction, ButtonKind,
-    GpuiButton, GpuiMenuItem, GpuiSpinner, MenuEntry, MenuLines, Presentations, WindowAction,
+    ButtonSize, ButtonTone, GpuiButton, GpuiMenuItem, GpuiSpinner, MenuEntry, MenuLines,
+    Presentations, WindowAction,
 };
 use bae_gpui_components::{GpuiMoreMenu, MoreMenuLook};
 use gpui::{
@@ -275,7 +276,7 @@ impl Buttons {
         let Push { name, label, kind, enabled, press } = push;
         let id: ElementId = (self.bar.clone(), name).into();
         let focus = kept_focus(id.clone(), window, cx);
-        GpuiButton { kind, ..Default::default() }.element(
+        GpuiButton::new(kind, ButtonSize::Regular, ButtonTone::Inherited).element(
             Control::new(id, label, &focus).enabled(enabled),
             self.theme,
             ButtonAction::Press,

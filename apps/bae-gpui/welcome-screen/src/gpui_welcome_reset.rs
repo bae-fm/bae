@@ -6,8 +6,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::Control, focus::kept_focus, AlertAnswer, AlertButtonRole, AlertRequest, ButtonAction,
-    ButtonKind, ButtonTone, GpuiButton, GpuiNotice, NoticeAction, NoticeButtons, NoticeCentered,
-    NoticeHeading, NoticeLook, NoticeRow, Presentations,
+    ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiNotice, NoticeAction, NoticeButtons,
+    NoticeCentered, NoticeHeading, NoticeLook, NoticeRow, Presentations,
 };
 use bae_gpui_components::{GpuiStep, GpuiStepActions};
 use bae_gpui_services::load_error::{LoadAction, LoadError, LoadStep};
@@ -203,19 +203,21 @@ impl GpuiWelcomeReset {
         });
         let close_focus = kept_focus("reset-close", window, cx);
         let choose = self.choose.clone();
-        let close = GpuiButton::default().element(
-            Control::new("reset-close", close_label, &close_focus),
-            self.theme,
-            ButtonAction::Press,
-            move |window, cx| choose(ResetChoice::Leave, window, cx),
-            cx,
-        );
+        let close =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("reset-close", close_label, &close_focus),
+                    self.theme,
+                    ButtonAction::Press,
+                    move |window, cx| choose(ResetChoice::Leave, window, cx),
+                    cx,
+                );
         let finish_focus = kept_focus(finish_id, window, cx);
         let choose = self.choose.clone();
         let button = if sign_in {
-            GpuiButton { kind: ButtonKind::Primary, ..Default::default() }
+            GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
         } else {
-            GpuiButton { tone: ButtonTone::Destructive, ..Default::default() }
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Destructive)
         };
         let finish = button.element(
             Control::new(finish_id, finish_label, &finish_focus),

@@ -11,8 +11,8 @@ use bae_gpui_bae_kit_services::ConfigStore;
 use bae_gpui_bae_kit_store::LatestStream;
 use bae_gpui_bae_kit_views::{
     control::Control, focus::kept_focus, shot_elements::shown_text,
-    view_work_counter::ViewWorkCounter, ButtonAction, GpuiButton, GpuiDivider, GpuiEyebrow,
-    MeasuredHeight, PopUpChoose, Presentations,
+    view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
+    GpuiButton, GpuiDivider, GpuiEyebrow, MeasuredHeight, PopUpChoose, Presentations,
 };
 use bae_gpui_components::{
     GpuiProgressContainer, ProgressFill, ProgressLook, ProgressStep, StepLabel,
@@ -139,13 +139,15 @@ impl GpuiImportBulk {
         let focus = kept_focus("bulk-cancel", window, cx);
         let label = text!(self.strings.read(cx), Localizable, "Cancel").into_owned();
         let selection = self.selection.clone();
-        let cancel = GpuiButton::default().element(
-            Control::new("bulk-cancel", label, &focus),
-            theme,
-            ButtonAction::Press,
-            move |_, cx: &mut App| selection.update(cx, ImportSelection::cancel_action),
-            cx,
-        );
+        let cancel =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("bulk-cancel", label, &focus),
+                    theme,
+                    ButtonAction::Press,
+                    move |_, cx: &mut App| selection.update(cx, ImportSelection::cancel_action),
+                    cx,
+                );
         let line = match &self.progress {
             Some(line) => {
                 let room =

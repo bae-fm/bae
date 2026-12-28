@@ -15,7 +15,7 @@ use bae_gpui_bae_kit_views::{
     control::Control,
     shot_elements::shown_text,
     view_work_counter::ViewWorkCounter,
-    ButtonAction, ButtonSize, GpuiButton,
+    ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton,
 };
 use bae_gpui_components::{GpuiSegmentedControl, Segment};
 use bae_gpui_form_fields::{
@@ -313,16 +313,17 @@ impl Render for ImportSearchFormView {
         let label = text!(strings, Localizable, "Search");
         let search = {
             let form = cx.weak_entity();
-            GpuiButton { size: ButtonSize::Small, ..Default::default() }.element(
-                Control::new("search", label, &self.search_focus).enabled(!off),
-                theme,
-                ButtonAction::Press,
-                move |window, cx| {
-                    // A press made after the form is gone searches nothing.
-                    form.update_unless_released(cx, |form, cx| form.search(window, cx));
-                },
-                cx,
-            )
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Small, ButtonTone::Inherited)
+                .element(
+                    Control::new("search", label, &self.search_focus).enabled(!off),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| {
+                        // A press made after the form is gone searches nothing.
+                        form.update_unless_released(cx, |form, cx| form.search(window, cx));
+                    },
+                    cx,
+                )
         };
         let signals = self.signals.as_ref();
         // Reading the artwork can add suggestions, which the barcode's field takes none of.

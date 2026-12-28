@@ -13,8 +13,8 @@ use bae_gpui_bae_kit_views::{
     control::Control,
     focus, ring,
     view_work_counter::ViewWorkCounter,
-    ButtonAction, ButtonKind, GpuiAccentPicker, GpuiButton, GpuiCheckbox, GpuiPopUpButton,
-    GpuiSwitch, Presentations,
+    ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiAccentPicker, GpuiButton, GpuiCheckbox,
+    GpuiPopUpButton, GpuiSwitch, Presentations,
 };
 use bae_gpui_components::{
     GpuiDisclosure, GpuiIconButton, GpuiPictureChoice, GpuiRadio, GpuiSegmentedControl,
@@ -293,7 +293,7 @@ fn disabled_dims_to_off() {
     assert_a_turned_off_control_dims_once(|_, cx| {
         let focus = cx.focus_handle();
         Box::new(move |enabled, window, cx| {
-            GpuiButton { kind: ButtonKind::Plain, ..Default::default() }.element(
+            GpuiButton::new(ButtonKind::Plain, ButtonSize::Regular, ButtonTone::Inherited).element(
                 Control::new("albums", "Albums", &focus).enabled(enabled),
                 GpuiTheme::resolve(Default::default(), window.appearance()),
                 ButtonAction::Press,
@@ -841,13 +841,15 @@ impl Render for HeaderBesideDefault {
             cx,
         );
         let press = cx.listener(|view, _: &(), _, _| view.presses += 1);
-        let done = GpuiButton::default().element(
-            Control::new("done", "Done", &self.done),
-            self.theme,
-            ButtonAction::Default,
-            move |window, cx| press(&(), window, cx),
-            cx,
-        );
+        let done =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("done", "Done", &self.done),
+                    self.theme,
+                    ButtonAction::Default,
+                    move |window, cx| press(&(), window, cx),
+                    cx,
+                );
         let root = focus::window_root(div().p_4(), &self.root).child(header).child(done);
         ViewWorkCounter::root(root, cx)
     }

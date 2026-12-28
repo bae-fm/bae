@@ -1,5 +1,7 @@
 use bae_gpui_bae_kit::{text_direction::TextDirection, theme::GpuiWindowTheme};
-use bae_gpui_bae_kit_views::{control::Control, ButtonAction, ButtonKind, GpuiButton, GpuiRow};
+use bae_gpui_bae_kit_views::{
+    control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiRow,
+};
 use bae_gpui_components::{BoxRow, FieldNote, FieldRowLabel, GpuiBox, GpuiFieldRow, GpuiTextField};
 use bae_gpui_form_fields::{BoxedField, EditorOptions, InputKind};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
@@ -51,13 +53,14 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
     };
     let after = matches!(state, State::ControlAfter).then(|| {
         let focus = cx.focus_handle();
-        GpuiButton { kind: ButtonKind::FieldAction, ..Default::default() }.element(
-            Control::new("set-up", "Set up", &focus),
-            theme,
-            ButtonAction::Press,
-            |_, _| {},
-            cx,
-        )
+        GpuiButton::new(ButtonKind::FieldAction, ButtonSize::Regular, ButtonTone::Inherited)
+            .element(
+                Control::new("set-up", "Set up", &focus),
+                theme,
+                ButtonAction::Press,
+                |_, _| {},
+                cx,
+            )
     });
     let row = GpuiFieldRow { label, field, after }.element(direction, theme, cx);
     let mut rows = Vec::new();

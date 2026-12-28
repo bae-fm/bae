@@ -18,9 +18,9 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::{Delivery, UnansweredCount};
 use bae_gpui_bae_kit_views::{
-    control::Control, leaf, view_work_counter::ViewWorkCounter, ButtonAction, EntitySheet,
-    GpuiButton, GpuiDivider, GpuiEyebrow, GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading,
-    NoticeLook, Presentations, WindowAction,
+    control::Control, leaf, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind,
+    ButtonSize, ButtonTone, EntitySheet, GpuiButton, GpuiDivider, GpuiEyebrow, GpuiNotice,
+    NoticeAction, NoticeDetails, NoticeHeading, NoticeLook, Presentations, WindowAction,
 };
 use bae_gpui_components::{GpuiModalHeader, GpuiSheet, SheetLayout};
 use bae_gpui_services::outputs::OutputCalls;
@@ -161,17 +161,19 @@ impl GpuiAlbumStorage {
         let theme = self.theme.read(cx).theme();
         let title = text!(strings, Localizable, "Storage").into_owned();
         let close = close.clone();
-        let done = GpuiButton::default().element(
-            Control::new(
-                "storage-done",
-                text!(strings, Localizable, "Done").into_owned(),
-                &self.done,
-            ),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| close(window, cx),
-            cx,
-        );
+        let done =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        "storage-done",
+                        text!(strings, Localizable, "Done").into_owned(),
+                        &self.done,
+                    ),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| close(window, cx),
+                    cx,
+                );
         let header = GpuiModalHeader {
             title: title.clone().into(),
             subtitle: None,

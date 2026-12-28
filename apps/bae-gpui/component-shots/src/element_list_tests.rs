@@ -2,7 +2,7 @@
 
 use bae_gpui_bae_kit::theme::{GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace};
 use bae_gpui_bae_kit_views::{
-    control::Control, modal_overlay, ButtonAction, ButtonKind, GpuiButton,
+    control::Control, modal_overlay, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton,
 };
 use bae_gpui_components::{GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout};
 use bae_gpui_form_fields::{BoxedField, EditorOptions, InputKind};
@@ -133,7 +133,7 @@ const SHEET_WIDTH: f32 = 400.;
 fn code_sheet(window: &mut Window, cx: &mut App) -> AnyElement {
     let theme = BaeShotLook::COMPONENT.theme();
     let button = |id: &'static str, label: &'static str, enabled: bool, cx: &App| {
-        GpuiButton { kind: ButtonKind::Secondary, ..Default::default() }.element(
+        GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited).element(
             Control::new(id, label, &cx.focus_handle()).enabled(enabled),
             theme,
             ButtonAction::Press,

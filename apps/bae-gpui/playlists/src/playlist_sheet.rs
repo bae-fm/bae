@@ -13,8 +13,8 @@ use bae_gpui_bae_kit_views::{
     choice_group::{Choice, ChoiceGroup},
     control::Control,
     view_work_counter::ViewWorkCounter,
-    ButtonAction, ButtonKind, EntitySheet, FailureNotice, GpuiButton, NoticeLook, NoticeRow,
-    WindowAction,
+    ButtonAction, ButtonKind, ButtonSize, ButtonTone, EntitySheet, FailureNotice, GpuiButton,
+    NoticeLook, NoticeRow, WindowAction,
 };
 use bae_gpui_components::{
     FieldNote, GpuiFormField, GpuiSegmentedControl, GpuiSheet, GpuiSheetFooter, Segment,
@@ -236,29 +236,33 @@ impl<H: LibrarySessionHandle> PlaylistSheet<H> {
             }
         };
         let cancel = cancel.clone();
-        let cancel = GpuiButton::default().element(
-            Control::new(
-                "playlist-sheet-cancel",
-                text!(strings, Localizable, "Cancel").into_owned(),
-                &self.cancel,
-            ),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| cancel(window, cx),
-            cx,
-        );
+        let cancel =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        "playlist-sheet-cancel",
+                        text!(strings, Localizable, "Cancel").into_owned(),
+                        &self.cancel,
+                    ),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| cancel(window, cx),
+                    cx,
+                );
         let sheet = entity.downgrade();
-        let confirm = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-            Control::new("playlist-sheet-confirm", action.into_owned(), &self.confirm)
-                .enabled(self.can_save(cx)),
-            theme,
-            ButtonAction::Default,
-            move |window, cx| {
-                // A released sheet has closed.
-                sheet.update_unless_released(cx, |sheet, cx| sheet.save(window, cx));
-            },
-            cx,
-        );
+        let confirm =
+            GpuiButton::new(ButtonKind::Primary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("playlist-sheet-confirm", action.into_owned(), &self.confirm)
+                        .enabled(self.can_save(cx)),
+                    theme,
+                    ButtonAction::Default,
+                    move |window, cx| {
+                        // A released sheet has closed.
+                        sheet.update_unless_released(cx, |sheet, cx| sheet.save(window, cx));
+                    },
+                    cx,
+                );
         GpuiSheet {
             width: px(420.),
             layout: SheetLayout::Content(Some(SheetHeading {

@@ -8,8 +8,8 @@ use bae_gpui_bae_kit::{
     BridgeOtherName,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, ButtonTone,
-    GpuiButton,
+    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, ButtonSize,
+    ButtonTone, GpuiButton,
 };
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, InputKind, TextEditor};
 use gpui::{
@@ -220,11 +220,11 @@ impl Render for GpuiOtherNames {
                     RowName::Added(number) => format!("person-added-name-remove-{number}").into(),
                 });
                 let (names, name) = (cx.weak_entity(), row.name.clone());
-                let button = GpuiButton {
-                    kind: ButtonKind::Borderless,
-                    tone: ButtonTone::Destructive,
-                    ..Default::default()
-                }
+                let button = GpuiButton::new(
+                    ButtonKind::Borderless,
+                    ButtonSize::Regular,
+                    ButtonTone::Destructive,
+                )
                 .element(
                     Control::new(id, remove.clone(), &row.remove),
                     theme,
@@ -239,16 +239,19 @@ impl Render for GpuiOtherNames {
             })
             .collect();
         let names = cx.weak_entity();
-        let adds = GpuiButton::default().element(
-            Control::new("person-add-name", add, &self.add).enabled(self.typed_name(cx).is_some()),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| {
-                // A released list has no field to add from.
-                names.update_unless_released(cx, |names, cx| names.add_typed(window, cx));
-            },
-            cx,
-        );
+        let adds =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("person-add-name", add, &self.add)
+                        .enabled(self.typed_name(cx).is_some()),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| {
+                        // A released list has no field to add from.
+                        names.update_unless_released(cx, |names, cx| names.add_typed(window, cx));
+                    },
+                    cx,
+                );
         div()
             .flex()
             .flex_col()

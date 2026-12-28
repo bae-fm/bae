@@ -9,8 +9,9 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::symbol, control::Control, shot_elements::shown_text,
-    view_work_counter::ViewWorkCounter, AnchorBounds, ButtonAction, GpuiButton, GpuiMenuItem,
-    MeasuredHeight, MenuEntry, MenuKind, MenuPlacement, MenuRequest, PresentationId, Presentations,
+    view_work_counter::ViewWorkCounter, AnchorBounds, ButtonAction, ButtonKind, ButtonSize,
+    ButtonTone, GpuiButton, GpuiMenuItem, MeasuredHeight, MenuEntry, MenuKind, MenuPlacement,
+    MenuRequest, PresentationId, Presentations,
 };
 use bae_gpui_services::{
     desktop_subscriptions::{HeadWatch, ImportSelectionObservation},
@@ -165,29 +166,34 @@ impl<I: Importer> Render for ImportCombinedSourceView<I> {
         let keep = text!(strings, Localizable, "Keep as separate releases").into_owned();
         let expanded = self.menu.is_some_and(|id| self.stack.read(cx).is_open(id));
         let view = cx.weak_entity();
-        let folders = GpuiButton::default().element(
-            Control::new("import-combined-folders", folders, &self.folders_focus),
-            theme,
-            ButtonAction::Menu { expanded },
-            move |window, cx| {
-                view.update(cx, |view, cx| view.set_folders_open(!expanded, window, cx))
-                    .expect("a drawn button's view lives");
-            },
-            cx,
-        );
+        let folders =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("import-combined-folders", folders, &self.folders_focus),
+                    theme,
+                    ButtonAction::Menu { expanded },
+                    move |window, cx| {
+                        view.update(cx, |view, cx| view.set_folders_open(!expanded, window, cx))
+                            .expect("a drawn button's view lives");
+                    },
+                    cx,
+                );
         let (commands, key) = (self.commands.clone(), shown.key.clone());
-        let keep = GpuiButton::default().element(
-            Control::new("import-combined-separate", keep, &self.separate_focus)
-                .enabled(shown.can_separate),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| {
-                let key = key.clone();
-                commands
-                    .update(cx, |commands, cx| commands.separate_shown_candidate(key, window, cx))
-            },
-            cx,
-        );
+        let keep =
+            GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new("import-combined-separate", keep, &self.separate_focus)
+                        .enabled(shown.can_separate),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| {
+                        let key = key.clone();
+                        commands.update(cx, |commands, cx| {
+                            commands.separate_shown_candidate(key, window, cx)
+                        })
+                    },
+                    cx,
+                );
         let glyph = symbol(
             "folder.svg",
             GpuiThemeIcon::MEDIUM.symbol_size(),

@@ -189,19 +189,19 @@ impl GpuiFolderPicker {
             );
         let up = (path.len() > 1).then(|| {
             let browser = self.browser.clone();
-            GpuiButton {
-                kind: ButtonKind::Borderless,
-                tone: ButtonTone::Neutral,
-                ..Default::default()
-            }
-            .element(
-                Control::new("folder-up", text!(strings, Localizable, "Up").into_owned(), &self.up)
+            GpuiButton::new(ButtonKind::Borderless, ButtonSize::Regular, ButtonTone::Neutral)
+                .element(
+                    Control::new(
+                        "folder-up",
+                        text!(strings, Localizable, "Up").into_owned(),
+                        &self.up,
+                    )
                     .enabled(self.naming.is_none()),
-                theme,
-                ButtonAction::Press,
-                move |_, cx| browser.update(cx, |browser, cx| browser.open_parent(cx)),
-                cx,
-            )
+                    theme,
+                    ButtonAction::Press,
+                    move |_, cx| browser.update(cx, |browser, cx| browser.open_parent(cx)),
+                    cx,
+                )
         });
         Some(
             div()
@@ -273,12 +273,11 @@ impl GpuiFolderPicker {
         if let Some(focus) = open_focus {
             let (browser, opened) = (self.browser.clone(), folder.clone());
             let direction = TextDirection::translated(strings);
-            let chevron = GpuiButton {
-                kind: ButtonKind::Icon(direction.forward_symbol()),
-                size: ButtonSize::Small,
-                tone: if selected { ButtonTone::OnSelection } else { ButtonTone::Neutral },
-                ..Default::default()
-            }
+            let chevron = GpuiButton::new(
+                ButtonKind::Icon(direction.forward_symbol()),
+                ButtonSize::Small,
+                if selected { ButtonTone::OnSelection } else { ButtonTone::Neutral },
+            )
             .element(
                 Control::new(
                     id("folder-open"),
@@ -309,21 +308,23 @@ impl GpuiFolderPicker {
         let field = GpuiTextField { label: None, editor: naming.name.clone(), note: None }
             .element(None, direction, theme, cx);
         let picker = cx.entity().downgrade();
-        let create = GpuiButton { kind: ButtonKind::FieldAction, ..Default::default() }.element(
-            Control::new(
-                "folder-create",
-                text!(self.strings.read(cx), Localizable, "Create").into_owned(),
-                &self.create,
-            )
-            .enabled(can_create),
-            theme,
-            ButtonAction::Press,
-            move |_, cx| {
-                // A released picker has closed.
-                picker.update_unless_released(cx, |picker, cx| picker.create_folder(cx));
-            },
-            cx,
-        );
+        let create =
+            GpuiButton::new(ButtonKind::FieldAction, ButtonSize::Regular, ButtonTone::Inherited)
+                .element(
+                    Control::new(
+                        "folder-create",
+                        text!(self.strings.read(cx), Localizable, "Create").into_owned(),
+                        &self.create,
+                    )
+                    .enabled(can_create),
+                    theme,
+                    ButtonAction::Press,
+                    move |_, cx| {
+                        // A released picker has closed.
+                        picker.update_unless_released(cx, |picker, cx| picker.create_folder(cx));
+                    },
+                    cx,
+                );
         let row = GpuiFieldRow {
             label: FieldRowLabel::Aligned,
             field,

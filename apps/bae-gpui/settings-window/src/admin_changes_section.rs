@@ -16,8 +16,8 @@ use bae_gpui_bae_kit_services::{
     Library, LibraryCalls, LibrarySessionHandle, MembershipStore, Sync,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, ButtonAction, FailureNotice, GpuiButton, GpuiRow,
-    GpuiSection, NoticeLook, RowText, StatusChip,
+    control::Control, focus::kept_focus, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
+    FailureNotice, GpuiButton, GpuiRow, GpuiSection, NoticeLook, RowText, StatusChip,
 };
 use bae_gpui_components::{BoxRow, GpuiBox};
 use gpui::{
@@ -228,7 +228,7 @@ fn dismiss_button<H: LibrarySessionHandle + LibraryCalls>(
     let id = ElementId::from(("admin-change-dismiss", operation as u64));
     let focus = kept_focus(id.clone(), window, cx);
     let section = section.downgrade();
-    GpuiButton::default().element(
+    GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited).element(
         Control::new(id, label, &focus).enabled(enabled),
         theme,
         ButtonAction::Press,
