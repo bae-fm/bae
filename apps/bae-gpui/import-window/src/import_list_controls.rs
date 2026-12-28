@@ -30,7 +30,7 @@ use gpui::{
 use crate::{
     candidate_list_menu::{entries, CandidateListMenuActions, CandidateListMenuState},
     identification_ring::identification_ring,
-    running_work_details::{RunningWorkDetails, ScanCounts},
+    running_work_details::{PopoverCounts, RunningWorkDetails},
 };
 
 /// The width of the popovers over the identifying and importing buttons, and over the scan's.
@@ -149,8 +149,9 @@ impl ImportListControls {
         &self.state
     }
 
-    pub(crate) fn scan_counts(&self) -> ScanCounts {
-        ScanCounts {
+    pub(crate) fn popover_counts(&self) -> PopoverCounts {
+        PopoverCounts {
+            batch: self.state.counts.clone(),
             folders: self.state.scanning_folders.clone(),
             theme: self.theme.clone(),
             strings: self.strings.clone(),
@@ -232,7 +233,7 @@ impl ImportListControls {
         let anchor = trigger.anchor.get();
         let controls = cx.entity();
         let focus = cx.focus_handle();
-        let counts = self.scan_counts();
+        let counts = self.popover_counts();
         let content =
             cx.new(|cx| RunningWorkDetails::new(work, controls, counts, focus.clone(), cx));
         let request = PopoverRequest {

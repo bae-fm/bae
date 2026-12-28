@@ -1,6 +1,12 @@
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
-use bae_gpui_bae_kit_views::{line_width, shot_elements::shown_text};
-use gpui::{div, px, App, Font, IntoElement, ParentElement, Pixels, SharedString, Styled, Window};
+use bae_gpui_bae_kit_views::{
+    line_width,
+    shot_elements::{shown_painted_text, shown_text},
+    TickingLabel,
+};
+use gpui::{
+    div, px, App, Entity, IntoElement, ParentElement, Pixels, SharedString, Styled, Window,
+};
 
 const TRACK_MINIMUM: Pixels = px(48.);
 
@@ -9,8 +15,10 @@ const TRACK_MINIMUM: Pixels = px(48.);
 pub enum ProgressLineForm {
     /// One of a list row's: the detail size, as wide as its container.
     Row,
-    /// A line `width` wide, with the count of the work when the line has room for it.
-    Sized { width: Pixels, count: Option<SharedString> },
+    /// A line `width` wide, with the count of the work when the line has room for it. The count's
+    /// label is as wide as the widest words it can show, so the bar keeps its width as the count
+    /// ticks.
+    Sized { width: Pixels, count: Option<Entity<TickingLabel>> },
 }
 
 /// Show the phase and track, with the count when the line has room for it.
@@ -25,29 +33,23 @@ impl GpuiProgressLine {
         bar: impl IntoElement,
         theme: GpuiTheme,
         window: &Window,
-        cx: &App,
+        cx: &mut App,
     ) -> impl IntoElement {
         let Self { phase, form } = self;
         let style = match form {
             ProgressLineForm::Row => GpuiThemeTextStyle::DETAIL,
             ProgressLineForm::Sized { .. } => GpuiThemeTextStyle::BODY,
         };
-        let phase_font = style.font();
-        let count_font = style.tabular_font();
-        let measure = |text: &SharedString, font: &Font| {
-            let text: SharedString =
-                text.split('\n').next().expect("a split yields its first line").to_owned().into();
-            line_width(text, font.clone(), style.size, window)
+        let phase_width = || {
+            let line = phase.split('\n').next().expect("a split yields its first line");
+            line_width(line.to_owned().into(), style.font(), style.size, window)
         };
         let (line, count) = match form {
             ProgressLineForm::Row => (style.styled_div(true).flex().w_full(), None),
             ProgressLineForm::Sized { width, count } => {
                 let count = count.filter(|count| {
-                    measure(&phase, &phase_font)
-                        + measure(count, &count_font)
-                        + TRACK_MINIMUM
-                        + ThemeSpace::RELATED * 2.
-                        <= width
+                    let count_width = count.update(cx, |count, _| count.width(window));
+                    phase_width() + count_width + TRACK_MINIMUM + ThemeSpace::RELATED * 2. <= width
                 });
                 (style.styled_div(true).w(width).flex(), count)
             }
@@ -65,7 +67,8 @@ impl GpuiProgressLine {
             )
             .child(div().flex_1().min_w(TRACK_MINIMUM).child(bar))
             .children(count.map(|count| {
-                div().flex_none().whitespace_nowrap().font(count_font).child(shown_text(count, cx))
+                let words = count.read(cx).text().clone();
+                div().flex_none().child(shown_painted_text(count, words, cx))
             }))
     }
 }

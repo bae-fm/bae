@@ -99,6 +99,22 @@ async fn the_identifying_popover_goes_to_a_row_and_cancels(_cx: &mut TestAppCont
 }
 
 #[gpui::test]
+async fn the_identifying_popover_keeps_its_counts_width_as_it_gains_a_digit(
+    _cx: &mut TestAppContext,
+) {
+    let mut stage = controls(running(9, 130, 0)).await;
+    stage.press(WorkBudget::discrete("open the identifying popover"), "import-identifying");
+    let one_digit = width_of(&mut stage, "9 of 130");
+
+    show(&mut stage, "a tenth is identified", running(10, 130, 0));
+    assert_eq!(width_of(&mut stage, "10 of 130"), one_digit);
+
+    show(&mut stage, "a hundredth is identified", running(100, 130, 0));
+    assert_eq!(width_of(&mut stage, "100 of 130"), one_digit);
+    stage.close();
+}
+
+#[gpui::test]
 async fn the_scan_popover_lists_each_folder_with_its_count(_cx: &mut TestAppContext) {
     let folders = |found| ImportListControlsState {
         folder_scans: scan_running(),

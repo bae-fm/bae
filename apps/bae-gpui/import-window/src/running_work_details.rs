@@ -20,15 +20,17 @@ use bae_gpui_components::{
     GpuiProgress, GpuiProgressLine, LineCut, ProgressFill, ProgressLineForm,
 };
 use gpui::{
-    div, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
+    div, AnyElement, App, AppContext, Context, Entity, FocusHandle, Font, Hsla, InteractiveElement,
     IntoElement, ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Styled,
-    Window,
+    TextAlign, Window,
 };
 
 use crate::import_list_controls::{ImportListControls, ReportBug, Work, DETAILS_WIDTH};
 
-/// What the counts beside the folders being scanned are made from.
-pub(crate) struct ScanCounts {
+/// What the popovers' counts are made from.
+pub(crate) struct PopoverCounts {
+    /// The identifications and imports in flight; `None` before the first delivery.
+    pub(crate) batch: Option<BridgeImportCounts>,
     pub(crate) folders: Vec<BridgeScanningFolder>,
     pub(crate) theme: Entity<GpuiWindowTheme>,
     pub(crate) strings: Entity<Strings>,
@@ -46,6 +48,63 @@ pub(crate) struct RunningWorkDetails {
     cancel: FocusHandle,
     /// The count beside each folder being scanned, under the folder's path.
     found: BTreeMap<Vec<u8>, Entity<TickingLabel>>,
+    /// How many of the batch's candidates are identified, in the identification's popover.
+    identified: Option<Entity<TickingLabel>>,
+}
+
+/// What a popover's count is drawn with.
+struct CountLook {
+    font: Font,
+    color: Hsla,
+    align: TextAlign,
+    report_bug: ReportBug,
+}
+
+impl CountLook {
+    fn new(
+        theme: &Entity<GpuiWindowTheme>,
+        words: &Strings,
+        report_bug: ReportBug,
+        cx: &App,
+    ) -> Self {
+        Self {
+            font: GpuiThemeTextStyle::BODY.tabular_font_for(words.locales().translation()),
+            color: theme.read(cx).theme().color(GpuiThemeColor::TEXT_SECONDARY).into(),
+            align: TextDirection::translated(words).text_end(),
+            report_bug,
+        }
+    }
+
+    /// A count's label as wide as `widest`, the widest words the count can show.
+    fn label(&self, widest: SharedString, cx: &mut App) -> Entity<TickingLabel> {
+        let style = GpuiThemeTextStyle::BODY;
+        let report_bug = self.report_bug.clone();
+        cx.new(|_| {
+            TickingLabel::new(
+                widest,
+                self.font.clone(),
+                style.size,
+                style.line_height.expect("body text has a line height"),
+                self.color,
+                self.align,
+                move |bug| report_bug(bug),
+            )
+        })
+    }
+
+    /// Puts `words` in `label`, which `widest` sizes.
+    fn show(
+        &self,
+        label: &Entity<TickingLabel>,
+        words: SharedString,
+        widest: SharedString,
+        cx: &mut App,
+    ) {
+        label.update(cx, |label, cx| {
+            label.measure(widest, Some(self.font.clone()), cx);
+            label.show(words, cx);
+        });
+    }
 }
 
 impl RunningWorkDetails {
@@ -54,19 +113,19 @@ impl RunningWorkDetails {
     pub(crate) fn new(
         work: Work,
         controls: Entity<ImportListControls>,
-        counts: ScanCounts,
+        counts: PopoverCounts,
         focus: FocusHandle,
         cx: &mut Context<Self>,
     ) -> Self {
         cx.observe(&controls, |details, controls, cx| {
-            let counts = controls.read(cx).scan_counts();
-            details.count_found(counts, cx);
+            let counts = controls.read(cx).popover_counts();
+            details.count(counts, cx);
             cx.notify();
         })
         .detach();
         // A label keeps the words, font and colour it was made with.
-        cx.observe(&counts.theme, |details, _, cx| details.recount_found(cx)).detach();
-        cx.observe(&counts.strings, |details, _, cx| details.recount_found(cx)).detach();
+        cx.observe(&counts.theme, |details, _, cx| details.recount(cx)).detach();
+        cx.observe(&counts.strings, |details, _, cx| details.recount(cx)).detach();
         let mut details = Self {
             work,
             controls,
@@ -74,25 +133,65 @@ impl RunningWorkDetails {
             line: cx.focus_handle(),
             cancel: cx.focus_handle(),
             found: BTreeMap::new(),
+            identified: None,
         };
-        details.count_found(counts, cx);
+        details.count(counts, cx);
         details
     }
 
-    fn recount_found(&mut self, cx: &mut Context<Self>) {
+    fn recount(&mut self, cx: &mut Context<Self>) {
         self.found.clear();
-        let counts = self.controls.read(cx).scan_counts();
-        self.count_found(counts, cx);
+        self.identified = None;
+        let counts = self.controls.read(cx).popover_counts();
+        self.count(counts, cx);
         cx.notify();
+    }
+
+    /// Show the popover's counts, each in a label as wide as the widest words it can show, so
+    /// that the popover keeps its layout as they tick.
+    fn count(&mut self, counts: PopoverCounts, cx: &mut Context<Self>) {
+        match self.work {
+            Work::Identification => self.count_identified(counts, cx),
+            Work::Imports => {}
+            Work::Scans => self.count_found(counts, cx),
+        }
+    }
+
+    /// Show how many of the batch's candidates are identified, in a label sized for the largest
+    /// count with as many digits as the batch has candidates.
+    fn count_identified(&mut self, counts: PopoverCounts, cx: &mut Context<Self>) {
+        let PopoverCounts { batch, theme, strings, report_bug, .. } = counts;
+        // No batch runs once its work ends, and the controls close this popover.
+        let Some(batch) = batch.filter(|batch| batch.admitted > 0) else {
+            return;
+        };
+        let words = strings.read(cx);
+        let of = |identified: u64, admitted: u64| {
+            SharedString::from(
+                text!(
+                    words,
+                    Localizable,
+                    "%@ of %@",
+                    words.integer(identified.into()).as_str(),
+                    words.integer(admitted.into()).as_str()
+                )
+                .into_owned(),
+            )
+        };
+        let shown = of(batch.identified.into(), batch.admitted.into());
+        // The font's digits are as wide as each other, so all nines are as wide as any count of
+        // as many digits.
+        let nines = 10_u64.pow(batch.admitted.ilog10() + 1) - 1;
+        let widest = of(nines, nines);
+        let look = CountLook::new(&theme, words, report_bug, cx);
+        let label = self.identified.get_or_insert_with(|| look.label(widest.clone(), cx));
+        look.show(label, shown, widest, cx);
     }
 
     /// Show how many folders each scan has stored, each in a label sized for the six digits of
     /// the 100,000 folders the list handles, and for more once a count has more.
-    fn count_found(&mut self, counts: ScanCounts, cx: &mut Context<Self>) {
-        if self.work != Work::Scans {
-            return;
-        }
-        let ScanCounts { folders: scans, theme, strings, report_bug } = counts;
+    fn count_found(&mut self, counts: PopoverCounts, cx: &mut Context<Self>) {
+        let PopoverCounts { folders: scans, theme, strings, report_bug, .. } = counts;
         let words = strings.read(cx);
         let found_words = |found: u64| {
             SharedString::from(text!(words, Core, "ui.import.scan.found", found).into_owned())
@@ -107,31 +206,11 @@ impl RunningWorkDetails {
                 (scan.folder.path.clone(), found_words(scan.found), widest)
             })
             .collect();
-        let style = GpuiThemeTextStyle::BODY;
-        let font = style.tabular_font_for(words.locales().translation());
-        let align = TextDirection::translated(words).text_end();
-        let color = theme.read(cx).theme().color(GpuiThemeColor::TEXT_SECONDARY);
+        let look = CountLook::new(&theme, words, report_bug, cx);
         self.found.retain(|path, _| scans.iter().any(|scan| scan.folder.path == *path));
         for (path, found, widest) in shown {
-            let label = self.found.entry(path).or_insert_with(|| {
-                let report_bug = report_bug.clone();
-                let (widest, font) = (widest.clone(), font.clone());
-                cx.new(|_| {
-                    TickingLabel::new(
-                        widest,
-                        font,
-                        style.size,
-                        style.line_height.expect("body text has a line height"),
-                        color.into(),
-                        align,
-                        move |bug| report_bug(bug),
-                    )
-                })
-            });
-            label.update(cx, |label, cx| {
-                label.measure(widest, Some(font.clone()), cx);
-                label.show(found, cx);
-            });
+            let label = self.found.entry(path).or_insert_with(|| look.label(widest.clone(), cx));
+            look.show(label, found, widest, cx);
         }
     }
 
@@ -169,19 +248,23 @@ impl RunningWorkDetails {
         counts: &BridgeImportCounts,
         theme: GpuiTheme,
         window: &Window,
-        cx: &App,
+        cx: &mut App,
     ) -> AnyElement {
+        let count = self.identified.clone().expect("a running batch has its count");
+        let value = count.read(cx).text().clone();
         let controls = self.controls.read(cx);
         let strings = controls.strings.read(cx);
         let label = SharedString::from(text!(strings, Localizable, "Identifying").into_owned());
-        let detail = text!(
+        let help =
+            text!(strings, Localizable, "Go to a candidate still being identified").into_owned();
+        let cancel_help = text!(
             strings,
             Localizable,
-            "%@ of %@",
-            strings.integer(counts.identified.into()).as_str(),
-            strings.integer(counts.admitted.into()).as_str()
+            "Stop identifying every candidate still waiting or running"
         )
         .into_owned();
+        let go = controls.actions.on_go_to_unidentified.clone();
+        let cancel_identification = controls.actions.on_cancel_identification.clone();
         let bar = GpuiProgress::bar(
             "import-identification-bar",
             label.clone(),
@@ -190,32 +273,18 @@ impl RunningWorkDetails {
             |_, _, _| (),
             cx,
         );
-        let count = SharedString::from(detail);
-        let form = ProgressLineForm::Sized { width: DETAILS_WIDTH, count: Some(count.clone()) };
+        let form = ProgressLineForm::Sized { width: DETAILS_WIDTH, count: Some(count) };
         let progress = GpuiProgressLine { phase: label.clone(), form };
         let line = progress.element(bar, theme, window, cx);
-        let go = controls.actions.on_go_to_unidentified.clone();
-        let help =
-            text!(strings, Localizable, "Go to a candidate still being identified").into_owned();
         let control = Control::new("import-go-to-unidentified", label, &self.line);
         let view = control
             .element(div().child(line), Role::Button, theme)
-            .aria_value(count)
+            .aria_value(value)
             .help_tag(help.into(), theme);
         let line =
             control.pressed_button(view, OnReturn::PassOn, move |window, cx| go(window, cx), cx);
-        let cancel = self.cancel_all(
-            text!(
-                strings,
-                Localizable,
-                "Stop identifying every candidate still waiting or running"
-            )
-            .into_owned(),
-            controls.actions.on_cancel_identification.clone(),
-            theme,
-            strings,
-            cx,
-        );
+        let strings = self.controls.read(cx).strings.read(cx);
+        let cancel = self.cancel_all(cancel_help, cancel_identification, theme, strings, cx);
         div()
             .flex()
             .flex_col()
