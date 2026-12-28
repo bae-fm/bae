@@ -83,7 +83,7 @@ enum BoardPerson {
         let listing: BridgePersonListing
         let shownText: BridgePersonShownText
         let albums: [BridgeCataloguedSection: [BridgeListedAlbum]]
-        let people: [BridgePersonSectionKind: [BridgePersonMember]]
+        let people: [BridgeMembershipSection: [BridgePersonMember]]
         /// Where the notice under the members or bands leads.
         let membersDiscogs: BridgeMembershipDiscogsPages
         let works: [BridgeListedWork]

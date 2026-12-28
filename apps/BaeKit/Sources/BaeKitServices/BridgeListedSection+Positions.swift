@@ -20,8 +20,7 @@ extension PaginatedList {
     fileprivate func positionsLaidOut(shown: UInt64, most: UInt64) -> Int {
         switch delivered?.sectionEnd {
         case .shown(let rows): return rows
-        case .listed(let rows), .listedAlbums(let rows, _),
-            .members(let rows, _):
+        case .listedAlbums(let rows, _), .members(let rows, _):
             return min(rows, Int(most))
         // Until the rows arrive. A section's read takes where the section
         // ends from the rows' own variant, and refuses another list's rows.

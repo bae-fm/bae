@@ -4,8 +4,9 @@
 use std::ops::Range;
 
 use bae_gpui_bae_kit::{
-    catalogued_section, BridgeCataloguedSection, BridgeError, BridgeListedAlbum,
+    person_section_source, BridgeCataloguedSection, BridgeError, BridgeListedAlbum,
     BridgeListedSection, BridgeListedWork, BridgePersonMember, BridgePersonSectionKind,
+    PersonSectionSource,
 };
 use bae_gpui_bae_kit_services::{
     BridgeListQueries, ListAnchor, ListReadFailed, PaginatedList, PersonReads, PersonSectionEnd,
@@ -63,19 +64,19 @@ impl PersonSectionList {
         let people = services.pictures.people().clone();
         let person = person_id.to_owned();
         let reporter = services.pictures.reporter().clone();
-        match catalogued_section(kind) {
-            Some(BridgeCataloguedSection::Works) => {
+        match person_section_source(kind) {
+            PersonSectionSource::Catalogued(BridgeCataloguedSection::Works) => {
                 let queries = people.person_listed_works(person, reporter);
                 Self::follow(PersonSectionRows::Works, queries, services, cx, changed, failed)
             }
-            Some(
+            PersonSectionSource::Catalogued(
                 section @ (BridgeCataloguedSection::Albums | BridgeCataloguedSection::Role { .. }),
             ) => {
                 let queries = people.person_listed_albums(person, section, reporter);
                 Self::follow(PersonSectionRows::Albums, queries, services, cx, changed, failed)
             }
-            None => {
-                let queries = people.person_members(person, kind.clone(), reporter);
+            PersonSectionSource::Membership(section) => {
+                let queries = people.person_members(person, section, reporter);
                 Self::follow(PersonSectionRows::Members, queries, services, cx, changed, failed)
             }
         }

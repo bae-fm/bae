@@ -16,7 +16,7 @@ fn a_merge_moves_the_absorbed_artists_albums_to_the_survivors_page() {
             .await;
 
         merge_apart(devices, ("Artist Name Alpha", "Artist Name Bravo"), "discogs-listed").await;
-        let albums = bae_bridge_people::reads::person_albums::subscribe_person_album_count(
+        let albums = bae_bridge_people::reads::person_listing::subscribe_person_listing_count(
             db,
             ALPHA,
             &PersonSectionKind::Albums,
@@ -25,7 +25,7 @@ fn a_merge_moves_the_absorbed_artists_albums_to_the_survivors_page() {
         .await
         .expect("the query stays open")
         .unwrap();
-        assert_eq!(albums, 3);
+        assert_eq!(albums, (3, 3));
         let mut head = bae_bridge_people::reads::person_page::subscribe_person_head(db);
         head.requests().set(Some(BRAVO.into())).unwrap();
         let mut event = head.next_inline().await.expect("the query stays open");

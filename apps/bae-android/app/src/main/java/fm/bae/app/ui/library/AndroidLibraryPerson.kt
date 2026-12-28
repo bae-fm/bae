@@ -25,10 +25,11 @@ import fm.bae.app.data.LiveValue
 import fm.bae.app.data.PersonSectionEnd
 import fm.bae.app.data.PersonSectionPageStore
 import fm.bae.app.data.PersonSectionRequest
+import fm.bae.app.data.PersonSectionSource
 import fm.bae.app.data.Shown
 import fm.bae.app.data.answer
-import fm.bae.app.data.catalogued
 import fm.bae.app.data.collectShownFor
+import fm.bae.app.data.source
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.components.AndroidDetailScreen
 import fm.bae.app.ui.components.AndroidDialog
@@ -316,7 +317,7 @@ private fun rememberSectionShown(
     val discogsPage =
         remember(store, section) {
             derivedStateOf(structuralEqualityPolicy()) {
-                if (section.kind.catalogued == null) {
+                if (section.kind.source is PersonSectionSource.Membership) {
                     (store.sectionEnd as? PersonSectionEnd.Members)?.discogs?.personPage
                 } else {
                     section.discogsPage

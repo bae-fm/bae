@@ -5,13 +5,13 @@ use bae_gpui_bae_kit::{
     strings::LocalePreferences,
     text,
     theme::{ThemeRadius, ThemeSpace},
-    BridgeError, BridgeErrorCategory, BridgeLinkSite, BridgeListedSection,
+    BridgeError, BridgeErrorCategory, BridgeLinkSite, BridgeListedRows, BridgeListedSection,
     BridgeMembershipDiscogsPages, BridgePeopleListCount, BridgePeopleListRows, BridgePersonBio,
     BridgePersonListing, BridgePersonMember, BridgePersonSectionKind, BridgePersonShownText,
     BridgePersonSource, BridgePersonWork, BridgeWebLink,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
-use bae_gpui_fake_core::{FakePeople, FakePeopleFixtures};
+use bae_gpui_fake_core::{FakePeople, FakePeopleFixtures, WholeRows};
 use bae_gpui_library_browse::GpuiLibraryPage;
 use bae_gpui_services::ui_store::LibraryPage;
 use bae_gpui_work_budgets::{
@@ -24,8 +24,8 @@ use gpui::{point, px, Bounds, Pixels, ScrollDelta, ScrollEvent, TestAppContext};
 use crate::test_strings::strings_in;
 
 use super::person_stage::{
-    add_person, albums, below, box_of, fixtures, head, list_key, listing, section, showing, works,
-    works_from, PersonStage, PERSON, WIDTH,
+    add_person, albums, below, box_of, credited_works, fixtures, head, held_works, list_key,
+    listing, members_below, section, showing, works, works_from, PersonStage, PERSON, WIDTH,
 };
 
 const OTHER: &str = "person-2";
@@ -434,7 +434,7 @@ fn a_section_that_left_ends_its_list(cx: &mut TestAppContext) {
     stage.people.answer_count(&list_key(kind.clone()), Ok(count));
     stage.settle(cx);
     assert!(!named(&mut stage, "Works"));
-    stage.people.answer_section_window(PERSON, &kind, Err(failure()));
+    stage.people.fail_section_window(PERSON, &kind, failure());
     stage.settle(cx);
     assert_eq!(stage.take_error(), None);
     stage.close();
@@ -487,17 +487,12 @@ fn members(first: usize, count: usize) -> BridgePeopleListRows {
 }
 
 /// The `count` works numbered from `first` on, each followed by its `parts` parts.
-fn works_with_parts(first: usize, count: usize, parts: usize) -> BridgePeopleListRows {
-    let BridgePeopleListRows::PersonWorks { rows, .. } = works_from(first, count) else {
-        unreachable!("works_from gives works");
-    };
-    let rows = rows.into_iter().flat_map(|work| {
+fn works_with_parts(first: usize, count: usize, parts: usize) -> BridgeListedRows {
+    let rows = held_works(works_from(first, count)).into_iter().flat_map(|work| {
         let parts: Vec<_> = (1..=parts).map(|number| part_of(&work, number)).collect();
         std::iter::once(work).chain(parts)
     });
-    let rows: Vec<_> = rows.collect();
-    let shown = rows.len() as u64;
-    BridgePeopleListRows::PersonWorks { rows, shown }
+    credited_works(rows.collect())
 }
 
 /// The part `number` of `work`.
@@ -528,9 +523,9 @@ fn above_bands(works: BridgeListedSection) -> Vec<BridgeListedSection> {
 }
 
 /// The page of a person whose section `works` lists `rows`, above twenty bands.
-fn works_above_bands(
+fn works_above_bands<R: WholeRows>(
     works: BridgeListedSection,
-    rows: BridgePeopleListRows,
+    rows: R,
     cx: &mut TestAppContext,
 ) -> PersonStage {
     let works_kind = works.kind.clone();
@@ -617,12 +612,10 @@ fn a_part_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place(
     stage.scroll_down(px(45.), cx);
     assert_eq!(stage.reported(kind.clone()), (2, true));
     let before = stage.tops("Work Title ");
-    let BridgePeopleListRows::PersonWorks { mut rows, .. } = works(3, 3, false) else {
-        unreachable!("works gives works");
-    };
+    let mut rows = held_works(works(3, 3, false));
     rows.insert(1, part_of(&rows[0], 1));
     stage.work.take();
-    let rows = BridgePeopleListRows::PersonWorks { rows, shown: 4 };
+    let rows = credited_works(rows);
     stage.list_changed(kind, rows, 1, cx);
     person_rows_arrive().check(&stage.work.take()).unwrap();
     let sections = above_bands(works_section(3, 4));
@@ -669,11 +662,9 @@ fn a_part_above_the_last_shown_row_leaves_the_top_row_in_place(cx: &mut TestAppC
     stage.scroll_down(px(45.), cx);
     assert_eq!(stage.reported(kind.clone()), (14, true));
     let before = stage.tops("Work Title ");
-    let BridgePeopleListRows::PersonWorks { mut rows, .. } = seven else {
-        unreachable!("works_with_parts gives works");
-    };
+    let mut rows = held_works(seven);
     rows.insert(3, part_of(&rows[0], 3));
-    let rows = BridgePeopleListRows::PersonWorks { rows, shown: 16 };
+    let rows = showing(credited_works(rows), 16);
     let count = FakePeople::count_of(&rows);
     let key = list_key(kind.clone());
     stage.window_answers(kind, rows, 1, cx);
@@ -700,7 +691,7 @@ fn a_member_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_plac
     stage.scroll_down(px(45.), cx);
     assert_eq!(stage.reported(kind.clone()), (2, true));
     let before = stage.tops("Band Name ");
-    let rows = below(members(200, 1), members(100, 3));
+    let rows = members_below(members(200, 1), members(100, 3));
     let count = FakePeople::count_of(&rows);
     let key = list_key(kind.clone());
     stage.window_answers(kind.clone(), rows, 1, cx);
@@ -842,7 +833,7 @@ fn the_header_at_the_top_stays_as_a_row_arrives(cx: &mut TestAppContext) {
     assert!(!stage.reported(kind.clone()).1);
     stage.work.take();
     stage.people.answer_listing(PERSON, bands_works_members(3, 8));
-    stage.list_changed(kind, below(members(100, 1), members(0, 2)), 0, cx);
+    stage.list_changed(kind, members_below(members(100, 1), members(0, 2)), 0, cx);
     person_section_gains_row().check(&stage.work.take()).unwrap();
     assert_eq!(stage.tops("Person Name")[0], name);
     assert_eq!(stage.tops("Member of"), heading);
@@ -950,7 +941,7 @@ fn each_failure_after_the_rows_shows(cx: &mut TestAppContext) {
     fixtures.set_section_list(PERSON, &kind, vec![Ok(works(8, 5, false))]);
     let mut stage = PersonStage::open(fixtures, cx);
     for _ in 0..2 {
-        stage.people.answer_section_window(PERSON, &kind, Err(failure()));
+        stage.people.fail_section_window(PERSON, &kind, failure());
         stage.settle(cx);
         assert!(stage.take_error().is_some());
     }

@@ -1,4 +1,4 @@
-use bae_bridge_shared::{BridgeCreditRole, BridgeError};
+use bae_bridge_shared::BridgeCreditRole;
 use bae_types::credit_role::CreditedAs;
 
 /// A role as a person page's section request names it: the stored role and
@@ -9,8 +9,7 @@ pub struct BridgePersonRoleKey {
     pub role_words: Option<String>,
 }
 
-/// Which section of a person's page, as a screen names it to read the
-/// section's rows: the section as `BridgeListedSection` gave it.
+/// Which section of a person's page a listed or merged section is.
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgePersonSectionKind {
     /// The albums the person made.
@@ -45,19 +44,21 @@ impl BridgePersonSectionKind {
             }
         }
     }
+}
 
-    /// The section named, refused when a role key names no role.
-    pub fn into_core(self) -> Result<bae_views::person_page::PersonSectionKind, BridgeError> {
-        Ok(match self {
-            Self::Albums => bae_views::person_page::PersonSectionKind::Albums,
-            Self::Works => bae_views::person_page::PersonSectionKind::Works,
-            Self::Members => bae_views::person_page::PersonSectionKind::Members,
-            Self::MemberOf => bae_views::person_page::PersonSectionKind::MemberOf,
-            Self::Role { role, heading: _ } => bae_views::person_page::PersonSectionKind::Role(
-                CreditedAs::from_columns(&role.role, role.role_words, "[]")
-                    .map_err(BridgeError::config)?
-                    .role,
-            ),
-        })
+/// A section of a person's page that lists the library's people alone, as a
+/// screen names it to read the section's rows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeMembershipSection {
+    /// *Members*: the members of the band the page is of.
+    Members,
+    /// *Member of*: the bands the person the page is of is a member of.
+    MemberOf,
+}
+
+impl BridgeMembershipSection {
+    /// Whether the page's person is the band, and the section lists members.
+    pub(crate) fn as_band(self) -> bool {
+        self == Self::Members
     }
 }

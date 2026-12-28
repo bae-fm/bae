@@ -82,20 +82,14 @@
     }
 
     extension BridgePeopleListRows {
-        /// The count of a list that has these rows. A work's part is a row
-        /// and no item of its own.
+        /// The count of a list that has these rows.
         var listCount: BridgePeopleListCount {
             let rowCount: Int
             switch self {
-            case .albums(_, let count), .personMembers(_, let count, _):
+            case .personMembers(_, let count, _):
                 return BridgePeopleListCount(rows: count, items: count)
             case .personMerge(let rows): rowCount = rows.count
             case .artistSearch(let rows): rowCount = rows.count
-            case .personWorks(let rows, _):
-                return BridgePeopleListCount(
-                    rows: UInt64(rows.count),
-                    items: UInt64(rows.count { !$0.part })
-                )
             default:
                 preconditionFailure(
                     "a fake core's people list has no count for \(self)"

@@ -232,7 +232,9 @@ extension ShotScene {
         }
         // The board's merge counts only what the people are credited on:
         // the person's memberships are no part of it.
-        let credited = person.sections.filter { $0.kind.catalogued != nil }
+        let credited = person.sections.filter {
+            $0.kind != .members && $0.kind != .memberOf
+        }
         let own = credited.map(\.kind)
         // The preview counts what the library holds.
         let ownCounts = credited.map { $0.held ?? $0.count }

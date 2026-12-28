@@ -4,29 +4,12 @@
 //! lists its people by name, then id, as keyed windows like the other lists
 //! of a page, and its length counts them.
 
-use crate::reads::person_page::SectionWindow;
 use crate::reads::person_text::discogs_page_beside;
-use crate::types::BridgeMembershipDiscogsPages;
+use crate::types::{BridgeMembershipDiscogsPages, BridgeMembershipSection};
 use bae_records::records::person_members::PersonMembershipEntry;
 use bae_store::list_windows::{sql_bound, window_with_start, OrderKey, SortValue, WindowWithStart};
 use bae_store::query::to_u64;
 use bae_store::{exactly_one, statement_optional, DbError, ListWindow, Store, WindowRead};
-
-/// Which people a membership section lists.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MembershipSide {
-    /// *Members*: the members of the band the page is of.
-    Members,
-    /// *Member of*: the bands the person the page is of is a member of.
-    MemberOf,
-}
-
-impl MembershipSide {
-    /// Whether the page's person is the band, and the section lists members.
-    fn as_band(self) -> bool {
-        self == Self::Members
-    }
-}
 
 // Each person of a membership section of the page of the artist `artist`, with
 // the version of their main picture and what they play, and the sort key of
@@ -158,37 +141,39 @@ pub(crate) fn instruments(entry: PersonMembershipEntry) -> Result<Vec<String>, D
     entry.into_instruments()
 }
 
-/// One window of a membership section, with what the section's notice opens.
+/// One window of a membership section, with how many people the section lists
+/// and what its notice opens, all read on one snapshot.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct PersonMemberSectionWindow {
-    pub(crate) section: SectionWindow<BridgePersonMember>,
+    pub(crate) read: WindowRead<BridgePersonMember>,
+    pub(crate) count: u64,
     pub(crate) discogs_pages: BridgeMembershipDiscogsPages,
 }
 
-/// Follow one window of the membership section `side` of `artist`'s page: the
+/// Follow one window of the membership section `section` of `artist`'s page: the
 /// rows from a key of its order on, and, on the same snapshot, how many people
 /// the section lists and where its Discogs notice leads.
 pub(crate) fn subscribe_person_member_window(
     store: &Store,
     artist: &str,
-    side: MembershipSide,
+    section: BridgeMembershipSection,
     initial: ListWindow,
 ) -> coven::ReconfigurableLiveQuery<ListWindow, PersonMemberSectionWindow, DbError> {
     let artist = artist.to_string();
     store
         .subscribe_reconfigurable(initial, move |window| {
-            let rows = person_member_window_read(&artist, side, window)?;
+            let rows = person_member_window_read(&artist, section, window)?;
             let named_by = PersonMembersNamedByParams {
                 artist: artist.clone(),
-                as_band: side.as_band(),
+                as_band: section.as_band(),
                 shown: crate::reads::person_page::ROWS_SHOWN,
             };
-            Ok(coven::Both(coven::Both(rows, person_member_count_read(&artist, side)), named_by))
+            Ok(coven::Both(coven::Both(rows, person_member_count_read(&artist, section)), named_by))
         })
         .process(|window, ((read, count), named_by)| {
             let entries = exactly_one::<PersonMemberCountParams, _>(count)?.entries;
             let read = WindowRead::of(window, read, |(shown, key)| Ok((shown.record()?, key)))?;
-            let section = SectionWindow::of(read, entries)?;
+            let count = to_u64(entries, "a count")?;
             // No row for a person the library no longer holds, whose section
             // is empty.
             let named_by = named_by.into_iter().next();
@@ -202,38 +187,41 @@ pub(crate) fn subscribe_person_member_window(
                 },
                 None => BridgeMembershipDiscogsPages { person_page: None, see_all: None },
             };
-            Ok(PersonMemberSectionWindow { section, discogs_pages })
+            Ok(PersonMemberSectionWindow { read, count, discogs_pages })
         })
 }
 
-/// Follow how many people the membership section `side` of `artist`'s page
+/// Follow how many people the membership section `section` of `artist`'s page
 /// lists.
 pub(crate) fn subscribe_person_member_count(
     store: &Store,
     artist: &str,
-    side: MembershipSide,
+    section: BridgeMembershipSection,
 ) -> coven::LiveQuery<u64, DbError> {
     store
-        .subscribe_row(person_member_count_read(artist, side))
+        .subscribe_row(person_member_count_read(artist, section))
         .process(|row| to_u64(row.entries, "a count"))
 }
 
 /// The read of how many people a membership section lists.
-fn person_member_count_read(artist: &str, side: MembershipSide) -> PersonMemberCountParams {
-    PersonMemberCountParams { artist: artist.to_string(), as_band: side.as_band() }
+fn person_member_count_read(
+    artist: &str,
+    section: BridgeMembershipSection,
+) -> PersonMemberCountParams {
+    PersonMemberCountParams { artist: artist.to_string(), as_band: section.as_band() }
 }
 
-/// The key of the person at `position` of the membership section `side`, or of
+/// The key of the person at `position` of the membership section `section`, or of
 /// its last when it ends before it; `None` for an empty section.
 pub(crate) async fn person_member_key_at(
     store: &Store,
     artist: &str,
-    side: MembershipSide,
+    section: BridgeMembershipSection,
     position: u64,
 ) -> Result<Option<OrderKey>, DbError> {
     let statement = PersonMemberKeyAtParams {
         artist: artist.to_string(),
-        as_band: side.as_band(),
+        as_band: section.as_band(),
         index: sql_bound(position),
     };
     store
@@ -254,15 +242,15 @@ fn member_key_values(key: &OrderKey) -> Result<[SortValue; 2], DbError> {
 /// of the section's people come before its key.
 fn person_member_window_read(
     artist: &str,
-    side: MembershipSide,
+    section: BridgeMembershipSection,
     window: &ListWindow,
 ) -> Result<WindowWithStart<coven::ReadAs<(ListedPersonMember, OrderKey)>>, DbError> {
-    let rows = person_member_rows_read(artist, side, window)?;
+    let rows = person_member_rows_read(artist, section, window)?;
     window_with_start(window, rows, |key| {
         let [order_key_0, order_key_1] = member_key_values(key)?;
         let statement = PersonMembersBeforeParams {
             artist: artist.to_string(),
-            as_band: side.as_band(),
+            as_band: section.as_band(),
             order_key_0,
             order_key_1,
         };
@@ -274,10 +262,10 @@ fn person_member_window_read(
 /// key.
 fn person_member_rows_read(
     artist: &str,
-    side: MembershipSide,
+    section: BridgeMembershipSection,
     window: &ListWindow,
 ) -> Result<coven::ReadAs<(ListedPersonMember, OrderKey)>, DbError> {
-    let (artist, as_band) = (artist.to_string(), side.as_band());
+    let (artist, as_band) = (artist.to_string(), section.as_band());
     let limit = sql_bound(window.limit);
     Ok(match &window.from {
         None => coven::ReadAs::new(PersonMemberTopParams { artist, as_band, limit }, |row| {

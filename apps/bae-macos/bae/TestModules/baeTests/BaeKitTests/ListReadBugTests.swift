@@ -126,6 +126,27 @@ private final class OtherPeopleView: PeopleListViewSubscription,
     }
 }
 
+/// The view of a section's list with what the catalogs list, which answers
+/// `answered`.
+private final class OtherListingView: PersonListingViewSubscription,
+    @unchecked Sendable
+{
+    private let answered: BridgeListedRows
+
+    init(_ answered: BridgeListedRows) {
+        self.answered = answered
+        super.init(noHandle: PersonListingViewSubscription.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        preconditionFailure("made by init(_:)")
+    }
+
+    override func next() async throws -> BridgePersonListingView {
+        BridgePersonListingView(start: 0, rows: answered, topRowMovedBy: 0)
+    }
+}
+
 private final class OtherPeople: BridgePeople, @unchecked Sendable {
     init() {
         super.init(noHandle: BridgePeople.NoHandle())
@@ -140,6 +161,19 @@ private final class OtherPeople: BridgePeople, @unchecked Sendable {
         rows: BridgeRowsOnScreen
     ) throws -> PeopleListViewSubscription {
         OtherPeopleView()
+    }
+
+    /// Answers the rows of the other kind of section.
+    override func subscribePersonListingView(
+        personId: String,
+        section: BridgeCataloguedSection,
+        rows: BridgeRowsOnScreen
+    ) throws -> PersonListingViewSubscription {
+        OtherListingView(
+            section == .works
+                ? .albums(rows: [], count: 0, discogsPage: nil)
+                : .works(rows: [], shown: 0)
+        )
     }
 }
 
@@ -417,14 +451,16 @@ struct ListReadBugTests {
             switch section {
             case "albums":
                 await failsAsABug(
-                    try reads.albums("person", .albums).view(shown).values
+                    try reads.listedAlbums("person", .albums).view(shown).values
                 )
             case "members":
                 await failsAsABug(
                     try reads.members("person", .members).view(shown).values
                 )
             default:
-                await failsAsABug(try reads.works("person").view(shown).values)
+                await failsAsABug(
+                    try reads.listedWorks("person").view(shown).values
+                )
             }
 
         #expect(refused)

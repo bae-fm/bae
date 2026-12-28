@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     BridgeAlbumLayout, BridgeDurationClock, BridgeImageRef, BridgeLibraryImageType,
-    BridgeListedSection, BridgeListedTrack, BridgePeopleListRows, BridgePersonHead,
+    BridgeListedRows, BridgeListedSection, BridgeListedTrack, BridgeListedWork, BridgePersonHead,
     BridgePersonListing, BridgePersonSectionKind, BridgePersonShownText, BridgePersonWork,
     BridgeReleaseName, BridgeTrackDisplay, BridgeTrackRating, BridgeTrackRow, BridgeWebLink,
     BridgeWorkReleaseSummary, BridgeWorkSections, BridgeWorkSummary,
@@ -95,39 +95,44 @@ pub fn work_summary(id: &str, title: &str) -> BridgeWorkSummary {
     }
 }
 
-/// `count` works, each with a cover of its own when `covered`, of which a person's page shows the
-/// first `shown`.
-pub fn works(count: usize, shown: u64, covered: bool) -> BridgePeopleListRows {
+/// The list of `count` works, each with a cover of its own when `covered`, of which a person's
+/// page shows the first `shown`.
+pub fn works(count: usize, shown: u64, covered: bool) -> BridgeListedRows {
     showing(numbered_works(0..count, covered), shown)
 }
 
-/// `count` works with no covers, numbered from `first` on, all of which a person's page shows.
-pub fn works_from(first: usize, count: usize) -> BridgePeopleListRows {
+/// The list of `count` works with no covers, numbered from `first` on, all of which a person's
+/// page shows.
+pub fn works_from(first: usize, count: usize) -> BridgeListedRows {
     numbered_works(first..first + count, false)
 }
 
 /// The works of `list`, of which a person's page shows the first `shown`.
-pub fn showing(list: BridgePeopleListRows, shown: u64) -> BridgePeopleListRows {
-    let BridgePeopleListRows::PersonWorks { rows, .. } = list else {
+pub fn showing(list: BridgeListedRows, shown: u64) -> BridgeListedRows {
+    let BridgeListedRows::Works { rows, .. } = list else {
         panic!("only a person's works say where their page ends them: {list:?}");
     };
-    BridgePeopleListRows::PersonWorks { rows, shown }
+    BridgeListedRows::Works { rows, shown }
 }
 
-fn numbered_works(numbers: std::ops::Range<usize>, covered: bool) -> BridgePeopleListRows {
-    let rows: Vec<_> = numbers
-        .map(|number| BridgePersonWork {
-            id: number as i64,
-            work: BridgeWorkSummary {
-                representative_cover: covered.then(|| cover(number)),
-                ..work_summary(&format!("work-{number}"), &format!("Work Title {number}"))
-            },
-            part: false,
-            page_work_id: format!("work-{number}"),
-        })
-        .collect();
-    let shown = rows.len() as u64;
-    BridgePeopleListRows::PersonWorks { rows, shown }
+/// The list of `works`, which the library holds, all of which a person's page shows.
+pub fn credited_works(works: Vec<BridgePersonWork>) -> BridgeListedRows {
+    let shown = works.len() as u64;
+    let rows = works.into_iter().map(|work| BridgeListedWork::Credited { work }).collect();
+    BridgeListedRows::Works { rows, shown }
+}
+
+fn numbered_works(numbers: std::ops::Range<usize>, covered: bool) -> BridgeListedRows {
+    let works = numbers.map(|number| BridgePersonWork {
+        id: number as i64,
+        work: BridgeWorkSummary {
+            representative_cover: covered.then(|| cover(number)),
+            ..work_summary(&format!("work-{number}"), &format!("Work Title {number}"))
+        },
+        part: false,
+        page_work_id: format!("work-{number}"),
+    });
+    credited_works(works.collect())
 }
 
 /// The cover of the work `number`.

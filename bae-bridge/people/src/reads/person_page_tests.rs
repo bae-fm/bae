@@ -2,9 +2,9 @@
 
 use super::*;
 use crate::reads::person_listing::subscribe_person_listing;
-use crate::reads::person_members::{subscribe_person_member_window, MembershipSide};
+use crate::reads::person_members::subscribe_person_member_window;
 use crate::types::{BridgeAlbumLayout, BridgeListedSection, BridgeMergeSection, BridgePersonHead};
-use crate::types::{BridgePersonRoleKey, BridgePersonSectionKind};
+use crate::types::{BridgeMembershipSection, BridgePersonRoleKey, BridgePersonSectionKind};
 use bae_bridge_shared::{BridgeCreditRole, BridgeLookupCatalog};
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::person_fill::{FilledMemberships, PersonFill};
@@ -436,7 +436,7 @@ async fn first_member(db: &Store) -> String {
     subscribe_person_member_window(
         db,
         PERSON,
-        MembershipSide::Members,
+        BridgeMembershipSection::Members,
         ListWindow { from: None, limit: 1 },
     )
     .next_inline()
@@ -444,7 +444,6 @@ async fn first_member(db: &Store) -> String {
     .expect("the query stays open")
     .result
     .unwrap()
-    .section
     .read
     .rows
     .remove(0)

@@ -1,16 +1,26 @@
 //! The sections of a person's page.
 
-use crate::{BridgeCataloguedSection, BridgePersonSectionKind};
+use crate::{BridgeCataloguedSection, BridgeMembershipSection, BridgePersonSectionKind};
 
-/// The section `kind` as the reads of its list with the catalogs' items name it, none for
-/// Members and Member of, which list the library's people alone.
-pub fn catalogued_section(kind: &BridgePersonSectionKind) -> Option<BridgeCataloguedSection> {
+/// Which read lists the rows of a section of a person's page.
+#[derive(Debug, Clone)]
+pub enum PersonSectionSource {
+    /// The one of a list the catalogs add to.
+    Catalogued(BridgeCataloguedSection),
+    /// The one of the library's people alone.
+    Membership(BridgeMembershipSection),
+}
+
+/// The read that lists the rows of the section `kind`.
+pub fn person_section_source(kind: &BridgePersonSectionKind) -> PersonSectionSource {
+    use PersonSectionSource::{Catalogued, Membership};
     match kind {
-        BridgePersonSectionKind::Albums => Some(BridgeCataloguedSection::Albums),
-        BridgePersonSectionKind::Works => Some(BridgeCataloguedSection::Works),
+        BridgePersonSectionKind::Albums => Catalogued(BridgeCataloguedSection::Albums),
+        BridgePersonSectionKind::Works => Catalogued(BridgeCataloguedSection::Works),
         BridgePersonSectionKind::Role { role, .. } => {
-            Some(BridgeCataloguedSection::Role { role: role.clone() })
+            Catalogued(BridgeCataloguedSection::Role { role: role.clone() })
         }
-        BridgePersonSectionKind::Members | BridgePersonSectionKind::MemberOf => None,
+        BridgePersonSectionKind::Members => Membership(BridgeMembershipSection::Members),
+        BridgePersonSectionKind::MemberOf => Membership(BridgeMembershipSection::MemberOf),
     }
 }

@@ -11,9 +11,9 @@ use std::{
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     bridge_discogs_data_notice, diagnostics::BugReports, strings::Strings, theme::GpuiWindowTheme,
-    BridgeAlbum, BridgeAlbumAppearance, BridgeCreditLine, BridgeError, BridgePeopleListRows,
-    BridgePeopleListView, BridgePersonSectionKind, BridgePersonShownText, BridgeTrackCredits,
-    RecordingBugReporter,
+    BridgeAlbum, BridgeAlbumAppearance, BridgeCreditLine, BridgeError, BridgeListedAlbum,
+    BridgeListedRows, BridgeListedWork, BridgePeopleListRows, BridgePersonSectionKind,
+    BridgePersonShownText, BridgePersonWork, BridgeTrackCredits, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageStore, LibraryProjectionStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -23,7 +23,7 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::ErrorAlert;
 use bae_gpui_fake_core::{
     FakeAlbumCommands, FakeAnswers, FakeAppHandle, FakeImages, FakeLibrary, FakeOutputs,
-    FakePeople, FakePeopleFixtures,
+    FakePeople, FakePeopleFixtures, WholeRows,
 };
 use bae_gpui_library_browse::{
     GpuiLibraryPersonMerge, GpuiPersonPage, GpuiWorkPage, LibraryPagePlace, LibraryPageServices,
@@ -43,8 +43,8 @@ use gpui::{
 };
 
 pub(super) use bae_gpui_app_host::people_fixtures::{
-    add_person, cover, fixtures, head, list_key, listing, section, showing, works, works_from,
-    PERSON,
+    add_person, cover, credited_works, fixtures, head, list_key, listing, section, showing, works,
+    works_from, PERSON,
 };
 
 use crate::{
@@ -466,10 +466,10 @@ impl PersonStage {
 
     /// The list of the section `kind` now has `rows`, which its live count and window hear, and
     /// core says it moved the top row of the screen `moved_by` rows further down.
-    pub(super) fn list_changed(
+    pub(super) fn list_changed<R: WholeRows>(
         &mut self,
         kind: BridgePersonSectionKind,
-        rows: BridgePeopleListRows,
+        rows: R,
         moved_by: i64,
         cx: &TestAppContext,
     ) {
@@ -479,16 +479,15 @@ impl PersonStage {
 
     /// The window of the list of the section `kind` answers `rows`, its top row moved
     /// `moved_by` rows further down, while its count does not answer yet.
-    pub(super) fn window_answers(
+    pub(super) fn window_answers<R: WholeRows>(
         &mut self,
         kind: BridgePersonSectionKind,
-        rows: BridgePeopleListRows,
+        rows: R,
         moved_by: i64,
         cx: &TestAppContext,
     ) {
         self.people.set_section_list(PERSON, &kind, vec![Ok(rows.clone())]);
-        let view = BridgePeopleListView { start: 0, rows, top_row_moved_by: moved_by };
-        self.people.answer_section_window(PERSON, &kind, Ok(view));
+        self.people.answer_section_window(PERSON, &kind, rows, moved_by);
         self.settle(cx);
     }
 
@@ -538,16 +537,28 @@ pub(super) fn box_of(window: &mut HarnessWindow, role: Role, name: &str) -> Boun
 
 /// `rows` with the rows of `arrived` above them. A works list shows as many rows from its top as
 /// `rows` did.
-pub(super) fn below(
+pub(super) fn below(arrived: BridgeListedRows, rows: BridgeListedRows) -> BridgeListedRows {
+    use BridgeListedRows::{Albums, Works};
+    match (arrived, rows) {
+        (Albums { rows: mut above, count: added, .. }, Albums { rows, count, discogs_page }) => {
+            above.extend(rows);
+            Albums { rows: above, count: added + count, discogs_page }
+        }
+        (Works { rows: mut above, .. }, Works { rows, shown }) => {
+            above.extend(rows);
+            Works { rows: above, shown }
+        }
+        (arrived, rows) => panic!("rows of two sections: {arrived:?} {rows:?}"),
+    }
+}
+
+/// `rows` of a membership section with the rows of `arrived` above them.
+pub(super) fn members_below(
     arrived: BridgePeopleListRows,
     rows: BridgePeopleListRows,
 ) -> BridgePeopleListRows {
-    use BridgePeopleListRows::{Albums, PersonMembers, PersonWorks};
+    use BridgePeopleListRows::PersonMembers;
     match (arrived, rows) {
-        (Albums { rows: mut above, count: added }, Albums { rows, count }) => {
-            above.extend(rows);
-            Albums { rows: above, count: added + count }
-        }
         (
             PersonMembers { rows: mut above, count: added, .. },
             PersonMembers { rows, count, discogs_pages },
@@ -555,20 +566,28 @@ pub(super) fn below(
             above.extend(rows);
             PersonMembers { rows: above, count: added + count, discogs_pages }
         }
-        (PersonWorks { rows: mut above, .. }, PersonWorks { rows, shown }) => {
-            above.extend(rows);
-            PersonWorks { rows: above, shown }
-        }
-        (arrived, rows) => panic!("rows of two sections: {arrived:?} {rows:?}"),
+        (arrived, rows) => panic!("not the rows of members: {arrived:?} {rows:?}"),
     }
 }
 
-pub(super) fn albums(count: usize) -> BridgePeopleListRows {
+/// The works of `list`, all of which the library holds.
+pub(super) fn held_works(list: BridgeListedRows) -> Vec<BridgePersonWork> {
+    let BridgeListedRows::Works { rows, .. } = list else {
+        panic!("a list of works has no rows {list:?}");
+    };
+    let held = rows.into_iter().map(|row| match row {
+        BridgeListedWork::Credited { work } => work,
+        other => panic!("the library does not hold {other:?}"),
+    });
+    held.collect()
+}
+
+pub(super) fn albums(count: usize) -> BridgeListedRows {
     albums_from(0, count)
 }
 
 /// `count` albums numbered from `first` on.
-pub(super) fn albums_from(first: usize, count: usize) -> BridgePeopleListRows {
+pub(super) fn albums_from(first: usize, count: usize) -> BridgeListedRows {
     let rows = (first..first + count)
         .map(|number| BridgeAlbumAppearance {
             album: BridgeAlbum {
@@ -583,6 +602,7 @@ pub(super) fn albums_from(first: usize, count: usize) -> BridgePeopleListRows {
             primary_release_unplayable: false,
             display_artist_line: None,
         })
+        .map(|album| BridgeListedAlbum::Held { album })
         .collect::<Vec<_>>();
-    BridgePeopleListRows::Albums { count: rows.len() as u64, rows }
+    BridgeListedRows::Albums { count: rows.len() as u64, rows, discogs_page: None }
 }

@@ -28,8 +28,6 @@ extension BugReports {
 public enum PersonSectionEnd: Sendable, Equatable {
     /// The page shows the list's first `rows` rows.
     case shown(Int)
-    /// An album or role section of `rows` albums.
-    case listed(Int)
     /// An album or role section of `rows` albums, the library's and then the
     /// catalogs', with where the Discogs data notice under its whole list
     /// leads.
@@ -656,10 +654,8 @@ extension BridgePeopleListRows {
     /// the rows of a list that is no such section.
     fileprivate var sectionEnd: PersonSectionEnd? {
         switch self {
-        case .albums(_, let count): .listed(Int(count))
         case .personMembers(_, let count, let discogsPages):
             .members(Int(count), discogs: discogsPages)
-        case .personWorks(_, let shown): .shown(Int(shown))
         case .composerPage, .artistSearch, .personMerge, .workChildren: nil
         }
     }

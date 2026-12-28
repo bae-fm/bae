@@ -1,7 +1,7 @@
 //! A composer's page: its rows, which are its works, then its unlinked release
 //! credits, then its unlinked track credits, read in windows, pages, counts and
-//! positions from the page's order. A person page's *Works* section reads the
-//! works alone. Each read answers for the artist the asked one shows as after
+//! positions from the page's order. A person page's listing reads the works
+//! alone. Each read answers for the artist the asked one shows as after
 //! merges.
 
 use crate::types::{
@@ -15,7 +15,7 @@ use bae_records::records::browse_fragments::{
 use bae_store::list_windows::{sql_bound, window_with_start, OrderKey, SortValue, WindowWithStart};
 use bae_store::query::to_u64;
 use bae_store::{
-    exactly_one, statement_optional, DbError, ListPage, ListWindow, ReadContext, Store, WindowRead,
+    statement_optional, DbError, ListPage, ListWindow, ReadContext, Store, WindowRead,
 };
 
 /// Which rows of a composer's page a read lists: the whole page, or its
@@ -34,14 +34,6 @@ impl PageParts {
             Self::WorksOnly => 0,
         }
     }
-}
-
-/// How long a composer's page, or its works alone, is: its rows, which include
-/// the parts beneath each work, and how many of them are works.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct PageLength {
-    pub rows: u64,
-    pub works: u64,
 }
 
 // What each row of a composer's page shows, by the row's number: a work, or a
@@ -259,14 +251,12 @@ fn page_key_values(key: &OrderKey) -> Result<[SortValue; 9], DbError> {
 
 /// The read of the `window` of `person_id`'s page: its rows, and how many of
 /// the page's rows come before its key.
-fn window_read<Entry: 'static>(
+fn window_read(
     person_id: &str,
-    parts: PageParts,
     window: &ListWindow,
-    entry: fn(ComposerPageEntry) -> Entry,
-) -> Result<WindowWithStart<coven::ReadAs<(Entry, OrderKey)>>, DbError> {
-    let rows = window_rows_read(person_id, parts, window, entry)?;
-    window_with_start(window, rows, |key| rows_before_read(person_id, parts, key))
+) -> Result<WindowWithStart<coven::ReadAs<(ComposerPageEntry, OrderKey)>>, DbError> {
+    let rows = window_rows_read(person_id, PageParts::Whole, window, std::convert::identity)?;
+    window_with_start(window, rows, |key| rows_before_read(person_id, PageParts::Whole, key))
 }
 
 /// The read of the rows in `window` of `person_id`'s page, each with its key:
@@ -491,43 +481,8 @@ pub fn subscribe_composer_page_window(
 ) -> coven::ReconfigurableLiveQuery<ListWindow, WindowRead<BridgeComposerDetailRow>, DbError> {
     let person_id = person_id.to_string();
     store
-        .subscribe_reconfigurable(initial, move |window| {
-            window_read(&person_id, PageParts::Whole, window, std::convert::identity)
-        })
+        .subscribe_reconfigurable(initial, move |window| window_read(&person_id, window))
         .process(|window, read| WindowRead::of(window, read, Ok)?.try_map_rows(page_row))
-}
-
-/// One window of the *Works* section of a person's page.
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct PersonWorksWindow {
-    pub read: WindowRead<BridgePersonWork>,
-    /// How many rows from the list's top the person's page shows.
-    pub shown: u64,
-}
-
-/// Follow one window of the *Works* section of `person_id`'s page: the rows at
-/// or after a key of its order, each a work or a part listed beneath one, and,
-/// on the same snapshot, how many rows from the list's top the page shows.
-pub(crate) fn subscribe_person_works_window(
-    store: &Store,
-    person_id: &str,
-    initial: ListWindow,
-) -> coven::ReconfigurableLiveQuery<ListWindow, PersonWorksWindow, DbError> {
-    let person_id = person_id.to_string();
-    store
-        .subscribe_reconfigurable(initial, move |window| {
-            let entry = ComposerWorkEntry::from_page;
-            let rows = window_read(&person_id, PageParts::WorksOnly, window, entry)?;
-            Ok(coven::Both(rows, crate::reads::person_page::shown_works_rows_read(&person_id)))
-        })
-        .process(|window, (read, shown)| {
-            let shown =
-                exactly_one::<crate::reads::person_page::ShownWorksRowsOfParams, _>(shown)?.entries;
-            Ok(PersonWorksWindow {
-                read: WindowRead::of(window, read, Ok)?.try_map_rows(ComposerWorkEntry::row)?,
-                shown: to_u64(shown, "a count")?,
-            })
-        })
 }
 
 /// Follow one page of the rows of `person_id`'s composer page: the rows at the
@@ -565,24 +520,18 @@ fn works_length(person_id: &str) -> ComposerPageLengthParams {
     }
 }
 
-/// Follow how long `person_id`'s page, or its works alone, is. The count runs
-/// as a separate query from the windows' rows.
+/// Follow how many rows `person_id`'s page has. The count runs as a separate
+/// query from the windows' rows.
 pub(crate) fn subscribe_composer_page_length(
     store: &Store,
     person_id: &str,
-    parts: PageParts,
-) -> coven::LiveQuery<PageLength, DbError> {
+) -> coven::LiveQuery<u64, DbError> {
     store
         .subscribe_row(ComposerPageLengthParams {
             artist: person_id.to_string(),
-            max_section: parts.max_section(),
+            max_section: PageParts::Whole.max_section(),
         })
-        .process(|row| {
-            Ok(PageLength {
-                rows: to_u64(row.entries, "a count")?,
-                works: to_u64(row.works, "a count")?,
-            })
-        })
+        .process(|row| to_u64(row.entries, "a count"))
 }
 
 /// The key of the row at `position` of `person_id`'s page, or of its last row
@@ -590,11 +539,10 @@ pub(crate) fn subscribe_composer_page_length(
 pub(crate) async fn composer_page_key_at(
     store: &Store,
     person_id: &str,
-    parts: PageParts,
     position: u64,
 ) -> Result<Option<OrderKey>, DbError> {
     let person_id = person_id.to_string();
-    store.read(move |sql| key_at_on(&sql, &person_id, parts, position)).await
+    store.read(move |sql| key_at_on(&sql, &person_id, PageParts::Whole, position)).await
 }
 
 #[cfg(test)]

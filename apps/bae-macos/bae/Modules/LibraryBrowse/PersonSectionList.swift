@@ -18,28 +18,26 @@ enum PersonSectionList {
         kind: BridgePersonSectionKind,
         onError: @escaping (any Error) -> Void
     ) {
-        guard let section = kind.catalogued else {
-            self = .members(
-                PaginatedList(
-                    queries: reads.members(personId, kind),
-                    onError: onError
-                )
-            )
-            return
-        }
         self =
-            if kind.isWorks {
+            switch kind.source {
+            case .catalogued(.works):
                 .works(
                     PaginatedList(
                         queries: reads.listedWorks(personId),
                         onError: onError
                     )
                 )
-            }
-            else {
+            case .catalogued(let section):
                 .albums(
                     PaginatedList(
                         queries: reads.listedAlbums(personId, section),
+                        onError: onError
+                    )
+                )
+            case .membership(let section):
+                .members(
+                    PaginatedList(
+                        queries: reads.members(personId, section),
                         onError: onError
                     )
                 )

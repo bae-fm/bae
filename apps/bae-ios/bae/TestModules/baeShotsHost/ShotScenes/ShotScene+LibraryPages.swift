@@ -194,8 +194,8 @@ extension ShotScene {
                 },
                 listedWorks: { _ in works },
                 shownText: { _, _ in shownText },
-                members: { _, kind in
-                    sectionPeople[kind] ?? .fixed([], answers: UnansweredCount())
+                members: { _, section in
+                    sectionPeople[section] ?? .fixed([], answers: UnansweredCount())
                 }
             )
         )

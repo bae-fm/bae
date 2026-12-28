@@ -50,19 +50,11 @@ public struct PersonReads: Sendable {
     public let shownText:
         @Sendable (_ personId: String, _ deviceLanguage: String) throws
             -> PulledValues<BridgePersonShownText>
-    /// The albums of the section `kind` of the page of `personId`: its albums
-    /// or the albums of one role.
-    public let albums:
-        @Sendable (_ personId: String, _ kind: BridgePersonSectionKind)
-            -> BridgeListQueries<BridgeAlbumAppearance>
-    /// The people of the section `kind`, Members or Member of, of the page of
-    /// `personId`.
+    /// The people of the section `section`, Members or Member of, of the page
+    /// of `personId`.
     public let members:
-        @Sendable (_ personId: String, _ kind: BridgePersonSectionKind)
+        @Sendable (_ personId: String, _ section: BridgeMembershipSection)
             -> BridgeListQueries<BridgePersonMember>
-    /// The works section of the page of `personId`, each work with its parts.
-    public let works:
-        @Sendable (_ personId: String) -> BridgeListQueries<BridgePersonWork>
 
     public init(
         openPage: @escaping @Sendable (String) -> any Sendable = { _ in
@@ -97,21 +89,10 @@ public struct PersonReads: Sendable {
                 _ in
                 fatalError("Library person shown text is not installed")
             },
-        albums:
-            @escaping @Sendable (String, BridgePersonSectionKind)
-            -> BridgeListQueries<BridgeAlbumAppearance> = { _, _ in
-                fatalError("Library person albums are not installed")
-            },
         members:
-            @escaping @Sendable (String, BridgePersonSectionKind)
+            @escaping @Sendable (String, BridgeMembershipSection)
             -> BridgeListQueries<BridgePersonMember> = { _, _ in
                 fatalError("Library person members are not installed")
-            },
-        works:
-            @escaping @Sendable (String) -> BridgeListQueries<BridgePersonWork> =
-            {
-                _ in
-                fatalError("Library person works are not installed")
             }
     ) {
         self.openPage = openPage
@@ -120,9 +101,7 @@ public struct PersonReads: Sendable {
         self.listedAlbums = listedAlbums
         self.listedWorks = listedWorks
         self.shownText = shownText
-        self.albums = albums
         self.members = members
-        self.works = works
     }
 
     /// The reads of a person's page through `handle`.
@@ -160,17 +139,7 @@ public struct PersonReads: Sendable {
                     unanswered: unanswered
                 )
             },
-            albums: Self.albums(
-                handle: handle,
-                unanswered: unanswered,
-                bugReporter: bugReporter
-            ),
             members: Self.members(
-                handle: handle,
-                unanswered: unanswered,
-                bugReporter: bugReporter
-            ),
-            works: Self.works(
                 handle: handle,
                 unanswered: unanswered,
                 bugReporter: bugReporter
@@ -241,64 +210,25 @@ extension PersonReads {
         }
     }
 
-    private static func albums(
-        handle: any AppHandleProtocol,
-        unanswered: UnansweredCount?,
-        bugReporter: BugReports
-    )
-        -> @Sendable (String, BridgePersonSectionKind)
-        -> BridgeListQueries<BridgeAlbumAppearance>
-    {
-        { personId, kind in
-            BridgeListQueries(
-                people: handle.people(),
-                unanswered: unanswered,
-                bugReporter: bugReporter,
-                list: .personSection(personId: personId, section: kind)
-            ) { rows in
-                guard case .albums(let albums, _) = rows else { return nil }
-                return albums
-            }
-        }
-    }
-
     private static func members(
         handle: any AppHandleProtocol,
         unanswered: UnansweredCount?,
         bugReporter: BugReports
     )
-        -> @Sendable (String, BridgePersonSectionKind)
+        -> @Sendable (String, BridgeMembershipSection)
         -> BridgeListQueries<BridgePersonMember>
     {
-        { personId, kind in
+        { personId, section in
             BridgeListQueries(
                 people: handle.people(),
                 unanswered: unanswered,
                 bugReporter: bugReporter,
-                list: .personSection(personId: personId, section: kind)
+                list: .personSection(personId: personId, section: section)
             ) { rows in
                 guard case .personMembers(let members, _, _) = rows else {
                     return nil
                 }
                 return members
-            }
-        }
-    }
-
-    private static func works(
-        handle: any AppHandleProtocol,
-        unanswered: UnansweredCount?,
-        bugReporter: BugReports
-    ) -> @Sendable (String) -> BridgeListQueries<BridgePersonWork> {
-        { personId in
-            BridgeListQueries(
-                people: handle.people(),
-                unanswered: unanswered,
-                bugReporter: bugReporter,
-                list: .personSection(personId: personId, section: .works)
-            ) { rows in
-                guard case .personWorks(let works, _) = rows else { return nil }
-                return works
             }
         }
     }

@@ -51,7 +51,7 @@ enum SearchFixture {
                     unlinked: []
                 ),
                 sections: [
-                    .init(
+                    .ofLibrary(
                         kind: .albums,
                         count: 1,
                         shown: 1,

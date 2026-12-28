@@ -67,14 +67,22 @@ extension BoardPerson {
     /// A section with nothing to list is left out.
     private struct Sections {
         var listed: [BridgeListedSection] = []
-        var people: [BridgePersonSectionKind: [BridgePersonMember]] = [:]
+        var people: [BridgeMembershipSection: [BridgePersonMember]] = [:]
         var albums: [BridgeCataloguedSection: [BridgeListedAlbum]] = [:]
         var works: [BridgeListedWork] = []
 
-        mutating func add(_ kind: BridgePersonSectionKind, people members: [BridgePersonMember]) {
+        mutating func add(
+            _ section: BridgeMembershipSection,
+            people members: [BridgePersonMember]
+        ) {
             guard !members.isEmpty else { return }
+            let kind: BridgePersonSectionKind =
+                switch section {
+                case .members: .members
+                case .memberOf: .memberOf
+                }
             listed.append(Self.section(kind, count: members.count))
-            people[kind] = members
+            people[section] = members
         }
 
         mutating func addAlbums(_ content: Content) {
@@ -145,7 +153,7 @@ extension BoardPerson {
             inLibrary: Int?,
             discogsPage: URL? = nil
         ) {
-            guard let catalogued = kind.catalogued else {
+            guard case .catalogued(let catalogued) = kind.source else {
                 preconditionFailure("a section of albums is one the catalogs add to")
             }
             let rows: [BridgeListedAlbum] =

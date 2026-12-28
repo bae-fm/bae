@@ -1,5 +1,5 @@
 use bae_gpui_bae_kit::{
-    theme::ThemeSize, BridgeCoverImageSource, BridgePeopleListRows, BridgePersonSectionKind,
+    theme::ThemeSize, BridgeCoverImageSource, BridgeListedRows, BridgePersonSectionKind,
     BridgePictureFit,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
@@ -47,7 +47,7 @@ fn loads_only_near_the_viewport(cx: &mut TestAppContext) {
 /// top.
 fn see_all_in_the_middle(
     kind: BridgePersonSectionKind,
-    rows: BridgePeopleListRows,
+    rows: BridgeListedRows,
     prefix: &str,
     cx: &mut TestAppContext,
 ) -> PersonStage {
@@ -73,7 +73,7 @@ fn arrive_above(
     stage: &mut PersonStage,
     kind: BridgePersonSectionKind,
     arrived: usize,
-    rows: BridgePeopleListRows,
+    rows: BridgeListedRows,
     prefix: &str,
     cx: &TestAppContext,
 ) {

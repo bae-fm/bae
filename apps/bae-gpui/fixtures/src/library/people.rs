@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
     BridgePersonRoleKey, BridgePersonSectionKind, BridgePersonShownText, BridgePersonSource,
     BridgePersonWork, BridgeTermLabel, BridgeWebLink, BridgeWorkSummary,
 };
-use bae_gpui_fake_core::{section_key, FakeBridgeHost, FakeLibrary, FakePeopleFixtures};
+use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, FakePeopleFixtures};
 
 use crate::{
     album::details::{self, Credits},
@@ -92,14 +92,33 @@ struct Section {
     /// How many of the count the library holds.
     held: u64,
     /// The library's rows the board draws.
-    rows: BridgePeopleListRows,
+    rows: Rows,
     /// The albums or works the library lacks that the board draws after them.
     lacked: Vec<BridgeLackedItem>,
 }
 
+/// The library's rows of a section, by what it lists.
+enum Rows {
+    Albums(Vec<BridgeAlbumAppearance>),
+    Works(Vec<BridgePersonWork>),
+    /// The people of a membership section, and the pages its data notice links.
+    Members(Vec<BridgePersonMember>, BridgeMembershipDiscogsPages),
+}
+
+impl Rows {
+    fn len(&self) -> u64 {
+        let len = match self {
+            Self::Albums(rows) => rows.len(),
+            Self::Works(rows) => rows.len(),
+            Self::Members(rows, _) => rows.len(),
+        };
+        len as u64
+    }
+}
+
 impl Section {
     /// A section whose every item the library holds.
-    fn of_library(kind: BridgePersonSectionKind, count: u64, rows: BridgePeopleListRows) -> Self {
+    fn of_library(kind: BridgePersonSectionKind, count: u64, rows: Rows) -> Self {
         Self { kind, count, held: count, rows, lacked: Vec::new() }
     }
 
@@ -119,11 +138,6 @@ fn tile(title: &str, artist: &str, year: i32) -> BridgeAlbumAppearance {
     appearance(BridgeAlbum { cover: picture(title), ..album(title, artist, year) })
 }
 
-/// The list of the albums `rows` that a board draws.
-fn albums_rows(rows: Vec<BridgeAlbumAppearance>) -> BridgePeopleListRows {
-    BridgePeopleListRows::Albums { count: rows.len() as u64, rows }
-}
-
 /// The albums by `person` on their page, whose cards name no artist.
 fn albums_section(person: &str, count: u64, albums: &[(&str, i32)]) -> Section {
     let rows = albums
@@ -133,14 +147,14 @@ fn albums_section(person: &str, count: u64, albums: &[(&str, i32)]) -> Section {
             ..tile(title, person, year)
         })
         .collect();
-    Section::of_library(BridgePersonSectionKind::Albums, count, albums_rows(rows))
+    Section::of_library(BridgePersonSectionKind::Albums, count, Rows::Albums(rows))
 }
 
 /// The albums of others on which the person has the role `word`, each a title, its artist and
 /// a year.
 fn role_section(word: &str, count: u64, albums: &[(&str, &str, i32)]) -> Section {
     let rows = albums.iter().map(|&(title, artist, year)| tile(title, artist, year)).collect();
-    Section::of_library(role_kind(word), count, albums_rows(rows))
+    Section::of_library(role_kind(word), count, Rows::Albums(rows))
 }
 
 /// The kind of the section of the albums on which a person has the role `word`.
@@ -170,9 +184,8 @@ fn works_section(composer: &str, count: u64, works: &[(&str, &str, bool)]) -> Se
             part,
             page_work_id: format!("work-{id}"),
         })
-        .collect::<Vec<_>>();
-    let rows = BridgePeopleListRows::PersonWorks { shown: works.len() as u64, rows };
-    Section::of_library(BridgePersonSectionKind::Works, count, rows)
+        .collect();
+    Section::of_library(BridgePersonSectionKind::Works, count, Rows::Works(rows))
 }
 
 /// An album a catalog lists that the library lacks, whose card names `artist`.
@@ -224,8 +237,7 @@ fn memberships_section(
         })
         .collect::<Vec<_>>();
     let count = rows.len() as u64;
-    let rows = BridgePeopleListRows::PersonMembers { count, rows, discogs_pages };
-    Section::of_library(kind, count, rows)
+    Section::of_library(kind, count, Rows::Members(rows, discogs_pages))
 }
 
 /// The page of the Discogs record each person of the boards links.
@@ -678,11 +690,24 @@ fn page(person: &Person) -> FakePeopleFixtures {
         fixtures.listings.set((id.clone(), layout), vec![Ok(listing.clone())]);
     }
     for section in &person.sections {
-        if section.lacked.is_empty() {
-            fixtures.set_section_list(&id, &section.kind, vec![Ok(section.rows.clone())]);
-        } else {
-            let rows = listed_rows(person, section);
-            fixtures.listed.set(section_key(&id, &section.kind), vec![Ok(rows)]);
+        let kind = &section.kind;
+        match &section.rows {
+            Rows::Albums(albums) => {
+                let rows = listed_albums(person, section, albums);
+                fixtures.set_section_list(&id, kind, vec![Ok(rows)]);
+            }
+            Rows::Works(works) => {
+                let rows = listed_works(section, works);
+                fixtures.set_section_list(&id, kind, vec![Ok(rows)]);
+            }
+            Rows::Members(members, discogs_pages) => {
+                let rows = BridgePeopleListRows::PersonMembers {
+                    count: members.len() as u64,
+                    rows: members.clone(),
+                    discogs_pages: discogs_pages.clone(),
+                };
+                fixtures.set_section_list(&id, kind, vec![Ok(rows)]);
+            }
         }
     }
     fixtures
@@ -700,7 +725,7 @@ where
 /// The section as the page's listing gives it: it shows the rows the board draws, and offers
 /// See all when it lists more.
 fn listed_section(person: &Person, section: &Section) -> BridgeListedSection {
-    let shown = shown_rows(&section.rows) + section.lacked.len() as u64;
+    let shown = section.rows.len() + section.lacked.len() as u64;
     BridgeListedSection {
         kind: section.kind.clone(),
         count: section.count,
@@ -712,38 +737,28 @@ fn listed_section(person: &Person, section: &Section) -> BridgeListedSection {
     }
 }
 
-/// The rows of a section that lists something the library lacks: the library's, then those.
-fn listed_rows(person: &Person, section: &Section) -> BridgeListedRows {
-    let lacked = section.lacked.iter().cloned();
-    match section.rows.clone() {
-        BridgePeopleListRows::Albums { rows, .. } => {
-            let held = rows.into_iter().map(|album| BridgeListedAlbum::Held { album });
-            let lacked = lacked.map(|item| BridgeListedAlbum::Lacked { item });
-            let rows: Vec<_> = held.chain(lacked).collect();
-            BridgeListedRows::Albums {
-                count: rows.len() as u64,
-                rows,
-                discogs_page: albums_discogs_page(person, section),
-            }
-        }
-        BridgePeopleListRows::PersonWorks { rows, .. } => {
-            let held = rows.into_iter().map(|work| BridgeListedWork::Credited { work });
-            let lacked = lacked.map(|item| BridgeListedWork::Lacked { item });
-            let rows: Vec<_> = held.chain(lacked).collect();
-            BridgeListedRows::Works { shown: rows.len() as u64, rows }
-        }
-        other => unreachable!("the catalogs add nothing to a section of {other:?}"),
+/// What the list of a section of albums answers: the library's `albums`, then those it lacks.
+fn listed_albums(
+    person: &Person,
+    section: &Section,
+    albums: &[BridgeAlbumAppearance],
+) -> BridgeListedRows {
+    let held = albums.iter().cloned().map(|album| BridgeListedAlbum::Held { album });
+    let lacked = section.lacked.iter().cloned().map(|item| BridgeListedAlbum::Lacked { item });
+    let rows: Vec<_> = held.chain(lacked).collect();
+    BridgeListedRows::Albums {
+        count: rows.len() as u64,
+        rows,
+        discogs_page: albums_discogs_page(person, section),
     }
 }
 
-fn shown_rows(rows: &BridgePeopleListRows) -> u64 {
-    let count = match rows {
-        BridgePeopleListRows::Albums { rows, .. } => rows.len(),
-        BridgePeopleListRows::PersonWorks { rows, .. } => rows.len(),
-        BridgePeopleListRows::PersonMembers { rows, .. } => rows.len(),
-        other => unreachable!("a person's page has no section of {other:?}"),
-    };
-    count as u64
+/// What the *Works* list answers: the library's `works`, then those it lacks.
+fn listed_works(section: &Section, works: &[BridgePersonWork]) -> BridgeListedRows {
+    let held = works.iter().cloned().map(|work| BridgeListedWork::Credited { work });
+    let lacked = section.lacked.iter().cloned().map(|item| BridgeListedWork::Lacked { item });
+    let rows: Vec<_> = held.chain(lacked).collect();
+    BridgeListedRows::Works { shown: rows.len() as u64, rows }
 }
 
 /// Has `library` give `person` their page, with the pictures the people boards draw.

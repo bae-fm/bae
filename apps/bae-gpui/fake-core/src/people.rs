@@ -17,7 +17,7 @@ use crate::{FakeAnswers, FakeWorkReads, OwedAnswers, PullQueue, RecordedCall};
 mod lists;
 
 use lists::Lists;
-pub use lists::{merge_finder_key, section_key};
+pub use lists::{merge_finder_key, section_key, WholeRows};
 
 #[derive(Default)]
 pub struct FakePersonEditor {

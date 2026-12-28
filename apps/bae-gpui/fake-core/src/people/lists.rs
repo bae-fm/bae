@@ -18,11 +18,11 @@ use crate::{FakeAnswers, OwedAnswers, PullQueue, RecordedCall};
 /// What the reads of a list whose whole rows the test gave answer, in order.
 type Answers<R> = Vec<Result<R, BridgeError>>;
 
-/// The whole rows of a list of a person's sections or of a search.
+/// The whole rows of a list of a person's members or of a search.
 pub(super) type ListAnswers = Answers<BridgePeopleListRows>;
 
 /// The whole rows of a list, in the type that its window's read answers.
-pub(super) trait WholeRows: Clone + Send + 'static {
+pub trait WholeRows: Clone + Send + 'static {
     /// What a window of the list answers.
     type View: Clone + Send + 'static;
 
@@ -31,10 +31,24 @@ pub(super) trait WholeRows: Clone + Send + 'static {
 
     /// How many rows further down `view` says its screen's top row moved.
     fn top_row_moved_by(view: &Self::View) -> i64;
+
+    /// The window that has all the rows, and says its screen's top row moved `top_row_moved_by`
+    /// rows further down.
+    fn whole_view(self, top_row_moved_by: i64) -> Self::View;
+
+    /// The count of a list that has these rows. As core's does, a person's *Works* section counts
+    /// a work and its parts as one item.
+    fn count(&self) -> BridgePeopleListCount;
+
+    /// Where a test gives the lists of this type of rows.
+    fn given(fixtures: &mut FakePeopleFixtures) -> &mut FakeAnswers<String, Self>;
+
+    /// The lists of this type of rows that a test changes and answers.
+    fn lists(people: &FakePeople) -> &Lists<Self>;
 }
 
 /// The lists of one type of rows: what a test changed them to, and their live windows.
-pub(super) struct Lists<R: WholeRows> {
+pub struct Lists<R: WholeRows> {
     /// The lists whose rows a test changed from the fixtures'.
     changed: Arc<Mutex<HashMap<String, Answers<R>>>>,
     windows: Mutex<KeyedReaders<String, R::View>>,
@@ -143,20 +157,40 @@ impl WholeRows for BridgePeopleListRows {
             }};
         }
         let (start, rows) = match self {
-            Self::Albums { rows, count } => part!(rows, Albums, count),
-            Self::PersonWorks { rows, shown } => part!(rows, PersonWorks, shown),
             Self::PersonMembers { rows, count, discogs_pages } => {
                 part!(rows, PersonMembers, count, discogs_pages)
             }
             Self::PersonMerge { rows } => part!(rows, PersonMerge),
             Self::ArtistSearch { rows } => part!(rows, ArtistSearch),
-            _ => panic!("a test gives whole rows only for a person's sections and the searches"),
+            _ => panic!("a test gives whole rows only for a person's members and the searches"),
         };
         BridgePeopleListView { start: start as u64, rows, top_row_moved_by: 0 }
     }
 
     fn top_row_moved_by(view: &BridgePeopleListView) -> i64 {
         view.top_row_moved_by
+    }
+
+    fn whole_view(self, top_row_moved_by: i64) -> BridgePeopleListView {
+        BridgePeopleListView { start: 0, rows: self, top_row_moved_by }
+    }
+
+    fn count(&self) -> BridgePeopleListCount {
+        let rows = match self {
+            Self::PersonMembers { count, .. } => *count,
+            Self::PersonMerge { rows } => rows.len() as u64,
+            Self::ArtistSearch { rows } => rows.len() as u64,
+            _ => panic!("a test gives whole rows only for a person's members and the searches"),
+        };
+        BridgePeopleListCount { rows, items: rows }
+    }
+
+    fn given(fixtures: &mut FakePeopleFixtures) -> &mut FakeAnswers<String, Self> {
+        &mut fixtures.lists
+    }
+
+    fn lists(people: &FakePeople) -> &Lists<Self> {
+        &people.lists
     }
 }
 
@@ -182,41 +216,31 @@ impl WholeRows for BridgeListedRows {
     fn top_row_moved_by(view: &BridgePersonListingView) -> i64 {
         view.top_row_moved_by
     }
-}
 
-/// The rows of a section's list that the catalogs add nothing to.
-fn listed_rows(rows: BridgePeopleListRows) -> BridgeListedRows {
-    match rows {
-        BridgePeopleListRows::Albums { rows, count } => BridgeListedRows::Albums {
-            rows: rows.into_iter().map(|album| BridgeListedAlbum::Held { album }).collect(),
-            count,
-            discogs_page: None,
-        },
-        BridgePeopleListRows::PersonWorks { rows, shown } => BridgeListedRows::Works {
-            rows: rows.into_iter().map(|work| BridgeListedWork::Credited { work }).collect(),
-            shown,
-        },
-        other => panic!("a section of albums or works has no rows {other:?}"),
+    fn whole_view(self, top_row_moved_by: i64) -> BridgePersonListingView {
+        BridgePersonListingView { start: 0, rows: self, top_row_moved_by }
     }
-}
 
-fn listed_answers(answers: ListAnswers) -> Answers<BridgeListedRows> {
-    answers.into_iter().map(|answer| answer.map(listed_rows)).collect()
-}
+    /// A work's part is a row and no item of its own.
+    fn count(&self) -> BridgePeopleListCount {
+        match self {
+            Self::Albums { count, .. } => BridgePeopleListCount { rows: *count, items: *count },
+            Self::Works { rows, .. } => {
+                let parts = rows
+                    .iter()
+                    .filter(|row| matches!(row, BridgeListedWork::Credited { work } if work.part));
+                let (rows, parts) = (rows.len() as u64, parts.count() as u64);
+                BridgePeopleListCount { rows, items: rows - parts }
+            }
+        }
+    }
 
-/// The count of a list that has `rows`. A work's part is a row and no item of its own.
-fn listed_count(rows: &BridgeListedRows) -> BridgePeopleListCount {
-    match rows {
-        BridgeListedRows::Albums { count, .. } => {
-            BridgePeopleListCount { rows: *count, items: *count }
-        }
-        BridgeListedRows::Works { rows, .. } => {
-            let parts = rows
-                .iter()
-                .filter(|row| matches!(row, BridgeListedWork::Credited { work } if work.part));
-            let (rows, parts) = (rows.len() as u64, parts.count() as u64);
-            BridgePeopleListCount { rows, items: rows - parts }
-        }
+    fn given(fixtures: &mut FakePeopleFixtures) -> &mut FakeAnswers<String, Self> {
+        &mut fixtures.listed
+    }
+
+    fn lists(people: &FakePeople) -> &Lists<Self> {
+        &people.listed
     }
 }
 
@@ -228,13 +252,10 @@ fn listing_key(person_id: &str, section: &BridgeCataloguedSection) -> String {
 /// The key of the list of the section `kind` of the page of `person_id`, by which a test gives
 /// its rows.
 pub fn section_key(person_id: &str, kind: &BridgePersonSectionKind) -> String {
-    match catalogued_section(kind) {
-        Some(section) => listing_key(person_id, &section),
-        None => {
-            let list = BridgePeopleList::PersonSection {
-                person_id: person_id.into(),
-                section: kind.clone(),
-            };
+    match person_section_source(kind) {
+        PersonSectionSource::Catalogued(section) => listing_key(person_id, &section),
+        PersonSectionSource::Membership(section) => {
+            let list = BridgePeopleList::PersonSection { person_id: person_id.into(), section };
             format!("{list:?}")
         }
     }
@@ -248,39 +269,22 @@ pub fn merge_finder_key(person_id: &str, text: &str) -> String {
 }
 
 impl FakePeopleFixtures {
-    /// The list of the section `kind` on the page of `person_id` answers `answers`, the
-    /// library's rows, which the catalogs add nothing to.
-    pub fn set_section_list(
+    /// The list of the section `kind` on the page of `person_id` answers `answers`, whose rows
+    /// are of the type that the section's read answers.
+    pub fn set_section_list<R: WholeRows>(
         &mut self,
         person_id: &str,
         kind: &BridgePersonSectionKind,
-        answers: ListAnswers,
+        answers: Vec<Result<R, BridgeError>>,
     ) {
-        let key = section_key(person_id, kind);
-        match catalogued_section(kind) {
-            Some(_) => self.listed.set(key, listed_answers(answers)),
-            None => self.lists.set(key, answers),
-        }
+        R::given(self).set(section_key(person_id, kind), answers);
     }
 }
 
 impl FakePeople {
-    /// The count of a list whose whole rows a test gives. As core's does, a person's *Works*
-    /// section counts a work and its parts as one item.
-    pub fn count_of(rows: &BridgePeopleListRows) -> BridgePeopleListCount {
-        let (rows, items) = match rows {
-            BridgePeopleListRows::Albums { count, .. }
-            | BridgePeopleListRows::PersonMembers { count, .. } => {
-                return BridgePeopleListCount { rows: *count, items: *count };
-            }
-            BridgePeopleListRows::PersonWorks { rows, .. } => {
-                (rows.len(), rows.iter().filter(|row| !row.part).count())
-            }
-            BridgePeopleListRows::PersonMerge { rows } => (rows.len(), rows.len()),
-            BridgePeopleListRows::ArtistSearch { rows } => (rows.len(), rows.len()),
-            _ => panic!("a test gives whole rows only for a person's sections and the searches"),
-        };
-        BridgePeopleListCount { rows: rows as u64, items: items as u64 }
+    /// The count of a list that has `rows`.
+    pub fn count_of<R: WholeRows>(rows: &R) -> BridgePeopleListCount {
+        rows.count()
     }
 
     /// The reads of the list of key `list` that start from now on, and the ranges its windows ask
@@ -290,17 +294,13 @@ impl FakePeople {
     }
 
     /// [`Self::set_list`] for the list of the section `kind` on the page of `person_id`.
-    pub fn set_section_list(
+    pub fn set_section_list<R: WholeRows>(
         &self,
         person_id: &str,
         kind: &BridgePersonSectionKind,
-        answers: ListAnswers,
+        answers: Vec<Result<R, BridgeError>>,
     ) {
-        let key = section_key(person_id, kind);
-        match catalogued_section(kind) {
-            Some(_) => self.listed.set(key, listed_answers(answers)),
-            None => self.lists.set(key, answers),
-        }
+        R::lists(self).set(section_key(person_id, kind), answers);
     }
 
     /// Each live window of the list of key `list` hears `answer`.
@@ -308,24 +308,31 @@ impl FakePeople {
         self.lists.answer_window(list, answer);
     }
 
-    /// [`Self::answer_window`] for the list of the section `kind` on the page of `person_id`.
-    pub fn answer_section_window(
+    /// Each live window of the list of the section `kind` on the page of `person_id` hears all
+    /// of `rows`, its screen's top row moved `top_row_moved_by` rows further down.
+    pub fn answer_section_window<R: WholeRows>(
         &self,
         person_id: &str,
         kind: &BridgePersonSectionKind,
-        answer: Result<BridgePeopleListView, BridgeError>,
+        rows: R,
+        top_row_moved_by: i64,
     ) {
         let key = section_key(person_id, kind);
-        match catalogued_section(kind) {
-            Some(_) => {
-                let answer = answer.map(|view| BridgePersonListingView {
-                    start: view.start,
-                    rows: listed_rows(view.rows),
-                    top_row_moved_by: view.top_row_moved_by,
-                });
-                self.listed.answer_window(&key, answer);
-            }
-            None => self.lists.answer_window(&key, answer),
+        R::lists(self).answer_window(&key, Ok(rows.whole_view(top_row_moved_by)));
+    }
+
+    /// Each live window of the list of the section `kind` on the page of `person_id` hears
+    /// `error`.
+    pub fn fail_section_window(
+        &self,
+        person_id: &str,
+        kind: &BridgePersonSectionKind,
+        error: BridgeError,
+    ) {
+        let key = section_key(person_id, kind);
+        match person_section_source(kind) {
+            PersonSectionSource::Catalogued(_) => self.listed.answer_window(&key, Err(error)),
+            PersonSectionSource::Membership(_) => self.lists.answer_window(&key, Err(error)),
         }
     }
 
@@ -376,7 +383,7 @@ impl FakePeople {
         let Ok(whole) = self.lists.rows(name, &key, &self.fixtures.lists) else {
             return self.read(name, key, &self.fixtures.counts);
         };
-        let counts = whole.into_iter().map(|answer| answer.map(|rows| Self::count_of(&rows)));
+        let counts = whole.into_iter().map(|answer| answer.map(|rows| rows.count()));
         self.counting(name, key, Ok(counts.collect()))
     }
 
@@ -432,9 +439,10 @@ impl PeopleLists for FakePeople {
         section: BridgeCataloguedSection,
     ) -> Result<Arc<PulledValues<BridgePeopleListCount>>, BridgeError> {
         let (name, key) = ("subscribe_person_listing_count", listing_key(&person_id, &section));
-        let counts = self.listed.rows(name, &key, &self.fixtures.listed).map(|whole| {
-            whole.into_iter().map(|answer| answer.map(|rows| listed_count(&rows))).collect()
-        });
+        let counts = self
+            .listed
+            .rows(name, &key, &self.fixtures.listed)
+            .map(|whole| whole.into_iter().map(|answer| answer.map(|rows| rows.count())).collect());
         self.counting(name, key, counts)
     }
 }

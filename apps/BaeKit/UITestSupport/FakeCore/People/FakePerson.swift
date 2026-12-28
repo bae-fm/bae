@@ -10,11 +10,11 @@
         public var head: BridgePersonHead
         public var sections: [BridgeListedSection]
         public var shownText: BridgePersonShownText
-        /// The tiles of each albums or role section.
+        /// The albums the library holds of each Albums or role section.
         public var albums: [BridgePersonSectionKind: [BridgeAlbumAppearance]]
         /// The rows of the Members and Member of sections.
-        public var members: [BridgePersonSectionKind: [BridgePersonMember]]
-        /// The rows of the Works section.
+        public var members: [BridgeMembershipSection: [BridgePersonMember]]
+        /// The rows of the *Works* list that the library holds.
         public var works: [BridgePersonWork]
         /// The listing of the page, where the catalogs list more than the
         /// library holds; nil for the library's sections with each list saved
@@ -44,7 +44,7 @@
                 discogsPage: nil
             ),
             albums: [BridgePersonSectionKind: [BridgeAlbumAppearance]] = [:],
-            members: [BridgePersonSectionKind: [BridgePersonMember]] = [:],
+            members: [BridgeMembershipSection: [BridgePersonMember]] = [:],
             works: [BridgePersonWork] = [],
             listing: BridgePersonListing? = nil,
             listedAlbums: [BridgePersonSectionKind: [BridgeListedAlbum]] = [:],

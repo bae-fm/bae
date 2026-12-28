@@ -20,7 +20,7 @@ impl BridgePeople {
                 self.services.composer_page_list(person_id)
             }
             BridgePeopleList::PersonSection { person_id, section } => {
-                self.services.person_section_list(person_id, section.into_core()?)
+                self.services.person_member_list(person_id, section)
             }
             BridgePeopleList::ArtistSearch { text } => {
                 self.services.artist_search_list(bae_views::LibrarySearchQuery::parse(&text))
@@ -203,13 +203,10 @@ impl BridgePeople {
     ) -> Result<Arc<PeopleListCountSubscription>, BridgeError> {
         let live = match list {
             BridgePeopleList::ComposerPage { person_id } => {
-                self.services.subscribe_composer_page_count(
-                    &person_id,
-                    crate::reads::composer_page::PageParts::Whole,
-                )
+                self.services.subscribe_composer_page_count(&person_id)
             }
             BridgePeopleList::PersonSection { person_id, section } => {
-                self.services.subscribe_person_section_count(&person_id, &section.into_core()?)
+                self.services.subscribe_person_member_count(&person_id, section)
             }
             BridgePeopleList::ArtistSearch { text } => self
                 .services
@@ -250,10 +247,7 @@ impl BridgePeople {
     ) -> Arc<PeopleListCountSubscription> {
         let live = match list {
             BridgePeoplePagedList::ComposerPage { person_id } => {
-                self.services.subscribe_composer_page_count(
-                    &person_id,
-                    crate::reads::composer_page::PageParts::Whole,
-                )
+                self.services.subscribe_composer_page_count(&person_id)
             }
             BridgePeoplePagedList::WorkChildren { work_id } => {
                 self.services.subscribe_work_child_count(&work_id)

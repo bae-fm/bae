@@ -11,7 +11,8 @@ import fm.bae.app.MATCH_NOTE
 import fm.bae.app.OTHER_MATCH
 import fm.bae.app.OTHER_SEARCH
 import fm.bae.app.WIKIPEDIA_BIO
-import fm.bae.app.data.catalogued
+import fm.bae.app.data.PersonSectionSource
+import fm.bae.app.data.source
 import uniffi.bae_bridge_people.BridgeArtistSearchResult
 import uniffi.bae_bridge_people.BridgeCatalogArtistMatch
 import uniffi.bae_bridge_people.BridgeCatalogSays
@@ -27,6 +28,7 @@ import uniffi.bae_bridge_people.BridgeLinksMenuRow
 import uniffi.bae_bridge_people.BridgeLinksRowState
 import uniffi.bae_bridge_people.BridgeListedSection
 import uniffi.bae_bridge_people.BridgeListsNotice
+import uniffi.bae_bridge_people.BridgeMembershipSection
 import uniffi.bae_bridge_people.BridgeMergeCandidate
 import uniffi.bae_bridge_people.BridgeNameChange
 import uniffi.bae_bridge_people.BridgePeopleList
@@ -720,8 +722,12 @@ internal class PersonPages(
         }
 
     private fun sectionList(request: BridgePeopleList.PersonSection): PersonSectionReads {
-        check(request.section.catalogued == null) { "${request.section} is read with what the catalogs list" }
-        return sectionReadsOf(request.personId, request.section)
+        val kind =
+            when (request.section) {
+                BridgeMembershipSection.MEMBERS -> BridgePersonSectionKind.Members
+                BridgeMembershipSection.MEMBER_OF -> BridgePersonSectionKind.MemberOf
+            }
+        return sectionReadsOf(request.personId, kind)
     }
 
     /** The reads of the list that core reads as [section] of the page of [personId]. */
@@ -740,7 +746,8 @@ internal class PersonPages(
                 }
 
                 is BridgeCataloguedSection.Role -> {
-                    person(personId).sections.map { it.section.kind }.first { it.catalogued == section }
+                    val source = PersonSectionSource.Catalogued(section)
+                    person(personId).sections.map { it.section.kind }.first { it.source == source }
                 }
             }
         return sectionReadsOf(personId, kind)

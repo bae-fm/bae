@@ -26,7 +26,7 @@ pub mod unless_released;
 
 pub mod bridge_words;
 
-pub use person_sections::catalogued_section;
+pub use person_sections::{person_section_source, PersonSectionSource};
 
 #[cfg(feature = "test-utils")]
 pub use bae_bridge_album_grid::{frame_checks, BridgeAlbumGridFrame};
@@ -295,15 +295,16 @@ pub use bae_bridge_people::{
     BridgeLackedWorkPart, BridgeLackedWorkWriter, BridgeLanguageTextEdit, BridgeLinkedRecord,
     BridgeLinkedSourceMenus, BridgeLinksEdit, BridgeLinksMenu, BridgeLinksMenuRow,
     BridgeLinksRowState, BridgeListedAlbum, BridgeListedRows, BridgeListedSection,
-    BridgeListedWork, BridgeListsNotice, BridgeMembershipDiscogsPages, BridgeMergeCandidate,
-    BridgeMergePerson, BridgeMergePreview, BridgeMergeSection, BridgeMergedPage, BridgeNameChange,
-    BridgeNameEdit, BridgePeopleList, BridgePeopleListCount, BridgePeopleListRows,
-    BridgePeopleListView, BridgePersonBio, BridgePersonEdit, BridgePersonEditText,
-    BridgePersonEditTextRequest, BridgePersonHead, BridgePersonListing, BridgePersonListingView,
-    BridgePersonMember, BridgePersonPicture, BridgePersonPictures, BridgePersonRoleKey,
-    BridgePersonSectionKind, BridgePersonShownText, BridgePersonSource, BridgePersonSourceMenus,
-    BridgePersonSourcePictures, BridgePersonWork, BridgeTextMenu, BridgeTextMenuRow,
-    BridgeTextRowState, BridgeWebLink, BridgeWorkReleaseSummary, BridgeWorkSections,
+    BridgeListedWork, BridgeListsNotice, BridgeMembershipDiscogsPages, BridgeMembershipSection,
+    BridgeMergeCandidate, BridgeMergePerson, BridgeMergePreview, BridgeMergeSection,
+    BridgeMergedPage, BridgeNameChange, BridgeNameEdit, BridgePeopleList, BridgePeopleListCount,
+    BridgePeopleListRows, BridgePeopleListView, BridgePersonBio, BridgePersonEdit,
+    BridgePersonEditText, BridgePersonEditTextRequest, BridgePersonHead, BridgePersonListing,
+    BridgePersonListingView, BridgePersonMember, BridgePersonPicture, BridgePersonPictures,
+    BridgePersonRoleKey, BridgePersonSectionKind, BridgePersonShownText, BridgePersonSource,
+    BridgePersonSourceMenus, BridgePersonSourcePictures, BridgePersonWork, BridgeTextMenu,
+    BridgeTextMenuRow, BridgeTextRowState, BridgeWebLink, BridgeWorkReleaseSummary,
+    BridgeWorkSections,
 };
 pub use bae_bridge_people::{
     BridgeFetchedSource, BridgePictureSection, BridgePictureSectionState, BridgeSourcePicture,

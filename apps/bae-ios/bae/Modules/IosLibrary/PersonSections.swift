@@ -121,7 +121,8 @@ struct PersonSectionRows: View {
 
     var body: some View {
         Group {
-            if kind == .works {
+            switch kind.source {
+            case .catalogued(.works):
                 PaginatedListContainer(key: personId) {
                     PaginatedList(
                         queries: library.personReads.listedWorks(personId),
@@ -130,8 +131,7 @@ struct PersonSectionRows: View {
                 } content: { list in
                     PersonWorkRows(list: list, preview: preview)
                 }
-            }
-            else if let section = kind.catalogued {
+            case .catalogued(let section):
                 PaginatedListContainer(key: kind) {
                     PaginatedList(
                         queries: library.personReads.listedAlbums(personId, section),
@@ -140,11 +140,10 @@ struct PersonSectionRows: View {
                 } content: { list in
                     PersonAlbumRows(list: list, preview: preview)
                 }
-            }
-            else {
+            case .membership(let section):
                 PaginatedListContainer(key: kind) {
                     PaginatedList(
-                        queries: library.personReads.members(personId, kind),
+                        queries: library.personReads.members(personId, section),
                         onError: { [messages] in messages.show($0) }
                     )
                 } content: { list in

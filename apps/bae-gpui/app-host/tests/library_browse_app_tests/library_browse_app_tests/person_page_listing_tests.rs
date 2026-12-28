@@ -8,7 +8,7 @@ use bae_gpui_app_host::people_fixtures::work_summary;
 use bae_gpui_bae_kit::{
     bridge_discogs_data_notice, BridgeAlbumLayout, BridgeLackedItem, BridgeListedAlbum,
     BridgeListedRows, BridgeListedSection, BridgeListedWork, BridgeListsNotice,
-    BridgePeopleListRows, BridgePersonListing, BridgePersonSectionKind,
+    BridgePersonListing, BridgePersonSectionKind,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_fake_core::FakePeopleFixtures;
@@ -63,22 +63,18 @@ fn listed_fixtures(albums_shown: u64) -> FakePeopleFixtures {
         let layout = BridgeAlbumLayout::Tiles { per_row };
         fixtures.listings.set((PERSON.into(), layout), vec![Ok(listing)]);
     }
-    let BridgePeopleListRows::Albums { rows: held, .. } = albums(3) else {
+    let BridgeListedRows::Albums { mut rows, .. } = albums(3) else {
         unreachable!("albums gives albums")
     };
-    let mut rows: Vec<_> =
-        held.into_iter().map(|album| BridgeListedAlbum::Held { album }).collect();
     let item = lacked("lacked-album", "Lacked Album", Some(1975), None);
     rows.push(BridgeListedAlbum::Lacked { item });
     let discogs_page = Some(DISCOGS_PAGE.parse().expect("a valid address"));
     let rows = BridgeListedRows::Albums { rows, count: 4, discogs_page };
     fixtures.listed.set(list_key(BridgePersonSectionKind::Albums), vec![Ok(rows)]);
 
-    let BridgePeopleListRows::PersonWorks { rows: credited, .. } = works_from(0, 1) else {
+    let BridgeListedRows::Works { mut rows, .. } = works_from(0, 1) else {
         unreachable!("works_from gives works")
     };
-    let mut rows: Vec<_> =
-        credited.into_iter().map(|work| BridgeListedWork::Credited { work }).collect();
     let work = work_summary("work-catalogued", "Catalogued Work");
     rows.push(BridgeListedWork::Catalogued { work });
     let item = lacked("lacked-work", "Lacked Work", None, Some("Person Name"));

@@ -1,15 +1,14 @@
 use std::time::Duration;
 
 use bae_gpui_bae_kit::{
-    BridgeCreditsSection, BridgeDetailsWork, BridgeLinkSite, BridgePeopleListRows,
-    BridgePersonSectionKind, BridgePersonWork, BridgeTrackCredits, BridgeWebLink, BridgeWorkPage,
-    BridgeWorksHeading,
+    BridgeCreditsSection, BridgeDetailsWork, BridgeLinkSite, BridgePersonSectionKind,
+    BridgePersonWork, BridgeTrackCredits, BridgeWebLink, BridgeWorkPage, BridgeWorksHeading,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_work_budgets::{work_back, work_credits, work_open};
 use gpui::{point, px, Modifiers, MouseButton, TestAppContext};
 
-use bae_gpui_app_host::people_fixtures::{work_pages, work_summary, PART, WORK};
+use bae_gpui_app_host::people_fixtures::{credited_works, work_pages, work_summary, PART, WORK};
 
 use super::person_stage::{fixtures, section, Credits, PersonStage, PERSON};
 
@@ -33,11 +32,7 @@ fn linked_composer_stage(
         page_work_id: "work-0".into(),
     };
     let rows = vec![row(0, "work-0", WORK, false), row(1, "work-part", PART, true)];
-    fixtures.set_section_list(
-        PERSON,
-        &kind,
-        vec![Ok(BridgePeopleListRows::PersonWorks { rows, shown: 2 })],
-    );
+    fixtures.set_section_list(PERSON, &kind, vec![Ok(credited_works(rows))]);
     fixtures.works = Some(work_pages());
     PersonStage::open_with_works(fixtures, credits, cx)
 }

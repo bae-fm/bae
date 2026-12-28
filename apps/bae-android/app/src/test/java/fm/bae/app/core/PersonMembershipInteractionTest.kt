@@ -16,8 +16,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_people.BridgeMembershipSection
 import uniffi.bae_bridge_people.BridgePeopleList
-import uniffi.bae_bridge_people.BridgePersonSectionKind
 
 /** The person's taps between a band's page and a member's, over the fake core. */
 @RunWith(BaeRobolectricTestRunner::class)
@@ -45,7 +45,7 @@ class PersonMembershipInteractionTest : PersonInteraction() {
                 assertEquals(listOf(personId(HARBOR_ARTIST), personId(BAND_MEMBER)), people.personPagesOpened)
                 assertEquals(listOf(personId(HARBOR_ARTIST)), people.personPagesClosed)
                 assertEquals(
-                    BridgePeopleList.PersonSection(personId(BAND_MEMBER), BridgePersonSectionKind.MemberOf),
+                    BridgePeopleList.PersonSection(personId(BAND_MEMBER), BridgeMembershipSection.MEMBER_OF),
                     peoplePages.sectionReads.last(),
                 )
             },

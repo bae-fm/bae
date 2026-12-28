@@ -403,15 +403,15 @@ class Library(
         personId: String,
         section: BridgePersonSectionKind,
     ): ListReads<PersonRow> =
-        when (val catalogued = section.catalogued) {
-            null -> {
-                peopleListReads(BridgePeopleList.PersonSection(personId, section)) { rows ->
+        when (val source = section.source) {
+            is PersonSectionSource.Membership -> {
+                peopleListReads(BridgePeopleList.PersonSection(personId, source.section)) { rows ->
                     (rows as? BridgePeopleListRows.PersonMembers)?.rows?.map(PersonRow::Member)
                 }
             }
 
-            else -> {
-                personListingReads(personId, catalogued)
+            is PersonSectionSource.Catalogued -> {
+                personListingReads(personId, source.section)
             }
         }
 

@@ -3,7 +3,6 @@ load("//bazel/macos:swift.bzl", "bae_swift_library")
 bae_swift_library(
     name = "LibraryBrowse",
     srcs = [
-        "BridgePersonSectionKind+Kinds.swift",
         "BridgePersonSource+Credit.swift",
         "BrowseList.swift",
         "BrowseSummaryDisplay.swift",

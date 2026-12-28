@@ -2,10 +2,10 @@ use std::sync::Arc;
 
 use bae_bridge_people::{
     BridgeAlbumLayout, BridgeArtistSearchResult, BridgeCataloguedSection, BridgeListedAlbum,
-    BridgeListedRows, BridgeListedWork, BridgeMergeCandidate, BridgePeople, BridgePeopleList,
-    BridgePeopleListCount, BridgePeopleListRows, BridgePeopleListView, BridgePersonHead,
-    BridgePersonListing, BridgePersonListingView, BridgePersonMember, BridgePersonSectionKind,
-    BridgePersonShownText,
+    BridgeListedRows, BridgeListedWork, BridgeMembershipSection, BridgeMergeCandidate,
+    BridgePeople, BridgePeopleList, BridgePeopleListCount, BridgePeopleListRows,
+    BridgePeopleListView, BridgePersonHead, BridgePersonListing, BridgePersonListingView,
+    BridgePersonMember, BridgePersonShownText,
 };
 use bae_bridge_shared::BridgeError;
 use bae_gpui_bae_kit::{diagnostics::BugReports, BridgeRowsOnScreen};
@@ -56,7 +56,7 @@ pub trait PersonReads: PeopleLists {
     fn person_members(
         self: Arc<Self>,
         person_id: String,
-        section: BridgePersonSectionKind,
+        section: BridgeMembershipSection,
         reporter: BugReports,
     ) -> BridgeListQueries<BridgePersonMember> {
         people_list(
@@ -250,10 +250,7 @@ fn beside_rows(rows: &BridgePeopleListRows) -> BesideRows {
                 discogs_pages: discogs_pages.clone(),
             })
         }
-        // A person's albums and works are read with what the catalogs list, by `listed`.
-        BridgePeopleListRows::Albums { .. }
-        | BridgePeopleListRows::PersonWorks { .. }
-        | BridgePeopleListRows::ComposerPage { .. }
+        BridgePeopleListRows::ComposerPage { .. }
         | BridgePeopleListRows::ArtistSearch { .. }
         | BridgePeopleListRows::PersonMerge { .. }
         | BridgePeopleListRows::WorkChildren { .. } => BesideRows::Nothing,

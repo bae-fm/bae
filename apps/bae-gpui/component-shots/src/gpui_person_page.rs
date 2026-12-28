@@ -7,11 +7,11 @@ use bae_gpui_bae_kit::{
     theme::{GpuiWindowTheme, ThemeSize, ThemeSpace},
     BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumLayout, BridgeCoverImageSource,
     BridgeCreditLine, BridgeCreditRole, BridgeCreditedName, BridgeImageRef, BridgeLibraryImageType,
-    BridgeLinkSite, BridgeListedSection, BridgeMembershipDiscogsPages, BridgeOtherName,
-    BridgePeopleListRows, BridgePersonBio, BridgePersonHead, BridgePersonListing,
-    BridgePersonMember, BridgePersonRoleKey, BridgePersonSectionKind, BridgePersonShownText,
-    BridgePersonSource, BridgePersonWork, BridgePictureFit, BridgeTermLabel, BridgeWebLink,
-    BridgeWorkSummary, RecordingBugReporter,
+    BridgeLinkSite, BridgeListedAlbum, BridgeListedRows, BridgeListedSection, BridgeListedWork,
+    BridgeMembershipDiscogsPages, BridgeOtherName, BridgePeopleListRows, BridgePersonBio,
+    BridgePersonHead, BridgePersonListing, BridgePersonMember, BridgePersonRoleKey,
+    BridgePersonSectionKind, BridgePersonShownText, BridgePersonSource, BridgePersonWork,
+    BridgePictureFit, BridgeTermLabel, BridgeWebLink, BridgeWorkSummary, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -344,10 +344,11 @@ fn sections(
                         let column = CARD - px(48.) - px(174.) - ThemeSpace::PAGE;
                         let side = GpuiArtistAlbumGrid::new(column).widest_tile();
                         answer(images, title, side, scale);
-                        appearance(title, year, artist)
+                        BridgeListedAlbum::Held { album: appearance(title, year, artist) }
                     })
                     .collect::<Vec<_>>();
-                let rows = BridgePeopleListRows::Albums { count: rows.len() as u64, rows };
+                let count = rows.len() as u64;
+                let rows = BridgeListedRows::Albums { count, rows, discogs_page: None };
                 fixtures.set_section_list(PERSON, kind, vec![Ok(rows)]);
             };
             tiles(
@@ -401,7 +402,7 @@ fn sections(
                 .enumerate()
                 .map(|(number, (title, art))| {
                     answer(images, art, ThemeSize::ROW_ARTWORK, scale);
-                    BridgePersonWork {
+                    let work = BridgePersonWork {
                         id: number as i64,
                         work: BridgeWorkSummary {
                             work_id: format!("work-{number}"),
@@ -411,10 +412,11 @@ fn sections(
                         },
                         part: false,
                         page_work_id: format!("work-{number}"),
-                    }
+                    };
+                    BridgeListedWork::Credited { work }
                 })
                 .collect();
-            let rows = BridgePeopleListRows::PersonWorks { rows, shown: 8 };
+            let rows = BridgeListedRows::Works { rows, shown: 8 };
             fixtures.set_section_list(PERSON, &kind, vec![Ok(rows)]);
             vec![section(kind, 8)]
         }

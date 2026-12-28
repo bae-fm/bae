@@ -7,6 +7,7 @@ import uniffi.bae_bridge_people.BridgeComposerDetailRow
 import uniffi.bae_bridge_people.BridgeListedAlbum
 import uniffi.bae_bridge_people.BridgeListedRows
 import uniffi.bae_bridge_people.BridgeListedWork
+import uniffi.bae_bridge_people.BridgeMembershipSection
 import uniffi.bae_bridge_people.BridgeMergeCandidate
 import uniffi.bae_bridge_people.BridgePeopleListRows
 import uniffi.bae_bridge_people.BridgePersonSectionKind
@@ -50,14 +51,43 @@ internal fun composerPageRows(rows: BridgePeopleListRows): List<BridgeComposerDe
 internal fun personMergeRows(rows: BridgePeopleListRows): List<BridgeMergeCandidate>? =
     (rows as? BridgePeopleListRows.PersonMerge)?.rows
 
-/** The catalogued part of a person's page that a section of [this] kind lists; null for a section of members. */
-val BridgePersonSectionKind.catalogued: BridgeCataloguedSection?
+/**
+ * Which read lists the rows of a section of a person's page: the one of a list the catalogs add to, or the one of the
+ * library's people alone.
+ */
+sealed interface PersonSectionSource {
+    data class Catalogued(
+        val section: BridgeCataloguedSection,
+    ) : PersonSectionSource
+
+    data class Membership(
+        val section: BridgeMembershipSection,
+    ) : PersonSectionSource
+}
+
+/** The read that lists the rows of a section of [this] kind. */
+val BridgePersonSectionKind.source: PersonSectionSource
     get() =
         when (this) {
-            BridgePersonSectionKind.Albums -> BridgeCataloguedSection.Albums
-            BridgePersonSectionKind.Works -> BridgeCataloguedSection.Works
-            is BridgePersonSectionKind.Role -> BridgeCataloguedSection.Role(role)
-            BridgePersonSectionKind.Members, BridgePersonSectionKind.MemberOf -> null
+            BridgePersonSectionKind.Albums -> {
+                PersonSectionSource.Catalogued(BridgeCataloguedSection.Albums)
+            }
+
+            BridgePersonSectionKind.Works -> {
+                PersonSectionSource.Catalogued(BridgeCataloguedSection.Works)
+            }
+
+            is BridgePersonSectionKind.Role -> {
+                PersonSectionSource.Catalogued(BridgeCataloguedSection.Role(role))
+            }
+
+            BridgePersonSectionKind.Members -> {
+                PersonSectionSource.Membership(BridgeMembershipSection.MEMBERS)
+            }
+
+            BridgePersonSectionKind.MemberOf -> {
+                PersonSectionSource.Membership(BridgeMembershipSection.MEMBER_OF)
+            }
         }
 
 /** The rows of the list of [section], as its view delivers them; null for those of another kind of section. */
@@ -100,8 +130,6 @@ internal fun sectionEnd(rows: BridgePeopleListRows): PersonSectionEnd? =
             PersonSectionEnd.Members(rows.count.toInt(), rows.discogsPages)
         }
 
-        is BridgePeopleListRows.Albums,
-        is BridgePeopleListRows.PersonWorks,
         is BridgePeopleListRows.ComposerPage,
         is BridgePeopleListRows.ArtistSearch,
         is BridgePeopleListRows.PersonMerge,

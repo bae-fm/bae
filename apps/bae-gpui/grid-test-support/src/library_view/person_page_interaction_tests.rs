@@ -13,7 +13,7 @@ use bae_gpui_bae_kit::{
     BridgeOtherName, BridgePeopleListRows, BridgePersonHead, BridgePersonMember,
     BridgePersonSectionKind, BridgeWorkPage, BridgeWorksHeading,
 };
-use bae_gpui_fake_core::{FakeAnswers, FakePeopleFixtures};
+use bae_gpui_fake_core::{FakeAnswers, FakePeopleFixtures, WholeRows};
 use bae_gpui_services::ui_store::{LibraryBrowserMode, LibraryPage, UiStore};
 use bae_gpui_work_budgets::{library_press, person_renamed};
 use gpui::{Entity, TestAppContext};
@@ -21,11 +21,11 @@ use gpui::{Entity, TestAppContext};
 use super::stage::{numbered_album, Fixture, LibraryStage};
 
 /// A library with the page of `person_id`, named `name`, which has one `section` of `rows`.
-fn people_with(
+fn people_with<R: WholeRows>(
     person_id: &str,
     name: &str,
     section: BridgeListedSection,
-    rows: BridgePeopleListRows,
+    rows: R,
 ) -> FakePeopleFixtures {
     let mut people = FakePeopleFixtures::default();
     let kind = section.kind.clone();
@@ -37,8 +37,9 @@ fn people_with(
 /// A library with the page of a person with ten albums, four of them shown.
 pub(super) fn people_with_albums(person_id: &str, name: &str) -> FakePeopleFixtures {
     let albums = section(BridgePersonSectionKind::Albums, 10, 4);
-    let rows = (1..=10).map(numbered_album).collect();
-    people_with(person_id, name, albums, BridgePeopleListRows::Albums { rows, count: 10 })
+    let rows = (1..=10).map(|number| BridgeListedAlbum::Held { album: numbered_album(number) });
+    let rows = BridgeListedRows::Albums { rows: rows.collect(), count: 10, discogs_page: None };
+    people_with(person_id, name, albums, rows)
 }
 
 /// The page of a person with albums, opened in place.

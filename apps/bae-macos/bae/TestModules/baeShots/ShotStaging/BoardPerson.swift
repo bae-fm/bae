@@ -739,12 +739,13 @@ extension ShotScene {
     private static func pageSection(
         _ section: BoardPerson.Section
     ) -> BridgeListedSection {
-        let shown = UInt64(
-            section.kind.isWorks
-                ? section.works.count
-                : section.kind.catalogued == nil
-                    ? section.members.count : section.tiles.count
-        )
+        let rows =
+            switch section.kind.source {
+            case .catalogued(.works): section.works.count
+            case .catalogued: section.tiles.count
+            case .membership: section.members.count
+            }
+        let shown = UInt64(rows)
         return BridgeListedSection.ofLibrary(
             kind: section.kind,
             count: section.count,

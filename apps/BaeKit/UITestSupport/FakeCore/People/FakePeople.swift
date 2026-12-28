@@ -441,7 +441,7 @@
             let person = try person(list.personId, read: "personListingView")
             guard
                 let section = person.sections.first(where: {
-                    $0.kind.catalogued == list.section
+                    $0.kind.source == .catalogued(list.section)
                 })
             else {
                 throw line.fail(
@@ -543,31 +543,15 @@
             switch list {
             case .personSection(let personId, let section):
                 let person = try person(personId, read: "personSection")
-                switch section {
-                case .works:
-                    guard
-                        let works = person.sections
-                            .first(where: { $0.kind == .works })
-                    else {
-                        throw line.fail(
-                            "The test gave \(personId) no Works section"
-                        )
-                    }
-                    return .personWorks(rows: person.works, shown: works.shown)
-                case .members, .memberOf:
-                    let members = person.members[section] ?? []
-                    return .personMembers(
-                        rows: members,
-                        count: UInt64(members.count),
-                        discogsPages: BridgeMembershipDiscogsPages(
-                            personPage: nil,
-                            seeAll: nil
-                        )
+                let members = person.members[section] ?? []
+                return .personMembers(
+                    rows: members,
+                    count: UInt64(members.count),
+                    discogsPages: BridgeMembershipDiscogsPages(
+                        personPage: nil,
+                        seeAll: nil
                     )
-                case .albums, .role:
-                    let albums = person.albums[section] ?? []
-                    return .albums(rows: albums, count: UInt64(albums.count))
-                }
+                )
             case .personMerge(let personId, let text):
                 return .personMerge(rows: try mergeCandidates(personId, text))
             case .artistSearch(let text):
@@ -819,11 +803,6 @@
             shown: Int,
             personId: String
         ) {
-            lists.publish(
-                .personWorks(rows: works, shown: UInt64(shown)),
-                of: .personSection(personId: personId, section: .works),
-                topRowMovedBy: 0
-            )
             listingReads.publish(
                 BridgePersonListingView(
                     start: 0,
@@ -844,7 +823,7 @@
         /// section's Discogs notice leads on the page and over the whole list.
         public func publishPersonMembers(
             _ members: [BridgePersonMember],
-            of section: BridgePersonSectionKind,
+            of section: BridgeMembershipSection,
             personId: String,
             count: Int? = nil,
             discogsPage: URL? = nil,
@@ -871,18 +850,21 @@
             personId: String,
             with error: BridgeError
         ) {
-            lists.fail(
-                error,
-                of: .personSection(personId: personId, section: section)
-            )
-            guard let catalogued = section.catalogued else { return }
-            listingReads.fail(
-                error,
-                of: FakeListedSection(
-                    personId: personId,
-                    section: catalogued
+            switch section.source {
+            case .catalogued(let catalogued):
+                listingReads.fail(
+                    error,
+                    of: FakeListedSection(
+                        personId: personId,
+                        section: catalogued
+                    )
                 )
-            )
+            case .membership(let membership):
+                lists.fail(
+                    error,
+                    of: .personSection(personId: personId, section: membership)
+                )
+            }
         }
 
         /// Makes the open reads of a work's parts owe the failure `error`.
@@ -926,15 +908,9 @@
         /// `albums`, which the section's open reads then owe.
         public func publishPersonSection(
             _ albums: [BridgeAlbumAppearance],
-            of section: BridgePersonSectionKind,
+            of section: BridgeCataloguedSection,
             personId: String
         ) {
-            lists.publish(
-                .albums(rows: albums, count: UInt64(albums.count)),
-                of: .personSection(personId: personId, section: section),
-                topRowMovedBy: 0
-            )
-            guard let catalogued = section.catalogued else { return }
             listingReads.publish(
                 BridgePersonListingView(
                     start: 0,
@@ -947,7 +923,7 @@
                 ),
                 of: FakeListedSection(
                     personId: personId,
-                    section: catalogued
+                    section: section
                 )
             )
         }

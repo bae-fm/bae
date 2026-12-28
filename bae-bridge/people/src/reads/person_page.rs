@@ -4,8 +4,7 @@
 //! merges.
 
 use crate::types::BridgeAlbumLayout;
-use bae_store::query::to_u64;
-use bae_store::{DbError, Store, WindowRead};
+use bae_store::{DbError, Store};
 
 /// How many rows of tiles an *Albums* or a role section shows.
 const TILE_ROWS_SHOWN: u64 = 2;
@@ -19,21 +18,6 @@ pub(crate) fn albums_shown_at_most(layout: BridgeAlbumLayout) -> u64 {
     match layout {
         BridgeAlbumLayout::Tiles { per_row } => TILE_ROWS_SHOWN.saturating_mul(per_row),
         BridgeAlbumLayout::Rows => ROWS_SHOWN.unsigned_abs(),
-    }
-}
-
-/// One window of an *Albums*, role, *Members* or *Member of* section, with how
-/// many rows the section has, both read on one snapshot.
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct SectionWindow<R> {
-    pub(crate) read: WindowRead<R>,
-    pub(crate) count: u64,
-}
-
-impl<R> SectionWindow<R> {
-    /// The window `read` of a section whose count read `entries` rows.
-    pub(crate) fn of(read: WindowRead<R>, entries: i64) -> Result<Self, DbError> {
-        Ok(Self { read, count: to_u64(entries, "a count")? })
     }
 }
 

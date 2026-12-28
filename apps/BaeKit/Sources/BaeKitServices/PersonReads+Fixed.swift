@@ -64,14 +64,6 @@ import BaeKitStore
                     )
                 },
                 shownText: { _, _ in .fixed(shownText) },
-                albums: { _, kind in
-                    let rows = albums(kind)
-                    return .fixed(
-                        rows,
-                        answers: answers,
-                        sectionEnd: .listed(rows.count)
-                    )
-                },
                 members: { _, _ in
                     .fixed(
                         members,
@@ -80,13 +72,6 @@ import BaeKitStore
                             members.count,
                             discogs: membersDiscogs
                         )
-                    )
-                },
-                works: { _ in
-                    .fixed(
-                        works,
-                        answers: answers,
-                        sectionEnd: worksShown.map(PersonSectionEnd.shown)
                     )
                 }
             )
@@ -109,7 +94,7 @@ import BaeKitStore
             { _, section in
                 guard
                     let kind = sections.map(\.kind)
-                        .first(where: { $0.catalogued == section })
+                        .first(where: { $0.source == .catalogued(section) })
                 else {
                     fatalError("No fixed section \(section)")
                 }

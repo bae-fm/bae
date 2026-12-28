@@ -67,16 +67,15 @@ async fn band() -> (Store, bae_util::test_files::TestFolder) {
 async fn rows(
     db: &Store,
     artist: &str,
-    side: MembershipSide,
+    section: BridgeMembershipSection,
     limit: u64,
 ) -> Vec<BridgePersonMember> {
-    subscribe_person_member_window(db, artist, side, ListWindow { from: None, limit })
+    subscribe_person_member_window(db, artist, section, ListWindow { from: None, limit })
         .next_inline()
         .await
         .expect("the query stays open")
         .result
         .unwrap()
-        .section
         .read
         .rows
         .into_iter()
@@ -86,9 +85,8 @@ async fn rows(
 
 /// The names of a window's people, and how many people its section has.
 fn names_and_count(window: PersonMemberSectionWindow) -> (Vec<String>, u64) {
-    let section = window.section;
-    let names = section.read.rows.into_iter().map(|(member, _key)| member.name).collect();
-    (names, section.count)
+    let names = window.read.rows.into_iter().map(|(member, _key)| member.name).collect();
+    (names, window.count)
 }
 
 /// Where the Discogs notice of the *Members* section of `PERSON` leads: on
@@ -97,7 +95,7 @@ async fn notice_pages(db: &Store) -> (Option<String>, Option<String>) {
     let window = subscribe_person_member_window(
         db,
         PERSON,
-        MembershipSide::Members,
+        BridgeMembershipSection::Members,
         ListWindow { from: None, limit: 10 },
     )
     .next_inline()
@@ -137,7 +135,7 @@ async fn a_section_names_the_bands_discogs_page_while_it_shows_a_membership_disc
 
 /// The id of the member of `PERSON` named `name`.
 async fn member_id(db: &Store, name: &str) -> String {
-    rows(db, PERSON, MembershipSide::Members, 10)
+    rows(db, PERSON, BridgeMembershipSection::Members, 10)
         .await
         .into_iter()
         .find(|row| row.name == name)
@@ -152,7 +150,7 @@ fn names(rows: &[BridgePersonMember]) -> Vec<&str> {
 #[tokio::test]
 async fn the_members_list_by_name_with_what_they_play() {
     let (db, _tmp) = band().await;
-    let found = rows(&db, PERSON, MembershipSide::Members, 5).await;
+    let found = rows(&db, PERSON, BridgeMembershipSection::Members, 5).await;
     assert_eq!(names(&found), ["Amy Member", "Other Name", "Zed Member"]);
     assert_eq!(found[0].instruments, Vec::<String>::new());
     assert_eq!(found[1].instruments, ["voice"]);
@@ -164,27 +162,27 @@ async fn the_members_list_by_name_with_what_they_play() {
 async fn a_member_lists_its_bands() {
     let (db, _tmp) = band().await;
     let other = member_id(&db, "Other Name").await;
-    let found = rows(&db, &other, MembershipSide::MemberOf, 5).await;
+    let found = rows(&db, &other, BridgeMembershipSection::MemberOf, 5).await;
     assert_eq!(names(&found), ["Person Name"]);
     assert_eq!(found[0].instruments, ["voice"]);
-    assert_eq!(rows(&db, &other, MembershipSide::Members, 5).await, []);
+    assert_eq!(rows(&db, &other, BridgeMembershipSection::Members, 5).await, []);
 }
 
 #[tokio::test]
 async fn a_window_from_a_key_its_start_and_the_count_agree() {
     let (db, _tmp) = band().await;
     assert_eq!(
-        names(&rows(&db, PERSON, MembershipSide::Members, 2).await),
+        names(&rows(&db, PERSON, BridgeMembershipSection::Members, 2).await),
         ["Amy Member", "Other Name"]
     );
-    let key = person_member_key_at(&db, PERSON, MembershipSide::Members, 1)
+    let key = person_member_key_at(&db, PERSON, BridgeMembershipSection::Members, 1)
         .await
         .unwrap()
         .expect("a key");
     let from = subscribe_person_member_window(
         &db,
         PERSON,
-        MembershipSide::Members,
+        BridgeMembershipSection::Members,
         ListWindow { from: Some(key), limit: 5 },
     )
     .next_inline()
@@ -192,16 +190,19 @@ async fn a_window_from_a_key_its_start_and_the_count_agree() {
     .unwrap()
     .result
     .unwrap();
-    assert_eq!(from.section.read.before.row, 1);
+    assert_eq!(from.read.before.row, 1);
     assert_eq!(names_and_count(from), (vec!["Other Name".into(), "Zed Member".into()], 3));
-    let count = subscribe_person_member_count(&db, PERSON, MembershipSide::Members)
+    let count = subscribe_person_member_count(&db, PERSON, BridgeMembershipSection::Members)
         .next_inline()
         .await
         .unwrap()
         .unwrap();
     assert_eq!(count, 3);
     let other = member_id(&db, "Other Name").await;
-    assert!(person_member_key_at(&db, &other, MembershipSide::Members, 0).await.unwrap().is_none());
+    assert!(person_member_key_at(&db, &other, BridgeMembershipSection::Members, 0)
+        .await
+        .unwrap()
+        .is_none());
 }
 
 #[tokio::test]
@@ -210,7 +211,7 @@ async fn a_member_that_leaves_changes_a_short_window_and_its_count_together() {
     let mut live = subscribe_person_member_window(
         &db,
         PERSON,
-        MembershipSide::Members,
+        BridgeMembershipSection::Members,
         ListWindow { from: None, limit: 2 },
     );
     let first = live.next_inline().await.expect("the query stays open").result.unwrap();

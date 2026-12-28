@@ -430,7 +430,7 @@ coven::read!(
 
 /// Follow how many rows the list of `section` of the page of `artist` has, and
 /// how many items they show.
-pub(crate) fn subscribe_person_listing_count(
+pub fn subscribe_person_listing_count(
     store: &Store,
     artist: &str,
     section: &PersonSectionKind,
@@ -460,6 +460,8 @@ fn length_read(artist: &str, section: &PersonSectionKind) -> coven::ReadAs<(i64,
     }
 }
 
+#[cfg(test)]
+mod held_tests;
 #[cfg(test)]
 #[path = "person_listing_tests.rs"]
 mod tests;

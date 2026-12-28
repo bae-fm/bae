@@ -13,8 +13,10 @@ pub(crate) type LiveListWindow = values::LiveListWindow<ListRows>;
 pub enum BridgePeopleList {
     /// The rows of a composer's page.
     ComposerPage { person_id: String },
-    /// The tiles or rows of one section of a person's page.
-    PersonSection { person_id: String, section: crate::types::BridgePersonSectionKind },
+    /// The people of one section of a person's page. The lists of its other
+    /// sections have what the catalogs list too, which
+    /// `subscribe_person_listing_view` reads.
+    PersonSection { person_id: String, section: crate::types::BridgeMembershipSection },
     /// The artists an artist picker's `text` finds; blank text finds none.
     ArtistSearch { text: String },
     /// The people a merge's finder finds for `text`, everyone bae knows but
@@ -35,21 +37,8 @@ pub enum BridgePeoplePagedList {
 /// The rows of a people list's window or page.
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgePeopleListRows {
-    /// The tiles of a person's *Albums* or role section.
-    Albums {
-        rows: Vec<crate::types::BridgeAlbumAppearance>,
-        /// How many albums the section has.
-        count: u64,
-    },
     ComposerPage {
         rows: Vec<crate::types::BridgeComposerDetailRow>,
-    },
-    /// The rows of a person's *Works* section.
-    PersonWorks {
-        rows: Vec<crate::types::BridgePersonWork>,
-        /// How many rows from the list's top the person's page shows: its
-        /// first five works with the parts beneath them.
-        shown: u64,
     },
     /// The rows of a person's *Members* or *Member of* section.
     PersonMembers {
