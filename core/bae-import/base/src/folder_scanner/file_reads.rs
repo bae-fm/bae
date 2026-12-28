@@ -21,6 +21,7 @@ use crate::ImportError;
 use coven::{FileBudget, FileLease, LeasePlace};
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
+use tokio_util::sync::CancellationToken;
 
 /// How many bytes of the pictures tracks embed a pass holds at once. A
 /// release's draft takes its tracks' pictures, read by the walk, and is
@@ -116,13 +117,23 @@ pub struct FileReads {
     /// The installation's places for open files: every read of a file takes
     /// one, on the thread that reads, before it opens the file.
     files: FileBudget,
+    /// Cancelled once what these reads are for is given up.
+    stop: CancellationToken,
 }
 
 impl FileReads {
     /// A FileReads that has read nothing yet. FileReads reads a track's tags
     /// through `tags` and opens each file in a place of `files`.
     pub fn new(tags: Arc<dyn FileTagReader>, files: FileBudget) -> Self {
-        Self { known: Mutex::new(Known::default()), tags, files }
+        Self { known: Mutex::new(Known::default()), tags, files, stop: CancellationToken::new() }
+    }
+
+    /// These reads, given up once `stop` is cancelled:
+    /// [`Self::tag_snapshot`] then opens no further file and answers
+    /// [`ImportError::Stopped`].
+    pub fn given_up_by(mut self, stop: CancellationToken) -> Self {
+        self.stop = stop;
+        self
     }
 
     /// One place of the budget, for the read of one file or folder, taken
@@ -206,7 +217,7 @@ impl FileReads {
                 FileRead::Track(TrackRead { stream: None, tags: Some(tags) }),
             )?;
         }
-        Ok(Self { known: Mutex::new(known), tags, files })
+        Ok(Self { known: Mutex::new(known), tags, files, stop: CancellationToken::new() })
     }
 
     fn with_known<T>(&self, action: impl FnOnce(&mut Known) -> T) -> T {
@@ -370,6 +381,9 @@ impl FileReads {
             let (observation, tags, pictures) = match (tags, pictures) {
                 (Some(tags), Some(pictures)) => (observation, tags, pictures),
                 _ => {
+                    if self.stop.is_cancelled() {
+                        return Err(ImportError::Stopped);
+                    }
                     let place = self
                         .place()
                         .map_err(|error| ImportError::FileTags { detail: error.to_string() })?;

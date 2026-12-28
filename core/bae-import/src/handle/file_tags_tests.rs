@@ -78,6 +78,76 @@ async fn a_file_whose_tags_do_not_parse_leaves_the_others_to_make_the_draft() {
     );
 }
 
+/// The service's stop gives up a reading of a candidate's tags after the file
+/// under way: it opens no further file and stores nothing.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stop_gives_up_a_reading_of_file_tags_between_files() {
+    let StoredCandidate { mut handle, key, tmp: _tmp, .. } = unread_stored_candidate().await;
+    let (reader, reached, gate) = CountingFileTagReader::held();
+    let reader = std::sync::Arc::new(reader);
+    handle.services.file_tags = reader.clone();
+    let picking = handle.clone();
+    let picked_key = key.clone();
+    let pick =
+        bae_util::test_spawn::task(
+            async move { picking.select_candidate_file_tags(picked_key).await },
+        );
+    bae_util::test_spawn::on_blocking_pool(move || reached.recv().expect("the read starts")).await;
+
+    let stopping = handle.clone();
+    let stopped = bae_util::test_spawn::task(async move {
+        bae_util::test_spawn::on_blocking_pool(move || stopping.stop_and_join()).await;
+    });
+    tokio::time::timeout(HANG_GUARD, handle.tasks.cancelled())
+        .await
+        .expect("the stop reaches the service's set");
+    gate.open();
+
+    let picked = tokio::time::timeout(HANG_GUARD, pick).await.expect("the pick ends").unwrap();
+    assert!(matches!(picked, Err(crate::ImportError::Stopped)), "{picked:?}");
+    tokio::time::timeout(HANG_GUARD, stopped).await.expect("the stop ends").unwrap();
+    assert_eq!(reader.read_count(), 1, "no file is opened after the stop");
+    assert_eq!(stored_tags(&handle, &key).await, None);
+}
+
+/// A file decision reads the tags of the files it reshapes, which the
+/// service's stop gives up after the file under way, storing no decision.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stop_gives_up_a_file_decisions_reading_between_files() {
+    let StoredCandidate { mut handle, key, tmp: _tmp, .. } =
+        stored_candidate_with_sheet(SECOND_FILE_IN_TWO).await;
+    let (reader, reached, gate) = CountingFileTagReader::held();
+    let reader = std::sync::Arc::new(reader);
+    handle.services.file_tags = reader.clone();
+    let deciding = handle.clone();
+    let decided_key = key.clone();
+    let decision = bae_util::test_spawn::task(async move {
+        deciding
+            .set_sheet_place(
+                decided_key,
+                "Disc.cue".to_string(),
+                crate::folder_scanner::SheetPlace::Ignored,
+            )
+            .await
+    });
+    bae_util::test_spawn::on_blocking_pool(move || reached.recv().expect("the read starts")).await;
+
+    let stopping = handle.clone();
+    let stopped = bae_util::test_spawn::task(async move {
+        bae_util::test_spawn::on_blocking_pool(move || stopping.stop_and_join()).await;
+    });
+    tokio::time::timeout(HANG_GUARD, handle.tasks.cancelled())
+        .await
+        .expect("the stop reaches the service's set");
+    gate.open();
+
+    let decided =
+        tokio::time::timeout(HANG_GUARD, decision).await.expect("the decision ends").unwrap();
+    assert!(matches!(decided, Err(crate::ImportError::Stopped)), "{decided:?}");
+    tokio::time::timeout(HANG_GUARD, stopped).await.expect("the stop ends").unwrap();
+    assert_eq!(reader.read_count(), 1, "no file is opened after the stop");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn matching_file_observations_reuse_the_stored_tag_snapshot() {
     let StoredCandidate { mut handle, key, tmp: _tmp, .. } = unread_stored_candidate().await;

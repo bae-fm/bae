@@ -43,14 +43,21 @@ fn extraction_reads_every_file_before_returning_one_snapshot() {
         .collect::<Vec<_>>();
     let reader = CountingReader::default();
 
-    let snapshot =
-        extract_file_tag_snapshot(&files, 8, 2, &reader, &bae_util::test_files::lease()).unwrap();
+    let snapshot = extract_file_tag_snapshot(
+        &files,
+        8,
+        2,
+        &reader,
+        &bae_util::test_files::lease(),
+        &Default::default(),
+    )
+    .unwrap();
 
     assert_eq!(snapshot.files.len(), 2);
     assert_eq!(reader.0.load(std::sync::atomic::Ordering::Relaxed), 2);
     assert_eq!(
         snapshot.files.iter().map(|fact| &fact.observation).collect::<Vec<_>>(),
-        observe_audio_files(&files).unwrap().iter().collect::<Vec<_>>()
+        observe_audio_files(&files, &Default::default()).unwrap().iter().collect::<Vec<_>>()
     );
 }
 
@@ -61,8 +68,15 @@ fn extraction_refuses_a_file_whose_scanned_size_changed() {
     let file = ScannedFile::new(path, "01.flac".to_string(), 5, 1);
     let reader = CountingReader::default();
 
-    let error = extract_file_tag_snapshot(&[file], 1, 0, &reader, &bae_util::test_files::lease())
-        .unwrap_err();
+    let error = extract_file_tag_snapshot(
+        &[file],
+        1,
+        0,
+        &reader,
+        &bae_util::test_files::lease(),
+        &Default::default(),
+    )
+    .unwrap_err();
 
     assert!(matches!(error, ImportError::FileTags { detail } if detail.contains("changed after")));
     assert_eq!(reader.0.load(std::sync::atomic::Ordering::Relaxed), 0);

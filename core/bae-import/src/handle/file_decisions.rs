@@ -272,7 +272,8 @@ impl ImportServiceHandle {
             let reads = crate::folder_scanner::FileReads::new(
                 self.services.file_tags.clone(),
                 self.services.files.clone(),
-            );
+            )
+            .given_up_by(self.tasks.stop_token());
             let initialized = self
                 .services
                 .diagnostics

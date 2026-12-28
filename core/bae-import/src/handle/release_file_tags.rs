@@ -41,6 +41,7 @@ impl ImportServiceHandle {
             .map(|(file, _)| crate::extraction::release::library_file(file))
             .collect();
         let reader = self.services.file_tags.clone();
+        let stop = self.tasks.stop_token();
         let (values, units) = self
             .services
             .diagnostics
@@ -58,6 +59,7 @@ impl ImportServiceHandle {
                     &audio_files,
                     reader.as_ref(),
                     &lease,
+                    &stop,
                 )?;
                 let values = crate::file_tag_mapper::file_metadata_values(
                     &categorized,

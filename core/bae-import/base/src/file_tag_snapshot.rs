@@ -10,6 +10,7 @@ use bae_catalogs::StoreMarker;
 use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_util::content_type::ContentType;
 use coven::{FileLease, LeasePlace};
+use tokio_util::sync::CancellationToken;
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub struct FileObservation {
@@ -303,10 +304,27 @@ impl FileTagReading {
     }
 }
 
+/// [`ImportError::Stopped`] once `stop` is cancelled, which a loop over files
+/// asks before each file, so that a stop waits for one file at most.
+fn unless_cancelled(stop: &CancellationToken) -> Result<(), ImportError> {
+    match stop.is_cancelled() {
+        true => Err(ImportError::Stopped),
+        false => Ok(()),
+    }
+}
+
+/// Each of `audio_files` as it stands now, given up once `stop` is cancelled.
 pub fn observe_audio_files(
     audio_files: &[ScannedFile],
+    stop: &CancellationToken,
 ) -> Result<Vec<FileObservation>, ImportError> {
-    Ok(audio_files.iter().map(observe_file).collect::<Result<_, _>>()?)
+    audio_files
+        .iter()
+        .map(|file| {
+            unless_cancelled(stop)?;
+            Ok(observe_file(file)?)
+        })
+        .collect()
 }
 
 /// Why a read of one file's tags failed at the file itself.
@@ -426,19 +444,24 @@ pub fn extract_file_tag_snapshot(
     file_edit_revision: u64,
     reader: &dyn FileTagReader,
     lease: &FileLease,
+    stop: &CancellationToken,
 ) -> Result<FileTagSnapshot, ImportError> {
-    Ok(extract_file_tag_reading(audio_files, reader, lease)?
+    Ok(extract_file_tag_reading(audio_files, reader, lease, stop)?
         .into_snapshot(scan_generation, file_edit_revision))
 }
 
+/// The tags of each of `audio_files` as `reader` reads them now, opening each
+/// file in a place of `lease`, given up once `stop` is cancelled.
 pub fn extract_file_tag_reading(
     audio_files: &[ScannedFile],
     reader: &dyn FileTagReader,
     lease: &FileLease,
+    stop: &CancellationToken,
 ) -> Result<FileTagReading, ImportError> {
     let mut facts = Vec::with_capacity(audio_files.len());
     let mut distinct = DistinctPictures::default();
     for file in audio_files {
+        unless_cancelled(stop)?;
         let (before, read) = read_observed(file, reader, lease.place_blocking())?;
         let (tags, pictures) = match read {
             Ok(read) => {

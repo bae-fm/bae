@@ -90,8 +90,12 @@ pub fn read_file_tags(
             ))
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let reading =
-        extract_file_tag_reading(&scanned, &LoftyFileTagReader, &bae_util::test_files::lease())?;
+    let reading = extract_file_tag_reading(
+        &scanned,
+        &LoftyFileTagReader,
+        &bae_util::test_files::lease(),
+        &Default::default(),
+    )?;
     file_tag_facts_values(&reading.files, folder_name)
 }
 

@@ -63,11 +63,13 @@ impl ImportServiceHandle {
         let audio_files = candidate.files.audio().cloned().collect::<Vec<_>>();
         let file_edit_revision = candidate.file_edit_revision;
         let lease = bae_store::lease_one(&self.services.files).await;
+        let stop = self.tasks.stop_token();
         let snapshot = self
             .services
             .diagnostics
             .blocking("read a candidate's file tags", move || {
-                let observations = crate::file_tag_snapshot::observe_audio_files(&audio_files)?;
+                let observations =
+                    crate::file_tag_snapshot::observe_audio_files(&audio_files, &stop)?;
                 if let Some(snapshot) = stored_snapshot.filter(|snapshot| {
                     file_tag_snapshot_match(
                         snapshot,
@@ -84,6 +86,7 @@ impl ImportServiceHandle {
                     file_edit_revision,
                     reader.as_ref(),
                     &lease,
+                    &stop,
                 )
             })
             .await??;
