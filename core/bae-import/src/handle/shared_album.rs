@@ -9,8 +9,11 @@ impl ImportServiceHandle {
     /// are of, its pressing unknown, and apply what those pressings agree on
     /// to its draft (see `crate::shared_album`).
     ///
-    /// Runs to completion once asked for, and like a pick it ends whatever
-    /// identification the candidate had going and announces the change.
+    /// Dropping the caller does not end the work. The service's stop gives up
+    /// a catalog read still under way, and the link then stores nothing and
+    /// fails with [`crate::ImportError::Stopped`]. Like a pick, it ends
+    /// whatever identification the candidate had going and announces the
+    /// change.
     pub async fn link_candidate_shared_album(
         &self,
         candidate_key: crate::CandidateKey,

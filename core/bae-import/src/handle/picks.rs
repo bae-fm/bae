@@ -105,12 +105,15 @@ impl ImportServiceHandle {
     /// Nothing comes back. The per-candidate query sees the write and
     /// redraws the pane from it, which is the same thing a relaunch does.
     ///
-    /// Runs to completion once asked for, through the handle's `committed`
-    /// wrapper: the person's decision stands whether or not they are still
-    /// looking at the candidate when its release fetch and write finish. The
-    /// decision also ends whatever identification the candidate had going,
-    /// through the handle's cancellation, inside that same write, so no run
-    /// can answer a candidate a person has already answered.
+    /// Dropping the caller does not end the work, which runs through the
+    /// handle's `committed` wrapper: the person's decision stands whether or
+    /// not they are still looking at the candidate when its release fetch and
+    /// write finish. The service's stop gives up a catalog read still under
+    /// way, and the pick then stores no link and fails with
+    /// [`crate::ImportError::Stopped`]. The decision also ends whatever
+    /// identification the candidate had going, through the handle's
+    /// cancellation, inside that same write, so no run can answer a candidate
+    /// a person has already answered.
     ///
     /// Each fetch it waits on is told to `steps`.
     pub async fn select_candidate_release(
