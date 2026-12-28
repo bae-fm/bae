@@ -7,8 +7,8 @@ protocol PointerAnsweringWindow: NSWindow {
     var pointer: NSPoint { get set }
 }
 
-/// A test's window, which answers that the pointer is outside it, and takes a
-/// new size with no animation.
+/// A test's window, which answers that the pointer is outside it, takes a new
+/// size with no animation, and leaves a press on its title bar to the views.
 ///
 /// After each update SwiftUI asks the window where the pointer is and hovers
 /// the view under it, with no event that `PersonInputDrop` could stop, so the
@@ -20,6 +20,13 @@ protocol PointerAnsweringWindow: NSWindow {
 /// AppKit animates a zoom in as many steps as the Mac has time for, and the
 /// views lay out again at each step, so the work a test counts would follow
 /// the Mac's load.
+///
+/// AppKit puts click recognizers on a window's frame for single and double
+/// clicks on the title bar. A screen that a test hosts with no title bar of
+/// bae's own draws its top row there, and a recognizer sometimes takes a press
+/// on that row from the SwiftUI button under it. So the window turns the
+/// recognizers off. bae's own title bar handles its double click itself
+/// (`WindowDragArea`).
 class PointerOutsideWindow: NSWindow, PointerAnsweringWindow {
     /// A test's window around `content`: one that can become key, or one that
     /// never does (`SnapshotTestWindow`), whose tables take each press whether
@@ -38,6 +45,17 @@ class PointerOutsideWindow: NSWindow, PointerAnsweringWindow {
     override var mouseLocationOutsideOfEventStream: NSPoint { pointer }
 
     override func animationResizeTime(_: NSRect) -> TimeInterval { 0 }
+
+    override func sendEvent(_ event: NSEvent) {
+        // At each press, since AppKit owns the frame view and its recognizers.
+        if event.type == .leftMouseDown {
+            for recognizer in contentView?.superview?.gestureRecognizers ?? []
+            where recognizer is NSClickGestureRecognizer {
+                recognizer.isEnabled = false
+            }
+        }
+        super.sendEvent(event)
+    }
 
     /// Whether Tab stops at buttons, checkboxes and switches
     /// (`SnapshotTestSupport.withKeyboardNavigation`).
