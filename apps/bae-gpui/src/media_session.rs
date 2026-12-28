@@ -3,7 +3,9 @@ use std::{cell::Cell, io, sync::Arc};
 use bae_gpui_bae_kit::unless_released::UpdateUnlessClosed;
 use bae_gpui_bae_kit::{bridge_words::BridgeText, strings::Strings, text, AppHandle};
 use bae_gpui_bae_kit_services::{
-    media_session::{MediaError, MediaEvent, MediaOccurrences, MediaPlayback, MediaPublication},
+    media_session::{
+        MediaError, MediaEvent, MediaMetadata, MediaOccurrences, MediaPlayback, MediaPublication,
+    },
     AppService,
 };
 use gpui::{AnyWindowHandle, App, Entity, Global, RenderImage};
@@ -94,13 +96,19 @@ impl DesktopPublication {
     fn new(publication: MediaPublication, strings: &Strings) -> Self {
         let metadata = publication.playback.as_ref().map(|playback| &playback.metadata);
         Self {
-            title: metadata.map(|metadata| {
-                metadata.title.clone().unwrap_or_else(|| {
+            title: metadata.map(|metadata| match metadata {
+                MediaMetadata::Library { title, .. } => title.clone(),
+                MediaMetadata::Preview { name } => name.clone(),
+                MediaMetadata::Removed => {
                     text!(strings, Core, "core.playback.removed_track").into_owned()
-                })
+                }
             }),
-            artist: metadata
-                .and_then(|metadata| metadata.artist.as_ref().map(|artist| artist.text(strings))),
+            artist: metadata.and_then(|metadata| match metadata {
+                MediaMetadata::Library { artist, .. } => {
+                    artist.as_ref().map(|artist| artist.text(strings))
+                }
+                MediaMetadata::Preview { .. } | MediaMetadata::Removed => None,
+            }),
             playback: publication.playback,
             artwork: publication.artwork,
             timeline_changed: publication.timeline_changed,

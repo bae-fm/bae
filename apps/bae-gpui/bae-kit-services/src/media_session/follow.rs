@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
 };
 use gpui::{App, AppContext, Context, Entity, RenderImage, Subscription, Task};
 
-use super::{MediaCommand, MediaControlService, MediaOccurrences, MediaPlayback};
+use super::{MediaCommand, MediaControlService, MediaMetadata, MediaOccurrences, MediaPlayback};
 use crate::{ImageCore, ImageStore, Playback, PlaybackStore, PreviewAudio};
 
 pub type MediaError = Box<dyn Error + Send + Sync>;
@@ -173,10 +173,12 @@ impl MediaSession {
     }
 
     fn load_cover(&mut self, images: &ImageStore<impl ImageCore>, cx: &mut Context<Self>) {
-        let next = self
-            .playback
-            .current()
-            .and_then(|playback| Some((playback.occurrence, playback.metadata.cover.clone()?)));
+        let next = self.playback.current().and_then(|playback| match &playback.metadata {
+            MediaMetadata::Library { cover: Some(image), .. } => {
+                Some((playback.occurrence, image.clone()))
+            }
+            _ => None,
+        });
         if self.cover == next {
             return;
         }

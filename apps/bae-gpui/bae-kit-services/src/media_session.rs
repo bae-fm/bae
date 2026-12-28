@@ -28,27 +28,40 @@ impl MediaOccurrences {
     }
 }
 
+/// What the system's controls say of what plays.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MediaMetadata {
-    /// A missing title means the library removed the playing track.
-    pub title: Option<String>,
-    pub artist: Option<BridgeCreditLine>,
-    pub album: Option<String>,
-    pub cover: Option<BridgeImageRef>,
+pub enum MediaMetadata {
+    Library {
+        title: String,
+        artist: Option<BridgeCreditLine>,
+        album: String,
+        cover: Option<BridgeImageRef>,
+    },
+    /// A preview's clip, which has its file's name only.
+    Preview { name: String },
+    /// The library removed the playing track.
+    Removed,
+}
+
+impl MediaMetadata {
+    pub fn album(&self) -> Option<&str> {
+        match self {
+            Self::Library { album, .. } => Some(album),
+            Self::Preview { .. } | Self::Removed => None,
+        }
+    }
 }
 
 impl From<BridgeNowPlayingDisplay> for MediaMetadata {
     fn from(display: BridgeNowPlayingDisplay) -> Self {
         match display {
-            BridgeNowPlayingDisplay::Library { track } => Self {
-                title: Some(track.display.title),
+            BridgeNowPlayingDisplay::Library { track } => Self::Library {
+                title: track.display.title,
                 artist: track.display.artist_line,
-                album: Some(track.display.album_title),
+                album: track.display.album_title,
                 cover: track.display.cover_image,
             },
-            BridgeNowPlayingDisplay::Removed => {
-                Self { title: None, artist: None, album: None, cover: None }
-            }
+            BridgeNowPlayingDisplay::Removed => Self::Removed,
         }
     }
 }
@@ -299,12 +312,7 @@ fn media_values(
 ) -> Option<(PlaybackSubject, Phase, MediaMetadata, Option<u64>)> {
     let (track, phase) = match media {
         BridgeMediaControlPlayback::Preview { target, duration_ms, is_playing } => {
-            let metadata = MediaMetadata {
-                title: Some(target.name.clone()),
-                artist: None,
-                album: None,
-                cover: None,
-            };
+            let metadata = MediaMetadata::Preview { name: target.name.clone() };
             let phase = if is_playing { Phase::Playing } else { Phase::Paused };
             return Some((PlaybackSubject::Preview(target), phase, metadata, Some(duration_ms)));
         }

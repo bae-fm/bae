@@ -226,8 +226,8 @@ fn metadata(
     if let Some(artist) = &next.artist {
         metadata = metadata.artist([artist.clone()]);
     }
-    if let Some(album) = &playback.metadata.album {
-        metadata = metadata.album(album.clone());
+    if let Some(album) = playback.metadata.album() {
+        metadata = metadata.album(album);
     }
     if let Some(length) = playback.duration_ms {
         let micros = i64::try_from(length).unwrap_or(i64::MAX).saturating_mul(1_000);

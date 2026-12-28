@@ -4,7 +4,7 @@ use std::{cell::RefCell, rc::Rc};
 
 use gpui::TestAppContext;
 
-use super::media_control_service_tests::{line, track, LiveCase};
+use super::media_control_service_tests::{line, title, track, LiveCase};
 
 #[gpui::test]
 fn position_before_its_track_shows_with_the_track(cx: &mut TestAppContext) {
@@ -22,6 +22,6 @@ fn position_before_its_track_shows_with_the_track(cx: &mut TestAppContext) {
 
     let published = published.borrow();
     let shown = published.last().unwrap().playback.as_ref().unwrap();
-    assert_eq!(shown.metadata.title.as_deref(), Some("Title track-2"));
+    assert_eq!(title(&shown.metadata), "Title track-2");
     assert_eq!(shown.position.unwrap().position_ms, 30_000);
 }

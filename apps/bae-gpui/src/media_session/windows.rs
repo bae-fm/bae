@@ -132,8 +132,8 @@ impl State {
             || previous.is_none_or(|previous| {
                 previous.title != next.title || previous.artist != next.artist
             })
-            || old_track.map(|playback| (&playback.metadata.album, playback.occurrence))
-                != track.map(|playback| (&playback.metadata.album, playback.occurrence));
+            || old_track.map(|playback| (playback.metadata.album(), playback.occurrence))
+                != track.map(|playback| (playback.metadata.album(), playback.occurrence));
         let timeline_changed = next.timeline_changed
             || old_track
                 .map(|playback| (playback.position, playback.duration_ms, playback.occurrence))
@@ -282,9 +282,8 @@ impl Binding {
                 let music = display.MusicProperties()?;
                 music.SetTitle(&HSTRING::from(current.title.as_deref().unwrap_or_default()))?;
                 music.SetArtist(&HSTRING::from(current.artist.as_deref().unwrap_or_default()))?;
-                music.SetAlbumTitle(&HSTRING::from(
-                    playback.metadata.album.as_deref().unwrap_or_default(),
-                ))?;
+                music
+                    .SetAlbumTitle(&HSTRING::from(playback.metadata.album().unwrap_or_default()))?;
                 if let Some(thumbnail) = thumbnail {
                     display.SetThumbnail(thumbnail)?;
                 }

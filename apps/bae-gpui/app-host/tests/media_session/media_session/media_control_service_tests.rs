@@ -13,8 +13,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     media_session::{
-        MediaCommand, MediaControlService, MediaEvent, MediaOccurrences, MediaPublication,
-        MediaSession,
+        MediaCommand, MediaControlService, MediaEvent, MediaMetadata, MediaOccurrences,
+        MediaPublication, MediaSession,
     },
     ImageStore, PlaybackSources,
 };
@@ -83,6 +83,14 @@ fn apply_timeline(
     )
 }
 
+/// The title of the library track that `metadata` describes.
+pub(super) fn title(metadata: &MediaMetadata) -> &str {
+    let MediaMetadata::Library { title, .. } = metadata else {
+        panic!("no library track plays: {metadata:?}");
+    };
+    title
+}
+
 #[test]
 fn position_before_its_track_shows_with_the_track() {
     let mut service = MediaControlService::default();
@@ -98,10 +106,11 @@ fn position_before_its_track_shows_with_the_track() {
 fn preview_owns_now_playing_only_while_active() {
     let mut service = MediaControlService::default();
     service.apply_media(preview(true), START);
-    assert_eq!(service.current().unwrap().metadata.title.as_deref(), Some("Preview Track.flac"));
+    let clip = MediaMetadata::Preview { name: "Preview Track.flac".into() };
+    assert_eq!(service.current().unwrap().metadata, clip);
 
     service.apply_media(track("track-1", false), START);
-    assert_eq!(service.current().unwrap().metadata.title.as_deref(), Some("Title track-1"));
+    assert_eq!(title(&service.current().unwrap().metadata), "Title track-1");
 }
 
 #[test]
@@ -461,7 +470,7 @@ fn idle_preview_keeps_library_now_playing(cx: &mut TestAppContext) {
 
     let published = published.borrow();
     let shown = published.last().unwrap().playback.as_ref().unwrap();
-    assert_eq!(shown.metadata.title.as_deref(), Some("Title track-1"));
+    assert_eq!(title(&shown.metadata), "Title track-1");
     assert_eq!(shown.position.unwrap().position_ms, 30_000);
 }
 
