@@ -293,8 +293,9 @@
     extension FakeStorageList {
         /// Whether `filter` keeps `row`: a release that is not in the cloud
         /// yet (on one device, uploading or failing to move there) is
-        /// local, any other is in the cloud.
-        fileprivate static func admits(
+        /// local, any other is in the cloud. A shot of a filtered list takes
+        /// its rows from this too.
+        public static func admits(
             _ filter: BridgeStorageFilter,
             _ row: BridgeStorageRow
         ) -> Bool {
@@ -311,7 +312,9 @@
             case .remote: return !local
             }
         }
+    }
 
+    extension FakeStorageList {
         fileprivate static func words(of row: BridgeStorageRow) -> String {
             "\(row.album.title) \(artistName(of: row))".lowercased()
         }

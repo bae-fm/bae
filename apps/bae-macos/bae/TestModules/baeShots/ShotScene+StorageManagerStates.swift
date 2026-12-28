@@ -1,4 +1,5 @@
 import BaeKit
+import FakeCore
 import SwiftUI
 
 @testable import MacServices
@@ -29,10 +30,7 @@ extension ShotScene {
                 width: 1_100,
                 height: 608,
                 rows: boardStorageRows.filter {
-                    switch $0.status {
-                    case .inStorage, .pinned, .pinning: true
-                    default: false
-                    }
+                    FakeStorageList.admits(.remote, $0)
                 },
                 filter: .remote
             )
