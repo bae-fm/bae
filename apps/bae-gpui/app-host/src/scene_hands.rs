@@ -95,7 +95,7 @@ impl<'a> SceneHands<'a> {
     /// Clicks the `nth` control that says `label`, counting from the top of the paint order,
     /// and waits for the app to settle.
     pub fn press_nth(&mut self, label: &str, nth: usize) -> gpui::Result<()> {
-        self.click(label, nth)?;
+        self.click(label, None, nth)?;
         self.settle()
     }
 
@@ -112,16 +112,7 @@ impl<'a> SceneHands<'a> {
     /// Clicks the `nth` button that says `label`, counting from the top of the paint order,
     /// among the controls that say it, and waits for the app to settle.
     pub fn press_button(&mut self, label: &str, nth: usize) -> gpui::Result<()> {
-        self.cx.update_window(self.window.into(), |_, window, cx| {
-            let painted = painted_elements(window, cx);
-            let mut buttons =
-                painted.iter().filter(|(role, said, _)| *role == Role::Button && said == label);
-            let (_, _, bounds) = buttons.nth(nth).ok_or_else(|| {
-                std::io::Error::other(format!("No button {nth} says {label}: {painted:?}"))
-            })?;
-            click_at(bounds.center(), MouseButton::Left, Modifiers::none(), window, cx);
-            Ok::<_, std::io::Error>(())
-        })??;
+        self.click(label, Some(Role::Button), nth)?;
         self.settle()
     }
 
@@ -129,7 +120,7 @@ impl<'a> SceneHands<'a> {
     /// row to the selection, and waits for the app to settle.
     pub fn press_adding(&mut self, label: &str) -> gpui::Result<()> {
         self.cx.update_window(self.window.into(), |_, window, cx| {
-            let position = center_of(label, 0, window, cx)?;
+            let position = center_of(label, None, 0, window, cx)?;
             let adding = Modifiers::secondary_key(cx);
             click_at(position, MouseButton::Left, adding, window, cx);
             Ok::<_, std::io::Error>(())
@@ -140,7 +131,7 @@ impl<'a> SceneHands<'a> {
     /// Clicks `label` for a command whose `call` the fixture holds, and waits for the app to
     /// settle around it.
     pub fn press_holding(&mut self, label: &str, call: &str) -> gpui::Result<()> {
-        self.click(label, 0)?;
+        self.click(label, None, 0)?;
         self.settle_holding(call)
     }
 
@@ -182,7 +173,7 @@ impl<'a> SceneHands<'a> {
     /// draws as hovered, and waits for the app to settle.
     pub fn hover(&mut self, label: &str) -> gpui::Result<()> {
         self.cx.update_window(self.window.into(), |_, window, cx| {
-            let position = center_of(label, 0, window, cx)?;
+            let position = center_of(label, None, 0, window, cx)?;
             window.dispatch_event(moved_to(position).to_platform_input(), cx);
             Ok::<_, std::io::Error>(())
         })??;
@@ -192,9 +183,9 @@ impl<'a> SceneHands<'a> {
     /// Turns the wheel over the first control or line that says `label` until what is under
     /// it has scrolled `down` further, and waits for the app to settle.
     pub fn scroll(&mut self, label: &str, down: Pixels) -> gpui::Result<()> {
-        let position = self
-            .cx
-            .update_window(self.window.into(), |_, window, cx| center_of(label, 0, window, cx))??;
+        let position = self.cx.update_window(self.window.into(), |_, window, cx| {
+            center_of(label, None, 0, window, cx)
+        })??;
         // A list scrolls no further in one turn than the rows it has laid out.
         let notch = px(100.);
         let mut left = down;
@@ -347,9 +338,9 @@ impl<'a> SceneHands<'a> {
         Ok(())
     }
 
-    fn click(&mut self, label: &str, nth: usize) -> gpui::Result<()> {
+    fn click(&mut self, label: &str, role: Option<Role>, nth: usize) -> gpui::Result<()> {
         self.cx.update_window(self.window.into(), |_, window, cx| {
-            let position = center_of(label, nth, window, cx)?;
+            let position = center_of(label, role, nth, window, cx)?;
             click_at(position, MouseButton::Left, Modifiers::none(), window, cx);
             Ok::<_, std::io::Error>(())
         })??;
@@ -362,18 +353,24 @@ fn moved_to(position: Point<Pixels>) -> MouseMoveEvent {
 }
 
 /// The middle of the `nth` control or line that says `label`, counting from the top of the
-/// paint order.
+/// paint order among the elements of `role`, or among all of them.
 fn center_of(
     label: &str,
+    role: Option<Role>,
     nth: usize,
     window: &mut Window,
     cx: &mut App,
 ) -> std::io::Result<Point<Pixels>> {
     let painted = painted_elements(window, cx);
-    let found = painted.iter().filter(|(_, said, _)| said == label).nth(nth);
-    let said = || painted.iter().map(|(_, said, _)| said).collect::<Vec<_>>();
-    let (_, _, bounds) = found
-        .ok_or_else(|| std::io::Error::other(format!("Nothing says {label}: {:?}", said())))?;
+    let found = painted
+        .iter()
+        .filter(|(painted_as, said, _)| {
+            said == label && role.is_none_or(|role| role == *painted_as)
+        })
+        .nth(nth);
+    let (_, _, bounds) = found.ok_or_else(|| {
+        std::io::Error::other(format!("Nothing {role:?} says {label}: {painted:?}"))
+    })?;
     Ok(bounds.center())
 }
 
