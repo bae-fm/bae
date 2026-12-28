@@ -49,7 +49,7 @@ pub(crate) async fn commit_reading_under(
             watched_folder_path: root.to_path_buf(),
             folder: folder.into(),
             stamp,
-            decision: Some((
+            because: crate::FolderReadAgain::Decided(
                 bae_import_base::folder_scanner::FolderReleaseDecisionKey {
                     watched_folder_path: root.to_path_buf(),
                     relative_folder: bae_import_base::RelativeFolder::test(folder),
@@ -59,7 +59,7 @@ pub(crate) async fn commit_reading_under(
                     author: bae_import_base::folder_scanner::FolderReleaseDecisionAuthor::User,
                     grouping: bae_import_base::CandidateKey::grouping(folder),
                 },
-            )),
+            ),
             scanned_decisions: Vec::new(),
             items: items
                 .into_iter()
@@ -71,7 +71,6 @@ pub(crate) async fn commit_reading_under(
                     })
                 })
                 .collect(),
-            directories: Some(Vec::new()),
         })
         .await
 }

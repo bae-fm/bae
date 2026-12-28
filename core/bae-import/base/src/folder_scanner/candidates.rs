@@ -289,7 +289,8 @@ pub struct FolderSidecar {
     pub files: SidecarFiles,
 }
 
-/// A folder's sidecar files as the scan read them.
+/// A folder's sidecar files as the scan read them, or that a release of its own
+/// is still downloading.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum SidecarFiles {
     /// Every file, in the release file order, each an artwork, a document, or
@@ -301,9 +302,12 @@ pub enum SidecarFiles {
     /// file, as the scan read it.
     Invalid(Vec<SkippedFile>),
     /// A download into the folder is still running, so what it will hold is
-    /// not known yet; a release that takes them in waits for it, as a
-    /// release with a download running in it is not offered at all.
+    /// not known yet; a release that takes them in waits for it.
     Downloading,
+    /// The files are the tracks of a release of the folder's own, which is not
+    /// offered while a download into them runs. No other release takes them
+    /// in, so a grouping of releases beside them waits for nothing.
+    ReleaseDownloading,
 }
 
 /// Only the durable folder-scan tables key items this way, and those are

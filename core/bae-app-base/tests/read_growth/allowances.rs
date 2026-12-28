@@ -442,6 +442,7 @@ const GROW: &[Grows] = &[
             "bae_import_list::pane_read::PaneSummary",
             "bae_import_tables::folder_scans::file_decisions::ReleasesReadingFiles",
             "bae_import_tables::folder_scans::file_reads::ScanBatchReadings",
+            "bae_import_tables::folder_scans::file_reads::StoredFolderRows",
             "bae_import_tables::folder_scans::read::ItemsAtKeys",
             "bae_import_tables::folder_scans::tag_snapshot::EntryTagSnapshotAt",
             "bae_import_tables::folder_scans::tag_snapshot::TagSnapshotAt",

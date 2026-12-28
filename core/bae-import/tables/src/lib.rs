@@ -32,8 +32,8 @@ pub mod watched_folders;
 pub use folder_scans::DbCandidateFileTagSnapshot;
 pub use folder_scans::{FinishedScan, ScanItemWrite};
 pub use folder_scans::{
-    FolderEntryToWrite, FolderReadingCommit, FolderReadingWrite, ScanItemReadings, ScanItemSeed,
-    ScanItemToWrite,
+    FolderEntryToWrite, FolderReadAgain, FolderReadingCommit, FolderReadingStamp,
+    FolderReadingWrite, ScanItemReadings, ScanItemSeed, ScanItemToWrite, StoredFolder,
 };
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 pub use import_state::DbCandidatePaneRows;

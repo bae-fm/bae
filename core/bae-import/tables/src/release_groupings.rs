@@ -522,7 +522,8 @@ coven::read!(
 ///
 /// At most one release reads a folder's files: while another grouping sits in
 /// a folder with a sidecar, only the one already reading it may. Files still
-/// downloading are read by no release until the download ends.
+/// downloading are read by no release until the download ends. The tracks of a
+/// release of the folder's own are none of the grouping's, downloading or not.
 fn parent_files_on(
     sql: &impl bae_store::ReadStatements,
     key: &CandidateKey,
@@ -536,6 +537,14 @@ fn parent_files_on(
         return Ok(Ok(ParentFiles::None));
     };
     let named = bae_util::path_text::name_text(folder);
+    let files = match sidecar.files {
+        SidecarFiles::ReleaseDownloading => return Ok(Ok(ParentFiles::None)),
+        SidecarFiles::Downloading => {
+            Err(GroupingBlock::FolderFilesDownloading { folder: named.clone() })
+        }
+        SidecarFiles::Valid(files) => Ok(ParentFiles::Files(files)),
+        SidecarFiles::Invalid(files) => Ok(ParentFiles::Invalid(files)),
+    };
     if !reading {
         let reader =
             ParentFilesReaderParams { folder: coven::path_bytes(folder), key: key.clone() };
@@ -550,11 +559,7 @@ fn parent_files_on(
             return Ok(Err(GroupingBlock::FolderFilesContested { folder: named }));
         }
     }
-    Ok(match sidecar.files {
-        SidecarFiles::Downloading => Err(GroupingBlock::FolderFilesDownloading { folder: named }),
-        SidecarFiles::Valid(files) => Ok(ParentFiles::Files(files)),
-        SidecarFiles::Invalid(files) => Ok(ParentFiles::Invalid(files)),
-    })
+    Ok(files)
 }
 
 /// Rebuild each grouping but `key` sitting in `folder` that is blocked, now

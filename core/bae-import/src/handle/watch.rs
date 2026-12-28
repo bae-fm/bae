@@ -177,12 +177,9 @@ impl ImportServiceHandle {
             target: (key, decision),
             completion,
         })?;
-        receiver
-            .await
-            .map_err(|error| crate::ImportError::Internal {
-                detail: format!("folder decision task ended without a result: {error}"),
-            })?
-            .map_err(|detail| crate::ImportError::Watch { detail })
+        receiver.await.map_err(|error| crate::ImportError::Internal {
+            detail: format!("folder decision task ended without a result: {error}"),
+        })?
     }
 
     /// The first folder scan statuses `accept` admits, waiting through the

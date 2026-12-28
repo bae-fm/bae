@@ -2693,9 +2693,22 @@ pane lists those folders. A combined release's pane offers Keep as Separate
 Releases, which separates it at once, with no confirmation, and selects the
 releases it returns.
 
+When the person changes how a folder reads, bae reads the folder again from what
+the last scan stored, by the rules a scan follows. bae lists no folder on disk
+and opens no file whose reading a scan stored. For each release it stores, bae
+reads the date of the release's folder. The work depends on the files in that
+folder, and on the files of the folders above it that hold no other release and
+no download, and does not grow with the other releases in the watched folder.
+While a file in that folder is still downloading, bae refuses the change and
+says which folder the download is in.
+
 Files under a folder that no release there owns, such as a cover beside two
 discs kept as separate releases, are a *sidecar*. At most one release reads a
-folder's sidecar.
+folder's sidecar. While a download into a folder runs, bae stores that the
+folder is downloading and none of its files. bae stores it as well for a folder
+whose own tracks are still downloading, which is no release until the download
+ends. Combining other releases in such a folder doesn't wait for those tracks,
+because no other release reads them.
 
 **Watching.** Each watched folder has its own filesystem watch. A change reads
 again only the folder directly under the watched root that it reached, and
@@ -2818,11 +2831,16 @@ is read back only when the track it came from is unchanged. A rescan leaves a
 release whose files are all unchanged exactly as it was. A store that says two
 different things about one file fails the scan.
 
-A pass over a watched folder, whether it reads the whole folder or one folder
-below it again, begins with one composed statement that reads what the store
-knows of the watched folder: the file decisions made for any files, how the
-folders below it read, and the releases, sidecar files and tags the scans
-stored under it. Before the pass writes a batch of releases, one statement
+A scan of a watched folder, and a pass that reads one folder below it again
+after a change on disk, begin with one composed statement that reads what the
+store knows of the watched folder: the file decisions made for any files, how
+the folders below it read, and the releases, sidecar files and tags the scans
+stored under it. When the person changes how a folder reads, bae instead runs
+one statement for each folder above it, up to the first that holds another
+release or a download, to find which folder to read again. One more statement
+reads how that folder and the folders below it read, and their releases,
+sidecar files and tags. bae then reads the file decisions made for the releases
+that the folder yields. Before the pass writes a batch of releases, one statement
 reads what the store has for each of them. The statement takes the audio files
 the pass found, and reads a stored picture only when the track it came from is
 among them unchanged. For a release with an entry stored at its key, the
@@ -12874,7 +12892,7 @@ makes them, and no trigger follows them.
 | `scan_candidate_embedded_picture`, `scan_candidate_file_picture` | each distinct picture the tags of a candidate's audio embed, by the SHA-256 of its bytes, with its content type, its bytes and its place in the order each first appears; and each picture of each audio file's tag, at its place in the tag, with the type that tag gives it |
 | `import_picture_copy`, `import_embedded_picture_copy` | the copies of a candidate's pictures that this device made, one for each version of an image file (or each hash of an embedded picture) and each step, deleted with the candidate: when a scan stops finding it, when it is imported and when it is set aside; never synced |
 | `scan_skipped_file`, `scan_skipped_tags` | a broken folder's files as the scan read them, and what its tags call it; two of its files can show one name, so each is unique by its path |
-| `scan_sidecar`, `scan_sidecar_file` | files under a folder no release owns, each unique by its path |
+| `scan_sidecar`, `scan_sidecar_file` | files under a folder no release owns, each unique by its path, and the folders a download is running into, whose files are not stored |
 | `scan_cue_sheet`, `scan_cue_track`, `scan_cue_index`, `scan_sheet_audio_file` | parsed CUE sheets and the audio each `FILE` line resolved to |
 | `scan_candidate_unit`, `scan_candidate_sheet_offer` | each candidate's audio units in play order with each unit's length and preview range and the audio file its pregap is in, and each CUE `FILE` line's offered audio, written with its files |
 

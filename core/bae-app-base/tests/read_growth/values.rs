@@ -87,6 +87,10 @@ impl GrownLibrary {
             ("ParentFilesReader" | "SidecarAt" | "OtherGenerationSidecarsUnder", "folder") => {
                 blob(path(&artist_folder(0)))
             }
+            ("OtherGenerationSidecarsUnder", bound @ ("below_first" | "below_past")) => {
+                let next = if bound == "below_first" { b"/" } else { b"0" };
+                Value::Blob([coven::path_bytes(&path(&artist_folder(0))), next.into()].concat())
+            }
             ("SidecarsHolding", "paths") => {
                 list(&json!([hex_of(&path(&artist_folder(0)).join(IMAGE))]))
             }
@@ -248,6 +252,9 @@ impl GrownLibrary {
         let last_track = bulk_library::track_id(self.holds.albums as u64 - 1);
         let halfway = i64::try_from(self.holds.albums / 2).unwrap();
         let asks = |name: &str| read.parameters.iter().any(|parameter| parameter.name == name);
+        // What is below the folder a read names, or below the watched folder.
+        let below = if asks("folder") { &folder } else { &self.folders.library.root };
+        let parent = folder.parent().expect("the named folder is in another");
         Some(match parameter.name.as_str() {
             // What the person does with a release.
             "action" => text("pin"),
@@ -312,12 +319,12 @@ impl GrownLibrary {
                 Value::Blob(coven::path_bytes(&self.folders.library.root))
             }
             "folder" => Value::Blob(coven::path_bytes(&folder)),
-            "below_first" => {
-                Value::Blob([coven::path_bytes(&self.folders.library.root), b"/".into()].concat())
-            }
-            "below_past" => {
-                Value::Blob([coven::path_bytes(&self.folders.library.root), b"0".into()].concat())
-            }
+            "below_first" => Value::Blob([coven::path_bytes(below), b"/".into()].concat()),
+            "below_past" => Value::Blob([coven::path_bytes(below), b"0".into()].concat()),
+            // The folder above the named one, inside the watched folder.
+            "parent" => Value::Blob(coven::path_bytes(parent)),
+            "parent_first" => Value::Blob([coven::path_bytes(parent), b"/".into()].concat()),
+            "parent_past" => Value::Blob([coven::path_bytes(parent), b"0".into()].concat()),
             "keys" => list(&json!([hex::encode_upper(&key)])),
             "folders" | "touched" | "sidecars" => list(&json!([hex_of(&folder)])),
             "paths" => list(&json!([hex_of(&folder.join(folder_file(0)))])),

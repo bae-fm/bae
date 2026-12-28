@@ -34,13 +34,9 @@ pub enum FolderRereadRefusal {
         coven::path_text(.0)
     )]
     RootMoved(PathBuf),
-    /// The reading names no one folder directly under its watched folder.
-    #[error(
-        "{} is not a folder directly under {}",
-        coven::path_text(folder),
-        coven::path_text(root)
-    )]
-    NotDirectlyUnder { folder: PathBuf, root: PathBuf },
+    /// The reading names no folder below its watched folder.
+    #[error("{} is not a folder below {}", coven::path_text(folder), coven::path_text(root))]
+    NotBelow { folder: PathBuf, root: PathBuf },
     /// A decision the reading carries is about a folder outside the one read.
     #[error("folder release decision for {decision} is outside {}", coven::path_text(folder))]
     DecisionOutside { decision: String, folder: PathBuf },
@@ -56,7 +52,7 @@ pub enum FolderRereadRefusal {
 kind_only_error!(FolderRereadRefusal {
     NeverRead,
     RootMoved,
-    NotDirectlyUnder,
+    NotBelow,
     DecisionOutside,
     EntryOutside,
 });

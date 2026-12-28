@@ -290,7 +290,7 @@ async fn coordinator_decision_replaces_a_running_root_pass_and_owes_it_again() {
         "the decision was answered before its reading was stored"
     );
     harness.scans.complete(1);
-    assert_eq!(decision_result.await.unwrap(), Ok(Vec::new()));
+    assert_eq!(decision_result.await.unwrap().unwrap(), Vec::new());
 
     harness.scans.wait_for_count(3).await;
     assert!(harness.scans.reading(2).is_none(), "the root is read whole again");
@@ -313,11 +313,11 @@ async fn coordinator_decisions_on_an_idle_root_run_one_after_another() {
     assert_eq!(harness.scans.scans.lock().unwrap().len(), 1);
 
     harness.scans.complete(0);
-    assert_eq!(first.await.unwrap(), Ok(Vec::new()));
+    assert_eq!(first.await.unwrap().unwrap(), Vec::new());
     harness.scans.wait_for_count(2).await;
     assert!(harness.scans.reading(1).is_some());
     harness.scans.complete(1);
-    assert_eq!(second.await.unwrap(), Ok(Vec::new()));
+    assert_eq!(second.await.unwrap().unwrap(), Vec::new());
     assert_next_pass_reads_only_a_later_change(&harness, 2).await;
     harness.shutdown().await;
 }
@@ -336,7 +336,11 @@ async fn coordinator_queued_decision_hears_its_root_is_being_removed() {
         .send(WatcherCommand::Remove { roots: vec![root.clone()], parent: None, completion })
         .unwrap();
 
-    assert_eq!(decision_result.await.unwrap(), Err(format!("{} is being removed", root.display())));
+    assert!(matches!(
+        decision_result.await.unwrap(),
+        Err(crate::ImportError::Watch { detail })
+            if detail == format!("{} is being removed", root.display())
+    ));
     harness.scans.complete(0);
     assert_eq!(removal_result.await.unwrap(), Ok(()));
     harness.shutdown().await;

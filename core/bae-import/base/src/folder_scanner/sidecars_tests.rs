@@ -177,6 +177,28 @@ fn a_folder_still_downloading_says_so() {
     );
 }
 
+/// A release whose own tracks are still downloading is not offered, and its
+/// folder says why: alone, and as a disc of a folder read as one release.
+#[test]
+fn a_release_still_downloading_says_so() {
+    let (temp, root, album) = album_of_discs(&["Disc 1", "Disc 2"]);
+    temp.write(album.join("Disc 2/second.flac.part"), b"partial");
+    for decision in
+        [FolderReleaseDecision::KeepAsSeparateReleases, FolderReleaseDecision::CombineAsOneRelease]
+    {
+        let found = sidecars(
+            &root,
+            readings(&[("Artist/Album", decision, FolderReleaseDecisionAuthor::User)]),
+        );
+        let downloading: Vec<&Path> = found
+            .iter()
+            .filter(|sidecar| sidecar.files == SidecarFiles::ReleaseDownloading)
+            .map(|sidecar| sidecar.folder.as_path())
+            .collect();
+        assert_eq!(downloading, [album.join("Disc 2")], "{decision:?}");
+    }
+}
+
 /// A damaged image among a folder's files is carried as one, never as its
 /// artwork: the release that takes the files in is still its audio.
 #[test]

@@ -26,10 +26,9 @@ async fn reading_a_folder_again_prunes_only_its_own_sidecars() {
             watched_folder_path: root.clone(),
             folder: "Album".into(),
             stamp,
-            decision: None,
+            because: crate::FolderReadAgain::Changed { directories: Some(Vec::new()) },
             scanned_decisions: Vec::new(),
             items: Vec::new(),
-            directories: Some(Vec::new()),
         })
         .await
         .unwrap();

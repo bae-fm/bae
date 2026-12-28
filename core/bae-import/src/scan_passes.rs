@@ -214,11 +214,6 @@ fn spawn_folder_reading(
                     scan.services.diagnostics.panicked(bug),
                 )
                 .into())
-            })
-            // The caller wraps the detail as a watch failure itself.
-            .map_err(|error| match error {
-                crate::ImportError::Watch { detail } => detail,
-                other => other.to_string(),
             });
             if let Err(error) = &result {
                 warn!(

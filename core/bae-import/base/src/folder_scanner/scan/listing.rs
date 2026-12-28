@@ -27,6 +27,17 @@ impl DirectoryListing {
     }
 }
 
+/// The order a directory's entries are listed in: the natural order of their
+/// names as shown.
+pub(super) fn by_shown_name(left: &Path, right: &Path) -> std::cmp::Ordering {
+    let shown = |path: &Path| {
+        coven::path_text(Path::new(
+            path.file_name().expect("a directory entry path has a file name"),
+        ))
+    };
+    bae_util::natural_order::compare(&shown(left), &shown(right))
+}
+
 pub trait DirectoryReader: Send + Sync {
     fn read(
         &self,
@@ -101,16 +112,8 @@ impl DirectoryReader for OsDirectoryReader {
                 });
             }
         }
-        let compare = |left: &PathBuf, right: &PathBuf| {
-            let shown = |path: &PathBuf| {
-                coven::path_text(Path::new(
-                    path.file_name().expect("a directory entry path has a file name"),
-                ))
-            };
-            bae_util::natural_order::compare(&shown(left), &shown(right))
-        };
-        files.sort_by(|left, right| compare(&left.path, &right.path));
-        directories.sort_by(compare);
+        files.sort_by(|left, right| by_shown_name(&left.path, &right.path));
+        directories.sort_by(|left, right| by_shown_name(left, right));
         Ok(DirectoryListing { files, directories })
     }
 

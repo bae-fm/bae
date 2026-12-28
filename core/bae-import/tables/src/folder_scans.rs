@@ -57,16 +57,15 @@ pub use self::invalid::skipped_file_role;
 pub use self::invalid::{InvalidColumns, StoredImage, StoredReason};
 pub use self::read::CandidateRow;
 pub(super) use self::read::{load_item_by_key, RowSources};
-/// Named only by a test that commits a reading under a stamp it took.
-#[cfg(test)]
-pub use self::reading::FolderReadingStamp;
-pub use self::reading::{FolderReadingCommit, FolderReadingWrite};
+pub use self::reading::{
+    FolderReadAgain, FolderReadingCommit, FolderReadingStamp, FolderReadingWrite,
+};
 pub(super) use self::tag_snapshot::load_candidate_file_tag_snapshot;
 pub use self::tag_snapshot::DbCandidateFileTagSnapshot;
 
 pub(super) use self::dates::forget_discovery_at_or_below;
 pub(super) use self::file_decisions::settle_candidate_files;
-pub use self::file_reads::ScanItemReadings;
+pub use self::file_reads::{ScanItemReadings, StoredFolder};
 pub(super) use self::sidecar::load_sidecar;
 pub(super) use self::write::{delete_entry, insert_candidate_files};
 

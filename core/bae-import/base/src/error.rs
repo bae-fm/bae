@@ -806,7 +806,7 @@ impl ImportError {
                 | crate::folder_scan_status::FolderRereadRefusal::RootMoved(_) => {
                     C::ChangedMeanwhile
                 }
-                crate::folder_scan_status::FolderRereadRefusal::NotDirectlyUnder { .. }
+                crate::folder_scan_status::FolderRereadRefusal::NotBelow { .. }
                 | crate::folder_scan_status::FolderRereadRefusal::DecisionOutside { .. }
                 | crate::folder_scan_status::FolderRereadRefusal::EntryOutside { .. } => {
                     C::Internal

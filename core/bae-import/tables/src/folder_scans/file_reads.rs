@@ -4,14 +4,15 @@
 //! [`FileReads`]); and, for each batch of items the pass is about to write,
 //! what seeds each one.
 
+use super::fragments::{ScanItems, Sidecars, SnapshotFileTags};
 use super::read::{CandidateRow, CoveredFolders};
 use super::sidecar::sidecar_of;
 use super::tag_snapshot::{track_readings, StoredSnapshot};
 use super::*;
 use bae_import_base::file_tag_reader::FileTagReader;
-use bae_import_base::file_tag_snapshot::{FileObservation, FileTagReading};
+use bae_import_base::file_tag_snapshot::{FileObservation, FileTagReading, TagReading};
 use bae_import_base::folder_scanner::{
-    FileReads, FolderEntry, FolderReleaseDecisions, ScanItem, StoredCandidateEdits,
+    FileReads, FileVersion, FolderEntry, FolderReleaseDecisions, ScanItem, StoredCandidateEdits,
 };
 use bae_store::statement_rows;
 use std::collections::{HashMap, HashSet};
@@ -55,6 +56,49 @@ coven::read!(
 "#
 );
 
+// What the store holds of the folder `folder` of the watched folder `root`: its
+// entries with the tags read from their tracks, its sidecars, and how it and the
+// folders below it read. The file decisions are read by the hashes of the files
+// that the folder turns out to yield.
+coven::read!(
+    StoredFolderRows(root: Vec<u8>, folder: Vec<u8>, below_first: Vec<u8>, below_past: Vec<u8>) {
+        root_generation: Option<i64>
+    },
+    r#"
+    SELECT item.*,
+        @crate::folder_scans::fragments::SnapshotFileTags(parent: reading)
+            AS file_tags,
+        sidecar.*, anchored.*,
+        (SELECT scanned.generation FROM folder_scan_roots AS scanned
+         WHERE scanned.watched_folder_path = :root) AS root_generation
+    FROM @crate::folder_scans::row_fragments::FolderKeys(
+        root: :root, folder: :folder, below_first: :below_first, below_past: :below_past,
+        anchored: @crate::release_groupings::row_fragments::AnchoredGroupingKeys(
+            root: :folder, below_first: :below_first, below_past: :below_past)) AS known
+    LEFT JOIN scan_candidate_tag_snapshot AS reading
+        ON reading.watched_folder_path = :root AND reading.candidate_path = known.item_key
+    LEFT JOIN @crate::folder_scans::fragments::Sidecars AS sidecar
+        ON sidecar.sidecar_folder = known.sidecar_key
+    LEFT JOIN @crate::release_groupings::fragments::Groupings(
+        keys: @crate::release_groupings::row_fragments::AnchoredGroupingKeys(
+            root: :folder, below_first: :below_first, below_past: :below_past)) AS anchored
+        ON anchored.stored_key = known.anchored_key
+    -- The items join last, as in `KnownOfRootRows`. SQLite expects few rows in a
+    -- range, and reads all of the items for each key when it expects few:
+    -- `likelihood` says that most rows can be in it, and `INDEXED BY` keeps the
+    -- read from passing over the watched folder's other entries.
+    LEFT JOIN @crate::folder_scans::fragments::ScanItems(keys: (
+        SELECT entry.path AS candidate_key
+        FROM scan_candidate AS entry INDEXED BY idx_scan_candidate_root_folder
+        WHERE entry.watched_folder_path = :root AND entry.source_kind = 'folder'
+            AND likelihood(entry.folder >= :folder, 0.9)
+            AND likelihood(entry.folder < :below_past, 0.9)
+            AND (entry.folder = :folder OR entry.folder >= :below_first))) AS item
+        ON item.path = known.item_key AND item.source_kind = 'folder'
+    ORDER BY known.item_key, known.sidecar_key
+"#
+);
+
 impl ImportTables {
     /// What the store knows of `watched_folder_path` as a pass over it begins,
     /// in one statement: the file decisions of every candidate one was made
@@ -81,6 +125,56 @@ impl ImportTables {
         self.store
             .read(move |sql| Ok(statement_rows(&sql, &request)?))
             .process(move |rows| known_of_root(&root, rows, tags, files))
+            .await
+    }
+
+    /// What the store holds of the part of `watched_folder_path` that how
+    /// `folder` reads can change, read in one snapshot: `folder`, or the
+    /// highest folder above it below the watched folder that holds no release
+    /// outside the one beneath it, and no folder still downloading there. A
+    /// folder with a second release below it, or a download, yields its
+    /// releases and its sidecar the same way however either one reads, so
+    /// nothing from it up changes.
+    ///
+    /// The same `tags` and `files` as [`Self::load_known_of_root`] takes read
+    /// a track whose tags the store does not hold.
+    pub async fn load_stored_folder(
+        &self,
+        watched_folder_path: &Path,
+        folder: &Path,
+        tags: Arc<dyn FileTagReader>,
+        files: coven::FileBudget,
+    ) -> Result<StoredFolder, bae_import_base::ImportError> {
+        let root = watched_folder_path.to_path_buf();
+        let decided = folder.to_path_buf();
+        let read_root = root.clone();
+        self.store
+            .read(move |sql| {
+                let mut folder = decided;
+                while let Some(above) = folder.parent().filter(|above| *above != read_root) {
+                    let above = above.to_path_buf();
+                    let (parent_first, parent_past) =
+                        bae_import_base::watched_path::paths_below(&above);
+                    let (below_first, below_past) =
+                        bae_import_base::watched_path::paths_below(&folder);
+                    let beside = ReleaseBesideParams {
+                        root: coven::path_bytes(&read_root),
+                        parent: coven::path_bytes(&above),
+                        parent_first,
+                        parent_past,
+                        folder: coven::path_bytes(&folder),
+                        below_first,
+                        below_past,
+                    };
+                    if bae_store::statement_row(&sql, &beside)?.beside {
+                        break;
+                    }
+                    folder = above;
+                }
+                let rows = statement_rows(&sql, &stored_folder_rows(&read_root, &folder))?;
+                Ok((folder, rows))
+            })
+            .process(move |(folder, rows)| stored_folder(&root, folder, rows, tags, files))
             .await
     }
 
@@ -131,6 +225,111 @@ impl ImportTables {
     }
 }
 
+// Whether the folder `parent` or a folder below it, outside the folder `folder`
+// below `parent`, holds a release or files still downloading.
+coven::read!(
+    ReleaseBeside(
+        root: Vec<u8>,
+        parent: Vec<u8>,
+        parent_first: Vec<u8>,
+        parent_past: Vec<u8>,
+        folder: Vec<u8>,
+        below_first: Vec<u8>,
+        below_past: Vec<u8>,
+    ) { beside: bool },
+    r#"
+    SELECT EXISTS (SELECT 1 FROM scan_candidate AS own
+                   WHERE own.watched_folder_path = :root AND own.source_kind = 'folder'
+                     AND own.folder = :parent)
+        OR EXISTS (SELECT 1 FROM scan_candidate AS before
+                   WHERE before.watched_folder_path = :root AND before.source_kind = 'folder'
+                     AND before.folder >= :parent_first AND before.folder < :folder)
+        -- A name that starts with the folder's own, such as `Album 2` beside
+        -- `Album`, sorts between the folder and what is below it.
+        OR EXISTS (SELECT 1 FROM scan_candidate AS between_them
+                   WHERE between_them.watched_folder_path = :root
+                     AND between_them.source_kind = 'folder'
+                     AND between_them.folder > :folder AND between_them.folder < :below_first)
+        OR EXISTS (SELECT 1 FROM scan_candidate AS after
+                   WHERE after.watched_folder_path = :root AND after.source_kind = 'folder'
+                     AND after.folder >= :below_past AND after.folder < :parent_past)
+        OR EXISTS (SELECT 1 FROM scan_sidecar AS downloading
+                   WHERE downloading.watched_folder_path = :root
+                     AND downloading.state IN ('downloading', 'release_downloading')
+                     AND downloading.folder >= :parent AND downloading.folder < :parent_past
+                     AND (downloading.folder = :parent OR downloading.folder >= :parent_first)
+                     AND downloading.folder != :folder
+                     AND NOT (downloading.folder >= :below_first
+                              AND downloading.folder < :below_past)) AS beside
+"#
+);
+
+/// A folder under a watched folder as the store holds it.
+pub struct StoredFolder {
+    /// The folder on disk.
+    pub folder: PathBuf,
+    /// The releases and sidecars read from it and from the folders below it.
+    pub entries: Vec<FolderEntry>,
+    /// How it and the folders below it read.
+    pub decisions: FolderReleaseDecisions,
+    /// What a scan read of each of its files.
+    pub reads: FileReads,
+}
+
+fn stored_folder_rows(root: &Path, folder: &Path) -> StoredFolderRowsParams {
+    let (below_first, below_past) = bae_import_base::watched_path::paths_below(folder);
+    StoredFolderRowsParams {
+        root: coven::path_bytes(root),
+        folder: coven::path_bytes(folder),
+        below_first,
+        below_past,
+    }
+}
+
+/// The entries of a watched folder that a read of what the store knows of it
+/// gives, and the tags read from their tracks.
+#[derive(Default)]
+struct KnownEntries {
+    entries: Vec<FolderEntry>,
+    sidecars: Vec<FolderEntry>,
+    tags: Vec<(FileVersion, TagReading)>,
+}
+
+impl KnownEntries {
+    /// Take one row's entry and sidecar, whichever it has.
+    fn take(
+        &mut self,
+        item: Option<ScanItems>,
+        file_tags: &SnapshotFileTags,
+        sidecar: Option<Sidecars>,
+        root_generation: Option<i64>,
+    ) -> Result<(), bae_import_base::ImportError> {
+        if let Some(item) = item {
+            let item = CandidateRow::of(item)?.item()?;
+            read::check_generations(std::slice::from_ref(&item), root_generation)?;
+            self.tags.extend(track_readings(&item.key, &file_tags.tag_files)?);
+            self.entries.push(FolderEntry::Release(item.item));
+        }
+        if let Some(sidecar) = sidecar {
+            self.sidecars.push(FolderEntry::Sidecar(sidecar_of(sidecar)?));
+        }
+        Ok(())
+    }
+
+    /// The entries, the releases first, and what the scans read of each of
+    /// their files.
+    fn reads(
+        self,
+        tags: Arc<dyn FileTagReader>,
+        files: coven::FileBudget,
+    ) -> Result<(Vec<FolderEntry>, FileReads), bae_import_base::ImportError> {
+        let Self { mut entries, sidecars, tags: read_tags } = self;
+        entries.extend(sidecars);
+        let reads = FileReads::stored(&entries, &read_tags, tags, files)?;
+        Ok((entries, reads))
+    }
+}
+
 /// What `rows`, read of the watched root `root`, say a pass knows of it.
 fn known_of_root(
     root: &Path,
@@ -139,34 +338,43 @@ fn known_of_root(
     files: coven::FileBudget,
 ) -> Result<(StoredCandidateEdits, FolderReleaseDecisions, FileReads), bae_import_base::ImportError>
 {
-    let mut items = Vec::new();
-    let mut sidecars = Vec::new();
-    let mut read_tags = Vec::new();
+    let mut known = KnownEntries::default();
     let mut edits = Vec::new();
     let mut groupings = Vec::new();
     for row in rows {
-        if let Some(item) = row.item {
-            let item = CandidateRow::of(item)?.item()?;
-            read::check_generations(std::slice::from_ref(&item), row.root_generation)?;
-            read_tags.extend(track_readings(&item.key, &row.file_tags.tag_files)?);
-            items.push(item);
-        }
-        if let Some(sidecar) = row.sidecar {
-            sidecars.push(sidecar_of(sidecar)?);
-        }
+        known.take(row.item, &row.file_tags, row.sidecar, row.root_generation)?;
         edits.extend(row.decided);
         groupings.extend(row.anchored);
     }
-    let entries: Vec<FolderEntry> = items
-        .into_iter()
-        .map(|stored| FolderEntry::Release(stored.item))
-        .chain(sidecars.into_iter().map(FolderEntry::Sidecar))
-        .collect();
+    let (_, reads) = known.reads(tags, files)?;
     Ok((
         StoredCandidateEdits::new(crate::import_state::file_decision_rows::edits_by_hash(edits)?),
         crate::release_groupings::folder_release_decisions(root, groupings)?,
-        FileReads::stored(&entries, &read_tags, tags, files)?,
+        reads,
     ))
+}
+
+/// The folder `folder` of the watched root `root`, as `rows` hold it.
+fn stored_folder(
+    root: &Path,
+    folder: PathBuf,
+    rows: Vec<StoredFolderRowsRow>,
+    tags: Arc<dyn FileTagReader>,
+    files: coven::FileBudget,
+) -> Result<StoredFolder, bae_import_base::ImportError> {
+    let mut known = KnownEntries::default();
+    let mut groupings = Vec::new();
+    for row in rows {
+        known.take(row.item, &row.file_tags, row.sidecar, row.root_generation)?;
+        groupings.extend(row.anchored);
+    }
+    let (entries, reads) = known.reads(tags, files)?;
+    Ok(StoredFolder {
+        folder,
+        entries,
+        decisions: crate::release_groupings::folder_release_decisions(root, groupings)?,
+        reads,
+    })
 }
 
 /// What the store holds that seeds one scan item.

@@ -14,7 +14,7 @@ pub(super) type RefreshCompletion = tokio::sync::oneshot::Sender<Result<(), Stri
 /// A caller waiting to hear which releases a folder reads as once a person's
 /// answer for it is stored.
 pub(super) type DecisionCompletion =
-    tokio::sync::oneshot::Sender<Result<Vec<crate::CandidateKey>, String>>;
+    tokio::sync::oneshot::Sender<Result<Vec<crate::CandidateKey>, crate::ImportError>>;
 
 /// Every watched root the coordinator has work in flight for, and the only way
 /// to start any of it.
@@ -101,9 +101,14 @@ impl FolderReadingRequest {
         &self.target
     }
 
+    /// Tell whoever asked that no pass will read the folder, and why.
+    fn refuse(self, detail: String) {
+        self.answer(Err(crate::ImportError::Watch { detail }));
+    }
+
     /// Tell whoever asked what became of it: the keys of the releases the
     /// folder now reads as, or why it was not stored.
-    pub(crate) fn answer(self, result: Result<Vec<crate::CandidateKey>, String>) {
+    pub(crate) fn answer(self, result: Result<Vec<crate::CandidateKey>, crate::ImportError>) {
         if self.completion.send(result).is_err() {
             debug!(
                 "folder decision caller for {} dropped before it was answered",
@@ -386,7 +391,7 @@ impl ActiveRoots {
             }
             Some(RootActivity::Removing(id)) => {
                 let id = *id;
-                request.answer(Err(self.why_held(id, &path)));
+                request.refuse(self.why_held(id, &path));
             }
             None => {
                 return self
@@ -519,7 +524,7 @@ impl ActiveRoots {
                 );
                 // Nothing will run a queued reading, whatever the outcome.
                 for reading in schedule.readings.drain(..) {
-                    reading.answer(Err(busy_reason(root, parent.as_deref())));
+                    reading.refuse(busy_reason(root, parent.as_deref()));
                 }
                 scans.push(schedule.scan);
             }
@@ -699,7 +704,7 @@ impl ActiveRoots {
             schedule.scan.cancel();
             schedule.pending = false;
             for reading in schedule.readings.drain(..) {
-                reading.answer(Err("folder scan service stopped".to_string()));
+                reading.refuse("folder scan service stopped".to_string());
             }
             for waiter in
                 schedule.current_waiters.drain(..).chain(schedule.followup_waiters.drain(..))
@@ -758,13 +763,13 @@ impl ActiveRoots {
         if let Err(error) = self.hold(held).await {
             let why = not_held(&path, &error);
             if let RootPass::Decision(request) = pass {
-                request.answer(Err(why.clone()));
+                request.refuse(why.clone());
             }
             for waiter in waiters.into_iter().chain(queued.followup_waiters) {
                 answer(waiter, Err(why.clone()));
             }
             for reading in queued.readings {
-                reading.answer(Err(why.clone()));
+                reading.refuse(why.clone());
             }
             return Err(error);
         }

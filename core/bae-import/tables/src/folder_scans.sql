@@ -132,6 +132,13 @@ CREATE TABLE IF NOT EXISTS scan_candidate (
 
 CREATE INDEX IF NOT EXISTS idx_scan_candidate_path ON scan_candidate (path);
 
+-- The releases a scan read from a folder under a watched folder and from the
+-- folders below it.
+-- A read of them bounds `folder` once, from the folder itself to the end of
+-- what is below it: SQLite uses no index for the folder OR the range below it.
+CREATE INDEX IF NOT EXISTS idx_scan_candidate_root_folder
+    ON scan_candidate (watched_folder_path, folder) WHERE source_kind = 'folder';
+
 -- This index lets the progress read count the candidates of one root and
 -- generation whose source_kind is 'folder'.
 CREATE INDEX IF NOT EXISTS idx_scan_candidate_found
@@ -369,12 +376,17 @@ CREATE TABLE IF NOT EXISTS scan_sidecar (
     generation          INTEGER NOT NULL CHECK (generation >= 0),
     -- 'invalid' when a zero-byte track is among its files or two of them show
     -- one name, so a release taking them in cannot be imported; 'downloading'
-    -- while a download into the folder runs, when none of its files is stored.
-    state               TEXT NOT NULL CHECK (state IN ('valid', 'invalid', 'downloading')),
+    -- while a download into the folder runs, when none of its files is stored;
+    -- 'release_downloading' while one into the tracks of the folder's own
+    -- release does, which are no sidecar and which no grouping reads.
+    state               TEXT NOT NULL CHECK (
+        state IN ('valid', 'invalid', 'downloading', 'release_downloading')
+    ),
     FOREIGN KEY (watched_folder_path) REFERENCES folder_scan_roots (watched_folder_path) ON DELETE CASCADE
 ) STRICT;
 
-CREATE INDEX IF NOT EXISTS idx_scan_sidecar_root ON scan_sidecar (watched_folder_path);
+-- The sidecars of a folder under a watched folder and of the folders below it.
+CREATE INDEX IF NOT EXISTS idx_scan_sidecar_folder ON scan_sidecar (watched_folder_path, folder);
 
 -- One file of a sidecar, in release file order, with its role. Only an
 -- invalid sidecar holds a damaged track, or two files showing one name. Names

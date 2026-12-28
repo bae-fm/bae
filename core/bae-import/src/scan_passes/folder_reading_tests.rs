@@ -23,7 +23,7 @@ fn assert_never_neither(seen: &[Vec<String>], combined: &str, separate: [&str; 2
 
 /// Keeping a folder's discs separate stores the two disc candidates and
 /// drops the combined one in one write — the list never shows the folder
-/// with neither — and reads nothing outside the folder's own branch.
+/// with neither — and lists no folder on disk.
 #[tokio::test]
 async fn keeping_discs_separate_trades_the_combined_row_for_both_discs_at_once() {
     let fixture = DecisionFixture::new(["Disc 1", "Disc 2"], 3).await;
@@ -68,11 +68,7 @@ async fn keeping_discs_separate_trades_the_combined_row_for_both_discs_at_once()
         ))
     );
     let read = fixture.listing.take();
-    assert!(!read.is_empty());
-    assert!(
-        read.iter().all(|folder| folder.starts_with(fixture.root.join("Artist"))),
-        "only the decided folder's branch is read again: {read:?}"
-    );
+    assert!(read.is_empty(), "the folder is read from the store, not from disk: {read:?}");
     assert_eq!(
         fixture
             .test
@@ -110,10 +106,7 @@ async fn combining_parts_trades_both_rows_for_the_combined_one_at_once() {
         vec!["Artist/Album".to_string(), "Other/Record".to_string()]
     );
     let read = fixture.listing.take();
-    assert!(
-        read.iter().all(|folder| folder.starts_with(fixture.root.join("Artist"))),
-        "only the decided folder's branch is read again: {read:?}"
-    );
+    assert!(read.is_empty(), "the folder is read from the store, not from disk: {read:?}");
 }
 
 /// A root whose entries were written after the reading began is not the root

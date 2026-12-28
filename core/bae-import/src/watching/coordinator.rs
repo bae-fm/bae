@@ -26,7 +26,8 @@ pub(crate) enum WatcherCommand {
             crate::folder_scanner::FolderReleaseDecisionKey,
             crate::folder_scanner::FolderReleaseDecision,
         ),
-        completion: tokio::sync::oneshot::Sender<Result<Vec<crate::CandidateKey>, String>>,
+        completion:
+            tokio::sync::oneshot::Sender<Result<Vec<crate::CandidateKey>, crate::ImportError>>,
     },
     /// Stop watching `roots` and, given `parent` (the folder holding exactly
     /// them), watch it in their place. `completion` hears once the change is

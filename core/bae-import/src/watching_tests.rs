@@ -436,7 +436,7 @@ pub(crate) fn request_refresh(
 pub(crate) fn request_group_decision(
     harness: &CoordinatorHarness,
     root: &Path,
-) -> tokio::sync::oneshot::Receiver<Result<Vec<crate::CandidateKey>, String>> {
+) -> tokio::sync::oneshot::Receiver<Result<Vec<crate::CandidateKey>, crate::ImportError>> {
     let (completion, result) = tokio::sync::oneshot::channel();
     harness
         .commands
@@ -480,9 +480,7 @@ pub(crate) async fn assert_next_pass_reads_only_a_later_change(
 }
 
 /// Whether `result` has been answered yet.
-pub(crate) fn is_answered<T>(
-    result: &mut tokio::sync::oneshot::Receiver<Result<T, String>>,
-) -> bool {
+pub(crate) fn is_answered<T, E>(result: &mut tokio::sync::oneshot::Receiver<Result<T, E>>) -> bool {
     !matches!(result.try_recv(), Err(tokio::sync::oneshot::error::TryRecvError::Empty))
 }
 

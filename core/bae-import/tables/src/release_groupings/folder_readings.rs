@@ -48,8 +48,8 @@ coven::read!(
     FROM (SELECT 1
           FROM @crate::folder_scans::row_fragments::HeldFolderReleases AS scan
           WHERE scan.watched_folder_path = :root
-            AND (scan.folder = :folder
-                 OR (scan.folder >= :below_first AND scan.folder < :below_past))
+            AND scan.folder >= :folder AND scan.folder < :below_past
+          AND (scan.folder = :folder OR scan.folder >= :below_first)
           LIMIT 2)
 "#
 );
@@ -78,7 +78,8 @@ coven::read!(
     SELECT scan.path
     FROM @crate::folder_scans::row_fragments::HeldFolderReleases AS scan
     WHERE scan.watched_folder_path = :root
-      AND (scan.folder = :folder OR (scan.folder >= :below_first AND scan.folder < :below_past))
+      AND scan.folder >= :folder AND scan.folder < :below_past
+          AND (scan.folder = :folder OR scan.folder >= :below_first)
 "#
 );
 

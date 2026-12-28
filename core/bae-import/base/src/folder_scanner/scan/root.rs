@@ -1,7 +1,7 @@
 //! A pass over a whole watched root.
 //!
 //! The folders directly under the root are the units it is read in: what one
-//! yields depends on nothing beside it (see [`scan_top_level_folder`]), so a
+//! yields depends on nothing beside it (see [`scan_folder`]), so a
 //! pass reads several at once, each by a walk of its own, and says what each
 //! yields on the calling thread as it is read. It begins them newest first by
 //! the latest date each has (see [`FolderTimes`]), so a folder just added, or
@@ -152,7 +152,7 @@ where
                             break;
                         };
                         let folder = &folders[index];
-                        let lent = scan_top_level_folder(
+                        let lent = scan_folder(
                             &walk,
                             folder,
                             &mut |directory| say(Said::Directory(directory)),

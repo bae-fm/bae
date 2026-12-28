@@ -408,3 +408,220 @@ async fn separating_picked_releases_queues_them_while_the_setting_is_on() {
 async fn separating_picked_releases_queues_none_while_the_setting_is_off() {
     separating_picked_releases_queues_them_as_the_setting_says(false).await;
 }
+
+/// Reading a folder one way or the other from what the scan stored gives what
+/// a scan of the disk gives: the folders' loose files go where that scan puts
+/// them, so a refresh after each reading changes nothing. `Artist` holds one
+/// release while `Box` is combined, so its own text goes with that release.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_folder_read_from_the_store_is_as_a_scan_reads_it() {
+    let (parts, db, _library) = setup_test_import().await;
+    let tables = crate::tables::ImportTables::new(db);
+    let tmp = TestFolder::new();
+    let root = tmp.path().join("music");
+    let fixtures = bae_import_base::test_fixtures::fixtures_dir();
+    for live in ["Live 2", "Live 10"] {
+        let folder = root.join("Artist/Box").join(live);
+        tmp.create_folder(&folder);
+        tmp.copy_fixture(fixtures.join("flac/01 Test Track 1.flac"), folder.join("01.flac"));
+    }
+    tmp.create_folder(root.join("Artist/Box/Scans"));
+    for text in ["Artist/about.txt", "Artist/Box/notes.txt", "Artist/Box/Scans/page.txt"] {
+        tmp.write(root.join(text), "words");
+    }
+    let root = crate::watched_path::canonical_absolute_root(&root).unwrap();
+    tables.add_watched_import_folder(&root).await.unwrap();
+    let handle = parts.start().await.unwrap();
+    handle.refresh_watched_folder(root.clone()).await.unwrap();
+    let keys: Vec<crate::CandidateKey> = ["Live 2", "Live 10"]
+        .iter()
+        .map(|live| crate::CandidateKey::folder(&root.join("Artist/Box").join(live)))
+        .collect();
+    let mut apart = Vec::new();
+    for key in &keys {
+        apart.push(handle.get_release_candidate(key).await.unwrap().unwrap());
+    }
+
+    let key = handle.combine_candidates(keys.clone()).await.unwrap();
+    let combined = handle.get_release_candidate(&key).await.unwrap().unwrap();
+    assert_eq!(combined.files.files.len(), 5, "both tracks and the three texts");
+    handle.refresh_watched_folder(root.clone()).await.unwrap();
+    assert_eq!(handle.get_release_candidate(&key).await.unwrap().unwrap(), combined);
+
+    assert_eq!(handle.separate_candidate(&key).await.unwrap(), keys);
+    for refreshed in [false, true] {
+        if refreshed {
+            handle.refresh_watched_folder(root.clone()).await.unwrap();
+        }
+        for (key, apart) in keys.iter().zip(&apart) {
+            assert_eq!(&handle.get_release_candidate(key).await.unwrap().unwrap(), apart);
+        }
+        assert_eq!(pending(&handle).await.len(), 2);
+    }
+    shut_down(handle).await;
+}
+
+/// `root` watched and scanned, with an album of one track in each of `albums`,
+/// and in each of `downloading` one whose second track is still arriving.
+async fn scanned_albums(
+    tmp: &TestFolder,
+    albums: &[&str],
+    downloading: &[&str],
+) -> (ImportServiceHandle, PathBuf, TestFolder) {
+    let (parts, db, library) = setup_test_import().await;
+    let tables = crate::tables::ImportTables::new(db);
+    let root = tmp.path().join("music");
+    let fixture = bae_import_base::test_fixtures::fixtures_dir().join("flac/01 Test Track 1.flac");
+    for album in albums.iter().chain(downloading) {
+        tmp.create_folder(root.join(album));
+        tmp.copy_fixture(&fixture, root.join(album).join("01.flac"));
+    }
+    for album in downloading {
+        tmp.write(root.join(album).join("02.flac.part"), "part of a track");
+    }
+    let root = crate::watched_path::canonical_absolute_root(&root).unwrap();
+    tables.add_watched_import_folder(&root).await.unwrap();
+    let handle = parts.start().await.unwrap();
+    handle.refresh_watched_folder(root.clone()).await.unwrap();
+    (handle, root, library)
+}
+
+/// A folder with a disc still downloading isn't read as one release, which
+/// would lack that disc: combining the discs beside it is refused with the
+/// reason, and changes nothing. Once the download ends, all three combine.
+#[tokio::test(flavor = "multi_thread")]
+async fn combining_discs_beside_one_still_downloading_is_refused() {
+    let tmp = TestFolder::new();
+    let (handle, root, _library) =
+        scanned_albums(&tmp, &["Box/Live A", "Box/Live B"], &["Box/Live C"]).await;
+    let key_of = |live: &str| crate::CandidateKey::folder(&root.join("Box").join(live));
+
+    let refused =
+        handle.combine_candidates(vec![key_of("Live A"), key_of("Live B")]).await.unwrap_err();
+    assert!(
+        matches!(
+            &refused,
+            crate::ImportError::GroupingBlocked {
+                reason: crate::grouping::GroupingBlock::FolderFilesDownloading { folder }
+            } if folder == "Live C"
+        ),
+        "{refused:?}"
+    );
+    assert_eq!(pending(&handle).await, ["Live A", "Live B"]);
+
+    std::fs::remove_file(root.join("Box/Live C/02.flac.part")).unwrap();
+    handle.refresh_watched_folder(root.clone()).await.unwrap();
+    let keys = ["Live A", "Live B", "Live C"].map(key_of).to_vec();
+    let key = handle.combine_candidates(keys).await.unwrap();
+    let release = handle.get_release_candidate(&key).await.unwrap().unwrap();
+    assert_eq!(release.files.parts.len(), 3);
+    shut_down(handle).await;
+}
+
+/// The tracks still downloading into a folder are its own release's, so
+/// releases picked in that folder combine without waiting for them.
+#[tokio::test(flavor = "multi_thread")]
+async fn picked_albums_combine_beside_their_folders_own_downloading_tracks() {
+    let tmp = TestFolder::new();
+    let (handle, root, _library) =
+        scanned_albums(&tmp, &["Artist/A", "Artist/B", "Artist/C"], &["Artist"]).await;
+    let keys =
+        ["A", "B"].map(|album| crate::CandidateKey::folder(&root.join("Artist").join(album)));
+
+    let key = handle.combine_candidates(keys.to_vec()).await.unwrap();
+    let combined = handle.get_release_candidate(&key).await.unwrap().unwrap();
+    assert_eq!(combined.files.files.len(), 2);
+    shut_down(handle).await;
+}
+
+/// An album still downloading beside the combined folder counts as a release
+/// there, as it does to a scan: the files of the folder that holds both stay
+/// that folder's, and don't go with the combined release.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_combined_folder_beside_a_download_takes_no_files_of_the_folder_above() {
+    let tmp = TestFolder::new();
+    tmp.write(tmp.path().join("music/Artist/notes.txt"), "words");
+    let (handle, root, _library) =
+        scanned_albums(&tmp, &["Artist/Box/Live A", "Artist/Box/Live B"], &["Artist/New"]).await;
+    let keys = ["Live A", "Live B"]
+        .map(|live| crate::CandidateKey::folder(&root.join("Artist/Box").join(live)));
+
+    let key = handle.combine_candidates(keys.to_vec()).await.unwrap();
+    let combined = handle.get_release_candidate(&key).await.unwrap().unwrap();
+    assert_eq!(combined.files.files.len(), 2, "the two tracks, without the notes");
+    handle.refresh_watched_folder(root.clone()).await.unwrap();
+    assert_eq!(handle.get_release_candidate(&key).await.unwrap().unwrap(), combined);
+    shut_down(handle).await;
+}
+
+/// What combining the two albums in `Artist/Box` and separating them again cost
+/// the store, with the albums `around` it in the watched folder, each with a
+/// CUE sheet the person left out: the steps of each one's reads and writes.
+async fn combining_work(around: Vec<String>) -> [usize; 4] {
+    let (parts, db, _library) = setup_test_import().await;
+    let tables = crate::tables::ImportTables::new(db.clone());
+    let tmp = TestFolder::new();
+    let root = tmp.path().join("music");
+    let fixture = bae_import_base::test_fixtures::fixtures_dir().join("flac/01 Test Track 1.flac");
+    let boxed = ["Artist/Box/Live A", "Artist/Box/Live B"];
+    for album in boxed.iter().copied().chain(around.iter().map(String::as_str)) {
+        tmp.create_folder(root.join(album));
+        tmp.copy_fixture(&fixture, root.join(album).join("01.flac"));
+    }
+    for album in &around {
+        tmp.write(
+            root.join(album).join("Disc.cue"),
+            "FILE \"01.flac\" WAVE\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n",
+        );
+    }
+    let root = crate::watched_path::canonical_absolute_root(&root).unwrap();
+    tables.add_watched_import_folder(&root).await.unwrap();
+    let handle = parts.start().await.unwrap();
+    handle.refresh_watched_folder(root.clone()).await.unwrap();
+    for album in &around {
+        handle
+            .set_sheet_place(
+                crate::CandidateKey::folder(&root.join(album)),
+                "Disc.cue".to_string(),
+                crate::folder_scanner::SheetPlace::Ignored,
+            )
+            .await
+            .unwrap();
+    }
+    let keys = boxed.iter().map(|album| crate::CandidateKey::folder(&root.join(album))).collect();
+    let counter = db.track_work_for_test().await.unwrap();
+    let key = handle.combine_candidates(keys).await.unwrap();
+    let combined = counter.take();
+    handle.separate_candidate(&key).await.unwrap();
+    let separated = counter.take();
+    shut_down(handle).await;
+    [
+        combined.app_read_steps,
+        combined.app_write_steps,
+        separated.app_read_steps,
+        separated.app_write_steps,
+    ]
+}
+
+/// Combining the albums of a folder, and separating them, takes the same work
+/// with `many` albums that `named` places around it as with a few.
+async fn costs_the_same_among(named: fn(usize) -> String) {
+    let (few, many) = tokio::join!(
+        combining_work((0..5).map(named).collect()),
+        combining_work((0..45).map(named).collect()),
+    );
+    for (few, many) in few.into_iter().zip(many) {
+        // A search of a deeper index takes a few more steps.
+        assert!(many <= few + few / 20, "40 more albums took {many} steps where 5 took {few}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn combining_a_folder_costs_the_same_however_many_albums_are_beside_it() {
+    costs_the_same_among(|number| format!("Artist/Album {number}")).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn combining_a_folder_costs_the_same_however_many_albums_are_in_other_folders() {
+    costs_the_same_among(|number| format!("Other {number}/Album")).await;
+}

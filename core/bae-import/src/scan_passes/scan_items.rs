@@ -170,6 +170,33 @@ async fn with_stored_file_edits(
         .collect()
 }
 
+/// What a walk that was told no file decisions yielded, each release with the
+/// decisions stored for its files applied.
+pub(super) async fn walked_with_stored_file_edits(
+    walked: Vec<crate::folder_scanner::WalkItem>,
+    tables: &crate::tables::ImportTables,
+) -> Result<Vec<crate::folder_scanner::WalkItem>, crate::ImportError> {
+    use crate::folder_scanner::WalkItem;
+    let releases: Vec<&ScanItem> = walked
+        .iter()
+        .filter_map(|item| match item {
+            WalkItem::Entry(FolderEntry::Release(release)) => Some(release),
+            WalkItem::Entry(FolderEntry::Sidecar(_)) | WalkItem::Reading { .. } => None,
+        })
+        .collect();
+    let mut decided = with_stored_file_edits(&releases, tables).await?.into_iter();
+    Ok(walked
+        .into_iter()
+        .map(|item| match item {
+            WalkItem::Entry(FolderEntry::Release(_)) => {
+                let (release, _) = decided.next().expect("each release was read for its edits");
+                WalkItem::Entry(FolderEntry::Release(release))
+            }
+            other => other,
+        })
+        .collect())
+}
+
 /// Announce what one stored entry changed: the entries it displaced, then
 /// the release it is. A folder's sidecar files are no row of the list; what
 /// their write displaced and rebuilt is announced on its own. An unchanged

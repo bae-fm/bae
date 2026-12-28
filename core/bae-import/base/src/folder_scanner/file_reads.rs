@@ -201,7 +201,7 @@ impl FileReads {
                             known.learn_skipped_file(file)?;
                         }
                     }
-                    SidecarFiles::Downloading => {}
+                    SidecarFiles::Downloading | SidecarFiles::ReleaseDownloading => {}
                 },
             }
         }

@@ -1,13 +1,15 @@
 //! Reading one folder under a watched root again.
 //!
 //! Two things change what one folder yields without touching anything beside
-//! it: the person decides how it reads ("keep as separate releases", "combine
-//! as one release"), or its contents change on disk. Either way only the folder
-//! directly under the root that holds the change is read again — see
-//! [`crate::folder_scanner::scan_top_level_folder_with_reader`] for why
-//! that folder and nothing less — and what it now yields is stored in one
-//! write: the new candidates arrive in the transaction the old ones leave in,
-//! together with the decision when there is one.
+//! it. When its contents change on disk, the folder directly under the root
+//! that holds the change is read from disk again — see
+//! [`crate::folder_scanner::scan_top_level_folder_with_reader`] for why that
+//! folder and nothing less. When the person decides how it reads ("keep as
+//! separate releases", "combine as one release"), its files are the ones the
+//! last scan stored, so the folder is read again from the store. Either way
+//! what it now yields is stored in one write: the new candidates arrive in the
+//! transaction the old ones leave in, together with the decision when there is
+//! one.
 //!
 //! The reading is taken off the commit lock and stored under it. The root is
 //! the pass's alone while it runs — the coordinator starts nothing else over it
@@ -45,28 +47,20 @@ pub(super) async fn change_folder_reading(
         });
     }
     let decided = crate::watched_path::folder_below(root, &key.relative_folder);
-    let Some(std::path::Component::Normal(folder)) =
-        decided.strip_prefix(root).ok().and_then(|below| below.components().next())
-    else {
+    if decided == root {
         return Err(crate::ImportError::Watch {
             detail: format!(
                 "{} is never a release, so it has no reading to change",
                 coven::path_text(root)
             ),
         });
-    };
-    let folder = folder.to_os_string();
+    }
     if !scan.services.tables.folder_reading_offered(key, target.1).await? {
         return Err(crate::ImportError::Watch {
             detail: format!("{} is not a current release boundary", key.relative_folder.text()),
         });
     }
-    let FolderReadAgain { stored, watch_failures } =
-        read_folder_again(root, &folder, Some(target), scan, cancellation).await?;
-    // The decision is stored and its caller hears so; that the folder is not
-    // watched is the root's status, as a pass that read it would leave it.
-    // A refusal of that write is reported by the write.
-    store_watch_failure(root, &watch_failures, &scan.services).await;
+    let stored = read_stored_folder(root, &decided, target, scan, cancellation).await?;
     Ok(crate::list::release_keys_in_path_order(stored.iter().filter(|item| match item {
         ScanItem::Discovered(candidate) | ScanItem::Valid(candidate) => {
             candidate.path.starts_with(&decided)
@@ -96,14 +90,14 @@ pub(super) async fn read_changed_folders(
         // A reading that panics fails that folder as an error does.
         let read = bae_util::task_failure::caught(
             "read a changed folder again",
-            read_folder_again(root, folder, None, scan, cancellation),
+            read_folder_again(root, folder, scan, cancellation),
         )
         .await
         .unwrap_or_else(|bug| {
             Err(TaskFailed::Panicked(scan.services.diagnostics.panicked(bug)).into())
         });
         let error = match read {
-            Ok(FolderReadAgain { watch_failures, .. }) => {
+            Ok(watch_failures) => {
                 if let Some(failure) =
                     store_watch_failure(root, &watch_failures, &scan.services).await
                 {
@@ -215,15 +209,6 @@ async fn store_reading_status(
     }
 }
 
-/// What reading a folder again stored.
-struct FolderReadAgain {
-    /// Every release it stored, as stored, in the order it first stored them.
-    stored: Vec<ScanItem>,
-    /// Each directory in the folder that could not be watched, with the
-    /// reason.
-    watch_failures: Vec<crate::WatchRefusal>,
-}
-
 /// Store as the status of `root`'s current generation that the directories
 /// under it that could not be watched are not. The reading stands: this only
 /// says the folder is not watched. A write the store would not take comes
@@ -238,9 +223,9 @@ async fn store_watch_failure(
     store_reading_status(root, RootMark::NotWatched(reason), services).await
 }
 
-/// Read `folder` — directly under `root` — again as `decision`, when there
-/// is one, reads it, store what it yields in one write, and answer with
-/// every release it stored (see [`FolderReadAgain`]).
+/// Read `folder`, directly under `root`, from disk again, store what it yields
+/// in one write, and answer with each directory in it that could not be
+/// watched.
 ///
 /// A folder that is no longer there yields nothing, which removes every
 /// entry that was under it. The root itself must be there: a root that
@@ -248,31 +233,15 @@ async fn store_watch_failure(
 async fn read_folder_again(
     root: &Path,
     folder: &OsStr,
-    decision: Option<&(FolderReleaseDecisionKey, FolderReleaseDecision)>,
     scan: &ScanServices,
     cancellation: &crate::folder_scanner::ScanCancellation,
-) -> Result<FolderReadAgain, crate::ImportError> {
+) -> Result<Vec<crate::WatchRefusal>, crate::ImportError> {
     let started = std::time::Instant::now();
     let services = &scan.services;
     let tables = &services.tables;
     let stamp = tables.begin_folder_reading(root).await?;
-    let (stored_edits, mut decisions, reads) =
+    let (stored_edits, decisions, reads) =
         tables.load_known_of_root(root, services.file_tags.clone(), services.files.clone()).await?;
-    // The person's answer reads the folder under the grouping it already
-    // has, when it has one: the release it reads as keeps its key.
-    let decision = decision.map(|(key, decision)| {
-        let grouping = decisions
-            .get(&key.relative_folder)
-            .map(|stored| stored.grouping.clone())
-            .unwrap_or_else(|| new_grouping_key(services.ids.as_ref()));
-        let reading = crate::folder_scanner::FolderReading {
-            decision: *decision,
-            author: FolderReleaseDecisionAuthor::User,
-            grouping,
-        };
-        decisions.insert(key.relative_folder.clone(), reading.clone());
-        (key.clone(), reading)
-    });
     let reads = Arc::new(reads);
     let walk_reads = reads.clone();
 
@@ -281,7 +250,6 @@ async fn read_folder_again(
     let walk_root = root.to_path_buf();
     let walk_folder = PathBuf::from(folder);
     let walk_cancellation = cancellation.clone();
-    let wants_folder = decision.is_some();
     let ids = services.ids.clone();
     let walked = services
         .diagnostics
@@ -299,17 +267,139 @@ async fn read_folder_again(
                 },
                 &walk_reads,
                 &walk_cancellation,
-                wants_folder,
             )
         })
         .await??;
+    let reading = FolderReading {
+        folder: PathBuf::from(folder),
+        stamp,
+        because: crate::tables::FolderReadAgain::Changed { directories: walked.directory_mtimes },
+        items: walked.items,
+        reads,
+        started,
+    };
+    store_folder_reading(root, reading, scan, cancellation).await?;
+    Ok(walked.watch_failures)
+}
+
+/// Read `decided`, below `root`, again as the person decided, from what the
+/// last scan stored of it, store what it yields in one write, and answer with
+/// every release it stored.
+async fn read_stored_folder(
+    root: &Path,
+    decided: &Path,
+    (key, decision): &(FolderReleaseDecisionKey, FolderReleaseDecision),
+    scan: &ScanServices,
+    cancellation: &crate::folder_scanner::ScanCancellation,
+) -> Result<Vec<ScanItem>, crate::ImportError> {
+    let started = std::time::Instant::now();
+    let services = &scan.services;
+    let tables = &services.tables;
+    let stamp = tables.begin_folder_reading(root).await?;
+    let crate::tables::StoredFolder { folder, entries, mut decisions, reads } = tables
+        .load_stored_folder(root, decided, services.file_tags.clone(), services.files.clone())
+        .await?;
+    // The scan stores no files of a folder that is still downloading, so what
+    // the folder would read as is not known until the download ends.
+    let downloading = entries.iter().find_map(|entry| match entry {
+        FolderEntry::Sidecar(sidecar)
+            if matches!(
+                sidecar.files,
+                crate::folder_scanner::SidecarFiles::Downloading
+                    | crate::folder_scanner::SidecarFiles::ReleaseDownloading
+            ) =>
+        {
+            Some(bae_util::path_text::name_text(&sidecar.folder))
+        }
+        _ => None,
+    });
+    if let Some(folder) = downloading {
+        return Err(crate::ImportError::GroupingBlocked {
+            reason: crate::grouping::GroupingBlock::FolderFilesDownloading { folder },
+        });
+    }
+    // The person's answer reads the folder under the grouping it already
+    // has, when it has one: the release it reads as keeps its key.
+    let grouping = decisions
+        .get(&key.relative_folder)
+        .map(|stored| stored.grouping.clone())
+        .unwrap_or_else(|| new_grouping_key(services.ids.as_ref()));
+    let reading = crate::folder_scanner::FolderReading {
+        decision: *decision,
+        author: FolderReleaseDecisionAuthor::User,
+        grouping,
+    };
+    decisions.insert(key.relative_folder.clone(), reading.clone());
+    let folder =
+        folder.strip_prefix(root).expect("the folder read again is below its root").to_path_buf();
+    let reads = Arc::new(reads);
+    let walk_reads = reads.clone();
+    let walk_root = root.to_path_buf();
+    let walk_folder = folder.clone();
+    let walk_cancellation = cancellation.clone();
+    let ids = services.ids.clone();
+    let items = services
+        .diagnostics
+        .blocking("read a stored folder again", move || {
+            let new_key = || new_grouping_key(ids.as_ref());
+            let mut items = Vec::new();
+            crate::folder_scanner::scan_stored_folder(
+                &entries,
+                &walk_root,
+                &walk_folder,
+                &crate::folder_scanner::ScanReadings {
+                    stored: &crate::folder_scanner::StoredCandidateEdits::default(),
+                    decisions: &decisions,
+                    new_grouping_key: &new_key,
+                },
+                &walk_reads,
+                &walk_cancellation,
+                |item| items.push(item),
+            )?;
+            Ok::<_, crate::folder_scanner::FolderScanError>(items)
+        })
+        .await??;
+    let items = super::scan_items::walked_with_stored_file_edits(items, tables).await?;
+    let reading = FolderReading {
+        folder,
+        stamp,
+        because: crate::tables::FolderReadAgain::Decided(key.clone(), reading),
+        items,
+        reads,
+        started,
+    };
+    store_folder_reading(root, reading, scan, cancellation).await
+}
+
+/// One folder read again, from disk or from the store, not yet stored.
+struct FolderReading {
+    /// Relative to the root.
+    folder: PathBuf,
+    stamp: crate::tables::FolderReadingStamp,
+    because: crate::tables::FolderReadAgain,
+    /// What the folder yields, in the order the walk yielded it.
+    items: Vec<crate::folder_scanner::WalkItem>,
+    reads: Arc<crate::folder_scanner::FileReads>,
+    started: std::time::Instant,
+}
+
+/// Store `reading` in one write and answer with every release it stored, as
+/// stored, in the order it first stored them.
+async fn store_folder_reading(
+    root: &Path,
+    reading: FolderReading,
+    scan: &ScanServices,
+    cancellation: &crate::folder_scanner::ScanCancellation,
+) -> Result<Vec<ScanItem>, crate::ImportError> {
+    let FolderReading { folder, stamp, because, items, reads, started } = reading;
+    let services = &scan.services;
+    let tables = &services.tables;
     let read_at = started.elapsed();
 
-    let watch_failures = walked.watch_failures;
     let mut scanned_decisions = Vec::new();
     // Each entry the folder yields, a release with its folder's date.
-    let mut dated = Vec::with_capacity(walked.items.len());
-    for item in walked.items {
+    let mut dated = Vec::with_capacity(items.len());
+    for item in items {
         let item = match item {
             crate::folder_scanner::WalkItem::Entry(FolderEntry::Release(item)) => item,
             // A folder's sidecar files are no release: no date, no tags.
@@ -376,7 +466,7 @@ async fn read_folder_again(
             return Err(crate::ImportError::Internal {
                 detail: format!(
                     "reading {} again was cancelled before it was stored",
-                    coven::path_text(Path::new(folder))
+                    coven::path_text(&folder)
                 ),
             });
         }
@@ -411,12 +501,11 @@ async fn read_folder_again(
         match tables
             .commit_folder_reading(crate::tables::FolderReadingCommit {
                 watched_folder_path: root.to_path_buf(),
-                folder: folder.to_os_string(),
+                folder: folder.clone(),
                 stamp,
-                decision: decision.clone(),
+                because: because.clone(),
                 scanned_decisions: scanned_decisions.clone(),
                 items,
-                directories: walked.directory_mtimes.clone(),
             })
             .await
         {
@@ -468,10 +557,10 @@ async fn read_folder_again(
         "{} under {} read again{} in {:?}: read in {read_at:?}, dates and tags by \
          {prepared_at:?}, commit lock by {locked_at:?}, stored by {committed_at:?}; \
          {changed} entries written, {unchanged} unchanged, pruned {pruned:?}",
-        coven::path_text(Path::new(folder)),
+        coven::path_text(&folder),
         coven::path_text(root),
-        decision
-            .as_ref()
+        because
+            .decision()
             .map(|(key, reading)| format!(
                 " as {:?} for {}",
                 reading.decision,
@@ -480,7 +569,7 @@ async fn read_folder_again(
             .unwrap_or_default(),
         started.elapsed(),
     );
-    Ok(FolderReadAgain { stored, watch_failures })
+    Ok(stored)
 }
 
 /// What reading one folder directly under a root yielded: its entries in the
@@ -497,9 +586,7 @@ struct TopLevelReading {
 /// Read `folder` under `root` on the calling thread, keeping the watch on
 /// every directory in it and on nothing it no longer holds.
 ///
-/// A folder that is not there yields nothing, unless the reading was asked
-/// for by name — a decision about a folder that went away is refused, not
-/// stored as an empty reading.
+/// A folder that is not there yields nothing.
 #[expect(
     clippy::disallowed_methods,
     reason = "file system: reads the person's folder before coven records its files"
@@ -512,7 +599,6 @@ fn read_top_level_folder(
     readings: &crate::folder_scanner::ScanReadings<'_>,
     reads: &crate::folder_scanner::FileReads,
     cancellation: &crate::folder_scanner::ScanCancellation,
-    wants_folder: bool,
 ) -> Result<TopLevelReading, crate::ImportError> {
     if !std::fs::metadata(root)
         .map_err(|source| crate::folder_scanner::FolderScanError::io(root, source))?
@@ -558,10 +644,6 @@ fn read_top_level_folder(
             },
             |item| items.push(item),
         )?;
-    } else if wants_folder {
-        return Err(crate::ImportError::Watch {
-            detail: format!("{} is no longer there", absolute.display()),
-        });
     }
     if let Err(error) = watcher.retain_directories_under(root, &absolute, &seen) {
         watch_failures.push(error);

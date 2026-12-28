@@ -6,11 +6,13 @@ use std::collections::HashSet;
 mod listing;
 mod root;
 mod scanned_decision;
+mod stored_listing;
 pub use listing::{
     file_modified_at_ns, DirectoryListing, DirectoryReader, FileEntry, OsDirectoryReader,
 };
 pub use root::scan_for_candidates_with_reader_cancellable_and_directories;
 use scanned_decision::scanned_decision;
+pub use stored_listing::StoredDirectoryReader;
 
 /// How many folders directly under a watched root a pass reads at once.
 ///
@@ -101,7 +103,8 @@ pub(super) struct ScannedDirectory {
     nodes_emitted: bool,
     /// Every folder in this subtree whose own files no release owns, waiting
     /// on the folders above: a wrapper that lends its one release its whole
-    /// subtree takes them after all.
+    /// subtree takes them after all. And every folder whose release a running
+    /// download holds back.
     loose: Vec<LooseFolder>,
 }
 
@@ -113,6 +116,10 @@ struct LooseFolder {
     /// Root-relative.
     folder: PathBuf,
     files: Vec<FileEntry>,
+    /// Whether these are the files of a release that a running download holds
+    /// back, instead of files beside the releases. A folder read as one release
+    /// takes them in, and is held back too.
+    held_back_release: bool,
 }
 
 /// The folder one scan pass reads, and what it reads it against: the watched
@@ -455,10 +462,15 @@ where
                 .as_ref()
                 == Some(&folder);
         if owns_wrapper_files && !reads_own_files {
-            loose.push(LooseFolder { folder: relative.to_path_buf(), files: direct_scope_files });
+            loose.push(LooseFolder {
+                folder: relative.to_path_buf(),
+                files: direct_scope_files,
+                held_back_release: false,
+            });
         }
         let unread: HashSet<&Path> = loose
             .iter()
+            .filter(|folder| !folder.held_back_release)
             .flat_map(|folder| folder.files.iter().map(|file| file.path.as_path()))
             .collect();
         let read: Vec<FileEntry> = all_files
@@ -466,6 +478,17 @@ where
             .filter(|file| !unread.contains(file.path.as_path()))
             .cloned()
             .collect();
+        // A download in one of its releases already stands for the folder; one
+        // among its own files is said here.
+        let held_back = !loose.iter().any(|folder| folder.held_back_release)
+            && read.iter().any(|file| is_partial_marker_file(&file.path));
+        if held_back {
+            loose.push(LooseFolder {
+                folder: relative.to_path_buf(),
+                files: read.clone(),
+                held_back_release: true,
+            });
+        }
         let node = candidate_from_files(
             scan,
             read,
@@ -491,6 +514,13 @@ where
     // announces that node, so a reading that settles here has to.
     let mut holds_its_own_node = false;
     if direct_audio {
+        if direct_scope_files.iter().any(|file| is_partial_marker_file(&file.path)) {
+            loose.push(LooseFolder {
+                folder: relative.to_path_buf(),
+                files: direct_scope_files.clone(),
+                held_back_release: true,
+            });
+        }
         if let Some(node) = candidate_from_files(
             scan,
             std::mem::take(&mut direct_scope_files),
@@ -553,7 +583,11 @@ where
         // folders under it included.
         loose.clear();
     } else if owns_wrapper_files && contains_audio {
-        loose.push(LooseFolder { folder: relative.to_path_buf(), files: direct_scope_files });
+        loose.push(LooseFolder {
+            folder: relative.to_path_buf(),
+            files: direct_scope_files,
+            held_back_release: false,
+        });
     }
 
     // Children below this folder have already gone out, so the parent will
@@ -584,8 +618,11 @@ fn node_file_root(node: &ProjectedScanNode) -> PathBuf {
 /// The sidecar of `loose`, its files read the way a release's are. While a
 /// download into the folder is running, what it holds is not known yet.
 fn sidecar_of(scan: &ScanRoot<'_>, loose: LooseFolder) -> Result<FolderSidecar, FolderScanError> {
-    let LooseFolder { folder, files } = loose;
-    let files = if files.iter().any(|file| is_partial_marker_file(&file.path)) {
+    let LooseFolder { folder, files, held_back_release } = loose;
+    let files = if held_back_release {
+        info!("The release of {folder:?} is still downloading: partial-download marker present");
+        SidecarFiles::ReleaseDownloading
+    } else if files.iter().any(|file| is_partial_marker_file(&file.path)) {
         info!("Sidecar files of {folder:?} are still downloading: partial-download marker present");
         SidecarFiles::Downloading
     } else {
@@ -615,17 +652,17 @@ where
     }
 }
 
-/// Read one folder directly under the watched root, and say everything it
-/// yields.
+/// Read one folder below the watched root whose parent yields the same however
+/// it reads, and say everything it yields.
 ///
-/// This is the unit a root is read in. How a folder deep inside reads depends
-/// on every folder above it — a kept-separate ancestor names itself on each
+/// A folder directly under the root is one, and is the unit a root is read in.
+/// How a folder deep inside reads depends on every folder above it — a kept-separate ancestor names itself on each
 /// row, an undecided wrapper names itself as where the rows could be read as
 /// one, and a wrapper with one release below it lends that release its own
 /// files — and each of those depends on how many releases its other children
 /// yield. The root itself does none of that: it is never a release and never
 /// decides, so what one of its folders yields depends on nothing outside it.
-fn scan_top_level_folder<R, F, D>(
+fn scan_folder<R, F, D>(
     walk: &Walk<'_, R>,
     folder: &Path,
     on_directory: &mut D,
@@ -652,9 +689,9 @@ where
 /// reads it, without reading anything else under the root.
 ///
 /// What a folder deeper down yields is decided by the folders above it up to
-/// here and by nothing beside this one (see [`scan_top_level_folder`]), so this
-/// is the least that must be read again once any folder in it reads another
-/// way.
+/// here and by nothing beside this one (see [`scan_folder`]), so this is what
+/// is read again when the disk changed below it. When the person changes how a
+/// folder reads, [`scan_stored_folder`] reads less.
 pub fn scan_top_level_folder_with_reader<R, F, D>(
     reader: &R,
     root: &Path,
@@ -687,7 +724,34 @@ where
         readings.decisions,
         readings.new_grouping_key,
     );
-    scan_top_level_folder(&walk, folder, &mut on_directory, &mut on_item)?;
+    scan_folder(&walk, folder, &mut on_directory, &mut on_item)?;
+    Ok(())
+}
+
+/// Read `folder`, below the watched root `root`, again from `entries`, what
+/// the store holds of it, and list no directory. `reads` opens a file whose
+/// reading the store lacks. The caller gives a folder whose parent yields the
+/// same however `folder` reads, and in which nothing is still downloading.
+pub fn scan_stored_folder<F>(
+    entries: &[FolderEntry],
+    root: &Path,
+    folder: &Path,
+    readings: &ScanReadings<'_>,
+    reads: &FileReads,
+    cancellation: &ScanCancellation,
+    mut on_item: F,
+) -> Result<(), FolderScanError>
+where
+    F: FnMut(WalkItem),
+{
+    let reader = StoredDirectoryReader::new(root, entries)?;
+    let walk = Walk::new(
+        ScanRoot { root, stored: readings.stored, cancellation, reads },
+        &reader,
+        readings.decisions,
+        readings.new_grouping_key,
+    );
+    scan_folder(&walk, folder, &mut |_| {}, &mut on_item)?;
     Ok(())
 }
 

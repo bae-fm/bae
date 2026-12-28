@@ -42,7 +42,7 @@ pub(super) fn sidecar_of(row: Sidecars) -> Result<FolderSidecar, DbError> {
         )
     })?;
     let files = match row.state.as_str() {
-        "downloading" => {
+        state @ ("downloading" | "release_downloading") => {
             if !rows.is_empty() {
                 return Err(DbError::unreadable(
                     format!(
@@ -52,7 +52,11 @@ pub(super) fn sidecar_of(row: Sidecars) -> Result<FolderSidecar, DbError> {
                     rows.len(),
                 ));
             }
-            SidecarFiles::Downloading
+            if state == "downloading" {
+                SidecarFiles::Downloading
+            } else {
+                SidecarFiles::ReleaseDownloading
+            }
         }
         "valid" => SidecarFiles::Valid(
             rows.into_iter()
@@ -239,7 +243,7 @@ pub(super) fn write_sidecar(
                 }
             })
             .collect(),
-        SidecarFiles::Downloading => Vec::new(),
+        SidecarFiles::Downloading | SidecarFiles::ReleaseDownloading => Vec::new(),
     };
     let paths = path_column::hex_list(files.iter().map(|entry| entry.path));
     let superseded_keys: Vec<CandidateKey> =
@@ -265,6 +269,7 @@ pub(super) fn write_sidecar(
     let state = match &sidecar.files {
         SidecarFiles::Valid(_) => "valid",
         SidecarFiles::Downloading => "downloading",
+        SidecarFiles::ReleaseDownloading => "release_downloading",
         SidecarFiles::Invalid(_) => "invalid",
     };
     sql.run(&InsertSidecarParams {
@@ -377,8 +382,8 @@ coven::read!(
     r#"
     SELECT sidecar.folder
     FROM scan_sidecar AS sidecar
-    WHERE (sidecar.folder = :folder
-           OR (sidecar.folder >= :below_first AND sidecar.folder < :below_past))
+    WHERE sidecar.folder >= :folder AND sidecar.folder < :below_past
+          AND (sidecar.folder = :folder OR sidecar.folder >= :below_first)
       AND sidecar.watched_folder_path = :root AND sidecar.generation != :generation
     ORDER BY sidecar.folder
 "#

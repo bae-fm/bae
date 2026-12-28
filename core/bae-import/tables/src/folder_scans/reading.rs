@@ -6,7 +6,6 @@ use super::*;
 use bae_import_base::folder_scan_status::FolderRereadRefusal;
 use bae_import_base::folder_scanner::{FolderReading, FolderReleaseDecisionKey};
 use bae_util::timestamp::StoredTimestamp as _;
-use std::ffi::OsString;
 use std::path::Component;
 
 // The scanned entries at or below a folder that a reread of it did not stamp
@@ -24,8 +23,8 @@ coven::read!(
     FROM scan_candidate AS candidate
     WHERE candidate.watched_folder_path = :root AND candidate.generation != :generation
       AND candidate.source_kind = 'folder'
-      AND (candidate.folder = :folder
-           OR (candidate.folder >= :below_first AND candidate.folder < :below_past))
+      AND candidate.folder >= :folder AND candidate.folder < :below_past
+          AND (candidate.folder = :folder OR candidate.folder >= :below_first)
     ORDER BY candidate.path
 "#
 );
@@ -44,18 +43,36 @@ pub struct FolderReadingStamp {
 /// One folder's new reading, ready to store.
 pub struct FolderReadingCommit {
     pub watched_folder_path: PathBuf,
-    /// The name of the folder directly under the root that was read again.
-    pub folder: OsString,
+    /// The folder that was read again, relative to the root.
+    pub folder: PathBuf,
     pub stamp: FolderReadingStamp,
-    /// The person's answer, when that is why the folder was read again.
-    pub decision: Option<(FolderReleaseDecisionKey, FolderReading)>,
+    pub because: FolderReadAgain,
     /// How the walk read folders nothing was stored for.
     pub scanned_decisions: Vec<(FolderReleaseDecisionKey, FolderReading)>,
     /// Every entry the folder yields, in the order the walk yielded them.
     pub items: Vec<FolderEntryToWrite>,
-    /// Every directory in the folder with its mtime, or `None` when one could
-    /// not be read, which clears the root's record.
-    pub directories: Option<Vec<(PathBuf, i64)>>,
+}
+
+/// Why a folder was read again, which says what was read.
+#[derive(Clone)]
+pub enum FolderReadAgain {
+    /// The person decided how a folder reads: what the last scan stored was
+    /// read, and the directories it recorded stand.
+    Decided(FolderReleaseDecisionKey, FolderReading),
+    /// Its contents changed on disk, and the disk was read: every directory in
+    /// it with its mtime, or `None` when one could not be read, which clears
+    /// the root's record.
+    Changed { directories: Option<Vec<(PathBuf, i64)>> },
+}
+
+impl FolderReadAgain {
+    /// The person's answer, when that is why.
+    pub fn decision(&self) -> Option<(&FolderReleaseDecisionKey, &FolderReading)> {
+        match self {
+            Self::Decided(key, reading) => Some((key, reading)),
+            Self::Changed { .. } => None,
+        }
+    }
 }
 
 /// What storing one folder's reading did.
@@ -104,25 +121,18 @@ impl ImportTables {
             watched_folder_path,
             folder,
             stamp,
-            decision,
+            because,
             scanned_decisions,
             items,
-            directories,
         } = commit;
-        let mut names = Path::new(&folder).components();
-        let one_name = matches!(
-            (names.next(), names.next()),
-            (Some(Component::Normal(name)), None) if name == folder.as_os_str()
-        );
-        if !one_name {
-            return Err(FolderRereadRefusal::NotDirectlyUnder {
-                folder: PathBuf::from(folder),
-                root: watched_folder_path,
-            }
-            .into());
+        let below = !folder.as_os_str().is_empty()
+            && folder.components().all(|part| matches!(part, Component::Normal(_)));
+        if !below {
+            return Err(FolderRereadRefusal::NotBelow { folder, root: watched_folder_path }.into());
         }
         let folder_path = watched_folder_path.join(&folder);
-        for (key, _) in decision.iter().chain(scanned_decisions.iter()) {
+        let scanned = || scanned_decisions.iter().map(|(key, reading)| (key, reading));
+        for (key, _) in because.decision().into_iter().chain(scanned()) {
             validate_decision_key_ownership(&watched_folder_path, key)?;
             if !bae_import_base::watched_path::folder_below(
                 &key.watched_folder_path,
@@ -160,7 +170,8 @@ impl ImportTables {
                 if root_generation_on(sql, &watched_folder_path)? != Some(read_under) {
                     return Err(FolderRereadRefusal::RootMoved(folder_path).into());
                 }
-                for (key, reading) in decision.iter().chain(scanned_decisions.iter()) {
+                let scanned = scanned_decisions.iter().map(|(key, reading)| (key, reading));
+                for (key, reading) in because.decision().into_iter().chain(scanned) {
                     store_folder_reading(
                         sql,
                         key,
@@ -173,9 +184,9 @@ impl ImportTables {
                     watched_folder_path: &root,
                     generation,
                 })?;
-                let finding = match decision {
-                    Some(_) => Finding::Decision,
-                    None => Finding::FirstRead,
+                let finding = match &because {
+                    FolderReadAgain::Decided(..) => Finding::Decision,
+                    FolderReadAgain::Changed { .. } => Finding::FirstRead,
                 };
                 let mut writes = Vec::with_capacity(items.len());
                 for item in items {
@@ -214,8 +225,8 @@ impl ImportTables {
                     generation,
                     Some(&folder_path),
                 )?;
-                match &directories {
-                    Some(directories) => {
+                match &because {
+                    FolderReadAgain::Changed { directories: Some(directories) } => {
                         sql.run(&roots::DeleteDirectoriesAtOrBelowParams {
                             watched_folder_path: &root,
                             folder: &folder_bytes,
@@ -238,11 +249,12 @@ impl ImportTables {
                             })?;
                         }
                     }
-                    None => {
+                    FolderReadAgain::Changed { directories: None } => {
                         sql.run(&roots::DeleteRootDirectoriesParams {
                             watched_folder_path: &root,
                         })?;
                     }
+                    FolderReadAgain::Decided(..) => {}
                 }
                 let regrouped =
                     crate::release_groupings::rebuild_groupings(sql, &pruned, &pruned_sidecars)?;
