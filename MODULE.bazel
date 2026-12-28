@@ -1605,7 +1605,8 @@ maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
 # version, and takes the Android or JVM variant of each multiplatform library.
 # The entries marked below name those versions and variants, as Gradle resolves
 # the full debug build. Pin a change with
-# `REPIN=1 builds-next bazel run @maven//:pin`.
+# `builds-next bazel run @@rules_jvm_external++maven+unpinned_maven//:pin`.
+# @maven's own `pin` target can't load while the lock is out of date.
 maven.install(
     name = "maven",
     aar_import_bzl_label = "@rules_android//rules:rules.bzl",
@@ -1712,7 +1713,7 @@ maven.artifact(
 # The tools that build the app: the Compose compiler plugin of rules_kotlin's
 # Kotlin, and Android's SVG-to-vector converter at the version AGP 8.7.3 is
 # built with (bazel/android/logo). Pin a change with
-# `REPIN=1 builds-next bazel run @bae_android_build_maven//:pin`.
+# `builds-next bazel run @@rules_jvm_external++maven+unpinned_bae_android_build_maven//:pin`.
 maven.install(
     name = "bae_android_build_maven",
     artifacts = [
