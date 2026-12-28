@@ -207,6 +207,12 @@ pub(crate) fn refused(failure: &crate::LookupFailure) -> bool {
     )
 }
 
+/// Whether asking again may get what failed this way: the source did not answer, or was
+/// busy. A failure with no status is an answer bae cannot read, or a redirect loop.
+pub(crate) fn may_answer_later(failure: &crate::LookupFailure) -> bool {
+    !refused(failure) && *failure != crate::LookupFailure::Provider { status: None }
+}
+
 /// Why a source could not be asked: a Discogs that refuses the key, or else
 /// whether asking again can get past `error`. A source that refuses the
 /// request itself answers the same way each time, unless it timed the request

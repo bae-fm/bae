@@ -33,7 +33,7 @@ internal object SuiteLibrary {
         title: String,
     ) = BridgeFixtures.workSummary(id, title).copy(composerNames = PARTS_COMPOSER)
 
-    /** A work row of the album's Details whose tap opens the page of [pageWorkId]. */
+    /** A work row of the album's Details whose tap opens the suite's page, [SUITE_ID]. */
     private fun detailsWork(
         id: String,
         title: String,

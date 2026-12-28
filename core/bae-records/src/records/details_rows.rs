@@ -172,7 +172,6 @@ fn places_of(document: &str, places: Vec<PlaceJson>) -> Result<Vec<DbPlacedTrack
         .collect()
 }
 
-/// The runs of consecutive ranks among `places`, which are in playing order.
 /// The runs of consecutive tracks among `places`, each a track's number in playing order
 /// with its position, in that order.
 pub fn runs_of<P: Clone>(places: impl IntoIterator<Item = (u32, P)>) -> Vec<DbTrackRun<P>> {

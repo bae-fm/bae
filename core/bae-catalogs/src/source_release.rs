@@ -422,7 +422,7 @@ impl SourceRelease {
     /// may get it: the catalog did not answer, or was busy.
     pub fn may_read_more_from(&self) -> Option<Catalog> {
         self.failed_pages()
-            .find(|failed| !crate::person_sources::refused(&failed.failure))
+            .find(|failed| crate::person_sources::may_answer_later(&failed.failure))
             .map(|failed| failed.source)
     }
 

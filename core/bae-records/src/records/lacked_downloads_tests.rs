@@ -65,6 +65,20 @@ async fn a_release_read_in_part_is_not_kept_and_is_read_again() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_release_whose_group_cannot_be_read_is_kept() {
+    let library = Queued::of_nobody().await;
+    seed_release_without_its_group(&library.fakes);
+    library.fakes.seed_musicbrainz_release_group(GROUP, "{".to_string());
+    let downloads = library.start_downloads_telling(None).await;
+    let looked_at = downloads.looking_at_lacked_page();
+
+    looked_at.at(album());
+
+    library.records.a_lacked_album_kept_for_test().await;
+    downloads.close().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_device_with_no_network_reads_once_it_has_one() {
     let library = Queued::of_nobody().await;
     seed_release(&library.fakes);
