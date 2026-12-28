@@ -139,7 +139,7 @@ async fn saved(
 ) {
     let editor = library.release_editor();
     let form = edit(editor.open_release_edit(release).await.unwrap());
-    editor.save_release_edit(form, GonePick::Refuse, LostTrackData::Accept, None).await.unwrap();
+    editor.save_release_edit(form, GonePick::Refuse, LostTrackData::Accept).await.unwrap();
 }
 
 fn text(mut form: ReleaseEditForm, field: CandidateEditField, value: &str) -> ReleaseEditForm {
@@ -165,7 +165,7 @@ async fn typed(library: &TestLibrary, release: &str) {
         let title = bae_import::TrackChange::Title("Track Title".to_string());
         form = form.with_track_change(track, title).unwrap();
     }
-    editor.save_release_edit(form, GonePick::Refuse, LostTrackData::Accept, None).await.unwrap();
+    editor.save_release_edit(form, GonePick::Refuse, LostTrackData::Accept).await.unwrap();
 }
 
 /// The values of another catalog release, which has one disc fewer, taken for
@@ -180,7 +180,7 @@ async fn applied(library: &TestLibrary, fakes: &FakeCatalogs, release: &str) {
     let form = editor.open_release_edit(release).await.unwrap();
     let steps = bae_import::CatalogApplySteps::unread();
     let form = editor.apply_release_edit_catalog(form, &link, &steps).await.unwrap();
-    editor.save_release_edit(form, GonePick::Refuse, LostTrackData::Accept, None).await.unwrap();
+    editor.save_release_edit(form, GonePick::Refuse, LostTrackData::Accept).await.unwrap();
 }
 
 /// The release's CUE sheet bound to another audio file of the release, and then

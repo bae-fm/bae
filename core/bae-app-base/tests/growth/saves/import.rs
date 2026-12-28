@@ -152,24 +152,18 @@ async fn decided(library: &import::Library, artist: usize) {
         .await;
 }
 
-/// Reads that end, as do the waits of an editor's save.
+/// Reads that end.
 async fn waited(library: &import::Library) {
     let tables = library.tables();
     let apply = bae_import::CatalogApplyId::new(&coven::UuidIds);
     let step = bae_import::CatalogApplyStep::ReadingRelease(Catalog::MusicBrainz);
     tables.start_catalog_apply_step(&apply, step).await.unwrap();
     tables.end_catalog_apply_step(&apply).await.unwrap();
-    let save = bae_import::ReleaseSaveId::new(&coven::UuidIds);
-    for waiting in [true, false] {
-        tables.set_release_save_waiting(&save, waiting).await.unwrap();
-    }
     // The next open of the library ends those that ran.
     lookups::start_apply(library).await;
-    lookups::wait_save(library).await;
     tables.set_album_link_waiting(&library.key("Album"), true).await.unwrap();
     tables.clear_album_link_waits().await.unwrap();
     tables.clear_catalog_apply_steps().await.unwrap();
-    tables.clear_release_save_waits().await.unwrap();
 }
 
 /// Passes over a second watched folder: one that finds each folder in it again,

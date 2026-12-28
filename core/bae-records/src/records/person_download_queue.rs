@@ -559,6 +559,23 @@ impl Records {
             .expect("the people are queued");
     }
 
+    /// Store `fetched` as the download of the queued person `person_id`, whom
+    /// the sources were asked about by `records`.
+    pub async fn store_download_for_test(
+        &self,
+        person_id: &str,
+        records: PersonRecords,
+        fetched: FetchedPerson,
+    ) {
+        let download = QueuedDownload {
+            queued_id: person_id.to_owned(),
+            person_id: person_id.to_owned(),
+            records,
+            picture: false,
+        };
+        self.store_download(&download, fetched).await.expect("the download is stored");
+    }
+
     /// The people the queue holds, in its order.
     pub async fn queued_downloads_for_test(&self) -> Vec<String> {
         self.store

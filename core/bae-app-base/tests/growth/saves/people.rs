@@ -7,7 +7,9 @@ use crate::library::{person, GrownLibrary, MUSICBRAINZ_PERSON};
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::credits::ArtistCredit;
 use bae_catalogs::musicbrainz::MbArtistSays;
-use bae_catalogs::person_fill::{BioSource, FilledBio, FilledMemberships, FilledText, PersonFill};
+use bae_catalogs::person_fill::{
+    BioSource, FetchedPerson, FilledBio, FilledMemberships, FilledText, PersonFill, PersonRecords,
+};
 use bae_catalogs::person_sources::CatalogMembership;
 use bae_import::{Credited, PersonAssignment};
 use bae_records::credits::OtherName;
@@ -110,10 +112,10 @@ async fn filled(records: &Records, person: &str, id: &str) {
             bio: Some(FilledBio { text: "A bio.".to_string(), source: BioSource::Discogs }),
             links: vec![format!("https://example.com/{id}")],
         }],
-        memberships: Some(FilledMemberships {
+        memberships: FilledMemberships {
             members: Some(vec![member(format!("{id}-member"))]),
             bands: Some(vec![member(format!("{id}-band"))]),
-        }),
+        },
         says: Some(MbArtistSays { country: Some("FR".to_string()), ..MbArtistSays::default() }),
         other_names: vec![format!("Other {id}")],
     };
@@ -125,10 +127,25 @@ async fn filled(records: &Records, person: &str, id: &str) {
     for _ in 0..2 {
         records.fill_person_for_test(person, fill.clone()).await;
     }
+    // A linked artist is queued: a download that a source keeps waiting, then
+    // one that gets everything, then a second record, which queues them again.
+    let linked = format!("{id}-member");
+    let artist = test_uuid(&linked);
+    let asked = PersonRecords { musicbrainz: Some(linked.clone()), discogs: None };
+    let given = PersonFill {
+        texts: fill.texts.clone(),
+        other_names: fill.other_names.clone(),
+        ..PersonFill::default()
+    };
+    for unanswered in [true, false] {
+        let fetched = FetchedPerson { fill: given.clone(), unanswered, ..FetchedPerson::default() };
+        records.store_download_for_test(&artist, asked.clone(), fetched).await;
+    }
+    link(records, &artist, LookupCatalog::Discogs, &linked).await;
 }
 
 async fn link(records: &Records, person: &str, catalog: LookupCatalog, id: &str) {
-    records.link_person_catalog_record_for_test(person, catalog, id).await.unwrap();
+    records.link_person_catalog_record(person, catalog, id).await.unwrap();
 }
 
 /// Three artists, each credited in each way that the library credits one under
