@@ -1893,6 +1893,12 @@ reason = "The Mac app makes its host before its first window, and the GPUI app's
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/src/media_session/linux/tests.rs::a_length_past_what_the_controls_count_is_reported_and_left_out",
+]
+reason = "Windows' and Linux's media controls count a length in whole ticks or microseconds, which a length can overflow, and the Mac's Now Playing takes seconds as a Double."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/src/media_session/linux/tests.rs::media_session_switches_to_preview",
 ]
 reason = "The Linux app is an MPRIS player on the session bus, and the Mac app writes to MediaPlayer's now playing center."

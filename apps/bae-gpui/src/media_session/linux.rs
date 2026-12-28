@@ -16,7 +16,10 @@ use mpris_server::{
 use tempfile::NamedTempFile;
 use url::Url;
 
-use super::{encode_cover, report_async, DesktopMedia, DesktopPublication, DesktopTrack, Edition};
+use super::{
+    encode_cover, report_async, DesktopMedia, DesktopPublication, DesktopTrack,
+    Edition,
+};
 
 #[cfg(test)]
 mod tests;
@@ -218,7 +221,7 @@ fn metadata(
     next: &DesktopPublication,
     cover: Option<&Cover>,
 ) -> Result<Metadata, MediaError> {
-    let Some(DesktopTrack { playback, title, artist }) = &next.track else {
+    let Some(DesktopTrack { playback, title, artist, length }) = &next.track else {
         return Ok(Metadata::new());
     };
     let mut metadata =
@@ -229,9 +232,8 @@ fn metadata(
     if let Some(album) = playback.metadata.album() {
         metadata = metadata.album(album);
     }
-    if let Some(length) = playback.duration_ms {
-        let micros = i64::try_from(length).unwrap_or(i64::MAX).saturating_mul(1_000);
-        metadata = metadata.length(Time::from_micros(micros));
+    if let Some(length) = length {
+        metadata = metadata.length(Time::from_micros(*length));
     }
     if let Some(cover) = cover {
         metadata = metadata.art_url(cover.uri());

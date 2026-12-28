@@ -9,7 +9,7 @@ use std::{
 
 use bae_gpui_bae_kit::line_clock::line_now_ms;
 use bae_gpui_bae_kit_services::{
-    media_session::{MediaCommand, MediaError, MediaEvent, MediaPlayback},
+    media_session::{MediaCommand, MediaError, MediaEvent},
     ElapsedAnchor,
 };
 use gpui::{AnyWindowHandle, App, Subscription, Task, Window};
@@ -32,7 +32,9 @@ use windows::{
     },
 };
 
-use super::{encode_cover, report_async, DesktopMedia, DesktopPublication, DesktopTrack};
+use super::{
+    encode_cover, report_async, DesktopMedia, DesktopPublication, DesktopTrack,
+};
 use crate::windows_handle;
 
 pub(crate) struct DesktopSession {
@@ -285,7 +287,7 @@ impl Binding {
         if metadata {
             let display = self.controls.DisplayUpdater()?;
             display.ClearAll()?;
-            if let Some(DesktopTrack { playback, title, artist }) = track {
+            if let Some(DesktopTrack { playback, title, artist, .. }) = track {
                 display.SetType(MediaPlaybackType::Music)?;
                 let music = display.MusicProperties()?;
                 music.SetTitle(&HSTRING::from(title.as_str()))?;
@@ -299,7 +301,7 @@ impl Binding {
             display.Update()?;
         }
         if timeline {
-            self.controls.UpdateTimelineProperties(&timeline_for(playback)?)?;
+            self.controls.UpdateTimelineProperties(&timeline_for(track)?)?;
         }
         let status = match playback {
             Some(playback) if playback.position.is_some_and(|position| position.moving) => {
@@ -359,18 +361,20 @@ fn dispatch(
 }
 
 fn timeline_for(
-    playback: Option<&MediaPlayback>,
+    track: Option<&DesktopTrack>,
 ) -> windows::core::Result<SystemMediaTransportControlsTimelineProperties> {
     let timeline = SystemMediaTransportControlsTimelineProperties::new()?;
-    let duration = playback.and_then(|playback| playback.duration_ms);
+    let length = track.and_then(|track| track.length);
     // A timeline has no unknown position, so the start stands until core tells a line.
-    let position = playback.and_then(|playback| playback.position_at(line_now_ms())).unwrap_or(0);
-    let end = duration.and_then(|duration| i64::try_from(duration).ok()).unwrap_or(position);
+    let position = track.and_then(|track| track.playback.position_at(line_now_ms())).unwrap_or(0);
+    let position = ticks(position);
+    // A track of unknown length ends where playback is, and takes no seek.
+    let end = length.map_or(position, |length| TimeSpan { Duration: length });
     timeline.SetStartTime(ticks(0))?;
     timeline.SetMinSeekTime(ticks(0))?;
-    timeline.SetEndTime(ticks(end))?;
-    timeline.SetMaxSeekTime(ticks(if duration.is_some() { end } else { 0 }))?;
-    timeline.SetPosition(ticks(position))?;
+    timeline.SetEndTime(end)?;
+    timeline.SetMaxSeekTime(if length.is_some() { end } else { ticks(0) })?;
+    timeline.SetPosition(position)?;
     Ok(timeline)
 }
 

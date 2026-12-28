@@ -35,6 +35,7 @@ async fn media_session_switches_to_preview(_: &mut gpui::TestAppContext) {
                         timeline_changed: false,
                     },
                     &strings,
+                    &player.events,
                 ),
                 None,
             )
@@ -147,5 +148,41 @@ async fn media_session_switches_to_preview(_: &mut gpui::TestAppContext) {
     publish(&service);
     assert_eq!(player.playback_status().await.unwrap(), PlaybackStatus::Stopped);
     assert_eq!(player.metadata().await.unwrap().trackid(), None);
+    assert!(!player.can_seek().await.unwrap());
+}
+
+#[gpui::test]
+async fn a_length_past_what_the_controls_count_is_reported_and_left_out(
+    _: &mut gpui::TestAppContext,
+) {
+    let (events, received) = async_channel::unbounded();
+    let player = Player { edition: Edition::Bae, events, state: RwLock::default() };
+    let strings = Strings::new(
+        LocalePreferences::default().resolve(),
+        MessageBugs::new(|error| panic!("{error}")),
+    );
+    let mut service = MediaControlService::default();
+    let track = BridgeNowPlayingTrack {
+        track: BridgePlayingTrack { track_id: "track-1".into(), duration_ms: Some(u64::MAX) },
+        display: BridgeNowPlayingDisplay::Removed,
+    };
+    service.apply_media(
+        BridgeMediaControlPlayback::Library { state: BridgePlaybackValueState::Playing { track } },
+        line_now_ms(),
+    );
+    let publication = DesktopPublication::new(
+        MediaPublication {
+            playback: service.current().cloned(),
+            artwork: None,
+            timeline_changed: false,
+        },
+        &strings,
+        &player.events,
+    );
+    player.replace(publication, None).unwrap();
+    assert!(matches!(received.try_recv().ok(), Some(MediaEvent::Failed(_))));
+    let metadata = player.metadata().await.unwrap();
+    assert!(metadata.trackid().is_some());
+    assert_eq!(metadata.length(), None);
     assert!(!player.can_seek().await.unwrap());
 }

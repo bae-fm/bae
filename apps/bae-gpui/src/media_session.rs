@@ -1,4 +1,4 @@
-use std::{cell::Cell, io, sync::Arc};
+use std::{cell::Cell, io, num::TryFromIntError, sync::Arc};
 #[cfg(target_os = "linux")]
 use std::{env, path::PathBuf};
 
@@ -59,6 +59,7 @@ pub(super) fn open(
     let media = cx.global::<DesktopMedia>().clone();
     let edition = media.edition;
     let (sender, events) = async_channel::unbounded();
+    let failures = sender.clone();
     let desktop = DesktopSession::open(&media, window, sender, cx);
     let publish = desktop.publisher();
     let report_strings = strings.clone();
@@ -66,7 +67,7 @@ pub(super) fn open(
     service.activate_media_controls(
         media.occurrences,
         events,
-        move |next, cx| publish(DesktopPublication::new(next, strings.read(cx)), cx),
+        move |next, cx| publish(DesktopPublication::new(next, strings.read(cx), &failures), cx),
         move |cx| {
             let window = cx
                 .windows()
@@ -101,18 +102,26 @@ struct DesktopPublication {
     timeline_changed: bool,
 }
 
-/// What plays, with the words that the system's controls show for it.
+/// What plays, with the words and the length that the system's controls show for it.
 #[derive(Clone)]
 struct DesktopTrack {
     playback: MediaPlayback,
     title: String,
     artist: Option<String>,
+    /// The track's length as the system counts it.
+    length: Option<i64>,
 }
 
 impl DesktopPublication {
-    fn new(publication: MediaPublication, strings: &Strings) -> Self {
+    fn new(
+        publication: MediaPublication,
+        strings: &Strings,
+        events: &async_channel::Sender<MediaEvent>,
+    ) -> Self {
         Self {
-            track: publication.playback.map(|playback| DesktopTrack::new(playback, strings)),
+            track: publication
+                .playback
+                .map(|playback| DesktopTrack::new(playback, strings, events)),
             artwork: publication.artwork,
             timeline_changed: publication.timeline_changed,
         }
@@ -120,7 +129,13 @@ impl DesktopPublication {
 }
 
 impl DesktopTrack {
-    fn new(playback: MediaPlayback, strings: &Strings) -> Self {
+    /// A length that the system can't count goes to `events` as an error, and the track is then
+    /// one of unknown length.
+    fn new(
+        mut playback: MediaPlayback,
+        strings: &Strings,
+        events: &async_channel::Sender<MediaEvent>,
+    ) -> Self {
         let (title, artist) = match &playback.metadata {
             MediaMetadata::Library { title, artist, .. } => {
                 (title.clone(), artist.as_ref().map(|artist| artist.text(strings)))
@@ -130,8 +145,23 @@ impl DesktopTrack {
                 (text!(strings, Core, "core.playback.removed_track").into_owned(), None)
             }
         };
-        Self { playback, title, artist }
+        let length = match playback.duration_ms.map(system_length).transpose() {
+            Ok(length) => length,
+            Err(error) => {
+                report_async(events, error.into());
+                playback.duration_ms = None;
+                None
+            }
+        };
+        Self { playback, title, artist, length }
     }
+}
+
+/// A track's length as the system's controls count it: Linux in microseconds, and Windows in
+/// ticks of 100 nanoseconds.
+fn system_length(milliseconds: u64) -> Result<i64, TryFromIntError> {
+    let per_millisecond: u128 = if cfg!(windows) { 10_000 } else { 1_000 };
+    i64::try_from(u128::from(milliseconds) * per_millisecond)
 }
 
 fn encode_cover(image: &RenderImage, writer: impl io::Write) -> Result<(), MediaError> {
