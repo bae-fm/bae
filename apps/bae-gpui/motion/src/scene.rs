@@ -317,7 +317,7 @@ impl SceneRun {
 fn arm(window: &Window, handle: gpui::AnyWindowHandle, run: Rc<RefCell<SceneRun>>) {
     window.on_next_frame(move |window, cx| {
         let frame_time = Instant::now();
-        let Some(now) = window.motion_elapsed(frame_time) else { return };
+        let now = window.motion_elapsed(frame_time).expect("active capture");
         let viewport = Viewport::read(window, cx);
         let mut state = run.borrow_mut();
         let scene = state.scene;
