@@ -70,10 +70,7 @@ impl OpenLibrary {
         unanswered: &UnansweredCount,
         cx: &mut TestAppContext,
     ) -> GridReads<AppHandle, AppHandle> {
-        let library = Library::new(
-            self.handle.clone(),
-            BugReports::new(Arc::new(RecordingBugReporter::default())),
-        );
+        let library = Library::new(self.handle.clone(), panicking_bug_reports());
         GridReads {
             library: Rc::new(library),
             images: ImageStore::new(self.handle.clone(), cx.executor()),

@@ -420,7 +420,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 let list = self.stores.list.read(cx);
                 let card_at = |position: usize| loaded_card(list, position).map(|(card, _)| card);
                 let card = self.anchor.as_ref().and_then(|kept| kept.card.as_ref());
-                self.anchor = Some(KeptSlot::reading(at, &card_at, card));
+                self.anchor = KeptSlot::reading(at, &card_at, card, &self.reporter);
             }
             BridgeAlbumGridCarry::Release => self.anchor = None,
             BridgeAlbumGridCarry::Keep | BridgeAlbumGridCarry::Wait { .. } => {}

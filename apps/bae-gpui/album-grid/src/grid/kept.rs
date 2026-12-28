@@ -2,7 +2,8 @@
 //! the columns' width stopped short of.
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumGridAnchor, BridgeAlbumGridPlaced, BridgeAlbumGridRows, BridgeAlbumGridSlot,
+    diagnostics::BugReports, BridgeAlbumGridAnchor, BridgeAlbumGridPlaced, BridgeAlbumGridRows,
+    BridgeAlbumGridSlot,
 };
 use bae_gpui_bae_kit_services::{AlbumCard, ImageCore};
 use gpui::App;
@@ -26,19 +27,29 @@ pub(super) struct KeptSlot {
 impl KeptSlot {
     /// `at` with the album at it: a card slot has the one `card_at` names at
     /// its position, and a detail slot has `detail`, the card its detail is
-    /// under.
+    /// under. None for a detail slot with no such card, which the rows can't
+    /// have, since the grid gives them a detail only under a card: a bug,
+    /// which goes to `reporter`.
     pub(super) fn reading(
         at: BridgeAlbumGridAnchor,
         card_at: &dyn Fn(usize) -> Option<AlbumCard>,
         detail: Option<&AlbumCard>,
-    ) -> Self {
+        reporter: &BugReports,
+    ) -> Option<Self> {
         let card = match at.slot {
             BridgeAlbumGridSlot::Card(position) => card_at(position as usize),
             BridgeAlbumGridSlot::Detail(_) => {
-                Some(detail.expect("a detail on top has its card").clone())
+                let Some(detail) = detail else {
+                    reporter.report(
+                        "Keep the album on top",
+                        "The rows have a detail of no card on top",
+                    );
+                    return None;
+                };
+                Some(detail.clone())
             }
         };
-        Self { at, card }
+        Some(Self { at, card })
     }
 }
 

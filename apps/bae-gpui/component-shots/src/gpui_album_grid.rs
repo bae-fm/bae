@@ -5,10 +5,7 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui::MainWindowLayoutState;
 use bae_gpui_album_grid::{AlbumGridHost, AlbumGridLook, AlbumGridStores, GpuiAlbumGrid};
-use bae_gpui_bae_kit::{
-    diagnostics::BugReports, theme::GpuiWindowTheme, BridgeCoverImageSource, BridgeSortField,
-    RecordingBugReporter,
-};
+use bae_gpui_bae_kit::{theme::GpuiWindowTheme, BridgeCoverImageSource, BridgeSortField};
 use bae_gpui_bae_kit_services::{AlbumGrouping, ImageStore, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
@@ -20,6 +17,7 @@ use bae_gpui_services::{
     user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
+use bae_gpui_test_support::panicking_bug_reports;
 use gpui::{
     div, point, px, AnyElement, AnyWindowHandle, App, AppContext, Context, Empty, Entity,
     FocusHandle, HeadlessAppContext, IntoElement, ParentElement, Render, Styled, Window,
@@ -72,8 +70,8 @@ fn sheet(window: &mut Window, cx: &mut Context<Sheet>) -> Sheet {
 
     let library = fixture::listing(Listing { albums, ..Listing::default() });
     let handle = host.prepared(Arc::new(library)).open(false).expect("the fake library opens");
-    let reporter = BugReports::new(Arc::new(RecordingBugReporter::default()));
-    let library: Rc<Library<FakeAppHandle>> = Rc::new(Library::new(handle, reporter));
+    let library: Rc<Library<FakeAppHandle>> =
+        Rc::new(Library::new(handle, panicking_bug_reports()));
     let unanswered = UnansweredCount::default();
     let settings = std::env::temp_dir().join("bae-gpui-album-grid-shot");
     let preferences = BrowseSortPreferences::new(&settings);

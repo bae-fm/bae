@@ -376,20 +376,27 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         // The closing details go just under the open one.
         let mut details = self.place_closing(&rows, height, &draw, window, cx);
         if let Some(row) = open {
-            let shown = self.shown.as_ref().expect("a detail row is a shown detail's");
-            let place = SlotPlace::Detail(shown.position());
-            let to = place.in_row(&row, metrics, self.offset);
-            let moved = MotionKey::Detail(shown.album_id().to_owned());
-            let at = self.pose(moved, place, to, window);
-            if in_view(at, height) {
-                let detail = detail.take().expect("rows with a detail row come with its view");
-                details.extend(detail.placed(
-                    bounds_of(at),
-                    px(metrics.row_width as f32),
-                    at[OPACITY],
-                    false,
-                    draw.theme,
-                ));
+            // The rows have a detail row only for the detail that laying them
+            // out measured, which is the shown one.
+            match self.shown.as_ref().zip(detail.take()) {
+                Some((shown, detail)) => {
+                    let place = SlotPlace::Detail(shown.position());
+                    let to = place.in_row(&row, metrics, self.offset);
+                    let moved = MotionKey::Detail(shown.album_id().to_owned());
+                    let at = self.pose(moved, place, to, window);
+                    if in_view(at, height) {
+                        details.extend(detail.placed(
+                            bounds_of(at),
+                            px(metrics.row_width as f32),
+                            at[OPACITY],
+                            false,
+                            draw.theme,
+                        ));
+                    }
+                }
+                None => {
+                    self.reporter.report("Draw the album grid", "The rows have a detail of no card")
+                }
             }
         }
         let at_reading = below_open.unwrap_or(drawn.elements.len());

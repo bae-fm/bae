@@ -16,10 +16,10 @@ use bae_gpui_album_grid::{AlbumCardCommand, AlbumGridHost, AlbumGridListSlot, Gp
 use bae_gpui_app_host::FakeApp;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports, strings::LocalePreferences, BridgeAlbum, BridgeAlbumAppearance,
-    BridgeAlbumsList, BridgeAlbumsListRows, BridgeCoverImageSource, BridgeCreditLine,
-    BridgeCreditedName, BridgeError, BridgeErrorCategory, BridgeLibraryBrowseSection,
-    BridgeSortCriterion, BridgeSortDirection, BridgeSortField, RecordingBugReporter,
+    strings::LocalePreferences, BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumsList,
+    BridgeAlbumsListRows, BridgeCoverImageSource, BridgeCreditLine, BridgeCreditedName,
+    BridgeError, BridgeErrorCategory, BridgeLibraryBrowseSection, BridgeSortCriterion,
+    BridgeSortDirection, BridgeSortField,
 };
 use bae_gpui_bae_kit_services::{ImageStore, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -33,7 +33,7 @@ use bae_gpui_fake_core::{
     OwedAnswers,
 };
 use bae_gpui_services::ui_store::{TrackFlash, UiStore};
-use bae_gpui_test_support::{next_frame, Settling};
+use bae_gpui_test_support::{next_frame, panicking_bug_reports, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 pub(crate) use bae_gpui_work_budgets::{spring_closing_budget, spring_opening_budget};
 use gpui::{px, size, App, Bounds, Entity, MouseButton, Pixels, WindowHandle};
@@ -381,10 +381,7 @@ impl GridFixture {
         fake.browse = browse;
         script(&mut fake);
         let handle = core.prepared(Arc::new(fake)).open(false).expect("the fake library opens");
-        let library = Rc::new(Library::new(
-            handle.clone(),
-            BugReports::new(Arc::new(RecordingBugReporter::default())),
-        ));
+        let library = Rc::new(Library::new(handle.clone(), panicking_bug_reports()));
         let pictures = FakeImages::new(line.clone());
         let covers = albums.answer_covers(&pictures);
         let images = ImageStore::new(Arc::new(pictures.clone()), app.cx.executor());

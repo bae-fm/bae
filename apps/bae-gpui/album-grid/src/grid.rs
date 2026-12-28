@@ -18,8 +18,9 @@ use std::{collections::HashMap, future::Future, pin::Pin, rc::Rc};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    strings::Strings, theme::GpuiWindowTheme, BridgeAlbumAppearance, BridgeAlbumGridAnchor,
-    BridgeError, BridgeLibraryBrowseSection, BridgeSortCriterion, BridgeSortField,
+    diagnostics::BugReports, strings::Strings, theme::GpuiWindowTheme, BridgeAlbumAppearance,
+    BridgeAlbumGridAnchor, BridgeError, BridgeLibraryBrowseSection, BridgeSortCriterion,
+    BridgeSortField,
 };
 use bae_gpui_bae_kit_services::{
     AlbumCard, AlbumGridFacts, AlbumGrouping, ImageCore, ImageStore, Library, LibraryCalls,
@@ -209,6 +210,7 @@ pub struct GpuiAlbumGrid<H: ImageCore> {
     /// The detail the rows have, and the card it is under: the open album's,
     /// or while that one has nothing to show yet, the one before.
     shown: Option<ShownDetail>,
+    reporter: BugReports,
 }
 
 impl<H: ImageCore> GpuiAlbumGrid<H> {
@@ -239,6 +241,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 )
             })
         };
+        let reporter = library.reporter().clone();
         let range: RangeRead = Rc::new(move |sort, grouping, from, to| {
             Box::pin(library.album_ids_between(sort, grouping, from, to))
         });
@@ -318,6 +321,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             reveal: None,
             _reveals: reveals,
             shown: None,
+            reporter,
         }
     }
 
@@ -439,7 +443,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     fn slot_on_top(&self, card_at: &dyn Fn(usize) -> Option<AlbumCard>) -> Option<KeptSlot> {
         let frame = self.frame.as_ref()?;
         let at = BridgeAlbumGridAnchor::on_top(&frame.rows, self.offset)?;
-        Some(KeptSlot::reading(at, card_at, self.shown.as_ref().map(detail::ShownDetail::card)))
+        let detail = self.shown.as_ref().map(detail::ShownDetail::card);
+        KeptSlot::reading(at, card_at, detail, &self.reporter)
     }
 
     /// The person scrolls to `offset`: the slot then on top is the one the
