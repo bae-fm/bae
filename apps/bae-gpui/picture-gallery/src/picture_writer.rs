@@ -104,14 +104,14 @@ impl<S: PersonWrites, H: ImageCore> PictureWriter<S, H> {
         window: WindowId,
         cx: &mut Context<Self>,
     ) {
-        let pending = self.services.unanswered.begin();
+        let mut sent = self.services.unanswered.command();
         self.writes.push(cx.spawn(async move |writer, cx| {
-            let answer = write.await;
+            let answer = sent.run(write).await;
             writer.update_unless_released(cx, |writer, cx| match answer {
                 Ok(value) => done(value, cx),
                 Err(error) => writer.services.show_error(window, &error, cx),
             });
-            drop(pending);
+            drop(sent);
         }));
     }
 }
