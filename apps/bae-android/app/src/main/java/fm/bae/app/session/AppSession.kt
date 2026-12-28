@@ -8,6 +8,7 @@ import fm.bae.app.BugReports
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.OpenLibraryHandle
+import fm.bae.app.data.BeforeResetDeletion
 import fm.bae.app.data.BrowserPageStores
 import fm.bae.app.data.Cast
 import fm.bae.app.data.CastStart
@@ -76,6 +77,9 @@ class OpenLibrary(
     val newCancellation: () -> BridgeCancellation get() = runtime.newCancellation
     val browserPages = BrowserPageStores(library, appContext, runtime.errors, runtime.scope)
     val libraryQueries = LibraryQueryStores(library, runtime.scope)
+
+    /** The deletion of the data a reset left, while one runs. */
+    val beforeResetDeletion = BeforeResetDeletion(appHandle.settingsArea, runtime.messages)
 
     /** This device's person, whose picture ends the library's top bar. */
     val person = PersonStore(appHandle.settingsArea, runtime.scope, runtime.bugs)
@@ -198,6 +202,7 @@ class OpenLibrary(
         val activity = SyncActivityPulls(appHandle, stores.syncActivity, bugs, ::subscriptionFailed)
         screenSubscriptions += activity.subscribe(scope)
         streamFeeds += activity.feedBars(scope)
+        streamFeeds += beforeResetDeletion.feed(scope) { bugs.report("read how far the deletion has got", it) }
         screenSubscriptions += playbackValues(scope)
         screenSubscriptions += playbackTimeline(scope)
         streamFeeds +=

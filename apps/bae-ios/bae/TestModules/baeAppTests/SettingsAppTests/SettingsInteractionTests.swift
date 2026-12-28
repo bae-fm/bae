@@ -289,7 +289,7 @@ extension SettingsInteractionTests {
         XCTAssertNotNil(screen.find(.any(starting: "Clear cache")))
         let keep = try await screen.element(.button(starting: "Keep up to"))
         let over = try await screen.performing(
-            .chooseKeepUpTo,
+            .storage(.chooseKeepUpTo),
             settling: "the call to reach the core",
             until: { settings.calls.contains("setCacheLimit(gb10)") }
         ) {
@@ -309,13 +309,53 @@ extension SettingsInteractionTests {
         let screen = settings.screen
         let clear = try await screen.element(.button(starting: "Clear cache"))
         let over = try await screen.performing(
-            .clearCache,
+            .storage(.clearCache),
             settling: "the call to reach the core",
             until: { settings.calls.contains("clearCache") }
         ) {
             try await screen.activate(clear)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+    }
+
+    func testDeletingTheDataFromBeforeAResetKeepsItsRowOffUntilItEnds() async throws {
+        let settings = try await SettingsFixture.open(for: self, page: "Storage")
+        let screen = settings.screen
+        let fake = settings.library.handle.fakeSettings
+        var storage = BridgeDeviceStorage.fakeUsual()
+        storage.beforeReset = 540_000_000
+        fake.setDeviceStorage(storage)
+        let row = HostedQuery.button(starting: "Delete this data")
+        try await screen.untilSettled("the old data's row to show") {
+            screen.find(row) != nil
+        }
+        try await screen.scrollToEnd()
+        try await screen.settledTap(row)
+        let line = settings.library.line
+        let deletion = "deleteDataFromBeforeReset"
+        line.hold(call: deletion)
+        let over = try await screen.performing(
+            .storage(.confirmDeleteBeforeReset),
+            settling: "the row to turn off",
+            until: { screen.find(row)?.isEnabled == false }
+        ) {
+            try await screen.tap(.button("Delete"))
+            try await screen.untilSettled("the deletion to be asked for") {
+                !settings.library.calls(startingWith: deletion).isEmpty
+            }
+            // The measurement stops counting the old data as its deletion
+            // starts.
+            fake.setDeviceStorage(.fakeUsual())
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        let running = try await screen.element(row)
+        XCTAssertTrue(running.label.contains("540 MB · nothing uses it"), running.label)
+        XCTAssertNotNil(screen.find(.any(containing: "Loading")))
+        XCTAssertTrue(line.handOnHeld(call: deletion))
+        try await screen.untilSettled("the row to go") {
+            screen.find(row) == nil
+        }
+        XCTAssertEqual(settings.library.calls(startingWith: deletion).count, 1)
     }
 }
 

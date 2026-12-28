@@ -799,6 +799,9 @@ non_owner_types = [
     # The paired transfer feeds hand the app the streams they write.
     "bae_bridge_transfers::types::events_and_transfers::BridgeOutboxFeeds",
     "bae_bridge_transfers::types::events_and_transfers::BridgeMoveToThisDeviceFeeds",
+    # What one removal's delete is started with: the count of the files it
+    # deletes, which coven's reports add to.
+    "bae_app_base::local_lifecycle::RemovalCount",
     # What a call was passed to follow it, if the app shows the call: the
     # app's object, held for the one call, and the call's writer made from it.
     "bae_bridge::screens::closing::ClosingFeed",
@@ -1492,6 +1495,7 @@ task_types = [
     "bae_bridge_playback::screens::TrackBufferedStream",
     "bae_bridge_import::screens::streams::ImportFastValueStream",
     "bae_bridge_editing::feeds::ReleaseSaveShareStream",
+    "bae_bridge_settings::feeds::BeforeResetDeletionStream",
     "bae_bridge_sync::screens::BridgeStorageSetupStream",
     # One subscriber's watch on the Subsonic server, and on a server's status.
     "bae_subsonic::status::SubsonicWatch",
@@ -1686,6 +1690,9 @@ task_types = [
 # Where one call writes how far it has got: the send end of the progress
 # stream the app last took.
 "bae_bridge_shared::fast_value_stream::ProgressWriter" = "bae_bridge_shared::fast_value_stream::ProgressStream"
+# A watch on how far the running deletion of the data from before a reset has
+# got.
+"bae_app_base::manager::device_storage::BeforeResetDeletionWatch" = "bae_app_base::manager::LibraryManager"
 # A watch on every release's progress.
 "bae_transfers::release_transfers::ReleaseTransfersWatch" = "bae_transfers::release_transfers::ReleaseTransfers"
 # One read's fetch from storage, counted in the storage fetches while it
@@ -3510,7 +3517,7 @@ live_query_types = ["coven::LiveQuery", "coven::ReconfigurableLiveQuery", "bae_s
 statement_rows = ["coven::Row"]
 column_values = ["coven::types::FromSql"]
 request_query_types = ["coven::ReconfigurableLiveQuery", "bae_store::live_query::CancellableLiveQuery", "bae_store::live_query::read::LiveRead"]
-value_stream_types = ["coven::TransferWatch", "coven::PassProgressWatch", "bae_transfers::release_transfers::ReleaseTransfersWatch", "bae_bridge::screens::streams::FastValueStream", "bae_bridge_import::screens::streams::ImportFastValueStream", "bae_bridge_transfers::screens::streams::TransfersFastValueStream", "bae_bridge_playback::screens::TrackBufferedStream", "bae_bridge_sync::screens::BridgeStorageSetupStream", "bae_bridge_editing::feeds::ReleaseSaveShareStream"]
+value_stream_types = ["coven::TransferWatch", "coven::PassProgressWatch", "bae_transfers::release_transfers::ReleaseTransfersWatch", "bae_bridge::screens::streams::FastValueStream", "bae_bridge_import::screens::streams::ImportFastValueStream", "bae_bridge_transfers::screens::streams::TransfersFastValueStream", "bae_bridge_playback::screens::TrackBufferedStream", "bae_bridge_sync::screens::BridgeStorageSetupStream", "bae_bridge_editing::feeds::ReleaseSaveShareStream", "bae_bridge_settings::feeds::BeforeResetDeletionStream"]
 kept_state_types = ["std::sync::Mutex", "tokio::sync::Mutex", "std::cell::RefCell", "std::cell::Cell", "std::sync::OnceLock", "std::cell::OnceCell", "std::sync::atomic::AtomicBool", "std::sync::atomic::AtomicU8", "std::sync::atomic::AtomicU32", "std::sync::atomic::AtomicU64"]
 plumbing = [
     "core/bae-store/src/live_query.rs",

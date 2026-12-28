@@ -258,6 +258,12 @@
         public override func deleteDataFromBeforeReset() async throws {
             try await line.cancellableWrite("deleteDataFromBeforeReset") {}
         }
+
+        public override func feedBeforeResetDeletion()
+            -> BeforeResetDeletionStream
+        {
+            NoopBeforeResetDeletionStream(line: line)
+        }
     }
 
     extension FakeSettings {

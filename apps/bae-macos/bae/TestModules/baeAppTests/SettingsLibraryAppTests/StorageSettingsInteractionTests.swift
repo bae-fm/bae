@@ -158,6 +158,42 @@ struct StorageSettingsInteractionTests {
         }
     }
 
+    @Test(
+        "The row stays, with a ring in place of Delete…, while the deletion runs"
+    )
+    func theRowStaysWhileTheDeletionRuns() async throws {
+        try await Self.open(beforeReset: true) { settings in
+            try await settings.reveal("Delete…", role: kAXButtonRole)
+            try await settings.withKeyFocus {
+                let sheet = try await Self.ask(settings)
+                let confirm = try settings.control(
+                    "Delete",
+                    role: kAXButtonRole,
+                    in: sheet
+                )
+                try await settings.interactHolding(
+                    .welcome(.confirmDeleteBeforeReset),
+                    call: RecordedCall("deleteDataFromBeforeReset")
+                ) {
+                    try settings.click(confirm, in: sheet)
+                    // The measurement stops counting the old library as its
+                    // deletion starts.
+                    settings.app.handle.fakeSettings.setDeviceStorage(
+                        .fakeUsual()
+                    )
+                } whileHeld: {
+                    let words = try settings.nodes().compactMap(\.textWords)
+                    #expect(words.contains("Old library"), "\(words)")
+                    let buttons = try settings.nodes().compactMap(\.controlName)
+                    #expect(!buttons.contains("Delete…"), "\(buttons)")
+                } check: {
+                    let words = try settings.nodes().compactMap(\.textWords)
+                    #expect(!words.contains("Old library"), "\(words)")
+                }
+            }
+        }
+    }
+
     @Test("Retry reads the storage again after a failure")
     func retryReadsTheStorageAgain() async throws {
         try await Self.open { settings in

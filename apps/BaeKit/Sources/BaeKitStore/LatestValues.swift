@@ -68,6 +68,14 @@ extension TransfersFastValueStream: FastStream {
     }
 #endif
 
+extension BeforeResetDeletionStream: FastStream {
+    public static func keyed(
+        _ changes: [BeforeResetDeletionChange]
+    ) -> [(key: Data, value: Double?)] {
+        changes.map { (key: $0.key, value: $0.value) }
+    }
+}
+
 extension BridgeStorageSetupStream: FastStream {
     public static func keyed(
         _ changes: [BridgeStorageSetupChange]
@@ -473,6 +481,28 @@ extension LatestStream where Value == BridgeUploadTransfer {
 }
 
 extension LatestStream where Value == Double {
+    /// The share of their files that the running deletion of the data from
+    /// before a reset has deleted, while one runs and has counted them; a
+    /// shot's holds `value` and nothing feeds it.
+    public static func beforeResetDeletion(holding value: Value? = nil)
+        -> LatestStream
+    {
+        LatestStream(holding: value.map { [onlyKey: $0] } ?? [:]) {
+            (share: Double) in share
+        }
+    }
+
+    /// Fill from core.
+    public func feedBeforeResetDeletion(
+        from settings: BridgeSettings,
+        bugReporter: BugReports
+    ) -> LatestFeed {
+        fed(
+            bugReporter: bugReporter,
+            operation: "read the share of the deletion from before a reset"
+        ) { settings.feedBeforeResetDeletion() }
+    }
+
     /// The share of each file in flight its object has moved, by file id; a
     /// preview's holds `values` and nothing feeds it.
     public static func fileShares(holding values: [String: Value] = [:])

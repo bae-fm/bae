@@ -53,6 +53,7 @@ fun sceneLeavingRemoval() =
                     BridgeClosingProgress(
                         BridgeClosingStep.LEAVING_LIBRARY,
                         "core.library.closing_step.leaving_library",
+                        null,
                     ),
                 ).only,
     )

@@ -19289,7 +19289,7 @@ nb = "Lukker biblioteket…"
 fi = "Suljetaan kirjastoa…"
 
 [messages."core.library.closing_step.leaving_library"]
-comment = "Removing the open library from this device: the line shown while this device leaves the library, telling its other devices it is gone and discarding what it hasn't sent, and deletes its copy here."
+comment = "Removing a library from this device: the line shown while this device leaves the library, telling its other devices it is gone and discarding what it hasn't sent."
 value = "Leaving the library…"
 
 [messages."core.library.closing_step.leaving_library".translations]
@@ -19322,7 +19322,7 @@ nb = "Forlater biblioteket…"
 fi = "Poistutaan kirjastosta…"
 
 [messages."core.library.closing_step.deleting_files"]
-comment = "Removing the open library from this device: the line shown while bae deletes this device's settings and caches for the library, its last step."
+comment = "Removing a library from this device: the line shown while bae deletes the library's files here, its copy of the library and its settings and caches for it, its last step. A bar or ring beside the line fills with the share of the files deleted."
 value = "Deleting this device’s files…"
 
 [messages."core.library.closing_step.deleting_files".translations]

@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import IosComponents
 import SwiftUI
@@ -134,8 +135,9 @@ struct LibraryActionAvailability: ViewModifier {
     }
 }
 
-/// The busy row keeps the spinner while the opening and removal report their
-/// steps independently.
+/// The busy row names the step under the library's name, and its ring at the
+/// row's end fills with what the step counts, while the opening and removal
+/// report their steps independently.
 private struct LibraryRowProgress: View {
     @CountsBody(LibraryRowProgress.self)
     private var countsBody
@@ -159,16 +161,34 @@ private struct LibraryRowProgress: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            // The words and spinner are sibling accessibility elements.
+            // The words and ring are sibling accessibility elements.
             .accessibilityElement(children: .contain)
             .accessibilitySortPriority(1)
-            IosSpinner().equatable()
+            // VoiceOver reads the ring, which is decoration, as the wait it
+            // shows.
+            ring
+                .accessibilityRepresentation {
+                    ProgressView {
+                        Text("Loading")
+                    }
+                }
         }
         .padding(.vertical, ThemeSpace.fieldInset)
         .padding(.horizontal, ThemeSpace.edge)
         .frame(minHeight: ThemeSize.hitTarget)
         .accessibilityElement(children: .contain)
         .countsLayout(countsBody)
+    }
+
+    /// The ring of how far the step has got: the removal's, or until it
+    /// reports one the open's, turning before either does and for a step that
+    /// counts nothing.
+    private var ring: some View {
+        IosProgressContainer(steps: progress.closing, look: .ring) {
+            IosProgressContainer(steps: progress.opening, look: .ring) {
+                IosProgressRing(.turning)
+            }
+        }
     }
 
     @ViewBuilder

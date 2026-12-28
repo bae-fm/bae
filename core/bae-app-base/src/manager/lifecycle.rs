@@ -15,7 +15,7 @@ impl LibraryManager {
     /// removal on this manager, or reopen it to resume normal use. `coven`,
     /// the installation the library was opened from, finishes a deletion
     /// whose close failed after leaving. `steps` hears each step as it
-    /// starts.
+    /// starts, then the files as they are deleted.
     pub async fn remove_library(
         &self,
         coven: &coven::Coven,
@@ -29,8 +29,8 @@ impl LibraryManager {
             coven,
             &self.diagnostics,
             id,
-            self.store.delete_store(),
             steps,
+            |count| self.store.delete_store(move |progress| count.hear(progress)),
         )
         .await
     }

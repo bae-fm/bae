@@ -10,7 +10,8 @@ private let logger = Logger.bae("DeviceStorageStore")
 /// or why the read failed, which the screen shows in place with Retry; and
 /// the three things that screen can do about it: clear the cache, set how
 /// much audio the cache keeps, and delete the data a reset left behind,
-/// whose failures go to `showError`.
+/// whose failures go to `showError`. A deletion runs on as screens come and
+/// go, so the store holds that it runs.
 @MainActor
 @Observable
 public final class DeviceStorageStore {
@@ -20,6 +21,18 @@ public final class DeviceStorageStore {
 
     /// What the device keeps, while a measurement is in hand.
     public var storage: BridgeDeviceStorage? { measurement.value }
+
+    /// The size, in bytes, of the data from before a reset that a running
+    /// deletion was confirmed for; nil while none runs.
+    public private(set) var deletingBeforeReset: UInt64?
+
+    /// How far the running deletion has got, empty until it has counted its
+    /// files, for the ring that shows it.
+    @ObservationIgnored
+    public let deletionShare: LatestSource<Double>
+    /// The feed of `deletionShare`, nil for a shot's, which nothing feeds.
+    @ObservationIgnored
+    private let deletionFeed: LatestFeed?
 
     @ObservationIgnored
     private let subscribe: @MainActor () -> PulledValues<BridgeDeviceStorage>
@@ -47,7 +60,13 @@ public final class DeviceStorageStore {
         bugReporter: BugReports,
         showError: @escaping @MainActor (any Error) -> Void
     ) {
+        let shares = LatestStream<Double>.beforeResetDeletion()
         self.init(
+            deletionShare: shares,
+            deletionFeed: shares.feedBeforeResetDeletion(
+                from: handle.settings(),
+                bugReporter: bugReporter
+            ),
             subscribe: {
                 PulledValues(
                     handle.settings().subscribeDeviceStorage(),
@@ -67,6 +86,8 @@ public final class DeviceStorageStore {
     }
 
     public init(
+        deletionShare: LatestStream<Double>,
+        deletionFeed: LatestFeed?,
         subscribe: @escaping @MainActor () -> PulledValues<BridgeDeviceStorage>,
         clearCache: @escaping @Sendable () async throws -> Void,
         setCacheLimit:
@@ -75,6 +96,8 @@ public final class DeviceStorageStore {
         bugReporter: BugReports,
         showError: @escaping @MainActor (any Error) -> Void
     ) {
+        self.deletionShare = deletionShare.only
+        self.deletionFeed = deletionFeed
         self.subscribe = subscribe
         clear = clearCache
         limit = setCacheLimit
@@ -113,9 +136,12 @@ public final class DeviceStorageStore {
         await run("set the cache limit") { [limit] in try await limit(choice) }
     }
 
-    /// Remove what Reset from cloud left on this device.
-    public func deleteDataFromBeforeReset() async {
+    /// Remove what Reset from cloud left on this device, which takes `size`
+    /// bytes. `deletingBeforeReset` says it runs until this returns.
+    public func deleteDataFromBeforeReset(size: UInt64) async {
+        deletingBeforeReset = size
         await run("delete the data from before the reset", deleteBeforeReset)
+        deletingBeforeReset = nil
     }
 
     private func run(
@@ -133,11 +159,15 @@ public final class DeviceStorageStore {
 
     #if DEBUG
         /// A store whose value is `storage` once a screen follows it, for
-        /// shots; its commands do nothing.
-        public static func staging(_ storage: BridgeDeviceStorage)
-            -> DeviceStorageStore
-        {
-            DeviceStorageStore(
+        /// shots; its commands do nothing. `deleting` is a deletion that
+        /// runs: the size it was confirmed for and the share it has deleted.
+        public static func staging(
+            _ storage: BridgeDeviceStorage,
+            deleting: (size: UInt64, share: Double)? = nil
+        ) -> DeviceStorageStore {
+            let store = DeviceStorageStore(
+                deletionShare: .beforeResetDeletion(holding: deleting?.share),
+                deletionFeed: nil,
                 subscribe: {
                     PulledValues(FixedDeviceStorage(storage), unanswered: nil)
                 },
@@ -147,6 +177,14 @@ public final class DeviceStorageStore {
                 bugReporter: BugReports(CoreBugReporter()),
                 showError: { _ in }
             )
+            if let deleting { store.showDeleting(size: deleting.size) }
+            return store
+        }
+
+        /// Show a deletion confirmed for `size` bytes as running, for a
+        /// shot, which runs none.
+        public func showDeleting(size: UInt64) {
+            deletingBeforeReset = size
         }
     #endif
 }

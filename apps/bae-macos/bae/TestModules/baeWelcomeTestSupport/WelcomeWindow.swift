@@ -97,7 +97,11 @@ final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
             BridgeFastValueChange(
                 key: Data(),
                 value: .closingStep(
-                    progress: BridgeClosingProgress(step: step, key: key)
+                    progress: BridgeClosingProgress(
+                        step: step,
+                        key: key,
+                        fraction: nil
+                    )
                 )
             )
         ])

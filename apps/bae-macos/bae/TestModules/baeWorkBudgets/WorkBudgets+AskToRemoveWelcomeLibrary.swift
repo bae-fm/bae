@@ -12,7 +12,7 @@ extension WorkBudgets {
         of: .welcome(.askToRemoveWelcomeLibrary),
         [
             (
-                "the row swaps its menu for the spinner while the app counts unsent changes and swaps it back when the count returns",
+                "the row swaps its menu for the ring while the app counts unsent changes and swaps it back when the count returns",
                 [
                     "LibraryRow": [.body: 2]
                 ]

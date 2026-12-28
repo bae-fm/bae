@@ -1,14 +1,14 @@
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeClosingProgress, BridgeClosingStep, BridgeError,
-    BridgeErrorCategory, BridgeOpenError,
+    strings::Strings, theme::GpuiWindowTheme, BridgeClosingProgress, BridgeClosingStep,
+    BridgeError, BridgeErrorCategory, BridgeOpenError,
 };
 use bae_gpui_bae_kit_store::FastValueArrival;
-use bae_gpui_components::{GpuiProgressContainer, ProgressLook, ProgressStep};
+use bae_gpui_components::{GpuiProgressContainer, GpuiProgressRing, ProgressLook, ProgressStep};
 use bae_gpui_fixtures::welcome_screen as fixtures;
 use bae_gpui_services::load_error::LoadError;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use bae_gpui_welcome_screen::GpuiWelcomeLibraryList;
-use gpui::{div, AnyElement, App, AppContext, Entity, IntoElement, ParentElement, Styled, Window};
+use bae_gpui_welcome_screen::{GpuiWelcomeLibraryList, RowRemoval};
+use gpui::{div, AnyElement, AnyView, App, AppContext, IntoElement, ParentElement, Styled, Window};
 
 use crate::{
     gpui_presentations::stack,
@@ -51,26 +51,30 @@ pub(super) fn open_failure(library_id: &str) -> LoadError {
         .expect("a failed open is an error")
 }
 
-/// The row's line while its library leaves this computer.
-pub(super) fn leaving(window: &mut Window, cx: &mut App) -> Entity<GpuiProgressContainer> {
+/// What the row shows while its library leaves this computer.
+pub(super) fn leaving(window: &mut Window, cx: &mut App) -> RowRemoval {
     let held = window.use_keyed_state("welcome-leaving", cx, |_, cx| {
         let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
         let strings = cx.new(|_| BaeShotLook::strings());
-        let view = cx.new(|cx| {
-            GpuiProgressContainer::new(
-                strings,
-                theme,
-                ProgressLook::Note,
-                |_, _| div().into_any_element(),
-                cx,
-            )
-        });
-        let step = ProgressStep::closing(&BridgeClosingProgress {
+        let turning = GpuiProgressRing::turning_ring(theme.clone(), cx);
+        let closing = BridgeClosingProgress {
             step: BridgeClosingStep::LeavingLibrary,
             key: "core.library.closing_step.leaving_library".into(),
-        });
-        view.update(cx, |view, cx| view.show(Some(step), FastValueArrival::Current, cx));
-        view
+            fraction: None,
+        };
+        let mut view = |look, idle: AnyView| {
+            let view = cx.new(|cx| {
+                let idle = move |_: &Strings, _: &App| idle.clone().into_any_element();
+                GpuiProgressContainer::new(strings.clone(), theme.clone(), look, idle, cx)
+            });
+            view.update(cx, |view, cx| {
+                view.show(Some(ProgressStep::setup(&closing)), FastValueArrival::Current, cx)
+            });
+            view
+        };
+        let line = view(ProgressLook::Note, turning.clone().into());
+        let ring = view(ProgressLook::Ring, turning.into());
+        RowRemoval { line, ring }
     });
     held.read(cx).clone()
 }

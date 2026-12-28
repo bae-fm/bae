@@ -335,8 +335,11 @@ fn discovery_progress_seed_and_pending_cancel() {
         fraction: Some(0.5),
     };
     library.open_steps.push(opening_step.clone());
-    let closing_step =
-        BridgeClosingProgress { step: BridgeClosingStep::ClosingStore, key: "store".into() };
+    let closing_step = BridgeClosingProgress {
+        step: BridgeClosingStep::ClosingStore,
+        key: "store".into(),
+        fraction: None,
+    };
     library.closing_steps.push(closing_step.clone());
     library.delay_members();
     let host = Arc::new(FakeBridgeHost::with_library(library));

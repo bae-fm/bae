@@ -146,7 +146,7 @@ class WelcomeShots : BaeBoardShot() {
             }
         }
 
-    /** The welcome while a library is being removed: its row shows the step, with a spinner where the ⋮ was. */
+    /** The welcome while a library is being removed: its row shows the step, with a ring where the ⋮ was. */
     @Test
     fun androidWelcomeRemoveRemoving() =
         shot("android.welcome.remove.removing", enterMillis = SPINNER_ARC_MILLIS) {

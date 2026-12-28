@@ -107,9 +107,10 @@ private fun LoadingScreen(
 }
 
 /**
- * The open library closing or being removed: the step it runs over a bar
- * without a count, drawn from each value of [steps], and, while it runs
- * no step, [title], what the screen waits on, under a spinner.
+ * The open library closing or being removed: the step it runs over a bar,
+ * which fills to the share of the files deleted and moves without a count in
+ * the other steps, drawn from each value of [steps], and, while it runs no
+ * step, [title], what the screen waits on, under a spinner.
  */
 @Composable
 fun ClosingScreen(
@@ -126,7 +127,7 @@ fun ClosingScreen(
             steps = steps,
             stepKey = { it.key },
             title = { context.coreString(it) },
-            fraction = { null },
+            fraction = { it.fraction },
             modifier = Modifier.widthIn(max = STEP_LINE_MAX_WIDTH),
         ) {
             AndroidSpinner(text = stringResource(title))

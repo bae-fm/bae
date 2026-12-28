@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
-    BridgeCandidateAction, BridgeCatalogApplyStep, BridgeClosingProgress, BridgeMessage,
+    BridgeCandidateAction, BridgeCatalogApplyStep, BridgeMessage,
 };
 use bae_gpui_bae_kit_services::ProgressStep as SetupStep;
 use bae_gpui_bae_kit_store::{FastValueArrival, LatestSource};
@@ -17,7 +17,10 @@ use gpui::{
     ParentElement, Pixels, Render, SharedString, StyleRefinement, Styled, Window,
 };
 
-use crate::{GpuiProgress, GpuiProgressLine, GpuiProgressTrack, ProgressFill, ProgressLineForm};
+use crate::{
+    GpuiProgress, GpuiProgressLine, GpuiProgressRing, GpuiProgressTrack, ProgressFill,
+    ProgressLineForm,
+};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ProgressLook {
@@ -26,6 +29,9 @@ pub enum ProgressLook {
     Inline,
     Stage,
     Note,
+    /// A ring alone, which fills with the step's share and turns for a step that counts
+    /// nothing.
+    Ring,
 }
 
 /// The words over a step's bar.
@@ -89,16 +95,6 @@ impl ProgressStep {
             }),
         }
     }
-
-    pub fn closing(progress: &BridgeClosingProgress) -> Self {
-        Self {
-            label: StepLabel::Message(BridgeMessage {
-                key: progress.key.clone(),
-                args: Vec::new(),
-            }),
-            fill: ProgressFill::Indeterminate,
-        }
-    }
 }
 
 /// The height of a step's bar.
@@ -106,13 +102,29 @@ const BAR_HEIGHT: Pixels = px(4.);
 
 type IdleContent = dyn Fn(&Strings, &App) -> AnyElement;
 
+/// What a container draws a step with.
+enum Drawn {
+    /// The [`ProgressLook::Ring`].
+    Ring(Entity<GpuiProgressRing>),
+    /// The words and the bar of the other looks.
+    Track { look: TrackLook, track: Entity<GpuiProgressTrack> },
+}
+
+/// The [`ProgressLook`]s that show a step's words.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TrackLook {
+    Line,
+    Inline,
+    Stage,
+    Note,
+}
+
 /// Show an operation's current step in place of its idle content.
 pub struct GpuiProgressContainer {
     step: Option<ProgressStep>,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
-    look: ProgressLook,
-    track: Entity<GpuiProgressTrack>,
+    drawn: Drawn,
     idle: Box<IdleContent>,
     following: Option<Box<dyn Any>>,
 }
@@ -133,23 +145,39 @@ impl GpuiProgressContainer {
     ) -> Self {
         cx.observe(&theme, |view, _, cx| {
             let theme = view.theme.read(cx).theme();
-            view.track.update(cx, |track, cx| track.set_theme(theme, cx));
+            if let Drawn::Track { track, .. } = &view.drawn {
+                track.update(cx, |track, cx| track.set_theme(theme, cx));
+            }
             cx.notify();
         })
         .detach();
         cx.observe(&strings, |view, _, cx| {
-            if let Some(step) = &view.step {
+            if let (Drawn::Track { track, .. }, Some(step)) = (&view.drawn, &view.step) {
                 let label = view.label(step, cx);
-                view.track.update(cx, |track, cx| {
+                track.update(cx, |track, cx| {
                     track.show(label, step.fill, FastValueArrival::Pushed, cx)
                 });
             }
             cx.notify();
         })
         .detach();
-        let track_theme = theme.read(cx).theme();
-        let track = cx.new(|_| GpuiProgressTrack::new("step-progress-track", track_theme));
-        Self { step: None, strings, theme, look, track, idle: Box::new(idle), following: None }
+        let drawn = match look {
+            ProgressLook::Ring => {
+                Drawn::Ring(cx.new(|cx| GpuiProgressRing::new(theme.clone(), cx)))
+            }
+            ProgressLook::Line => Self::tracked(TrackLook::Line, &theme, cx),
+            ProgressLook::Inline => Self::tracked(TrackLook::Inline, &theme, cx),
+            ProgressLook::Stage => Self::tracked(TrackLook::Stage, &theme, cx),
+            ProgressLook::Note => Self::tracked(TrackLook::Note, &theme, cx),
+        };
+        let idle = Box::new(idle);
+        Self { step: None, strings, theme, drawn, idle, following: None }
+    }
+
+    fn tracked(look: TrackLook, theme: &Entity<GpuiWindowTheme>, cx: &mut Context<Self>) -> Drawn {
+        let theme = theme.read(cx).theme();
+        let track = cx.new(|_| GpuiProgressTrack::new("step-progress-track", theme));
+        Drawn::Track { look, track }
     }
 
     /// The line that says MusicBrainz is busy, for a place where a person waits for it.
@@ -279,13 +307,21 @@ impl GpuiProgressContainer {
     ) {
         let words_changed =
             self.step.as_ref().map(|step| &step.label) != step.as_ref().map(|step| &step.label);
-        if self.look != ProgressLook::Note {
-            let (label, fill) = match &step {
-                Some(step) => (self.label(step, cx), step.fill),
-                None => ("".into(), ProgressFill::Empty),
-            };
-            let arrival = if words_changed { FastValueArrival::Current } else { arrival };
-            self.track.update(cx, |track, cx| track.show(label, fill, arrival, cx));
+        let arrival = if words_changed { FastValueArrival::Current } else { arrival };
+        match &self.drawn {
+            Drawn::Ring(ring) => {
+                let share = step.as_ref().and_then(|step| step.fill.fraction()).map(f64::from);
+                ring.update(cx, |ring, cx| ring.show_step(share, arrival, cx));
+            }
+            // A note is the step's words alone.
+            Drawn::Track { look: TrackLook::Note, .. } => {}
+            Drawn::Track { track, .. } => {
+                let (label, fill) = match &step {
+                    Some(step) => (self.label(step, cx), step.fill),
+                    None => ("".into(), ProgressFill::Empty),
+                };
+                track.update(cx, |track, cx| track.show(label, fill, arrival, cx));
+            }
         }
         self.step = step;
         if words_changed {
@@ -302,29 +338,28 @@ impl Render for GpuiProgressContainer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
-        let content = match (&self.step, self.look) {
+        let content = match (&self.step, &self.drawn) {
             (None, _) => (self.idle)(self.strings.read(cx), cx),
-            (Some(step), ProgressLook::Note) => GpuiThemeTextStyle::DETAIL
+            (Some(_), Drawn::Ring(ring)) => ring.clone().into_any_element(),
+            (Some(step), Drawn::Track { look: TrackLook::Note, .. }) => GpuiThemeTextStyle::DETAIL
                 .styled_div(true)
                 .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
                 .child(shown_text(self.label(step, cx), cx))
                 .into_any_element(),
-            (Some(step), ProgressLook::Inline) => {
+            (Some(step), Drawn::Track { look: TrackLook::Inline, track }) => {
                 let form = ProgressLineForm::Row;
                 GpuiProgressLine { phase: self.label(step, cx), form }
                     .element(
-                        self.track
-                            .clone()
-                            .cached(StyleRefinement::default().w_full().h(BAR_HEIGHT)),
+                        track.clone().cached(StyleRefinement::default().w_full().h(BAR_HEIGHT)),
                         theme,
                         window,
                         cx,
                     )
                     .into_any_element()
             }
-            (Some(step), _) => GpuiProgress::labelled(
+            (Some(step), Drawn::Track { track, .. }) => GpuiProgress::labelled(
                 self.label(step, cx),
-                self.track.clone().cached(StyleRefinement::default().w_full().h(BAR_HEIGHT)),
+                track.clone().cached(StyleRefinement::default().w_full().h(BAR_HEIGHT)),
                 theme,
                 cx,
             )
@@ -332,8 +367,9 @@ impl Render for GpuiProgressContainer {
             .into_any_element(),
         };
         div()
-            .w_full()
-            .when(self.look == ProgressLook::Stage, |stage| {
+            // A ring is as wide as itself; the other looks span their container.
+            .when(!matches!(self.drawn, Drawn::Ring(_)), |line| line.w_full())
+            .when(matches!(self.drawn, Drawn::Track { look: TrackLook::Stage, .. }), |stage| {
                 stage.max_w(px(360.)).flex().flex_col().items_center()
             })
             .child(content)

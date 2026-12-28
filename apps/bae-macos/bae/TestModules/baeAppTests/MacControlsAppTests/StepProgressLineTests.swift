@@ -17,16 +17,19 @@ import Testing
 struct StepProgressLineTests {
     static let finishingWork = BridgeClosingProgress(
         step: .finishingWork,
-        key: "core.library.closing_step.finishing_work"
+        key: "core.library.closing_step.finishing_work",
+        fraction: nil
     )
 
     static let stoppingPlayback = BridgeClosingProgress(
         step: .stoppingPlayback,
-        key: "core.library.closing_step.stopping_playback"
+        key: "core.library.closing_step.stopping_playback",
+        fraction: nil
     )
     static let stoppingImports = BridgeClosingProgress(
         step: .stoppingImports,
-        key: "core.library.closing_step.stopping_imports"
+        key: "core.library.closing_step.stopping_imports",
+        fraction: nil
     )
 
     @Test("a running step keeps its line's height")

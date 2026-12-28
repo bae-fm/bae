@@ -127,13 +127,43 @@ async fn confirming_deletes_the_old_library(_cx: &mut TestAppContext) {
     let mut settings = storage(true).await;
     ask_to_delete(&mut settings);
 
-    let budget = WorkBudget::discrete("confirming_deletes_the_old_library")
-        .allow_draws(3, "The click's press and release, then the measurement without the data");
+    let budget = WorkBudget::discrete("confirming_deletes_the_old_library").allow_draws(
+        4,
+        "The click's press and release, the measurement without the data, then the deletion's \
+             end",
+    );
     let calls = settings.calls_of(budget, |window| window.click("alert-answer-0"));
     assert_eq!(calls, [RecordedCall::new("delete_data_from_before_reset", "")]);
     assert!(!settings.texts().contains(&"Old library".to_string()));
     settings.read_aloud();
     assert_eq!(settings.window.alert_message(), None);
+    settings.finish();
+}
+
+/// While the deletion runs the row stays, with a ring in place of *Delete…*:
+/// once the measurement no longer has the old library, which bae takes off it
+/// as the deletion starts, and after the person leaves the pane and comes back.
+#[gpui::test]
+async fn the_row_stays_while_the_deletion_runs(_cx: &mut TestAppContext) {
+    let mut settings = storage(true).await;
+    ask_to_delete(&mut settings);
+    settings.app.host.line.hold("delete_data_from_before_reset");
+    settings.window.click("alert-answer-0");
+    settings.app.host.libraries[0].publish_device_storage(Ok(kept(false)));
+    settings.app.settle().expect("the measurement without the old library shows");
+    let row_stays = |settings: &mut Settings| {
+        assert!(settings.texts().contains(&"Old library".to_string()));
+        assert!(settings.window.visual.debug_bounds("settings-delete-old-library").is_none());
+    };
+    row_stays(&mut settings);
+
+    settings.show_page("settings-pane-0");
+    settings.show_page("settings-pane-4");
+    row_stays(&mut settings);
+
+    settings.app.host.line.release("delete_data_from_before_reset");
+    settings.app.settle().expect("the deletion ends");
+    assert!(!settings.texts().contains(&"Old library".to_string()));
     settings.finish();
 }
 

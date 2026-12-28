@@ -63,6 +63,30 @@ struct DeviceStorageTests {
         await following.value
     }
 
+    @Test(
+        "a deletion of the data from before a reset keeps the size it was confirmed for until core answers"
+    )
+    func aDeletionKeepsItsSizeUntilCoreAnswers() async throws {
+        let handle = FakeAppHandle()
+        let store = DeviceStorageStore(
+            handle: handle,
+            unanswered: handle.line.unanswered,
+            bugReporter: .recording(),
+            showError: { error in
+                Issue.record("an unexpected failure: \(error)")
+            }
+        )
+        let deleting = Task {
+            await store.deleteDataFromBeforeReset(size: 540_000_000)
+        }
+        try await Wait.until { handle.line.owed == 1 }
+        #expect(store.deletingBeforeReset == 540_000_000)
+
+        #expect(handle.line.handOnNext())
+        await deleting.value
+        #expect(store.deletingBeforeReset == nil)
+    }
+
     /// Choose `choice` as the screen does, and hand on core's answer.
     private static func choose(
         _ choice: BridgeCacheLimitChoice,

@@ -274,12 +274,36 @@ fn deleting_a_library_clears_the_pointer_only_when_it_names_that_library() {
     let kept = coven::StoreId(uuid::Uuid::from_u128(2));
     tmp.create_folder(app_dir.registered_library(&removed.to_string()).join("cache"));
     app_dir.save_active_library(kept).unwrap();
-    app_dir.delete_library_files(removed).unwrap();
+    app_dir.delete_library_directory(removed).unwrap();
     assert!(!tmp.exists(app_dir.registered_library(&removed.to_string())));
     assert_eq!(app_dir.active_library_id().unwrap(), Some(kept.to_string()));
-    app_dir.delete_library_files(kept).unwrap();
+    app_dir.delete_library_directory(kept).unwrap();
     assert_eq!(app_dir.active_library_id().unwrap(), None);
-    app_dir.delete_library_files(kept).unwrap();
+    app_dir.delete_library_directory(kept).unwrap();
+}
+
+/// A removal counts the library's files at any depth, not its folders, and
+/// hears after each of the counted files is deleted, one that was already
+/// gone too.
+#[test]
+fn deleting_a_library_tells_of_each_counted_file() {
+    let tmp = TestFolder::new();
+    let app_dir = AppDir::at(tmp.path()).unwrap();
+    let id = coven::StoreId(uuid::Uuid::from_u128(1));
+    let directory = app_dir.registered_library(&id.to_string());
+    assert_eq!(app_dir.library_files(id).unwrap(), Vec::<std::path::PathBuf>::new());
+    tmp.create_folder(directory.join("tiles/large"));
+    tmp.create_folder(directory.join("empty"));
+    tmp.write(directory.join("preferences"), "p");
+    tmp.write(directory.join("tiles/large/one"), "1");
+    tmp.write(directory.join("tiles/large/two"), "2");
+    let files = app_dir.library_files(id).unwrap();
+    assert_eq!(files.len(), 3, "{files:?}");
+    tmp.remove(directory.join("preferences"));
+    let mut deleted = 0;
+    app_dir.delete_library_files(id, &files, &mut || deleted += 1).unwrap();
+    assert_eq!(deleted, 3);
+    assert!(!tmp.exists(&directory));
 }
 
 #[test]

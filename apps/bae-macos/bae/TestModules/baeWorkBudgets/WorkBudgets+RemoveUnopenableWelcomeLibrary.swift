@@ -12,10 +12,10 @@ extension WorkBudgets {
         of: .welcome(.removeUnopenableWelcomeLibrary),
         [
             (
-                "the unreadable row and its nested progress containers change from the settings error to removal progress, show its two steps and change back before the refreshed list arrives",
+                "the unreadable row and its nested progress containers, those of its line and those of its ring, change from the settings error to removal progress, show its two steps and change back before the refreshed list arrives",
                 [
                     "LibraryRow": [.body: 2],
-                    "MacProgressContainer": [.body: 6],
+                    "MacProgressContainer": [.body: 9],
                 ]
             ),
             (

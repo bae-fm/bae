@@ -15,6 +15,7 @@ extern crate bae_bridge_shared;
 extern crate bae_mirror;
 
 mod app_services;
+mod feeds;
 mod membership;
 mod personal;
 mod preferences;
@@ -25,6 +26,7 @@ mod services;
 mod types;
 
 pub use app_services::{LiveSaveChoice, MetadataSourceSwitchError, SettingsServices};
+pub use feeds::{BeforeResetDeletionChange, BeforeResetDeletionStream};
 pub use membership::*;
 pub use screens::*;
 pub use types::*;

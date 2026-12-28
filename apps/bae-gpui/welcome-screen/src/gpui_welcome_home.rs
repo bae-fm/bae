@@ -10,7 +10,6 @@ use bae_gpui_bae_kit_services::{AppProblem, LibraryListing};
 use bae_gpui_bae_kit_views::{
     shot_elements::shown_text, NoticeLook, NoticeRow, Presentations, WindowAction,
 };
-use bae_gpui_components::GpuiProgressContainer;
 use bae_gpui_services::load_error::{LoadError, LoadStep};
 use gpui::{
     div, px, AnyElement, App, Entity, InteractiveElement, IntoElement, ParentElement, Pixels,
@@ -19,7 +18,7 @@ use gpui::{
 
 use crate::{
     failure_notice::{load_error_notice, FailureButton, FailureNotice, FailureTitle, UnderTitle},
-    GpuiWelcomeActions, GpuiWelcomeLibraryList, WelcomeChoice, WelcomeChoose,
+    GpuiWelcomeActions, GpuiWelcomeLibraryList, RowRemoval, WelcomeChoice, WelcomeChoose,
 };
 
 /// The width of the column the notices and libraries share.
@@ -51,8 +50,8 @@ pub struct GpuiWelcomeHome {
     /// The library of an unfinished join or restore this computer can't read.
     pub unreadable_installation: Option<String>,
     pub unfinished: Option<UnfinishedRemovalShown>,
-    /// The library whose removal or its count runs, and the step it is on.
-    pub running: Option<(String, Entity<GpuiProgressContainer>)>,
+    /// The library whose removal or its count runs, and what its row shows of it.
+    pub running: Option<(String, RowRemoval)>,
     /// Whether a removal runs, which turns the screen's controls off.
     pub busy: bool,
     /// The library open under the screen's sheet, which the list offers no removal of.

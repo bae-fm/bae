@@ -16,6 +16,8 @@ import uniffi.bae_bridge.FastValueStream
 import uniffi.bae_bridge_playback.BridgePlaybackInterface
 import uniffi.bae_bridge_playback.BridgeTrackBuffered
 import uniffi.bae_bridge_playback.TrackBufferedStream
+import uniffi.bae_bridge_settings.BeforeResetDeletionStream
+import uniffi.bae_bridge_settings.BridgeSettingsInterface
 import uniffi.bae_bridge_shared.BridgeBootstrapStep
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeOpenProgress
@@ -46,6 +48,8 @@ internal class FastPulls(
 )
 
 internal fun FastValueStream.pulls() = FastPulls({ next().map { it.key to it.value } }, ::cancel)
+
+internal fun BeforeResetDeletionStream.pulls() = FastPulls({ next().map { it.key to it.value } }, ::cancel)
 
 internal fun TrackBufferedStream.pulls() = FastPulls({ next().map { it.key to it.value } }, ::cancel)
 
@@ -200,6 +204,13 @@ class LatestStream<V : Any> private constructor(
         fun storageSetupProgress(value: BridgeStorageSetupProgress? = null): LatestStream<BridgeStorageSetupProgress> =
             LatestStream(value?.let { mapOf(ONLY_KEY to it) }) { it as? BridgeStorageSetupProgress }
 
+        /**
+         * The share of their files that the running deletion of the data from before a reset has deleted, while one
+         * runs and has counted them; a shot's holds [value] and nothing feeds it.
+         */
+        fun beforeResetDeletion(value: Double? = null): LatestStream<Double> =
+            LatestStream(value?.let { mapOf(ONLY_KEY to it) }) { it as? Double }
+
         /** The step a library's close runs, while it runs one; a shot's holds [value], fed by nothing. */
         fun closingSteps(value: BridgeClosingProgress? = null): LatestStream<BridgeClosingProgress> =
             LatestStream(value?.let { mapOf(ONLY_KEY to it) }) {
@@ -244,6 +255,14 @@ fun LatestStream<Double>.feed(
     val onKey = { key: String, failure: BridgeException? -> onLineRead(lines.getValue(key), failure) }
     return fed(scope, reportBug, onKey) { appHandle.feedActivityBars().pulls() }
 }
+
+/** Fill with how far a running deletion of the data from before a reset has got. */
+@JvmName("feedBeforeResetDeletion")
+fun LatestStream<Double>.feed(
+    settings: BridgeSettingsInterface,
+    scope: CoroutineScope,
+    reportBug: (BridgeException) -> Unit,
+): LatestFeed = fed(scope, reportBug) { settings.feedBeforeResetDeletion().pulls() }
 
 /** Fill from core. */
 @JvmName("feedTrackBuffered")

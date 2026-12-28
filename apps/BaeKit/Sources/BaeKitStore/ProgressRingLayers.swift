@@ -131,6 +131,15 @@ public final class ProgressRingLayers {
         }
     }
 
+    /// Show the share of a step that its view follows itself, which glides
+    /// there as `arrival` says; nil, as for a step that counts nothing, turns
+    /// the arc.
+    public func show(step share: Double?, arrival: FastValueArrival) {
+        following.stop()
+        turnsWithoutShare = true
+        draw(share, arrival: arrival)
+    }
+
     public func stopFollowing() {
         following.stop()
     }

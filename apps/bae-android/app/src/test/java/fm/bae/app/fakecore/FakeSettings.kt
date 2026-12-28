@@ -2,6 +2,7 @@ package fm.bae.app.fakecore
 
 import uniffi.bae_bridge_settings.AddDeviceStatusSubscription
 import uniffi.bae_bridge_settings.AdminChangesSubscription
+import uniffi.bae_bridge_settings.BeforeResetDeletionStream
 import uniffi.bae_bridge_settings.BridgeAddDevice
 import uniffi.bae_bridge_settings.BridgeAddDeviceRequest
 import uniffi.bae_bridge_settings.BridgeAdminChangePlace
@@ -97,6 +98,8 @@ internal open class FakeSettings(
     override suspend fun clearCache(): Unit = unfaked("clearCache")
 
     override suspend fun deleteDataFromBeforeReset(): Unit = unfaked("deleteDataFromBeforeReset")
+
+    override fun feedBeforeResetDeletion(): BeforeResetDeletionStream = FakeBeforeResetDeletionStream()
 
     override suspend fun generateRestoreCode(): BridgeRestoreCodeShare = unfaked("generateRestoreCode")
 

@@ -59,7 +59,7 @@ mod playback_state;
 #[cfg(desktop)]
 mod records;
 mod release;
-pub use device_storage::{DeviceStorage, StorageKind, StoragePart};
+pub use device_storage::{BeforeResetDeletionWatch, DeviceStorage, StorageKind, StoragePart};
 mod storage;
 mod sync;
 
@@ -113,6 +113,9 @@ pub struct LibraryManager {
     transfers: bae_transfers::Transfers,
     /// The tiles of the pictures viewers zoomed, which Clear cache empties.
     tiles: bae_local_cache::tiles::PictureTiles,
+    /// How far the deletion of the data from before a reset has got, which
+    /// only [`LibraryManager::delete_data_from_before_reset`] writes.
+    before_reset_deletion: tokio::sync::watch::Sender<Option<f64>>,
     /// Session cache of provider image responses, keyed by URL. Candidate
     /// preparation and library images own their bytes independently.
     #[cfg(desktop)]

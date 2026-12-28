@@ -340,9 +340,9 @@ pub use bae_bridge_transfers::{
 
 mod storage_usage;
 pub use bae_bridge_settings::{
-    BridgeCacheLimit, BridgeCacheLimitChoice, BridgeDeviceStorage, BridgeSaveChoiceRow,
-    BridgeSaveFilenamePiece, BridgeSaveFolderPiece, BridgeSaveFormat, BridgeSavePresetWrite,
-    BridgeStorageKind, BridgeStoragePart,
+    BeforeResetDeletionChange, BeforeResetDeletionStream, BridgeCacheLimit, BridgeCacheLimitChoice,
+    BridgeDeviceStorage, BridgeSaveChoiceRow, BridgeSaveFilenamePiece, BridgeSaveFolderPiece,
+    BridgeSaveFormat, BridgeSavePresetWrite, BridgeStorageKind, BridgeStoragePart,
 };
 pub use bae_bridge_shared::{
     BridgeAudioFormat, BridgeFileKind, BridgePendingReason, BridgePendingWait, BridgeTransferCount,

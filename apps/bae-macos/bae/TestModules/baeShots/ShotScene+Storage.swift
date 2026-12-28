@@ -62,6 +62,22 @@ extension ShotScene {
                 .awaitingAlert()
             },
             ShotScene(
+                id: "mac.settings.storage.deleting-before-reset",
+                size: CGSize(width: 690, height: 600),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                let store = DeviceStorageStore.staging(
+                    .previewUsual,
+                    deleting: (960_000_000, 0.6)
+                )
+                return ShotStage(
+                    SettingsWindowShot(
+                        on: .storage,
+                        page: storageSettingsPreview(store)
+                    )
+                ) { store.storage != nil }
+            },
+            ShotScene(
                 id: "mac.settings.transfers",
                 size: CGSize(width: 690, height: 600),
                 frame: .window(title: "Settings", titleBar: .hidden)

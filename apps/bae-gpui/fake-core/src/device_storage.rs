@@ -1,25 +1,38 @@
 use std::sync::{Arc, Mutex};
 
-use bae_gpui_bae_kit::*;
+use bae_gpui_bae_kit::{diagnostics::BugReports, *};
 use bae_gpui_bae_kit_services::DeviceStorageCalls;
-use bae_gpui_bae_kit_store::PulledValues;
+use bae_gpui_bae_kit_store::{LatestFeed, LatestStream, PulledValues};
+use gpui::App;
 
 use crate::session_read::SessionRead;
-use crate::{FakeLibrary, FakeSettings, OwedAnswers};
+use crate::{FakeLibrary, FakeSettings, FakeStream, OwedAnswers};
 
 /// What this computer keeps for the open library, and the calls that free some of it.
 pub struct FakeDeviceStorage {
     line: OwedAnswers,
     storage: Arc<Mutex<SessionRead<BridgeDeviceStorage>>>,
+    /// The share a running deletion of the data from before a reset reports.
+    deletion_shares: Arc<FakeStream<BeforeResetDeletionChange>>,
 }
 
 impl FakeDeviceStorage {
     pub(super) fn new(line: OwedAnswers, library: &FakeLibrary) -> Self {
-        Self { line, storage: library.device_storage.clone() }
+        let deletion_shares = FakeStream::new(&line, "feed_before_reset_deletion");
+        if let Some(share) = library.deletion_share {
+            deletion_shares
+                .owe(Ok(vec![BeforeResetDeletionChange { key: Vec::new(), value: Some(share) }]));
+        }
+        Self { line, storage: library.device_storage.clone(), deletion_shares }
     }
 
     pub fn subscribe_device_storage(&self) -> Arc<PulledValues<BridgeDeviceStorage>> {
         self.storage.lock().unwrap().subscribe(&self.line, "subscribe_device_storage")
+    }
+
+    /// The stream a running deletion reports its share in.
+    pub fn deletion_shares(&self) -> Arc<FakeStream<BeforeResetDeletionChange>> {
+        self.deletion_shares.clone()
     }
 
     pub fn publish_device_storage(&self, storage: Result<BridgeDeviceStorage, BridgeError>) {
@@ -89,5 +102,24 @@ impl DeviceStorageCalls for FakeSettings {
 
     async fn delete_data_from_before_reset(self: Arc<Self>) -> Result<(), BridgeError> {
         self.device_storage.delete_data_from_before_reset().await
+    }
+
+    fn feed_before_reset_deletion(
+        &self,
+        reporter: BugReports,
+        cx: &App,
+    ) -> (LatestStream<f64>, LatestFeed<f64>) {
+        LatestStream::feed(
+            self.device_storage.deletion_shares(),
+            |change: BeforeResetDeletionChange| (change.key, change.value),
+            move |error, _| {
+                reporter.report_bug_unless_silent(
+                    "Read a deletion's share",
+                    "The fixture's deletion feed failed",
+                    &error,
+                )
+            },
+            cx,
+        )
     }
 }

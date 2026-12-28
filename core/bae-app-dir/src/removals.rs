@@ -6,7 +6,7 @@
 
 use crate::{parse_library_id, read_optional_file, sync_directory, AppDir, AppDirError};
 use std::collections::BTreeSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use tracing::debug;
 
 /// The removal lock: an exclusive OS lock on one file in the app directory,
@@ -106,25 +106,99 @@ impl AppDir {
         Ok(records)
     }
 
-    /// Clear the active-library pointer if it names `store`, then delete the
-    /// library's directory of preferences and caches. Succeeds when both are
-    /// already gone.
+    /// The files in the directory bae keeps for `store`, at any depth, for a
+    /// removal to count before [`Self::delete_library_files`] deletes them.
+    /// Folders and links aren't counted, and a link isn't followed. A
+    /// directory that is already gone has none.
+    pub fn library_files(&self, store: coven::StoreId) -> Result<Vec<PathBuf>, AppDirError> {
+        let mut files = Vec::new();
+        collect_files(&self.registered_library(&store.to_string()), &mut files)?;
+        Ok(files)
+    }
+
+    /// Delete `counted`, the files [`Self::library_files`] listed for `store`,
+    /// one at a time, `deleted` hearing after each, then the rest as
+    /// [`Self::delete_library_directory`] does. The active-library pointer is
+    /// cleared before the first file goes. Succeeds when all of it is already
+    /// gone.
     #[expect(
         clippy::disallowed_methods,
         reason = "file system: bae's own directory, which coven does not own"
     )]
-    pub fn delete_library_files(&self, store: coven::StoreId) -> Result<(), AppDirError> {
-        let id = store.to_string();
+    pub fn delete_library_files(
+        &self,
+        store: coven::StoreId,
+        counted: &[PathBuf],
+        deleted: &mut dyn FnMut(),
+    ) -> Result<(), AppDirError> {
+        self.forget_active_library(store)?;
+        for file in counted {
+            already_gone(file, std::fs::remove_file(file))?;
+            deleted();
+        }
+        // The folders, and what isn't counted.
+        self.delete_library_directory(store)
+    }
+
+    /// Clear the active-library pointer if it names `store`, then delete the
+    /// library's directory of preferences and caches. Succeeds when all of it
+    /// is already gone.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "file system: bae's own directory, which coven does not own"
+    )]
+    pub fn delete_library_directory(&self, store: coven::StoreId) -> Result<(), AppDirError> {
+        self.forget_active_library(store)?;
+        let directory = self.registered_library(&store.to_string());
+        already_gone(&directory, std::fs::remove_dir_all(&directory))
+    }
+
+    /// Clear the active-library pointer if it names `store`.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "file system: bae's own directory, which coven does not own"
+    )]
+    fn forget_active_library(&self, store: coven::StoreId) -> Result<(), AppDirError> {
         let pointer = self.active_library_pointer();
-        if read_optional_file(&pointer)?.is_some_and(|current| current.trim() == id) {
+        let named = read_optional_file(&pointer)?;
+        if named.is_some_and(|current| current.trim() == store.to_string()) {
             std::fs::remove_file(&pointer).map_err(|error| io_at(&pointer, error))?;
         }
-        let directory = self.registered_library(&id);
-        match std::fs::remove_dir_all(&directory) {
-            Ok(()) => Ok(()),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-            Err(error) => Err(io_at(&directory, error)),
+        Ok(())
+    }
+}
+
+/// Add each file under `folder` to `files`, without following links. A folder
+/// that is absent has none.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "file system: bae's own directory, which coven does not own"
+)]
+fn collect_files(folder: &Path, files: &mut Vec<PathBuf>) -> Result<(), AppDirError> {
+    let entries = match std::fs::read_dir(folder) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(io_at(folder, error)),
+    };
+    for entry in entries {
+        let entry = entry.map_err(|error| io_at(folder, error))?;
+        let path = entry.path();
+        let kind = entry.file_type().map_err(|error| io_at(&path, error))?;
+        if kind.is_dir() {
+            collect_files(&path, files)?;
+        } else if kind.is_file() {
+            files.push(path);
         }
+    }
+    Ok(())
+}
+
+/// `removed`, the removal of `path`, where what was already absent counts as
+/// removed.
+fn already_gone(path: &Path, removed: std::io::Result<()>) -> Result<(), AppDirError> {
+    match removed {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(io_at(path, error)),
+        _ => Ok(()),
     }
 }
 

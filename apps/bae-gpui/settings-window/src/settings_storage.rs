@@ -13,15 +13,16 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{
     DeviceStorageStore, Downloads, Library, LibrarySessionHandle, SectionLoad,
 };
+use bae_gpui_bae_kit_store::RingShare;
 use bae_gpui_bae_kit_views::{
-    control::Control, view_work_counter::ViewWorkCounter, AlertButtonRole, AlertRequest,
-    ButtonAction, ButtonKind, ButtonSize, ButtonTone, FailedReadNotice, GpuiButton, GpuiRow,
-    GpuiSection, PopUpChoose,
+    control::Control, progress_indicator, view_work_counter::ViewWorkCounter, AlertButtonRole,
+    AlertRequest, ButtonAction, ButtonKind, ButtonSize, ButtonTone, FailedReadNotice, GpuiButton,
+    GpuiRow, GpuiSection, PopUpChoose,
 };
-use bae_gpui_components::{BoxRow, GpuiBox, GpuiNote, GpuiStorageUsage};
+use bae_gpui_components::{BoxRow, GpuiBox, GpuiNote, GpuiProgressRing, GpuiStorageUsage};
 use gpui::{
-    div, AnyElement, App, Context, Entity, FocusHandle, IntoElement, ParentElement, Render,
-    SharedString, Styled, Subscription, Window,
+    div, AnyElement, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement,
+    Render, SharedString, Styled, Subscription, Window,
 };
 
 use crate::{
@@ -40,6 +41,8 @@ pub(crate) struct GpuiSettingsStorage<H: LibrarySessionHandle> {
     limit_focus: FocusHandle,
     ask_focus: FocusHandle,
     delete_focus: FocusHandle,
+    /// How far the running deletion of the old library has got.
+    deleting_ring: Entity<GpuiProgressRing>,
     /// Holds `Some` alone: only the pop-up of a measurement can be chosen from.
     chosen_limit: Option<HeldWhileWriting<Option<BridgeCacheLimitChoice>>>,
     chosen_ask: Option<HeldWhileWriting<bool>>,
@@ -59,6 +62,12 @@ impl<H: LibrarySessionHandle> GpuiSettingsStorage<H> {
             pane.storage.update(cx, |storage, cx| drop(storage.suspend(cx)));
         })
         .detach();
+        let deleting_ring = cx.new(|cx| {
+            let mut ring = GpuiProgressRing::new(parts.theme.clone(), cx);
+            let source = storage.read(cx).deletion_share();
+            ring.show(RingShare::Followed { source, turns_without_share: true }, cx);
+            ring
+        });
         let subscriptions = [
             cx.observe(&parts.strings, |_, _, cx| cx.notify()),
             cx.observe(&parts.theme, |_, _, cx| cx.notify()),
@@ -73,6 +82,7 @@ impl<H: LibrarySessionHandle> GpuiSettingsStorage<H> {
             limit_focus: cx.focus_handle(),
             ask_focus: cx.focus_handle(),
             delete_focus: cx.focus_handle(),
+            deleting_ring,
             chosen_limit: None,
             chosen_ask: None,
             _subscriptions: subscriptions,
@@ -107,16 +117,18 @@ impl<H: LibrarySessionHandle> GpuiSettingsStorage<H> {
     }
 
     /// Asks before bae deletes the old library that a reset left, which takes
-    /// `size` on this computer.
-    fn ask_to_delete(&mut self, size: &str, window: &mut Window, cx: &mut Context<Self>) {
+    /// `bytes` on this computer.
+    fn ask_to_delete(&mut self, bytes: u64, window: &mut Window, cx: &mut Context<Self>) {
         // The question stays when the window shows another pane, so its answer
         // needs no pane.
         let (storage, parts) = (self.storage.clone(), self.parts.clone());
         let delete = Rc::new(move |_: &mut Window, cx: &mut App| {
-            let command = storage.read(cx).delete_data_from_before_reset();
+            let command =
+                storage.update(cx, |storage, cx| storage.delete_data_from_before_reset(bytes, cx));
             parts.send("Delete the data from before the reset", command, cx);
         });
         let strings = self.parts.strings.read(cx);
+        let size = ShownFileSize::new(bytes).text(strings);
         let alert = AlertRequest::confirmation(
             text!(strings, Localizable, "Delete the old library?").into_owned().into(),
             Some(
@@ -233,19 +245,24 @@ impl<H: LibrarySessionHandle> GpuiSettingsStorage<H> {
         }
     }
 
-    /// The *From before the reset* section, for the `size` of what is left.
+    /// The *From before the reset* section, for the `bytes` of what is left, with its *Delete…*
+    /// button, or the ring of the deletion while one runs.
     fn before_reset_section(
         &self,
-        size: u64,
+        bytes: u64,
         theme: GpuiTheme,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> GpuiSection {
         let strings = self.parts.strings.read(cx);
         let title = words(text!(strings, Storage, "From before the reset"));
-        let size = ShownFileSize::new(size).text(strings);
         let pane = cx.weak_entity();
-        let delete =
+        let control = if self.storage.read(cx).deleting_before_reset().is_some() {
+            // The ring follows the share itself, so the pane gives it a name alone.
+            let name = words(text!(strings, Localizable, "Old library"));
+            let ring = self.deleting_ring.clone();
+            progress_indicator("settings-deleting-old-library", name, None, ring, cx)
+        } else {
             GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Destructive)
                 .element(
                     Control::new(
@@ -258,15 +275,17 @@ impl<H: LibrarySessionHandle> GpuiSettingsStorage<H> {
                     move |window, cx| {
                         // The pane of a pressed button is open.
                         pane.update_unless_released(cx, |pane, cx| {
-                            pane.ask_to_delete(&size, window, cx)
+                            pane.ask_to_delete(bytes, window, cx)
                         });
                     },
                     cx,
-                );
+                )
+                .into_any_element()
+        };
         let mut row = GpuiRow::new(words(text!(strings, Localizable, "Old library")));
         row.note =
             Some(words(text!(strings, Core, "ui.gpui.settings.storage.old_library_note")).into());
-        row.controls.push(delete);
+        row.controls.push(control);
         GpuiSection {
             eyebrow: None,
             title: Some(title),
@@ -341,8 +360,15 @@ impl<H: LibrarySessionHandle> Render for GpuiSettingsStorage<H> {
             sections.push(self.cache_section(storage, theme, window, cx));
         }
         sections.push(self.pinned_section(theme, window, cx));
-        if let Some(size) = storage.as_ref().and_then(|storage| storage.before_reset) {
-            sections.push(self.before_reset_section(size, theme, window, cx));
+        // The section stays while a deletion runs, whose start takes the old library off the
+        // measurement.
+        let before_reset = self
+            .storage
+            .read(cx)
+            .deleting_before_reset()
+            .or_else(|| storage.as_ref().and_then(|storage| storage.before_reset));
+        if let Some(bytes) = before_reset {
+            sections.push(self.before_reset_section(bytes, theme, window, cx));
         }
         // Local releases' note closes the pane, under its last section.
         let strings = self.parts.strings.read(cx);

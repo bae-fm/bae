@@ -73,23 +73,36 @@ pub enum BridgeClosingStep {
     /// Closing the library's database, which stops sync and drops what waits
     /// on the provider.
     ClosingStore,
-    /// Leaving the library and deleting its store on this device.
+    /// Leaving the library: telling its other devices this one is gone.
     LeavingLibrary,
-    /// Deleting this device's preferences and caches for the library.
+    /// Deleting the library's files on this device: its store's, then this
+    /// device's preferences and caches for it.
     DeletingFiles,
 }
 
-/// The step a close or a removal runs: what it is, and the `Core` table key
-/// of the line the app shows while it runs.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+/// The step a close or a removal runs: what it is, the `Core` table key of
+/// the line the app shows while it runs, and, while a removal deletes files,
+/// the share of them it has deleted.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeClosingProgress {
     pub step: BridgeClosingStep,
     pub key: String,
+    /// From 0 to 1, for a bar or ring to fill to; `None` for a step that
+    /// counts nothing.
+    pub fraction: Option<f64>,
 }
 
 impl BridgeClosingProgress {
-    pub(crate) fn new(step: BridgeClosingStep) -> Self {
-        Self { step, key: step.key().to_string() }
+    /// The step core's `step` is, with the share it counts.
+    pub(crate) fn from_core(step: bae_app_base::ClosingStep) -> Self {
+        let fraction = match step {
+            bae_app_base::ClosingStep::DeletingFiles { done, total } => {
+                bae_types::progress::step_share(done, total)
+            }
+            _ => None,
+        };
+        let step = BridgeClosingStep::from_core(step);
+        Self { step, key: step.key().to_string(), fraction }
     }
 }
 
@@ -116,7 +129,7 @@ impl BridgeClosingStep {
             bae_app_base::ClosingStep::FinishingWork => Self::FinishingWork,
             bae_app_base::ClosingStep::ClosingStore => Self::ClosingStore,
             bae_app_base::ClosingStep::LeavingLibrary => Self::LeavingLibrary,
-            bae_app_base::ClosingStep::DeletingFiles => Self::DeletingFiles,
+            bae_app_base::ClosingStep::DeletingFiles { .. } => Self::DeletingFiles,
         }
     }
 }

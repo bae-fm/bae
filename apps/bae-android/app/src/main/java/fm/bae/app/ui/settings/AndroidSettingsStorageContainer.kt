@@ -93,6 +93,7 @@ private fun LoadedStorage(
                 session.appHandle.settingsArea.setAskBeforeUnpinning(asks)
             }
         },
+        deleting = { session.beforeResetDeletion.running },
         onDeleteBeforeReset = { dialog.value = StorageDialog.DeleteBeforeReset },
     )
     StorageDialogs(session, dialog, storage)
@@ -123,9 +124,7 @@ private fun StorageDialogs(
             storage.beforeReset?.let { bytes ->
                 val confirm = {
                     dialog.value = null
-                    session.messages.perform("delete data from before the reset") {
-                        session.appHandle.settingsArea.deleteDataFromBeforeReset()
-                    }
+                    session.beforeResetDeletion.delete(bytes)
                 }
                 AndroidDialog(
                     onDismissRequest = dismiss,

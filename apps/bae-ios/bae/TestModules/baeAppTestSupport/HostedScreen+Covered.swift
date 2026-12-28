@@ -61,6 +61,7 @@ struct CoveredScreens {
     /// The reads that the app's stores keep open for as long as the library
     /// is open, whatever screen shows.
     static let appWide: Set<String> = [
+        "BeforeResetDeletionStream",
         "CastPickerListsNothingSubscription",
         "CastReceiversSubscription",
         "ConfigSubscription",

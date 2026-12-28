@@ -1,5 +1,5 @@
-//! The app's progress ring: the Activity button's, a file's transfer in the Storage manager and
-//! the import list's identification.
+//! The app's progress ring: the Activity button's, a file's transfer in the Storage manager,
+//! the import list's identification and a counted wait that names no amount.
 
 use std::f32::consts::TAU;
 
@@ -12,8 +12,8 @@ use bae_gpui_bae_kit_views::{
     turning, view_work_counter::ViewWorkCounter, GlideFrames, MotionSettings,
 };
 use gpui::{
-    canvas, div, px, svg, Context, Entity, IntoElement, LineCap, ParentElement, Pixels, Point,
-    Render, Rgba, StrokeOptions, Styled, Window,
+    canvas, div, px, svg, App, AppContext, Context, Entity, IntoElement, LineCap, ParentElement,
+    Pixels, Point, Render, Rgba, StrokeOptions, Styled, Window,
 };
 
 use crate::paint_arc;
@@ -55,6 +55,15 @@ impl GpuiProgressRing {
         }
     }
 
+    /// A ring whose arc turns until it is shown something else.
+    pub fn turning_ring(theme: Entity<GpuiWindowTheme>, cx: &mut App) -> Entity<Self> {
+        cx.new(|cx| {
+            let mut ring = Self::new(theme, cx);
+            ring.show(RingShare::Turning, cx);
+            ring
+        })
+    }
+
     /// A ring for a highlighted line, which fills in the colour of the words on the highlight
     /// where another fills in the accent.
     pub fn on_highlight(theme: Entity<GpuiWindowTheme>, cx: &mut Context<Self>) -> Self {
@@ -93,6 +102,19 @@ impl GpuiProgressRing {
                 self.set(None, FastValueArrival::Current, cx);
             }
         }
+    }
+
+    /// Show the share of a step its owner follows: a share the ring glides to as it `arrival`s,
+    /// and none for a step that counts nothing, whose arc turns.
+    pub(crate) fn show_step(
+        &mut self,
+        share: Option<f64>,
+        arrival: FastValueArrival,
+        cx: &mut Context<Self>,
+    ) {
+        self.following = None;
+        self.turns_without_share = true;
+        self.set(share, arrival, cx);
     }
 
     /// Show each share `source` hands the ring, and no longer those of a stream it followed.

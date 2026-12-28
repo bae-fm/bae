@@ -3570,6 +3570,14 @@
    "x": 492,
    "y": 23924
   },
+  "android.settings.storage.deleting-before-reset.dc.html": {
+   "h": 916,
+   "page": "settings",
+   "title": "Storage, deletion of data from before a reset running",
+   "w": 412,
+   "x": 3786,
+   "y": 23924
+  },
   "mac.settings.storage.dc.html": {
    "h": 600,
    "page": "settings",
@@ -3584,6 +3592,14 @@
    "title": "MacOS: Storage, data from before a reset",
    "w": 690,
    "x": 1754,
+   "y": 23924
+  },
+  "mac.settings.storage.deleting-before-reset.dc.html": {
+   "h": 600,
+   "page": "settings",
+   "title": "MacOS: Storage, deletion of data from before a reset running",
+   "w": 690,
+   "x": 4278,
    "y": 23924
   },
   "mac.settings.storage.delete-from-before-reset.dc.html": {
@@ -5680,6 +5696,14 @@
    "title": "Storage, data from before a reset",
    "w": 402,
    "x": 492,
+   "y": 25320
+  },
+  "ios.settings.storage.deleting-before-reset.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Storage, deletion of data from before a reset running",
+   "w": 402,
+   "x": 3776,
    "y": 25320
   },
   "ios.settings.storage.delete-from-before-reset.dc.html": {
@@ -10426,6 +10450,14 @@
    "x": 770,
    "y": 9170
   },
+  "gpui.settings.storage.deleting-before-reset.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Storage, deletion of data from before a reset running",
+   "w": 690,
+   "x": 3850,
+   "y": 9170
+  },
   "gpui.settings.storage.delete-from-before-reset.dc.html": {
    "h": 600,
    "page": "gpui-settings",
@@ -14401,9 +14433,11 @@
   "brand.accents.sand.dc.html",
   "android.settings.storage.dc.html",
   "android.settings.storage.from-before-reset.dc.html",
+  "android.settings.storage.deleting-before-reset.dc.html",
   "android.settings.storage.delete-from-before-reset.dc.html",
   "mac.settings.storage.dc.html",
   "mac.settings.storage.from-before-reset.dc.html",
+  "mac.settings.storage.deleting-before-reset.dc.html",
   "mac.settings.storage.delete-from-before-reset.dc.html",
   "mac.welcome.create.name.dc.html",
   "mac.settings.sync.code-shown.dc.html",
@@ -14626,6 +14660,7 @@
   "ios.settings.storage.dc.html",
   "ios.settings.storage.delete-from-before-reset.dc.html",
   "ios.settings.storage.from-before-reset.dc.html",
+  "ios.settings.storage.deleting-before-reset.dc.html",
   "ios.settings.transfers.dc.html",
   "ios.activity.sheet.moving.dc.html",
   "ios.activity.sheet.needs-attention.dc.html",
@@ -15170,6 +15205,7 @@
   "gpui.settings.save-as.every-format-editor.dc.html",
   "gpui.settings.storage.dc.html",
   "gpui.settings.storage.from-before-reset.dc.html",
+  "gpui.settings.storage.deleting-before-reset.dc.html",
   "gpui.settings.storage.delete-from-before-reset.dc.html",
   "gpui.settings.transfers.dc.html",
   "gpui.settings.transfers.uploads-paused.dc.html",

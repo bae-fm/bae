@@ -19,10 +19,14 @@ extension BridgeCatalogApplyStep: ProgressStep {
 /// sheet, left-aligned in primary text. `stage` is the line of a screen the
 /// call fills: the name over the bar in primary text, with what the screen
 /// shows between steps centred. `note` is the name alone, as a row's note.
+/// `ring` is a ring alone, which fills with the step's share and turns for a
+/// step that counts nothing, at the end of a row whose note names the step;
+/// VoiceOver calls it *Loading*.
 public enum StepProgressLook {
     case line
     case stage
     case note
+    case ring
 }
 
 /// The step a library's open, a setup call or a close runs, over a bar of
@@ -34,6 +38,8 @@ public enum StepProgressLook {
 final class StepProgressNSView<Step: ProgressStep>: NSView {
     private let label = NSTextField(labelWithString: "")
     private let bar: ProgressTrackNSView
+    /// The ring of the ring look, which shows in place of the label and bar.
+    private let ring: ProgressRingNSView?
     private let stack: NSStackView
     private lazy var following = ValueFollowing<Step> {
         [weak self] progress, arrival in self?.show(progress, arrival: arrival)
@@ -56,7 +62,14 @@ final class StepProgressNSView<Step: ProgressStep>: NSView {
 
     var accent: NSColor {
         get { bar.accent }
-        set { bar.accent = newValue }
+        set {
+            bar.accent = newValue
+            ring?.color = newValue
+        }
+    }
+
+    var reducesMotion = false {
+        didSet { ring?.reducesMotion = reducesMotion }
     }
 
     var holdsStill: Bool {
@@ -70,7 +83,8 @@ final class StepProgressNSView<Step: ProgressStep>: NSView {
             accent: accent
         )
         bar.isHidden = look == .note
-        stack = NSStackView(views: [label, bar])
+        ring = look == .ring ? ProgressRingNSView(color: accent) : nil
+        stack = NSStackView(views: ring.map { [$0] } ?? [label, bar])
         super.init(frame: .zero)
         switch look {
         case .line:
@@ -86,6 +100,8 @@ final class StepProgressNSView<Step: ProgressStep>: NSView {
                 preconditionFailure("the detail text role has no line height")
             }
             noteLine = line
+        case .ring:
+            ring?.name = MacProgressRing.waitName
         }
         label.lineBreakMode = .byTruncatingTail
         stack.orientation = .vertical
@@ -97,12 +113,26 @@ final class StepProgressNSView<Step: ProgressStep>: NSView {
             stack.leadingAnchor.constraint(equalTo: leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor),
             stack.topAnchor.constraint(equalTo: topAnchor),
-            bar.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            // The label's width never follows its words, so a new title lays
-            // nothing out.
-            label.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            bar.heightAnchor.constraint(equalToConstant: bar.height),
         ])
+        if let ring {
+            NSLayoutConstraint.activate([
+                ring.widthAnchor.constraint(
+                    equalToConstant: ProgressRingLayers.side
+                ),
+                ring.heightAnchor.constraint(
+                    equalToConstant: ProgressRingLayers.side
+                ),
+            ])
+        }
+        else {
+            NSLayoutConstraint.activate([
+                bar.widthAnchor.constraint(equalTo: stack.widthAnchor),
+                // The label's width never follows its words, so a new title
+                // lays nothing out.
+                label.widthAnchor.constraint(equalTo: stack.widthAnchor),
+                bar.heightAnchor.constraint(equalToConstant: bar.height),
+            ])
+        }
         isHidden = true
     }
 
@@ -142,7 +172,13 @@ final class StepProgressNSView<Step: ProgressStep>: NSView {
                 label.stringValue = title
                 bar.setAccessibilityLabel(title)
             }
-            bar.show(progress.fraction, arrival: sameStep ? arrival : .current)
+            let arrival = sameStep ? arrival : .current
+            if let ring {
+                ring.show(step: progress.fraction, arrival: arrival)
+            }
+            else {
+                bar.show(progress.fraction, arrival: arrival)
+            }
         }
         let stepping = progress != nil
         isHidden = !stepping
@@ -163,6 +199,8 @@ private struct StepProgressBar<Step: ProgressStep>: NSViewRepresentable {
     private var colorScheme
     @Environment(\.clockNow)
     private var clockNow
+    @Environment(\.accessibilityReduceMotion)
+    private var reducesMotion
     let steps: LatestSource<Step>
     let look: StepProgressLook
     let titled: (Step) -> String
@@ -171,6 +209,7 @@ private struct StepProgressBar<Step: ProgressStep>: NSViewRepresentable {
     func makeNSView(context _: Context) -> StepProgressNSView<Step> {
         let view = StepProgressNSView<Step>(accent: fill, look: look)
         view.holdsStill = clockNow != nil
+        view.reducesMotion = reducesMotion
         view.onStepping = onStepping
         view.titled = titled
         view.follow(steps)
@@ -180,6 +219,7 @@ private struct StepProgressBar<Step: ProgressStep>: NSViewRepresentable {
     func updateNSView(_ view: StepProgressNSView<Step>, context _: Context) {
         view.accent = fill
         view.holdsStill = clockNow != nil
+        view.reducesMotion = reducesMotion
         view.onStepping = onStepping
         view.titled = titled
         view.follow(steps)
@@ -197,7 +237,11 @@ private struct StepProgressBar<Step: ProgressStep>: NSViewRepresentable {
         nsView: StepProgressNSView<Step>,
         context _: Context
     ) -> CGSize? {
-        CGSize(
+        if look == .ring {
+            let side = nsView.stepping ? ProgressRingLayers.side : 0
+            return CGSize(width: side, height: side)
+        }
+        return CGSize(
             width: proposal.width ?? 0,
             height: nsView.stepping ? nsView.steppingHeight : 0
         )
@@ -242,7 +286,8 @@ public struct MacProgress<Bar: View>: View {
 /// setup call runs: `idle` until the
 /// call runs a step, then the step's name over a bar of how much of it is
 /// done, in its place; with the `note` look, the name alone, for a line whose
-/// row shows a spinner already. `titled` words each step; by default its own
+/// row shows a ring already; with the `ring` look, that ring. `titled` words
+/// each step; by default its own
 /// title. With no call to follow, `idle` alone. Whether a step
 /// runs is read from the call's stream as the line starts to follow it, and
 /// set as the native line tells a step starting or ending.

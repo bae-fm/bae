@@ -10,15 +10,16 @@ use std::{
 use bae_gpui_bae_kit::{
     bridge_words::BridgeErrorDetails,
     diagnostics::{AppBug, BugReports},
-    BridgeActivityBar, BridgeActivityLine, BridgeBootstrapStep, BridgeClosingProgress,
-    BridgeDownloadTransferProgress, BridgeError, BridgeErrorCategory, BridgeFastValue,
-    BridgeFastValueChange, BridgeFolderScanCount, BridgeImportFastValue,
-    BridgeImportFastValueChange, BridgeMoveToThisDeviceProgress, BridgeOpenProgress,
-    BridgeReleaseUploadTransfer, BridgeSelectionActionProgress, BridgeStorageSetupChange,
-    BridgeStorageSetupProgress, BridgeStorageSetupStream, BridgeTrackBuffered,
-    BridgeTrackBufferedChange, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
-    BridgeUploadTransfer, FastValueStream, ImportFastValueStream, ReleaseSaveShareChange,
-    ReleaseSaveShareStream, SetupLine, TrackBufferedStream, TransfersFastValueStream,
+    BeforeResetDeletionChange, BeforeResetDeletionStream, BridgeActivityBar, BridgeActivityLine,
+    BridgeBootstrapStep, BridgeClosingProgress, BridgeDownloadTransferProgress, BridgeError,
+    BridgeErrorCategory, BridgeFastValue, BridgeFastValueChange, BridgeFolderScanCount,
+    BridgeImportFastValue, BridgeImportFastValueChange, BridgeMoveToThisDeviceProgress,
+    BridgeOpenProgress, BridgeReleaseUploadTransfer, BridgeSelectionActionProgress,
+    BridgeStorageSetupChange, BridgeStorageSetupProgress, BridgeStorageSetupStream,
+    BridgeTrackBuffered, BridgeTrackBufferedChange, BridgeTransfersFastValue,
+    BridgeTransfersFastValueChange, BridgeUploadTransfer, FastValueStream, ImportFastValueStream,
+    ReleaseSaveShareChange, ReleaseSaveShareStream, SetupLine, TrackBufferedStream,
+    TransfersFastValueStream,
 };
 use gpui::{App, AsyncApp, Task};
 
@@ -66,6 +67,18 @@ impl FastStream for ReleaseSaveShareStream {
 
     fn cancel(&self) {
         ReleaseSaveShareStream::cancel(self);
+    }
+}
+
+impl FastStream for BeforeResetDeletionStream {
+    type Change = BeforeResetDeletionChange;
+
+    async fn next(self: Arc<Self>) -> Result<Vec<Self::Change>, BridgeError> {
+        BeforeResetDeletionStream::next(self).await
+    }
+
+    fn cancel(&self) {
+        BeforeResetDeletionStream::cancel(self);
     }
 }
 

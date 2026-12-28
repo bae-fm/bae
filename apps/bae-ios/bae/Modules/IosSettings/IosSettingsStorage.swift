@@ -9,8 +9,8 @@ import SwiftUI
 
 /// Storage: what this iPhone keeps for the open library, which it follows
 /// while it shows, with Clear cache, Keep up to, Releases (which opens the
-/// release list), Ask before unpinning and, while a reset's data is here,
-/// its deletion. Nothing shows under the
+/// release list), Ask before unpinning and, while a reset's data is here or
+/// its deletion runs, its deletion. Nothing shows under the
 /// title before the first measurement, and a failed measurement replaces
 /// the lists with why, and Retry.
 struct IosSettingsStorage: View {
@@ -63,8 +63,6 @@ private struct StorageLists: View {
 
     @State
     private var isChoosingLimit = false
-    @State
-    private var isAskingDelete = false
     @State
     private var isOpeningReleases = false
 
@@ -131,32 +129,7 @@ private struct StorageLists: View {
             .navigationDestination(isPresented: $isOpeningReleases) {
                 IosStorageReleases(back: Text("Storage"))
             }
-            if let beforeReset = storage.beforeReset {
-                IosSection(Text("From before the reset")) {
-                    IosList {
-                        IosRow(
-                            Text("Delete this data"),
-                            subtitle: Text("\(beforeReset.fileSizeText) · nothing uses it"),
-                            look: .destructive,
-                            press: .runs { isAskingDelete = true }
-                        )
-                        .confirmation(
-                            IosConfirmation(
-                                Text("Delete this data?"),
-                                message: Text(
-                                    "bae will delete \(beforeReset.fileSizeText) from this iPhone. You cannot get this data back. Your library stays as it is."
-                                ),
-                                confirm: Text("Delete"),
-                                isPresented: $isAskingDelete
-                            ) {
-                                UnansweredCommand.task(counting: commandCount) {
-                                    await store.deleteDataFromBeforeReset()
-                                }
-                            }
-                        )
-                    }
-                }
-            }
+            BeforeResetSection(measured: storage.beforeReset)
         }
         .countsLayout(countsBody)
     }
@@ -176,5 +149,96 @@ private struct StorageLists: View {
                 }
             }
         )
+    }
+}
+
+/// The data a reset left behind, with *Delete this data*, or, while its
+/// deletion runs, the row off with the deletion's ring. A deletion starting or
+/// ending runs this view and not the lists around it.
+private struct BeforeResetSection: View {
+    @CountsBody(BeforeResetSection.self)
+    private var countsBody
+
+    /// The size of the data that the measurement holds.
+    let measured: UInt64?
+
+    @Environment(DeviceStorageStore.self)
+    private var store
+    @Environment(\.commandCount)
+    private var commandCount
+
+    @State
+    private var isAskingDelete = false
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        // The section stays while a deletion runs, whose start takes the old
+        // data off the measurement.
+        if let size = store.deletingBeforeReset ?? measured {
+            IosSection(Text("From before the reset")) {
+                IosList {
+                    if store.deletingBeforeReset == nil {
+                        deleteRow(size)
+                    }
+                    else {
+                        deletingRow(size)
+                    }
+                }
+            }
+        }
+    }
+
+    /// *Delete this data*, which asks before bae deletes the `size` bytes.
+    private func deleteRow(_ size: UInt64) -> some View {
+        IosRow(
+            deleteTitle,
+            subtitle: unused(size),
+            look: .destructive,
+            press: .runs { isAskingDelete = true }
+        )
+        .confirmation(
+            IosConfirmation(
+                Text("Delete this data?"),
+                message: Text(
+                    "bae will delete \(size.fileSizeText) from this iPhone. You cannot get this data back. Your library stays as it is."
+                ),
+                confirm: Text("Delete"),
+                isPresented: $isAskingDelete
+            ) {
+                UnansweredCommand.task(counting: commandCount) {
+                    await store.deleteDataFromBeforeReset(size: size)
+                }
+            }
+        )
+    }
+
+    /// The row while the deletion runs: its button off, with the deletion's
+    /// ring at its end.
+    private func deletingRow(_ size: UInt64) -> some View {
+        IosRow(
+            deleteTitle,
+            subtitle: unused(size),
+            look: .destructive,
+            press: .runs { isAskingDelete = true },
+            off: true
+        ) {
+            // VoiceOver reads the ring, which is decoration, as the wait it
+            // shows.
+            IosProgressRing(
+                .followed(store.deletionShare, turnsWithoutShare: true)
+            )
+            .accessibilityRepresentation {
+                ProgressView {
+                    Text("Loading")
+                }
+            }
+        }
+    }
+
+    private var deleteTitle: Text { Text("Delete this data") }
+
+    private func unused(_ size: UInt64) -> Text {
+        Text("\(size.fileSizeText) · nothing uses it")
     }
 }

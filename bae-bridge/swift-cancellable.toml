@@ -304,6 +304,7 @@ every_build = [
     "AddDeviceStatusSubscription.next",
     "AdminChangesSubscription.cancel",
     "AdminChangesSubscription.next",
+    "BeforeResetDeletionStream.next",
     "BridgeSettings.acknowledge_admin_change",
     "BridgeSettings.add_device",
     "BridgeSettings.add_new_save_preset",

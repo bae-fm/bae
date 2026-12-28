@@ -7,9 +7,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_store::{FastValueArrival, LatestFeed, LatestStream};
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, MotionSettings};
-use bae_gpui_components::{
-    GpuiProgressContainer, GpuiProgressTrack, ProgressFill, ProgressLook, ProgressStep,
-};
+use bae_gpui_components::{GpuiProgressContainer, GpuiProgressTrack, ProgressFill, ProgressLook};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeStream};
 use bae_gpui_work_budgets::{WorkBudget, GLIDE_AT_120_HZ_DRAWS, GLIDE_AT_60_HZ_DRAWS};
 use gpui::{
@@ -50,6 +48,7 @@ fn publish(source: &FakeStream<ClosingChange>, progress: Option<(BridgeClosingSt
         progress.map(|(step, key)| BridgeClosingProgress {
             step,
             key: format!("core.library.closing_step.{key}"),
+            fraction: None,
         }),
     )]));
 }
@@ -96,7 +95,7 @@ async fn step_fixture(app: &FakeApp, look: ProgressLook, initial: bool) -> StepW
                 cx,
             )
         });
-        GpuiProgressContainer::follow(&view, &stream.only(), ProgressStep::closing, cx);
+        GpuiProgressContainer::follow_steps(&view, &stream.only(), cx);
         cx.new(|_| StepFixture { view, stream, _feed: feed })
     })
     .await;
@@ -478,13 +477,14 @@ async fn changing_the_step_key_ignores_a_late_value(_cx: &mut TestAppContext) {
     let progress = BridgeClosingProgress {
         step: BridgeClosingStep::StoppingPlayback,
         key: "core.library.closing_step.stopping_playback".into(),
+        fraction: None,
     };
     source.owe(Ok(vec![(b"next".to_vec(), Some(progress))]));
     app.settle().unwrap();
     app.cx.update(|cx| {
         let (view, stream) =
             handle.read(cx).map(|root| (root.view.clone(), root.stream.clone())).unwrap();
-        GpuiProgressContainer::follow(&view, &stream.source(b"next"), ProgressStep::closing, cx);
+        GpuiProgressContainer::follow_steps(&view, &stream.source(b"next"), cx);
     });
     app.settle().unwrap();
     let before = track_bounds(&mut input).unwrap();

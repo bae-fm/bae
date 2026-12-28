@@ -31,6 +31,7 @@ import fm.bae.app.openTestLibrary
 import fm.bae.app.ui.TestTheme
 import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.navigation.LibraryDestination
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -229,6 +230,37 @@ class SettingsStorageTest {
     }
 
     @Test
+    fun theRowStaysOffWithItsSizeWhileTheDeletionRuns() {
+        val handle = StorageHandle()
+        val deletion = CompletableDeferred<Unit>()
+        handle.storage.deletion = deletion
+        val session = openTestLibrary(handle)
+        compose.setContent {
+            TestTheme {
+                CompositionLocalProvider(
+                    LocalBugReports provides session.bugs,
+                ) { AndroidSettingsStorageContainer(session = session, onBack = {}, onPush = {}) }
+            }
+        }
+        handle.storage.subscription.deliver(BridgeFixtures.deviceStorage(beforeReset = 540_000_000uL))
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Delete this data").performScrollTo().performClick()
+        compose.onNode(inDialog("Delete")).performClick()
+        // Core's measurement stops counting the data as the deletion starts.
+        handle.storage.subscription.deliver(BridgeFixtures.deviceStorage())
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Delete this data").assertIsNotEnabled()
+        compose.onNodeWithText("${size(540_000_000)} · nothing uses it").assertExists()
+
+        deletion.complete(Unit)
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Delete this data").assertDoesNotExist()
+    }
+
+    @Test
     fun aFailedReadShowsItsErrorInPlaceOfThePage() {
         val handle = StorageHandle()
         val session = openTestLibrary(handle)
@@ -291,6 +323,9 @@ class SettingsStorageTest {
         val subscription = FakeDeviceStorageSubscription()
         val calls = mutableListOf<String>()
 
+        /** What a deletion of the data from before a reset waits for; it ends at once without one. */
+        var deletion: CompletableDeferred<Unit>? = null
+
         override fun subscribeDeviceStorage(): DeviceStorageSubscription = subscription
 
         override suspend fun clearCache() {
@@ -303,6 +338,7 @@ class SettingsStorageTest {
 
         override suspend fun deleteDataFromBeforeReset() {
             calls += "deleteDataFromBeforeReset"
+            deletion?.await()
         }
 
         override suspend fun setAskBeforeUnpinning(enabled: Boolean) {

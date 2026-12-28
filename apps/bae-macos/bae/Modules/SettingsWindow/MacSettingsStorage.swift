@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
+import MacComponents
 import MacServices
 import SwiftUI
 import os.log
@@ -45,18 +46,21 @@ struct MacSettingsStorage: View {
                     await store.setCacheLimit(choice)
                 }
             },
+            deletion: store,
             onDeleteBeforeReset: { size in
                 Task {
                     guard
                         await StorageAlerts.confirms(
-                            StorageAlerts.deleteBeforeReset(size: size),
+                            StorageAlerts.deleteBeforeReset(
+                                size: size.fileSizeText
+                            ),
                             asking: asker
                         )
                     else { return }
                     // The question waits for the person, so the command
                     // counts from their answer.
                     await UnansweredCommand.run(counting: commandCount) {
-                        await store.deleteDataFromBeforeReset()
+                        await store.deleteDataFromBeforeReset(size: size)
                     }
                 }
             }
@@ -81,8 +85,9 @@ struct MacSettingsStorage: View {
     }
 }
 
-/// The Storage pane's form. It does nothing itself, and the Ask before
-/// unpinning row is the one part of it that reads app state.
+/// The Storage pane's form. It does nothing itself. The Ask before unpinning
+/// row and the parts about the data from before a reset are the parts of it
+/// that read app state.
 struct StorageSettingsForm: View {
     @CountsBody(StorageSettingsForm.self)
     private var countsBody
@@ -97,8 +102,12 @@ struct StorageSettingsForm: View {
     let onAskBeforeUnpinning: @MainActor (Bool) -> Void
     let onClearCache: () -> Void
     let onSetCacheLimit: (BridgeCacheLimitChoice) -> Void
-    /// Asks to delete the data from before the reset, whose size is given.
-    let onDeleteBeforeReset: (String) -> Void
+    /// Read by the parts about the data from before a reset, which a running
+    /// deletion of it keeps on the pane.
+    let deletion: DeviceStorageStore
+    /// Asks to delete the data from before the reset, whose size in bytes is
+    /// given.
+    let onDeleteBeforeReset: (UInt64) -> Void
 
     var body: some View {
         SettingsPane(.storage) {
@@ -128,8 +137,8 @@ struct StorageSettingsForm: View {
                         MacButton("Clear cache", action: onClearCache)
                             .disabled(!storage.canClearCache)
                     } label: {
-                        row(
-                            "Cached files",
+                        SettingsStorageRowWords(
+                            title: "Cached files",
                             note:
                                 "bae keeps tracks you played from the cloud, covers and pictures here, and downloads them again when you play or open them."
                         )
@@ -162,51 +171,112 @@ struct StorageSettingsForm: View {
                     Text(
                         "Pinned releases stay whole on this Mac to play offline, and do not count toward the cache."
                     )
-                    if storage?.beforeReset == nil { localReleasesNote }
+                    PinnedLocalReleasesNote(
+                        deletion: deletion,
+                        measured: storage?.beforeReset
+                    )
                 }
             }
-            if let beforeReset = storage?.beforeReset {
-                MacSection {
-                    MacRow {
-                        MacButton(
-                            "Delete…",
-                            action: {
-                                onDeleteBeforeReset(beforeReset.fileSizeText)
-                            }
-                        )
-                        .destructive()
-                    } label: {
-                        row(
-                            "Old library",
-                            note:
-                                "bae kept the library as it was on this Mac. Nothing uses it."
-                        )
-                    }
-                } header: {
-                    Text("From before the reset")
-                } footer: {
-                    localReleasesNote
-                }
-            }
+            BeforeResetSection(
+                deletion: deletion,
+                measured: storage?.beforeReset,
+                onDelete: onDeleteBeforeReset
+            )
         }
         .formStyle(.settings)
     }
+}
 
-    private var localReleasesNote: some View {
-        Text(
-            "Local releases stay in your folders, and bae does not count them here."
-        )
-    }
+/// A storage row's title over its note.
+private struct SettingsStorageRowWords: View {
+    let title: LocalizedStringKey
+    let note: LocalizedStringKey
 
-    private func row(
-        _ title: LocalizedStringKey,
-        note: LocalizedStringKey
-    ) -> some View {
+    var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.inline) {
             Text(title)
             Text(note)
                 .themeText(.detail)
                 .foregroundStyle(Theme.textSecondary)
+        }
+    }
+}
+
+/// The note that closes the pane, under its last section.
+private struct LocalReleasesNote: View {
+    var body: some View {
+        Text(
+            "Local releases stay in your folders, and bae does not count them here."
+        )
+    }
+}
+
+/// The size of the data from before a reset that the pane shows: what a
+/// running deletion was confirmed for, whose start takes the data off the
+/// measurement, else what the measurement holds.
+@MainActor
+private func shownBeforeReset(
+    _ deletion: DeviceStorageStore,
+    measured: UInt64?
+) -> UInt64? {
+    deletion.deletingBeforeReset ?? measured
+}
+
+/// The closing note under the Pinned section, while no section of the data
+/// from before a reset follows it.
+private struct PinnedLocalReleasesNote: View {
+    let deletion: DeviceStorageStore
+    let measured: UInt64?
+
+    var body: some View {
+        if shownBeforeReset(deletion, measured: measured) == nil {
+            LocalReleasesNote()
+        }
+    }
+}
+
+/// The data a reset left behind, with its Delete button, or the ring of its
+/// deletion while one runs. A deletion starting or ending runs this view and
+/// not the pane around it.
+private struct BeforeResetSection: View {
+    @CountsBody(BeforeResetSection.self)
+    private var countsBody
+
+    let deletion: DeviceStorageStore
+    let measured: UInt64?
+    let onDelete: (UInt64) -> Void
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        if let size = shownBeforeReset(deletion, measured: measured) {
+            MacSection {
+                MacRow {
+                    if deletion.deletingBeforeReset == nil {
+                        MacButton("Delete…", action: { onDelete(size) })
+                            .destructive()
+                    }
+                    else {
+                        MacProgressRing(
+                            .followed(
+                                deletion.deletionShare,
+                                turnsWithoutShare: true
+                            ),
+                            name: String(localized: "Old library")
+                        )
+                    }
+                } label: {
+                    SettingsStorageRowWords(
+                        title: "Old library",
+                        note:
+                            "bae kept the library as it was on this Mac. Nothing uses it."
+                    )
+                }
+            } header: {
+                Text("From before the reset")
+            } footer: {
+                LocalReleasesNote()
+            }
         }
     }
 }

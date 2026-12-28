@@ -1,7 +1,6 @@
 package fm.bae.app.ui.welcome
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -27,10 +25,14 @@ import fm.bae.app.ui.components.AndroidMenuEntry
 import fm.bae.app.ui.components.AndroidMoreMenu
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidProgress
+import fm.bae.app.ui.components.AndroidProgressRing
 import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.AndroidSection
-import fm.bae.app.ui.components.AndroidSpinner
+import fm.bae.app.ui.components.AndroidStepRing
 import fm.bae.app.ui.components.ButtonKind
+import fm.bae.app.ui.components.LoadingRing
+import fm.bae.app.ui.components.RingShare
+import fm.bae.app.ui.components.StepLook
 import fm.bae.app.ui.settings.libraryDetail
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeLibrary
@@ -307,8 +309,8 @@ fun LibraryMenuItems(
 
 /**
  * A library being counted or removed: its name over the removal's step, else
- * the open's, else what the row waits on, as words alone, with a spinner where
- * the ⋮ was.
+ * the open's, else what the row waits on, as words alone, with a ring where
+ * the ⋮ was: it fills to the share of a step that counts, and turns otherwise.
  */
 @Composable
 fun RunningLibraryRow(
@@ -326,13 +328,13 @@ fun RunningLibraryRow(
                 title = { context.coreString(it) },
                 fraction = { null },
                 modifier = Modifier.fillMaxWidth(),
-                bar = false,
+                look = StepLook.WORDS,
                 textColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ) {
                 AndroidProgress(
                     steps = running.opening,
                     modifier = Modifier.fillMaxWidth(),
-                    bar = false,
+                    look = StepLook.WORDS,
                     textColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 ) {
                     if (!running.removing) {
@@ -348,11 +350,15 @@ fun RunningLibraryRow(
         },
         modifier = modifier.countsLayout("RunningLibraryRow"),
     ) {
-        Box(modifier = Modifier.size(SPINNER_SLOT), contentAlignment = Alignment.Center) {
-            AndroidSpinner()
+        LoadingRing(Modifier.size(RING_SLOT)) {
+            AndroidStepRing(steps = running.closing, stepKey = { it.key }, fraction = { it.fraction }) {
+                AndroidStepRing(steps = running.opening, stepKey = { it.key }, fraction = { it.fraction }) {
+                    AndroidProgressRing(RingShare.Turning)
+                }
+            }
         }
     }
 }
 
-/** The room the ⋮ takes, which the spinner takes in its place. */
-private val SPINNER_SLOT = 48.dp
+/** The room the ⋮ takes, which the ring takes in its place. */
+private val RING_SLOT = 48.dp

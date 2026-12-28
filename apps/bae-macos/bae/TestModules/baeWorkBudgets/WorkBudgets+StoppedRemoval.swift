@@ -42,9 +42,9 @@ extension WorkBudgets {
         [
             removalBodies,
             (
-                "the row's line gives way to the removal's steps",
+                "the row's line gives way to the removal's steps, beside the ring's",
                 [
-                    "MacProgressContainer": [.body: 4]
+                    "MacProgressContainer": [.body: 6]
                 ]
             ),
         ]

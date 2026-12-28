@@ -15,7 +15,13 @@ extension WorkBudgets {
                     "SettingsPane": [.body: 3],
                     "StorageSettingsForm": [.body: 3],
                 ]
-            )
+            ),
+            (
+                "the From before the reset section shows the deletion's ring as it starts, then leaves as it ends",
+                [
+                    "BeforeResetSection": [.body: 2]
+                ]
+            ),
         ]
     )
 }

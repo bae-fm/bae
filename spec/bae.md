@@ -6491,7 +6491,14 @@ reset or a restore in place starts it at 20 GB again.
 **Delete this data** (on a Mac, Windows or Linux, the Old library row's
 *Delete…*) deletes the
 installations resets kept on this device, after asking; Storage shows it while
-one is here. The library stays as it is.
+one is here or their deletion runs. The library stays as it is. From the
+confirmation until the deletion ends, a ring takes the place of the *Delete…*
+button on a Mac, Windows or Linux, and shows at the end of the row on Android
+and iOS, whose row is off meanwhile and keeps the size the person confirmed.
+The ring turns its arc until bae has counted the files, then fills with the
+share deleted. Leaving Storage and coming back shows the same ring. A deletion
+that fails shows why, and the row comes back while an old installation is
+still on record.
 
 Storage follows Transfers in Settings on every platform. After the total and breakdown, Cache offers *Clear cache* and *Keep up to*.
 Pinned offers *Ask before unpinning* (Appendix C); on Android and iOS it also offers *Releases*, first, which opens the phones' Releases page (§4.2). While this device
@@ -8906,13 +8913,19 @@ fail, saying the laptop left the library and its files are still on it.
   starts: stopping
   the desktop's servers, playback, and identification and import, ending the
   library's background work, leaving the library, then deleting this device's
-  files. For an open library, the apps name each step on the waiting screen.
+  files. The last step counts the files it deletes: the store's, then bae's own
+  for the library, both counted before bae deletes the first one, and its bar or ring
+  fills with the share deleted. The other steps count nothing. For an open
+  library, the apps name each step on the waiting screen, over a bar that
+  fills while files are deleted and moves without a count otherwise. So does
+  the screen that finishes a removal that stopped partway.
   For a closed library, the row names each step and offers no menu while the
-  removal runs. On the Mac, the other libraries' rows draw dimmed while it
-  runs, since none of them can be opened or changed until it ends. The row
-  names the steps for opening to count changes, then
-  the steps for removal. For a library that cannot open, the row reports only
-  leaving the library and deleting its files.
+  removal runs, beside a ring that fills while bae counts a step's work and
+  turns its arc otherwise. On the Mac, the other libraries' rows draw dimmed
+  while it runs, since none of them can be opened or changed until it ends.
+  The row names the steps for opening to count changes, then the steps for
+  removal. For a library that cannot open, the row reports only leaving the
+  library and deleting its files.
 - **A library that can't open.** A library whose settings or name can't be read, or
   whose reset or restore stopped partway, can't be opened to count what it
   hasn't sent, nor to leave. Its confirmation says it can't be opened, so any
@@ -10268,8 +10281,9 @@ Windows and Linux show the step's name above a bar that fills to the reported
 fraction or moves while the total is unknown. The opening stage centres the
 progress group and aligns the name with the start of the bar. The stage shows
 the step that is already running when it appears. When the stream clears the
-step, the app centres the spinner with the operation's waiting message. A row
-that already shows a spinner can show the step's name in place of the bar.
+step, the app centres the spinner with the operation's waiting message. The
+library list's row shows the step's name beside a ring that fills with the
+step's share, and turns its arc for a step without one.
 Screen readers on Windows and Linux announce the work by name and report a
 number when progress has a known fraction.
 At launch bae can be finding the device's libraries or opening the library.

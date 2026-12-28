@@ -246,6 +246,9 @@ pub struct FakeLibrary {
     pub(super) config_refusals: Arc<Mutex<Vec<BridgeError>>>,
     pub(super) download_counts: Mutex<SessionRead<BridgeDownloadCounts>>,
     pub(super) device_storage: Arc<Mutex<SessionRead<BridgeDeviceStorage>>>,
+    /// The share that a deletion of the data from before a reset has reached, which its stream
+    /// says as the library opens, for a picture of a running deletion.
+    pub deletion_share: Option<f64>,
     /// The stored key and Discogs' answers, which a test changes while the library is open.
     pub discogs: Arc<Mutex<crate::FakeDiscogs>>,
     pub seed: Result<LibrarySessionSeed, BridgeError>,
@@ -405,6 +408,7 @@ impl FakeLibrary {
             device_storage: Arc::new(Mutex::new(SessionRead::new(Err(BridgeError::internal(
                 "The fixture needs device storage usage",
             ))))),
+            deletion_share: None,
             discogs: Arc::default(),
             seed: Ok(fake_seed()),
             open: Ok(()),

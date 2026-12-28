@@ -67,13 +67,16 @@ fn a_removal_writes_each_step_it_runs() {
         Some(BridgeClosingStep::DeletingFiles),
         None,
     ]);
-    assert_eq!(closing.written(), expected);
+    // The step deleting files is written again as its count grows.
+    let mut written = closing.written();
+    written.dedup();
+    assert_eq!(written, expected);
     assert_eq!(stream.latest(Vec::new()), None);
     app.close_library(None).unwrap();
 }
 
-/// Removing a library without opening it writes leaving it and deleting its
-/// files as each starts, and the stream holds nothing once the removal ends.
+/// Removing a library without opening it writes leaving it as that starts,
+/// then deleting its files as their count grows, and the stream holds nothing once the removal ends.
 #[test]
 #[expect(
     clippy::disallowed_methods,
@@ -93,8 +96,10 @@ fn an_unopened_removal_writes_each_step_it_runs() {
         caller.block_on(host.remove_unopenable_library(id, Some(closing.clone()))).unwrap();
 
     assert!(matches!(removal, crate::BridgeLibraryRemoval::Removed));
+    let mut written = closing.written();
+    written.dedup();
     assert_eq!(
-        closing.written(),
+        written,
         [Some(BridgeClosingStep::LeavingLibrary), Some(BridgeClosingStep::DeletingFiles), None,]
     );
     assert_eq!(stream.latest(Vec::new()), None);

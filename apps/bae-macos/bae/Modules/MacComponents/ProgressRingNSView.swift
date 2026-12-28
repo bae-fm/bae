@@ -83,6 +83,11 @@ public final class ProgressRingNSView: NSView, SpinningView {
         ring.show(content)
     }
 
+    /// Show the share of a step that the caller follows; nil turns the arc.
+    public func show(step share: Double?, arrival: FastValueArrival) {
+        ring.show(step: share, arrival: arrival)
+    }
+
     public func stopFollowing() {
         ring.stopFollowing()
     }

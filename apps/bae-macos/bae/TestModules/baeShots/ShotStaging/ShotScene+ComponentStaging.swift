@@ -758,7 +758,8 @@ extension ShotScene {
 
     public static let leavingLibrary = BridgeClosingProgress(
         step: .leavingLibrary,
-        key: "core.library.closing_step.leaving_library"
+        key: "core.library.closing_step.leaving_library",
+        fraction: nil
     )
 
     /// Home music's open failing, in a way a reset from the cloud can fix.

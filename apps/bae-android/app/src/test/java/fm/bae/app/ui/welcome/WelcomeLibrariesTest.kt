@@ -195,7 +195,7 @@ class WelcomeLibrariesTest {
         assertEquals(listOf(nameUnreadable.id), removed)
     }
 
-    /** The row being counted shows what it waits on as words under its name, a spinner where the ⋮ was, and nothing else taps. */
+    /** The row being counted shows what it waits on as words under its name, a ring where the ⋮ was, and nothing else taps. */
     @Test
     fun aLibraryBeingCountedShowsWhatItWaitsOnInsteadOfItsMenu() {
         compose.setContent {

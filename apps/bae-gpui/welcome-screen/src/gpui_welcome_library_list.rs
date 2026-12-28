@@ -8,9 +8,9 @@ use bae_gpui_bae_kit::{
     BridgeLibrary, BridgeLibraryState, BridgeReplacedBy,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, shot_elements::shown_text, AnchorBounds, ButtonAction,
-    ButtonKind, ButtonSize, ButtonTone, ContextMenu, GpuiButton, GpuiMenuItem, GpuiRow,
-    GpuiSpinner, MenuEntry, MenuKind, MenuLines, MenuOpener, MenuPlacement, MenuRequest,
+    control::Control, focus::kept_focus, progress_indicator, shot_elements::shown_text,
+    AnchorBounds, ButtonAction, ButtonKind, ButtonSize, ButtonTone, ContextMenu, GpuiButton,
+    GpuiMenuItem, GpuiRow, MenuEntry, MenuKind, MenuLines, MenuOpener, MenuPlacement, MenuRequest,
     NoticeButtons, NoticeLook, NoticeRow, Presentations, RowPress, RowPressKind, RowText,
 };
 use bae_gpui_components::{
@@ -19,13 +19,22 @@ use bae_gpui_components::{
 use bae_gpui_services::{library_removal_confirmation::RemovalEnding, load_error::LoadError};
 use gpui::{
     div, AnyElement, App, ElementId, Entity, FocusHandle, IntoElement, ParentElement, RenderOnce,
-    Styled, Window,
+    SharedString, Styled, Window,
 };
 
 use crate::{
     failure_notice::load_error_notice, gpui_welcome_home::COLUMN_WIDTH, WelcomeChoice,
     WelcomeChoose,
 };
+
+/// What a library's row shows of the removal that runs on it, or of the count before it.
+#[derive(Clone)]
+pub struct RowRemoval {
+    /// The step it is on, in words.
+    pub line: Entity<GpuiProgressContainer>,
+    /// The ring of how far that step has got.
+    pub ring: Entity<GpuiProgressContainer>,
+}
 
 /// The libraries on this computer in a box of rows: a click opens one, and its ⋯ menu, or a right
 /// click, holds what finishes a removal that stopped partway, then Details for one that opens,
@@ -39,8 +48,8 @@ pub struct GpuiWelcomeLibraryList {
     /// The library of an unfinished join or restore this computer can't read, which shows after
     /// the libraries.
     pub unreadable_installation: Option<String>,
-    /// The library whose removal or its count runs, and the step it is on.
-    pub running: Option<(String, Entity<GpuiProgressContainer>)>,
+    /// The library whose removal or its count runs, and what its row shows of it.
+    pub running: Option<(String, RowRemoval)>,
     /// Whether a removal runs, which turns the other rows off.
     pub disabled: bool,
     /// The library that is open, whose row offers no removal.
@@ -114,12 +123,13 @@ impl GpuiWelcomeLibraryList {
             .running
             .as_ref()
             .filter(|(library_id, _)| *library_id == library.id)
-            .map(|(_, progress)| progress.clone());
+            .map(|(_, removal)| removal.clone());
         // The row that runs keeps its look.
         let enabled = !self.disabled || running.is_some();
         let strings = self.strings.read(cx);
         let title = library.title(strings).into_owned();
         let line = library.state_line(strings).map(|line| line.into_owned());
+        let loading = SharedString::from(text!(strings, Controls, "Loading"));
         let unreadable = matches!(library.state, BridgeLibraryState::Unreadable { .. });
         let more_id = row_id("library-more", &library.id);
         let more_focus = kept_focus(more_id.clone(), window, cx);
@@ -150,15 +160,18 @@ impl GpuiWelcomeLibraryList {
             .clone();
         let entries = self.menu_entries(library, &more_anchor);
         let is_open = self.is_open(library);
-        let control = if running.is_some() {
-            let spinner = GpuiSpinner::unnamed(self.strings.read(cx), self.theme);
-            let spinner = div()
-                .size(ThemeSize::HIT_TARGET)
-                .flex()
-                .items_center()
-                .justify_center()
-                .child(spinner);
-            Some(spinner.into_any_element())
+        let control = if let Some(removal) = &running {
+            let ring =
+                div().size(ThemeSize::HIT_TARGET).flex().items_center().justify_center().child(
+                    progress_indicator(
+                        row_id("library-ring", &library.id),
+                        loading,
+                        None,
+                        removal.ring.clone(),
+                        cx,
+                    ),
+                );
+            Some(ring.into_any_element())
         } else if matches!(library.state, BridgeLibraryState::NameUnreadable) {
             (!is_open).then(|| self.remove_button(library, window, cx))
         } else {
@@ -171,7 +184,7 @@ impl GpuiWelcomeLibraryList {
                 text: line.into(),
                 tone: unreadable.then_some(StatusTone::Danger),
             }),
-            note_view: running.map(IntoElement::into_any_element),
+            note_view: running.map(|removal| removal.line.into_any_element()),
             strong: true,
             enabled,
             press,

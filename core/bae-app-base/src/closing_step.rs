@@ -21,9 +21,10 @@ pub enum ClosingStep {
     /// on the provider.
     ClosingStore,
     /// Leaving the library: this device tells the library's other devices it
-    /// is gone, discarding what it hasn't sent, and its copy of the store here
-    /// is deleted.
+    /// is gone, discarding what it hasn't sent.
     LeavingLibrary,
-    /// Deleting this device's preferences and caches for the library.
-    DeletingFiles,
+    /// Deleting the library's files on this device: its store's, then this
+    /// device's preferences and caches for it. One count covers both, `done`
+    /// of `total` files, and `total` is zero when there is none to count.
+    DeletingFiles { done: u64, total: u64 },
 }

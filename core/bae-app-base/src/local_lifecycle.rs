@@ -1,7 +1,8 @@
-//! Removing a library from this device. bae first records the removal in its
-//! own app directory; coven then deletes the store; bae clears the
-//! active-library pointer if it names the library, deletes the library's
-//! directory of preferences and caches, and deletes the record last. bae and
+//! Removing a library from this device. bae first counts the files it keeps
+//! for the library and records the removal in its own app directory; coven
+//! then deletes the store; bae clears the active-library pointer if it names
+//! the library, deletes the library's directory of preferences and caches,
+//! and deletes the record last. bae and
 //! coven can't commit together, so the record is what says a removal started:
 //! a removal that stops partway is found from its record, never from bae
 //! files that coven's store list lacks, and finished with
@@ -14,6 +15,9 @@ use bae_app_dir::{AppDir, AppDirError, RemovalLock};
 use bae_diagnostics::Diagnostics;
 use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use std::collections::{BTreeSet, HashSet};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 use tracing::warn;
 
 #[derive(Debug, thiserror::Error)]
@@ -21,6 +25,10 @@ pub enum LibraryRemovalError {
     /// The library's services did not stop, so nothing was removed.
     #[error("the library's services didn't stop, so nothing was removed: {0}")]
     Stop(#[source] LibraryError),
+    /// Listing the library's files here, to count them, failed, so nothing
+    /// was removed.
+    #[error("couldn't count the library's files, so nothing was removed: {0}")]
+    Count(#[source] LibraryError),
     /// Recording the removal failed, so nothing was removed.
     #[error("couldn't record the removal, so nothing was removed: {0}")]
     Record(#[source] LibraryError),
@@ -51,12 +59,13 @@ impl TypedError for LibraryRemovalError {
     fn record(&self, fields: &mut ErrorFields) {
         fields.kind(error_kind!(
             self,
-            LibraryRemovalError { Stop, Record, Store, Closing, Unfinished }
+            LibraryRemovalError { Stop, Count, Record, Store, Closing, Unfinished }
         ));
         match self {
-            Self::Stop(error) | Self::Record(error) | Self::Unfinished(error) => {
-                error.record(fields)
-            }
+            Self::Stop(error)
+            | Self::Count(error)
+            | Self::Record(error)
+            | Self::Unfinished(error) => error.record(fields),
             Self::Store(error) => fields.cause(error.as_ref()),
             Self::Closing { discard, .. } => fields.cause(discard.as_ref()),
         }
@@ -69,9 +78,10 @@ impl LibraryRemovalError {
             Self::Store(error) | Self::Closing { discard: error, .. } => {
                 bae_diagnostics::deletion_category(error)
             }
-            Self::Stop(source) | Self::Record(source) | Self::Unfinished(source) => {
-                source.category()
-            }
+            Self::Stop(source)
+            | Self::Count(source)
+            | Self::Record(source)
+            | Self::Unfinished(source) => source.category(),
         }
     }
 }
@@ -171,7 +181,7 @@ pub async fn finish_removals(
     let listed = listed_stores(coven, diagnostics).await?;
     for (done, id) in (1..).zip(records) {
         if !listed.contains(&id) {
-            delete_library_files(app_dir, diagnostics, id).await?;
+            delete_library_directory(app_dir, diagnostics, id).await?;
         }
         delete_record(app_dir, diagnostics, id).await?;
         finished(done, total);
@@ -186,8 +196,8 @@ pub async fn finish_removals(
 /// lost uncounted, since counting needs the library open, and this device
 /// stays among the library's members, since leaving needs it open too.
 /// For a reset or restore that stopped after its swap, coven deletes both
-/// copies, the one it loaded and the one it replaced. Leaving and deleting
-/// are told to `steps` as each starts.
+/// copies, the one it loaded and the one it replaced. `steps` hears leaving
+/// as it starts, then the files as they are deleted.
 pub async fn remove_unopenable_library(
     app_dir: &AppDir,
     coven: &coven::Coven,
@@ -195,14 +205,10 @@ pub async fn remove_unopenable_library(
     store_id: coven::StoreId,
     steps: &(dyn Fn(super::ClosingStep) + Send + Sync),
 ) -> Result<(), LibraryRemovalError> {
-    remove_recorded(
-        app_dir,
-        coven,
-        diagnostics,
-        store_id,
-        coven.discard_store(&coven.store_dir(&store_id)),
-        steps,
-    )
+    let directory = coven.store_dir(&store_id);
+    remove_recorded(app_dir, coven, diagnostics, store_id, steps, |count| {
+        coven.discard_store(&directory, move |progress| count.hear(progress))
+    })
     .await
 }
 
@@ -210,8 +216,8 @@ pub async fn remove_unopenable_library(
 /// lists as being deleted and refuses to open: coven opens it and goes on as
 /// the removal would, publishing this device's leaving if it hadn't, and
 /// bae's files and the record follow as in any removal. `builder` carries
-/// the sign-in a provider asks for. Leaving and deleting are told to `steps`
-/// as each starts.
+/// the sign-in a provider asks for. `steps` hears leaving as it starts, then
+/// the files as they are deleted.
 pub async fn finish_deletion(
     app_dir: &AppDir,
     coven: &coven::Coven,
@@ -220,14 +226,10 @@ pub async fn finish_deletion(
     store_id: coven::StoreId,
     steps: &(dyn Fn(super::ClosingStep) + Send + Sync),
 ) -> Result<(), LibraryRemovalError> {
-    remove_recorded(
-        app_dir,
-        coven,
-        diagnostics,
-        store_id,
-        bae_store::configure_store(builder, crate::SCHEMA).resume_deletion(store_id),
-        steps,
-    )
+    remove_recorded(app_dir, coven, diagnostics, store_id, steps, |count| {
+        bae_store::configure_store(builder, crate::SCHEMA)
+            .resume_deletion(store_id, move |progress| count.hear(progress))
+    })
     .await
 }
 
@@ -257,34 +259,69 @@ pub async fn unsent_before_removal(
     Ok(unsent)
 }
 
-/// Record the removal of `store_id`, run `delete_store`, then delete bae's
-/// files and the record, telling `steps` as leaving and deleting start. A
-/// delete that fails closing the store after this device left it is finished
-/// by `coven` discarding the closed store. A refused delete clears the record
-/// again. A bug coven's calls carry back is reported to `diagnostics`.
-pub(crate) async fn remove_recorded(
+/// One count of the files a removal deletes: coven's, in the store's
+/// directory, then bae's own. coven's call tells it how far coven has got, and
+/// `steps` hears that share of both.
+#[derive(Clone)]
+pub(crate) struct RemovalCount<'a> {
+    steps: &'a (dyn Fn(super::ClosingStep) + Send + Sync),
+    /// How many of bae's own files the removal deletes, counted before the
+    /// first file of either goes.
+    own: u64,
+    /// How many files coven said it deletes; zero until it says.
+    covens: Arc<AtomicU64>,
+}
+
+impl RemovalCount<'_> {
+    /// coven has deleted `progress.done` of its `progress.total` files.
+    pub(crate) fn hear(&self, progress: coven::Progress<coven::DeletionStep>) {
+        self.covens.store(progress.total, Ordering::Relaxed);
+        self.tell(progress.done);
+    }
+
+    /// `done` of all the removal's files are deleted.
+    fn tell(&self, done: u64) {
+        let total = self.covens.load(Ordering::Relaxed) + self.own;
+        (self.steps)(super::ClosingStep::DeletingFiles { done, total });
+    }
+}
+
+/// Count bae's files for `store_id`, record its removal, run `delete_store`,
+/// then delete bae's files and the record, telling `steps` as leaving starts
+/// and as files are deleted. A delete that fails closing the store after this
+/// device left it is finished by `coven` discarding the closed store. A
+/// refused delete clears the record again. A bug coven's calls carry back is
+/// reported to `diagnostics`.
+pub(crate) async fn remove_recorded<'a, D>(
     app_dir: &AppDir,
     coven: &coven::Coven,
     diagnostics: &Diagnostics,
     store_id: coven::StoreId,
-    delete_store: impl std::future::Future<Output = Result<(), coven::StoreDeletionError>>,
-    steps: &(dyn Fn(super::ClosingStep) + Send + Sync),
-) -> Result<(), LibraryRemovalError> {
+    steps: &'a (dyn Fn(super::ClosingStep) + Send + Sync),
+    delete_store: impl FnOnce(RemovalCount<'a>) -> D,
+) -> Result<(), LibraryRemovalError>
+where
+    D: std::future::Future<Output = Result<(), coven::StoreDeletionError>>,
+{
     let _lock = lock_removals(app_dir, diagnostics).await.map_err(LibraryRemovalError::Record)?;
+    let files =
+        library_files(app_dir, diagnostics, store_id).await.map_err(LibraryRemovalError::Count)?;
     write_record(app_dir, diagnostics, store_id).await.map_err(LibraryRemovalError::Record)?;
     steps(super::ClosingStep::LeavingLibrary);
-    let deleted = match delete_store
+    let count = RemovalCount { steps, own: files.len() as u64, covens: Arc::default() };
+    let deleted = match delete_store(count.clone())
         .await
         .map_err(|error| coven::task::reported(diagnostics, error))
     {
         Err(coven::StoreDeletionError::Closing(closing)) => {
             warn!(%store_id, %closing, "closing the store failed after this device left it; discarding the closed store");
-            coven.discard_store(&coven.store_dir(&store_id)).await.map_err(|discard| {
-                LibraryRemovalError::Closing {
+            coven
+                .discard_store(&coven.store_dir(&store_id), |progress| count.hear(progress))
+                .await
+                .map_err(|discard| LibraryRemovalError::Closing {
                     closing: Box::new(closing),
                     discard: Box::new(coven::task::reported(diagnostics, discard)),
-                }
-            })
+                })
         }
         Err(error) => Err(LibraryRemovalError::Store(Box::new(error))),
         Ok(()) => Ok(()),
@@ -295,8 +332,10 @@ pub(crate) async fn remove_recorded(
         }
         return Err(error);
     }
-    steps(super::ClosingStep::DeletingFiles);
-    delete_library_files(app_dir, diagnostics, store_id)
+    // bae's own files go on from where coven's ended.
+    let covens = count.covens.load(Ordering::Relaxed);
+    count.tell(covens);
+    delete_library_files(app_dir, diagnostics, store_id, files, |own| count.tell(covens + own))
         .await
         .map_err(LibraryRemovalError::Unfinished)?;
     delete_record(app_dir, diagnostics, store_id).await.map_err(LibraryRemovalError::Unfinished)
@@ -355,16 +394,56 @@ async fn removal_records(
         .await
 }
 
-async fn delete_library_files(
+async fn library_files(
+    app_dir: &AppDir,
+    diagnostics: &Diagnostics,
+    store_id: coven::StoreId,
+) -> Result<Vec<PathBuf>, LibraryError> {
+    let app_dir = app_dir.clone();
+    file_work(diagnostics, "list a removed library's files", move || {
+        Ok(app_dir.library_files(store_id)?)
+    })
+    .await
+}
+
+/// Delete bae's directory for `store_id`, counting nothing.
+async fn delete_library_directory(
     app_dir: &AppDir,
     diagnostics: &Diagnostics,
     store_id: coven::StoreId,
 ) -> Result<(), LibraryError> {
     let app_dir = app_dir.clone();
     file_work(diagnostics, "delete a removed library's files", move || {
-        app_dir.delete_library_files(store_id).map_err(LibraryError::RemovedLibraryFiles)
+        app_dir.delete_library_directory(store_id).map_err(LibraryError::RemovedLibraryFiles)
     })
     .await
+}
+
+/// Delete bae's files for `store_id`, `counted` one at a time, telling
+/// `deleted` how many of them are gone as that grows.
+async fn delete_library_files(
+    app_dir: &AppDir,
+    diagnostics: &Diagnostics,
+    store_id: coven::StoreId,
+    counted: Vec<PathBuf>,
+    deleted: impl Fn(u64),
+) -> Result<(), LibraryError> {
+    let app_dir = app_dir.clone();
+    let (gone, mut heard) = tokio::sync::watch::channel(0_u64);
+    let deleting = file_work(diagnostics, "delete a removed library's files", move || {
+        app_dir
+            .delete_library_files(store_id, &counted, &mut || gone.send_modify(|n| *n += 1))
+            .map_err(LibraryError::RemovedLibraryFiles)
+    });
+    // Ends once the deletion drops its sender, after its last count is heard.
+    let hearing = async {
+        while heard.changed().await.is_ok() {
+            let count = *heard.borrow_and_update();
+            deleted(count);
+        }
+    };
+    let (result, ()) = tokio::join!(deleting, hearing);
+    result
 }
 
 /// Run a removal's file work on a blocking thread. A panic in it is reported

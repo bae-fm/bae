@@ -38,8 +38,12 @@ impl Store {
 
     /// Delete the store, discarding what this device hasn't uploaded; the
     /// person confirmed that loss from [`Self::unsent_before_removal`].
-    pub async fn delete_store(&self) -> Result<(), coven::StoreDeletionError> {
-        self.reported(self.inner.handle.delete_store(coven::IfUnsent::Discard).await)
+    /// `on_progress` hears the store's files being deleted.
+    pub async fn delete_store(
+        &self,
+        on_progress: impl Fn(coven::Progress<coven::DeletionStep>),
+    ) -> Result<(), coven::StoreDeletionError> {
+        self.reported(self.inner.handle.delete_store(coven::IfUnsent::Discard, on_progress).await)
     }
 
     /// What deleting the store from this device loses: the writes and files
@@ -363,9 +367,14 @@ impl Store {
         self.inner.handle.test_reads_awaiting_connection()
     }
 
-    /// Delete the installations resets kept on this device.
-    pub async fn delete_discarded_devices(&self) -> Result<(), DbError> {
-        self.reported(self.inner.handle.delete_discarded_devices().await).map_err(DbError::from)
+    /// Delete the installations resets kept on this device. `on_progress`
+    /// hears their files being deleted.
+    pub async fn delete_discarded_devices(
+        &self,
+        on_progress: impl Fn(coven::Progress<coven::DeletionStep>),
+    ) -> Result<(), DbError> {
+        self.reported(self.inner.handle.delete_discarded_devices(on_progress).await)
+            .map_err(DbError::from)
     }
 
     #[cfg(any(test, feature = "test-utils"))]

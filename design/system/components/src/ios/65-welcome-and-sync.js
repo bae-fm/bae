@@ -13,7 +13,7 @@
     return h(IosSection, { title: 'Your libraries' },
       h(IosList, null,
         removing
-          ? h(IosRow, { title: 'Home music', subtitle: 'Leaving the library…' }, h(IosSpinner))
+          ? h(IosRow, { title: 'Home music', subtitle: 'Leaving the library…' }, h(IosProgressRing, { turns: true, label: 'Loading' }))
           : h(IosRow, { title: 'Home music', button: true }, h(IosMoreMenu, { label: 'Options for Home music', open: !!props.menu, items: props.menu,
             // iOS opens this menu upward over its button.
             place: { bottom: -10, right: -5 } })),

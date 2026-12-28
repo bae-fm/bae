@@ -77,6 +77,7 @@ kt_jvm_library(
         "SomethingWentWrongNotice.kt",
         "Stars.kt",
         "Status.kt",
+        "StepView.kt",
         "TrackMenu.kt",
         "TrackRowData.kt",
         "TrackRowHold.kt",

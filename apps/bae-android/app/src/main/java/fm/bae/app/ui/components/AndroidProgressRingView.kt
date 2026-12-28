@@ -147,6 +147,16 @@ class AndroidProgressRingView(
         }
     }
 
+    /** Shows a step's [share], which the ring glides to as [arrival] says; null turns the arc. */
+    fun showStep(
+        share: Double?,
+        arrival: FastValueArrival,
+    ) {
+        following.stop()
+        turnsWithoutShare = true
+        draw(share, arrival)
+    }
+
     fun stopFollowing() = following.stop()
 
     /** Whether the arc is out in place of the stroke. */

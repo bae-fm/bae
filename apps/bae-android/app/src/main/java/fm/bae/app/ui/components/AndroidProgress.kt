@@ -7,7 +7,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,9 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,15 +27,21 @@ import fm.bae.app.coreString
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.work.countsLayout
-import fm.bae.app.ui.work.countsViewLayout
-import fm.bae.app.ui.work.countsViewMeasure
 import fm.bae.fastvalues.FastValueArrival
 import fm.bae.fastvalues.LatestSource
-import fm.bae.fastvalues.ValueFollowing
 import uniffi.bae_bridge_shared.BridgeOpenProgress
 
 /** The maximum width of a standalone progress step on a page. */
 val STEP_LINE_MAX_WIDTH = 340.dp
+
+/** What a step shows under [AndroidProgress]. */
+enum class StepLook {
+    /** The step's title over its bar. */
+    BAR,
+
+    /** The title alone, for a place where a ring beside it already shows how far the step is. */
+    WORDS,
+}
 
 /**
  * What shows while a long call runs: [idle] until the call runs a step, then
@@ -47,8 +49,7 @@ val STEP_LINE_MAX_WIDTH = 340.dp
  * done, or a moving bar for a step that counts nothing (null), in its place, which a View shows from
  * each value [steps] hands it, the bar gliding within a step. Only a step starting or ending
  * recomposes, and tells [onStepping]. With no call to follow, [idle] alone.
- * With [bar] false the step shows as its title alone, for a place where a
- * spinner beside it already says it runs. The step's words take [textColor].
+ * With [look] [StepLook.WORDS] the step shows as its title alone. The step's words take [textColor].
  */
 @Composable
 fun <Step : Any> AndroidProgress(
@@ -57,51 +58,35 @@ fun <Step : Any> AndroidProgress(
     title: (String) -> String,
     fraction: (Step) -> Double?,
     modifier: Modifier = Modifier,
-    bar: Boolean = true,
+    look: StepLook = StepLook.BAR,
     textColor: Color = MaterialTheme.colorScheme.onSurface,
     onStepping: (Boolean) -> Unit = {},
     idle: @Composable () -> Unit,
 ) {
-    val stepping = remember(steps) { mutableStateOf(false) }
     Column(modifier = modifier.countsLayout("AndroidProgress"), horizontalAlignment = Alignment.CenterHorizontally) {
-        IdleBetweenSteps(stepping, followsSteps = steps != null, idle)
-        if (steps != null) {
-            val accent = MaterialTheme.colorScheme.primary
-            val text = textColor.toArgb()
-            val style = ThemeText.body.style
-            val bugs = LocalBugReports.current
-            AndroidView(
-                modifier = Modifier.fillMaxWidth(),
-                factory = { context -> StepProgressView<Step>(context, bugs) },
-                update = { view ->
-                    view.applyStyle(
-                        accent = accent,
-                        text = text,
-                        textSizeSp = style.fontSize.value,
-                        lineHeightSp = style.lineHeight.value,
-                    )
-                    view.describe(stepKey, title, fraction)
-                    view.showsBar = bar
-                    view.onStepping = { started ->
-                        stepping.value = started
-                        onStepping(started)
-                    }
-                    view.follow(steps)
-                },
-                onRelease = { view -> view.stopFollowing() },
-            )
-        }
+        val accent = MaterialTheme.colorScheme.primary
+        val text = textColor.toArgb()
+        val style = ThemeText.body.style
+        val bugs = LocalBugReports.current
+        FollowedStep(
+            steps = steps,
+            factory = { context -> StepProgressView<Step>(context, bugs) },
+            update = { view ->
+                view.applyStyle(
+                    accent = accent,
+                    text = text,
+                    textSizeSp = style.fontSize.value,
+                    lineHeightSp = style.lineHeight.value,
+                )
+                view.describe(stepKey, fraction)
+                view.title = title
+                view.look = look
+            },
+            modifier = Modifier.fillMaxWidth(),
+            onStepping = onStepping,
+            idle = idle,
+        )
     }
-}
-
-/** The idle content, unless a step runs; it reads [stepping] here, so a step starting or ending runs only this. */
-@Composable
-private fun IdleBetweenSteps(
-    stepping: State<Boolean>,
-    followsSteps: Boolean,
-    idle: @Composable () -> Unit,
-) {
-    if (!stepping.value || !followsSteps) idle()
 }
 
 /** A library open's [steps], each named as core words its key, over a bar of its share done; the rest as above. */
@@ -109,7 +94,7 @@ private fun IdleBetweenSteps(
 fun AndroidProgress(
     steps: LatestSource<BridgeOpenProgress>?,
     modifier: Modifier = Modifier,
-    bar: Boolean = true,
+    look: StepLook = StepLook.BAR,
     textColor: Color = MaterialTheme.colorScheme.onSurface,
     onStepping: (Boolean) -> Unit = {},
     idle: @Composable () -> Unit,
@@ -121,7 +106,7 @@ fun AndroidProgress(
         title = { context.coreString(it) },
         fraction = { it.fraction },
         modifier = modifier,
-        bar = bar,
+        look = look,
         textColor = textColor,
         onStepping = onStepping,
         idle = idle,
@@ -168,32 +153,22 @@ fun MovingBar(
     )
 }
 
-/** A call's step over its bar, gone between steps. */
+/** A call's step: its title, over its bar in the [StepLook.BAR] look. */
 class StepProgressView<Step : Any>(
     context: Context,
     bugs: BugReports,
-) : LinearLayout(context) {
+) : StepView<Step>(context) {
     private val label = TextView(context).apply { includeFontPadding = false }
     private val line = FrameLayout(context)
     private val bar = AndroidProgressBarView(context, bugs)
-    private val following = ValueFollowing<Step>(::show)
-    private lateinit var stepKey: (Step) -> String
-    private lateinit var title: (String) -> String
-    private lateinit var fraction: (Step) -> Double?
 
-    /** The key of the step the label shows, which the title is looked up from only when it changes. */
-    private var shownKey: String? = null
+    /** The words for a step's key. */
+    lateinit var title: (String) -> String
 
-    /** Whether a step runs, as last shown and told to [onStepping]; null until the View shows what its stream holds. */
-    private var shown: Boolean? = null
-
-    var onStepping: (Boolean) -> Unit = {}
-
-    /** Whether the bar shows under the step's title. */
-    var showsBar: Boolean = true
+    var look: StepLook = StepLook.BAR
         set(value) {
             field = value
-            bar.visibility = if (value) View.VISIBLE else View.GONE
+            bar.visibility = if (value == StepLook.BAR) View.VISIBLE else View.GONE
         }
 
     init {
@@ -223,26 +198,6 @@ class StepProgressView<Step : Any>(
                 topMargin = gap.toInt()
             },
         )
-        visibility = View.GONE
-    }
-
-    override fun onMeasure(
-        widthMeasureSpec: Int,
-        heightMeasureSpec: Int,
-    ) {
-        countsViewMeasure(this)
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-    }
-
-    override fun onLayout(
-        changed: Boolean,
-        left: Int,
-        top: Int,
-        right: Int,
-        bottom: Int,
-    ) {
-        countsViewLayout(this)
-        super.onLayout(changed, left, top, right, bottom)
     }
 
     fun applyStyle(
@@ -260,52 +215,21 @@ class StepProgressView<Step : Any>(
             TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, lineHeightSp, resources.displayMetrics).toInt()
     }
 
-    /** How a step reads: its name, and how much of it is done, null when it counts nothing; told before [follow]. */
-    fun describe(
-        stepKey: (Step) -> String,
-        title: (String) -> String,
-        fraction: (Step) -> Double?,
-    ) {
-        this.stepKey = stepKey
-        this.title = title
-        this.fraction = fraction
-    }
-
-    /** Follow [steps]; a new call starts from nothing shown, so its first show tells [onStepping]. */
-    fun follow(steps: LatestSource<Step>) {
-        if (!following.follows(steps)) shown = null
-        following.follow(steps)
-    }
-
-    fun stopFollowing() = following.stop()
-
-    private fun show(
-        step: Step?,
+    override fun draw(
+        key: String,
+        done: Double?,
         arrival: FastValueArrival,
+        isNew: Boolean,
     ) {
-        if (step != null) {
-            val key = stepKey(step)
-            // A new step's bar starts where the step stands, at once.
-            val sameStep = key == shownKey
-            if (!sameStep) {
-                shownKey = key
-                val words = title(key)
-                label.text = words
-                bar.contentDescription = words
-            }
-            val done = fraction(step)
-            if (done != null) {
-                bar.showFraction(done.toFloat(), if (sameStep) arrival else FastValueArrival.CURRENT)
-            } else {
-                bar.showMoving()
-            }
+        if (isNew) {
+            val words = title(key)
+            label.text = words
+            bar.contentDescription = words
         }
-        val started = step != null
-        if (started == shown) return
-        shown = started
-        visibility = if (started) View.VISIBLE else View.GONE
-        // ValueFollowing can show during a View update, which mustn't change
-        // composition state itself.
-        post { onStepping(started) }
+        if (done != null) {
+            bar.showFraction(done.toFloat(), arrival)
+        } else {
+            bar.showMoving()
+        }
     }
 }

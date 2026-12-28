@@ -8,7 +8,9 @@ use std::sync::Arc;
 use std::sync::Mutex;
 
 use super::FastValueStream;
-use crate::types::{BridgeClosingProgress, BridgeClosingStep, BridgeFastValue};
+#[cfg(test)]
+use crate::types::BridgeClosingStep;
+use crate::types::{BridgeClosingProgress, BridgeFastValue};
 use bae_bridge_shared::fast_value_stream::{ProgressStream, ProgressWriter};
 use bae_bridge_shared::OperationRuntime;
 
@@ -123,17 +125,15 @@ pub(crate) struct ClosingSteps {
 impl ClosingSteps {
     /// The close runs core's `step`.
     pub(crate) fn core(&self, step: bae_app_base::ClosingStep) {
-        self.step(BridgeClosingStep::from_core(step));
-    }
-
-    /// The close runs `step`.
-    pub(crate) fn step(&self, step: BridgeClosingStep) {
+        let progress = BridgeClosingProgress::from_core(step);
+        #[cfg(test)]
+        let step = progress.step;
         #[cfg(test)]
         if let Some(written) = &self.written {
             written.lock().unwrap().push(Some(step));
         }
         if let Some(writer) = &self.writer {
-            writer.set(BridgeFastValue::ClosingStep { progress: BridgeClosingProgress::new(step) });
+            writer.set(BridgeFastValue::ClosingStep { progress });
         }
         #[cfg(test)]
         if let Some(held) = &self.held {

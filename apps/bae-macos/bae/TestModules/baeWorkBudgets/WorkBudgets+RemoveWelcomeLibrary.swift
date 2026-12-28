@@ -24,10 +24,10 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "the row replaces the menu with its removal progress, shows the reported step, and restores its menu before the refreshed list arrives",
+                "the row replaces the menu with its removal ring and its line, each in nested progress containers, shows the reported step, and restores its menu before the refreshed list arrives",
                 [
                     "LibraryRow": [.body: 5],
-                    "MacProgressContainer": [.body: 3],
+                    "MacProgressContainer": [.body: 6],
                 ]
             ),
         ]

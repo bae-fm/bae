@@ -88,6 +88,10 @@ class ClosingScreenTest {
     private companion object {
         const val KEY = "close"
         val STOPPING_PLAYBACK =
-            BridgeClosingProgress(BridgeClosingStep.STOPPING_PLAYBACK, "core.library.closing_step.stopping_playback")
+            BridgeClosingProgress(
+                BridgeClosingStep.STOPPING_PLAYBACK,
+                "core.library.closing_step.stopping_playback",
+                null,
+            )
     }
 }

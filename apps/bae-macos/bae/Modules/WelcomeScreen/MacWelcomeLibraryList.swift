@@ -209,8 +209,8 @@ private struct OpenFailureNotice: View {
 /// library that opens, which shows in a popover off the ⋯, then Remove, or
 /// Delete for a library that doesn't sync. While counting or removing opens
 /// the library, a step the open runs shows under the name, and then a step
-/// the removal runs, as its name alone since the spinner in place of the ⋯
-/// shows that it runs; a library that can't open shows the removal's steps
+/// the removal runs, as its name alone since the ring in place of the ⋯
+/// shows how far it is; a library that can't open shows the removal's steps
 /// alone. A library whose name can't be read has Remove… at the row's end in
 /// place of the ⋯.
 struct LibraryRow: View {
@@ -244,12 +244,12 @@ struct LibraryRow: View {
         return HStack(spacing: ThemeSpace.group) {
             // VoiceOver reads the name and the step under it before what
             // sits at the row's end: the step's line is a native view, which
-            // it would otherwise read after the spinner.
+            // it would otherwise read after the ring.
             label(activity)
                 .opacity(isOff(activity) ? ThemeOpacity.off : 1)
                 .accessibilitySortPriority(1)
-            if activity != nil {
-                MacSpinner()
+            if let activity {
+                removalRing(activity)
                     .frame(
                         width: ThemeSize.hitTarget,
                         height: ThemeSize.hitTarget
@@ -269,6 +269,17 @@ struct LibraryRow: View {
         .macContextMenu { menuItems }
         .disabled(disabled)
         .countsLayout(countsBody)
+    }
+
+    /// The ring of how far the step of `activity` has got: the removal's, or
+    /// until it reports one the open's, turning before either does and for a
+    /// step that counts nothing.
+    private func removalRing(_ activity: LibraryRemovalProgress) -> some View {
+        MacProgressContainer(steps: activity.closing, look: .ring) {
+            MacProgressContainer(steps: activity.opening, look: .ring) {
+                MacProgressRing(.turning, name: MacProgressRing.waitName)
+            }
+        }
     }
 
     /// The name and what's under it; the whole of it, empty space too, opens a

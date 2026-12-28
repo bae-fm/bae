@@ -586,6 +586,7 @@ async fn confirming_removal_shows_progress_and_removes_the_library(_cx: &mut Tes
     library.closing_steps = vec![BridgeClosingProgress {
         step: BridgeClosingStep::DeletingFiles,
         key: "core.library.closing_step.deleting_files".into(),
+        fraction: None,
     }];
     let mut other = FakeLibrary::new("library-3");
     other.library.name = Some("Other library".into());
@@ -686,8 +687,9 @@ mod confirming_unopenable_removal_takes_the_library_out_of_the_list {
             (BridgeClosingStep::LeavingLibrary, "core.library.closing_step.leaving_library"),
             (BridgeClosingStep::DeletingFiles, "core.library.closing_step.deleting_files"),
         ];
-        library.closing_steps =
-            steps.map(|(step, key)| BridgeClosingProgress { step, key: key.into() }).into();
+        library.closing_steps = steps
+            .map(|(step, key)| BridgeClosingProgress { step, key: key.into(), fraction: None })
+            .into();
         let mut app = welcome(unreadable_then(library)).await;
         ask_to_remove(&mut app, "Remove…");
         app.host.line.hold("remove_unopenable_library");

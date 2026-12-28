@@ -10,13 +10,17 @@ public enum IosProgressLook {
     /// The step's words in body text over its bar.
     case bar
     /// The step's words alone in secondary detail text, as a row's subtitle
-    /// whose row shows a spinner already.
+    /// whose row shows a ring already.
     case note
+    /// A ring alone, which fills with the step's share and turns for a step
+    /// that counts nothing, at the end of a row whose subtitle names the step.
+    case ring
 }
 
 /// A wait as a bar: the step a long call runs (`title`) over a 4-point track,
 /// filled to the step's `fraction` (0 to 1), or a moving fill while the step
-/// counts nothing (nil); with the `note` look, the step's words alone. The
+/// counts nothing (nil); with the `note` look, the step's words alone, and
+/// with the `ring` look, a ring alone. The
 /// bar follows its call's stream (`steps`): SwiftUI places it once, and the
 /// stream hands a UIKit view each new step, up to four a second, whose words
 /// show at once and whose bar glides within the step, so a step's progress
@@ -39,6 +43,8 @@ struct IosProgress<Step: ProgressStep>: UIViewRepresentable {
     private var clockNow
     @Environment(\.dynamicTypeSize)
     private var textSize
+    @Environment(\.accessibilityReduceMotion)
+    private var reducesMotion
 
     init(
         steps: LatestSource<Step>,
@@ -67,8 +73,9 @@ struct IosProgress<Step: ProgressStep>: UIViewRepresentable {
     }
 
     func updateUIView(_ view: IosProgressUIView<Step>, context _: Context) {
-        view.accent = UIColor(accent.color(in: colorScheme))
+        view.color(accent: accent.color(in: colorScheme), scheme: colorScheme)
         view.holdsStill = clockNow != nil
+        view.reducesMotion = reducesMotion
         view.textSize = textSize
         view.describe(title: title, fraction: fraction)
         view.onStepping = onStepping
@@ -90,7 +97,11 @@ struct IosProgress<Step: ProgressStep>: UIViewRepresentable {
         uiView view: IosProgressUIView<Step>,
         context _: Context
     ) -> CGSize? {
-        CGSize(
+        if look == .ring {
+            let side = view.stepping ? IosProgressRing.side : 0
+            return CGSize(width: side, height: side)
+        }
+        return CGSize(
             width: proposal.replacingUnspecifiedDimensions().width,
             height: view.stepping ? view.height : 0
         )
@@ -134,7 +145,8 @@ extension IosProgress {
 }
 
 /// What shows while a call runs: `idle` until the call runs a step, then the
-/// step over its bar in its place, or with the `note` look its words alone.
+/// step over its bar in its place, or with the `note` look its words alone,
+/// or with the `ring` look its ring.
 /// With no call to follow, `idle` alone. Whether a step runs is read from the
 /// call's stream as the bar starts to follow it, and set as the native bar
 /// tells a step starting or ending.
@@ -182,7 +194,7 @@ extension IosProgressLook {
     fileprivate var text: ThemeText {
         switch self {
         case .bar: .body
-        case .note: .detail
+        case .note, .ring: .detail
         }
     }
 }
@@ -193,6 +205,8 @@ extension IosProgressLook {
 final class IosProgressUIView<Step: ProgressStep>: UIView {
     private let label = UILabel()
     private let track = IosBarTrackView(thickness: 4)
+    /// The ring of the ring look, which shows in place of the words and bar.
+    private let ring = IosProgressRingView()
     private let look: IosProgressLook
     private lazy var following = ValueFollowing<Step> {
         [weak self] step, arrival in
@@ -211,14 +225,23 @@ final class IosProgressUIView<Step: ProgressStep>: UIView {
     /// stream holds during SwiftUI's update of the view.
     private var joining = false
 
-    var accent: UIColor {
-        get { track.accent }
-        set { track.accent = newValue }
+    /// Colors the bar's fill or the ring for `scheme`.
+    func color(accent: Color, scheme: ColorScheme) {
+        track.accent = UIColor(accent)
+        ring.color(accent: accent, scheme: scheme)
     }
 
     var holdsStill: Bool {
         get { track.holdsStill }
-        set { track.holdsStill = newValue }
+        set {
+            track.holdsStill = newValue
+            ring.ring.holdsStill = newValue
+        }
+    }
+
+    var reducesMotion: Bool {
+        get { ring.ring.reducesMotion }
+        set { ring.ring.reducesMotion = newValue }
     }
 
     /// The text size the view draws the step's words at.
@@ -238,6 +261,7 @@ final class IosProgressUIView<Step: ProgressStep>: UIView {
         switch look {
         case .bar: return line + ThemeSpace.related + track.thickness
         case .note: return line
+        case .ring: return IosProgressRing.side
         }
     }
 
@@ -253,11 +277,15 @@ final class IosProgressUIView<Step: ProgressStep>: UIView {
             label.textColor = UIColor(Theme.textSecondary)
             label.isAccessibilityElement = true
             label.accessibilityTraits = .updatesFrequently
+        case .ring:
+            addSubview(ring)
         }
         setFont()
         label.textAlignment = .natural
         label.lineBreakMode = .byTruncatingTail
-        addSubview(label)
+        if look != .ring {
+            addSubview(label)
+        }
         isHidden = true
     }
 
@@ -298,9 +326,15 @@ final class IosProgressUIView<Step: ProgressStep>: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         let width = bounds.width
-        guard look == .bar else {
+        switch look {
+        case .note:
             label.frame = bounds
             return
+        case .ring:
+            ring.frame = bounds
+            return
+        case .bar:
+            break
         }
         let labelHeight = bounds.height - ThemeSpace.related - track.thickness
         label.frame = CGRect(x: 0, y: 0, width: width, height: labelHeight)
@@ -326,7 +360,13 @@ final class IosProgressUIView<Step: ProgressStep>: UIView {
                 label.text = words
                 track.accessibilityLabel = words
             }
-            track.show(share: fraction(step), arrival: sameStep ? arrival : .current)
+            let arrival = sameStep ? arrival : .current
+            if look == .ring {
+                ring.ring.show(step: fraction(step), arrival: arrival)
+            }
+            else {
+                track.show(share: fraction(step), arrival: arrival)
+            }
         }
         let stepping = step != nil
         isHidden = !stepping

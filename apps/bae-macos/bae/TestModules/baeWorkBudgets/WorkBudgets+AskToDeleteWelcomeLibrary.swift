@@ -12,7 +12,7 @@ extension WorkBudgets {
         of: .welcome(.askToDeleteWelcomeLibrary),
         [
             (
-                "the row replaces its menu with a spinner while the count runs and shows the menu when the count returns",
+                "the row replaces its menu with a ring while the count runs and shows the menu when the count returns",
                 ["LibraryRow": [.body: 2]]
             )
         ]

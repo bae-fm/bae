@@ -257,9 +257,12 @@ enum BoardSettings {
     /// nothing.
     @MainActor
     static func storage(
-        _ measure: @escaping @MainActor () -> PulledValues<BridgeDeviceStorage> = unanswered
+        _ measure: @escaping @MainActor () -> PulledValues<BridgeDeviceStorage> = unanswered,
+        deletionShare share: LatestStream<Double> = .beforeResetDeletion()
     ) -> DeviceStorageStore {
         DeviceStorageStore(
+            deletionShare: share,
+            deletionFeed: nil,
             subscribe: measure,
             clearCache: {},
             setCacheLimit: { _ in },

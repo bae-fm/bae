@@ -110,6 +110,7 @@ pub fn removing() -> FakeBridgeHost {
     library.closing_steps = vec![BridgeClosingProgress {
         step: BridgeClosingStep::LeavingLibrary,
         key: "core.library.closing_step.leaving_library".into(),
+        fraction: None,
     }];
     let host = listed(library, [odiles_records()]);
     host.line.hold("remove_library");

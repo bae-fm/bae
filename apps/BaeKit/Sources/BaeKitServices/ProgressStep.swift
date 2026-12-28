@@ -45,8 +45,6 @@ extension BridgeBootstrapStep: ProgressStep {
 extension BridgeClosingProgress: ProgressStep {
     public var titleKey: String { key }
     public var title: String { localizedCoreString(key) }
-    /// A close's steps count nothing.
-    public var fraction: Double? { nil }
 }
 
 extension BridgeStorageSetupProgress: ProgressStep {

@@ -123,10 +123,7 @@ enum Interaction: Hashable {
     case turnOnPinOverWiFi
     /// A tap on Pins at once and then on a count checks the count.
     case choosePinsAtOnceInSettings
-    /// A tap on Keep up to and then on a size checks the size.
-    case chooseKeepUpTo
-    /// A tap on Clear cache clears the cache.
-    case clearCache
+    case storage(StorageInteraction)
     /// A tap on Sync on the Library page opens the Sync page.
     case openSyncPage
     /// A tap on the sync status's fix Retry now asks sync to run now.
@@ -549,6 +546,7 @@ enum WorkBudgets: WorkBudgetTable {
             clearSearchExceptions,
             closeAlbumByBackButtonExceptions,
             closeAlbumBySwipeExceptions,
+            confirmDeleteBeforeResetExceptions,
             confirmPersonMergeExceptions,
             deleteAlbumOnIphoneExceptions,
             expandPersonBioExceptions,

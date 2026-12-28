@@ -487,7 +487,7 @@ fn produced_keys() -> Vec<String> {
             BridgeStorageSetupProgress::from_core(coven::Progress { step, done: 0, total: 1 }).key,
         );
     }
-    // BridgeClosingProgress — each step carries a key.
+    // BridgeClosingStep — each step has a key.
     for step in [
         BridgeClosingStep::StoppingServers,
         BridgeClosingStep::StoppingPlayback,
@@ -497,7 +497,7 @@ fn produced_keys() -> Vec<String> {
         BridgeClosingStep::LeavingLibrary,
         BridgeClosingStep::DeletingFiles,
     ] {
-        keys.push(BridgeClosingProgress::new(step).key);
+        keys.push(step.key().to_string());
     }
     // bridge_recovery_lines — the recovery screens' words.
     let lines = bridge_recovery_lines();

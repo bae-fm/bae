@@ -19,6 +19,12 @@ public struct MacProgressRing: NSViewRepresentable {
     private let tint: Color?
     private let name: String?
 
+    /// What VoiceOver calls a ring that stands alone for a wait, as it calls
+    /// the spinner: *Loading*.
+    public static var waitName: String {
+        String(localized: "Loading", table: "Controls", bundle: .baeKit)
+    }
+
     public init(
         _ content: RingShare,
         tint: Color? = nil,

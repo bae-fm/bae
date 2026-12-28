@@ -169,9 +169,54 @@ impl LibraryManager {
     }
 
     /// Delete the installations a reset kept on this device. The library
-    /// isn't affected.
+    /// isn't affected. [`Self::watch_before_reset_deletion`] hears how far
+    /// the deletion has got while this runs.
     pub async fn delete_data_from_before_reset(&self) -> Result<(), LibraryError> {
-        Ok(self.store.delete_discarded_devices().await?)
+        let deleted = showing_share(&self.before_reset_deletion, |report| {
+            self.store.delete_discarded_devices(report)
+        })
+        .await;
+        Ok(deleted?)
+    }
+
+    /// A watch on how far the running
+    /// [`Self::delete_data_from_before_reset`] has got.
+    pub fn watch_before_reset_deletion(&self) -> BeforeResetDeletionWatch {
+        BeforeResetDeletionWatch(self.before_reset_deletion.subscribe())
+    }
+}
+
+/// What a deletion calls with each progress it reports.
+type DeletionReport<'a> = Box<dyn Fn(coven::Progress<coven::DeletionStep>) + Send + Sync + 'a>;
+
+/// Run `delete`, showing on `share` how far the reports it is given say it has
+/// got, and no share once it ends.
+async fn showing_share<'a, D: std::future::Future>(
+    share: &'a tokio::sync::watch::Sender<Option<f64>>,
+    delete: impl FnOnce(DeletionReport<'a>) -> D,
+) -> D::Output {
+    let deleted = delete(Box::new(move |progress| {
+        share.send_replace(bae_types::progress::step_share(progress.done, progress.total));
+    }))
+    .await;
+    share.send_replace(None);
+    deleted
+}
+
+/// The share of their files that the running deletion of the data from before
+/// a reset has deleted, now and as it moves.
+pub struct BeforeResetDeletionWatch(tokio::sync::watch::Receiver<Option<f64>>);
+
+impl BeforeResetDeletionWatch {
+    /// The share, from 0 to 1: `None` while no deletion runs, and until the
+    /// running one has counted its files. The value seen from here on.
+    pub fn share(&mut self) -> Option<f64> {
+        *self.0.borrow_and_update()
+    }
+
+    /// Wait until the share moves; an error once the library is gone.
+    pub async fn changed(&mut self) -> Result<(), tokio::sync::watch::error::RecvError> {
+        self.0.changed().await
     }
 }
 

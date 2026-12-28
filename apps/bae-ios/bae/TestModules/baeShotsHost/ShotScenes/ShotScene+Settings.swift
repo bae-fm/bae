@@ -100,6 +100,9 @@ extension ShotScene {
         ) {
             storagePage(BoardStorage.beforeReset)
         },
+        ShotScene(id: "ios.settings.storage.deleting-before-reset") {
+            storagePage(BoardStorage.usual, deleting: (540_000_000, 0.6))
+        },
         ShotScene(id: "ios.storage.releases") {
             let shot = ShotLibrary()
             let totalSize = BoardSettings.phoneReleases.reduce(UInt64(0)) { $0 + $1.totalSize }
@@ -188,10 +191,20 @@ extension ShotScene {
         )
     }
 
-    /// The Storage page, measuring `storage`.
-    private static func storagePage(_ storage: BridgeDeviceStorage) -> ShotStage {
+    /// The Storage page over `storage`; `deleting` is a running deletion of
+    /// the data from before a reset: its size and the share it has deleted.
+    private static func storagePage(
+        _ storage: BridgeDeviceStorage,
+        deleting: (size: UInt64, share: Double)? = nil
+    ) -> ShotStage {
         let shot = ShotLibrary()
-        shot.deviceStorage = BoardSettings.storage(shot.awaited(storage))
+        shot.deviceStorage = BoardSettings.storage(
+            shot.awaited(storage),
+            deletionShare: .beforeResetDeletion(holding: deleting?.share)
+        )
+        if let deleting {
+            shot.deviceStorage.showDeleting(size: deleting.size)
+        }
         return shot.stage(IosSettingsStorage(back: Text("Settings")))
     }
 

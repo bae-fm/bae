@@ -82,7 +82,8 @@ extension ShotScene {
                 BoardWelcome.homeMusic,
                 at: BridgeClosingProgress(
                     step: .leavingLibrary,
-                    key: "core.library.closing_step.leaving_library"
+                    key: "core.library.closing_step.leaving_library",
+                    fraction: nil
                 )
             )
             return shot.firstScreen()

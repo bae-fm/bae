@@ -37,6 +37,7 @@ impl LibraryManager {
             full_disk,
             app_dir,
             tiles,
+            before_reset_deletion: tokio::sync::watch::channel(None).0,
             #[cfg(desktop)]
             remote_images,
             #[cfg(any(test, feature = "test-utils", debug_assertions))]

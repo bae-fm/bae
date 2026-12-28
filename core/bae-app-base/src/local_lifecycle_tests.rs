@@ -33,14 +33,15 @@ impl Home {
     /// store is deleted through the database, which discards what this device
     /// hasn't uploaded.
     async fn remove(&self, handle: &coven::CovenHandle) -> Result<(), LibraryRemovalError> {
+        let store =
+            bae_store::test_devices::store_under(handle.clone(), Arc::new(coven::SystemClock));
         super::remove_recorded(
             &self.app_dir,
             &self.installation,
             &Diagnostics::noop(),
             handle.store_id(),
-            bae_store::test_devices::store_under(handle.clone(), Arc::new(coven::SystemClock))
-                .delete_store(),
             &|_| (),
+            |count| async move { store.delete_store(move |p| count.hear(p)).await },
         )
         .await
     }
@@ -155,12 +156,12 @@ impl Home {
             &self.installation,
             &diagnostics,
             id,
-            async {
+            &|_| (),
+            |_| async {
                 delete.await?;
                 reached.notify_one();
                 std::future::pending().await
             },
-            &|_| (),
         );
         tokio::select! {
             result = removal => panic!("the removal was to stop partway: {result:?}"),
@@ -178,6 +179,66 @@ impl Home {
 fn assert_retry_answers_a_failed_deletion(category: bae_diagnostics::UiErrorCategory) {
     assert_eq!(category, bae_diagnostics::UiErrorCategory::Storage(coven::StorageFailure::File));
     assert!(category.retry_can_help());
+}
+
+/// A removal tells of leaving, then of one count of files that ends with all
+/// of them deleted, and the count's total.
+fn assert_leaves_then_deletes(steps: &[crate::ClosingStep]) -> u64 {
+    let [crate::ClosingStep::LeavingLibrary, deleting @ ..] = steps else {
+        panic!("the removal did not start by leaving: {steps:?}");
+    };
+    let counts: Vec<(u64, u64)> = deleting
+        .iter()
+        .map(|step| match step {
+            crate::ClosingStep::DeletingFiles { done, total } => (*done, *total),
+            other => panic!("{other:?} came after the deletion started"),
+        })
+        .collect();
+    let total = counts.first().expect("the removal deletes files").1;
+    assert!(counts.iter().all(|(_, of)| *of == total), "{counts:?}");
+    assert!(counts.is_sorted_by_key(|(done, _)| *done), "{counts:?}");
+    assert_eq!(counts.last(), Some(&(total, total)), "{counts:?}");
+    total
+}
+
+/// The share of files deleted counts coven's directory and bae's together,
+/// both before the first file is deleted.
+#[tokio::test]
+async fn one_share_covers_both_directories() {
+    let home = Home::new();
+    let handle = home.library("Library").await;
+    let id = handle.store_id();
+    for name in ["one", "two", "three"] {
+        std::fs::write(home.app_dir.registered_library(&id.to_string()).join(name), name).unwrap();
+    }
+    let own = home.app_dir.library_files(id).unwrap().len() as u64;
+    let covens = Arc::new(std::sync::atomic::AtomicU64::new(0));
+    let steps = std::sync::Mutex::new(Vec::new());
+    super::remove_recorded(
+        &home.app_dir,
+        &home.installation,
+        &Diagnostics::noop(),
+        id,
+        &|step| steps.lock().unwrap().push(step),
+        |count| {
+            let covens = covens.clone();
+            let handle = handle.clone();
+            async move {
+                handle
+                    .delete_store(coven::IfUnsent::Refuse, move |progress| {
+                        covens.store(progress.total, std::sync::atomic::Ordering::Relaxed);
+                        count.hear(progress);
+                    })
+                    .await
+            }
+        },
+    )
+    .await
+    .unwrap();
+    let covens = covens.load(std::sync::atomic::Ordering::Relaxed);
+    assert!(covens > 0, "coven deletes the store's files");
+    assert!(own >= 3, "bae deletes the files planted in its directory");
+    assert_eq!(assert_leaves_then_deletes(&steps.lock().unwrap()), covens + own);
 }
 
 #[tokio::test]
@@ -222,11 +283,11 @@ async fn a_close_failing_after_leaving_is_finished_by_discarding_the_store() {
         &home.installation,
         &Diagnostics::noop(),
         id,
-        async {
+        &|_| (),
+        |_| async {
             handle.close().await.unwrap();
             Err(coven::StoreDeletionError::Closing(coven::SyncError::NoStorage))
         },
-        &|_| (),
     )
     .await
     .unwrap();
@@ -251,8 +312,8 @@ async fn a_close_failing_after_leaving_whose_discard_fails_keeps_the_files_and_s
         &home.installation,
         &Diagnostics::noop(),
         id,
-        async { Err(coven::StoreDeletionError::Closing(coven::SyncError::NoStorage)) },
         &|_| (),
+        |_| async { Err(coven::StoreDeletionError::Closing(coven::SyncError::NoStorage)) },
     )
     .await
     .expect_err("the store is still open");
@@ -392,7 +453,7 @@ async fn a_removal_stopped_after_the_store_was_deleted_is_found_again() {
     let handle = home.library("Library").await;
     let id = handle.store_id();
     home.point_at(id);
-    home.stop_removal_after(id, handle.delete_store(coven::IfUnsent::Refuse)).await;
+    home.stop_removal_after(id, handle.delete_store(coven::IfUnsent::Refuse, |_| ())).await;
     drop(handle);
 
     let (shown, files_remain) = home.unfinished().await.unwrap();
@@ -492,8 +553,11 @@ async fn files_without_a_removal_record_are_left_alone() {
     home.app_dir.seed_registered_library(hidden);
     home.point_at(hidden);
     let removed = home.library("Removed").await;
-    home.stop_removal_after(removed.store_id(), removed.delete_store(coven::IfUnsent::Refuse))
-        .await;
+    home.stop_removal_after(
+        removed.store_id(),
+        removed.delete_store(coven::IfUnsent::Refuse, |_| ()),
+    )
+    .await;
 
     let (shown, _) = home.unfinished().await.unwrap();
     assert!(shown.contains(&removed.store_id().to_string()), "{shown}");
@@ -529,12 +593,12 @@ async fn a_lookup_during_a_removal_waits_for_it() {
                 &home.installation,
                 &Diagnostics::noop(),
                 id,
-                async {
+                &|_| (),
+                |_| async {
                     deleting.notify_one();
                     delete_may_finish.notified().await;
-                    handle.delete_store(coven::IfUnsent::Refuse).await
+                    handle.delete_store(coven::IfUnsent::Refuse, |_| ()).await
                 },
-                &|_| (),
             )
             .await
         }
@@ -639,10 +703,7 @@ async fn a_library_whose_settings_cant_be_read_is_removed_without_opening() {
     )
     .await
     .unwrap();
-    assert_eq!(
-        *steps.lock().unwrap(),
-        [crate::ClosingStep::LeavingLibrary, crate::ClosingStep::DeletingFiles]
-    );
+    assert_leaves_then_deletes(&steps.lock().unwrap());
     assert_eq!(home.stores().await, 1);
     assert!(!home.app_dir.has_registered_library(id));
     assert_eq!(home.pointer(), None);
@@ -744,10 +805,7 @@ async fn a_removal_stopped_after_leaving_is_listed_and_finished() {
     )
     .await
     .unwrap();
-    assert_eq!(
-        *steps.lock().unwrap(),
-        [crate::ClosingStep::LeavingLibrary, crate::ClosingStep::DeletingFiles]
-    );
+    assert_leaves_then_deletes(&steps.lock().unwrap());
     assert_eq!(home.stores().await, 0);
     assert!(!home.app_dir.has_registered_library(id));
     assert_eq!(home.pointer(), None);

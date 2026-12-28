@@ -28,7 +28,7 @@ pub use gpui_welcome::{
 pub use gpui_welcome_actions::GpuiWelcomeActions;
 pub use gpui_welcome_bootstrap_status::reset_progress;
 pub use gpui_welcome_home::{GpuiWelcomeHome, UnfinishedRemovalShown};
-pub use gpui_welcome_library_list::GpuiWelcomeLibraryList;
+pub use gpui_welcome_library_list::{GpuiWelcomeLibraryList, RowRemoval};
 pub use gpui_welcome_reset::{GpuiWelcomeReset, ResetCause, ResetChoice, ResetChoose, ResetPrompt};
 pub use gpui_welcome_window::GpuiWelcomeWindow;
 pub use welcome_choice::{WelcomeChoice, WelcomeChoose};

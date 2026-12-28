@@ -85,7 +85,7 @@
           h(P.Box, null,
             removing ? null : h(P.Row, { label: 'Home music', strong: true, button: true }, h(P.MoreMenu)),
             s === 'open-failed' ? h(P.Nested, null, h(P.Notice, { tone: 'danger', title: 'Could not open', subtitle: 'Something is wrong with this library’s data.', secondary: 'Details', action: 'Reset from cloud…', buttons: 'below' })) : null,
-            removing ? h(P.Row, { label: 'Home music', strong: true, note: 'Leaving the library…' }, h('div', { className: 'bae-m-welcome-libraries-wait' }, h(P.Spinner))) : null,
+            removing ? h(P.Row, { label: 'Home music', strong: true, note: 'Leaving the library…' }, h('div', { className: 'bae-m-welcome-libraries-wait' }, h(P.ProgressRing, { turns: true, label: 'Loading' }))) : null,
             h(P.Row, { label: 'Odile’s records', strong: true, button: true, off: removing }, h(P.MoreMenu, { off: removing })),
             s === 'damaged-join' ? h(P.Row, { label: 'Unfinished join that cannot be read', strong: true, note: '3b9e07d4-51a2-4c8f-b6e3-0f2d9a7c4e81' }, h(P.Button, null, 'Discard…')) : null,
             s === 'unreadable' ? h(P.Row, { label: 'Library that cannot be read', strong: true, note: '6f1c2a9e-4b7d-4e21-9a0c-3d5e8b2f7c14' }, h(P.Button, P.unreadableLibraryRemove, 'Remove…')) : null),

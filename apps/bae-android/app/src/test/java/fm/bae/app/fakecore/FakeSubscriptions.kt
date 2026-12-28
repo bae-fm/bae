@@ -22,6 +22,8 @@ import uniffi.bae_bridge_playlists.PlaylistAddTargetsSubscription
 import uniffi.bae_bridge_playlists.PlaylistsEmptySubscription
 import uniffi.bae_bridge_playlists.PlaylistsSubscription
 import uniffi.bae_bridge_settings.AdminChangesSubscription
+import uniffi.bae_bridge_settings.BeforeResetDeletionChange
+import uniffi.bae_bridge_settings.BeforeResetDeletionStream
 import uniffi.bae_bridge_settings.BridgeAdminChanges
 import uniffi.bae_bridge_settings.BridgeConfig
 import uniffi.bae_bridge_settings.BridgeDeviceStorage
@@ -66,6 +68,20 @@ internal class FakeFastValueStream : FastValueStream(NoHandle) {
     override suspend fun next(): List<BridgeFastValueChange> = pulls.next()
 
     override fun cancel() = pulls.cancel()
+}
+
+/** A stream of a deletion's share that nothing feeds: each pull waits until it is cancelled. */
+internal class FakeBeforeResetDeletionStream : BeforeResetDeletionStream(SettingsNoHandle) {
+    private val cancelled = CompletableDeferred<Unit>()
+
+    override suspend fun next(): List<BeforeResetDeletionChange> {
+        cancelled.await()
+        throw BridgeException.Cancelled()
+    }
+
+    override fun cancel() {
+        cancelled.complete(Unit)
+    }
 }
 
 /** A transfers stream nothing feeds, which holds nothing: each pull waits until it is cancelled. */

@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme},
-    BridgeClosingProgress, BridgeError, BridgeLibrary, BridgeLibraryState, BridgeReplacedBy,
+    BridgeError, BridgeLibrary, BridgeLibraryState, BridgeReplacedBy,
 };
 use bae_gpui_bae_kit_services::{
     HostWiring, LaunchProblems, LibraryBootstrapHost, LibraryRemovalProgress, LibraryRemovals,
@@ -17,7 +17,7 @@ use bae_gpui_bae_kit_views::{
     shot_elements::shown_text, AlertAnswer, AlertButtonRole, AlertRequest, FloatingLogo, LogoSlot,
     PresentationId, Presentations, WindowAction,
 };
-use bae_gpui_components::{GpuiProgressContainer, ProgressLook, ProgressStep};
+use bae_gpui_components::{GpuiProgressContainer, GpuiProgressRing, ProgressLook};
 use bae_gpui_services::{load_error::LoadError, this_computer::ThisComputer};
 use gpui::{
     div, AnyElement, AnyView, App, AppContext, Context, Entity, EventEmitter, IntoElement,
@@ -28,7 +28,7 @@ use crate::{
     gpui_welcome_add_code::{AddCodeEvent, AddCodeStart, GpuiWelcomeAddCode},
     gpui_welcome_create::{CreateEvent, GpuiWelcomeCreate},
     gpui_welcome_library_details::GpuiWelcomeLibraryDetails,
-    library_removal_alerts, GpuiWelcomeHome, UnfinishedRemovalShown, WelcomeChoice,
+    library_removal_alerts, GpuiWelcomeHome, RowRemoval, UnfinishedRemovalShown, WelcomeChoice,
 };
 
 /// A restore of this computer's copy of a library, whose code the welcome screen asks for at
@@ -102,7 +102,7 @@ struct RunningRemoval {
     library_id: String,
     /// Whether the removal runs, and not the count before it.
     removing: bool,
-    view: Entity<GpuiProgressContainer>,
+    views: RowRemoval,
 }
 
 /// The first-run and add-a-library screen: the libraries on this computer, or the step that
@@ -246,18 +246,14 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
         }
         self.running = running.and_then(|(library, removing)| {
             let library_id = library.id.clone();
-            let view = self.removal_steps(library, cx)?;
-            Some(RunningRemoval { library_id, removing, view })
+            let views = self.removal_steps(library, cx)?;
+            Some(RunningRemoval { library_id, removing, views })
         });
     }
 
-    /// The steps of the count or removal of `library` that runs, over the line its row shows
-    /// while no step does.
-    fn removal_steps(
-        &self,
-        library: BridgeLibrary,
-        cx: &mut Context<Self>,
-    ) -> Option<Entity<GpuiProgressContainer>> {
+    /// The views of the step the count or removal of `library` that runs is on: its words, over
+    /// the line its row shows while no step runs, and its ring, which turns meanwhile.
+    fn removal_steps(&self, library: BridgeLibrary, cx: &mut Context<Self>) -> Option<RowRemoval> {
         let (strings, theme) = (self.context.strings.clone(), self.context.theme.clone());
         let row_theme = theme.clone();
         let line = move |strings: &Strings, cx: &App| {
@@ -273,28 +269,13 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
             });
             div().children(line).into_any_element()
         };
-        self.removals.update(cx, |removals, cx| match removals.progress()? {
-            LibraryRemovalProgress::Counting { opening, .. } => {
-                let view = step_line(&strings, &theme, line, cx);
-                GpuiProgressContainer::follow_steps(&view, opening.steps(), cx);
-                Some(view)
-            }
-            LibraryRemovalProgress::Removing { opening, closing, .. } => {
-                // The open's steps show until the close's do.
-                let view = match opening {
-                    Some(opening) => {
-                        let open = step_line(&strings, &theme, line, cx);
-                        GpuiProgressContainer::follow_steps(&open, opening.steps(), cx);
-                        let idle = move |_: &Strings, _: &App| open.clone().into_any_element();
-                        step_line(&strings, &theme, idle, cx)
-                    }
-                    None => step_line(&strings, &theme, line, cx),
-                };
-                let step = |step: &BridgeClosingProgress| ProgressStep::closing(step);
-                GpuiProgressContainer::follow(&view, closing.steps(), step, cx);
-                Some(view)
-            }
-            LibraryRemovalProgress::FinishingFiles(_) => None,
+        self.removals.update(cx, |removals, cx| {
+            let progress = removals.progress()?;
+            let turning = GpuiProgressRing::turning_ring(theme.clone(), cx);
+            let turning = move |_: &Strings, _: &App| turning.clone().into_any_element();
+            let ring = step_view(&strings, &theme, ProgressLook::Ring, progress, turning, cx)?;
+            let line = step_view(&strings, &theme, ProgressLook::Note, progress, line, cx)?;
+            Some(RowRemoval { line, ring })
         })
     }
 
@@ -548,7 +529,7 @@ impl<H: LibraryBootstrapHost> Render for GpuiWelcome<H> {
             setup_error: found.and_then(|found| found.error.clone()),
             unreadable_installation: found.and_then(|found| found.unreadable.clone()),
             unfinished,
-            running: self.running.as_ref().map(|run| (run.library_id.clone(), run.view.clone())),
+            running: self.running.as_ref().map(|run| (run.library_id.clone(), run.views.clone())),
             busy: removals.removing(),
             open_library: context.open_library.clone(),
             choose,
@@ -575,15 +556,50 @@ fn answer_removal<H: LibraryBootstrapHost>(
     })
 }
 
-/// A row's line that shows the step a call is on, and `idle` while no step runs.
-fn step_line(
+/// The view, in `look`, of the step the running count or removal is on, over `idle` while no
+/// step runs; none for a finishing of files, which shows its own steps.
+fn step_view(
     strings: &Entity<Strings>,
     theme: &Entity<GpuiWindowTheme>,
+    look: ProgressLook,
+    progress: &LibraryRemovalProgress,
+    idle: impl Fn(&Strings, &App) -> AnyElement + 'static,
+    cx: &mut App,
+) -> Option<Entity<GpuiProgressContainer>> {
+    match progress {
+        LibraryRemovalProgress::Counting { opening, .. } => {
+            let view = waiting_view(strings, theme, look, idle, cx);
+            GpuiProgressContainer::follow_steps(&view, opening.steps(), cx);
+            Some(view)
+        }
+        LibraryRemovalProgress::Removing { opening, closing, .. } => {
+            // The open's steps show until the close's do.
+            let view = match opening {
+                Some(opening) => {
+                    let open = waiting_view(strings, theme, look, idle, cx);
+                    GpuiProgressContainer::follow_steps(&open, opening.steps(), cx);
+                    let open = move |_: &Strings, _: &App| open.clone().into_any_element();
+                    waiting_view(strings, theme, look, open, cx)
+                }
+                None => waiting_view(strings, theme, look, idle, cx),
+            };
+            GpuiProgressContainer::follow_steps(&view, closing.steps(), cx);
+            Some(view)
+        }
+        LibraryRemovalProgress::FinishingFiles(_) => None,
+    }
+}
+
+/// A view of a call's steps in `look` that shows `idle` until it follows one that runs.
+fn waiting_view(
+    strings: &Entity<Strings>,
+    theme: &Entity<GpuiWindowTheme>,
+    look: ProgressLook,
     idle: impl Fn(&Strings, &App) -> AnyElement + 'static,
     cx: &mut App,
 ) -> Entity<GpuiProgressContainer> {
     let (strings, theme) = (strings.clone(), theme.clone());
-    cx.new(|cx| GpuiProgressContainer::new(strings, theme, ProgressLook::Note, idle, cx))
+    cx.new(|cx| GpuiProgressContainer::new(strings, theme, look, idle, cx))
 }
 
 /// The welcome screen as a window shows it: the screen, kept as it is while its logo floats,

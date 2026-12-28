@@ -212,7 +212,8 @@ extension ShotScene {
                 let removals = PreviewData.welcomeRemovals(
                     stoppedAt: BridgeClosingProgress(
                         step: .leavingLibrary,
-                        key: "core.library.closing_step.leaving_library"
+                        key: "core.library.closing_step.leaving_library",
+                        fraction: nil
                     )
                 )
                 removals.remove(

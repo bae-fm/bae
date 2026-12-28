@@ -21,6 +21,7 @@ fn deleting_files() -> BridgeClosingProgress {
     BridgeClosingProgress {
         step: BridgeClosingStep::DeletingFiles,
         key: "core.library.closing_step.deleting_files".into(),
+        fraction: None,
     }
 }
 

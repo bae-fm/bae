@@ -27,9 +27,8 @@ impl ProgressStep for BridgeClosingProgress {
         &self.key
     }
 
-    /// A close's steps count nothing.
     fn fraction(&self) -> Option<f64> {
-        None
+        self.fraction
     }
 }
 

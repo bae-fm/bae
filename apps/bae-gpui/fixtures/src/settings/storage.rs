@@ -34,9 +34,13 @@ fn device_storage(parts: &[(BridgeStorageKind, u64)]) -> BridgeDeviceStorage {
 }
 
 fn library_keeping(parts: &[(BridgeStorageKind, u64)]) -> FakeBridgeHost {
+    FakeBridgeHost::with_library(fake_library_keeping(parts))
+}
+
+fn fake_library_keeping(parts: &[(BridgeStorageKind, u64)]) -> FakeLibrary {
     let library = FakeLibrary::new("library-1");
     library.publish_device_storage(Ok(device_storage(parts)));
-    FakeBridgeHost::with_library(library)
+    library
 }
 
 /// A library whose pins, cache and records this computer keeps.
@@ -47,4 +51,17 @@ pub fn measured() -> FakeBridgeHost {
 /// [`measured`] with the data that a reset left behind.
 pub fn from_before_reset() -> FakeBridgeHost {
     library_keeping(&[PINNED, CACHED, RECORDS, OLD])
+}
+
+/// [`from_before_reset`] where a deletion of the old data stands at 60 percent once it runs.
+pub fn deleting_before_reset() -> FakeBridgeHost {
+    let mut library = fake_library_keeping(&[PINNED, CACHED, RECORDS, OLD]);
+    library.deletion_share = Some(0.6);
+    FakeBridgeHost::with_library(library)
+}
+
+/// What [`measured`]'s computer keeps, which is what a measurement says as the deletion of the
+/// old data starts.
+pub fn without_old_data() -> BridgeDeviceStorage {
+    device_storage(&[PINNED, CACHED, RECORDS])
 }

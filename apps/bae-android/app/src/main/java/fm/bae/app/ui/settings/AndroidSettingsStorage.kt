@@ -15,11 +15,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
+import fm.bae.app.data.RunningDeletion
 import fm.bae.app.formatFileSize
 import fm.bae.app.requireDisplayableByteCount
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidCard
 import fm.bae.app.ui.components.AndroidNote
+import fm.bae.app.ui.components.AndroidProgressRing
 import fm.bae.app.ui.components.AndroidRadio
 import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.AndroidScreen
@@ -27,10 +29,13 @@ import fm.bae.app.ui.components.AndroidSection
 import fm.bae.app.ui.components.AndroidStorageUsage
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
+import fm.bae.app.ui.components.LoadingRing
+import fm.bae.app.ui.components.RingShare
 import fm.bae.app.ui.components.RowSwitch
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.components.storageUsageSegments
 import fm.bae.app.ui.work.countsLayout
+import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge_settings.BridgeCacheLimit
 import uniffi.bae_bridge_settings.BridgeCacheLimitChoice
 import uniffi.bae_bridge_settings.BridgeDeviceStorage
@@ -47,6 +52,7 @@ fun AndroidSettingsStorage(
     onOpenReleases: () -> Unit,
     onAskBeforeUnpinning: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    deleting: () -> RunningDeletion? = { null },
     onDeleteBeforeReset: () -> Unit,
 ) {
     val format = rememberByteFormat()
@@ -69,7 +75,7 @@ fun AndroidSettingsStorage(
             }
             CacheSection(storage, format, onClearCache, onKeepUpTo)
             PinnedSection(asksBeforeUnpinning, onOpenReleases, onAskBeforeUnpinning)
-            storage.beforeReset?.let { BeforeResetSection(format(it), onDeleteBeforeReset) }
+            BeforeReset(storage.beforeReset, deleting, format, onDeleteBeforeReset)
         }
     }
 }
@@ -120,10 +126,26 @@ private fun PinnedSection(
     AndroidNote(stringResource(R.string.storage_pinned_note))
 }
 
-/** Deleting the [size] a reset kept. */
+/**
+ * The data a reset left, while the measurement holds it ([kept]) or its deletion runs, which keeps the row with the
+ * size it was confirmed for. It reads [deleting] here, so a deletion starting or ending recomposes this alone.
+ */
+@Composable
+private fun BeforeReset(
+    kept: ULong?,
+    deleting: () -> RunningDeletion?,
+    format: (ULong) -> String,
+    onDelete: () -> Unit,
+) {
+    val running = deleting()
+    (running?.size ?: kept)?.let { BeforeResetSection(format(it), running?.share, onDelete) }
+}
+
+/** Deleting the [size] a reset kept, with a ring of the [deletionShare] while it runs, when the row is off. */
 @Composable
 private fun BeforeResetSection(
     size: String,
+    deletionShare: LatestSource<Double>?,
     onDelete: () -> Unit,
 ) {
     AndroidSection(stringResource(R.string.storage_kind_before_reset))
@@ -133,6 +155,11 @@ private fun BeforeResetSection(
             subtitle = stringResource(R.string.storage_before_reset_nothing_uses, size),
             action = true,
             destructive = true,
+            enabled = deletionShare == null,
+            trailing =
+                deletionShare?.let {
+                    { LoadingRing { AndroidProgressRing(RingShare.Followed(it, turnsWithoutShare = true)) } }
+                },
             onClick = onDelete,
         )
     }

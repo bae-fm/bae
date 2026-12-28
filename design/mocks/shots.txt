@@ -135,6 +135,7 @@ android.settings.playback.receivers-found
 android.settings.playback.receivers-looking
 android.settings.storage
 android.settings.storage.delete-from-before-reset
+android.settings.storage.deleting-before-reset
 android.settings.storage.from-before-reset
 android.settings.sync.code-shown
 android.settings.sync.dropbox
@@ -439,6 +440,7 @@ gpui.settings.save-as.last-format
 gpui.settings.save-as.name-invalid
 gpui.settings.storage
 gpui.settings.storage.delete-from-before-reset
+gpui.settings.storage.deleting-before-reset
 gpui.settings.storage.from-before-reset
 gpui.settings.subsonic.every-network
 gpui.settings.subsonic.network-gone
@@ -809,6 +811,7 @@ mac.settings.save-as.last-format
 mac.settings.save-as.name-invalid
 mac.settings.storage
 mac.settings.storage.delete-from-before-reset
+mac.settings.storage.deleting-before-reset
 mac.settings.storage.from-before-reset
 mac.settings.subsonic.every-network
 mac.settings.subsonic.network-gone

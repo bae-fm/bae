@@ -35,6 +35,7 @@ struct Followed {
     reporter: Arc<RecordingBugReporter>,
     count: UnansweredCount,
     settling: Settling,
+    host: FakeBridgeHost,
 }
 
 impl Followed {
@@ -59,7 +60,7 @@ impl Followed {
             });
             (store, settling)
         });
-        let followed = Self { store, reporter, count, settling };
+        let followed = Self { store, reporter, count, settling, host };
         followed.settle(cx);
         followed
     }
@@ -115,4 +116,23 @@ fn retry_after_stop_is_a_shown_bug(cx: &mut TestAppContext) {
             })
         ));
     });
+}
+
+#[gpui::test]
+fn a_deletion_keeps_its_size_until_core_answers(cx: &mut TestAppContext) {
+    let followed = Followed::start(cx);
+    followed.host.line.hold("delete_data_from_before_reset");
+    let deletion =
+        followed.store.update(cx, |store, cx| store.delete_data_from_before_reset(540_000_000, cx));
+    let executor = cx.foreground_executor().clone();
+    let deleting = executor.spawn(deletion);
+    cx.run_until_parked();
+    let size = followed.store.read_with(cx, |store, _| store.deleting_before_reset());
+    assert_eq!(size, Some(540_000_000));
+
+    followed.host.line.release("delete_data_from_before_reset");
+    followed.settle(cx);
+    assert_eq!(executor.block_test(deleting), Ok(()));
+    let size = followed.store.read_with(cx, |store, _| store.deleting_before_reset());
+    assert_eq!(size, None);
 }

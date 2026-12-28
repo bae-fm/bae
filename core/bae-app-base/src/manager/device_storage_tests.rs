@@ -365,3 +365,24 @@ async fn a_write_that_grows_the_library_changes_the_library_figure_after_a_check
 
     next_until(&mut live, |storage| library(storage) > before).await;
 }
+
+/// The watch reads the share of each report while the deletion runs, and none
+/// once it has ended, so the next deletion's ring starts empty.
+#[tokio::test]
+async fn a_running_deletion_shows_the_share_of_its_reports() {
+    let share = tokio::sync::watch::channel(None).0;
+    let mut watch = BeforeResetDeletionWatch(share.subscribe());
+
+    showing_share(&share, |report| {
+        let watch = &mut watch;
+        async move {
+            assert_eq!(watch.share(), None);
+            report(coven::Progress { step: coven::DeletionStep::DeletingFiles, done: 1, total: 4 });
+            watch.changed().await.unwrap();
+            assert_eq!(watch.share(), Some(0.25));
+        }
+    })
+    .await;
+
+    assert_eq!(watch.share(), None);
+}
