@@ -91,6 +91,7 @@ rust_library(
             "@crates//:coven-0.1.0",
             "@crates//:thiserror-2.0.21",
             "@crates//:tokio-1.53.3",
+            "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
@@ -105,6 +106,7 @@ rust_library(
             "@crates//:coven-0.1.0",
             "@crates//:thiserror-2.0.21",
             "@crates//:tokio-1.53.3",
+            "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
@@ -119,6 +121,7 @@ rust_library(
             "@crates//:coven-0.1.0",
             "@crates//:thiserror-2.0.21",
             "@crates//:tokio-1.53.3",
+            "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:gpui_windows": [
@@ -133,6 +136,7 @@ rust_library(
             "@crates//:coven-0.1.0",
             "@crates//:thiserror-2.0.21",
             "@crates//:tokio-1.53.3",
+            "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
@@ -147,6 +151,7 @@ rust_library(
             "@crates//:coven-0.1.0",
             "@crates//:thiserror-2.0.21",
             "@crates//:tokio-1.53.3",
+            "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
@@ -161,6 +166,7 @@ rust_library(
             "@crates//:coven-0.1.0",
             "@crates//:thiserror-2.0.21",
             "@crates//:tokio-1.53.3",
+            "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:windows": [
@@ -175,6 +181,7 @@ rust_library(
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:thiserror-2.0.21",
             "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tokio-util-0.7.18",
             "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:windows_baeium": [
@@ -189,6 +196,7 @@ rust_library(
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:thiserror-2.0.21",
             "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tokio-util-0.7.18",
             "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:gpui_linux_release": [
@@ -203,6 +211,7 @@ rust_library(
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:thiserror-2.0.21",
             "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tokio-util-0.7.18",
             "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:gpui_linux_baeium_release": [
@@ -217,6 +226,7 @@ rust_library(
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:thiserror-2.0.21",
             "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tokio-util-0.7.18",
             "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:gpui_motion_linux": [
@@ -231,6 +241,7 @@ rust_library(
             "@crates_motion//:coven-0.1.0",
             "@crates_motion//:thiserror-2.0.21",
             "@crates_motion//:tokio-1.53.3",
+            "@crates_motion//:tokio-util-0.7.18",
             "@crates_motion//:tracing-0.1.44",
         ],
         "//bazel/config:gpui_motion_windows": [
@@ -245,6 +256,7 @@ rust_library(
             "@crates_motion//:coven-0.1.0",
             "@crates_motion//:thiserror-2.0.21",
             "@crates_motion//:tokio-1.53.3",
+            "@crates_motion//:tokio-util-0.7.18",
             "@crates_motion//:tracing-0.1.44",
         ],
         "//bazel/config:macos": [
@@ -259,6 +271,7 @@ rust_library(
             "@crates//:coven-0.1.0",
             "@crates//:thiserror-2.0.21",
             "@crates//:tokio-1.53.3",
+            "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:macos_opt": [
@@ -273,6 +286,7 @@ rust_library(
             "@crates_mac//:coven-0.1.0",
             "@crates_mac//:thiserror-2.0.21",
             "@crates_mac//:tokio-1.53.3",
+            "@crates_mac//:tokio-util-0.7.18",
             "@crates_mac//:tracing-0.1.44",
         ],
         "//bazel/config:macos_release": [
@@ -287,6 +301,7 @@ rust_library(
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:thiserror-2.0.21",
             "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tokio-util-0.7.18",
             "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:macos_baeium_release": [
@@ -301,6 +316,7 @@ rust_library(
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:thiserror-2.0.21",
             "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tokio-util-0.7.18",
             "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:macos_release_exports": [
@@ -315,6 +331,7 @@ rust_library(
             "@crates//:coven-0.1.0",
             "@crates//:thiserror-2.0.21",
             "@crates//:tokio-1.53.3",
+            "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:macos_baeium_release_exports": [
@@ -329,6 +346,7 @@ rust_library(
             "@crates//:coven-0.1.0",
             "@crates//:thiserror-2.0.21",
             "@crates//:tokio-1.53.3",
+            "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:app_lint": [
@@ -343,6 +361,7 @@ rust_library(
             "@crates//:coven-0.1.0",
             "@crates//:thiserror-2.0.21",
             "@crates//:tokio-1.53.3",
+            "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],

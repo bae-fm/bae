@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use bae_app_base::{LibraryManager, OpenLibrary};
-use bae_diagnostics::Diagnostics;
+use bae_diagnostics::{Diagnostics, OwnedTasks};
 use bae_mcp::{Automation, McpServerController};
 use bae_preferences::{McpConfig, PreferencesError, SubsonicNetwork};
 use bae_subsonic::SubsonicView;
@@ -12,6 +12,7 @@ use bae_subsonic::{AddressChanges, SubsonicLibrary, SubsonicServerController};
 use bae_util::server::{ServerError, ServerStatus};
 use bae_util::task_failure::caught;
 use tokio::runtime::Handle;
+use tokio_util::sync::CancellationToken;
 
 pub struct DesktopServices {
     manager: LibraryManager,
@@ -20,6 +21,8 @@ pub struct DesktopServices {
     secrets: bae_preferences::ServerSecrets,
     mcp_controller: McpServerController,
     subsonic_controller: SubsonicServerController,
+    /// What follows the servers' settings and the machine's addresses.
+    followers: OwnedTasks,
 }
 
 /// A rejected service-config change: either the config itself (validation, or
@@ -96,73 +99,82 @@ impl DesktopServices {
             }
         }
 
+        let followers = OwnedTasks::new(diagnostics.clone(), runtime, CancellationToken::new());
+
         let config_controller = controller.clone();
         let config_subsonic_controller = subsonic_controller.clone();
-        let address_controller = subsonic_controller.clone();
-        let address_diagnostics = diagnostics.clone();
         let watcher_diagnostics = diagnostics.clone();
+        let stop = followers.stop_token();
         // Each change is applied under its own catch, so a panic applying one
-        // is reported and the next change is still applied.
-        drop(diagnostics.spawn_reported(
-            &runtime,
-            "follow the servers' settings",
-            async move {
-                loop {
-                    match settings.next().await {
-                        Ok((mcp, subsonic)) => {
-                            if let Err(failed) = caught("apply a changed server config", async {
-                                config_controller.apply_config(mcp).await;
-                                config_subsonic_controller.apply_config(subsonic).await;
-                            })
-                            .await
-                            {
-                                watcher_diagnostics.panicked(failed);
+        // is reported and the next change is still applied. A stop waits for a
+        // change being applied, and gives up the wait for the next one.
+        followers
+            .spawn_to_end(
+                "follow the servers' settings",
+                async move {
+                    while let Some(change) = stop.run_until_cancelled(settings.next()).await {
+                        match change {
+                            Ok((mcp, subsonic)) => {
+                                if let Err(failed) = caught("apply a changed server config", async {
+                                    config_controller.apply_config(mcp).await;
+                                    config_subsonic_controller.apply_config(subsonic).await;
+                                })
+                                .await
+                                {
+                                    watcher_diagnostics.panicked(failed);
+                                }
+                            }
+                            Err(bae_store::live_query::LiveQueryError::Query(error)) => {
+                                tracing::warn!("the servers' settings couldn't be read: {error}");
+                                config_controller.settings_unreadable(error.to_string()).await;
+                                config_subsonic_controller
+                                    .settings_unreadable(error.to_string())
+                                    .await;
+                            }
+                            Err(bae_store::live_query::LiveQueryError::Cancelled) => {
+                                tracing::debug!(
+                                    "server settings follower stopped: the library closed, or its read ended on a bug"
+                                );
+                                break;
                             }
                         }
-                        Err(bae_store::live_query::LiveQueryError::Query(error)) => {
-                            tracing::warn!("the servers' settings couldn't be read: {error}");
-                            config_controller.settings_unreadable(error.to_string()).await;
-                            config_subsonic_controller.settings_unreadable(error.to_string()).await;
-                        }
-                        Err(bae_store::live_query::LiveQueryError::Cancelled) => {
-                            tracing::debug!(
-                                "server settings follower stopped: the library closed, or its read ended on a bug"
-                            );
-                            break;
-                        }
                     }
-                }
-            },
-            // Each change is caught above; what is left to panic is the
-            // follower itself, and with it the servers keep the config they
-            // last applied.
-            |_| {},
-        ));
+                },
+                // Each change is caught above; what is left to panic is the
+                // follower itself, and with it the servers keep the config they
+                // last applied.
+                |_| {},
+            )
+            .expect("a set just made takes tasks");
 
         // The Subsonic server follows its network as the machine's addresses
         // change. The system reports that an address changed, and the server
         // reads the addresses again.
-        drop(diagnostics.spawn_reported(
-            &runtime,
-            "follow this machine's network addresses",
-            async move {
-                let mut changes = match AddressChanges::start() {
-                    Ok(changes) => changes,
-                    Err(failure) => {
-                        address_diagnostics.report_bug("watch network addresses", &failure);
-                        return;
+        let address_controller = subsonic_controller.clone();
+        let address_diagnostics = diagnostics.clone();
+        let stop = followers.stop_token();
+        followers
+            .spawn_to_end(
+                "follow this machine's network addresses",
+                async move {
+                    let mut changes = match AddressChanges::start() {
+                        Ok(changes) => changes,
+                        Err(failure) => {
+                            address_diagnostics.report_bug("watch network addresses", &failure);
+                            return;
+                        }
+                    };
+                    while let Some(change) = stop.run_until_cancelled(changes.changed()).await {
+                        if let Err(failure) = change {
+                            address_diagnostics.report_bug("watch network addresses", &failure);
+                            return;
+                        }
+                        address_controller.networks_changed().await;
                     }
-                };
-                loop {
-                    if let Err(failure) = changes.changed().await {
-                        address_diagnostics.report_bug("watch network addresses", &failure);
-                        return;
-                    }
-                    address_controller.networks_changed().await;
-                }
-            },
-            |_| {},
-        ));
+                },
+                |_| {},
+            )
+            .expect("a set just made takes tasks");
 
         Self {
             manager: library.manager().clone(),
@@ -170,6 +182,7 @@ impl DesktopServices {
             secrets: library.secrets().clone(),
             mcp_controller: controller,
             subsonic_controller,
+            followers,
         }
     }
 
@@ -243,7 +256,10 @@ impl DesktopServices {
     }
 
     /// Stop both hosted servers, which only the desktop root's close does.
+    /// What follows their settings ends first, so that no change starts one
+    /// again.
     pub(crate) async fn shutdown(&self) {
+        self.followers.close().await;
         self.mcp_controller.shutdown().await;
         self.subsonic_controller.shutdown().await;
     }

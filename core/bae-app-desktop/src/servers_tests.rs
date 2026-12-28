@@ -37,6 +37,24 @@ fn desktop_controller_calls_do_not_reenter_the_owned_runtime() {
     });
 }
 
+/// The servers' stop ends the tasks that follow their settings and the
+/// machine's addresses, so that no later change starts a server again.
+#[test]
+fn a_stop_ends_what_follows_the_servers_settings_and_addresses() {
+    let (_library_runtime, library, _tmp) =
+        bae_app_base::test_libraries::runtime_with_open_library();
+    // The followers run on a runtime of their own, which counts them.
+    let followers = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+
+    followers.block_on(async {
+        let desktop =
+            DesktopServices::start(&library, followers.handle().clone(), Diagnostics::noop()).await;
+        desktop.shutdown().await;
+    });
+
+    assert_eq!(followers.metrics().num_alive_tasks(), 0);
+}
+
 /// The Subsonic switch is what the person wants: it stays on while the server
 /// can't run, the view says why, and the server starts once nothing stands in
 /// the way, with the switch never having moved.
