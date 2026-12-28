@@ -61,6 +61,12 @@ final class SyncSubscriptions {
                 syncActivityStore.fail(error, in: .syncing)
             }
         )
+        startTransferLines()
+    }
+
+    /// The reads of the lines that the panel lists under Transfers with a
+    /// count and a bar.
+    private func startTransferLines() {
         uploadingLine = ScreenSubscription(
             appHandle.sync().subscribeUploadingLine(),
             unanswered: unanswered,

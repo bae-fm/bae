@@ -270,7 +270,7 @@ extension TitleBarInteractionTests {
     }
 
     @Test("Metadata that waits keeps the open panel, its button paused")
-    func waitingMetadataKeepsTheOpenPanel() async throws {
+    func metadataThatWaitsKeepsTheOpenPanelAndItsButton() async throws {
         try await Self.open { app, run in
             try await Self.deliverMetadata(wait: nil, to: app, run)
             try await run.withKeyFocus {
