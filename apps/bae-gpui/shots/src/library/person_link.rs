@@ -41,9 +41,6 @@ fn search_busy(r: &ShotRenderer, name: &str, size: BoardSize) -> gpui::Result<Ca
 
 fn link_busy(r: &ShotRenderer, name: &str, size: BoardSize) -> gpui::Result<CapturedShot> {
     link_sheet(r, name, size, EDITOR, |hands| {
-        // A click in the name drops its selection, which the field would keep unseen once
-        // Link takes the focus.
-        hands.press_last("Name")?;
         hands.press_keeping_running("Link", "link_person_catalog_record")?;
         hands.host.opened_library().people().answer_link_wait(true);
         hands.settle()

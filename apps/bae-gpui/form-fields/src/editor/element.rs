@@ -68,7 +68,8 @@ impl Render for TextEditor {
         semantics.value = Some(value.clone());
         semantics.placeholder = Some(self.placeholder(window).to_owned());
         semantics.enabled = self.enabled;
-        semantics.focused = Some(self.is_focused(window));
+        let focused = self.is_focused(window);
+        semantics.focused = Some(focused);
         semantics.text = Some(gpui::TextStyle {
             font_family: self.style.family.into(),
             font_size: self.style.size.into(),
@@ -76,7 +77,8 @@ impl Render for TextEditor {
             color: self.ink(theme).into(),
             ..Default::default()
         });
-        if self.kind() != InputKind::Secret && !self.selection().range().is_empty() {
+        // A field without focus draws no selection.
+        if focused && self.kind() != InputKind::Secret && !self.selection().range().is_empty() {
             let selected = &self.display_text()[self.selection().range()];
             semantics.selection = Some(self.read_out(selected));
         }
