@@ -22,11 +22,11 @@ use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{
     FakeAppHandle, FakeBridgeHost, FakeLibrary, FakePreparedLibrary, OwedAnswers, RecordedCall,
 };
-use bae_gpui_services::{
-    file_panels::FilePanel,
-    load_error::{LoadAction, LoadStep},
+use bae_gpui_services::file_panels::FilePanel;
+use bae_gpui_work_budgets::{
+    check_for_updates, failed_switch_from_main_window, open_activity_from_title_bar,
+    restart_for_update, WorkBudget,
 };
-use bae_gpui_work_budgets::{check_for_updates, restart_for_update, WorkBudget};
 use gpui::{AppContext, TestAppContext};
 
 use crate::FakeApp;
@@ -499,6 +499,11 @@ fn shows_the_locked_screen(app: &mut FakeApp) -> bool {
     app.window.visual.debug_bounds("retry-library").is_some()
 }
 
+/// Whether the window says that a library could not be opened, as the Activity panel does.
+fn says_it_could_not_open(app: &mut FakeApp) -> bool {
+    app.window.painted_words().join(" ").contains("Could not open")
+}
+
 fn switch(app: &mut FakeApp, id: &str) {
     app.cx.update(|cx| {
         app.root.update(cx, |root, _, cx| root.switch_library(id.into(), cx)).unwrap().unwrap();
@@ -543,26 +548,25 @@ async fn library_session_keeps_the_open_library_through_a_failed_switch(_cx: &mu
     let mut app = FakeApp::open(host).await;
     app.settle().unwrap();
 
-    switch(&mut app, "library-2");
-    app.cx.update(|cx| {
-        app.root
-            .update(cx, |root, _, cx| {
-                let failure = root.load_error(cx).expect("the switch failed");
-                assert_eq!(failure.step, LoadStep::Open { library_id: "library-2".into() });
-                assert_eq!(failure.action, Some(LoadAction::Retry));
-            })
-            .unwrap();
-    });
+    app.counted(failed_switch_from_main_window(), |app| app.switch_library("library-2"));
+    app.assert_library_shows();
     assert!(!shows_the_locked_screen(&mut app));
-    switch(&mut app, "library-3");
-    app.cx.update(|cx| {
-        app.root.update(cx, |root, _, cx| assert!(root.load_error(cx).is_none())).unwrap();
-    });
+    app.interaction(open_activity_from_title_bar(), |window| window.click("activity-button"));
+    assert!(says_it_could_not_open(&mut app));
+    let locked = WorkBudget::discrete("Switch to a library whose keychain is locked")
+        .allow_draws(3, "The app draws the opening, its refusal and the locked screen");
+    app.counted(locked, |app| app.switch_library("library-3"));
     assert!(shows_the_locked_screen(&mut app));
     // Asking for the library that is still open shows it again, opening nothing.
-    switch(&mut app, "library-1");
+    let back = WorkBudget::discrete("Ask for the open library from the locked screen").allow_draws(
+        1,
+        "The app draws the open library's main window in place of the locked screen",
+    );
+    app.counted(back, |app| app.switch_library("library-1"));
     assert!(!shows_the_locked_screen(&mut app));
     app.assert_library_shows();
+    // A later request drops why the switch failed, so Activity has nothing to show.
+    assert!(app.window.visual.debug_bounds("activity-button").is_none());
     assert_eq!(
         session_calls(&app),
         [
