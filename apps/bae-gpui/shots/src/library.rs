@@ -1,6 +1,7 @@
 //! The library's views in the main window, with what its boards show over them.
 
 mod people;
+mod person_editor;
 mod work;
 
 use std::time::Duration;
@@ -18,7 +19,12 @@ use gpui::px;
 
 use crate::{shot, Draw};
 
-pub(super) const SCENES: &[&[Scene<Draw>]] = &[&VIEWS, &people::SCENES, &work::SCENES];
+pub(super) const SCENES: &[&[Scene<Draw>]] = &[
+    &VIEWS,
+    &people::SCENES,
+    &person_editor::SCENES,
+    &work::SCENES,
+];
 
 /// How long the pointer rests on a control before its help tag shows.
 const HELP_TAG_DELAY: Duration = Duration::from_millis(500);

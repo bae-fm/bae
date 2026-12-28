@@ -88,6 +88,16 @@ impl<'a> SceneHands<'a> {
         self.settle()
     }
 
+    /// Clicks the control or line painted last that says `label`, which is the topmost one, as
+    /// over a sheet, and waits for the app to settle.
+    pub fn press_last(&mut self, label: &str) -> gpui::Result<()> {
+        let said = self.cx.update_window(self.window.into(), |_, window, cx| {
+            painted_elements(window, cx).iter().filter(|(_, said, _)| said == label).count()
+        })?;
+        // None that says it fails as a press of the first does.
+        self.press_nth(label, said.saturating_sub(1))
+    }
+
     /// Clicks the first control or line that says `label` with the platform's key that adds a
     /// row to the selection, and waits for the app to settle.
     pub fn press_adding(&mut self, label: &str) -> gpui::Result<()> {

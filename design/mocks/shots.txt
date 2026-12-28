@@ -293,6 +293,13 @@ gpui.library.avatar-menu.no-cloud-home-asks
 gpui.library.avatar-menu.no-cloud-home-sheet
 gpui.library.composers
 gpui.library.composers.empty
+gpui.library.person-edit
+gpui.library.person-edit.loading
+gpui.library.person-edit.musicbrainz-busy
+gpui.library.person-edit.offline
+gpui.library.person-edit.other-names
+gpui.library.person-edit.sources
+gpui.library.person-edit.svenska
 gpui.library.person.band
 gpui.library.person.composer
 gpui.library.person.link-ask

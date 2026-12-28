@@ -90,8 +90,10 @@ fn bio(menu: Menu, height: Pixels, window: &mut Window, cx: &mut App) -> AnyElem
         &strings,
     );
     let face = gpui_menu::face(entries, None, MenuKind::PopUp, cx);
-    let menu = div().w_full().flex().justify_end().child(face);
-    preview(frame.h(height).flex().flex_col().gap(px(4.)).child(menu))
+    // Under the pop-up button, where the app opens it: past the label's line, the button and the
+    // gaps between them.
+    let menu = div().absolute().top(px(46.)).w_full().flex().justify_end().child(face);
+    preview(frame.h(height).relative().child(menu))
 }
 
 fn model(menu: Menu) -> Option<SourceMenuModel<String>> {
