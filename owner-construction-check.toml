@@ -1736,6 +1736,10 @@ task_types = [
 # that have them.
 "bae_gpui_bae_kit_services::sync::AppHandleSync" = "bae_bridge::handle::AppHandle"
 "bae_gpui_bae_kit_services::downloads::AppHandleDownloads" = "bae_bridge::handle::AppHandle"
+# The GPUI app's import calls and its export and save format calls on the open library, each over
+# the facets of its handle that have them.
+"bae_gpui_services::importer::AppHandleImporter" = "bae_bridge::handle::AppHandle"
+"bae_gpui_services::outputs::AppHandleOutputs" = "bae_bridge::handle::AppHandle"
 # What the GPUI app's commands read of the open library's playback.
 "bae_gpui_bae_kit_services::app_service::PlaybackReadings" = "bae_gpui_bae_kit_services::app_service::AppService"
 # The open library's calls, one object for each area of the apps.
