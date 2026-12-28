@@ -32,6 +32,8 @@ coven::fragment!(
         ledger_search_step: Option<String>,
         ledger_search_album: Option<String>,
         ledger_search_artist: Option<String>,
+        ledger_artwork_position: Option<u32>,
+        ledger_artwork_total: Option<u32>,
         ledger_stray_unlisted: Option<i64>,
         ledger_providers: String,
         ledger_isrcs: String,
@@ -43,7 +45,7 @@ coven::fragment!(
         candidate_matches: String
     },
     r#"
-    WITH statement(owner_row, provenance_row, provenance_kind, provenance_source, provenance_release_id, link_row, link_kind, link_source, link_release_id, link_partners, link_albums, verdict_row, verdict_kind, verdict_track_count, verdict_failures, verdict_error_detail, verdict_medium_conflict, verdict_kept_own_draft, ledger_disc_id_step, ledger_barcode_step, ledger_catalog_step, ledger_isrc_step, ledger_search_step, ledger_search_album, ledger_search_artist, ledger_stray_unlisted, ledger_providers, ledger_isrcs, ledger_isrc_shown, ledger_isrc_more_count, ledger_offered_catalogs, ledger_offered_catalog_count, ledger_rows, candidate_matches) AS (
+    WITH statement(owner_row, provenance_row, provenance_kind, provenance_source, provenance_release_id, link_row, link_kind, link_source, link_release_id, link_partners, link_albums, verdict_row, verdict_kind, verdict_track_count, verdict_failures, verdict_error_detail, verdict_medium_conflict, verdict_kept_own_draft, ledger_disc_id_step, ledger_barcode_step, ledger_catalog_step, ledger_isrc_step, ledger_search_step, ledger_search_album, ledger_search_artist, ledger_artwork_position, ledger_artwork_total, ledger_stray_unlisted, ledger_providers, ledger_isrcs, ledger_isrc_shown, ledger_isrc_more_count, ledger_offered_catalogs, ledger_offered_catalog_count, ledger_rows, candidate_matches) AS (
             SELECT CAST(COALESCE(owner.content_hash, 'run ' || owner.identify_run) AS TEXT)
                 AS owner_row, provenance.content_hash AS provenance_row, provenance.kind
                 AS provenance_kind, provenance.source AS provenance_source,
@@ -73,7 +75,8 @@ coven::fragment!(
                 verdict.barcode_step AS ledger_barcode_step, verdict.catalog_step AS
                 ledger_catalog_step, verdict.isrc_step AS ledger_isrc_step, verdict.search_step
                 AS ledger_search_step, verdict.search_album AS ledger_search_album,
-                verdict.search_artist AS ledger_search_artist,(
+                verdict.search_artist AS ledger_search_artist, verdict.artwork_position AS
+                ledger_artwork_position, verdict.artwork_total AS ledger_artwork_total,(
             SELECT MIN(unlisted.position)
             FROM import_candidate_match AS unlisted
                 WHERE unlisted.verdict_id = verdict.verdict_id AND unlisted.listing = 'unlisted'
@@ -201,7 +204,7 @@ coven::fragment!(
         LEFT JOIN import_candidate_verdict AS verdict ON verdict.content_hash IS
             owner.content_hash AND verdict.identify_run IS owner.identify_run
     )
-    SELECT statement.owner_row, statement.provenance_row, statement.provenance_kind, statement.provenance_source, statement.provenance_release_id, statement.link_row, statement.link_kind, statement.link_source, statement.link_release_id, statement.link_partners, statement.link_albums, statement.verdict_row, statement.verdict_kind, statement.verdict_track_count, statement.verdict_failures, statement.verdict_error_detail, statement.verdict_medium_conflict, statement.verdict_kept_own_draft, statement.ledger_disc_id_step, statement.ledger_barcode_step, statement.ledger_catalog_step, statement.ledger_isrc_step, statement.ledger_search_step, statement.ledger_search_album, statement.ledger_search_artist, statement.ledger_stray_unlisted, statement.ledger_providers, statement.ledger_isrcs, statement.ledger_isrc_shown, statement.ledger_isrc_more_count, statement.ledger_offered_catalogs, statement.ledger_offered_catalog_count, statement.ledger_rows, statement.candidate_matches, choices.*, signals.*, state_row.*
+    SELECT statement.owner_row, statement.provenance_row, statement.provenance_kind, statement.provenance_source, statement.provenance_release_id, statement.link_row, statement.link_kind, statement.link_source, statement.link_release_id, statement.link_partners, statement.link_albums, statement.verdict_row, statement.verdict_kind, statement.verdict_track_count, statement.verdict_failures, statement.verdict_error_detail, statement.verdict_medium_conflict, statement.verdict_kept_own_draft, statement.ledger_disc_id_step, statement.ledger_barcode_step, statement.ledger_catalog_step, statement.ledger_isrc_step, statement.ledger_search_step, statement.ledger_search_album, statement.ledger_search_artist, statement.ledger_artwork_position, statement.ledger_artwork_total, statement.ledger_stray_unlisted, statement.ledger_providers, statement.ledger_isrcs, statement.ledger_isrc_shown, statement.ledger_isrc_more_count, statement.ledger_offered_catalogs, statement.ledger_offered_catalog_count, statement.ledger_rows, statement.candidate_matches, choices.*, signals.*, state_row.*
     FROM statement
     LEFT JOIN @crate::import_state::lookup_choice_rows::LookupChoiceRow AS choices
         ON choices.choices_hash = statement.owner_row

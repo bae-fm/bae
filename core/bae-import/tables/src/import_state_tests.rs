@@ -89,6 +89,7 @@ pub fn sample_ledger() -> IdentifyRunView {
         catalog: bae_identify::CatalogStepView::NoneFound,
         isrc: bae_identify::IsrcStepView::Absent,
         search: bae_identify::SearchStepView::NotNeeded,
+        artwork_image: None,
     }
 }
 
@@ -239,6 +240,7 @@ pub fn every_cell_verdict() -> TerminalVerdict {
             lookup: LookupView::NotAsked { reason: NotAskedReason::NoCatalog },
         },
         search: SearchStepView::NotNeeded,
+        artwork_image: None,
     };
     TerminalVerdict::Failed {
         failures: vec![bae_identify::IdentifyFailure::DiscId(LookupFailure::Timeout)],

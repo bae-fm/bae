@@ -49,7 +49,11 @@ struct CandidateListMenu: View {
     var body: some View {
         let state = state
         let controller = slot.controller {
-            CandidateListMenuController(state: state, actions: actions)
+            CandidateListMenuController(
+                state: state,
+                actions: actions,
+                scanShares: importStore.folderScanShares
+            )
         }
         CandidateListMenuButton(
             hasScanProblem: state.hasScanProblem,

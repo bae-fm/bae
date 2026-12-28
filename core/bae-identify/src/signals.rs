@@ -10,7 +10,7 @@ pub mod disc_id;
 pub mod origin;
 pub mod text;
 
-pub use artwork::ArtworkScan;
+pub use artwork::{ArtworkImageNumber, ArtworkScan};
 pub use audio::AudioFacts;
 pub use barcode::BarcodeSignal;
 pub use disc_id::{ComputedDiscId, DiscIdSignal};

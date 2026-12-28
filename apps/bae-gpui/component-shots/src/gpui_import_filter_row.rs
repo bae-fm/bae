@@ -1,18 +1,22 @@
-use std::rc::Rc;
+use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeFolderScans, BridgeImportCounts, BridgeImportListOrder,
-    BridgeNarrowedCount, BridgePendingFilter,
+    diagnostics::BugReports, theme::GpuiWindowTheme, BridgeFolderScanCount, BridgeFolderScans,
+    BridgeImportCounts, BridgeImportFastValue, BridgeImportFastValueChange, BridgeImportListOrder,
+    BridgeNarrowedCount, BridgePendingFilter, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_import_window::{
     CandidateListMenuActions, CandidateListMenuState, GpuiImportFilterRow, ImportListControls,
-    ImportListControlsActions, ImportListControlsState,
+    ImportListControlsActions, ImportListControlsState, ScanStreams,
 };
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, AppContext, Entity, ParentElement, Styled, Window};
 
-use crate::scenes::{component, preview, ComponentDraw};
+use crate::{
+    gpui_transfer_queue_rate::Answered,
+    scenes::{component, preview, ComponentDraw},
+};
 
 /// What a row of the preview turns on.
 #[derive(Clone, Copy, Default)]
@@ -93,8 +97,17 @@ pub(super) fn filter_row(
         scanning_folders: Vec::new(),
         menu: Some(menu(row.filtered)),
     };
+    let streams = scan_streams(window, cx);
     let controls = cx.new(|cx| {
-        ImportListControls::new(state, actions(), theme.clone(), strings.clone(), stack, cx)
+        ImportListControls::new(
+            state,
+            actions(),
+            theme.clone(),
+            strings.clone(),
+            stack,
+            streams,
+            cx,
+        )
     });
     cx.new(|cx| {
         GpuiImportFilterRow::new(
@@ -108,6 +121,26 @@ pub(super) fn filter_row(
             cx,
         )
     })
+}
+
+/// The streams of a scan that has read 3 of the 10 folders it listed, fed once for the window.
+fn scan_streams(window: &mut Window, cx: &mut App) -> ScanStreams {
+    let shown = window.use_keyed_state("scan-streams", cx, |_, cx| {
+        let streams = ScanStreams::default();
+        let count = BridgeFolderScanCount { read: 3, listed: 10, share: 0.3 };
+        let change = BridgeImportFastValueChange {
+            key: Vec::new(),
+            value: Some(BridgeImportFastValue::FolderScanCount { count }),
+        };
+        let feed = streams.shares.fed_folder_scans(
+            Answered::new(vec![change]),
+            BugReports::new(Arc::new(RecordingBugReporter::default())),
+            |error, _: &mut App| panic!("{error}"),
+            cx,
+        );
+        (streams, Rc::new(feed))
+    });
+    shown.read(cx).0.clone()
 }
 
 fn menu(filtered: bool) -> CandidateListMenuState {

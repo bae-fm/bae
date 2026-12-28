@@ -50,7 +50,9 @@ private struct KeyFeeds {
 
     /// A key's three search reads answer: it holds no typed search.
     func sendNoSearch() {
-        searchHead.send(BridgeSearchHead(typed: nil, signals: nil))
+        searchHead.send(
+            BridgeSearchHead(typed: nil, signals: nil, artworkImage: nil)
+        )
         searchSources.send(BridgeSearchSources(sources: []))
         searchCards.send(BridgeSearchCards(groups: []))
     }
@@ -174,7 +176,13 @@ struct CandidateIdentifyFollowerTests {
         )
         a.runtime.send(runtime(.idle))
         a.cards.send(cards())
-        a.searchHead.send(BridgeSearchHead(typed: nil, signals: signals))
+        a.searchHead.send(
+            BridgeSearchHead(
+                typed: nil,
+                signals: signals,
+                artworkImage: nil
+            )
+        )
         a.searchSources.fail(failure)
         a.searchCards.send(BridgeSearchCards(groups: []))
         try await Wait.until("the key to show") { follower.shown != nil }

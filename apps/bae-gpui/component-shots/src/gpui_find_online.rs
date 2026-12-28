@@ -3,15 +3,16 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    theme::ThemeRadius, BridgeAgreements, BridgeCandidateCards, BridgeCandidateRuntimeSnapshot,
-    BridgeCatalog, BridgeCatalogCandidate, BridgeCatalogFailure, BridgeCatalogStep, BridgeChipLook,
-    BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverLabel, BridgeDiscIdRow,
-    BridgeDiscIdStep, BridgeError, BridgeErrorCategory, BridgeFailureLines, BridgeFolderCheck,
-    BridgeIdentifierKind, BridgeIdentifyRun, BridgeIdentifyState, BridgeInternalFailure,
-    BridgeLookupFailure, BridgeLookupState, BridgeMedium, BridgeNeedsYouReason, BridgePaneCommand,
-    BridgePaneFailure, BridgePressing, BridgeRegion, BridgeReleaseArea, BridgeRemoteCover,
-    BridgeRemoteImageSet, BridgeSearchCards, BridgeSearchHead, BridgeSearchSources,
-    BridgeSearchStep, BridgeShownIdentifyState, BridgeSignals, BridgeTextSignal,
+    theme::ThemeRadius, BridgeAgreements, BridgeArtworkImageNumber, BridgeCandidateCards,
+    BridgeCandidateRuntimeSnapshot, BridgeCatalog, BridgeCatalogCandidate, BridgeCatalogFailure,
+    BridgeCatalogStep, BridgeChipLook, BridgeCoverImageSource, BridgeCoverImageType,
+    BridgeCoverLabel, BridgeDiscIdRow, BridgeDiscIdStep, BridgeError, BridgeErrorCategory,
+    BridgeFailureLines, BridgeFolderCheck, BridgeIdentifierKind, BridgeIdentifyRun,
+    BridgeIdentifyState, BridgeInternalFailure, BridgeLookupFailure, BridgeLookupState,
+    BridgeMedium, BridgeNeedsYouReason, BridgePaneCommand, BridgePaneFailure, BridgePressing,
+    BridgeRegion, BridgeReleaseArea, BridgeRemoteCover, BridgeRemoteImageSet, BridgeSearchCards,
+    BridgeSearchHead, BridgeSearchSources, BridgeSearchStep, BridgeShownIdentifyState,
+    BridgeSignals, BridgeTextSignal,
 };
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::FakeImages;
@@ -84,7 +85,7 @@ fn board(state: Option<BridgeIdentifyState>, rows: Vec<BridgePressing>) -> Board
         }),
         cards: Ok(BridgeCandidateCards { groups }),
         search: CandidateSearchRead {
-            head: Ok(BridgeSearchHead { typed: None, signals: None }),
+            head: Ok(BridgeSearchHead { typed: None, signals: None, artwork_image: None }),
             sources: Ok(BridgeSearchSources { sources: Vec::new() }),
             cards: Ok(BridgeSearchCards { groups: Vec::new() }),
         },
@@ -295,6 +296,7 @@ fn artwork_read() -> Board {
             signals: Some(BridgeSignals {
                 text: BridgeTextSignal::Scanning { catalogs: Vec::new(), free_text: Vec::new() },
             }),
+            artwork_image: Some(BridgeArtworkImageNumber { position: 3, total: 9 }),
         });
     }
     built

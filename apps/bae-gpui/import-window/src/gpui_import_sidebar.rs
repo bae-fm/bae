@@ -35,7 +35,7 @@ use crate::{
     CandidateListMenuState, GpuiImportEmptyState, GpuiImportFilterRow, GpuiImportTabs,
     ImportCandidateCommands, ImportCandidateListSwitch, ImportCandidateTable, ImportListContent,
     ImportListControls, ImportListControlsActions, ImportListControlsState, ImportListEntryActions,
-    ImportListGesture, ImportListRowEnvironment, PerformOffer, ReportBug,
+    ImportListGesture, ImportListRowEnvironment, PerformOffer, ReportBug, ScanStreams,
 };
 
 /// Hands the window's file panels and the open library's session to `open`, and does nothing
@@ -159,6 +159,10 @@ impl<H: ImageCore> GpuiImportSidebar<H> {
         let shown = shown(&stores, cx);
         let filtered = filtered(&stores, cx);
         let state = controls_state(&stores, cx);
+        let streams = {
+            let store = stores.import_store.read(cx);
+            ScanStreams { shares: store.scan_shares().clone(), counts: store.scan_counts().clone() }
+        };
         let controls = cx.new(|cx| {
             ImportListControls::new(
                 state,
@@ -166,6 +170,7 @@ impl<H: ImageCore> GpuiImportSidebar<H> {
                 theme.clone(),
                 strings.clone(),
                 environment.menus.clone(),
+                streams,
                 cx,
             )
         });

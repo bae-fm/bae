@@ -149,7 +149,15 @@ mirror_struct! {
         catalog: (AutomationCatalogStep),
         isrc: (AutomationIsrcStep),
         search: (AutomationSearchStep),
+        artwork_image: (opt AutomationArtworkImageNumber),
     },
+}
+
+mirror_struct! {
+    #[cfg(desktop)]
+    AutomationArtworkImageNumber = bae_identify::signals::ArtworkImageNumber,
+    from_core: pub(crate) fn,
+    fields: { position, total },
 }
 
 impl AutomationIdentifyFailure {

@@ -80,6 +80,7 @@ impl TestService {
             file_tags,
             directories,
             folder_state_commit,
+            scan_counter: crate::scan_counts::ScanCounter::new(),
             import_cancels: crate::import_cancel::ImportCancels::new(),
             diagnostics: service.diagnostics.clone(),
             closing: tokio_util::sync::CancellationToken::new(),

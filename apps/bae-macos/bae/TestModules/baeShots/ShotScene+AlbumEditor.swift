@@ -358,7 +358,12 @@ extension ShotScene {
             library: PreviewReleaseLibrary(
                 release: release,
                 holdsSaves: stage == .saving,
-                holdsApplies: stage == .applying ? .musicBrainzBusy : nil
+                holdsApplies: stage == .applying ? .musicBrainzBusy : nil,
+                // The held save has measured 40% of the release's audio.
+                saveShares: .releaseSaveShares(
+                    holding: stage == .saving
+                        ? [Data(editedReleaseId.utf8): 0.4] : [:]
+                )
             )
         )
         if stage == .saving {

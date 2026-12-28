@@ -359,21 +359,14 @@ async fn import_list_sleeps_through_a_rescan_that_reconfirms_its_candidates() {
     let list = in_path_order(bae_import_base::TriageTab::Pending);
     let mut window = import_list.subscribe_import_window(list.clone(), first(50));
     let mut count = import_list.subscribe_import_count(list.clone());
-    let mut scans = tables.subscribe_scanning_folders();
     settled(&mut window).await;
     count.next_inline().await.expect("the query stays open").unwrap();
-    scans.next_inline().await.expect("the query stays open").unwrap();
 
     for name in ["first", "second"] {
         tables.save_folder_scan_item(root, rescan, &scan_candidate(root, name)).await.unwrap();
     }
-    // The re-confirmed folders move the scan's found count, and nothing the
-    // list's windows or count read.
-    tokio::time::timeout(HANG_GUARD, scans.next_inline())
-        .await
-        .expect("the re-confirmed folders move the scanning folders' count")
-        .expect("the query stays open")
-        .unwrap();
+    // The re-confirmed folders write nothing the list's windows or count
+    // read.
     assert!(!window.is_marked_for_rerun());
     assert!(!count.is_marked_for_rerun());
 }

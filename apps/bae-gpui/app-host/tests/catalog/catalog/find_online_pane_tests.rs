@@ -298,7 +298,11 @@ async fn after_a_failed_text_read() -> BrowserStage {
     let cards = BridgeCandidateCards { groups: Vec::new() };
     let stage = BrowserStage::open(BridgeIdentifyState::Error { failure }, cards).await;
     let signals = BridgeSignals { text: BridgeTextSignal::Failed };
-    stage.identify.owe_search_head(BridgeSearchHead { typed: None, signals: Some(signals) });
+    stage.identify.owe_search_head(BridgeSearchHead {
+        typed: None,
+        signals: Some(signals),
+        artwork_image: None,
+    });
     stage.window.app.settle().unwrap();
     stage
 }

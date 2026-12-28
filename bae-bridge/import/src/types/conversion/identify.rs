@@ -159,6 +159,12 @@ impl BridgeBarcodeStep {
 }
 
 mirror_struct! {
+    BridgeArtworkImageNumber = bae_identify::signals::ArtworkImageNumber,
+    from_core: pub(crate) fn,
+    fields: { position, total },
+}
+
+mirror_struct! {
     BridgeCatalogCandidate = bae_identify::CatalogCandidateView,
     from_core: fn,
     fields: { value },
@@ -226,8 +232,15 @@ impl BridgeIdentifyRun {
         let reading_artwork = run.reading_artwork();
         let found_kinds =
             run.found_kinds().into_iter().map(BridgeIdentifierKind::from_core).collect();
-        let bae_identify::IdentifyRunView { providers, disc_id, barcode, catalog, isrc, search } =
-            run;
+        let bae_identify::IdentifyRunView {
+            providers,
+            disc_id,
+            barcode,
+            catalog,
+            isrc,
+            search,
+            artwork_image,
+        } = run;
         Self {
             providers: providers.into_iter().map(BridgeLookupCatalog::from_core).collect(),
             disc_id: BridgeDiscIdStep::from_core(disc_id, rate),
@@ -237,6 +250,7 @@ impl BridgeIdentifyRun {
             search: BridgeSearchStep::from_core(search),
             found_kinds,
             reading_artwork,
+            artwork_image: artwork_image.map(BridgeArtworkImageNumber::from_core),
         }
     }
 }

@@ -432,8 +432,7 @@ where
         let command = if let Some(step) = session.applying_step() {
             ReleaseFormCommand::Applying(step)
         } else if session.is_busy() {
-            let reading = session.reading_line(strings).map(Into::into);
-            ReleaseFormCommand::Running { reading }
+            ReleaseFormCommand::Running { measuring: session.measuring(strings) }
         } else {
             ReleaseFormCommand::Idle
         };

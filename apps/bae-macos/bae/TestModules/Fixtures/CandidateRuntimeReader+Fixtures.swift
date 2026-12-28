@@ -19,7 +19,11 @@ extension CandidateIdentifyRead {
             runtime: LibraryProjectionState(value: runtime, delivered: true),
             cards: LibraryProjectionState(value: cards, delivered: true),
             searchHead: LibraryProjectionState(
-                value: BridgeSearchHead(typed: typed?.head, signals: nil),
+                value: BridgeSearchHead(
+                    typed: typed?.head,
+                    signals: nil,
+                    artworkImage: nil
+                ),
                 delivered: true
             ),
             searchSources: LibraryProjectionState(

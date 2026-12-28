@@ -55,6 +55,7 @@ fn bare_run() -> BridgeIdentifyRun {
         search: BridgeSearchStep::NotNeeded,
         found_kinds: Vec::new(),
         reading_artwork: false,
+        artwork_image: None,
     }
 }
 

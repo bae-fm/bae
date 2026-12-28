@@ -56,7 +56,8 @@ struct BoxedFieldHeightTests {
                     chip: .init(look: .on, trailing: .nothing)
                 ),
                 foundKinds: [],
-                readingArtwork: false
+                readingArtwork: false,
+                artworkImage: nil
             ),
             onToggleLookup: { _ in },
             onRetryFailed: {},

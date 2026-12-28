@@ -44,7 +44,7 @@
       var counts = { Found: props.found || '0', Imported: props.imported || '0', Skipped: props.skipped || '0' };
       return h('div', { className: 'bae-m-isb-tabs', role: 'tablist' }, ['Found', 'Imported', 'Skipped'].map(function (t) { var on = t === tab; return h('span', { key: t, role: 'tab', 'aria-selected': on, 'aria-label': t + ', ' + counts[t], className: cx('bae-m-isb-tab', on && 'bae-m-isb-tab-on') }, h('span', null, t), h(StatusChip, { tone: on ? 'accent' : 'neutral' }, counts[t])); }));
     }
-    // The import list's filter row: the Filter field, the narrowed count, then its buttons: the identifying ring (`identifying`, how far it has got), importing and scanning, each opening what it stands for, and the ⋯ menu with its dot while a filter is on (`filtered`).
+    // The import list's filter row: the Filter field, the narrowed count, then its buttons: the identifying ring (`identifying`, how far it has got), importing and the scanning ring (`scanning`, how far the scans have got), each opening what it stands for, and the ⋯ menu with its dot while a filter is on (`filtered`).
     function ImportFilterRow(props) {
       var ind = function (label, className, child, extra) { return h('button', Object.assign({ type: 'button', className: cx('bae-plainbtn', 'bae-m-isb-ind', className), 'aria-label': label, title: label }, extra), child); };
       return h('div', { className: 'bae-m-isb-filter' },
@@ -54,8 +54,8 @@
         props.filter ? ind('Clear filter', 'bae-m-tertiary', h(Glyph, { set: P.glyphs, name: 'removefill', size: 'medium' })) : null,
         props.identifying ? ind('Identifying', null, h(P.ProgressRing, { value: props.identifying })) : null,
         props.importing ? ind('Importing…', 'bae-muted', h(Glyph, { set: P.glyphs, name: 'saveAs', size: 'medium' })) : null,
-        // The button's name says what the spinner shows, so the spinner is not read on its own, as the app's button reads.
-        props.scanning ? ind('Scanning folders', null, h('span', { 'aria-hidden': true, style: { display: 'flex' } }, h(P.Spinner, { size: 12 }))) : null,
+        // `scanning`: the share of the folders the scans listed that they have read.
+        props.scanning ? ind('Scanning folders', null, h(P.ProgressRing, { value: props.scanning })) : null,
         // `problem`: a watched folder has a problem, which marks the button instead of the filter's dot.
         ind('Sorting, filtering and watched folders', 'bae-muted', [h(Glyph, { key: 'g', set: P.glyphs, name: 'ellipsis', size: 'medium' }),
           props.problem ? h('span', { key: 'p', className: 'bae-m-isb-problem' }, h(StatusGlyph, { tone: 'danger', set: P.glyphs, size: 'badge', weight: 'regular' }))

@@ -1,11 +1,16 @@
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::BridgeImportDestination;
+use bae_gpui_bae_kit::{theme::GpuiWindowTheme, BridgeImportDestination};
+use bae_gpui_bae_kit_store::RingShare;
+use bae_gpui_components::GpuiProgressRing;
 use bae_gpui_release_editing::{
-    GpuiIdentifyBar, GpuiImportDestination, IdentifyBarEnd, ImportAction, ImportCommit, ReleaseSave,
+    BarWait, GpuiIdentifyBar, GpuiImportDestination, IdentifyBarEnd, ImportAction, ImportCommit,
+    ReleaseSave,
 };
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, px, AnyElement, App, IntoElement, ParentElement, Styled, Window};
+use gpui::{
+    div, px, AnyElement, AnyView, App, AppContext, IntoElement, ParentElement, Styled, Window,
+};
 
 use crate::{
     gpui_presentations::stack,
@@ -67,6 +72,19 @@ fn save(changed: bool) -> IdentifyBarEnd {
     IdentifyBarEnd::Save { save, enabled: true }
 }
 
+/// The ring of a save that has measured 40% of the release's audio.
+fn measured_ring(window: &mut Window, cx: &mut App) -> AnyView {
+    let ring = window.use_keyed_state("identify-bar-ring", cx, |_, cx| {
+        let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+        cx.new(|cx| {
+            let mut ring = GpuiProgressRing::new(theme, cx);
+            ring.show(RingShare::Fixed(0.4), cx);
+            ring
+        })
+    });
+    ring.read(cx).clone().into()
+}
+
 /// The bar in the board's 640 px box. A file being read turns the identify controls off.
 fn bar(
     end: IdentifyBarEnd,
@@ -74,10 +92,12 @@ fn bar(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
+    let wait = reading
+        .map(|reading| BarWait { ring: measured_ring(window, cx), words: Some(reading.into()) });
     let bar = GpuiIdentifyBar {
         id: "identify-bar".into(),
-        identify_enabled: reading.is_none(),
-        reading: reading.map(Into::into),
+        identify_enabled: wait.is_none(),
+        wait,
         automatic: Rc::new(|_, _| {}),
         search: Rc::new(|_, _| {}),
         metadata: Rc::new(|_, _, _| {}),

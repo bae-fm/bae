@@ -234,6 +234,8 @@ pub struct FakeLibrary {
     /// The release the release editor opens on and the form it opens with, for a test that
     /// opens the editor.
     pub release_edit: Mutex<Option<(String, crate::FakeReleaseEditSnapshot)>>,
+    /// The share of its audio that a running save of the release editor has measured.
+    pub release_save_share: Option<f64>,
     /// What the release editor's form makes of each change, which by default changes nothing.
     pub release_edit_change: crate::LibraryReleaseEditChange,
     /// What each save of the release editor answers with, for a test that saves.
@@ -388,6 +390,7 @@ impl FakeLibrary {
             config: Ok(fake_config(id)),
             config_edit: Ok(()),
             release_edit: Mutex::default(),
+            release_save_share: None,
             release_edit_change: Arc::new(|form, _| Ok(form.clone())),
             release_edit_save: None,
             release_edit_apply_step: None,

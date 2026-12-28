@@ -95,6 +95,12 @@ public struct OpenedReleaseEdit: Sendable {
     /// Where the editor's commands, such as its changes of the form, count
     /// until they end, as its parts' reads do.
     var unanswered: UnansweredCount?
+    /// The share of its audio each running release save has measured, by
+    /// release id, for the ring of the editor's save.
+    var saveShares: LatestStream<Double> = .releaseSaveShares()
+    /// Fills `saveShares` from core while the editor is open; `nil` where no
+    /// bridge is behind the editor.
+    var saveFeed: LatestFeed?
 }
 
 /// What a release editor asks core to do beyond its form, each by release
@@ -175,6 +181,10 @@ public final class ReleaseMetadataEditSession {
     private let commands: ReleaseEditCommands
     /// The form this editor holds, for as long as the editor is open.
     private let form: ReleaseEditFormCommands
+    /// The shares of the running release saves, this editor's among them.
+    private let saveShares: LatestStream<Double>
+    /// Fills `saveShares` while this editor is open.
+    private let saveFeed: LatestFeed?
     /// Where the editor's commands count until they end.
     let unanswered: UnansweredCount?
     @ObservationIgnored
@@ -201,6 +211,8 @@ public final class ReleaseMetadataEditSession {
         form = opened.form
         self.commands = commands
         unanswered = opened.unanswered
+        saveShares = opened.saveShares
+        saveFeed = opened.saveFeed
         following = opened.parts.follow(
             onValue: { [weak self] value in self?.receive(value) },
             onError: { [weak self] error in self?.failure = DisplayError(error)
@@ -609,10 +621,21 @@ extension ReleaseMetadataEditSession {
         operation != nil
     }
 
+    /// The share of its audio this editor's running save has measured.
+    var saveShare: LatestSource<Double> {
+        saveShares.source(for: releaseId)
+    }
+
+    /// Whether a save that measures the release's audio runs.
+    var isSavingAudio: Bool {
+        guard case .saving = operation else { return false }
+        return filesToRead != nil
+    }
+
     /// The line a save shows while it reads the audio files the form binds
     /// CUE sheets' FILE lines to; `nil` while no such save runs.
     var readingLine: String? {
-        guard case .saving = operation, let names = filesToRead
+        guard isSavingAudio, let names = filesToRead, !names.isEmpty
         else { return nil }
         return localizedCoreString(
             "ui.release_edit.reading_files",

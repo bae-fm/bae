@@ -10,7 +10,7 @@ mod stored_listing;
 pub use listing::{
     file_modified_at_ns, DirectoryListing, DirectoryReader, FileEntry, OsDirectoryReader,
 };
-pub use root::scan_for_candidates_with_reader_cancellable_and_directories;
+pub use root::{scan_for_candidates_with_reader_cancellable_and_directories, FoldersWalked};
 use scanned_decision::scanned_decision;
 pub use stored_listing::StoredDirectoryReader;
 
@@ -781,6 +781,7 @@ where
         &ScanCancellation::new(),
         |_| {},
         on_item,
+        |_| {},
     )
 }
 

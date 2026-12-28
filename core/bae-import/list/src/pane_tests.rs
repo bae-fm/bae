@@ -396,6 +396,7 @@ async fn the_detail_resumes_the_ledger_the_run_recorded() {
         catalog: bae_identify::CatalogStepView::NoneFound,
         isrc: bae_identify::IsrcStepView::Absent,
         search: bae_identify::SearchStepView::NotNeeded,
+        artwork_image: None,
     };
     save_verdict_with_ledger(&db, &candidate, "mb-verdict", Some(ledger.clone())).await;
 

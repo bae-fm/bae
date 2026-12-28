@@ -106,6 +106,8 @@ async fn ignoring_a_cue_sheet_shows_the_replacement_and_saves_it() {
     assert!(form.clone().with_sheet_place("missing".to_string(), SheetPlace::Ignored).is_err());
     let ignored = form.with_sheet_place(sheet.sheet_id.clone(), SheetPlace::Ignored).unwrap();
     let changed = editor.release_edit_parts(&ignored).await;
+    // The save measures the release's audio again and reads no other file.
+    assert_eq!(changed.files_to_read, Some(Vec::new()));
     assert_eq!(
         table_rows(&changed),
         [("Test Album".to_string(), "1".to_string(), bae_import::TrackAudition::Unsaved)]

@@ -162,8 +162,6 @@ const QUEUED: &str =
 const UPLOADS: &str =
     "The line says how far the uploads are or what holds them back, and the read passes each \
      file that waits to be sent.";
-const FOUND_SO_FAR: &str =
-    "The read says how many folders a scan has found so far, and counts them one by one.";
 const DOWNLOADS: &str =
     "The line says how far the downloads are, and the read counts their releases.";
 const METADATA: &str =
@@ -588,11 +586,6 @@ const GROW: &[Grows] = &[
             "bae_bridge_transfers::reads::storage_queues::StorageUploadQueue",
             "bae_views::activity_bars::UploadBarRead",
         ],
-    },
-    Grows {
-        with: &[ALBUMS],
-        why: FOUND_SO_FAR,
-        reads: &["bae_bridge_import::reads::folder_scans::ScanningFolders"],
     },
     Grows {
         with: &[ALBUMS],

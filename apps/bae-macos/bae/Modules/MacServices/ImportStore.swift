@@ -18,9 +18,14 @@ import SwiftUI
 @Observable
 public class ImportStore {
     /// An empty store, made on the main actor, where the streams it holds
-    /// are made and read.
+    /// are made and read. The subscription fills the folder scans' streams;
+    /// a shot's hold fixed values.
     @MainActor
-    public init() {}
+    public init(
+        folderScanShares: LatestStream<Double> = .folderScanShares()
+    ) {
+        self.folderScanShares = folderScanShares
+    }
 
     /// Everything the chrome around the list shows: the watched folders and
     /// whether Found has groups to fold. `nil` until
@@ -34,16 +39,14 @@ public class ImportStore {
     public private(set) var summary: BridgeImportQueueSummary?
 
     /// Where each watched folder's scan stands, from the folder scans' own
-    /// subscription: a scan moves its found count with every folder it walks,
-    /// which moves nothing the list shows. The value is `nil` until core
-    /// sends the first folder scans. Core's query sends a value only when it
-    /// changed, so `applyFolderScans` writes each delivery as it arrives.
+    /// subscription. The value is `nil` until core sends the first folder
+    /// scans. Core's query sends a value only when it changed, so
+    /// `applyFolderScans` writes each delivery as it arrives.
     public private(set) var folderScans: BridgeFolderScans?
 
-    /// The folders bae is scanning, each with how many folders its scan has
-    /// stored, from their own subscription: each folder a scan walks raises
-    /// its count, and that change leaves the folder scans as they are. The
-    /// list is empty until the first delivery.
+    /// The folders bae is scanning, from their own subscription. How far each
+    /// scan has got comes on the folder scans' streams. The list is empty
+    /// until the first delivery.
     public private(set) var scanningFolders: [BridgeScanningFolder] = []
 
     /// Take a delivered summary, unless it is the one already held.
@@ -136,6 +139,16 @@ public class ImportStore {
     /// hands the native bars.
     @ObservationIgnored
     public let importPercents = LatestStream<UInt32>.importPercents()
+
+    /// The share of the listed folders each folder scan has read, by watched
+    /// folder path, and under the empty key over all of them, for the rings.
+    @ObservationIgnored
+    public let folderScanShares: LatestStream<Double>
+
+    /// The same counts in folders, for the scan popover's words.
+    @ObservationIgnored
+    public let folderScanCounts =
+        LatestStream<BridgeFolderScanCount>.folderScanCounts()
 
     /// Look up a candidate by key across both source dicts. Used when the
     /// caller doesn't know (or doesn't care about) the candidate's source —

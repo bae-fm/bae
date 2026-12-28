@@ -249,12 +249,19 @@ public final class ReleaseEditor: Observable {
             bugReporter: bugReporter
         )
         try form.showParts()
+        let saveShares = LatestStream<Double>.releaseSaveShares()
+        let saveFeed = saveShares.feedReleaseSaves(
+            from: editing,
+            bugReporter: bugReporter
+        )
         return OpenedReleaseEdit(
             values: form.values,
             facts: form.facts(),
             parts: form.parts.reads,
             form: ReleaseEditFormCommands(sendingTo: form),
-            unanswered: unanswered
+            unanswered: unanswered,
+            saveShares: saveShares,
+            saveFeed: saveFeed
         )
     }
 

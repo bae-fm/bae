@@ -179,6 +179,8 @@ coven::write!(
         search_step: Option<&'static str>,
         search_album: Option<&'p str>,
         search_artist: Option<&'p str>,
+        artwork_position: Option<u32>,
+        artwork_total: Option<u32>,
         medium_conflict: Option<&'static str>,
         unattended_pick: Option<&'p str>,
         declined: Option<&'static str>,
@@ -188,16 +190,19 @@ coven::write!(
     INSERT INTO import_candidate_verdict
         (content_hash, identify_run, kind, track_count, error_detail, disc_id_step,
         barcode_step, catalog_step, isrc_step, search_step, search_album, search_artist,
-        medium_conflict, unattended_pick, declined, kept_own_draft)
+        artwork_position, artwork_total, medium_conflict, unattended_pick, declined,
+        kept_own_draft)
     VALUES (:content_hash, :identify_run, :kind, :track_count, :error_detail, :disc_id_step,
         :barcode_step, :catalog_step, :isrc_step, :search_step, :search_album, :search_artist,
-        :medium_conflict, :unattended_pick, :declined, :kept_own_draft)
+        :artwork_position, :artwork_total, :medium_conflict, :unattended_pick, :declined,
+        :kept_own_draft)
     ON CONFLICT DO UPDATE SET
         kind = excluded.kind, track_count = excluded.track_count, error_detail =
         excluded.error_detail, disc_id_step = excluded.disc_id_step, barcode_step =
         excluded.barcode_step, catalog_step = excluded.catalog_step, isrc_step =
         excluded.isrc_step, search_step = excluded.search_step, search_album =
-        excluded.search_album, search_artist = excluded.search_artist, medium_conflict =
+        excluded.search_album, search_artist = excluded.search_artist, artwork_position =
+        excluded.artwork_position, artwork_total = excluded.artwork_total, medium_conflict =
         excluded.medium_conflict, unattended_pick = excluded.unattended_pick, declined =
         excluded.declined, kept_own_draft = excluded.kept_own_draft
     RETURNING verdict_id
@@ -262,6 +267,14 @@ pub(super) fn store_outcome(
             search_step: steps.search,
             search_album: steps.search_album,
             search_artist: steps.search_artist,
+            artwork_position: outcome
+                .ledger()
+                .and_then(|ledger| ledger.artwork_image)
+                .map(|image| image.position),
+            artwork_total: outcome
+                .ledger()
+                .and_then(|ledger| ledger.artwork_image)
+                .map(|image| image.total),
             medium_conflict,
             unattended_pick,
             declined,

@@ -2959,13 +2959,26 @@ and say whether any folder's last scan failed or left it not watched and
 whether bae is scanning any folder. A scan stores its start, with the folder's
 volume, as it begins. Until the list has loaded, the menu's Folders section
 says *Reading…* and lists no folder. On a Mac, Windows or Linux, the menu's
-Filter section says *Reading…* until the filter's entries have loaded. The scan
-indicator lists each folder bae is scanning, with how many folders the scan has
-stored so far. Each folder's line in the menu offers *Refresh*, *Reveal in
+Filter section says *Reading…* until the filter's entries have loaded. Each
+folder's line in the menu offers *Refresh*, *Reveal in
 Finder* (*Show in file manager* on Windows and Linux) and *Remove folder*. On a
 Mac, Windows or Linux an open menu shows the folders, their scan states and the
 filter's counts as they change, and an open folder's submenu stays open while
 the folder is in the menu.
+
+**How far a scan has got.** While bae scans, the filter row shows a ring that
+fills with how many of the folders directly under the watched folders the scans
+have read, of those they have listed. The sum is over the watched folders whose
+scans have run since none was running: a folder whose scan ends stays in the
+sum until then, so the ring does not fall as one scan ends. A scan that fails or
+is cancelled takes its folder out of the sum, and one that starts again starts
+its folder's count again. The ring's arc turns while no scan of the sum has
+listed its folder, and while the folders listed number none. A click on the ring
+lists each folder bae is scanning, with how many of its folders the scan has
+read, such as *12 of 40 folders*. A folder whose scan has not listed it, or that
+has no folder in it, shows its name alone. The menu's line for a folder that is
+scanning shows that folder's own ring, on the same terms. bae keeps these counts
+in memory and sends them to the apps as they change.
 
 On a Mac, Windows or Linux, when a folder's scan failed or bae is not watching
 it, the import list's menu button shows a red mark, and so does the folder's
@@ -4142,8 +4155,12 @@ unique answer, and choosing between them is the person's.
 While the run is out, the pane names in words each thing it still waits on:
 a Disc ID or ISRC still being read from the folder, a catalog still being
 asked about a clue, the title search waiting on the clues, and the artwork
-still being read, which can add barcodes and catalog numbers. The search
-form reports that bae is still reading the artwork. The search form says nothing
+still being read, which can add barcodes and catalog numbers. Once bae reads an
+image of the artwork, the pane says which one of how many, as in *Reading
+artwork, 3 of 9…*, and the search form reports that bae is still reading the
+artwork, as in *Reading the artwork for suggestions, 3 of 9…*. Before bae reads
+the first image, and for a folder with no artwork to read, both say it without
+the count. The search form says nothing
 when reading the folder's text fails: the run ends as bae's own error, which the
 automatic section states.
 
@@ -5373,7 +5390,8 @@ its form, so a write reruns only the reads of what it changes:
 - The filed album returns the album a save files the release under.
 - The files a save reads first return one row for each audio file the form
   moves a CUE sheet's `FILE` line onto, in name order, which the editor names
-  in its *Reading …* line while a save runs.
+  in its *Reading …* line while a save runs. The read answers nothing while the
+  form makes no choice about a CUE sheet, when a save measures no audio.
 
 Whether anything changed, why the form can't be saved, and the media and
 Discogs details the pressing's Add menus offer are values of the form alone,
@@ -5411,6 +5429,13 @@ starting over changes the form and writes nothing until a save. A release with
 nothing applied saves its edited fields alone, its mediums, roles and works as
 stored. A save decides each label as an import does (§2.3), and a label the
 person left as it was keeps the library label it named.
+
+**How far a save has got.** While a save measures the release's audio, the
+editor shows a ring before *Cancel* and *Save* that fills with the share of the
+audio measured, and beside it the *Reading …* line when the save reads a file
+first. The arc turns while the save reads the sheets, before it measures. A save
+that measures no audio shows neither. The share goes to the apps as a stream of
+fast values, by release id.
 
 Every editor holds a form of its own, so the editor sheet and the import
 pane open on the same release, or MCP's re-identify while either is open,
@@ -11237,8 +11262,8 @@ composition root work.
 | bae-bridge-motion | interface: the apps | the springs that the desktop apps move their screens on, with their shapes, and the rectangle that their motions place things with. For the apps' motion tests, which a release compiles without, it also has the record of what one display frame shows of a scrolled view and the checks that judge a run of such frames. The album grid's crate, `bae-bridge-playback` and the GPUI app use it, and so does the Mac app |
 | bae-bridge-album-grid | interface: the apps | the album grid's layout and motion, as functions of what an app measures and knows of the list: its rows, the slot on top and how it carries into another list, the open detail's place, which spring a change of layout moves on and where each slot starts and ends that motion. For the apps' motion tests, which a release compiles without, it also has the record of what one display frame shows of the grid's detail and heading, beside the shared record of `bae-bridge-motion`, and the checks that judge them. The GPUI app calls it. The Mac app calls it for the columns, the rows and their slots, the slot on top, the scroll and heading, the open detail's place, and the spring of a change with where the open detail starts it and where each leaving slot starts and ends it; it finds where a card or a heading starts by its album or artist itself. Its motion tests call the checks |
 | bae-bridge-albums | interface: the apps | the album grid, artist and composer browse lists, album pages and release details, with their live reads, records and actions. The open library's handle gives the apps the albums object through `albums()` |
-| bae-bridge-editing | interface: the apps | desktop release editing: the form a release editor holds and each change to it, the calls that open the form, change it from a catalog release or the files' tags, and save it, the live reads of the editor's parts, and their records. The open library's handle gives the apps the editing object through `editing()` |
-| bae-bridge-import | interface: the apps | desktop import: the import list with its counts, selection and bulk actions, a candidate's pane and each change to it, watched folders, identification and typed search, the cover pickers and a candidate's pictures, and the calls that start and cancel imports, with their live reads and records. The reads of the folder scans' statuses, of the folders being scanned, of the folder images a lightbox shows, of a candidate's cover picker, of the head, images and files of a folder that failed validation, of the list's queue summary, of the import counts, of the list's selected rows and the keys it shows, of a release's position in the list and the release beside the selected ones, of what a view change comes to, of where a revealed candidate shows, of the key at a position of the list, of which candidate bae identifies first, of a candidate's pane's head, album artists, filed album and left-out audio, of its typed search and of its identify state and match cards are the crate's own, over the import domain's fragments. The pane's summary, track table, unplayed files and images run the import domain's own reads, which its operations run too. The statuses, the folders being scanned, the folder images, the queue summary and the import counts generate their records, and the crate builds the picker's groups and the cover it shows from one row of its read. A phone's build of the crate holds nothing. The open library's handle gives the desktop apps the import object through `import()` |
+| bae-bridge-editing | interface: the apps | desktop release editing: the form a release editor holds and each change to it, the calls that open the form, change it from a catalog release or the files' tags, and save it, the live reads of the editor's parts, and their records. How far each save that measures audio has got goes to the apps as a stream of fast values. The open library's handle gives the apps the editing object through `editing()` |
+| bae-bridge-import | interface: the apps | desktop import: the import list with its counts, selection and bulk actions, a candidate's pane and each change to it, watched folders, identification and typed search, the cover pickers and a candidate's pictures, and the calls that start and cancel imports, with their live reads and records. The reads of the folder scans' statuses, of the folders being scanned, of the folder images a lightbox shows, of a candidate's cover picker, of the head, images and files of a folder that failed validation, of the list's queue summary, of the import counts, of the list's selected rows and the keys it shows, of a release's position in the list and the release beside the selected ones, of what a view change comes to, of where a revealed candidate shows, of the key at a position of the list, of which candidate bae identifies first, of a candidate's pane's head, album artists, filed album and left-out audio, of its typed search and of its identify state and match cards are the crate's own, over the import domain's fragments. The pane's summary, track table, unplayed files and images run the import domain's own reads, which its operations run too. The statuses, the folders being scanned, the folder images, the queue summary and the import counts generate their records, and the crate builds the picker's groups and the cover it shows from one row of its read. How far each folder scan has got goes to the apps as a stream of fast values. A phone's build of the crate holds nothing. The open library's handle gives the desktop apps the import object through `import()` |
 | bae-bridge-people | interface: the apps | the person, composer and work pages and artist pickers, with their live reads, records, catalog requests and edits. The open library's handle gives the apps the people object through `people()` |
 | bae-bridge-playback | interface: the apps | playing and the transport, the preview player, the playback queue with its long list of upcoming tracks, which row the desktop queue keeps in place while a move waits, where the desktop queue's rows start when they change and on which spring they move, and casting, with their live reads, records and calls, what a drop on the desktop queue does, the fast values of how much of the playing track this device holds, and what the platform tells playback: its time zone, its audio focus and the answer to an AirPlay code request. The open library's handle gives the apps the playback object through `playback()` |
 | bae-bridge-playlists | interface: the apps | the playlist lists and whether each is empty, the Add to playlist menu's targets, the check that this person can make a playlist, a playlist page's head and entries, and the calls that make, change and play a playlist, with their records. The open library's handle gives the apps the playlists object through `playlists()` |
@@ -12991,7 +13016,6 @@ that they ask about:
 - the albums that a Subsonic client asks for in a random order
 - how much waits to be sent, which reads each change and each file that waits
 - how far the downloads are, which reads each release in the batch
-- how many folders a scan has found so far
 
 Two reads that no screen shows read a whole list at once: a scan reads what bae
 knows of each file in a watched folder, and the automation tools list each
@@ -13294,7 +13318,7 @@ Beside them, keyed by the release an import made:
 |---|---|
 | `import_candidate_signals`, `import_candidate_signal_value`, `import_candidate_text_line` | the clues read off a candidate (§3.3), or those a run in flight last read (A.5). One index of `import_candidate_signals` leads with the files and goes on with the run, and one has the rows of a run in flight, by their run, each once |
 | `import_candidate_lookup_choices`, `import_candidate_chosen_catalog`, `import_candidate_discounted_catalog`, `import_candidate_excluded_barcode` | what the person let the lookups use |
-| `import_candidate_verdict` | what a run concluded: found, not found, manual only, failed or error; how each clue stood in the run it laid out; a medium conflict. Owned by a candidate's files, or by a run in flight (A.5), whose row may be `running`; this table names its owner; its matches, its failures and its ledger rows name the verdict. For a found verdict, the write that stores it also stores what it decides (§3.5): the release it picks, or why it picks none (the folder's files rule out the medium of every release found, it found nothing that fits, it found several pressings, it could not read a record in full, or bae cannot check the tracklist). One index leads with the files and goes on with the run, and one has the rows of a run in flight, by their run, each once |
+| `import_candidate_verdict` | what a run concluded: found, not found, manual only, failed or error; how each clue stood in the run it laid out; for a run in flight, which image of its artwork it is reading, of how many (both or neither, and only while barcodes or catalog numbers are still scanning); a medium conflict. Owned by a candidate's files, or by a run in flight (A.5), whose row may be `running`; this table names its owner; its matches, its failures and its ledger rows name the verdict. For a found verdict, the write that stores it also stores what it decides (§3.5): the release it picks, or why it picks none (the folder's files rule out the medium of every release found, it found nothing that fits, it found several pressings, it could not read a record in full, or bae cannot check the tracklist). One index leads with the files and goes on with the run, and one has the rows of a run in flight, by their run, each once |
 | `import_candidate_verdict_failure` | the lookups a failed verdict's run could not get answered, in the order it sent them: the clue or fetch (a Disc ID, a barcode, a catalog number, the title search, the ISRCs, an offered row's pressing, the picked release's cover or a page saying which album it is), the catalog that failed it, and how it failed. The pane says in lines of their own the ones no failed cell of the verdict's ledger shows: every one where the pane offers no releases; under offered releases, the failed fetches of the picked release, and each other lookup once as a line saying the list is missing its results, without repeats |
 | `import_candidate_match` and its `_label`, `_barcode`, `_cover_copy`, `_link`, `_album_link`, `_medium` tables | every release a run returned, once: the ones it offers, the ones set aside, and the ones a lookup found that neither lists, with the pressing row of a listed one; each label with the catalog ids the lookup gave it; a Discogs cover with the page of the release or master whose document lists it. A typed search's releases are rows too, owned by the search and each under the catalog part that returned it, held only while that part stands answered (A.5). A search's release states its pressing row, its card (the list place of the card's first release), its place among its row's records, the section of the card its row shows in and the row's place in that section; a ledger cell's release states the same for the cell's own list. A release a verdict or run lists also states which of its fields the folder's text agrees with (Disc ID, barcode, catalog number, label, year, country, album title, album artist), and states its card and place the same way. A match's album's first year is not kept: it is read from the stored catalog release the match names (A.8), as that release is stored now |
 | `import_candidate_lookup_value`, `import_candidate_lookup`, `import_candidate_lookup_release` | the run's rows (each Disc ID, barcode and catalog number, the ISRCs, the title search), each row's lookups by catalog with what each answered, and the releases each found, as the match rows holding them; a release a Disc ID's lookup found is what its Disc ID agreement is read from |

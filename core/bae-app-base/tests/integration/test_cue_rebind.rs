@@ -259,10 +259,29 @@ async fn a_cue_sheet_moves_to_another_audio_file_of_its_release() {
     };
     let album_before =
         album_loudness(records.find_release_by_id(&imported.release_id).await.unwrap());
-    let saved = editor
-        .save_release_edit(picked, bae_import::GonePick::Refuse, bae_import::LostTrackData::Refuse)
-        .await
-        .expect("save the form");
+    let mut measurements = editor.watch_save_measurements();
+    let save = editor.save_release_edit(
+        picked,
+        bae_import::GonePick::Refuse,
+        bae_import::LostTrackData::Refuse,
+    );
+    tokio::pin!(save);
+    let mut shares = Vec::new();
+    // Read the shares before each step of the save, so none goes unread while
+    // the save still runs.
+    let saved = loop {
+        tokio::select! {
+            biased;
+            Ok(()) = measurements.changed() => {
+                shares.extend(measurements.shares().get(&imported.release_id).copied());
+            }
+            saved = &mut save => break saved.expect("save the form"),
+        }
+    };
+    assert!(!shares.is_empty(), "the save reports the share of its audio measured");
+    assert!(shares.iter().all(|share| (0.0..=1.0).contains(share)), "{shares:?}");
+    assert!(shares.is_sorted_by(|earlier, later| earlier <= later), "{shares:?}");
+    assert!(measurements.shares().is_empty(), "an ended save reports no share");
     assert!(saved.sheet_files.is_empty(), "the saved form opens on what the save wrote");
     let audio = library.records().get_release_audio(&imported.release_id).await.unwrap();
     assert_eq!(audio.formats.len(), 3);

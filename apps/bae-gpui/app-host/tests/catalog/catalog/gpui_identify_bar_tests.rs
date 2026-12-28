@@ -34,7 +34,7 @@ async fn bar(app: &FakeApp, asked: &Asked) -> HarnessWindow {
         let bar = GpuiIdentifyBar {
             id: "identify-bar".into(),
             identify_enabled: true,
-            reading: None,
+            wait: None,
             automatic: Rc::new(asked.press("automatic")),
             search: Rc::new(asked.press("search")),
             metadata: Rc::new(move |command, window, cx| {

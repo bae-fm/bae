@@ -24,6 +24,6 @@ Automatic draws itself from its run's state (`automatic`), as the app's MacFindO
 | `awaiting-catalog` | a dash | the band, then the children |
 | `found` (the default) | nothing | the band, then the children: what the run found |
 
-`dimmed` names a collapsed section with nothing to show, which draws at 55%. `scanning` ends the band with the artwork wait chip. `chips`, `titleSearch` and `offered` are the run's identifier band, a `MacIdentifierBand`, with a rule under it.
+`dimmed` names a collapsed section with nothing to show, which draws at 55%. `scanning` ends the band with the artwork wait chip, with the image being read of how many when given, such as `3 of 9`. `chips`, `titleSearch` and `offered` are the run's identifier band, a `MacIdentifierBand`, with a rule under it.
 
 **In the code:** macOS: `MacFindOnline` (`apps/bae-macos/bae/Modules/ReleaseEditing/MacFindOnline.swift`), drawn from values, with `MacFindOnlineContainer` reading the Discogs bar's state for it, and `FindOnlineHeader`, `FindOnlineDiscogsBar`, `FindOnlineSectionHeader`, `FindOnlineAutomaticSection` and `FindOnlineSearchResults` beside it.

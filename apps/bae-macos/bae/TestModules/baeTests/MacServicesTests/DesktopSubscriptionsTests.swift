@@ -343,6 +343,10 @@ extension DesktopSubscriptionsTests {
             opened.sorted() == [
                 "FolderScansSubscription",
                 "ImportCountsSubscription",
+                // The import percents, and the folder scans' counts as the
+                // rings' shares and the popover's words.
+                "ImportFastValueStream",
+                "ImportFastValueStream",
                 "ImportFastValueStream",
                 "ImportFilterEntriesSubscription",
                 "ImportListCountSubscription",
@@ -438,6 +442,18 @@ extension DesktopSubscriptionsTests {
         )
         #expect(test.importStore.scanningFolders.isEmpty)
         #expect(test.importStore.folderScans?.hasProblem == false)
+
+        // One count reaches the rings' shares and the popover's counts.
+        let count = BridgeFolderScanCount(read: 3, listed: 12, share: 0.25)
+        test.handle.fakeImport.publishFolderScanCount(count, for: folder)
+        try await test.settle()
+        #expect(
+            test.importStore.folderScanShares.source(for: folder).latest == 0.25
+        )
+        #expect(
+            test.importStore.folderScanCounts.source(for: folder).latest
+                == count
+        )
 
         try await test.stop()
     }

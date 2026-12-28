@@ -673,7 +673,8 @@ extension PreviewData {
                 isrc: .absent,
                 search: .notNeeded,
                 foundKinds: [],
-                readingArtwork: false
+                readingArtwork: false,
+                artworkImage: nil
             ),
             // The band's cells show both failures.
             failureLines: nil,
@@ -769,6 +770,7 @@ extension PreviewData {
         groups: [ReleaseGroup] = [],
         search: TypedSearch? = nil,
         signals: Signals? = nil,
+        artworkImage: BridgeArtworkImageNumber? = nil,
         loadingPick: LoadingPick? = nil,
         needsYou: BridgeNeedsYouReason? = nil,
         musicBrainzBusy: Bool = false,
@@ -804,6 +806,7 @@ extension PreviewData {
             isImporting: false,
             isActionable: true,
             signals: signals,
+            artworkImage: artworkImage,
             needsYou: needsYou,
         )
     }

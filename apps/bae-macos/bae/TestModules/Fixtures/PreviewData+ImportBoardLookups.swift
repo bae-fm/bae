@@ -81,7 +81,8 @@ extension PreviewData {
             search: lowTideHoursTitleSearch(lookup),
             foundKinds: searching
                 ? [.discId, .barcode] : [.discId, .barcode, .catalog],
-            readingArtwork: false
+            readingArtwork: false,
+            artworkImage: nil
         )
     }
 

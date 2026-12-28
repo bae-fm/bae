@@ -59,6 +59,12 @@ impl ImportServiceHandle {
         self.runtime.watch_import_percents()
     }
 
+    /// How far the scans of whole watched folders have got, now and as they
+    /// move.
+    pub fn watch_scan_counts(&self) -> crate::ScanCountsWatch {
+        self.services.scan_counter.watch()
+    }
+
     /// Every key's runtime as each write of its standing leaves it, in the
     /// order they land, from now on, for a test that checks that order.
     #[cfg(any(test, feature = "test-utils"))]

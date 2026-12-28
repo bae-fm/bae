@@ -2,9 +2,9 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     theme::{GpuiWindowTheme, ThemeSpace},
-    BridgeBarcodeStep, BridgeCatalogCandidate, BridgeCatalogStep, BridgeChipLook, BridgeChipState,
-    BridgeChipTrailing, BridgeDiscIdRow, BridgeDiscIdStep, BridgeIdentifyRun, BridgeIsrcStep,
-    BridgeLookupState, BridgeSearchStep, BridgeSignalValueRow,
+    BridgeArtworkImageNumber, BridgeBarcodeStep, BridgeCatalogCandidate, BridgeCatalogStep,
+    BridgeChipLook, BridgeChipState, BridgeChipTrailing, BridgeDiscIdRow, BridgeDiscIdStep,
+    BridgeIdentifyRun, BridgeIsrcStep, BridgeLookupState, BridgeSearchStep, BridgeSignalValueRow,
 };
 use bae_gpui_bae_kit_views::{GpuiPopover, PopoverArrow};
 use bae_gpui_release_editing::{
@@ -87,6 +87,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 12] = [
     component("gpui.component.identifier-band.reading-artwork", |window, cx| {
         let mut run = silent();
         run.reading_artwork = true;
+        run.artwork_image = Some(BridgeArtworkImageNumber { position: 3, total: 9 });
         show(run, None, window, cx)
     }),
 ];
@@ -188,6 +189,7 @@ pub(super) fn silent() -> BridgeIdentifyRun {
         search: BridgeSearchStep::NotNeeded,
         found_kinds: Vec::new(),
         reading_artwork: false,
+        artwork_image: None,
     }
 }
 

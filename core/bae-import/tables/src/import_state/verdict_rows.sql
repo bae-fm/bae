@@ -37,6 +37,10 @@ CREATE TABLE IF NOT EXISTS import_candidate_verdict (
     -- named none.
     search_album  TEXT CHECK (search_album <> ''),
     search_artist TEXT,
+    -- The image of the artwork a run in flight is reading, `artwork_position`
+    -- of `artwork_total`, both NULL while it reads none.
+    artwork_position INTEGER,
+    artwork_total    INTEGER,
     -- How bae broke on its own side, for an 'error' verdict: the error chain
     -- the person is shown.
     error_detail  TEXT CHECK (error_detail IS NULL OR error_detail <> ''),
@@ -74,6 +78,11 @@ CREATE TABLE IF NOT EXISTS import_candidate_verdict (
            OR (disc_id_step IS NOT 'reading' AND barcode_step IS NOT 'scanning'
                AND catalog_step IS NOT 'scanning' AND isrc_step IS NOT 'reading'
                AND search_step IS NOT 'waiting')),
+    CHECK ((artwork_position IS NULL) = (artwork_total IS NULL)),
+    CHECK (artwork_position BETWEEN 1 AND artwork_total),
+    -- An image is read only while a clue the artwork feeds is scanning.
+    CHECK (artwork_position IS NULL
+           OR barcode_step IS 'scanning' OR catalog_step IS 'scanning'),
     CHECK ((kind IN ('not_found', 'error')) = (track_count IS NULL)),
     CHECK ((kind = 'error') = (error_detail IS NOT NULL)),
     CHECK (medium_conflict IS NULL OR kind IN ('found', 'failed')),

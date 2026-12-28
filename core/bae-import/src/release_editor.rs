@@ -27,14 +27,17 @@ mod error;
 mod metadata;
 #[cfg(any(test, feature = "test-utils"))]
 mod parts;
+pub(crate) mod save_measurements;
 
 pub use error::ReleaseEditError;
 #[cfg(any(test, feature = "test-utils"))]
 pub use parts::ReleaseEditParts;
+pub use save_measurements::SaveMeasurementsWatch;
 
 use crate::*;
 use bae_records::DbAlbum;
 use bae_store::Store;
+use std::sync::Arc;
 
 /// The live read of one part of a release editor: the request is the form
 /// the editor holds, and each value is the part for the form last set. With no
@@ -57,6 +60,8 @@ pub struct ReleaseEditor {
     /// release's files take their places from.
     files: coven::FileBudget,
     loudness_parallelism: std::num::NonZeroUsize,
+    /// The share of its audio each running save has measured.
+    save_measurements: save_measurements::SaveMeasurements,
     diagnostics: bae_diagnostics::Diagnostics,
     runtime_handle: tokio::runtime::Handle,
     clock: coven::ClockRef,
@@ -87,12 +92,18 @@ impl ReleaseEditor {
             release_reads,
             files,
             loudness_parallelism,
+            save_measurements: save_measurements::SaveMeasurements::new(),
             diagnostics,
             runtime_handle,
             clock,
             ids,
             closing,
         }
+    }
+
+    /// How far each running save that measures audio has got, by release id.
+    pub fn watch_save_measurements(&self) -> SaveMeasurementsWatch {
+        self.save_measurements.watch()
     }
 
     /// The audio a catalog release is read against for the library release
@@ -322,6 +333,8 @@ impl ReleaseEditor {
             },
             (GonePick::Unpick, _) => bae_records::GonePicks::Unpick { unpicked: None },
         };
+        // Held until the save ends, so the editor's ring stays full while the write runs.
+        let measurement = Arc::new(self.save_measurements.measure(&release_id));
         let rebound = service::rebound_sheet_audio(
             &inputs,
             &self.records,
@@ -332,6 +345,7 @@ impl ReleaseEditor {
             self.clock.clone(),
             self.ids.clone(),
             &form,
+            measurement.clone(),
         )
         .await?;
         let lays_out = !form.sheet_places.is_empty()

@@ -5,7 +5,7 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     BridgeError, BridgeErrorCategory, BridgeFolderScanStatus, BridgePendingFilter,
 };
-use bae_gpui_import_window::{GpuiImportFilterRow, ImportListControls};
+use bae_gpui_import_window::{GpuiImportFilterRow, ImportListControls, ScanStreams};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{point, px, AppContext, Modifiers, TestAppContext};
 
@@ -20,7 +20,9 @@ async fn row(text: &'static str) -> Stage<GpuiImportFilterRow> {
             (parts.theme.clone(), parts.strings.clone(), parts.stack.clone());
         let state = menu_state(entries(0), complete());
         let trailing = cx.new(|cx| {
-            ImportListControls::new(state, actions(&log), theme.clone(), strings.clone(), stack, cx)
+            let (theme, strings) = (theme.clone(), strings.clone());
+            let streams = ScanStreams::default();
+            ImportListControls::new(state, actions(&log), theme, strings, stack, streams, cx)
         });
         let edited = log.clone();
         cx.new(|cx| {

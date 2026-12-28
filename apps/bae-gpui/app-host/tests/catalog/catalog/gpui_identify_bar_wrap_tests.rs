@@ -39,7 +39,7 @@ impl Render for Pane {
         let bar = GpuiIdentifyBar {
             id: "identify-bar".into(),
             identify_enabled: true,
-            reading: None,
+            wait: None,
             automatic: Rc::new(|_, _| {}),
             search: Rc::new(|_, _| {}),
             metadata: Rc::new(|_, _, _| {}),

@@ -353,6 +353,7 @@ async fn a_new_window_scale_measures_the_chips_again(_cx: &mut TestAppContext) {
             chip: chip(BridgeChipLook::Found, BridgeChipTrailing::Nothing),
         },
         reading_artwork: true,
+        artwork_image: None,
         ..bare_run()
     };
     let (mut window, _, _) = open(run).await;

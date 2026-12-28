@@ -391,6 +391,7 @@ parallel_swift_library(
         "UITestSupport/FakeCore/Reads/FakeUploadingLine.swift",
         "UITestSupport/FakeCore/Reads/FakeFastValueStream.swift",
         "UITestSupport/FakeCore/Reads/NoopTrackBufferedStream.swift",
+        "UITestSupport/FakeCore/Reads/NoopReleaseSaveShareStream.swift",
         "UITestSupport/FakeCore/Reads/SilentAdminChanges.swift",
         "UITestSupport/FakeCore/Reads/SilentCanCreatePlaylist.swift",
         "UITestSupport/FakeCore/Reads/SilentLibraryName.swift",

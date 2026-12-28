@@ -192,3 +192,20 @@ async fn file_picked_for_a_sheet_shows_in_the_draft(_cx: &mut TestAppContext) {
     editor.window.app.settle().unwrap();
     editor.finish();
 }
+
+/// A save that measures the release's audio and reads no file, as one of an ignored sheet does,
+/// shows its ring and no line.
+#[gpui::test]
+async fn a_save_that_reads_no_file_shows_its_ring(_cx: &mut TestAppContext) {
+    let mut opening = saved(sides());
+    opening.files_to_read = Some(Vec::new());
+    let mut editor = SavedEditor::open(opening, picked).await;
+    assert_eq!(editor.spinners(), 0);
+    editor.window.app.host.line.hold("save_release_edit");
+    editor.press_answering("Save", SAVE, 1);
+    assert_eq!(editor.spinners(), 1);
+    assert!(!editor.paints("Reading"));
+    editor.window.app.host.line.release("save_release_edit");
+    editor.window.app.settle().unwrap();
+    editor.finish();
+}

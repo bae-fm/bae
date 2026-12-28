@@ -33,7 +33,7 @@ mod progress;
 mod reconcile;
 mod release_previews;
 mod sheet_rebind;
-pub use sheet_rebind::rebound_sheet_audio;
+pub(crate) use sheet_rebind::rebound_sheet_audio;
 mod track_files;
 mod worker;
 

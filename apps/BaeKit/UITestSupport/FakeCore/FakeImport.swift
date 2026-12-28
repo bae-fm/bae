@@ -65,6 +65,10 @@
             /// which a test feeds.
             public let importPercents =
                 Recorded<FakeImportFastValueStream?>(nil)
+            /// The streams the app opened of how far each folder scan has
+            /// got, which a test feeds together.
+            public let folderScanCounts =
+                Recorded<[FakeImportFastValueStream]>([])
             public let folderChange = Recorded<
                 (@Sendable (FolderAction, Data) throws -> BridgeFolderScans)?
             >(nil)
@@ -612,6 +616,13 @@
                 return stream
             }
 
+            public override func feedFolderScanCounts() -> ImportFastValueStream
+            {
+                let stream = FakeImportFastValueStream(line: line)
+                folderScanCounts.change { $0.append(stream) }
+                return stream
+            }
+
             public override func subscribeFolderScans()
                 -> FolderScansSubscription
             {
@@ -673,6 +684,24 @@
                 publishFolders(scans)
                 scanningFolders.change { $0 = scanning }
                 for read in scanningReads.all { read.values.owe(scanning) }
+            }
+
+            /// Owes each stream of the folder scans' counts `count` as what
+            /// the folder at `path` holds now, `nil` once it holds none.
+            public func publishFolderScanCount(
+                _ count: BridgeFolderScanCount?,
+                for path: Data
+            ) {
+                for stream in folderScanCounts.value {
+                    stream.owe([
+                        .init(
+                            key: path,
+                            value: count.map {
+                                .folderScanCount(count: $0)
+                            }
+                        )
+                    ])
+                }
             }
 
             /// Makes `next` how far identifications and imports have got,

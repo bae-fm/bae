@@ -318,7 +318,7 @@
 .bae-m-menu-item-off .bae-m-menu-keys { color: inherit; }
 .bae-m-menu-accessory { display: inline-flex; color: var(--text-secondary); }
 .bae-m-menu-accessory-problem { color: var(--danger); }
-.bae-m-menu-item-on .bae-m-menu-accessory { color: var(--on-fill); }
+.bae-m-menu-item-on .bae-m-menu-accessory, .bae-m-menu-item-on .bae-m-menu-accessory .bae-accent { color: var(--on-fill); }
 .bae-m-qrscan { height: 300px; box-sizing: border-box; padding: var(--space-edge); border-radius: var(--radius-card); background: var(--well); display: flex; align-items: center; justify-content: center; text-align: center; font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-secondary); }
 .bae-m-qrscan-camera { background: var(--backdrop); }
 

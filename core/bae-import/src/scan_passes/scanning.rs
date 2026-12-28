@@ -107,9 +107,9 @@ fn start_folder_walk(
     coven::task::blocking_completing(FOLDER_WALK, diagnostics.bug_sink(), walk)
 }
 
-pub(super) async fn cancel_and_join_folder_walk(
+pub(super) async fn cancel_and_join_folder_walk<Said>(
     cancellation: &crate::folder_scanner::ScanCancellation,
-    item_rx: &mut mpsc::Receiver<crate::folder_scanner::WalkItem>,
+    item_rx: &mut mpsc::Receiver<Said>,
     walk: FolderWalk,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<(), crate::ImportError> {
@@ -124,6 +124,13 @@ pub(super) async fn cancel_and_join_folder_walk(
         }
         Ok(_) | Err(_) => Ok(()),
     }
+}
+
+/// What the walk of a whole root hands the task that stores it, in the order
+/// it said it.
+enum Walked {
+    Item(crate::folder_scanner::WalkItem),
+    Folders(crate::folder_scanner::FoldersWalked),
 }
 
 /// How a whole-root scan ended.
@@ -172,6 +179,9 @@ pub(super) async fn rescan_and_reconcile(
     cancellation: &crate::folder_scanner::ScanCancellation,
 ) -> ScanEnded {
     let services = &scan.services;
+    // Dropped by each way out of the pass but a whole read of the root, which
+    // takes the root's count out.
+    let count = services.scan_counter.begin(root);
     let volume = volume_kind(root, &services.diagnostics).await;
     let generation = match begin_scan(root, volume, services).await {
         Ok(generation) => generation,
@@ -192,7 +202,7 @@ pub(super) async fn rescan_and_reconcile(
     // stored status says it failed.
     let outcome = bae_util::task_failure::caught(
         "scan a watched folder",
-        walk_and_reconcile(root, generation, scan, cancellation),
+        walk_and_reconcile(root, generation, scan, cancellation, count),
     )
     .await
     .unwrap_or_else(|bug| Err(TaskFailed::Panicked(services.diagnostics.panicked(bug)).into()));
@@ -243,6 +253,7 @@ async fn walk_and_reconcile(
     generation: u64,
     scan: &ScanServices,
     cancellation: &crate::folder_scanner::ScanCancellation,
+    count: crate::scan_counts::PassCount,
 ) -> Result<(), crate::ImportError> {
     let services = &scan.services;
     let event_tx = &services.event_tx;
@@ -275,7 +286,7 @@ async fn walk_and_reconcile(
     // Bound the duplicate candidate payloads waiting on the store's writes.
     // The blocking producer naturally pauses when the async consumer falls
     // behind, which caps memory on fast local trees.
-    let (item_tx, mut item_rx) = mpsc::channel(SCAN_ITEMS_WAITING);
+    let (walked_tx, mut walked_rx) = mpsc::channel(SCAN_ITEMS_WAITING);
     let walk = start_folder_walk(&services.diagnostics, move || {
         let mut seen_directories = HashSet::new();
         // When each directory was last touched, for the cheap check that
@@ -321,9 +332,19 @@ async fn walk_and_reconcile(
                     // already bailed out (an added-state lookup failed) or the
                     // service is shutting down — in both cases there is nothing left
                     // to emit to, and the walk has no way to stop early.
-                    if item_tx.blocking_send(item).is_err() {
+                    if walked_tx.blocking_send(Walked::Item(item)).is_err() {
                         debug!(
                             "scanned candidate dropped: no receiver for {}",
+                            dropped_item_root.display()
+                        );
+                    }
+                },
+                |folders| {
+                    // As for an item: a receiver that is gone counts nothing
+                    // more.
+                    if walked_tx.blocking_send(Walked::Folders(folders)).is_err() {
+                        debug!(
+                            "folder count dropped: no receiver for {}",
                             dropped_item_root.display()
                         );
                     }
@@ -340,16 +361,24 @@ async fn walk_and_reconcile(
     // A stale generation is found out by the write: `save_folder_scan_items`
     // writes nothing and returns `None` once a newer scan or decision has
     // taken the root, and that is where this walk stops.
-    while let Some(first) = item_rx.recv().await {
+    while let Some(first) = walked_rx.recv().await {
         // Every item the walk handed over while the last write ran is
         // stored in one write, so a walk that outpaces its writes commits
         // once for the items waiting rather than once for each.
-        let mut waiting = vec![first];
-        while waiting.len() < SCAN_ITEMS_WAITING {
-            let Ok(item) = item_rx.try_recv() else {
-                break;
-            };
-            waiting.push(item);
+        let mut waiting = Vec::new();
+        // The folders read, which count once what they yielded is stored.
+        let mut folders_read = 0;
+        let mut next = Some(first);
+        while let Some(walked) = next {
+            match walked {
+                Walked::Item(item) => waiting.push(item),
+                Walked::Folders(crate::folder_scanner::FoldersWalked::Listed(folders)) => {
+                    count.listed(folders)
+                }
+                Walked::Folders(crate::folder_scanner::FoldersWalked::Read) => folders_read += 1,
+            }
+            next =
+                if waiting.len() < SCAN_ITEMS_WAITING { walked_rx.try_recv().ok() } else { None };
         }
         let mut items = Vec::with_capacity(waiting.len());
         for item in waiting {
@@ -381,7 +410,7 @@ async fn walk_and_reconcile(
             {
                 cancel_and_join_folder_walk(
                     cancellation,
-                    &mut item_rx,
+                    &mut walked_rx,
                     walk,
                     &services.diagnostics,
                 )
@@ -401,10 +430,11 @@ async fn walk_and_reconcile(
         )
         .await?
         {
-            cancel_and_join_folder_walk(cancellation, &mut item_rx, walk, &services.diagnostics)
+            cancel_and_join_folder_walk(cancellation, &mut walked_rx, walk, &services.diagnostics)
                 .await?;
             return Ok(());
         }
+        count.read(folders_read);
     }
 
     // The walk finished (or failed) once its sender dropped and closed the
@@ -458,6 +488,7 @@ async fn walk_and_reconcile(
     }
     event_tx.send(crate::ImportEvent::Scan(ScanEvent::Finished));
     drop(commit);
+    count.finished();
     Ok(())
 }
 

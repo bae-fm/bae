@@ -773,6 +773,7 @@ pub(super) fn scan_with_reader<R: DirectoryReader, F: FnMut(WalkItem)>(
         &ScanCancellation::new(),
         |_| {},
         on_item,
+        |_| {},
     )
 }
 

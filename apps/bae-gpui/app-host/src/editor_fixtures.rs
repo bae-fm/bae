@@ -329,7 +329,11 @@ pub fn owe_search_reads(search: &FakeCandidateSearch) {
         unusable_barcode: None,
         status: BridgeSearchStatus::Found,
     };
-    search.owe_search_head(BridgeSearchHead { typed: Some(typed), signals: None });
+    search.owe_search_head(BridgeSearchHead {
+        typed: Some(typed),
+        signals: None,
+        artwork_image: None,
+    });
     search.owe_search_sources(BridgeSearchSources { sources: Vec::new() });
     let rows = vec![pressings::pressing(pressings::cd())];
     let groups = vec![pressings::low_tide_hours(&["Low Tide Hours"], rows)];

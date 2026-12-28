@@ -15,7 +15,7 @@ use bae_gpui_bae_kit::{
     BridgeRawReleaseEdit, BridgeSourceAudioSummary,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore, PersonSources};
-use bae_gpui_bae_kit_store::FastValueArrival;
+use bae_gpui_bae_kit_store::{FastValueArrival, RingShare};
 use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
     shot_elements::shown_text,
@@ -24,7 +24,8 @@ use bae_gpui_bae_kit_views::{
     NoticeAction, NoticeHeading, NoticeLook, NoticeRow,
 };
 use bae_gpui_components::{
-    GpuiDiscogsDataNotice, GpuiProgressContainer, GpuiRecordLinks, ProgressLook, ProgressStep,
+    GpuiDiscogsDataNotice, GpuiProgressContainer, GpuiProgressRing, GpuiRecordLinks, ProgressLook,
+    ProgressStep,
 };
 use gpui::{
     div, prelude::FluentBuilder, AnyElement, App, AppContext, Context, Div, Empty, Entity,
@@ -33,11 +34,11 @@ use gpui::{
 
 use super::ReleaseEditorSetup;
 use crate::{
-    CoverWellActions, CoverWellCommands, GpuiAlbumPicker, GpuiIdentifyBar, GpuiImportDestination,
-    GpuiReleaseMetadataHeader, IdentifyBarEnd, ImportAction, ImportCommit, ImportCommitControls,
-    LinkedRecords, MetadataAction, ReleaseCoverWell, ReleaseEditorActionRow, ReleaseEditorCatalogs,
-    ReleaseEditorCommands, ReleaseEditorContent, ReleaseFormCommand, ReleaseIdentitySlots,
-    ReleaseMetadataCommand, ReleaseMetadataLayout, SourceAudioLine,
+    BarWait, CoverWellActions, CoverWellCommands, GpuiAlbumPicker, GpuiIdentifyBar,
+    GpuiImportDestination, GpuiReleaseMetadataHeader, IdentifyBarEnd, ImportAction, ImportCommit,
+    ImportCommitControls, LinkedRecords, MetadataAction, ReleaseCoverWell, ReleaseEditorActionRow,
+    ReleaseEditorCatalogs, ReleaseEditorCommands, ReleaseEditorContent, ReleaseFormCommand,
+    ReleaseIdentitySlots, ReleaseMetadataCommand, ReleaseMetadataLayout, SourceAudioLine,
 };
 
 /// What the header's slots read, apart from the form's values.
@@ -88,6 +89,8 @@ pub(crate) struct ReleaseEditorCard<S, H> {
     actions: ReleaseEditorActionRow,
     /// The step of the catalog apply that runs, or the busy line of a save that waits.
     applying: Entity<GpuiProgressContainer>,
+    /// The ring of a save that measures the release's audio.
+    save_ring: Entity<GpuiProgressRing>,
     editable: bool,
     /// Off while a source's metadata is being read into the release.
     can_identify: bool,
@@ -136,6 +139,7 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
             let idle = |_: &Strings, _: &App| Empty.into_any_element();
             GpuiProgressContainer::new(strings, theme, ProgressLook::Line, idle, cx)
         });
+        let save_ring = cx.new(|cx| GpuiProgressRing::new(theme.clone(), cx));
         let mut card = Self {
             setup,
             commands,
@@ -146,6 +150,7 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
             catalogs: content.catalogs,
             actions: content.actions,
             applying,
+            save_ring,
             editable: true,
             can_identify: content.can_identify,
             height: MeasuredHeight::default(),
@@ -155,6 +160,7 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
             details_focus: cx.focus_handle(),
         };
         card.show_step(FastValueArrival::Current, cx);
+        card.follow_save(cx);
         card
     }
 
@@ -203,6 +209,7 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
         self.actions = actions;
         if !drawn {
             self.show_step(FastValueArrival::Pushed, cx);
+            self.follow_save(cx);
             cx.notify();
         }
     }
@@ -246,11 +253,22 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
         self.applying.update(cx, |applying, cx| applying.show(step, arrival, cx));
     }
 
+    /// Points the ring at the share of the save that runs, whose arc turns until it has one.
+    fn follow_save(&mut self, cx: &mut Context<Self>) {
+        let ReleaseEditorActionRow::Saving(row) = &self.actions else { return };
+        let ReleaseFormCommand::Running { measuring: Some(measuring) } = &row.command else {
+            return;
+        };
+        let content =
+            RingShare::Followed { source: measuring.share.clone(), turns_without_share: true };
+        self.save_ring.update(cx, |ring, cx| ring.show(content, cx));
+    }
+
     fn identify_bar(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let strings = self.strings.read(cx);
         let theme = self.theme.read(cx).theme();
         let stack = self.setup.fields.stack.clone();
-        let (reading, end) = match &self.actions {
+        let (wait, end) = match &self.actions {
             ReleaseEditorActionRow::Importing(commit) => {
                 let commit = match commit {
                     Some(commit) => self.commit(commit, strings),
@@ -259,12 +277,17 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
                 (None, IdentifyBarEnd::Import(commit))
             }
             ReleaseEditorActionRow::Saving(row) => {
-                let reading = match &row.command {
-                    ReleaseFormCommand::Running { reading } => reading.clone(),
-                    ReleaseFormCommand::Idle | ReleaseFormCommand::Applying(_) => None,
+                let wait = match &row.command {
+                    ReleaseFormCommand::Running { measuring: Some(measuring) } => Some(BarWait {
+                        ring: self.save_ring.clone().into(),
+                        words: measuring.reading.clone(),
+                    }),
+                    ReleaseFormCommand::Idle
+                    | ReleaseFormCommand::Running { measuring: None }
+                    | ReleaseFormCommand::Applying(_) => None,
                 };
                 let enabled = self.editable && row.command.is_idle();
-                (reading, IdentifyBarEnd::Save { save: row.save.clone(), enabled })
+                (wait, IdentifyBarEnd::Save { save: row.save.clone(), enabled })
             }
         };
         let importing = self.actions.importing();
@@ -279,7 +302,7 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
         let bar = GpuiIdentifyBar {
             id: "release-editor-identify".into(),
             identify_enabled: self.editable && self.can_identify,
-            reading,
+            wait,
             automatic: self.commands.identify_automatically.clone(),
             search: self.commands.search.clone(),
             metadata,

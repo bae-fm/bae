@@ -9,6 +9,7 @@ use bae_gpui_bae_kit::{
     BridgeArtistField, BridgeCatalogApply, BridgeCatalogApplyStep, BridgeDraftAlbum, BridgeError,
     BridgeMappingFileRow, BridgePressingLink, BridgePressingOffers, BridgeRawReleaseEdit,
     BridgeReleaseEditHead, BridgeReleaseImage, BridgeTrackTableSide, BridgeValidationReason,
+    ReleaseSaveShareChange,
 };
 use bae_gpui_bae_kit_services::{
     CatalogApply, ImportAnswer, ReleaseEditForm, ReleaseEditPartCalls, ReleaseEditRead,
@@ -16,7 +17,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
-use crate::{OwedAnswers, PullQueue, RecordedCall};
+use crate::{FakeStream, OwedAnswers, PullQueue, RecordedCall};
 
 /// One part of a release editor, which its own live read follows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -171,6 +172,8 @@ pub struct FakeReleaseEditing {
     pub open_failure: RefCell<Option<BridgeError>>,
     /// The failure reading the files' tags answers with.
     pub file_tags_failure: RefCell<Option<BridgeError>>,
+    /// The share of its audio that the saves have measured.
+    measured_share: Cell<Option<f64>>,
     heads: RefCell<Vec<Weak<PullQueue<Option<BridgeReleaseEditHead>>>>>,
     /// The read of the running catalog apply's step.
     steps: RefCell<Weak<PullQueue<Option<BridgeCatalogApplyStep>>>>,
@@ -209,6 +212,7 @@ impl FakeReleaseEditing {
             save: RefCell::default(),
             open_failure: RefCell::default(),
             file_tags_failure: RefCell::default(),
+            measured_share: Cell::default(),
             heads: RefCell::default(),
             steps: RefCell::default(),
             first_step: Cell::default(),
@@ -225,6 +229,11 @@ impl FakeReleaseEditing {
             + 'static,
     ) {
         self.save.replace(Some(Rc::new(save)));
+    }
+
+    /// Answer each later read of the saves' shares with `share` for the editor's release.
+    pub fn measure_saves(&self, share: f64) {
+        self.measured_share.set(Some(share));
     }
 
     /// Start each later catalog apply at `step`.
@@ -406,5 +415,18 @@ impl ReleaseEditing for FakeReleaseEditing {
 
     fn files_to_read(&self) -> ReleaseEditRead<FakeReleaseEditForm, Option<Vec<String>>> {
         self.read(ReleaseEditPart::FilesToRead, |snapshot| snapshot.files_to_read.clone()).1
+    }
+
+    type SaveShares = FakeStream<ReleaseSaveShareChange>;
+
+    fn save_shares(&self) -> Arc<FakeStream<ReleaseSaveShareChange>> {
+        let stream = FakeStream::new(&self.line, "feed_release_save_shares");
+        if let (Some(share), Some((release, _))) =
+            (self.measured_share.get(), self.given.borrow().as_ref())
+        {
+            let key = release.clone().into_bytes();
+            stream.owe(Ok(vec![ReleaseSaveShareChange { key, value: Some(share) }]));
+        }
+        stream
     }
 }

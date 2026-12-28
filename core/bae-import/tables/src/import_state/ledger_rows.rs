@@ -20,6 +20,7 @@ use super::*;
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::search::MetadataResult;
 use bae_identify::release_group::{group_results, unranked, ReleaseGroup};
+use bae_identify::signals::ArtworkImageNumber;
 use bae_identify::view::{CellCards, NoCards};
 use bae_identify::{
     BarcodeStepView, CatalogCandidateView, CatalogStepView, DiscIdRow, DiscIdStepView,
@@ -484,6 +485,8 @@ pub struct StoredLedger {
     search: Option<String>,
     search_album: Option<String>,
     search_artist: Option<String>,
+    artwork_position: Option<u32>,
+    artwork_total: Option<u32>,
     /// The position of an unlisted match no cell found, which no write makes.
     pub(super) stray_unlisted: Option<i64>,
     providers: String,
@@ -546,6 +549,8 @@ impl StoredLedger {
             search: state.ledger_search_step.clone(),
             search_album: state.ledger_search_album.clone(),
             search_artist: state.ledger_search_artist.clone(),
+            artwork_position: state.ledger_artwork_position,
+            artwork_total: state.ledger_artwork_total,
             stray_unlisted: state.ledger_stray_unlisted,
             providers: state.ledger_providers.clone(),
             isrcs: state.ledger_isrcs.clone(),
@@ -573,6 +578,8 @@ impl StoredLedger {
             search,
             search_album,
             search_artist,
+            artwork_position,
+            artwork_total,
             stray_unlisted: _,
             providers,
             isrcs,
@@ -826,6 +833,16 @@ impl StoredLedger {
             catalog,
             isrc,
             search,
+            artwork_image: match (artwork_position, artwork_total) {
+                (Some(position), Some(total)) => Some(ArtworkImageNumber { position, total }),
+                (None, None) => None,
+                (position, total) => {
+                    return Err(DbError::unreadable(
+                        "import_candidate_verdict.artwork_position and artwork_total",
+                        (position, total),
+                    ))
+                }
+            },
         };
         Ok(Some(ledger))
     }

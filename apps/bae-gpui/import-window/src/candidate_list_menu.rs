@@ -1,7 +1,10 @@
 //! The candidate list's menu: sort order, Found's filter, the watched folders, and folding or
 //! opening every group.
 
-use std::{collections::BTreeSet, rc::Rc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    rc::Rc,
+};
 
 use bae_gpui_bae_kit::{
     bridge_words::{network_folder_line, LocalizedFailure, UnwatchedReasonWords},
@@ -9,7 +12,9 @@ use bae_gpui_bae_kit::{
     text, BridgeFolderScanStatus, BridgeFolderScans, BridgeImportListOrder, BridgePendingFilter,
     BridgePendingFilterEntry, BridgeWatchedFolderScanStatus,
 };
-use bae_gpui_bae_kit_views::{GpuiMenuItem, MenuAccessory, MenuEntry, MenuSubmenu};
+use bae_gpui_bae_kit_views::{
+    GpuiMenuItem, MenuAccessory, MenuEntry, MenuProgressMark, MenuSubmenu,
+};
 use gpui::{App, SharedString, Window};
 
 use crate::bridge_pending_filter_label::label_with_count;
@@ -47,10 +52,12 @@ pub struct CandidateListMenuActions {
     pub on_remove_folder: Act<Vec<u8>>,
 }
 
-/// The menu's lines as the state stands, over the watched folders' scans once core has sent them.
+/// The menu's lines as the state stands, over the watched folders' scans once core has sent them,
+/// with the ring of each that scans in `marks`.
 pub(crate) fn entries(
     state: &CandidateListMenuState,
     scans: Option<&BridgeFolderScans>,
+    marks: &BTreeMap<Vec<u8>, MenuProgressMark>,
     actions: &Rc<CandidateListMenuActions>,
     strings: &Strings,
 ) -> Vec<MenuEntry> {
@@ -86,7 +93,7 @@ pub(crate) fn entries(
     match scans {
         Some(scans) => {
             let folders = scans.statuses.iter();
-            lines.extend(folders.map(|folder| folder_line(folder, state, actions, strings)))
+            lines.extend(folders.map(|folder| folder_line(folder, state, marks, actions, strings)))
         }
         None => lines.push(MenuEntry::reading(strings)),
     }
@@ -137,6 +144,7 @@ fn filter_line(
 fn folder_line(
     folder: &BridgeWatchedFolderScanStatus,
     state: &CandidateListMenuState,
+    marks: &BTreeMap<Vec<u8>, MenuProgressMark>,
     actions: &Rc<CandidateListMenuActions>,
     strings: &Strings,
 ) -> MenuEntry {
@@ -151,6 +159,7 @@ fn folder_line(
         BridgeFolderScanStatus::Scanning { on_network_volume } => Some(MenuAccessory::Scanning {
             words: text!(strings, Core, "ui.import.scan.activity").into_owned().into(),
             help: network(*on_network_volume),
+            mark: marks.get(&folder.folder.path).expect("a scanning folder has its ring").clone(),
         }),
         BridgeFolderScanStatus::Failed { error, on_network_volume } => {
             let lines = error

@@ -93,7 +93,7 @@ fn identified(state: BridgeIdentifyState, groups: Vec<BridgeReleaseGroup>) -> Fa
             musicbrainz_busy: false,
         },
         cards: BridgeCandidateCards { groups },
-        head: BridgeSearchHead { typed: None, signals: None },
+        head: BridgeSearchHead { typed: None, signals: None, artwork_image: None },
         sources: BridgeSearchSources { sources: Vec::new() },
         search_cards: BridgeSearchCards { groups: Vec::new() },
     }
@@ -204,6 +204,7 @@ fn low_tide_hours_run(matches: Matches) -> BridgeIdentifyRun {
             BridgeIdentifierKind::Catalog,
         ],
         reading_artwork: false,
+        artwork_image: None,
     }
 }
 
@@ -315,6 +316,7 @@ fn not_found_state(
         },
         found_kinds: Vec::new(),
         reading_artwork: false,
+        artwork_image: None,
     };
     BridgeIdentifyState::NotFoundAnywhere { run: Some(run) }
 }

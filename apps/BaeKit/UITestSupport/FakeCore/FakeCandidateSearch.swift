@@ -75,7 +75,11 @@
             let read = FakeCandidateSearchHeadRead(line: line, key: key)
             heads.record((key, read))
             read.values.owe(
-                BridgeSearchHead(typed: earlier.value?.head, signals: nil)
+                BridgeSearchHead(
+                    typed: earlier.value?.head,
+                    signals: nil,
+                    artworkImage: nil
+                )
             )
             return read
         }
@@ -160,7 +164,11 @@
                 }
                 for (readKey, read) in heads.all where readKey == key {
                     read.values.owe(
-                        BridgeSearchHead(typed: answer.head, signals: nil)
+                        BridgeSearchHead(
+                            typed: answer.head,
+                            signals: nil,
+                            artworkImage: nil
+                        )
                     )
                 }
                 for (readKey, read) in sources.all where readKey == key {

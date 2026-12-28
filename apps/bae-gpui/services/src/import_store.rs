@@ -1,6 +1,6 @@
 use bae_gpui_bae_kit::{
-    BridgeFolderScans, BridgeImportCounts, BridgeImportQueueSummary, BridgePendingFilterEntry,
-    BridgeScanningFolder,
+    BridgeFolderScanCount, BridgeFolderScans, BridgeImportCounts, BridgeImportQueueSummary,
+    BridgePendingFilterEntry, BridgeScanningFolder,
 };
 use bae_gpui_bae_kit_store::LatestStream;
 use gpui::Context;
@@ -16,6 +16,8 @@ pub struct ImportStore {
     pending_filter_entries: Option<Vec<BridgePendingFilterEntry>>,
     counts: Option<BridgeImportCounts>,
     percents: LatestStream<u32>,
+    scan_shares: LatestStream<f64>,
+    scan_counts: LatestStream<BridgeFolderScanCount>,
 }
 
 impl ImportStore {
@@ -44,6 +46,16 @@ impl ImportStore {
     /// How far through its step each running import is, by candidate key, which a feed fills.
     pub fn import_percents(&self) -> &LatestStream<u32> {
         &self.percents
+    }
+
+    /// The share of its listed folders each folder scan has read, which a feed fills.
+    pub fn scan_shares(&self) -> &LatestStream<f64> {
+        &self.scan_shares
+    }
+
+    /// How many of its listed folders each folder scan has read, which a feed fills.
+    pub fn scan_counts(&self) -> &LatestStream<BridgeFolderScanCount> {
+        &self.scan_counts
     }
 
     pub fn apply_summary(&mut self, summary: BridgeImportQueueSummary, cx: &mut Context<Self>) {

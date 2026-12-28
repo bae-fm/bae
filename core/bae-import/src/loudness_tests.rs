@@ -29,6 +29,24 @@ fn unreported_sink(total: Option<u64>, done: u64, errors: u32) -> LoudnessProgre
     sink
 }
 
+#[test]
+fn a_release_saves_pass_reports_the_share_it_measured() {
+    let measurements = crate::release_editor::save_measurements::SaveMeasurements::new();
+    let mut watch = measurements.watch();
+    let mut share = move || watch.shares().get("release-1").copied();
+    let measurement = Arc::new(measurements.measure("release-1"));
+    let progress = LoudnessProgress::of_save(measurement, Some(200));
+    assert_eq!(share(), None);
+    progress.report_initial();
+    assert_eq!(share(), Some(0.0));
+    progress.advance(50);
+    assert_eq!(share(), Some(0.25));
+    progress.advance(150);
+    assert_eq!(share(), Some(1.0));
+    drop(progress);
+    assert_eq!(share(), None);
+}
+
 #[tokio::test]
 async fn measured_frames_control_progress_value_and_determinacy() {
     let event_tx = crate::ImportEventBus::new(crate::CandidateRuntime::for_test().await);

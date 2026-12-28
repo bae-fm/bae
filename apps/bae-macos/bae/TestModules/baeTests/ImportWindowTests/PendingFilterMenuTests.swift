@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import BaeKitViews
 import Testing
 
@@ -63,7 +64,8 @@ struct PendingFilterMenuTests {
                 onRefreshFolder: { _ in },
                 onRevealFolder: { _ in },
                 onRemoveFolder: { _ in }
-            )
+            ),
+            scanShares: .folderScanShares()
         )
         recorder.controller = controller
         return controller.entries.compactMap { entry in

@@ -20,6 +20,8 @@ struct ImportSearchFormView: View {
     /// The form as the person left it, to store with the candidate.
     let onCommit: (CandidateSearchState) -> Void
     let signals: Signals?
+    /// The image of the artwork bae is reading, once it reads one.
+    let artworkImage: BridgeArtworkImageNumber?
     /// A request for the first field shown to take the keyboard; each request
     /// is a new value.
     let focusRequest: Int
@@ -41,12 +43,14 @@ struct ImportSearchFormView: View {
         form: CandidateSearchState,
         onCommit: @escaping (CandidateSearchState) -> Void,
         signals: Signals?,
+        artworkImage: BridgeArtworkImageNumber?,
         focusRequest: Int,
         onSearch: @escaping (CandidateSearchState) -> Void
     ) {
         self.form = form
         self.onCommit = onCommit
         self.signals = signals
+        self.artworkImage = artworkImage
         self.focusRequest = focusRequest
         self.onSearch = onSearch
         // The fields' first draw shows the stored form.
@@ -135,7 +139,11 @@ struct ImportSearchFormView: View {
             MacButton("Search", action: submitSearch)
                 .controlSize(.small)
                 .disabled(isSearchDisabled)
-            if let note = Self.artworkReadNote(signals?.text, tab: activeTab) {
+            if let note = Self.artworkReadNote(
+                signals?.text,
+                image: artworkImage,
+                tab: activeTab
+            ) {
                 Text(verbatim: note)
                     .themeText(.body)
                     .foregroundStyle(Theme.textTertiary)
@@ -162,12 +170,22 @@ struct ImportSearchFormView: View {
     }
 
     /// The line under the fields while core still reads the artwork, which
-    /// can add suggestions: `nil` once it is read, and on the barcode tab,
-    /// whose field takes none.
-    static func artworkReadNote(_ text: BridgeTextSignal?, tab: SearchTab)
-        -> String?
-    {
+    /// can add suggestions, naming `image` once there is one: `nil` once it
+    /// is read, and on the barcode tab, whose field takes none.
+    static func artworkReadNote(
+        _ text: BridgeTextSignal?,
+        image: BridgeArtworkImageNumber?,
+        tab: SearchTab
+    ) -> String? {
         guard text?.isScanning == true, tab != .barcode else { return nil }
+        if let image {
+            return String(
+                localized:
+                    "Reading the artwork for suggestions, \(Int(image.position)) of \(Int(image.total))…",
+                comment:
+                    "Find online search form, under the artist, album or catalog number field: bae reads text from the folder's artwork; %1$lld is the image being read, %2$lld how many there are."
+            )
+        }
         return String(
             localized: "Reading the artwork for suggestions…",
             comment:

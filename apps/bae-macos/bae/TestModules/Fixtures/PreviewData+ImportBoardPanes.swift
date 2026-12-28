@@ -725,7 +725,8 @@ extension PreviewData {
                 chip: nothingFound
             ),
             foundKinds: [],
-            readingArtwork: false
+            readingArtwork: false,
+            artworkImage: nil
         )
     }
 

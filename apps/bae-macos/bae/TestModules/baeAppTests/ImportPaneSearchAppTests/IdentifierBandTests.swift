@@ -221,7 +221,8 @@ struct IdentifierBandTests {
             ),
             search: .notNeeded,
             foundKinds: [],
-            readingArtwork: false
+            readingArtwork: false,
+            artworkImage: nil
         )
     }
 

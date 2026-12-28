@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
-    BridgeSearchQuery,
+    BridgeArtworkImageNumber, BridgeSearchQuery,
 };
 use bae_gpui_bae_kit_views::{
     choice_group::{Choice, ChoiceGroup},
@@ -53,6 +53,8 @@ pub struct ImportSearchFormView {
     catalog_number: Entity<AutocompleteTextField>,
     barcode: Entity<TextEditor>,
     signals: Option<Signals>,
+    /// The image of the artwork bae is reading, once it reads one.
+    artwork_image: Option<BridgeArtworkImageNumber>,
     /// Whether the person typed since they last left a field, while which the fields do not
     /// follow the kept form.
     editing: bool,
@@ -138,6 +140,7 @@ impl ImportSearchFormView {
             catalog_number,
             barcode,
             signals: None,
+            artwork_image: None,
             editing: false,
             search_focus: cx.focus_handle(),
             _subscriptions: subscriptions,
@@ -159,6 +162,18 @@ impl ImportSearchFormView {
         self.catalog_number.update(cx, |field, _| field.set_suggestions(catalog_values));
         self.signals = signals;
         cx.notify();
+    }
+
+    /// Take the image of the artwork bae is reading, which the line under the fields names.
+    pub fn set_artwork_image(
+        &mut self,
+        image: Option<BridgeArtworkImageNumber>,
+        cx: &mut Context<Self>,
+    ) {
+        if self.artwork_image != image {
+            self.artwork_image = image;
+            cx.notify();
+        }
     }
 
     /// Give the first field of the open query kind the keyboard. When Artist and Album are both
@@ -330,7 +345,18 @@ impl Render for ImportSearchFormView {
         let reading = signals
             .filter(|signals| signals.is_scanning() && self.tab != SearchTab::Barcode)
             .map(|_| {
-                let words = text!(strings, Localizable, "Reading the artwork for suggestions…");
+                let words = match self.artwork_image {
+                    Some(image) => text!(
+                        strings,
+                        Localizable,
+                        "Reading the artwork for suggestions, %lld of %lld…",
+                        image.position,
+                        image.total
+                    ),
+                    None => {
+                        text!(strings, Localizable, "Reading the artwork for suggestions…")
+                    }
+                };
                 GpuiThemeTextStyle::BODY
                     .styled_div(true)
                     .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))

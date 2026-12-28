@@ -21,6 +21,7 @@ use crate::extraction::release::{library_file, scanned_audio};
 use crate::folder_scanner::{SheetBinding, UserSheetBinding};
 use crate::library_audio::LibraryImages;
 use crate::library_documents::LibraryDocuments;
+use crate::release_editor::save_measurements::SaveMeasurement;
 use crate::types::{TrackAudio, TrackFile};
 use crate::ImportError;
 
@@ -42,7 +43,8 @@ use crate::ImportError;
 /// save deletes and which files it adds a track for from the form's edits.
 /// The release, its tracks, their audio, its files and the earlier
 /// decisions are as `inputs`, the save's read, holds them.
-pub async fn rebound_sheet_audio(
+/// `measurement` hears the share of the audio measured.
+pub(crate) async fn rebound_sheet_audio(
     inputs: &crate::tables::ReleaseSaveInputs,
     records: &bae_records::Records,
     budget: &coven::FileBudget,
@@ -52,6 +54,7 @@ pub async fn rebound_sheet_audio(
     clock: coven::ClockRef,
     ids: coven::IdSourceRef,
     form: &crate::ReleaseEditForm,
+    measurement: Arc<SaveMeasurement>,
 ) -> Result<Option<ReboundAudio>, ImportError> {
     let edits = form.sheet_edits();
     if edits.is_empty() {
@@ -190,6 +193,7 @@ pub async fn rebound_sheet_audio(
         &segments,
         &measured,
         files,
+        measurement,
         diagnostics,
     )
     .await?;

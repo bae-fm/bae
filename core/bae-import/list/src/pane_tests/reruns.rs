@@ -245,6 +245,7 @@ async fn a_verdict_stored_for_another_folder_leaves_the_pane_s_read_unmarked() {
             }]),
         },
         search: SearchStepView::NotNeeded,
+        artwork_image: None,
     };
     let verdict = TerminalVerdict::Failed {
         failures: vec![bae_identify::IdentifyFailure::DiscId(bae_catalogs::LookupFailure::Timeout)],

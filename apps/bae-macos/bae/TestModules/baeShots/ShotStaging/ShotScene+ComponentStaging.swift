@@ -662,7 +662,12 @@ extension ShotScene {
     /// says runs.
     @MainActor
     public static func columnStore(_ state: ColumnState) -> ImportStore {
-        let store = ImportStore()
+        // A scan has read 3 of the 10 folders it listed.
+        let store = ImportStore(
+            folderScanShares: .folderScanShares(
+                holding: state.scanning ? [Data(): 0.3] : [:]
+            )
+        )
         store.applySummary(
             PreviewData.importQueueSummary(
                 hasWatchedFolders: true,

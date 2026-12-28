@@ -102,6 +102,8 @@ impl DesktopServices for AppHandle {
             import_counts: pulled!(import.subscribe_import_counts()),
             subsonic: pulled!(AppHandle::settings(self).subscribe_subsonic()),
             import_percents: import.feed_import_percents(),
+            scan_shares: import.feed_folder_scan_counts(),
+            scan_counts: import.feed_folder_scan_counts(),
             export_percents: transfers.feed_export_percents(),
             upload_file_shares: transfers.feed_upload_file_shares(),
             pin_file_shares: transfers.feed_pin_file_shares(),

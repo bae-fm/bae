@@ -146,6 +146,17 @@ struct ImportSearchFormTests {
     }
 
     @Test
+    func theFormSaysWhichImageOfTheArtworkItReads() async throws {
+        let pane = FormPane(signals: Self.scanned)
+        pane.artworkImage = BridgeArtworkImageNumber(position: 3, total: 9)
+        try await Self.hosting(pane) { form in
+            let note = "Reading the artwork for suggestions, 3 of 9…"
+            let elements = try form.elements()
+            #expect(elements.contains { $0.textWords == note })
+        }
+    }
+
+    @Test
     func whatWasTypedIsKeptWhenTheFormGoes() async throws {
         let pane = FormPane(signals: Self.scanned)
         try await Self.hosting(pane) { form in
@@ -216,6 +227,7 @@ struct ImportSearchFormTests {
 private final class FormPane {
     var stored = CandidateSearchState()
     var signals: Signals?
+    var artworkImage: BridgeArtworkImageNumber?
     var showsForm = true
     var openSection = FindOnlineSection.automatic
     private(set) var searches = 0
@@ -239,6 +251,7 @@ private struct Form: View {
                     form: pane.stored,
                     onCommit: { pane.stored = $0 },
                     signals: pane.signals,
+                    artworkImage: pane.artworkImage,
                     focusRequest: 0,
                     onSearch: { _ in pane.search() }
                 )

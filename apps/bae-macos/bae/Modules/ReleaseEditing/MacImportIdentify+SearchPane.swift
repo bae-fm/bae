@@ -291,6 +291,7 @@ extension MacImportIdentify {
             // suggestion pools and its scanning indicator.
             signals: read.searchHead.value?.signals
                 .map(Signals.init(bridge:)),
+            artworkImage: read.searchHead.value?.artworkImage,
             needsYou: candidate.live?.needsYou,
         )
     }

@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import SwiftUI
 
 @testable import Fixtures
@@ -79,7 +80,8 @@ extension ShotScene {
             actionRow: .saving(
                 saveRow(
                     changed: true,
-                    reading: "Reading Northbound (2019 rip).flac…"
+                    reading: "Reading Northbound (2019 rip).flac…",
+                    measured: 0.4
                 )
             ),
             editable: false
@@ -109,13 +111,21 @@ extension ShotScene {
     static func saveRow(
         changed: Bool,
         reading: String? = nil,
+        measured: Double? = nil,
         applying: (any CatalogApplySource)? = nil
     ) -> ReleaseSaveRow {
         ReleaseSaveRow(
             controls: {
                 ReleaseEditControls(
                     changed: changed,
-                    isBusy: reading != nil || applying != nil,
+                    isBusy: measured != nil || applying != nil,
+                    measuring: measured.map { share in
+                        LatestStream<Double>
+                            .releaseSaveShares(
+                                holding: [Data("release".utf8): share]
+                            )
+                            .source(for: "release")
+                    },
                     reading: reading,
                     onCancel: {},
                     onSave: {}
@@ -161,7 +171,8 @@ extension ShotScene {
                     chip: .init(look: .on, trailing: .nothing)
                 ),
                 foundKinds: [],
-                readingArtwork: false
+                readingArtwork: false,
+                artworkImage: nil
             )
         ),
         signals: PreviewData.settledSignals

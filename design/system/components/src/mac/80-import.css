@@ -47,7 +47,7 @@
 .bae-m-idraft-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-related); }
 .bae-m-idraft-trail { display: flex; align-items: center; gap: var(--space-related); margin-left: auto; }
 .bae-m-idraft-untitled { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--warning); }
-.bae-m-idraft-reading { display: flex; align-items: center; gap: var(--space-related); margin-right: var(--space-inline); }
+.bae-m-idraft-reading { display: flex; align-items: center; gap: var(--space-related); margin-right: var(--space-inline); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); }
 .bae-m-idraft-head { display: flex; gap: var(--space-group); }
 /* The cover is a picture: off, it takes no click and keeps its look. */
 .bae-m-idraft-cover:disabled { opacity: 1; }

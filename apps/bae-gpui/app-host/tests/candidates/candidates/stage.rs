@@ -1,17 +1,20 @@
 //! A window that draws one of the import list's parts, the menus and popovers it opens, and what
 //! its handlers were asked.
 
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    path_bytes, BridgeFolderScanStatus, BridgeFolderScans, BridgeImportCounts,
+    diagnostics::BugReports, path_bytes, BridgeFolderScanCount, BridgeFolderScanStatus,
+    BridgeFolderScans, BridgeImportCounts, BridgeImportFastValue, BridgeImportFastValueChange,
     BridgeImportListOrder, BridgePendingFilter, BridgePendingFilterEntry, BridgeScanningFolder,
-    BridgeWatchedFolder, BridgeWatchedFolderScanStatus,
+    BridgeWatchedFolder, BridgeWatchedFolderScanStatus, RecordingBugReporter,
 };
+use bae_gpui_bae_kit_store::LatestFeed;
 use bae_gpui_bae_kit_views::WindowAction;
+use bae_gpui_fake_core::FakeStream;
 use bae_gpui_import_window::{
     CandidateListMenuActions, CandidateListMenuState, ImportListControls,
-    ImportListControlsActions, ImportListControlsState,
+    ImportListControlsActions, ImportListControlsState, ScanStreams,
 };
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Context, Entity, Modifiers, Render, Window};
@@ -223,8 +226,8 @@ pub(super) fn counts(identified: u32, admitted: u32, imports: u32) -> BridgeImpo
     BridgeImportCounts { identified, admitted, identified_fraction, imports_in_flight: imports }
 }
 
-pub(super) fn scanning(name: &str, found: u64) -> BridgeScanningFolder {
-    BridgeScanningFolder { folder: watched(name, complete()).folder, found }
+pub(super) fn scanning(name: &str) -> BridgeScanningFolder {
+    BridgeScanningFolder { folder: watched(name, complete()).folder }
 }
 
 /// Handlers that note what they were asked in `log`.
@@ -263,10 +266,62 @@ pub(super) async fn controls_in(
     language: &'static str,
     state: ImportListControlsState,
 ) -> Stage<ImportListControls> {
+    controls_over(language, ScanStreams::default(), state).await
+}
+
+async fn controls_over(
+    language: &'static str,
+    streams: ScanStreams,
+    state: ImportListControlsState,
+) -> Stage<ImportListControls> {
     Stage::open_in(language, move |parts, log, _, cx| {
         let (theme, strings, stack) =
             (parts.theme.clone(), parts.strings.clone(), parts.stack.clone());
-        cx.new(|cx| ImportListControls::new(state, actions(&log), theme, strings, stack, cx))
+        cx.new(|cx| {
+            ImportListControls::new(state, actions(&log), theme, strings, stack, streams, cx)
+        })
     })
     .await
+}
+
+/// The stream of the folder scans' counts that a test feeds.
+pub(super) struct FedCounts {
+    source: Arc<FakeStream<BridgeImportFastValueChange>>,
+    _feed: LatestFeed<BridgeFolderScanCount>,
+}
+
+impl FedCounts {
+    /// Publish that the scan of the watched folder `name` has read `read` of its `listed`
+    /// folders.
+    pub(super) fn publish(
+        &self,
+        stage: &mut Stage<ImportListControls>,
+        name: &str,
+        read: u32,
+        listed: u32,
+    ) {
+        let share = f64::from(read) / f64::from(listed);
+        let count = BridgeFolderScanCount { read, listed, share };
+        self.source.owe(Ok(vec![BridgeImportFastValueChange {
+            key: watched(name, complete()).folder.path,
+            value: Some(BridgeImportFastValue::FolderScanCount { count }),
+        }]));
+        stage.settle();
+    }
+}
+
+/// [`controls`] with the folder scans' counts, which the test publishes.
+pub(super) async fn controls_counting(
+    state: ImportListControlsState,
+) -> (Stage<ImportListControls>, FedCounts) {
+    let streams = ScanStreams::default();
+    let mut stage = controls_over("en-US", streams.clone(), state).await;
+    let app = &mut stage.layers.component.app;
+    let source = FakeStream::new(&app.host.line, "feed_folder_scan_counts.counts");
+    let fed = source.clone();
+    let feed = app.cx.update(|cx| {
+        let reporter = BugReports::new(Arc::new(RecordingBugReporter::default()));
+        streams.counts.fed(fed, reporter, |error, _| panic!("{error}"), cx)
+    });
+    (stage, FedCounts { source, _feed: feed })
 }

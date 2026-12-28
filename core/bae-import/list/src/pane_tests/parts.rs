@@ -441,6 +441,7 @@ fn failing_ledger() -> bae_identify::IdentifyRunView {
         },
         isrc: bae_identify::IsrcStepView::Absent,
         search: bae_identify::SearchStepView::NotNeeded,
+        artwork_image: None,
     }
 }
 

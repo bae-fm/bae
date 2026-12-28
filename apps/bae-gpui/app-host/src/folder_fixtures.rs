@@ -86,7 +86,7 @@ pub fn owe_identify(identify: &FakeCandidateSearch) {
         musicbrainz_busy: false,
     });
     identify.owe_cards(BridgeCandidateCards { groups });
-    identify.owe_search_head(BridgeSearchHead { typed: None, signals: None });
+    identify.owe_search_head(BridgeSearchHead { typed: None, signals: None, artwork_image: None });
     identify.owe_search_sources(BridgeSearchSources { sources: Vec::new() });
     identify.owe_search_cards(BridgeSearchCards { groups: Vec::new() });
 }

@@ -193,14 +193,14 @@
       return h('div', { className: 'bae-m-menu', role: 'menu' }, P === GPUI ? h('div', { className: 'bae-g-menu-lines' }, props.children) : props.children);
     }
     // `divider`: a line between groups of items, as NSMenu's separator item. `off`: an item that can't be chosen now, greyed, as NSMenu disables one.
-    // One line of a MacMenu: an item (checked, highlighted, off), a `heading` over a group of items, a `divider`, or a `submenu`, whose › opens more items and which may carry an `accessory` before the ›: `problem` (a red ! in a circle, for a folder whose scan failed or that bae is not watching), `scanning` (a spinner) or `network` (SF Symbols' network), with `help` as its hover text. `shortcut`: the keys that do the same as picking the item, at the line's end, as a menu bar's menu shows them.
+    // One line of a MacMenu: an item (checked, highlighted, off), a `heading` over a group of items, a `divider`, or a `submenu`, whose › opens more items and which may carry an `accessory` before the ›: `problem` (a red ! in a circle, for a folder whose scan failed or that bae is not watching), `scanning` (a ring filled `scanned`, the share of the folder's scan) or `network` (SF Symbols' network), with `help` as its hover text. `shortcut`: the keys that do the same as picking the item, at the line's end, as a menu bar's menu shows them.
     function MenuItem(props) {
       if (props.divider) return h('div', { className: 'bae-m-menu-sep', role: 'separator' });
       if (props.heading) return h('div', { className: 'bae-m-menu-heading', role: 'presentation' }, props.children);
       var on = props.highlighted && !props.off;
       var accessory = props.submenu && props.accessory ? h('span', { className: cx('bae-m-menu-accessory', !on && props.accessory === 'problem' && 'bae-m-menu-accessory-problem') },
         props.accessory === 'problem' ? h(Glyph, { set: P.glyphs, name: 'warning', weight: 'medium', size: 'small' })
-          : props.accessory === 'scanning' ? h(P.Spinner, { size: 11 })
+          : props.accessory === 'scanning' ? h(P.ProgressRing, { value: props.scanned })
           : h(Glyph, { set: P.glyphs, name: 'network', size: 'small' })) : null;
       return h('div', { className: cx('bae-m-menu-item', on && 'bae-m-menu-item-on', props.off && 'bae-m-menu-item-off'), role: props.submenu ? 'menuitem' : 'menuitemradio', 'aria-checked': props.submenu ? null : !!props.checked, 'aria-haspopup': props.submenu ? 'menu' : null, 'aria-disabled': props.off ? true : null, title: props.help || null },
         h('span', { className: 'bae-m-menu-check', 'aria-hidden': true }, props.checked ? h(Glyph, { set: P.glyphs, name: 'checkmark', size: 'chip' }) : null),

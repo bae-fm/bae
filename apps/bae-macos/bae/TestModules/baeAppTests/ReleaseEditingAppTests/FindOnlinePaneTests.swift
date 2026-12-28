@@ -215,6 +215,7 @@ struct FindOnlineFormFocusTests {
             form: CandidateSearchState(),
             onCommit: { _ in },
             signals: nil,
+            artworkImage: nil,
             focusRequest: focusRequest,
             onSearch: { _ in },
         )

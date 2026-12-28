@@ -111,8 +111,7 @@ pulled_read! {
 }
 
 pulled_read! {
-    /// The folders being scanned, each with how many folders its scan has
-    /// stored.
+    /// The folders being scanned.
     ScanningFoldersSubscription:
         LiveValues<Vec<crate::types::BridgeScanningFolder>>
             => Vec<crate::types::BridgeScanningFolder>,

@@ -90,6 +90,7 @@ async fn the_ledger_round_trips_how_each_clue_stood() {
         catalog: CatalogStepView::NoneFound,
         isrc: IsrcStepView::Absent,
         search: SearchStepView::NotNeeded,
+        artwork_image: None,
     };
     let verdict = TerminalVerdict::ManualOnly { track_count: 11, ledger: Some(quiet.clone()) };
     assert_eq!(stored_and_read(&verdict).await.0, verdict);
@@ -200,6 +201,7 @@ fn paired_cell_verdict() -> TerminalVerdict {
             catalog: CatalogStepView::NoneFound,
             isrc: IsrcStepView::Absent,
             search: SearchStepView::NotNeeded,
+            artwork_image: None,
         }),
     }
 }

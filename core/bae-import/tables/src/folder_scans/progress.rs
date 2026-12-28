@@ -2,14 +2,8 @@
 //! stored scan and what the folder scan coordinator holds of it, which a
 //! screen reads through [`WatchedScanStatus`]. Also the coordinator's writes
 //! of what it holds.
-//!
-//! The found count moves with every folder a scan walks, so it is not read
-//! here: a screen reads it through
-//! [`fragments::ScanStanding`](super::fragments) on a query of its own, and
-//! when a scan stores a folder, coven runs only that query again, never a
-//! read of the statuses or the queue.
 
-#[cfg(any(test, feature = "test-utils"))]
+#[cfg(test)]
 use super::test_reads::{scanning_folders_of, TestScanningFoldersParams};
 use super::*;
 use crate::import_state::error_of;
@@ -328,16 +322,9 @@ pub(super) fn stored_outcome(
 }
 
 impl ImportTables {
-    /// The folders bae is scanning now, each with how many folders its scan
-    /// has stored, for a test.
+    /// The folders bae is scanning, live, for a test.
     #[cfg(test)]
-    pub(crate) async fn load_scanning_folders(&self) -> Result<Vec<(PathBuf, u64)>, DbError> {
-        scanning_folders_of(self.store.read_rows(TestScanningFoldersParams {}).await?)
-    }
-
-    /// [`Self::load_scanning_folders`], live.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub fn subscribe_scanning_folders(&self) -> coven::LiveQuery<Vec<(PathBuf, u64)>, DbError> {
+    pub fn subscribe_scanning_folders(&self) -> coven::LiveQuery<Vec<PathBuf>, DbError> {
         self.store.subscribe(TestScanningFoldersParams {}).process(scanning_folders_of)
     }
 

@@ -4,6 +4,26 @@
 
 use bae_catalogs::InternalFailure;
 
+/// Which image of its artwork a pass is reading: the `position`th of
+/// `total`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ArtworkImageNumber {
+    pub position: u32,
+    pub total: u32,
+}
+
+impl ArtworkScan {
+    /// The image being read, while the pass reads one.
+    pub fn reading_image(&self) -> Option<ArtworkImageNumber> {
+        match self {
+            Self::Reading { position, total, .. } => {
+                Some(ArtworkImageNumber { position: *position, total: *total })
+            }
+            Self::Absent | Self::Done { .. } | Self::Failed { .. } => None,
+        }
+    }
+}
+
 /// The artwork pass over a candidate's images.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ArtworkScan {

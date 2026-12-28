@@ -89,7 +89,11 @@ impl Pane {
     }
 
     fn search_head(&self, cx: &mut TestAppContext) {
-        self.reads.owe_search_head(BridgeSearchHead { typed: None, signals: None });
+        self.reads.owe_search_head(BridgeSearchHead {
+            typed: None,
+            signals: None,
+            artwork_image: None,
+        });
         self.hand_on(cx);
     }
 
@@ -237,7 +241,11 @@ fn the_heads_clues_stay_when_another_search_read_fails(cx: &mut TestAppContext) 
     let text =
         BridgeTextSignal::Scanning { catalogs: Vec::new(), free_text: vec!["Low Tide".into()] };
     let signals = BridgeSignals { text: text.clone() };
-    pane.reads.owe_search_head(BridgeSearchHead { typed: None, signals: Some(signals) });
+    pane.reads.owe_search_head(BridgeSearchHead {
+        typed: None,
+        signals: Some(signals),
+        artwork_image: None,
+    });
     pane.hand_on(cx);
     pane.reads.fail_search_sources(BridgeError::internal("the sources could not be read"));
     pane.hand_on(cx);

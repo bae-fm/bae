@@ -143,7 +143,9 @@ pub fn reading_a_file() -> FakeBridgeHost {
     };
     rows[2].listed_length = Some(clock(327));
     snapshot.files_to_read = Some(vec![CUE_RIP.into()]);
-    FakeBridgeHost::with_library(editing(snapshot))
+    let mut library = editing(snapshot);
+    library.release_save_share = Some(0.4);
+    FakeBridgeHost::with_library(library)
 }
 
 /// [`cue_image`] with the sheet ignored, so that the release is the rip as one new track, and

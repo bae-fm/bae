@@ -6,8 +6,8 @@ use std::{collections::BTreeSet, rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError, diagnostics::BugReports, strings::Strings, BridgeArtistField,
     BridgeCandidateDraftSummary, BridgeCandidateImages, BridgeCandidateTracks,
-    BridgeCandidateUnplayedFiles, BridgeDraftAlbum, BridgeError, BridgeFolderScans,
-    BridgeImportCandidateHead, BridgeImportCounts, BridgeImportFastValueChange,
+    BridgeCandidateUnplayedFiles, BridgeDraftAlbum, BridgeError, BridgeFolderScanCount,
+    BridgeFolderScans, BridgeImportCandidateHead, BridgeImportCounts, BridgeImportFastValueChange,
     BridgeImportListOrder, BridgeInvalidCandidate, BridgeInvalidCandidateFiles, BridgeLeftOutAudio,
     BridgeMoveToThisDeviceProgress, BridgeScanningFolder, BridgeSheetLineId,
     BridgeSheetLineOptions, BridgeSingleSelection, BridgeSubsonicView,
@@ -405,6 +405,8 @@ pub struct DesktopSources<
     pub import_counts: Arc<PulledValues<BridgeImportCounts>>,
     pub subsonic: Arc<PulledValues<BridgeSubsonicView>>,
     pub import_percents: Arc<I>,
+    pub scan_shares: Arc<I>,
+    pub scan_counts: Arc<I>,
     pub export_percents: Arc<T>,
     pub upload_file_shares: Arc<T>,
     pub pin_file_shares: Arc<T>,
@@ -416,6 +418,8 @@ pub struct DesktopSources<
 /// The fast streams' feeds, which stop with the subscriptions.
 struct Feeds {
     _import_percents: LatestFeed<u32>,
+    _scan_shares: LatestFeed<f64>,
+    _scan_counts: LatestFeed<BridgeFolderScanCount>,
     _export_percents: LatestFeed<u8>,
     _upload_file_shares: LatestFeed<f64>,
     _pin_file_shares: LatestFeed<f64>,
@@ -697,6 +701,18 @@ impl<H: DesktopServices> DesktopSubscriptions<H> {
                 sources.import_percents.clone(),
                 reporter.clone(),
                 reporting("Read import progress"),
+                cx,
+            ),
+            _scan_shares: import.scan_shares().fed_folder_scans(
+                sources.scan_shares.clone(),
+                reporter.clone(),
+                reporting("Read folder scan progress"),
+                cx,
+            ),
+            _scan_counts: import.scan_counts().fed(
+                sources.scan_counts.clone(),
+                reporter.clone(),
+                reporting("Read folder scan counts"),
                 cx,
             ),
             _export_percents: output.percents().fed(

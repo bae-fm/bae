@@ -15,7 +15,7 @@ async fn cancelling_a_panicked_folder_walk_fails_with_its_panic() {
     let bugs = Arc::new(bae_diagnostics::RecordingBugReporter::default());
     let diagnostics = bae_diagnostics::Diagnostics::noop().reporting_bugs_to(bugs.clone());
     let cancellation = crate::folder_scanner::ScanCancellation::new();
-    let (item_tx, mut item_rx) = tokio::sync::mpsc::channel(1);
+    let (item_tx, mut item_rx) = tokio::sync::mpsc::channel::<()>(1);
     drop(item_tx);
     let error = cancel_and_join_folder_walk(
         &cancellation,

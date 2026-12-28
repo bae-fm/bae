@@ -139,6 +139,7 @@ fn scan_reading(root: &Path, reads: &FileReads) -> Vec<FolderCandidate> {
                 releases.insert(candidate.key(), candidate);
             }
         },
+        |_| {},
     )
     .unwrap();
     releases.into_values().collect()

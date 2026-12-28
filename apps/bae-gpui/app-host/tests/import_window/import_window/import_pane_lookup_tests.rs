@@ -47,7 +47,11 @@ fn answer_search(stage: &SectionStage, artist: &str) {
         unusable_barcode: None,
         status: BridgeSearchStatus::Found,
     };
-    stage.identify.owe_search_head(BridgeSearchHead { typed: Some(typed), signals: None });
+    stage.identify.owe_search_head(BridgeSearchHead {
+        typed: Some(typed),
+        signals: None,
+        artwork_image: None,
+    });
     stage.identify.owe_search_sources(BridgeSearchSources { sources: Vec::new() });
     let rows = vec![pressings::pressing(pressings::cd())];
     let groups = vec![pressings::low_tide_hours(&["Low Tide Hours"], rows)];

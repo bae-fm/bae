@@ -7,6 +7,7 @@
 
 pub mod meter;
 
+use crate::release_editor::save_measurements::SaveMeasurement;
 use std::collections::HashMap;
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
@@ -60,8 +61,7 @@ enum TrackOutcome {
 /// call, and never moves backward when tracks finish out of order.
 #[derive(Clone)]
 struct LoudnessProgress {
-    /// The import whose row shows the pass's percent; `None` for a pass no
-    /// row shows.
+    /// Who hears the pass's percent; `None` for a pass nothing shows.
     report: Option<ProgressReport>,
     /// Expected frames across the whole candidate, absent when any track's
     /// frame count cannot be established; the bar is then indeterminate.
@@ -73,13 +73,19 @@ struct LoudnessProgress {
     last_percent: Arc<std::sync::Mutex<u8>>,
 }
 
-/// The import whose candidate row shows a loudness pass's percent.
+/// Who hears a loudness pass's percent.
 #[derive(Clone)]
-struct ProgressReport {
-    event_tx: crate::ImportEventBus,
-    candidate_key: crate::CandidateKey,
-    release_id: String,
-    import_id: String,
+enum ProgressReport {
+    /// The candidate row of the import that runs the pass.
+    Import {
+        event_tx: crate::ImportEventBus,
+        candidate_key: crate::CandidateKey,
+        release_id: String,
+        import_id: String,
+    },
+    /// The release save that runs the pass, whose measurement is told the
+    /// share of the audio measured as its whole percent rises.
+    Save(Arc<SaveMeasurement>),
 }
 
 impl LoudnessProgress {
@@ -90,7 +96,7 @@ impl LoudnessProgress {
         import_id: &str,
         scan_total_frames: Option<u64>,
     ) -> Self {
-        let report = ProgressReport {
+        let report = ProgressReport::Import {
             event_tx: event_tx.clone(),
             candidate_key: candidate_key.clone(),
             release_id: release_id.to_string(),
@@ -99,7 +105,16 @@ impl LoudnessProgress {
         Self { report: Some(report), ..Self::unreported(scan_total_frames) }
     }
 
-    /// The progress of a pass no row shows.
+    /// The progress of a release save's pass, whose share `measurement` is
+    /// told.
+    fn of_save(measurement: Arc<SaveMeasurement>, scan_total_frames: Option<u64>) -> Self {
+        Self {
+            report: Some(ProgressReport::Save(measurement)),
+            ..Self::unreported(scan_total_frames)
+        }
+    }
+
+    /// The progress of a pass nothing shows.
     fn unreported(scan_total_frames: Option<u64>) -> Self {
         Self {
             report: None,
@@ -133,18 +148,25 @@ impl LoudnessProgress {
     }
 
     fn send(&self, percent: Option<u8>) {
-        let Some(report) = &self.report else {
-            return;
-        };
-        report.event_tx.send(crate::ImportEvent::ImportProgress {
-            candidate_key: report.candidate_key.clone(),
-            progress: crate::types::ImportProgress::Progress {
-                id: report.release_id.clone(),
-                percent,
-                phase: crate::types::ImportPhase::MeasuringLoudness,
-                import_id: report.import_id.clone(),
-            },
-        });
+        match &self.report {
+            None => {}
+            Some(ProgressReport::Import { event_tx, candidate_key, release_id, import_id }) => {
+                event_tx.send(crate::ImportEvent::ImportProgress {
+                    candidate_key: candidate_key.clone(),
+                    progress: crate::types::ImportProgress::Progress {
+                        id: release_id.clone(),
+                        percent,
+                        phase: crate::types::ImportPhase::MeasuringLoudness,
+                        import_id: import_id.clone(),
+                    },
+                });
+            }
+            Some(ProgressReport::Save(measurement)) => {
+                if let Some(percent) = percent {
+                    measurement.measured(f64::from(percent) / 100.0);
+                }
+            }
+        }
     }
 }
 
@@ -727,7 +749,7 @@ where
 /// [`measure_loudness`] measures an import's, up to `parallelism` tracks at once.
 /// coven reads each file the segments name among `release_files`
 /// from wherever it has it; a file `release_files` doesn't hold leaves its
-/// tracks unmeasured. No row shows the pass's percent.
+/// tracks unmeasured. `measurement` hears the share of the audio measured.
 pub(crate) async fn measure_library_tracks(
     records: &bae_records::Records,
     files: &coven::FileBudget,
@@ -736,6 +758,7 @@ pub(crate) async fn measure_library_tracks(
     audio_segments: &[bae_records::DbAudioSegment],
     tracks: &[&bae_records::DbTrack],
     release_files: &[bae_records::DbFile],
+    measurement: Arc<SaveMeasurement>,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<LoudnessResult, crate::ImportError> {
     let by_id: HashMap<&str, &bae_records::DbFile> =
@@ -759,7 +782,7 @@ pub(crate) async fn measure_library_tracks(
             );
             async move { stream }
         },
-        LoudnessProgress::unreported,
+        |total| LoudnessProgress::of_save(measurement, total),
         diagnostics,
     )
     .await

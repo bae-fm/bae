@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitStore
 import BaeKitViews
 import Foundation
 import SwiftUI
@@ -126,7 +127,8 @@ struct CandidateListMenuTests {
                 pendingFilterEntries: [],
                 pendingFilterApplies: true
             ),
-            actions: actions()
+            actions: actions(),
+            scanShares: .folderScanShares()
         )
         let titles = controller.entries.compactMap { entry -> String? in
             if case .header(let title) = entry { return title }
@@ -147,7 +149,8 @@ struct CandidateListMenuTests {
         let idle = entries(inProgress: 0)
         let controller = CandidateListMenuController(
             state: state(entries: idle),
-            actions: actions()
+            actions: actions(),
+            scanShares: .folderScanShares()
         )
         let inProgress = try #require(item(idle[1], in: controller.entries))
         #expect(inProgress.isDisabled)
@@ -167,7 +170,8 @@ struct CandidateListMenuTests {
     func filterSectionShowsReadingUntilCoreSendsTheEntries() throws {
         let controller = CandidateListMenuController(
             state: state(entries: nil),
-            actions: actions()
+            actions: actions(),
+            scanShares: .folderScanShares()
         )
         var titles: [String] {
             controller.entries.compactMap { entry -> String? in
@@ -198,7 +202,8 @@ struct CandidateListMenuTests {
     func aScanStateReachesTheFoldersLine() throws {
         let controller = CandidateListMenuController(
             state: state(entries: entries(inProgress: 0)),
-            actions: actions()
+            actions: actions(),
+            scanShares: .folderScanShares()
         )
         #expect(try #require(importsSubmenu(of: controller)).accessory == nil)
 
@@ -226,7 +231,8 @@ struct CandidateListMenuTests {
                 entries: [],
                 scanStatus: .scanning(onNetworkVolume: true)
             ),
-            actions: actions()
+            actions: actions(),
+            scanShares: .folderScanShares()
         )
 
         #expect(
@@ -240,7 +246,8 @@ struct CandidateListMenuTests {
     func aFolderBeingRefreshedCannotBeRefreshedAgain() throws {
         let controller = CandidateListMenuController(
             state: state(entries: [], refreshingFolders: [Self.imports]),
-            actions: actions()
+            actions: actions(),
+            scanShares: .folderScanShares()
         )
 
         let lines = try #require(importsSubmenu(of: controller)).lines
@@ -259,7 +266,8 @@ extension CandidateListMenuTests {
         var asked = 0
         let controller = CandidateListMenuController(
             state: state(entries: []),
-            actions: actions(onAddFolder: { asked += 1 })
+            actions: actions(onAddFolder: { asked += 1 }),
+            scanShares: .folderScanShares()
         )
 
         try #require(
@@ -275,7 +283,8 @@ extension CandidateListMenuTests {
         var asked: [Bool] = []
         let controller = CandidateListMenuController(
             state: state(entries: []),
-            actions: actions(onSetAllGroupsExpanded: { asked.append($0) })
+            actions: actions(onSetAllGroupsExpanded: { asked.append($0) }),
+            scanShares: .folderScanShares()
         )
         for title in ["Expand all", "Collapse all"] {
             #expect(
@@ -299,7 +308,8 @@ extension CandidateListMenuTests {
         var revealed: [Data] = []
         let controller = CandidateListMenuController(
             state: state(entries: []),
-            actions: actions(onRevealFolder: { revealed.append($0) })
+            actions: actions(onRevealFolder: { revealed.append($0) }),
+            scanShares: .folderScanShares()
         )
 
         let lines = try #require(importsSubmenu(of: controller)).lines

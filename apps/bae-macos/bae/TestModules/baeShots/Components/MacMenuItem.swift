@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitViews
+import MacComponents
 import SwiftUI
 
 @testable import ShotStaging
@@ -79,7 +80,9 @@ extension ShotScene {
             MacMenuInPlace {
                 MacMenuSubmenu(
                     verbatim: "Music",
-                    accessory: .spinner("Scanning folders", tone: .secondary)
+                    accessory: .progress("Scanning folders", id: "Music") { _ in
+                        MacProgressRing(.fixed(0.3))
+                    }
                 ) {}
             }
         },

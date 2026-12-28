@@ -22,6 +22,8 @@ extern crate bae_mirror;
 #[cfg(desktop)]
 mod calls;
 #[cfg(desktop)]
+mod feeds;
+#[cfg(desktop)]
 mod form;
 #[cfg(desktop)]
 mod screens;
@@ -30,6 +32,8 @@ mod subscriptions;
 #[cfg(desktop)]
 mod types;
 
+#[cfg(desktop)]
+pub use feeds::{ReleaseSaveShareChange, ReleaseSaveShareStream};
 #[cfg(desktop)]
 pub use form::BridgeReleaseEditForm;
 #[cfg(desktop)]

@@ -168,8 +168,9 @@ struct FolderScanActivitySlot: View {
     }
 }
 
-/// The filter row's watched-folder scan indicator. A click on it lists each
-/// folder bae is scanning, with its found count.
+/// The filter row's watched-folder scan indicator: a ring that fills as the
+/// folders the scans listed are read. A click on it lists each folder bae is
+/// scanning, with its count.
 struct FolderScanProgressIndicator: View {
     @CountsBody(FolderScanProgressIndicator.self)
     private var countsBody
@@ -183,10 +184,14 @@ struct FolderScanProgressIndicator: View {
         Button {
             detailsShown = true
         } label: {
-            // The board's 12-point spinner.
-            MacSpinner.sized(12)
-                .foregroundStyle(Theme.textSecondary)
-                .filterBarControl()
+            MacProgressRing(
+                .followed(
+                    // The sum over the scanning folders has the empty key.
+                    importStore.folderScanShares.source(for: Data()),
+                    turnsWithoutShare: true
+                )
+            )
+            .filterBarControl()
         }
         .buttonStyle(.accentPlain)
         .help(localizedCoreString("ui.import.scan.activity"))
@@ -201,10 +206,9 @@ struct FolderScanProgressIndicator: View {
     }
 }
 
-/// Each folder bae is scanning, with its found count, in the scan
-/// indicator's popover. The list reads the scanning folders itself, so each
-/// folder a scan stores redraws the list alone, and only while the popover is
-/// open.
+/// Each folder bae is scanning, with how many of its folders the scan has
+/// read, in the scan indicator's popover. The list reads the scanning folders
+/// itself, and each count follows its own stream.
 private struct ScanningFoldersList: View {
     @CountsBody(ScanningFoldersList.self)
     private var countsBody
@@ -218,14 +222,10 @@ private struct ScanningFoldersList: View {
                     Text(verbatim: scan.folder.name)
                         .cutLine(.fileName)
                     Spacer(minLength: ThemeSpace.group)
-                    Text(
-                        verbatim: localizedCoreString(
-                            "ui.import.scan.found",
-                            Int(scan.found)
-                        )
+                    ScanCountLabel(
+                        count: importStore.folderScanCounts
+                            .source(for: scan.folder.path)
                     )
-                    .monospacedDigit()
-                    .foregroundStyle(Theme.textSecondary)
                 }
             }
         }

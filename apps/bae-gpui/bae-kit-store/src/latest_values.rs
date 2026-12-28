@@ -12,13 +12,13 @@ use bae_gpui_bae_kit::{
     diagnostics::{AppBug, BugReports},
     BridgeActivityBar, BridgeActivityLine, BridgeBootstrapStep, BridgeClosingProgress,
     BridgeDownloadTransferProgress, BridgeError, BridgeErrorCategory, BridgeFastValue,
-    BridgeFastValueChange, BridgeImportFastValue, BridgeImportFastValueChange,
-    BridgeMoveToThisDeviceProgress, BridgeOpenProgress, BridgeReleaseUploadTransfer,
-    BridgeSelectionActionProgress, BridgeStorageSetupChange, BridgeStorageSetupProgress,
-    BridgeStorageSetupStream, BridgeTrackBuffered, BridgeTrackBufferedChange,
-    BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadTransfer,
-    FastValueStream, ImportFastValueStream, SetupLine, TrackBufferedStream,
-    TransfersFastValueStream,
+    BridgeFastValueChange, BridgeFolderScanCount, BridgeImportFastValue,
+    BridgeImportFastValueChange, BridgeMoveToThisDeviceProgress, BridgeOpenProgress,
+    BridgeReleaseUploadTransfer, BridgeSelectionActionProgress, BridgeStorageSetupChange,
+    BridgeStorageSetupProgress, BridgeStorageSetupStream, BridgeTrackBuffered,
+    BridgeTrackBufferedChange, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
+    BridgeUploadTransfer, FastValueStream, ImportFastValueStream, ReleaseSaveShareChange,
+    ReleaseSaveShareStream, SetupLine, TrackBufferedStream, TransfersFastValueStream,
 };
 use gpui::{App, AsyncApp, Task};
 
@@ -54,6 +54,18 @@ impl FastStream for BridgeStorageSetupStream {
 
     fn cancel(&self) {
         BridgeStorageSetupStream::cancel(self);
+    }
+}
+
+impl FastStream for ReleaseSaveShareStream {
+    type Change = ReleaseSaveShareChange;
+
+    async fn next(self: Arc<Self>) -> Result<Vec<Self::Change>, BridgeError> {
+        ReleaseSaveShareStream::next(self).await
+    }
+
+    fn cancel(&self) {
+        ReleaseSaveShareStream::cancel(self);
     }
 }
 
@@ -412,6 +424,30 @@ impl LatestStream<f64> {
         )
     }
 
+    /// Fill with the share of its listed folders each folder scan has read, by watched folder
+    /// path, and under the empty key over all of them.
+    pub fn fed_folder_scans(
+        &self,
+        source: Arc<impl FastStream<Change = BridgeImportFastValueChange>>,
+        reporter: BugReports,
+        on_error: impl FnMut(BridgeError, &mut App) + 'static,
+        cx: &App,
+    ) -> LatestFeed<f64> {
+        self.fill_kind(
+            source,
+            |change| (change.key, change.value),
+            |value, _| match value {
+                BridgeImportFastValue::FolderScanCount { count } => Ok(Some(count.share)),
+                other => Err(other),
+            },
+            "folder scan share",
+            reporter,
+            Err,
+            on_error,
+            cx,
+        )
+    }
+
     /// Fill with the share of each Activity line's batch bytes done. `on_line` hears, for each
     /// changed line, why its latest read failed, or nothing when it read; a line whose read
     /// failed holds no share. A pulled failure of the stream is the bridge's bug, which goes to
@@ -550,6 +586,32 @@ impl LatestStream<u32> {
                 other => Err(other),
             },
             "import percent",
+            reporter,
+            Err,
+            on_error,
+            cx,
+        )
+    }
+}
+
+impl LatestStream<BridgeFolderScanCount> {
+    /// Fill with how many of its listed folders each folder scan has read, by watched folder
+    /// path, and under the empty key over all of them.
+    pub fn fed(
+        &self,
+        source: Arc<impl FastStream<Change = BridgeImportFastValueChange>>,
+        reporter: BugReports,
+        on_error: impl FnMut(BridgeError, &mut App) + 'static,
+        cx: &App,
+    ) -> LatestFeed<BridgeFolderScanCount> {
+        self.fill_kind(
+            source,
+            |change| (change.key, change.value),
+            |value, _| match value {
+                BridgeImportFastValue::FolderScanCount { count } => Ok(Some(count)),
+                other => Err(other),
+            },
+            "folder scan count",
             reporter,
             Err,
             on_error,
@@ -702,6 +764,12 @@ impl LatestStream<BridgeBootstrapStep> {
 pub struct LatestSource<V> {
     stream: LatestStream<V>,
     key: Vec<u8>,
+}
+
+impl<V> Clone for LatestSource<V> {
+    fn clone(&self) -> Self {
+        Self { stream: self.stream.clone(), key: self.key.clone() }
+    }
 }
 
 impl<V: Clone + PartialEq + 'static> LatestSource<V> {

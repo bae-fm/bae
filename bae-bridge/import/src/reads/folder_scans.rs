@@ -62,22 +62,20 @@ coven::read!(
 "#
 );
 
-// A folder bae is scanning, with how many folders its scan has stored so far.
+// A folder bae is scanning.
 coven::fragment!(
     ScanningFolderRow {
         watched_folder_path: Vec<u8>,
         position: sql,
         status: sql,
-        found: u64,
     }
     record BridgeScanningFolder {
         folder: crate::types::BridgeWatchedFolder =
             crate::reads::folder_scans::watched_folder(watched_folder_path)?,
-        found,
     },
     r#"
-    SELECT scan.watched_folder_path, scan.position, scan.status, scan.found
-    FROM @bae_import_tables::folder_scans::fragments::ScanStanding AS scan
+    SELECT scan.watched_folder_path, scan.position, scan.status
+    FROM @bae_import_tables::folder_scans::progress::WatchedScanStatus AS scan
 "#
 );
 

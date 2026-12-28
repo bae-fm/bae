@@ -1,7 +1,10 @@
 import AppKit
+import BaeKit
+import BaeKitStore
 import SwiftUI
 import Testing
 
+@testable import MacComponents
 @testable import ReleaseEditing
 @testable import ShotsHarness
 @testable import baeAppTestSupport
@@ -15,6 +18,7 @@ struct ReleaseEditControlsTests {
             ReleaseEditControls(
                 changed: false,
                 isBusy: false,
+                measuring: nil,
                 reading: nil,
                 onCancel: {},
                 onSave: {}
@@ -33,6 +37,27 @@ struct ReleaseEditControlsTests {
                 }
             )
             #expect(!cancel.enabled)
+        }
+    }
+
+    @Test("A save that measures audio and reads no file shows the ring alone")
+    func measuringWithNothingToReadShowsTheRing() async throws {
+        let shares = LatestStream<Double>.releaseSaveShares()
+        try await SnapshotTestSupport.withHostedWindow(
+            ReleaseEditControls(
+                changed: true,
+                isBusy: true,
+                measuring: shares.source(for: "release"),
+                reading: nil,
+                onCancel: {},
+                onSave: {}
+            ),
+            size: NSSize(width: 240, height: 60)
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            #expect(
+                host.firstDescendant(ofType: ProgressRingNSView.self) != nil
+            )
         }
     }
 }

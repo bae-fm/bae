@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import BaeKitViews
 import SwiftUI
 
@@ -101,7 +102,8 @@ extension ShotScene {
                 onRefreshFolder: { _ in },
                 onRevealFolder: { _ in },
                 onRemoveFolder: { _ in }
-            )
+            ),
+            scanShares: .folderScanShares()
         )
     }
 

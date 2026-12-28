@@ -474,14 +474,23 @@ struct ChipWait: View {
     }
 
     /// The artwork still being read, which can add barcodes and catalog
-    /// numbers to the band.
+    /// numbers to the band, with the image being read once there is one.
     init?(readingArtworkOf run: BridgeIdentifyRun) {
         guard run.readingArtwork else { return nil }
-        words = String(
-            localized: "Reading artwork…",
-            comment:
-                "Find online ledger: the chip closing the identifier band while bae still reads text from the folder's artwork, which can add barcodes and catalog numbers."
-        )
+        words =
+            run.artworkImage.map { image in
+                String(
+                    localized:
+                        "Reading artwork, \(Int(image.position)) of \(Int(image.total))…",
+                    comment:
+                        "Find online ledger: the chip closing the identifier band while bae reads text from the folder's artwork; %1$lld is the image being read, %2$lld how many there are."
+                )
+            }
+            ?? String(
+                localized: "Reading artwork…",
+                comment:
+                    "Find online ledger: the chip closing the identifier band while bae still reads text from the folder's artwork, which can add barcodes and catalog numbers."
+            )
     }
 
     private static var reading: String {

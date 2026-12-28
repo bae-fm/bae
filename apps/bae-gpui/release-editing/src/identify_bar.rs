@@ -9,14 +9,14 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, shot_elements::shown_text, ButtonAction, ButtonKind,
-    ButtonSize, ButtonTone, GpuiButton, GpuiMenuItem, GpuiSpinner, MenuEntry, MenuLines,
-    Presentations, WindowAction,
+    control::Control, focus::kept_focus, progress_indicator, shot_elements::shown_text,
+    ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiMenuItem, MenuEntry,
+    MenuLines, Presentations, WindowAction,
 };
 use bae_gpui_components::{GpuiMoreMenu, MoreMenuLook};
 use gpui::{
-    div, px, AnyElement, App, ElementId, Entity, IntoElement, ParentElement, Pixels, RenderOnce,
-    SharedString, Styled, Window,
+    div, AnyElement, AnyView, App, ElementId, Entity, IntoElement, ParentElement, Pixels,
+    RenderOnce, SharedString, Styled, Window,
 };
 
 use crate::GpuiImportDestination;
@@ -92,6 +92,14 @@ pub enum IdentifyBarEnd {
     },
 }
 
+/// What a save shows before the buttons while it measures the release's audio.
+pub struct BarWait {
+    /// The ring that fills as the save measures.
+    pub ring: AnyView,
+    /// The line beside the ring while the save reads audio files first.
+    pub words: Option<SharedString>,
+}
+
 /// The *Identify* label, Automatic and Search, the Metadata menu, and at the end what commits the
 /// draft. The end group goes to a second line when the pane has no room for it beside the
 /// identify group.
@@ -99,9 +107,9 @@ pub struct GpuiIdentifyBar {
     pub id: ElementId,
     /// Whether the identify controls take input, which a read or save in flight stops.
     pub identify_enabled: bool,
-    /// The line a save or an import shows while it reads a file on this device before it writes.
-    /// The end group's buttons are off until the read ends.
-    pub reading: Option<SharedString>,
+    /// What a save shows while it measures audio. The end group's buttons are off until the
+    /// save ends.
+    pub wait: Option<BarWait>,
     pub automatic: WindowAction,
     pub search: WindowAction,
     /// Runs the command the Metadata menu picks.
@@ -113,7 +121,7 @@ pub struct GpuiIdentifyBar {
 
 impl GpuiIdentifyBar {
     pub fn element(self, strings: &Strings, window: &mut Window, cx: &mut App) -> AnyElement {
-        let Self { id, identify_enabled, reading, automatic, search, metadata, stack, end, theme } =
+        let Self { id, identify_enabled, wait, automatic, search, metadata, stack, end, theme } =
             self;
         let direction = TextDirection::translated(strings);
         let button = Buttons { bar: id.clone(), theme };
@@ -178,12 +186,26 @@ impl GpuiIdentifyBar {
                 .render(window, cx),
             );
 
-        let idle = reading.is_none();
-        // The reading line stands further from the buttons than they stand from each other.
-        let spinner = reading.map(|reading| {
+        let idle = wait.is_none();
+        // The wait stands further from the buttons than they stand from each other.
+        let wait = wait.map(|BarWait { ring, words }| {
+            let name = words
+                .clone()
+                .unwrap_or_else(|| text!(strings, Localizable, "Saving").into_owned().into());
+            let words = words.map(|words| {
+                GpuiThemeTextStyle::DETAIL
+                    .styled_div(true)
+                    .min_w_0()
+                    .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+                    .child(shown_text(words, cx))
+            });
             direction
                 .margin(div(), Pixels::ZERO, ThemeSpace::INLINE)
-                .child(GpuiSpinner::new(reading, theme).sized(px(14.)).render(window, cx))
+                .flex()
+                .items_center()
+                .gap(ThemeSpace::RELATED)
+                .child(progress_indicator((id.clone(), "wait"), name, None, ring, cx))
+                .children(words)
         });
         let trailing = direction
             .margin_leading_auto(div().flex_none().items_center().gap(ThemeSpace::RELATED).flex());
@@ -217,10 +239,10 @@ impl GpuiIdentifyBar {
                         cx,
                     )
                 });
-                trailing.children(untitled).children(destination).children(spinner).children(action)
+                trailing.children(untitled).children(destination).children(wait).children(action)
             }
             IdentifyBarEnd::Save { save, enabled } => trailing
-                .children(spinner)
+                .children(wait)
                 .child(button.element(
                     Push {
                         name: "cancel",

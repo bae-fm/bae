@@ -54,7 +54,11 @@ fn a_candidate_key_whose_name_is_not_utf8_shows_as_its_escape() {
 #[test]
 fn a_search_head_s_signals_cross_with_it() {
     let head = |signals: Option<bae_identify::signals::TextSignal>| {
-        crate::types::BridgeSearchHead::from_core(bae_import::SearchHead { typed: None, signals })
+        crate::types::BridgeSearchHead::from_core(bae_import::SearchHead {
+            typed: None,
+            signals,
+            artwork_image: None,
+        })
     };
     let crossed = head(Some(bae_identify::signals::TextSignal::Settled {
         catalogs: vec!["CAT-1".to_string()],

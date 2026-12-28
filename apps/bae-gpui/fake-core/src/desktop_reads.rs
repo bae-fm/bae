@@ -24,6 +24,8 @@ pub struct FakeDesktopReads {
     scanning: Mutex<SessionRead<Vec<BridgeScanningFolder>>>,
     counts: Mutex<SessionRead<BridgeImportCounts>>,
     import_percents: Newest<Percents>,
+    scan_shares: Newest<Percents>,
+    scan_counts: Newest<Percents>,
     export_percents: Newest<Transfers>,
     upload_file_shares: Newest<Transfers>,
     pin_file_shares: Newest<Transfers>,
@@ -58,6 +60,8 @@ impl FakeDesktopReads {
                 imports_in_flight: 0,
             }))),
             import_percents: Newest::default(),
+            scan_shares: Newest::default(),
+            scan_counts: Newest::default(),
             export_percents: Newest::default(),
             upload_file_shares: Newest::default(),
             pin_file_shares: Newest::default(),
@@ -81,6 +85,8 @@ impl FakeDesktopReads {
             import_counts: self.counts.lock().unwrap().subscribe(line, "subscribe_import_counts"),
             subsonic,
             import_percents: stream(&self.import_percents, line, "feed_import_percents"),
+            scan_shares: stream(&self.scan_shares, line, "feed_folder_scan_counts.shares"),
+            scan_counts: stream(&self.scan_counts, line, "feed_folder_scan_counts.counts"),
             export_percents: stream(&self.export_percents, line, "feed_export_percents"),
             upload_file_shares: stream(&self.upload_file_shares, line, "feed_upload_file_shares"),
             pin_file_shares: stream(&self.pin_file_shares, line, "feed_pin_file_shares"),
@@ -103,6 +109,16 @@ impl FakeDesktopReads {
 
     pub fn import_percents(&self) -> Arc<Percents> {
         followed(&self.import_percents)
+    }
+
+    /// The stream of the folder scans' shares, which the rings follow.
+    pub fn scan_shares(&self) -> Arc<Percents> {
+        followed(&self.scan_shares)
+    }
+
+    /// The stream of the folder scans' counts, which the scan popover follows.
+    pub fn scan_counts(&self) -> Arc<Percents> {
+        followed(&self.scan_counts)
     }
 
     pub fn export_percents(&self) -> Arc<Transfers> {

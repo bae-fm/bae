@@ -58,6 +58,14 @@ extension TransfersFastValueStream: FastStream {
             changes.map { (key: $0.key, value: $0.value) }
         }
     }
+
+    extension ReleaseSaveShareStream: FastStream {
+        public static func keyed(
+            _ changes: [ReleaseSaveShareChange]
+        ) -> [(key: Data, value: Double?)] {
+            changes.map { (key: $0.key, value: $0.value) }
+        }
+    }
 #endif
 
 extension BridgeStorageSetupStream: FastStream {
@@ -676,6 +684,97 @@ extension LatestStream where Value == UInt8 {
                 operation: "read the import percents"
             ) {
                 appHandle.import().feedImportPercents()
+            }
+        }
+    }
+#endif
+
+#if os(macOS)
+    extension LatestStream where Value == Double {
+        /// The share of its listed folders each folder scan has read, by
+        /// watched folder path, and under the empty key over all of them; a
+        /// shot's holds `values` and nothing feeds it.
+        public static func folderScanShares(holding values: [Data: Value] = [:])
+            -> LatestStream
+        {
+            LatestStream(holding: values) {
+                (value: BridgeImportFastValue) in
+                if case .folderScanCount(let count) = value {
+                    count.share
+                }
+                else {
+                    nil
+                }
+            }
+        }
+
+        /// Fill from core.
+        public func feedFolderScans(
+            from appHandle: AppHandle,
+            bugReporter: BugReports
+        ) -> LatestFeed {
+            fed(
+                bugReporter: bugReporter,
+                operation: "read the folder scans' shares"
+            ) {
+                appHandle.import().feedFolderScanCounts()
+            }
+        }
+    }
+
+    extension LatestStream where Value == Double {
+        /// The share of its audio each running release save has measured, by
+        /// release id; a shot's holds `values` and nothing feeds it.
+        public static func releaseSaveShares(
+            holding values: [Data: Value] = [:]
+        )
+            -> LatestStream
+        {
+            LatestStream(holding: values) { (share: Double) in share }
+        }
+
+        /// Fill from core.
+        public func feedReleaseSaves(
+            from editing: any BridgeEditingProtocol,
+            bugReporter: BugReports
+        ) -> LatestFeed {
+            fed(
+                bugReporter: bugReporter,
+                operation: "read the release saves' shares"
+            ) {
+                editing.feedReleaseSaveShares()
+            }
+        }
+    }
+
+    extension LatestStream where Value == BridgeFolderScanCount {
+        /// How many of its listed folders each folder scan has read, by
+        /// watched folder path, and under the empty key over all of them; a
+        /// shot's holds `values` and nothing feeds it.
+        public static func folderScanCounts(holding values: [Data: Value] = [:])
+            -> LatestStream
+        {
+            LatestStream(holding: values) {
+                (value: BridgeImportFastValue) in
+                if case .folderScanCount(let count) = value {
+                    count
+                }
+                else {
+                    nil
+                }
+            }
+        }
+
+        /// Fill from core.
+        public func feed(
+            from appHandle: AppHandle,
+            bugReporter: BugReports
+        ) -> LatestFeed {
+            fed(
+                bugReporter: bugReporter,
+                operation: "read the folder scans' counts"
+            ) {
+                appHandle.import().feedFolderScanCounts()
             }
         }
     }

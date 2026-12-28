@@ -16,7 +16,7 @@ use super::state::{
 };
 use super::NotAskedReason;
 use crate::release_group::{group_formed_rows, group_results, ReleaseGroup, Statement};
-use crate::signals::{ArtworkScan, DiscIdSignal};
+use crate::signals::{ArtworkImageNumber, ArtworkScan, DiscIdSignal};
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::search::MetadataResult;
 use bae_catalogs::search::SourceFailure;
@@ -207,6 +207,9 @@ pub struct IdentifyRunView<C: CellCards = Vec<ReleaseGroup>> {
     pub catalog: CatalogStepView<C>,
     pub isrc: IsrcStepView<C>,
     pub search: SearchStepView<C>,
+    /// The image of the artwork being read, while a run reads one: a step
+    /// still scanning has none before the pass reports its first image.
+    pub artwork_image: Option<ArtworkImageNumber>,
 }
 
 impl<C: CellCards> IdentifyRunView<C> {
@@ -465,6 +468,7 @@ pub(super) fn run_view(
         catalog: catalog_step(catalog, context, scanning),
         isrc: isrc_step(isrc, context),
         search: search_step(search, identifiers_found_something(discid, barcode, catalog), context),
+        artwork_image: context.artwork.reading_image(),
     }
 }
 

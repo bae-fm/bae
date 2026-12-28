@@ -10,6 +10,7 @@ use super::signal_rows::StoredPaneSignals;
 use super::*;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::{Failure, InternalFailure};
+use bae_identify::signals::ArtworkImageNumber;
 use bae_import_base::candidate_search::{SearchHead, SourceSearch, TypedSearchHead};
 #[cfg(any(test, feature = "test-utils"))]
 use std::collections::BTreeMap;
@@ -25,7 +26,9 @@ coven::fragment!(
         album: Option<String>,
         catalog_number: Option<String>,
         barcode: Option<String>,
-        status: Option<String>
+        status: Option<String>,
+        artwork_position: Option<u32>,
+        artwork_total: Option<u32>
     },
     r#"
     WITH shown AS (
@@ -58,9 +61,12 @@ coven::fragment!(
             SELECT 1
             FROM import_candidate_match AS found
             WHERE found.search_run = typed.search_run
-        ) THEN 'no_matches' ELSE 'found' END AS status, signals.*
+        ) THEN 'no_matches' ELSE 'found' END AS status, run_verdict.artwork_position,
+        run_verdict.artwork_total, signals.*
     FROM (SELECT :key AS candidate_key) AS asked
     LEFT JOIN import_candidate_search AS typed ON typed.candidate_key = asked.candidate_key
+    LEFT JOIN import_candidate_verdict AS run_verdict ON run_verdict.identify_run =
+        (SELECT owners.identify_run FROM owners)
     LEFT JOIN @crate::import_state::state_fragments::Signals(
         owner: (SELECT * FROM owners)) AS signals ON signals.owner_row =
             (SELECT COALESCE(owners.content_hash, 'run ' || owners.identify_run) FROM owners)
@@ -157,7 +163,17 @@ pub fn search_head_of(facts: SearchHeadFacts) -> Result<SearchHead, DbError> {
             ))
         }
     };
-    Ok(SearchHead { typed, signals })
+    let artwork_image = match (facts.artwork_position, facts.artwork_total) {
+        (Some(position), Some(total)) => Some(ArtworkImageNumber { position, total }),
+        (None, None) => None,
+        (position, total) => {
+            return Err(DbError::unreadable(
+                "import_candidate_verdict.artwork_position and artwork_total",
+                format!("{position:?} with {total:?}"),
+            ))
+        }
+    };
+    Ok(SearchHead { typed, signals, artwork_image })
 }
 
 /// One source's part as [`SearchSourceParts`] states it, with the catalog it is
@@ -247,17 +263,24 @@ impl crate::ImportTables {
             .process(|rows| search_cards_of(rows.into_iter().map(|row| row.cards)))
     }
 
+    /// The head of `key`'s search as it stands.
+    pub async fn load_search_head_for_test(
+        &self,
+        key: &bae_import_base::CandidateKey,
+    ) -> SearchHead {
+        search_head_of(
+            self.store.read_row(SearchHeadOfParams { key: key.clone() }).await.unwrap().head,
+        )
+        .unwrap()
+    }
+
     /// The typed search `key` holds as its three reads answer now, put
     /// together; `None` while it holds none.
     pub async fn load_candidate_search_for_test(
         &self,
         key: &bae_import_base::CandidateKey,
     ) -> Option<bae_import_base::candidate_search::CandidateSearch> {
-        let head = search_head_of(
-            self.store.read_row(SearchHeadOfParams { key: key.clone() }).await.unwrap().head,
-        )
-        .unwrap()
-        .typed?;
+        let head = self.load_search_head_for_test(key).await.typed?;
         let sources = self
             .store
             .read_rows(SearchSourcesOfParams { key: key.clone() })

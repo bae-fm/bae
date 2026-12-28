@@ -643,6 +643,14 @@ public final class DesktopSubscriptions {
                     from: appHandle,
                     bugReporter: bugReporter
                 ),
+                importStore.folderScanShares.feedFolderScans(
+                    from: appHandle,
+                    bugReporter: bugReporter
+                ),
+                importStore.folderScanCounts.feed(
+                    from: appHandle,
+                    bugReporter: bugReporter
+                ),
             ]
             + downloadStore.feedMovesToThisDevice(
                 from: appHandle,

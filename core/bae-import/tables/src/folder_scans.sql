@@ -139,11 +139,6 @@ CREATE INDEX IF NOT EXISTS idx_scan_candidate_path ON scan_candidate (path);
 CREATE INDEX IF NOT EXISTS idx_scan_candidate_root_folder
     ON scan_candidate (watched_folder_path, folder) WHERE source_kind = 'folder';
 
--- This index lets the progress read count the candidates of one root and
--- generation whose source_kind is 'folder'.
-CREATE INDEX IF NOT EXISTS idx_scan_candidate_found
-    ON scan_candidate (watched_folder_path, generation) WHERE source_kind = 'folder';
-
 -- The release a grouping reads as one, which goes with the grouping. A
 -- scanned release with no grouping has no entry.
 CREATE INDEX IF NOT EXISTS idx_scan_candidate_grouping ON scan_candidate (grouping_key)

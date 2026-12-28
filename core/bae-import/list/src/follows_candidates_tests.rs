@@ -440,6 +440,7 @@ fn nothing_found_ledger() -> bae_identify::IdentifyRunView {
         catalog: bae_identify::CatalogStepView::NoneFound,
         isrc: bae_identify::IsrcStepView::Absent,
         search: bae_identify::SearchStepView::NotNeeded,
+        artwork_image: None,
     }
 }
 

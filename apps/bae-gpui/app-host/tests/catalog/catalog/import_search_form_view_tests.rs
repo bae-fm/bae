@@ -2,7 +2,7 @@ use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::{
     theme::{AccentChoice, GpuiWindowTheme},
-    BridgeSearchQuery, BridgeTextSignal,
+    BridgeArtworkImageNumber, BridgeSearchQuery, BridgeTextSignal,
 };
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter};
 use bae_gpui_release_editing::ImportSearchFormView;
@@ -188,6 +188,19 @@ async fn the_form_says_it_reads_the_artwork_except_for_a_barcode(_cx: &mut TestA
     assert!(fixture.says_it_is_reading());
     fixture.input("Open the barcode", |window| window.click("search-tab-barcode"));
     assert!(!fixture.says_it_is_reading());
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn the_form_says_which_image_of_the_artwork_it_reads(_cx: &mut TestAppContext) {
+    let mut fixture = ComponentWindow::<FormWindow>::with_form().await;
+    let form = fixture.form();
+    fixture.update("Read an image of the artwork", move |_, _, cx| {
+        let image = BridgeArtworkImageNumber { position: 3, total: 9 };
+        form.update(cx, |form, cx| form.set_artwork_image(Some(image), cx));
+    });
+    let words = fixture.input.painted_words().join(" ");
+    assert!(words.contains("Reading the artwork for suggestions, 3 of 9…"), "{words}");
     fixture.finish();
 }
 

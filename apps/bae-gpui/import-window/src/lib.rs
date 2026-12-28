@@ -52,7 +52,7 @@ pub use import_candidate_table::{ImportCandidateTable, ImportListGesture};
 pub use import_candidate_table_layout::ImportCandidateTableLayout;
 pub use import_combined_source_view::ImportCombinedSourceView;
 pub use import_list_controls::{
-    ImportListControls, ImportListControlsActions, ImportListControlsState, ReportBug,
+    ImportListControls, ImportListControlsActions, ImportListControlsState, ReportBug, ScanStreams,
 };
 pub use import_list_entry_actions::{ImportListEntryActions, PerformOffer};
 pub use import_list_pinned_header::ImportListPinnedHeader;

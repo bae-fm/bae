@@ -94,11 +94,27 @@ import BaeKit
             case regular, secondary, danger
         }
 
-        /// What the accessory draws: an SF Symbol, or the system spinner for
-        /// a wait of no known length.
+        /// What the accessory draws: an SF Symbol, or the caller's own mark
+        /// of work in progress, such as a ring that follows how far the work
+        /// has got.
         enum Glyph: Equatable {
             case symbol(String)
-            case spinner
+            /// `id` names what the mark shows, which tells it from the marks
+            /// of other lines, and `draw` is told whether its line is
+            /// highlighted.
+            case progress(
+                id: AnyHashable,
+                draw: @MainActor (_ highlighted: Bool) -> AnyView
+            )
+
+            static func == (left: Glyph, right: Glyph) -> Bool {
+                switch (left, right) {
+                case (.symbol(let left), .symbol(let right)): left == right
+                case (.progress(let left, _), .progress(let right, _)):
+                    left == right
+                case (.symbol, .progress), (.progress, .symbol): false
+                }
+            }
         }
 
         let glyph: Glyph
@@ -118,16 +134,17 @@ import BaeKit
             )
         }
 
-        /// A spinner, for work in progress. A screen reader hears
-        /// `activity`, which names the work, and then the `help`.
-        public static func spinner(
+        /// A mark of work in progress, which `draw` makes. A screen reader
+        /// hears `activity`, which names the work, and then the `help`.
+        public static func progress(
             _ activity: String,
-            tone: Tone = .regular,
-            help: String? = nil
+            id: AnyHashable,
+            help: String? = nil,
+            draw: @escaping @MainActor (_ highlighted: Bool) -> some View
         ) -> MacMenuAccessory {
             MacMenuAccessory(
-                glyph: .spinner,
-                tone: tone,
+                glyph: .progress(id: id) { AnyView(draw($0)) },
+                tone: .secondary,
                 help: help,
                 spokenText: [activity, help].compactMap { $0 }
                     .joined(separator: "\n")

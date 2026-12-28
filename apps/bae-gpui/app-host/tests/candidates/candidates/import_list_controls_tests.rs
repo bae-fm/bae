@@ -7,7 +7,8 @@ use bae_gpui_work_budgets::WorkBudget;
 use gpui::{Pixels, TestAppContext};
 
 use super::stage::{
-    complete, controls, counts, entries, folder_scans, menu_state, scanning, Stage,
+    complete, controls, controls_counting, counts, entries, folder_scans, menu_state, scanning,
+    Stage,
 };
 
 fn running(identified: u32, admitted: u32, imports: u32) -> ImportListControlsState {
@@ -114,38 +115,43 @@ async fn the_identifying_popover_keeps_its_counts_width_as_it_gains_a_digit(
     stage.close();
 }
 
+/// Bae scanning the watched folder Music.
+fn scanning_music() -> ImportListControlsState {
+    ImportListControlsState {
+        folder_scans: scan_running(),
+        scanning_folders: vec![scanning("Music")],
+        ..Default::default()
+    }
+}
+
 #[gpui::test]
 async fn the_scan_popover_lists_each_folder_with_its_count(_cx: &mut TestAppContext) {
-    let folders = |found| ImportListControlsState {
-        folder_scans: scan_running(),
-        scanning_folders: vec![scanning("Music", found)],
-        ..Default::default()
-    };
-    let mut stage = controls(folders(3)).await;
+    let (mut stage, counts) = controls_counting(scanning_music()).await;
     stage.press(WorkBudget::discrete("open the scan's popover"), "import-scanning");
-    assert_eq!(stage.words(), ["Music", "3 found"]);
+    // A folder the scan has not listed shows its name alone.
+    assert_eq!(stage.words(), ["Music"]);
 
-    show(&mut stage, "a scan stores a folder", folders(4));
-    assert_eq!(stage.words(), ["Music", "4 found"]);
+    counts.publish(&mut stage, "Music", 3, 12);
+    assert_eq!(stage.words(), ["Music", "3 of 12 folders"]);
+
+    counts.publish(&mut stage, "Music", 4, 12);
+    assert_eq!(stage.words(), ["Music", "4 of 12 folders"]);
+    // Dropping the feed ends the read it holds open.
+    drop(counts);
     stage.close();
 }
 
 #[gpui::test]
-async fn the_scan_popover_keeps_one_width_up_to_six_digits(_cx: &mut TestAppContext) {
-    let folders = |found| ImportListControlsState {
-        folder_scans: scan_running(),
-        scanning_folders: vec![scanning("Music", found)],
-        ..Default::default()
-    };
-    let mut stage = controls(folders(9)).await;
+async fn the_scan_popover_keeps_its_counts_width_as_folders_are_read(_cx: &mut TestAppContext) {
+    let (mut stage, counts) = controls_counting(scanning_music()).await;
     stage.press(WorkBudget::discrete("open the scan's popover"), "import-scanning");
-    let one_digit = width_of(&mut stage, "9 found");
+    counts.publish(&mut stage, "Music", 9, 1_000);
+    let one_digit = width_of(&mut stage, "9 of 1,000 folders");
 
-    show(&mut stage, "a scan stores its hundred thousandth folder", folders(100_000));
-    assert_eq!(width_of(&mut stage, "100,000 found"), one_digit);
-
-    show(&mut stage, "a scan stores its millionth folder", folders(1_000_000));
-    assert!(width_of(&mut stage, "1,000,000 found") > one_digit);
+    counts.publish(&mut stage, "Music", 100, 1_000);
+    assert_eq!(width_of(&mut stage, "100 of 1,000 folders"), one_digit);
+    // Dropping the feed ends the read it holds open.
+    drop(counts);
     stage.close();
 }
 

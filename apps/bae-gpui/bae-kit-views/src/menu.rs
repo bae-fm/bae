@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{strings::Strings, text, BridgeStars};
-use gpui::{App, SharedString, Window};
+use gpui::{AnyView, App, Pixels, SharedString, Window};
 
 use crate::WindowAction;
 
@@ -127,15 +127,27 @@ pub struct MenuSubmenu {
 /// What a caller does when one of its submenus opens.
 pub type SubmenuOpened = Rc<dyn Fn(&mut App)>;
 
+/// The two drawings of a line's mark of work in progress, such as a ring filled as far as the
+/// work has got: `highlighted` draws in the colour of the words on a highlighted line.
+#[derive(Clone)]
+pub struct MenuProgressMark {
+    pub resting: AnyView,
+    pub highlighted: AnyView,
+    /// The side of the square each drawing takes.
+    pub side: Pixels,
+}
+
 /// The state a submenu's line shows before its chevron, with the words the
 /// line shows under a resting pointer.
 #[derive(Clone)]
 pub enum MenuAccessory {
     Problem(Option<SharedString>),
-    /// A spinner. A screen reader reads `words`, which name the work, and then `help`.
+    /// A mark of a scan in progress. A screen reader reads `words`, which name the work, and
+    /// then `help`.
     Scanning {
         words: SharedString,
         help: Option<SharedString>,
+        mark: MenuProgressMark,
     },
     Network(Option<SharedString>),
 }

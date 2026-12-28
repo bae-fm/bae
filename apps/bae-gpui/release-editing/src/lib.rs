@@ -125,7 +125,7 @@ pub use identifier_chip::{
 };
 pub use identifier_column::IdentifierColumn;
 pub use identify_bar::{
-    GpuiIdentifyBar, IdentifyBarEnd, ImportAction, ImportCommit, MetadataAction,
+    BarWait, GpuiIdentifyBar, IdentifyBarEnd, ImportAction, ImportCommit, MetadataAction,
     ReleaseMetadataCommand, ReleaseSave,
 };
 pub use import_destination::GpuiImportDestination;
@@ -176,7 +176,7 @@ pub use release_editor_catalog_search::CatalogSearchParts;
 pub use release_editor_content::{
     ImportCommitControls, ImportDestinationChoice, LinkedRecords, ReleaseEditorActionRow,
     ReleaseEditorCatalogs, ReleaseEditorCommands, ReleaseEditorContent, ReleaseFormCommand,
-    ReleaseSaveRow,
+    ReleaseSaveRow, SaveMeasuring,
 };
 pub use release_fields::{GpuiReleaseFields, ReleaseFieldsSetup};
 pub use release_file_row::{GpuiReleaseFileRow, ReleaseFileAction};

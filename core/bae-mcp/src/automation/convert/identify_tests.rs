@@ -122,6 +122,7 @@ fn disc_id_ledger(found: &[bae_catalogs::search::MetadataResult]) -> bae_identif
         catalog: CatalogStepView::NoneFound,
         isrc: IsrcStepView::Absent,
         search: SearchStepView::NotNeeded,
+        artwork_image: None,
     }
 }
 

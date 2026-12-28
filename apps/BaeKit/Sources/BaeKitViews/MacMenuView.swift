@@ -389,8 +389,9 @@ import BaeKit
                     .themeIcon(.small)
                     .foregroundStyle(accessoryColor(accessory, highlighted))
                     .accessibilityHidden(true)
-            case .spinner:
-                MacSpinner.glyph
+            case .progress(_, let draw):
+                draw(highlighted)
+                    .accessibilityHidden(true)
             }
         }
 

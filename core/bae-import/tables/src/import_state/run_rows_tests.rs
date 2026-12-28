@@ -176,6 +176,11 @@ async fn a_run_in_flight_reads_back_as_it_published() {
     };
     assert_eq!(findings.matches.len(), 1, "the half-answered barcode found one release");
     let found = findings.matches[0].release_id.clone();
+    // The search form names the image the run is reading.
+    assert_eq!(
+        tables.load_search_head_for_test(release).await.artwork_image,
+        Some(bae_identify::signals::ArtworkImageNumber { position: 1, total: 2 })
+    );
     let stored = stored_runs(&tables, release).await;
     assert_eq!(stored.keys().collect::<Vec<_>>(), [&run(1)]);
     let published = &stored[&run(1)];

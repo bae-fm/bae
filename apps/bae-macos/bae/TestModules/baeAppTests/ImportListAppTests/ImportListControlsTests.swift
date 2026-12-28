@@ -178,7 +178,7 @@ struct ImportListControlsTests {
     func theScanPopoverListsEachFolderWithItsCount() async throws {
         try await ImportListFixture.open { run in
             try await run.withKeyFocus {
-                Self.publishScans(in: run, scanning: true, found: 3)
+                Self.publishScans(in: run, scanning: true)
                 try await run.settled("the scan to start")
 
                 let over = try await run.overBudget(
@@ -189,16 +189,21 @@ struct ImportListControlsTests {
                     )
                 }
                 let popover = try #require(run.popover)
-                #expect(
-                    try run.layerWords(in: popover)
-                        == ["Imports", Self.found(3)]
-                )
+                // A folder the scan has not listed shows its name alone.
+                #expect(try run.layerWords(in: popover) == ["Imports"])
 
-                Self.publishScans(in: run, scanning: true, found: 4)
+                Self.publishCount(in: run, read: 3)
                 try await run.settled("the popover to follow the count")
                 #expect(
                     try run.layerWords(in: popover)
-                        == ["Imports", Self.found(4)]
+                        == ["Imports", Self.folders(3)]
+                )
+
+                Self.publishCount(in: run, read: 4)
+                try await run.settled("the popover to follow the next count")
+                #expect(
+                    try run.layerWords(in: popover)
+                        == ["Imports", Self.folders(4)]
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
@@ -232,8 +237,25 @@ struct ImportListControlsTests {
         }
     }
 
-    private static func found(_ count: Int) -> String {
-        localizedCoreString("ui.import.scan.found", count)
+    /// The popover's words for `read` of the watched folder's twelve folders.
+    private static func folders(_ read: Int) -> String {
+        localizedCoreString("ui.import.scan.folders", read, 12)
+    }
+
+    /// Publish that the scan of each watched folder has read `read` of its
+    /// twelve folders.
+    private static func publishCount(in run: HarnessWindow, read: UInt32) {
+        let fake = run.handle.fakeImport
+        for status in fake.folders.value.statuses {
+            fake.publishFolderScanCount(
+                BridgeFolderScanCount(
+                    read: read,
+                    listed: 12,
+                    share: Double(read) / 12
+                ),
+                for: status.folder.path
+            )
+        }
     }
 
     /// Have the fake identify, import and scan, and wait for the screen to
@@ -261,12 +283,10 @@ struct ImportListControlsTests {
         )
     }
 
-    /// Publish whether bae scans the watched folder, and the releases the
-    /// scan has found there.
+    /// Publish whether bae scans the watched folder.
     private static func publishScans(
         in run: HarnessWindow,
-        scanning: Bool,
-        found: UInt64 = 0
+        scanning: Bool
     ) {
         var scans = run.handle.fakeImport.folders.value
         scans.scanning = scanning
@@ -274,7 +294,7 @@ struct ImportListControlsTests {
             scans,
             scanning: scanning
                 ? scans.statuses.map {
-                    BridgeScanningFolder(folder: $0.folder, found: found)
+                    BridgeScanningFolder(folder: $0.folder)
                 }
                 : []
         )

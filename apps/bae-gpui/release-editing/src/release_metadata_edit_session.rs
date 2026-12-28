@@ -18,8 +18,8 @@ use bae_gpui_bae_kit_services::{
     ReleaseEditing, ReleaseFormChange, SavedReleaseEdit,
 };
 use bae_gpui_bae_kit_store::{
-    await_answer, Delivery, PulledSubscription, PulledValues, ScreenSubscription,
-    UnansweredCommand, UnansweredCount,
+    await_answer, Delivery, LatestFeed, LatestStream, PulledSubscription, PulledValues,
+    ScreenSubscription, UnansweredCommand, UnansweredCount,
 };
 use bae_gpui_components::EditingCommitCommands;
 use bae_gpui_services::{
@@ -29,7 +29,7 @@ use bae_gpui_services::{
 use futures_util::future::{join_all, AbortHandle, Abortable, JoinAll};
 use gpui::{App, AsyncApp, Context, Entity, EventEmitter, Task, Window, WindowId};
 
-use crate::ReleaseFieldWriter;
+use crate::{ReleaseFieldWriter, SaveMeasuring};
 
 /// What a session works with beside the release's form.
 #[derive(Clone)]
@@ -160,6 +160,10 @@ pub(crate) struct ReleaseMetadataEditSession<E: ReleaseEditing> {
     parts: PartValues,
     operation: Option<Operation>,
     failure: Option<DisplayError>,
+    /// The share of its audio each running release save has measured, by release id.
+    save_shares: LatestStream<f64>,
+    /// Fills `save_shares` while the session lives.
+    _save_feed: LatestFeed<f64>,
     /// Off once the editor closed, which leaves a running save going.
     open: bool,
 }
@@ -179,6 +183,19 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
         window: WindowId,
         cx: &mut Context<Self>,
     ) -> Self {
+        let bugs = services.bugs.clone();
+        let (save_shares, save_feed) = LatestStream::feed(
+            editing.save_shares(),
+            |change| (change.key, change.value),
+            move |error, _| {
+                bugs.report_bug_unless_silent(
+                    "Read a release save's share",
+                    "A release save share feed failed",
+                    &error,
+                )
+            },
+            cx,
+        );
         let mut session = Self {
             editing: editing.clone(),
             release,
@@ -190,6 +207,8 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
             parts: PartValues::default(),
             operation: None,
             failure: None,
+            save_shares,
+            _save_feed: save_feed,
             open: true,
         };
         session.follow(editing.head(), cx, |session, head, cx| {
@@ -312,14 +331,18 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
         self.operation.is_some()
     }
 
-    /// The line a save shows while it reads the audio files the form binds CUE sheets to.
-    pub(crate) fn reading_line(&self, strings: &Strings) -> Option<String> {
+    /// What the running save shows while it measures the release's audio; `None` while no
+    /// save that measures audio runs.
+    pub(crate) fn measuring(&self, strings: &Strings) -> Option<SaveMeasuring> {
         if !matches!(self.operation, Some(Operation::Saving)) {
             return None;
         }
         let names = self.parts.files_to_read.as_ref()?.as_ref()?;
-        let names = strings.and_list(names.iter().map(String::as_str));
-        Some(text!(strings, Core, "ui.release_edit.reading_files", names).into_owned())
+        let reading = (!names.is_empty()).then(|| {
+            let names = strings.and_list(names.iter().map(String::as_str));
+            text!(strings, Core, "ui.release_edit.reading_files", names).into_owned().into()
+        });
+        Some(SaveMeasuring { share: self.save_shares.source(self.release.as_bytes()), reading })
     }
 
     /// The step a running catalog apply waits on; `None` while no apply runs or its read has

@@ -60,6 +60,7 @@ fn the_found_kinds_follow_the_band_s_order() {
         },
         isrc: IsrcStepView::Absent,
         search: SearchStepView::NotNeeded,
+        artwork_image: None,
     };
     assert_eq!(run.found_kinds(), [IdentifierKind::Catalog]);
 }

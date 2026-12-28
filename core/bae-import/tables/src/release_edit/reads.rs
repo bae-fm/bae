@@ -297,12 +297,14 @@ fn files_to_read_read(form: &ReleaseEditForm) -> Result<EditorFilesToReadParams,
     Ok(EditorFilesToReadParams { release: form.release, edits: form.edits })
 }
 
+/// `None` while a save of `form` measures no audio, and else the files it
+/// newly reads to do so, which may be none, as for a sheet it ignores.
 fn files_to_read_of(
-    _form: &ReleaseEditForm,
+    form: &ReleaseEditForm,
     rows: Vec<EditorFilesToReadRow>,
 ) -> Result<Option<Vec<String>>, DbError> {
     let names: Vec<String> = rows.into_iter().map(|row| row.named.name().to_string()).collect();
-    Ok((!names.is_empty()).then_some(names))
+    Ok((!form.sheet_edits().is_empty()).then_some(names))
 }
 
 impl ImportTables {

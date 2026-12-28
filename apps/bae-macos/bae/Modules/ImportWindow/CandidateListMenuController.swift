@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import SwiftUI
@@ -54,11 +55,19 @@ struct CandidateListMenuActions {
 final class CandidateListMenuController {
     private(set) var state: CandidateListMenuState
     private let actions: CandidateListMenuActions
+    /// How far each scanning folder's scan has got, which its line's ring
+    /// follows.
+    private let scanShares: LatestStream<Double>
     private var handle: MacMenuHandle?
 
-    init(state: CandidateListMenuState, actions: CandidateListMenuActions) {
+    init(
+        state: CandidateListMenuState,
+        actions: CandidateListMenuActions,
+        scanShares: LatestStream<Double>
+    ) {
         self.state = state
         self.actions = actions
+        self.scanShares = scanShares
     }
 
     /// Show `state`, which an open menu takes at once.
@@ -184,11 +193,17 @@ final class CandidateListMenuController {
         let accessory: MacMenuAccessory?
         switch folder.status {
         case .scanning(let onNetwork):
-            accessory = .spinner(
+            let share = scanShares.source(for: folder.folder.path)
+            accessory = .progress(
                 localizedCoreString("ui.import.scan.activity"),
-                tone: .secondary,
+                id: folder.folder.path,
                 help: onNetwork ? Self.networkLine() : nil
-            )
+            ) { highlighted in
+                MacProgressRing(
+                    .followed(share, turnsWithoutShare: true),
+                    tint: highlighted ? Theme.onFill : nil
+                )
+            }
         case .failed(let error, let onNetwork):
             let failure = DisplayError(error)
             accessory = problemAccessory(

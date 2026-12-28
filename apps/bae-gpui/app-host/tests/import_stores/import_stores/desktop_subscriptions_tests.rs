@@ -2,9 +2,9 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     diagnostics::BugReports, BridgeCandidateImages, BridgeCandidatePanePlacement,
-    BridgeLeftOutAudio, BridgeMoveToThisDeviceProgress, BridgeSelectionSummary,
-    BridgeSingleSelection, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
-    RecordingBugReporter,
+    BridgeFolderScanCount, BridgeImportFastValue, BridgeImportFastValueChange, BridgeLeftOutAudio,
+    BridgeMoveToThisDeviceProgress, BridgeSelectionSummary, BridgeSingleSelection,
+    BridgeTransfersFastValue, BridgeTransfersFastValueChange, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::PreparedLibrary;
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
@@ -242,7 +242,7 @@ fn the_reads_follow_the_single_selection(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn start_runs_each_read_once_and_stop_ends_each_one(cx: &mut TestAppContext) {
-    const READS: [&str; 15] = [
+    const READS: [&str; 17] = [
         "subscribe_folder_scans",
         "subscribe_scanning_folders",
         "subscribe_import_counts",
@@ -251,6 +251,8 @@ fn start_runs_each_read_once_and_stop_ends_each_one(cx: &mut TestAppContext) {
         "subscribe_filter_entries",
         "subscribe_selection",
         "feed_import_percents",
+        "feed_folder_scan_counts.shares",
+        "feed_folder_scan_counts.counts",
         "feed_export_percents",
         "feed_upload_file_shares",
         "feed_pin_file_shares",
@@ -303,6 +305,17 @@ fn each_feed_fills_its_store(cx: &mut TestAppContext) {
     let (_, _file) = test.download_store.read_with(cx, |store, _| {
         store.move_file_shares().source("file").follow(move |share, _| file(format!("{share:?}")))
     });
+    let scan = hear("scan share")();
+    let (_, _scan) = test.import_store.read_with(cx, |store, _| {
+        store.scan_shares().source("folder").follow(move |share, _| scan(format!("{share:?}")))
+    });
+    let scanned = hear("scan count")();
+    let (_, _scanned) = test.import_store.read_with(cx, |store, _| {
+        store
+            .scan_counts()
+            .source("folder")
+            .follow(move |count, _| scanned(format!("{:?}", count.map(|count| count.read))))
+    });
     let progress = BridgeMoveToThisDeviceProgress {
         file: None,
         bytes_done: 1,
@@ -317,6 +330,16 @@ fn each_feed_fills_its_store(cx: &mut TestAppContext) {
     desktop
         .export_percents()
         .owe(change("release", BridgeTransfersFastValue::ExportPercent { percent: 40 }));
+    // One count reaches the rings' shares and the popover's counts.
+    let count = BridgeFolderScanCount { read: 3, listed: 12, share: 0.25 };
+    let counted = || {
+        Ok(vec![BridgeImportFastValueChange {
+            key: "folder".into(),
+            value: Some(BridgeImportFastValue::FolderScanCount { count }),
+        }])
+    };
+    desktop.scan_shares().owe(counted());
+    desktop.scan_counts().owe(counted());
     desktop
         .upload_file_shares()
         .owe(change("file", BridgeTransfersFastValue::FileShare { fraction: 0.5 }));
@@ -339,6 +362,8 @@ fn each_feed_fills_its_store(cx: &mut TestAppContext) {
             ("export", "Some(40)".to_owned()),
             ("moved file", "Some(0.125)".to_owned()),
             ("pin", "Some(0.75)".to_owned()),
+            ("scan count", "Some(3)".to_owned()),
+            ("scan share", "Some(0.25)".to_owned()),
             ("upload", "Some(0.5)".to_owned()),
         ]
     );

@@ -1,7 +1,7 @@
 //! The buttons at the end of the filter row: one for each kind of work that runs, then the menu of
 //! sorting, filtering and watched folders.
 
-use std::rc::Rc;
+use std::{collections::BTreeMap, rc::Rc};
 
 use bae_gpui_bae_kit::{
     diagnostics::AppBug,
@@ -12,19 +12,20 @@ use bae_gpui_bae_kit::{
         GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiWindowTheme, ThemeRadius, ThemeSize,
         ThemeSpace,
     },
-    BridgeFolderScans, BridgeImportCounts, BridgePendingFilter, BridgeScanningFolder,
+    BridgeFolderScanCount, BridgeFolderScanStatus, BridgeFolderScans, BridgeImportCounts,
+    BridgePendingFilter, BridgeScanningFolder,
 };
-use bae_gpui_bae_kit_store::RingShare;
+use bae_gpui_bae_kit_store::{LatestStream, RingShare};
 use bae_gpui_bae_kit_views::{
     control::{help_tip, symbol, Control, OnReturn},
     leaf,
     view_work_counter::ViewWorkCounter,
-    AnchorBounds, ButtonAction, GpuiSpinner, MenuKind, MenuPlacement, MenuRequest,
+    AnchorBounds, ButtonAction, MenuKind, MenuPlacement, MenuProgressMark, MenuRequest,
     PopoverPlacement, PopoverRequest, PresentationId, Presentations, WindowAction,
 };
 use bae_gpui_components::{GpuiIconButton, GpuiProgressRing, IconButtonLook, PROGRESS_RING_SIDE};
 use gpui::{
-    div, prelude::FluentBuilder, px, size, AnyElement, App, AppContext, Context, Entity,
+    div, prelude::FluentBuilder, px, size, AnyElement, AnyView, App, AppContext, Context, Entity,
     FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels, Render, Role,
     SharedString, StatefulInteractiveElement, Styled, Window,
 };
@@ -37,8 +38,6 @@ use crate::{
 /// The width of the popovers over the identifying and importing buttons, and over the scan's.
 pub(crate) const DETAILS_WIDTH: gpui::Pixels = px(220.);
 const SCAN_DETAILS_WIDTH: gpui::Pixels = px(240.);
-/// The side of the spinner that stands for the running scan.
-const SCAN_SPINNER: gpui::Pixels = px(12.);
 /// The side of the dot that marks a filter that is on, and its place in the button's corner.
 const DOT: gpui::Pixels = px(6.);
 const DOT_INSET: gpui::Pixels = px(5.);
@@ -54,7 +53,7 @@ pub struct ImportListControlsState {
     /// Where the watched folders' scans stand; `None` before the first delivery, and until then
     /// the menu says it is reading the folders.
     pub folder_scans: Option<BridgeFolderScans>,
-    /// Each folder bae is scanning, with how many folders its scan has stored so far.
+    /// Each folder bae is scanning.
     pub scanning_folders: Vec<BridgeScanningFolder>,
     /// `None` until bae knows whether it watches any folder, and no menu button shows till then.
     pub menu: Option<CandidateListMenuState>,
@@ -78,6 +77,16 @@ pub(crate) enum Work {
     Identification,
     Imports,
     Scans,
+}
+
+/// The streams of how far each watched folder's scan has got, keyed by the folder's path, and
+/// under the empty key over all of the scans.
+#[derive(Clone, Default)]
+pub struct ScanStreams {
+    /// The share of its listed folders each scan has read, for the rings.
+    pub shares: LatestStream<f64>,
+    /// The same counts in folders, for the scan popover's words.
+    pub counts: LatestStream<BridgeFolderScanCount>,
 }
 
 impl ImportListControlsState {
@@ -114,6 +123,11 @@ pub struct ImportListControls {
     identification_ring: Entity<GpuiProgressRing>,
     imports: Trigger,
     scans: Trigger,
+    /// The ring of how far the scans have got, on the scanning button.
+    scan_ring: Entity<GpuiProgressRing>,
+    /// The ring of each scanning folder's line in the menu, by the folder's path.
+    folder_marks: BTreeMap<Vec<u8>, MenuProgressMark>,
+    streams: ScanStreams,
     menu: Trigger,
     /// The popover opened from a work's button, while it may still be open.
     details: Option<(Work, PresentationId)>,
@@ -128,12 +142,18 @@ impl ImportListControls {
         theme: Entity<GpuiWindowTheme>,
         strings: Entity<Strings>,
         stack: Entity<Presentations>,
+        streams: ScanStreams,
         cx: &mut Context<Self>,
     ) -> Self {
         cx.observe(&theme, |_, _, cx| cx.notify()).detach();
         cx.observe(&strings, |_, _, cx| cx.notify()).detach();
         cx.observe(&stack, |_, _, cx| cx.notify()).detach();
         let identification_ring = cx.new(|cx| GpuiProgressRing::new(theme.clone(), cx));
+        let scan_ring = cx.new(|cx| GpuiProgressRing::new(theme.clone(), cx));
+        let share = streams.shares.only();
+        scan_ring.update(cx, |ring, cx| {
+            ring.show(RingShare::Followed { source: share, turns_without_share: true }, cx)
+        });
         let mut controls = Self {
             state,
             actions,
@@ -144,11 +164,15 @@ impl ImportListControls {
             identification_ring,
             imports: Trigger::new(cx),
             scans: Trigger::new(cx),
+            scan_ring,
+            folder_marks: BTreeMap::new(),
+            streams,
             menu: Trigger::new(cx),
             details: None,
             open_menu: None,
         };
         controls.show_identification_ring(cx);
+        controls.mark_scanning_folders(cx);
         controls
     }
 
@@ -156,6 +180,40 @@ impl ImportListControls {
         if let Some(counts) = &self.state.counts {
             let share = RingShare::Fixed(counts.identified_fraction);
             self.identification_ring.update(cx, |ring, cx| ring.show(share, cx));
+        }
+    }
+
+    /// Makes the ring of each watched folder that scans, for its line in the menu, and drops
+    /// those of folders that no longer scan.
+    fn mark_scanning_folders(&mut self, cx: &mut Context<Self>) {
+        let scanning: Vec<Vec<u8>> = self
+            .state
+            .folder_scans
+            .iter()
+            .flat_map(|scans| &scans.statuses)
+            .filter(|folder| matches!(folder.status, BridgeFolderScanStatus::Scanning { .. }))
+            .map(|folder| folder.folder.path.clone())
+            .collect();
+        self.folder_marks.retain(|path, _| scanning.contains(path));
+        for path in scanning {
+            let (theme, shares) = (&self.theme, &self.streams.shares);
+            self.folder_marks.entry(path.clone()).or_insert_with(|| {
+                let follow = |ring: Entity<GpuiProgressRing>, cx: &mut App| {
+                    let source = shares.source(path.clone());
+                    ring.update(cx, |ring, cx| {
+                        let content = RingShare::Followed { source, turns_without_share: true };
+                        ring.show(content, cx)
+                    });
+                    AnyView::from(ring)
+                };
+                let resting = cx.new(|cx| GpuiProgressRing::new(theme.clone(), cx));
+                let highlighted = cx.new(|cx| GpuiProgressRing::on_highlight(theme.clone(), cx));
+                MenuProgressMark {
+                    resting: follow(resting, cx),
+                    highlighted: follow(highlighted, cx),
+                    side: PROGRESS_RING_SIDE,
+                }
+            });
         }
     }
 
@@ -167,6 +225,7 @@ impl ImportListControls {
         PopoverCounts {
             batch: self.state.counts.clone(),
             folders: self.state.scanning_folders.clone(),
+            folder_counts: self.streams.counts.clone(),
             theme: self.theme.clone(),
             strings: self.strings.clone(),
             report_bug: self.actions.report_bug.clone(),
@@ -188,6 +247,7 @@ impl ImportListControls {
             self.state.menu != state.menu || self.state.folder_scans != state.folder_scans;
         self.state = state;
         self.show_identification_ring(cx);
+        self.mark_scanning_folders(cx);
         if let Some((work, _)) = self.details {
             if !self.state.runs(work) {
                 self.close_details(window, cx);
@@ -209,7 +269,13 @@ impl ImportListControls {
         match &self.state.menu {
             Some(state) => {
                 let scans = self.state.folder_scans.as_ref();
-                let lines = entries(state, scans, &self.actions.menu, self.strings.read(cx));
+                let lines = entries(
+                    state,
+                    scans,
+                    &self.folder_marks,
+                    &self.actions.menu,
+                    self.strings.read(cx),
+                );
                 menu.update(cx, |menu, cx| menu.show(lines, cx));
             }
             // The menu goes with its button.
@@ -280,7 +346,8 @@ impl ImportListControls {
             return;
         };
         let scans = self.state.folder_scans.as_ref();
-        let lines = entries(state, scans, &self.actions.menu, self.strings.read(cx));
+        let strings = self.strings.read(cx);
+        let lines = entries(state, scans, &self.folder_marks, &self.actions.menu, strings);
         let request = MenuRequest {
             entries: lines,
             kind: MenuKind::Menu,
@@ -319,7 +386,7 @@ impl ImportListControls {
                 "import-scanning",
                 text!(strings, Core, "ui.import.scan.activity").into_owned().into(),
                 &self.scans,
-                GpuiSpinner::unread(theme).sized(SCAN_SPINNER).into_any_element(),
+                leaf(self.scan_ring.clone(), size(PROGRESS_RING_SIDE, PROGRESS_RING_SIDE)),
             ),
         };
         let expanded =

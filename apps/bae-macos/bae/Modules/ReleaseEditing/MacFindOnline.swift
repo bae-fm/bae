@@ -242,6 +242,7 @@ struct MacFindOnline: View {
                 form: form,
                 onCommit: onCommitForm,
                 signals: state.signals,
+                artworkImage: state.artworkImage,
                 focusRequest: formFocusRequest,
                 onSearch: onSearch,
             )

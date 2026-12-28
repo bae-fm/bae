@@ -99,6 +99,9 @@ pub struct SearchHead {
     /// The text clues of the signals the run reading the folder last read,
     /// else of the candidate's stored signals; `None` while neither exists.
     pub signals: Option<bae_identify::signals::TextSignal>,
+    /// The image of the artwork the run reading the folder is reading, while
+    /// it reads one.
+    pub artwork_image: Option<bae_identify::signals::ArtworkImageNumber>,
 }
 
 /// A candidate's typed search with its three reads put together, for a test.

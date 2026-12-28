@@ -313,15 +313,19 @@ pub struct BridgeSearchHead {
     /// else of the candidate's stored signals: the search form's
     /// autocomplete pools. `None` while neither exists.
     pub signals: Option<BridgeSignals>,
+    /// The image of the artwork the run reading the folder is reading, while
+    /// it reads one.
+    pub artwork_image: Option<BridgeArtworkImageNumber>,
 }
 
 #[cfg(desktop)]
 impl BridgeSearchHead {
     pub(crate) fn from_core(head: bae_import::SearchHead) -> Self {
-        let bae_import::SearchHead { typed, signals } = head;
+        let bae_import::SearchHead { typed, signals, artwork_image } = head;
         Self {
             typed: typed.map(BridgeTypedSearchHead::from_core),
             signals: signals.map(BridgeSignals::from_core),
+            artwork_image: artwork_image.map(BridgeArtworkImageNumber::from_core),
         }
     }
 }

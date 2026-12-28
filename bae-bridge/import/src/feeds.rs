@@ -1,5 +1,5 @@
-//! The `feed_*` call: a stream of values core sends many times a second, built
-//! in [`crate::screens`], and the run of the feed that writes it as the
+//! The `feed_*` calls: streams of values core sends many times a second, built
+//! in [`crate::screens`], and the run of the feed that writes each as the
 //! library's work, until the host cancels or drops the stream or the library
 //! closes.
 
@@ -25,5 +25,11 @@ impl BridgeImport {
     /// by candidate key.
     pub fn feed_import_percents(&self) -> Arc<ImportFastValueStream> {
         crate::screens::import_percents(self.runtime.clone(), self.run_feed())
+    }
+
+    /// Write how many folders each watched root's scan has read, of those it
+    /// listed, into a stream by the folder's path, with their sum under `""`.
+    pub fn feed_folder_scan_counts(&self) -> Arc<ImportFastValueStream> {
+        crate::screens::folder_scan_counts(self.runtime.clone(), self.run_feed())
     }
 }

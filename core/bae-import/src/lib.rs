@@ -58,6 +58,7 @@ pub use bae_import_base::release_candidate;
 pub use bae_pictures::AskedTurn;
 mod release_editor;
 mod release_reads;
+mod scan_counts;
 pub use bae_import_base::rip_reading;
 mod scan_passes;
 pub use bae_import_list::selection;
@@ -129,6 +130,9 @@ pub(crate) struct ImportServices {
     /// listing closed, and observe what the scan has announced by then.
     directories: std::sync::Arc<dyn folder_scanner::DirectoryReader>,
     folder_state_commit: folder_state_commit::FolderStateCommit,
+    /// How far the scans of whole watched folders have got, which the scan
+    /// passes count and the apps follow.
+    scan_counter: scan_counts::ScanCounter,
     /// The imports between their claim and their end, which a person can
     /// cancel: shared by the handle that claims and cancels them and the
     /// worker that runs them.
@@ -172,6 +176,7 @@ impl ImportServices {
             file_tags,
             directories: std::sync::Arc::new(folder_scanner::OsDirectoryReader),
             folder_state_commit: folder_state_commit::FolderStateCommit::new(),
+            scan_counter: scan_counts::ScanCounter::new(),
             import_cancels: import_cancel::ImportCancels::new(),
             diagnostics,
             closing,
@@ -254,8 +259,10 @@ pub use list::{
 pub use release_editor::ReleaseEditParts;
 pub use release_editor::{
     GonePick, LiveReleaseEditPart, LostTrackData, ReleaseEditError, ReleaseEditor,
+    SaveMeasurementsWatch,
 };
 pub use release_reads::ReleaseReads;
+pub use scan_counts::{FolderCount, ScanCounts, ScanCountsWatch};
 #[cfg(any(test, feature = "test-utils"))]
 pub use scan_passes::store_scan_item;
 pub use service::ImportService;

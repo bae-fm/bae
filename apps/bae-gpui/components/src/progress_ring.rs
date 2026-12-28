@@ -13,7 +13,7 @@ use bae_gpui_bae_kit_views::{
 };
 use gpui::{
     canvas, div, px, svg, Context, Entity, IntoElement, LineCap, ParentElement, Pixels, Point,
-    Render, StrokeOptions, Styled, Window,
+    Render, Rgba, StrokeOptions, Styled, Window,
 };
 
 use crate::paint_arc;
@@ -36,6 +36,9 @@ pub struct GpuiProgressRing {
     /// The share the ring shows; `None` while it is empty or turns.
     share: Option<f32>,
     turns_without_share: bool,
+    /// Whether the ring stands on a highlighted line, which it draws on in the colour of the
+    /// words there.
+    on_highlight: bool,
 }
 
 impl GpuiProgressRing {
@@ -48,7 +51,14 @@ impl GpuiProgressRing {
             following: None,
             share: None,
             turns_without_share: false,
+            on_highlight: false,
         }
+    }
+
+    /// A ring for a highlighted line, which fills in the colour of the words on the highlight
+    /// where another fills in the accent.
+    pub fn on_highlight(theme: Entity<GpuiWindowTheme>, cx: &mut Context<Self>) -> Self {
+        Self { on_highlight: true, ..Self::new(theme, cx) }
     }
 
     /// Show `content`. A stream the ring already follows shows each value it hands the ring.
@@ -120,6 +130,8 @@ impl Render for GpuiProgressRing {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
+        let fill =
+            if self.on_highlight { theme.color(GpuiThemeColor::ON_FILL) } else { theme.accent() };
         let fixed = MotionSettings::holds_still(window, cx);
         let now = cx.background_executor().now();
         let share = self.motion.sample(now, fixed);
@@ -129,7 +141,7 @@ impl Render for GpuiProgressRing {
             |_, _, _| (),
             move |bounds, (), window, cx| {
                 let scale = bounds.size.width / PROGRESS_RING_SIDE;
-                paint_ring(bounds.center(), scale, share, theme, window);
+                paint_ring(bounds.center(), scale, share, theme, fill, window);
                 let circumference = px(TAU * RADIUS * scale);
                 frames.paint(circumference, share, moving, view, Self::glide, window, cx);
             },
@@ -139,7 +151,7 @@ impl Render for GpuiProgressRing {
         if !self.turns() {
             return ring;
         }
-        let arc = svg().data(ARC_SVG).size(PROGRESS_RING_SIDE).text_color(theme.accent());
+        let arc = svg().data(ARC_SVG).size(PROGRESS_RING_SIDE).text_color(fill);
         ring.child(div().absolute().top_0().left_0().child(turning(arc, window, cx)))
     }
 }
@@ -150,6 +162,7 @@ fn paint_ring(
     scale: f32,
     share: Option<f32>,
     theme: GpuiTheme,
+    fill: Rgba,
     window: &mut Window,
 ) {
     let radius = px(RADIUS * scale);
@@ -157,6 +170,6 @@ fn paint_ring(
     paint_arc(center, radius, 1., stroke, theme.color(GpuiThemeColor::HAIRLINE), window);
     if let Some(share) = share.filter(|share| *share > 0.) {
         let rounded = StrokeOptions { line_cap: LineCap::Round, ..stroke };
-        paint_arc(center, radius, share, rounded, theme.accent(), window);
+        paint_arc(center, radius, share, rounded, fill, window);
     }
 }

@@ -458,13 +458,14 @@ impl Render for GpuiIdentifierBand {
         });
         let button = title.map(|title| self.candidates_button(title, cx));
         let scanning = self.run.reading_artwork.then(|| {
+            let wait = ChipWait::ReadingArtwork(self.run.artwork_image);
             div()
                 .flex_none()
                 .px(ThemeSpace::COMPACT)
                 .py(ThemeSpace::LINE)
                 .rounded(ThemeRadius::CHIP)
                 .bg(theme.color(GpuiThemeColor::HOVER))
-                .child(ChipWait::ReadingArtwork.element(theme, self.window.strings.read(cx), cx))
+                .child(wait.element(theme, self.window.strings.read(cx), cx))
         });
         div()
             .id("identifier-band")

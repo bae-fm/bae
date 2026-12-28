@@ -80,7 +80,9 @@ extension ShotScene {
             isrc: isrc,
             search: search,
             foundKinds: [],
-            readingArtwork: readingArtwork
+            readingArtwork: readingArtwork,
+            artworkImage: readingArtwork
+                ? BridgeArtworkImageNumber(position: 3, total: 9) : nil
         )
     }
 
@@ -127,7 +129,8 @@ extension ShotScene {
         isrc: .absent,
         search: .notNeeded,
         foundKinds: [.catalog],
-        readingArtwork: false
+        readingArtwork: false,
+        artworkImage: nil
     )
 
     /// The eleven ISRCs the files' tags carry, as MusicBrainz answered them.
@@ -210,7 +213,8 @@ extension ShotScene {
         isrc: .absent,
         search: .notNeeded,
         foundKinds: [],
-        readingArtwork: false
+        readingArtwork: false,
+        artworkImage: nil
     )
 
     /// The run whose Disc ID and barcode both catalogs answered with nothing.
@@ -234,7 +238,8 @@ extension ShotScene {
         isrc: .absent,
         search: .notNeeded,
         foundKinds: [],
-        readingArtwork: false
+        readingArtwork: false,
+        artworkImage: nil
     )
 
     private static func identifierBandScene(

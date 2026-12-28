@@ -46,11 +46,6 @@ fn unstored(
     )])
 }
 
-/// The found count of each folder that the scanning folders list.
-fn found_counts(folders: &[(std::path::PathBuf, u64)]) -> Vec<u64> {
-    folders.iter().map(|(_, found)| *found).collect()
-}
-
 /// The only watched folder's status.
 async fn only_status(tables: &crate::ImportTables) -> bae_import_base::FolderScanStatus {
     let statuses = tables.load_folder_scan_statuses().await.unwrap();
@@ -97,9 +92,8 @@ async fn statuses_follow_the_walk_in_flight() {
 }
 
 /// The scanning folders list each folder that the coordinator holds as
-/// running and whose generation has stored no outcome, with the folders its
-/// walk has stored, live. Each folder the walk stores adds one to the count,
-/// and the walk's end takes the folder off the list.
+/// running and whose generation has stored no outcome, live: the walk's end
+/// takes the folder off the list.
 #[tokio::test]
 async fn scanning_folders_follow_the_walk_in_flight() {
     let (tables, root, _temp) = watching_music().await;
@@ -107,19 +101,10 @@ async fn scanning_folders_follow_the_walk_in_flight() {
     tables.hold_root_scans(running(root)).await.unwrap();
     let generation =
         tables.begin_folder_scan(root, bae_import_base::VolumeKind::Local).await.unwrap();
-    tables.save_folder_scan_item(root, generation, &scan_candidate(root, "first")).await.unwrap();
 
     let mut live = tables.subscribe_scanning_folders();
     let initial = live.next_inline().await.expect("the query stays open").unwrap();
-    assert_eq!(initial, [(root.clone(), 1)]);
-
-    tables.save_folder_scan_item(root, generation, &scan_candidate(root, "second")).await.unwrap();
-    let grown = tokio::time::timeout(HANG_GUARD, live.next_inline())
-        .await
-        .expect("a stored folder wakes the scanning folders")
-        .expect("the query stays open")
-        .unwrap();
-    assert_eq!(found_counts(&grown), [2]);
+    assert_eq!(initial, std::slice::from_ref(root));
 
     tables.finish_folder_scan(root, generation, None).await.unwrap();
     let done = tokio::time::timeout(HANG_GUARD, live.next_inline())
@@ -326,37 +311,6 @@ async fn stored_scans_read_the_volume_their_scan_recorded() {
     assert!(scans[0].last_scan.as_ref().expect("the scan began").on_network_volume);
 }
 
-/// A rescan retains the previous generation until the new walk succeeds, but
-/// the found count is only the entries encountered by the generation in
-/// flight.
-#[tokio::test]
-async fn found_counts_count_only_the_generation_in_flight() {
-    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
-    let tables = crate::ImportTables::new(db.clone());
-    let root = &bae_import_base::watched_path::host_root("/music");
-    tables.add_watched_import_folder(root).await.unwrap();
-    let old_generation =
-        tables.begin_folder_scan(root, bae_import_base::VolumeKind::Local).await.unwrap();
-    for name in ["retained", "encountered"] {
-        tables
-            .save_folder_scan_item(root, old_generation, &scan_candidate(root, name))
-            .await
-            .unwrap();
-    }
-    tables.finish_folder_scan(root, old_generation, None).await.unwrap();
-
-    let current_generation =
-        tables.begin_folder_scan(root, bae_import_base::VolumeKind::Local).await.unwrap();
-    tables
-        .save_folder_scan_item(root, current_generation, &scan_candidate(root, "encountered"))
-        .await
-        .unwrap();
-
-    tables.hold_root_scans(running(root)).await.unwrap();
-
-    assert_eq!(found_counts(&tables.load_scanning_folders().await.unwrap()), [1]);
-}
-
 /// The stored scans list the watched folders in the order they are listed,
 /// read in that order from their positions' index: the folder added first
 /// comes first, whatever its path.
@@ -447,64 +401,5 @@ async fn stored_scans_list_a_folder_no_scan_has_begun() {
                 }),
             },
         ]
-    );
-}
-
-/// The scanning folders' read of a running scan with 100 candidates takes
-/// at most four steps for each candidate: ten times the candidates cost no
-/// more than ten times the steps.
-#[tokio::test]
-async fn reading_the_scanning_folders_counts_off_an_index() {
-    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
-    let tables = crate::ImportTables::new(db.clone());
-    let root = &bae_import_base::watched_path::host_root("/music");
-    tables.add_watched_import_folder(root).await.unwrap();
-    let generation =
-        tables.begin_folder_scan(root, bae_import_base::VolumeKind::Local).await.unwrap();
-    let counter = db.track_work_for_test().await.unwrap();
-    tables.hold_root_scans(running(root)).await.unwrap();
-    let mut stored = 0;
-    let mut found_steps = Vec::new();
-    for size in [10, 100] {
-        let items = (stored..size)
-            .map(|index| {
-                crate::folder_scans::FolderEntryToWrite::Release(
-                    crate::folder_scans::ScanItemToWrite {
-                        item: scan_candidate(root, &format!("a{index}")),
-                        seed: crate::folder_scans::ScanItemSeed::Tags(None),
-                        folder_date: None,
-                    },
-                )
-            })
-            .collect();
-        tables.save_folder_scan_items(root, generation, items).await.unwrap().unwrap();
-        stored = size;
-        counter.take();
-        let folders = tables.load_scanning_folders().await.unwrap();
-        assert_eq!(found_counts(&folders), [size]);
-        found_steps.push(counter.take().app_read_steps);
-    }
-    assert!(
-        found_steps[1] <= 4 * 100,
-        "counting 100 candidates took {} steps, over four each",
-        found_steps[1]
-    );
-}
-
-/// The scanning folders' read counts the folders of a scan's root and current
-/// generation from the index of folder candidates, and bae stores no separate
-/// count.
-#[tokio::test]
-async fn the_found_count_is_counted_off_the_found_folders_index() {
-    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
-    let plan = db
-        .read(|sql| {
-            Ok(plan_of(&sql, &crate::folder_scans::test_reads::TestScanningFoldersParams {})?)
-        })
-        .await
-        .unwrap();
-    assert!(
-        plan.iter().any(|step| step.contains("USING COVERING INDEX idx_scan_candidate_found")),
-        "the count walks the index of a root's folders: {plan:?}"
     );
 }

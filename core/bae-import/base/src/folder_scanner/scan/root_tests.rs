@@ -42,6 +42,7 @@ fn pass_over_root<R: DirectoryReader>(
         cancellation,
         |directory| said.directories.push(directory),
         |item| said.items.push(item),
+        |_| {},
     );
     (result, said)
 }

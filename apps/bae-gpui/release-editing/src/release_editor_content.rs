@@ -8,6 +8,7 @@ use bae_gpui_bae_kit::{
     BridgeImportDestination, BridgeLeftOutAudio, BridgeMappingFileRow, BridgePressingOffers,
     BridgeRawReleaseEdit, BridgeReleaseRecord, BridgeSourceAudioSummary, BridgeTrackTableSide,
 };
+use bae_gpui_bae_kit_store::LatestSource;
 use bae_gpui_bae_kit_views::{PopUpChoose, WindowAction};
 use bae_gpui_components::OpenWebPage;
 use gpui::SharedString;
@@ -134,12 +135,26 @@ pub struct ReleaseSaveRow {
     pub notice: Option<DisplayError>,
 }
 
+/// A save that measures the release's audio, as the editor shows it.
+pub struct SaveMeasuring {
+    /// The share of its audio the save has measured, which has none while it reads the sheets.
+    pub share: LatestSource<f64>,
+    /// The line it shows while it reads audio files first, when it reads any.
+    pub reading: Option<SharedString>,
+}
+
+impl SaveMeasuring {
+    fn draws_as(&self, next: &Self) -> bool {
+        self.share.is_same(&next.share) && self.reading == next.reading
+    }
+}
+
 /// What runs on a saved release's form. *Save* and *Cancel* are off unless it is idle.
 pub enum ReleaseFormCommand {
     Idle,
-    /// A save, a reset or a clear, with the line a save shows while it reads audio files.
+    /// A save, a reset or a clear, with what a save that measures audio shows.
     Running {
-        reading: Option<SharedString>,
+        measuring: Option<SaveMeasuring>,
     },
     /// A catalog apply, at its current step.
     Applying(BridgeCatalogApplyStep),
@@ -154,7 +169,13 @@ impl ReleaseFormCommand {
     fn draws_as(&self, next: &Self) -> bool {
         match (self, next) {
             (Self::Idle, Self::Idle) => true,
-            (Self::Running { reading }, Self::Running { reading: next }) => reading == next,
+            (Self::Running { measuring }, Self::Running { measuring: next }) => {
+                match (measuring, next) {
+                    (None, None) => true,
+                    (Some(measuring), Some(next)) => measuring.draws_as(next),
+                    (None | Some(_), _) => false,
+                }
+            }
             (Self::Applying(step), Self::Applying(next)) => step == next,
             (Self::Idle | Self::Running { .. } | Self::Applying(_), _) => false,
         }

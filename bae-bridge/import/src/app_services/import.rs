@@ -5,8 +5,7 @@ use super::ImportServices;
 use bae_import::ImportCandidateHead;
 
 impl ImportServices {
-    /// The folders bae is scanning, each with how many folders its scan has
-    /// stored, until the library closes.
+    /// The folders bae is scanning, until the library closes.
     pub(crate) fn subscribe_scanning_folders(
         &self,
     ) -> bae_store::live_query::LiveValues<Vec<crate::types::BridgeScanningFolder>> {

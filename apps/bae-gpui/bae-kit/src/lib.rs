@@ -178,7 +178,7 @@ pub use bae_bridge_albums::{
 };
 pub use bae_bridge_editing::{
     BridgeEditing, BridgeReleaseEditForm, BridgeReleaseEditHead, BridgeReleaseEditSaved,
-    BridgeReleaseImage,
+    BridgeReleaseImage, ReleaseSaveShareChange, ReleaseSaveShareStream,
 };
 pub use bae_bridge_import::{bridge_candidate_key_text, bridge_reidentify_key};
 pub use bae_bridge_import::{
@@ -190,16 +190,17 @@ pub use bae_bridge_import::{
     BridgeSignalValueRow, BridgeStatedLabelLine,
 };
 pub use bae_bridge_import::{
-    BridgeBadgeTone, BridgeCandidateAction, BridgeCandidateActionGroup,
+    BridgeArtworkImageNumber, BridgeBadgeTone, BridgeCandidateAction, BridgeCandidateActionGroup,
     BridgeCandidateDraftSummary, BridgeCandidateImages, BridgeCandidateImportStatus,
     BridgeCandidateLiveState, BridgeCandidatePanePlacement, BridgeCandidateStage,
     BridgeCandidateTracks, BridgeCandidateUnplayedFiles, BridgeFolderCandidate,
-    BridgeFolderReleaseDecisionKey, BridgeFolderScanStatus, BridgeFolderScans,
-    BridgeIdentifyingStep, BridgeImport, BridgeImportCandidateHead, BridgeImportCounts,
-    BridgeImportFastValue, BridgeImportFastValueChange, BridgeImportGroupHeader,
-    BridgeImportGroupMember, BridgeImportListCount, BridgeImportListExtension,
-    BridgeImportListFolds, BridgeImportListItem, BridgeImportListOpening, BridgeImportListOrder,
-    BridgeImportListRelease, BridgeImportListRequest, BridgeImportListReveal, BridgeImportListView,
+    BridgeFolderReleaseDecisionKey, BridgeFolderScanCount, BridgeFolderScanStatus,
+    BridgeFolderScans, BridgeIdentifyingStep, BridgeImport, BridgeImportCandidateHead,
+    BridgeImportCounts, BridgeImportFastValue, BridgeImportFastValueChange,
+    BridgeImportGroupHeader, BridgeImportGroupMember, BridgeImportListCount,
+    BridgeImportListExtension, BridgeImportListFolds, BridgeImportListItem,
+    BridgeImportListOpening, BridgeImportListOrder, BridgeImportListRelease,
+    BridgeImportListRequest, BridgeImportListReveal, BridgeImportListView,
     BridgeImportListViewChange, BridgeImportListWindow, BridgeImportPhase,
     BridgeImportQueueSummary, BridgeImportStep, BridgeImportedRelease, BridgeInternalFailure,
     BridgeInvalidCandidate, BridgeInvalidCandidateFiles, BridgeInvalidReason, BridgeLeftOutAudio,

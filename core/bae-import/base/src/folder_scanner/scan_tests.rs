@@ -333,6 +333,7 @@ fn cancellation_reaches_an_in_progress_directory_read() {
             &thread_cancellation,
             |_| {},
             |_| {},
+            |_| {},
         )
     });
     entered_rx.recv_timeout(HANG_GUARD).expect("reader did not start");

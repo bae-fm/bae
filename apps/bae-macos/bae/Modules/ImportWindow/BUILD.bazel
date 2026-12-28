@@ -47,6 +47,7 @@ bae_swift_library(
         "MacImportWindow+MappingActions.swift",
         "QueuedImportIcon.swift",
         "RecordArrow.swift",
+        "ScanCountLabel.swift",
         "SelectionActionProgressLine.swift",
     ],
     module_name = "ImportWindow",

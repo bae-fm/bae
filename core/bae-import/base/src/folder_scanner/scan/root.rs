@@ -13,6 +13,15 @@ use crate::folder_scanner::folder_times::newest_first;
 use bae_util::task_failure::{caught_sync, Bug};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+/// How far a pass has got through the folders directly under its root.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FoldersWalked {
+    /// It listed the root, which has this many folders directly under it.
+    Listed(usize),
+    /// It read through one of them, having said everything that one yields.
+    Read,
+}
+
 /// What the walk of one folder under the root says to the calling thread.
 enum Said {
     /// It reached this directory.
@@ -30,7 +39,7 @@ enum Said {
     clippy::disallowed_methods,
     reason = "file system: reads the person's folder before coven records its files"
 )]
-pub fn scan_for_candidates_with_reader_cancellable_and_directories<R, F, D>(
+pub fn scan_for_candidates_with_reader_cancellable_and_directories<R, F, D, C>(
     reader: &R,
     root: PathBuf,
     readings: &ScanReadings<'_>,
@@ -38,11 +47,13 @@ pub fn scan_for_candidates_with_reader_cancellable_and_directories<R, F, D>(
     cancellation: &ScanCancellation,
     mut on_directory: D,
     mut on_item: F,
+    mut on_folders: C,
 ) -> Result<(), FolderScanError>
 where
     R: DirectoryReader + ?Sized,
     F: FnMut(WalkItem),
     D: FnMut(PathBuf),
+    C: FnMut(FoldersWalked),
 {
     cancellation.check()?;
     debug!("Scanning for candidates in: {:?}", root);
@@ -59,6 +70,7 @@ where
     );
     on_directory(root.clone());
     let root_listing = walk.listing(Path::new(""))?;
+    on_folders(FoldersWalked::Listed(root_listing.directories.len()));
     let direct_audio = root_listing.holds_audio();
     let mut direct_scope_files = root_listing.files;
     let walk_order = {
@@ -72,6 +84,7 @@ where
         &walk_order,
         &mut on_directory,
         &mut on_item,
+        &mut on_folders,
     )? {
         direct_scope_files.extend(lent);
     }
@@ -97,7 +110,8 @@ where
 /// readings, beginning them in `walk_order`, which holds each index into
 /// `folders` once. What they reach and yield goes to `on_directory` and
 /// `on_item` on the calling thread as it arrives: one folder's in the order
-/// its walk says it, the folders' interleaved as they are read. Returns the
+/// its walk says it, the folders' interleaved as they are read. `on_folders`
+/// hears each folder read through, after all that folder yields. Returns the
 /// files each folder holding no audio lends the root's own release, in
 /// `folders`' order.
 ///
@@ -105,17 +119,19 @@ where
 /// error; cancelling the pass stops every folder's walk. A walk that panics
 /// stops the others too, and fails the pass as
 /// [`FolderScanError::Panicked`], whatever else failed.
-fn read_folders_at_once<R, F, D>(
+fn read_folders_at_once<R, F, D, C>(
     walk: &Walk<'_, R>,
     folders: &[PathBuf],
     walk_order: &[usize],
     on_directory: &mut D,
     on_item: &mut F,
+    on_folders: &mut C,
 ) -> Result<Vec<Vec<FileEntry>>, FolderScanError>
 where
     R: DirectoryReader + ?Sized,
     F: FnMut(WalkItem),
     D: FnMut(PathBuf),
+    C: FnMut(FoldersWalked),
 {
     let Walk { scan, reader, decisions, new_grouping_key, .. } = walk;
     // Cancelled with the pass, and by the first folder that fails, so no
@@ -182,7 +198,10 @@ where
             match said {
                 Said::Directory(directory) => on_directory(directory),
                 Said::Item(item) => on_item(item),
-                Said::Read { index, lent: Ok(files) } => lent[index] = Some(files),
+                Said::Read { index, lent: Ok(files) } => {
+                    lent[index] = Some(files);
+                    on_folders(FoldersWalked::Read);
+                }
                 // A folder stopped by an earlier failure says it was
                 // cancelled; the pass fails with what stopped it.
                 Said::Read { lent: Err(error), .. } => {

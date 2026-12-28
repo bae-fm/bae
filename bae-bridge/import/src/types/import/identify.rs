@@ -245,6 +245,15 @@ pub struct BridgeIdentifyRun {
     /// Whether the artwork is still being read, so more barcodes or catalog
     /// numbers may come.
     pub reading_artwork: bool,
+    /// The image of the artwork being read, once the pass reads one.
+    pub artwork_image: Option<BridgeArtworkImageNumber>,
+}
+
+/// Mirrors `bae_identify::signals::ArtworkImageNumber`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeArtworkImageNumber {
+    pub position: u32,
+    pub total: u32,
 }
 
 /// `bae_identify::signals::TextSignal`, without a failed read's failure.

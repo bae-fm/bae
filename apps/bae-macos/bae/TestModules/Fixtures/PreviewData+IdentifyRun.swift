@@ -41,7 +41,8 @@ extension PreviewData {
         ),
         search: .notNeeded,
         foundKinds: [.discId, .barcode],
-        readingArtwork: false
+        readingArtwork: false,
+        artworkImage: nil
     )
 
     /// Just started, with the artwork still being read.
@@ -53,7 +54,8 @@ extension PreviewData {
         isrc: .absent,
         search: .notNeeded,
         foundKinds: [],
-        readingArtwork: true
+        readingArtwork: true,
+        artworkImage: BridgeArtworkImageNumber(position: 3, total: 9)
     )
 
     /// Discogs failed the first barcode while other lookups carry on.
@@ -91,7 +93,8 @@ extension PreviewData {
         ),
         search: .notNeeded,
         foundKinds: [],
-        readingArtwork: false
+        readingArtwork: false,
+        artworkImage: nil
     )
 
     /// Every lookup answered empty.
@@ -124,7 +127,8 @@ extension PreviewData {
             chip: .init(look: .on, trailing: .nothing)
         ),
         foundKinds: [],
-        readingArtwork: false
+        readingArtwork: false,
+        artworkImage: nil
     )
 
     /// Settled, with the Disc ID and the barcode both matched.
@@ -153,7 +157,8 @@ extension PreviewData {
         isrc: .absent,
         search: .notNeeded,
         foundKinds: [.discId, .barcode],
-        readingArtwork: false
+        readingArtwork: false,
+        artworkImage: nil
     )
 
     /// The identifier band as its component board draws it: a Disc ID MusicBrainz
@@ -181,7 +186,8 @@ extension PreviewData {
         isrc: .absent,
         search: .notNeeded,
         foundKinds: [.discId, .barcode],
-        readingArtwork: false
+        readingArtwork: false,
+        artworkImage: nil
     )
 
     /// No Disc ID or barcode, only catalog numbers to pick from.
@@ -196,7 +202,8 @@ extension PreviewData {
         isrc: .absent,
         search: .notNeeded,
         foundKinds: [],
-        readingArtwork: false
+        readingArtwork: false,
+        artworkImage: nil
     )
 
     /// A cell nobody was asked because the person left its value out.

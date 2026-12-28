@@ -24,7 +24,6 @@ const MARK_WIDTH: Pixels = px(11.);
 /// The widest a note's or a detail's words make the face.
 const WORDS_WIDTH: Pixels = px(360.);
 const HEADING_HEIGHT: Pixels = px(22.);
-const ACCESSORY_SPINNER: Pixels = px(11.);
 const DETAIL_LINES: usize = 4;
 
 /// From a face's left edge to its lines' words.
@@ -232,14 +231,14 @@ pub(crate) fn menu_line(
                     let glyph = symbol("error.svg", side, tint);
                     (Some(glyph.into_any_element()), help.clone(), help.clone())
                 }
-                Some(MenuAccessory::Scanning { words, help }) => {
-                    let spinner =
-                        GpuiSpinner::unnamed(look.strings, theme).sized(ACCESSORY_SPINNER);
+                Some(MenuAccessory::Scanning { words, help, mark }) => {
+                    let drawn = if highlighted { &mark.highlighted } else { &mark.resting };
+                    let ring = div().flex_none().size(mark.side).child(drawn.clone());
                     let description = match help {
                         Some(help) => format!("{words}\n{help}").into(),
                         None => words.clone(),
                     };
-                    (Some(spinner.into_any_element()), Some(description), help.clone())
+                    (Some(ring.into_any_element()), Some(description), help.clone())
                 }
                 Some(MenuAccessory::Network(help)) => {
                     let glyph = symbol("lan.svg", GpuiThemeIcon::SMALL.symbol_size(), quiet);

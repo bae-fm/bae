@@ -315,6 +315,8 @@ extension ReleaseEditorView {
                 ReleaseEditControls(
                     changed: session.facts.changed,
                     isBusy: session.isBusy,
+                    measuring: session.isSavingAudio
+                        ? session.saveShare : nil,
                     reading: session.readingLine,
                     onCancel: {
                         searchSection = nil

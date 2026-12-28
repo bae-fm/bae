@@ -10,7 +10,8 @@ use bae_gpui_bae_kit::{
         GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme,
         ThemeOpacity, ThemeRadius, ThemeSpace,
     },
-    BridgeChipLook, BridgeChipTrailing, BridgeLookupChoiceEdit, BridgeLookupFailure,
+    BridgeArtworkImageNumber, BridgeChipLook, BridgeChipTrailing, BridgeLookupChoiceEdit,
+    BridgeLookupFailure,
 };
 use bae_gpui_bae_kit_views::{
     control::{help_tip, symbol, Control, OnReturn},
@@ -149,8 +150,9 @@ pub enum ChipWait {
     Waiting,
     /// A catalog still being asked about a value.
     Searching,
-    /// The artwork still being read, which can add barcodes and catalog numbers.
-    ReadingArtwork,
+    /// The artwork still being read, which can add barcodes and catalog numbers, with the image
+    /// being read once there is one.
+    ReadingArtwork(Option<BridgeArtworkImageNumber>),
 }
 
 impl ChipWait {
@@ -159,7 +161,14 @@ impl ChipWait {
             Self::Reading => text!(strings, Localizable, "Reading…"),
             Self::Waiting => text!(strings, Localizable, "Waiting…"),
             Self::Searching => text!(strings, Localizable, "Searching…"),
-            Self::ReadingArtwork => text!(strings, Localizable, "Reading artwork…"),
+            Self::ReadingArtwork(None) => text!(strings, Localizable, "Reading artwork…"),
+            Self::ReadingArtwork(Some(image)) => text!(
+                strings,
+                Localizable,
+                "Reading artwork, %lld of %lld…",
+                image.position,
+                image.total
+            ),
         }
         .into_owned()
         .into()

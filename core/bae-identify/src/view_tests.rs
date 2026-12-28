@@ -1,5 +1,6 @@
 use super::*;
 use crate::release_group::unranked;
+use crate::signals::ArtworkImageNumber;
 use crate::signals::SourcedValue;
 use crate::state::IdentifyState;
 use crate::state::{
@@ -326,6 +327,24 @@ fn codes_read_so_far_wait_while_the_artwork_is_still_being_read() {
     assert_eq!(cells(&rows[0]), vec![&LookupView::Queued, &LookupView::Queued]);
     assert!(matches!(run.catalog, CatalogStepView::Numbers { scanning: true, .. }));
     assert!(run.reading_artwork());
+    assert_eq!(run.artwork_image, Some(ArtworkImageNumber { position: 2, total: 3 }));
+}
+
+/// A run scans before the artwork pass reports its first image, or with no
+/// image to read, and then names none.
+#[test]
+fn a_scanning_step_with_no_image_read_names_none() {
+    let state = IdentifyState::Triangulating {
+        discid: DiscidProgress::Skipped,
+        barcode: BarcodeProgress::Scanning,
+        catalog: CatalogProgress::Skipped,
+        isrc: crate::IsrcProgress::Skipped,
+        search: SearchProgress::Pending,
+        context: context(),
+    };
+    let run = run_of(state);
+    assert!(run.reading_artwork());
+    assert_eq!(run.artwork_image, None);
 }
 
 /// Chosen catalog numbers are rows and the rest are tiles, one per number.
@@ -577,6 +596,7 @@ fn recorded_ledger() -> IdentifyRunView {
         catalog: CatalogStepView::NoneFound,
         isrc: crate::IsrcStepView::Absent,
         search: SearchStepView::NotNeeded,
+        artwork_image: None,
     }
 }
 
@@ -643,6 +663,7 @@ fn disc_id_ledger(found: &[MetadataResult]) -> IdentifyRunView {
         catalog: CatalogStepView::NoneFound,
         isrc: crate::IsrcStepView::Absent,
         search: SearchStepView::NotNeeded,
+        artwork_image: None,
     }
 }
 

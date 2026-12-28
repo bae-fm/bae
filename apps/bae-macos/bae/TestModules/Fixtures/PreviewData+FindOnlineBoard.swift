@@ -40,7 +40,8 @@ extension PreviewData {
                 chip: .init(look: .on, trailing: .nothing)
             ),
             foundKinds: [.discId, .barcode],
-            readingArtwork: false
+            readingArtwork: false,
+            artworkImage: nil
         )
     }
 
@@ -58,7 +59,8 @@ extension PreviewData {
             chip: .init(look: .on, trailing: .nothing)
         ),
         foundKinds: [],
-        readingArtwork: false
+        readingArtwork: false,
+        artworkImage: nil
     )
 
     /// A pressing the board's run can set aside.

@@ -6,9 +6,10 @@ use bae_gpui_bae_kit::{
     BridgeDraftAlbum, BridgeEditing, BridgeError, BridgeLabelChange, BridgeMappingFileRow,
     BridgePressingFactEdit, BridgePressingLink, BridgePressingOffers, BridgeRawReleaseEdit,
     BridgeReleaseEditForm, BridgeReleaseEditHead, BridgeReleaseImage, BridgeSheetPlace,
-    BridgeTrackChange, BridgeTrackTableSide, BridgeValidationReason,
+    BridgeTrackChange, BridgeTrackTableSide, BridgeValidationReason, ReleaseSaveShareChange,
+    ReleaseSaveShareStream,
 };
-use bae_gpui_bae_kit_store::{pulled, PulledValues};
+use bae_gpui_bae_kit_store::{pulled, FastStream, PulledValues};
 
 use crate::ImportAnswer;
 
@@ -159,6 +160,12 @@ pub trait ReleaseEditing {
     fn images(&self) -> ReleaseEditRead<Self::Form, Option<Vec<BridgeReleaseImage>>>;
     fn filed_album(&self) -> ReleaseEditRead<Self::Form, Option<BridgeDraftAlbum>>;
     fn files_to_read(&self) -> ReleaseEditRead<Self::Form, Option<Vec<String>>>;
+
+    type SaveShares: FastStream<Change = ReleaseSaveShareChange>;
+
+    /// The share of its audio each running release save has measured, by release id, as core
+    /// writes it.
+    fn save_shares(&self) -> Arc<Self::SaveShares>;
 }
 
 macro_rules! form_read {
@@ -244,5 +251,11 @@ impl ReleaseEditing for Arc<BridgeEditing> {
 
     fn files_to_read(&self) -> ReleaseEditRead<Self::Form, Option<Vec<String>>> {
         form_read!(self.subscribe_release_edit_files_to_read())
+    }
+
+    type SaveShares = ReleaseSaveShareStream;
+
+    fn save_shares(&self) -> Arc<ReleaseSaveShareStream> {
+        self.feed_release_save_shares()
     }
 }

@@ -14,10 +14,10 @@ use bae_gpui_bae_kit::{
     BridgeReleaseArea, BridgeReleaseRecord, BridgeReleaseStatus, BridgeSourceAudioDescriptor,
     BridgeSourceAudioLayout, BridgeSourceAudioSummary, BridgeTrackArtistDisplay,
     BridgeTrackAudition, BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow,
-    BridgeTrackTableRun, BridgeTrackTableSide, RecordingBugReporter,
+    BridgeTrackTableRun, BridgeTrackTableSide, RecordingBugReporter, ReleaseSaveShareChange,
 };
 use bae_gpui_bae_kit_services::{album_search_rows, ImageContent, ImageStore};
-use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
+use bae_gpui_bae_kit_store::{LatestSource, LatestStream, PulledValues, UnansweredCount};
 use bae_gpui_components::EditingCommitCommands;
 use bae_gpui_fake_core::{FakeImages, OwedAnswers};
 use bae_gpui_fixtures::{album::editor::sheet, cd_flac};
@@ -26,7 +26,7 @@ use bae_gpui_release_editing::{
     ImportCommitControls, ImportDestinationChoice, ImportImageList, LinkedRecords,
     ReleaseEditorActionRow, ReleaseEditorCatalogs, ReleaseEditorCommands, ReleaseEditorContent,
     ReleaseEditorSetup, ReleaseFieldWriter, ReleaseFieldsSetup, ReleaseFormCommand, ReleaseSave,
-    ReleaseSaveRow, ReleaseTrackTableActions, SheetCaptionActions, SheetLineSource,
+    ReleaseSaveRow, ReleaseTrackTableActions, SaveMeasuring, SheetCaptionActions, SheetLineSource,
 };
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
 use bae_gpui_test_support::Settling;
@@ -40,6 +40,7 @@ use crate::{
     gpui_find_online::release_search,
     gpui_people_picker::services,
     gpui_presentations::{stack, strings},
+    gpui_transfer_queue_rate::Answered,
     scenes::{board_picture_bytes, component, preview, ComponentDraw},
 };
 use bae_gpui_fixtures::people_picker::{field, standing_credit};
@@ -321,12 +322,13 @@ fn files() -> Rc<[BridgeMappingFileRow]> {
     .into()
 }
 
-fn actions(row: Row) -> ReleaseEditorActionRow {
+fn actions(row: Row, measured: Option<LatestSource<f64>>) -> ReleaseEditorActionRow {
     if row.saves {
-        let reading = row.reading.then(|| {
+        let measuring = measured.map(|share| {
             let strings = BaeShotLook::strings();
             let names = "Northbound (2019 rip).flac";
-            text!(strings, Core, "ui.release_edit.reading_files", names).into_owned().into()
+            let line = text!(strings, Core, "ui.release_edit.reading_files", names);
+            SaveMeasuring { share, reading: Some(line.into_owned().into()) }
         });
         return ReleaseEditorActionRow::Saving(ReleaseSaveRow {
             save: ReleaseSave {
@@ -334,12 +336,12 @@ fn actions(row: Row) -> ReleaseEditorActionRow {
                 cancel: Rc::new(|_, _| {}),
                 save: Rc::new(|_, _| {}),
             },
-            command: match reading {
+            command: match measuring {
                 None if row.applying => {
                     ReleaseFormCommand::Applying(BridgeCatalogApplyStep::MusicBrainzBusy)
                 }
                 None => ReleaseFormCommand::Idle,
-                reading => ReleaseFormCommand::Running { reading },
+                measuring => ReleaseFormCommand::Running { measuring },
             },
             notice: None,
         });
@@ -362,7 +364,22 @@ fn actions(row: Row) -> ReleaseEditorActionRow {
     }))
 }
 
-fn content(row: Row) -> ReleaseEditorContent {
+/// The share of a save that has measured 40% of the release's audio.
+fn measured_share(window: &mut Window, cx: &mut App) -> LatestSource<f64> {
+    let shown = window.use_keyed_state("release-save-share", cx, |_, cx| {
+        let change = ReleaseSaveShareChange { key: b"release".to_vec(), value: Some(0.4) };
+        let (stream, feed) = LatestStream::feed(
+            Answered::new(vec![change]),
+            |change| (change.key, change.value),
+            |error, _| panic!("{error}"),
+            cx,
+        );
+        (stream, Rc::new(feed))
+    });
+    shown.read(cx).0.source(b"release".to_vec())
+}
+
+fn content(row: Row, measured: Option<LatestSource<f64>>) -> ReleaseEditorContent {
     let album_artists =
         (!row.blank).then(|| field(vec![standing_credit("Mara Quill", false, None)]));
     let source_audio = (!row.unread).then(|| BridgeSourceAudioSummary::Uniform {
@@ -399,7 +416,7 @@ fn content(row: Row) -> ReleaseEditorContent {
         images,
         tracks: (!row.unread).then(|| tracks(row)),
         files: (!row.unread).then(files),
-        actions: actions(row),
+        actions: actions(row, measured),
     }
 }
 
@@ -455,6 +472,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
     let images = pictures(window, cx);
     let people = services(None, &[], window, cx);
     let search = row.searching.then(|| release_search(window, cx));
+    let measured = row.reading.then(|| measured_share(window, cx));
     let editor = window.use_keyed_state("release-editor", cx, |window, cx| {
         let fields = ReleaseFieldsSetup {
             writer: ReleaseFieldWriter::new(|_, _, _| Task::ready(Ok(()))),
@@ -475,7 +493,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
             Rc::new(|error| unreachable!("a shot cancelled no read: {error}")),
         );
         let setup = ReleaseEditorSetup::new(fields, people, albums, images);
-        let content = content(row);
+        let content = content(row, measured);
         let mut editor = GpuiReleaseEditor::new(setup, commands(), content, window, cx);
         editor.set_search(search, cx);
         if row.reading || row.applying {

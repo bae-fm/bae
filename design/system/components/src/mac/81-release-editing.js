@@ -68,14 +68,15 @@
     function FormHeading(props) { return h('div', { className: 'bae-m-formhead' }, props.children); }
     // The release editor's top row: Identify with Automatic, Search and the Metadata menu, whose label is the ellipsis symbol in the button's body text, regular, framed to the button's height, then the action row: for `actions` `import`, how many rows nobody has named (`untitled`, in the warning colour, left out at none), where the import goes (`cloud`, `to`) and Import, or Retry import (`retry`), or neither (`blank`); for `save`, Cancel (disabled until `changed`) and Save.
     function IdentifyBar(props) {
-      var save = props.actions === 'save', off = !!(props.reading || props.applying);
+      var save = props.actions === 'save', measuring = props.measured != null || !!props.reading;
+      var off = !!(measuring || props.applying);
       return h('div', { className: 'bae-m-idraft-actions' },
         h('span', { className: 'bae-strong bae-muted' }, 'Identify'), h(P.Button, { off: off }, 'Automatic'), h(P.Button, { off: off }, 'Search'), h(P.Button, { menu: true, label: 'Metadata', off: off }, h(Glyph, { set: P.glyphs, name: 'ellipsis', weight: 'regular', size: tokenPoints('type-body-size'), frame: [null, tokenPoints('size-control')] })),
         h('span', { className: 'bae-m-idraft-trail' },
         props.untitled && !save ? h('span', { className: 'bae-m-idraft-untitled' }, props.untitled === 1 ? '1 row still has no name' : props.untitled + ' rows still have no name') : null,
         props.cloud && !save ? h(P.ImportDestination, { to: props.to, off: off }) : null,
-        // `reading`: the line a save or an import shows while it reads a file on this device before it writes (the audio file a CUE sheet is newly bound to), before the buttons, which are off until the read ends, as the Metadata menu is.
-        props.reading ? h('span', { key: 'r', className: 'bae-m-idraft-reading bae-muted' }, h(P.Spinner, { size: 14, label: props.reading })) : null,
+        // `measured`: the share of the release's audio a save has measured, on a ring before the buttons, which are off until the save ends, as the Metadata menu is; the ring turns while the save reads the sheets, before it has a share. `reading`: the line beside the ring while the save reads a file first (the audio file a CUE sheet is newly bound to).
+        measuring ? h('span', { key: 'r', className: 'bae-m-idraft-reading bae-muted' }, h(P.ProgressRing, { value: props.measured, turns: props.measured == null, label: props.reading || 'Saving' }), props.reading ? h('span', null, props.reading) : null) : null,
         save ? [h(P.Button, { key: 'c', off: !props.changed || off }, 'Cancel'), h(P.Button, { key: 's', kind: 'primary', off: off }, 'Save')] : props.blank ? null : h(P.Button, { kind: 'primary', off: off }, props.retry ? 'Retry import' : 'Import')));
     }
     // The artist picker's people: `credits` are the field's credits, each a person row ending in ✕, with the chip a credit that adds a person carries (`Juno Vale:New`; that person has no picture yet); `suggested` are library people who share a New credit's name; `query` is what the person typed; `found` are the library people it finds, separated by semicolons, each with the other name it matched after a colon (`Mara Quill:Mara Quil`, shown as Also known as) or what their catalog record says of them after a bar (`Mara Quill Quartet|jazz quartet, NO`); `catalog` are the people MusicBrainz and Discogs find that the library doesn't hold, the same way, after the library's and drawn as the same rows. `discogsNotice`: Discogs found one of the catalog people, so Discogs' data notice, a link and no choice of the list, is the last line of their part. `catalogs` says where the catalogs' answer stands: `searching` draws a loading row in the catalog people's place, `busy` the line that says MusicBrainz is busy there, `unreachable` names the catalogs bae cannot reach, in one line there, and `failed` draws there why the read failed, with Details. A name ending in ! has no picture. Found, catalog and suggested rows end in › and pick the person; the dropdown never opens a person's page. The Add row names the typed words. `focused`: the search field has the keyboard, as the Windows and Linux app gives it when the dropdown opens.
@@ -183,14 +184,14 @@
     function ReleaseEditor(props) {
       var k = kids(props.children), leftOut = list(props.leftOut);
       var tracks = props.searching ? k.slice(1) : k;
-      // A read of the file before a save, or of a release before it applies, turns the editor off.
-      var off = !!(props.reading || props.applying);
+      // A save that measures audio, or a read of a release before it applies, turns the editor off.
+      var off = !!(props.measured != null || props.reading || props.applying);
       function editable(children) {
         return off ? h('fieldset', { disabled: true, 'aria-disabled': true, style: { display: 'contents' } }, children) : children;
       }
       return h('div', { className: 'bae-m-reditor' },
         props.searching ? k[0] : h('div', { className: 'bae-m-card bae-m-idraft' },
-          h(P.IdentifyBar, { actions: props.actions, blank: props.blank, retry: props.retry, cloud: props.cloud, to: props.to, changed: props.changed, reading: props.reading, applying: props.applying }),
+          h(P.IdentifyBar, { actions: props.actions, blank: props.blank, retry: props.retry, cloud: props.cloud, to: props.to, changed: props.changed, reading: props.reading, measured: props.measured, applying: props.applying }),
           // `applying`: the line a library release's editor shows while it reads a picked release before it applies it.
           props.applying && props.actions === 'save' ? h(P.Progress, { label: props.applying }) : null,
           props.check && props.actions !== 'save' ? h(P.Notice, { tone: 'warning', title: props.check }) : null,
@@ -395,7 +396,7 @@
         title ? h(P.IdentifierChip, { key: 't', fields: 'Artist=' + title[0] + ',Title=' + (title[1] || ''), state: title[2] || 'found', trailing: title[3] || null }) : null,
         shown ? offered.map(function (n, i) { return chip(['Catalog #', n, 'off'], 'c' + i); }) : null,
         offered.length ? h('button', { type: 'button', className: 'bae-plainbtn', title: 'Catalog numbers found in the folder that no release confirms' }, h(StatusChip, null, shown ? 'Show fewer' : '+' + offered.length + ' more')) : null,
-        props.scanning ? h('span', { key: 'a', className: 'bae-m-idchip-scanning' }, h('span', { className: 'bae-m-idchip-wait' }, 'Reading artwork…')) : null,
+        props.scanning ? h('span', { key: 'a', className: 'bae-m-idchip-scanning' }, h('span', { className: 'bae-m-idchip-wait' }, props.scanning === true ? 'Reading artwork…' : 'Reading artwork, ' + props.scanning + '…')) : null,
         opened ? valuesPopover(opened[1].split(' · ')) : null);
     }
     // Find online's pressings as one table: each album (MacReleaseGroup, the children) and its pressings, on one grid that every row shares, so each column starts at one x on every row. The columns are the year, the label, the catalog number, the country, the format and the details, then one for each identifier kind the band found (`kinds`, comma-separated in the band's order), then the chevron. The kinds' names head their columns once, above the first album; the other columns have no headings. A title search's or a typed search's results have no identifier columns.

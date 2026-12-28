@@ -238,11 +238,13 @@ impl<H: ImageCore> GpuiFindOnline<H> {
         self.shown = shown;
         let section = self.shown.clone();
         self.automatic.update(cx, |automatic, cx| automatic.show(section, window, cx));
-        let signals = self.shown.read.as_ref().and_then(|read| {
-            let head = read.search.head.as_ref().ok()?;
-            head.signals.clone().map(Signals::from)
+        let head = self.shown.read.as_ref().and_then(|read| read.search.head.as_ref().ok());
+        let signals = head.and_then(|head| head.signals.clone()).map(Signals::from);
+        let artwork_image = head.and_then(|head| head.artwork_image);
+        self.form.update(cx, |form, cx| {
+            form.set_signals(signals, cx);
+            form.set_artwork_image(artwork_image, cx);
         });
-        self.form.update(cx, |form, cx| form.set_signals(signals, cx));
         self.follow_search(cx);
         cx.notify();
     }

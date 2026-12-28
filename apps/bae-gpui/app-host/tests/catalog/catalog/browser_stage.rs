@@ -207,7 +207,11 @@ impl BrowserStage {
         cards: BridgeCandidateCards,
     ) {
         self.answer_runtime(BridgeShownIdentifyState::State { state }, cards);
-        self.identify.owe_search_head(BridgeSearchHead { typed: None, signals: None });
+        self.identify.owe_search_head(BridgeSearchHead {
+            typed: None,
+            signals: None,
+            artwork_image: None,
+        });
         self.identify.owe_search_sources(BridgeSearchSources { sources: Vec::new() });
         self.identify.owe_search_cards(BridgeSearchCards { groups: Vec::new() });
         self.window.app.settle().unwrap();
@@ -268,7 +272,11 @@ impl BrowserStage {
         typed: Option<BridgeTypedSearchHead>,
         sources: Vec<BridgeSourceSearchEntry>,
     ) {
-        self.identify.owe_search_head(BridgeSearchHead { typed, signals: None });
+        self.identify.owe_search_head(BridgeSearchHead {
+            typed,
+            signals: None,
+            artwork_image: None,
+        });
         self.identify.owe_search_sources(BridgeSearchSources { sources });
         self.window.app.settle().unwrap();
     }

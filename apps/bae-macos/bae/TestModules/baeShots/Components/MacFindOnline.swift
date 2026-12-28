@@ -270,6 +270,10 @@ extension ShotScene {
                                 freeText: ["Album Title"]
                             )
                         )
+                    ),
+                    artworkImage: BridgeArtworkImageNumber(
+                        position: 3,
+                        total: 9
                     )
                 ),
                 openSection: .search

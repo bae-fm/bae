@@ -141,6 +141,15 @@ pub(crate) struct AutomationIdentifyRun {
     pub catalog: AutomationCatalogStep,
     pub isrc: AutomationIsrcStep,
     pub search: AutomationSearchStep,
+    /// The image of the artwork being read, while a run reads one.
+    pub artwork_image: Option<AutomationArtworkImageNumber>,
+}
+
+/// Mirrors bae-identify's `ArtworkImageNumber`.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct AutomationArtworkImageNumber {
+    pub position: u32,
+    pub total: u32,
 }
 
 /// Mirrors bae-identify's `RowAgreements`.

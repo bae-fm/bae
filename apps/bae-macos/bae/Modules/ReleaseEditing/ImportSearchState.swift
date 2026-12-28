@@ -31,6 +31,8 @@ public struct ImportSearchState: Sendable {
     /// worked on. The Details of a failed command or read opens either way.
     let isActionable: Bool
     let signals: Signals?
+    /// The image of the artwork bae is reading, once it reads one.
+    let artworkImage: BridgeArtworkImageNumber?
     /// Why the folder waits on the person, while it does: the page opens with
     /// the sentence saying so. `nil` otherwise, and for a library release
     /// being identified again, which is not on Found.

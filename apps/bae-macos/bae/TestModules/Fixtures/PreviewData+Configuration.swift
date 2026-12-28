@@ -312,16 +312,20 @@ public actor PreviewReleaseLibrary {
     /// The read an apply waits on for good; `nil` where an apply ends at
     /// once.
     nonisolated let holdsApplies: BridgeCatalogApplyStep?
+    /// The share of its audio a held save has measured, by release id.
+    nonisolated let saveShares: LatestStream<Double>
     private var saved: PreviewReleaseEdit
 
     init(
         release: PreviewReleaseEdit,
         holdsSaves: Bool = false,
-        holdsApplies: BridgeCatalogApplyStep? = nil
+        holdsApplies: BridgeCatalogApplyStep? = nil,
+        saveShares: LatestStream<Double> = .releaseSaveShares()
     ) {
         opening = release
         self.holdsSaves = holdsSaves
         self.holdsApplies = holdsApplies
+        self.saveShares = saveShares
         saved = release
     }
 
@@ -383,7 +387,8 @@ public actor PreviewReleaseLibrary {
             values: session.opening.values,
             facts: session.opening.draft.facts,
             parts: session.parts(),
-            form: commands(of: session)
+            form: commands(of: session),
+            saveShares: saveShares
         )
     }
 
