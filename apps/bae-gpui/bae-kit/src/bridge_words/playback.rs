@@ -1,4 +1,9 @@
-use bae_bridge_playback::{BridgeNowPlayingDisplay, BridgeSidePausePrompt};
+use std::borrow::Cow;
+
+use bae_bridge_playback::{
+    bridge_airplay_code_digits, bridge_airplay_code_field_key, bridge_airplay_code_message_key,
+    BridgeAirPlayCodeRequest, BridgeNowPlayingDisplay, BridgeRendererKind, BridgeSidePausePrompt,
+};
 use bae_bridge_shared::{
     bridge_side_pause_keep_pausing_key, bridge_side_pause_title_key, BridgeCountdown,
     BridgeDurationClock, BridgeSidePauseCountdown,
@@ -91,5 +96,48 @@ impl CountdownWords for BridgeCountdown {
     fn lines_to_measure(&self, seconds: u64, strings: &Strings) -> Vec<String> {
         let numbers = strings.numbers_to_measure(seconds).into_iter();
         numbers.map(|number| self.line_with_seconds(number, strings)).collect()
+    }
+}
+
+pub trait ProductName {
+    fn product_name(&self) -> &'static str;
+}
+
+impl ProductName for BridgeRendererKind {
+    fn product_name(&self) -> &'static str {
+        match self {
+            Self::Cast => "Chromecast",
+            Self::AirPlay => "AirPlay",
+            Self::Dlna => "UPnP",
+        }
+    }
+}
+
+pub trait AirPlayCodeWords {
+    fn localized_message(&self, receiver: &str, strings: &Strings) -> Cow<'static, str>;
+    fn localized_field_line(&self, strings: &Strings) -> Option<Cow<'static, str>>;
+}
+
+impl AirPlayCodeWords for BridgeAirPlayCodeRequest {
+    fn localized_message(&self, receiver: &str, strings: &Strings) -> Cow<'static, str> {
+        let key = bridge_airplay_code_message_key(*self);
+        match key.as_str() {
+            "core.airplay.code.message.pin_every_cast"
+            | "core.airplay.code.message.pin_pairing_lost"
+            | "core.airplay.code.message.password_pairing_lost" => {
+                strings.core(&key, &[("receiver", Argument::Text(receiver))])
+            }
+            _ => strings.core(&key, &[]),
+        }
+    }
+
+    fn localized_field_line(&self, strings: &Strings) -> Option<Cow<'static, str>> {
+        let key = bridge_airplay_code_field_key(*self)?;
+        match (key.as_str(), bridge_airplay_code_digits(self.code)) {
+            ("core.airplay.code.field.pin_shape", Some(digits)) => {
+                Some(strings.core(&key, &[("digits", Argument::integer(&digits))]))
+            }
+            _ => Some(strings.core(&key, &[])),
+        }
     }
 }

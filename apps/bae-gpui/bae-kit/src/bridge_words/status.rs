@@ -2,10 +2,6 @@ use std::borrow::Cow;
 use std::time::SystemTime;
 
 use bae_bridge::{BridgeLibrary, BridgeLibraryState};
-use bae_bridge_playback::{
-    bridge_airplay_code_digits, bridge_airplay_code_field_key, bridge_airplay_code_message_key,
-    BridgeAirPlayCodeRequest, BridgeRendererKind,
-};
 use bae_bridge_playlists::BridgeSharing;
 use bae_bridge_settings::{
     bridge_provider_sign_out_key, BridgeAdminChange, BridgeAdminChangeKind, BridgeAdminChangeState,
@@ -21,7 +17,7 @@ use bae_bridge_shared::{
 use bae_bridge_shared::{BridgeMessage, BridgeMessageArg};
 
 use super::{BridgeText, DisplayName, LocalizedFailure, Title};
-use crate::strings::{Argument, Strings};
+use crate::strings::Strings;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StatusTone {
@@ -365,49 +361,6 @@ impl BridgeText for BridgeProviderSignOut {
                     .into_owned()
             }
             Self::RemoveFromAppleAccount => line.into_owned(),
-        }
-    }
-}
-
-pub trait ProductName {
-    fn product_name(&self) -> &'static str;
-}
-
-impl ProductName for BridgeRendererKind {
-    fn product_name(&self) -> &'static str {
-        match self {
-            Self::Cast => "Chromecast",
-            Self::AirPlay => "AirPlay",
-            Self::Dlna => "UPnP",
-        }
-    }
-}
-
-pub trait AirPlayCodeWords {
-    fn localized_message(&self, receiver: &str, strings: &Strings) -> Cow<'static, str>;
-    fn localized_field_line(&self, strings: &Strings) -> Option<Cow<'static, str>>;
-}
-
-impl AirPlayCodeWords for BridgeAirPlayCodeRequest {
-    fn localized_message(&self, receiver: &str, strings: &Strings) -> Cow<'static, str> {
-        let key = bridge_airplay_code_message_key(*self);
-        match key.as_str() {
-            "core.airplay.code.message.pin_every_cast"
-            | "core.airplay.code.message.pin_pairing_lost"
-            | "core.airplay.code.message.password_pairing_lost" => {
-                strings.core(&key, &[("receiver", Argument::Text(receiver))])
-            }
-            _ => strings.core(&key, &[]),
-        }
-    }
-
-    fn localized_field_line(&self, strings: &Strings) -> Option<Cow<'static, str>> {
-        let key = bridge_airplay_code_field_key(*self)?;
-        match (key.as_str(), bridge_airplay_code_digits(self.code)) {
-            ("core.airplay.code.field.pin_shape", Some(digits)) => {
-                Some(strings.core(&key, &[("digits", Argument::integer(&digits))]))
-            }
-            _ => Some(strings.core(&key, &[])),
         }
     }
 }
