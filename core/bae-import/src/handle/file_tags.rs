@@ -1,5 +1,5 @@
-//! A candidate's file tags: the stored reading while its audio is unchanged,
-//! a new reading otherwise.
+//! A candidate's file tags: what the stored reading says of each audio file
+//! that is unchanged, and a new read of each that is not.
 
 use super::*;
 
@@ -12,9 +12,11 @@ pub(super) struct FileTagSnapshotRead {
 }
 
 impl ImportServiceHandle {
-    /// The stored reading while the candidate's audio files are as it was read
-    /// from them, a new reading otherwise. Stores nothing; the caller decides whether the
-    /// reading is kept.
+    /// The candidate's file tags as its audio files stand now: the stored
+    /// reading's for each file whose size and modification time are those it
+    /// was read under, and a read of each other file. A file whose size is no
+    /// longer the scanned one is refused. Stores nothing; the caller decides
+    /// whether the reading is kept.
     pub(super) async fn read_file_tag_snapshot(
         &self,
         candidate_key: &crate::CandidateKey,
@@ -34,8 +36,8 @@ impl ImportServiceHandle {
             .map_err(|reason| crate::ImportError::GroupingBlocked { reason })?
             .ok_or_else(missing)?;
         let candidate = entry.candidate;
-        let audio_files = candidate.files.audio().cloned().collect::<Vec<_>>();
-        let lease = bae_store::lease_one(&self.services.files).await;
+        let mut audio_files = candidate.files.audio().cloned().collect::<Vec<_>>();
+        let files = self.services.files.clone();
         let stop = self.tasks.stop_token();
         let snapshot = self
             .services
@@ -43,17 +45,12 @@ impl ImportServiceHandle {
             .blocking("read a candidate's file tags", move || {
                 let observations =
                     crate::file_tag_snapshot::observe_audio_files(&audio_files, &stop)?;
-                if let Some(snapshot) = stored_snapshot.filter(|snapshot| {
-                    snapshot.files.iter().map(|fact| &fact.observation).eq(&observations)
-                }) {
-                    return Ok::<_, crate::ImportError>(snapshot);
+                for (file, observed) in audio_files.iter_mut().zip(observations) {
+                    file.version.modified_at_ns = observed.modified_at_ns;
                 }
-                crate::file_tag_snapshot::extract_file_tag_snapshot(
-                    &audio_files,
-                    reader.as_ref(),
-                    &lease,
-                    &stop,
-                )
+                crate::folder_scanner::FileReads::new(reader, files)
+                    .given_up_by(stop)
+                    .tag_snapshot(&audio_files, stored_snapshot.as_ref())
             })
             .await??;
         Ok(FileTagSnapshotRead { candidate, snapshot })

@@ -224,6 +224,12 @@ impl ImportServiceHandle {
                 })?;
         let mut edits = preparation.file_edits.clone();
         decide(&mut edits);
+        // A decision changes no audio file, so the tags the draft is redrawn
+        // from are the files' own whatever it settles.
+        let file_tags = self
+            .read_file_tag_snapshot(candidate_key, self.services.file_tags.clone())
+            .await?
+            .snapshot;
 
         loop {
             let matching_files = self
@@ -260,19 +266,7 @@ impl ImportServiceHandle {
                 })?;
             let mut replacement = current_candidate.clone();
             replacement.files = settled_files.clone();
-            let reads = crate::folder_scanner::FileReads::new(
-                self.services.file_tags.clone(),
-                self.services.files.clone(),
-            )
-            .given_up_by(self.tasks.stop_token());
-            let initialized = self
-                .services
-                .diagnostics
-                .blocking("read the files' track metadata", move || {
-                    crate::file_metadata_seed::FileMetadataSeed::read(&replacement, &reads, None)
-                        .map(|seed| seed.draft)
-                })
-                .await??;
+            let initialized = crate::pane::file_metadata_draft(&replacement, &file_tags)?;
             let redrawn = crate::pane::redraw_draft_for_files(
                 current_files,
                 settled_files,

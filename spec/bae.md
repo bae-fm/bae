@@ -2878,7 +2878,12 @@ don't parse is not read again until it changes. It opens only the files that are
 folder nothing in has changed opens none. A release's draft takes each
 unchanged track's tags, and the picture they embed, from the reading stored
 for the release, and reads only its new or changed tracks; the stored picture
-is read back only when the track it came from is unchanged. A rescan leaves a
+is read back only when the track it came from is unchanged. For a file
+decision (the person binds, places or ignores a CUE sheet) and for Reset to
+file metadata, bae reads each audio file's size and modification time from
+disk. bae takes an unchanged track's tags from the stored reading and reads
+again the tags of a track whose modification time changed. When a track's size
+changed, bae refuses the decision or the reset until a rescan. A rescan leaves a
 release whose files are all unchanged exactly as it was. A store that says two
 different things about one file fails the scan.
 

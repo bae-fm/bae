@@ -644,3 +644,36 @@ async fn file_decision_rewrites_the_units_with_the_files() {
     assert_eq!(whole.len(), 2, "ignoring the sheet leaves each file one unit");
     assert!(whole.iter().all(|(_, slice)| slice.is_none()), "{whole:?}");
 }
+
+/// A sheet's change redraws the draft from the stored reading of the files'
+/// tags: it opens no audio file that is as it was read, and opens the one
+/// that changed since.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_sheet_change_opens_only_the_audio_file_that_changed() {
+    let StoredCandidate { mut handle, candidate, key, tmp, .. } =
+        stored_candidate_with_sheet(SECOND_FILE_IN_TWO).await;
+    let reader = std::sync::Arc::new(CountingFileTagReader::immediate());
+    handle.services.file_tags = reader.clone();
+
+    handle
+        .set_sheet_place(
+            key.clone(),
+            "Disc.cue".to_string(),
+            crate::folder_scanner::SheetPlace::Ignored,
+        )
+        .await
+        .unwrap();
+    assert_eq!(reader.read_count(), 0, "the stored reading holds for every file");
+
+    set_modified(
+        &tmp,
+        &candidate.path.join("01 Track.flac"),
+        std::time::SystemTime::now() + std::time::Duration::from_secs(5),
+    );
+    handle
+        .set_sheet_binding(key, "Disc.cue".to_string(), "02 Track.flac".to_string(), None)
+        .await
+        .unwrap();
+    assert_eq!(reader.read_count(), 1, "the changed file alone is opened");
+    shut_down(handle).await;
+}

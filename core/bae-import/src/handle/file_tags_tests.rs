@@ -1,6 +1,6 @@
-//! A candidate's file tags: the stored reading while its audio is unchanged,
-//! a new complete reading when a file changed,
-//! and the cover applying the tags selects.
+//! A candidate's file tags: the stored reading of each audio file that is
+//! unchanged, a new read of each that changed, and the cover applying the tags
+//! selects.
 
 use super::*;
 use crate::handle::tests::*;
@@ -110,12 +110,17 @@ async fn a_stop_gives_up_a_reading_of_file_tags_between_files() {
     assert_eq!(stored_tags(&handle, &key).await, None);
 }
 
-/// A file decision reads the tags of the files it reshapes, which the
-/// service's stop gives up after the file under way, storing no decision.
+/// A file decision reads the tags of the files that changed since their
+/// stored reading, which the service's stop gives up after the file under
+/// way, storing no decision.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stop_gives_up_a_file_decisions_reading_between_files() {
-    let StoredCandidate { mut handle, key, tmp: _tmp, .. } =
+    let StoredCandidate { mut handle, candidate, key, tmp, .. } =
         stored_candidate_with_sheet(SECOND_FILE_IN_TWO).await;
+    let later = std::time::SystemTime::now() + std::time::Duration::from_secs(5);
+    for file in ["01 Track.flac", "02 Track.flac"] {
+        set_modified(&tmp, &candidate.path.join(file), later);
+    }
     let (reader, reached, gate) = CountingFileTagReader::held();
     let reader = std::sync::Arc::new(reader);
     handle.services.file_tags = reader.clone();
@@ -167,7 +172,7 @@ async fn matching_file_observations_reuse_the_stored_tag_snapshot() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn changed_file_observations_read_the_tags_again() {
+async fn a_changed_files_tags_are_read_again_and_no_others() {
     let StoredCandidate { mut handle, mut candidate, key, tmp, .. } =
         unread_stored_candidate().await;
     let reader = std::sync::Arc::new(CountingFileTagReader::immediate());
@@ -185,8 +190,8 @@ async fn changed_file_observations_read_the_tags_again() {
 
     let after_modified_time =
         handle.read_file_tag_snapshot(&key, reader.clone()).await.unwrap().snapshot;
-    assert_eq!(reader.read_count(), 4);
-    assert_eq!(titles(&after_modified_time), vec![Some("Track Title 3"), Some("Track Title 4")]);
+    assert_eq!(reader.read_count(), 3, "the changed file alone is opened");
+    assert_eq!(titles(&after_modified_time), vec![Some("Track Title 3"), Some("Track Title 2")]);
 
     let second_audio = tmp.path().join("watched/Album/02 Track.flac");
     let mut audio = tmp.open_with(&second_audio, std::fs::OpenOptions::new().append(true));
@@ -203,8 +208,8 @@ async fn changed_file_observations_read_the_tags_again() {
     rescan_unread_into(&handle.services.tables, candidate).await;
 
     let after_size = handle.read_file_tag_snapshot(&key, reader.clone()).await.unwrap().snapshot;
-    assert_eq!(reader.read_count(), 6);
-    assert_eq!(titles(&after_size), vec![Some("Track Title 5"), Some("Track Title 6")]);
+    assert_eq!(reader.read_count(), 5, "both files differ from the stored reading");
+    assert_eq!(titles(&after_size), vec![Some("Track Title 4"), Some("Track Title 5")]);
     shut_down(handle).await;
 }
 
