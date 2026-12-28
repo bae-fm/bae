@@ -113,9 +113,8 @@ fn the_end_before_a_connect_ends_its_reads() {
 /// A receiver that refuses the connection fails it with why.
 #[test]
 fn a_refused_connect_says_so() {
-    let listener = TcpListener::bind(("127.0.0.1", 0)).expect("bind a loopback port");
-    let addr = listener.local_addr().expect("read the bound port");
-    drop(listener);
+    let refusing = bae_util::test_ports::ReservedPort::reserve();
+    let addr = SocketAddr::from(([127, 0, 0, 1], refusing.number()));
     let refused = ReceiverSocket::unwatched(addr).map(|_| ()).expect_err("nothing listens");
     assert_eq!(refused.kind(), io::ErrorKind::ConnectionRefused, "{refused}");
 }

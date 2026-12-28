@@ -3,6 +3,7 @@
 use super::*;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_host::FakeHost;
+use bae_util::test_ports::ReservedPort;
 use std::sync::Arc;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
@@ -65,7 +66,8 @@ async fn stop_during_a_tool_call() {
         Arc::new(|| Box::pin(async { Ok(TOKEN.to_string()) })),
         bae_diagnostics::Diagnostics::noop(),
     );
-    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let reserved = ReservedPort::reserve();
+    let port = reserved.number();
     server.apply_config(bae_preferences::McpConfig { enabled: true, port }).await;
 
     let initialize = serde_json::json!({

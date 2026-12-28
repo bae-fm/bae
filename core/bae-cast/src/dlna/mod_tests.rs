@@ -711,13 +711,10 @@ fn stopped_mid_track_is_idle_not_finished() {
 /// the session reads as the remote session ending (resume local).
 #[test]
 fn poll_of_unreachable_renderer_is_a_connection_error() {
-    // Bind then drop a listener to get a port nothing is serving.
-    let dead_port = {
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        listener.local_addr().unwrap().port()
-    };
+    // Reserved, with nothing listening on it.
+    let dead = bae_util::test_ports::ReservedPort::reserve();
     let mut channel =
-        DlnaChannel::connect(format!("http://127.0.0.1:{dead_port}/avt"), None).unwrap();
+        DlnaChannel::connect(format!("http://127.0.0.1:{}/avt", dead.number()), None).unwrap();
     assert!(
         matches!(channel.poll_status(), Err(RendererError::Connection(_))),
         "an unreachable renderer must surface as a terminal connection error"

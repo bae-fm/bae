@@ -1,6 +1,7 @@
 use std::sync::Mutex;
 
 use super::*;
+use bae_util::test_ports::ReservedPort;
 
 /// A server whose port is taken leaves the library open, and its status says
 /// why it isn't running.
@@ -39,8 +40,8 @@ fn the_mcp_server_of_the_library_switched_to_starts_once_the_port_is_free() {
         bae_app_base::test_libraries::runtime_with_open_library();
     let (next_runtime, next, _next_folder) =
         bae_app_base::test_libraries::runtime_with_open_library();
-    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-    let mcp = bae_preferences::McpConfig { enabled: true, port };
+    let reserved = ReservedPort::reserve();
+    let mcp = bae_preferences::McpConfig { enabled: true, port: reserved.number() };
     current_runtime.block_on(current.preferences().set_mcp_config(mcp)).unwrap();
     next_runtime.block_on(next.preferences().set_mcp_config(mcp)).unwrap();
 

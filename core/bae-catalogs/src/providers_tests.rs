@@ -3,11 +3,9 @@ use super::*;
 /// A transport failure as reqwest reports it: a connection to a port nothing
 /// listens on is refused.
 async fn transport_error() -> DiscogsError {
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let address = listener.local_addr().unwrap();
-    drop(listener);
+    let refusing = bae_util::test_ports::ReservedPort::reserve();
     let error = reqwest::Client::new()
-        .get(format!("http://{address}/"))
+        .get(format!("http://127.0.0.1:{}/", refusing.number()))
         .send()
         .await
         .expect_err("nothing listens on the port");

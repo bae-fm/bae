@@ -40,6 +40,8 @@ pub mod test_ids;
 #[cfg(any(test, feature = "test-logs"))]
 pub mod test_logs;
 #[cfg(any(test, feature = "test-utils"))]
+pub mod test_ports;
+#[cfg(any(test, feature = "test-utils"))]
 pub mod test_spawn;
 #[cfg(desktop)]
 pub mod text_encoding;

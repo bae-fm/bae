@@ -413,12 +413,9 @@ async fn a_connection_over_tls_to_a_self_signed_receiver_carries_messages_both_w
 
 #[tokio::test]
 async fn a_refused_connect_fails_as_a_connection_error() {
-    let port = {
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        listener.local_addr().unwrap().port()
-    };
+    let refusing = bae_util::test_ports::ReservedPort::reserve();
     let ends = Arc::new(Mutex::new(Vec::new()));
-    let (opened, _messages) = open_to(port, &ends).await;
+    let (opened, _messages) = open_to(refusing.number(), &ends).await;
     assert!(matches!(opened, Err(RendererError::Connection(_))));
     assert!(ends.lock().unwrap().is_empty());
 }

@@ -4,6 +4,7 @@ use crate::airplay_cast::airplay_pairing_failure;
 use crate::test_library::{CastLibrary, ImportedRelease};
 use bae_playback::renderer::{CodeAnswer, CodeRequest};
 use bae_util::test_channels::HANG_GUARD;
+use bae_util::test_ports::ReservedPort;
 
 /// Whether a browse is live right now — the gate the `cast_enabled` setting
 /// exists to hold shut.
@@ -101,16 +102,6 @@ impl CodePrompt for NoCodeAsked {
 
 pub(crate) fn no_code() -> Arc<dyn CodePrompt> {
     Arc::new(NoCodeAsked)
-}
-
-/// A loopback port nothing listens on: bound to take a free port from the
-/// OS, then released, so a connect to it is refused at once.
-fn refusing_loopback_port() -> u16 {
-    std::net::TcpListener::bind(("127.0.0.1", 0))
-        .expect("bind a loopback port")
-        .local_addr()
-        .expect("read the bound port")
-        .port()
 }
 
 /// A Cast service a host browser reports at `127.0.0.1:port`, so a connect
@@ -265,7 +256,8 @@ fn casting_turned_off_and_on_follows_the_open_page() {
 fn reported_devices_follow_the_host_browser_and_the_cast_setting() {
     let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
 
-    let port = refusing_loopback_port();
+    let refusing = ReservedPort::reserve();
+    let port = refusing.number();
     start_discovery(&runtime, &controller);
     controller.renderer_found(reported_cast_service("Kitchen", "cast-1", port));
     assert!(
@@ -398,8 +390,8 @@ fn turning_casting_off_calls_off_a_cast_still_connecting() {
 #[test]
 fn a_newer_cast_calls_off_the_one_still_connecting() {
     let (runtime, controller, _library, _tmp, receiver) = controller_with_silent_receiver();
-    let refusing = refusing_loopback_port();
-    controller.renderer_found(reported_cast_service("Study", "cast-2", refusing));
+    let refusing = ReservedPort::reserve();
+    controller.renderer_found(reported_cast_service("Study", "cast-2", refusing.number()));
     let first = cast_in_background(&runtime, &controller, "cast-1");
     let connection = receiver.connecting();
 
@@ -447,7 +439,8 @@ fn discovery_writes_the_receivers_the_library_found() {
 
     runtime.block_on(library.preferences().set_cast_enabled(true)).unwrap();
     start_discovery(&runtime, &controller);
-    let port = refusing_loopback_port();
+    let refusing = ReservedPort::reserve();
+    let port = refusing.number();
     controller.renderer_found(reported_cast_service("Study", "cast-2", port));
     controller.renderer_found(reported_cast_service("Kitchen", "cast-1", port));
     let list = until_listed(&["Kitchen", "Study"]);
@@ -497,11 +490,8 @@ fn an_unreadable_airplay_advertisement_is_refused() {
     start_discovery(&runtime, &controller);
     // A port that refuses connections: a cast that connected would fail
     // otherwise.
-    controller.renderer_found(reported_airplay2_service(
-        "AA01",
-        refusing_loopback_port(),
-        "garbage",
-    ));
+    let refusing = ReservedPort::reserve();
+    controller.renderer_found(reported_airplay2_service("AA01", refusing.number(), "garbage"));
     let error = runtime
         .block_on(controller.cast_to("AA01", no_code()))
         .expect_err("an unreadable advertisement builds no sink");
@@ -534,7 +524,8 @@ fn a_restricted_receiver_is_refused_without_connecting() {
     start_discovery(&runtime, &controller);
     // A port that refuses connections: a cast that connected would fail with
     // `Connect`, not with its access refusal.
-    let port = refusing_loopback_port();
+    let refusing = ReservedPort::reserve();
+    let port = refusing.number();
     for (id, restriction, expected) in [
         ("AA01", ("acl", "1"), "AA01 plays only from people in its home"),
         ("AA02", ("acl", "2"), "AA02 plays only from its home's admins"),

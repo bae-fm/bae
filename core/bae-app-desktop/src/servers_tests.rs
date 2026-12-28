@@ -1,6 +1,7 @@
 use super::*;
 
 use bae_subsonic::{NotRunning, SubsonicStatus};
+use bae_util::test_ports::ReservedPort;
 
 #[test]
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
@@ -83,8 +84,9 @@ fn the_subsonic_switch_stays_on_while_the_server_cannot_run() {
         );
         assert!(library.manager().preferences().await.unwrap().subsonic.enabled);
 
-        let occupied = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let port = occupied.local_addr().unwrap().port();
+        let reserved = ReservedPort::reserve();
+        let port = reserved.number();
+        let occupied = std::net::TcpListener::bind(("127.0.0.1", port)).unwrap();
         desktop.set_subsonic_port(u32::from(port)).await.unwrap();
         desktop.set_subsonic_username("listener".to_string()).await.unwrap();
         desktop.set_subsonic_password("s3cret").await.unwrap();
@@ -97,15 +99,12 @@ fn the_subsonic_switch_stays_on_while_the_server_cannot_run() {
         assert!(view.password_saved);
         assert!(library.manager().preferences().await.unwrap().subsonic.enabled);
 
-        // The server moves as its port changes: to a free port, then back.
+        // The server moves as its port changes: to another port, then back.
         // Waiting for it to run at each makes each change one the settings
         // follower sees: two writes in a row can reach it as no change.
         drop(occupied);
-        let free_port = {
-            let spare = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-            spare.local_addr().unwrap().port()
-        };
-        for port in [free_port, port] {
+        let other = ReservedPort::reserve();
+        for port in [other.number(), port] {
             desktop.set_subsonic_port(u32::from(port)).await.unwrap();
             let served = format!("http://localhost:{port}");
             loop {
@@ -134,11 +133,8 @@ fn turning_subsonic_on_again_tries_to_start_it() {
             Diagnostics::noop(),
         )
         .await;
-        let free_port = {
-            let spare = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-            spare.local_addr().unwrap().port()
-        };
-        desktop.set_subsonic_port(u32::from(free_port)).await.unwrap();
+        let reserved = ReservedPort::reserve();
+        desktop.set_subsonic_port(u32::from(reserved.number())).await.unwrap();
         desktop.set_subsonic_username("listener".to_string()).await.unwrap();
         desktop.set_subsonic_enabled(true).await.unwrap();
         let without_password = SubsonicStatus::not_running(vec![NotRunning::MissingPassword]);
