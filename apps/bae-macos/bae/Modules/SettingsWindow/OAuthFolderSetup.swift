@@ -72,7 +72,7 @@ import MacServices
         /// the provider; a failed sign-in is tried again from here.
         private var signIn: some View {
             VStack(alignment: .leading, spacing: 0) {
-                if let error = browser.error {
+                if case .failed(let error) = browser.problem {
                     MacNotice(error: error, look: .quiet)
                         .padding(.bottom, ThemeSpace.related + ThemeSpace.line)
                 }
@@ -85,7 +85,7 @@ import MacServices
                 }
             }
             .onAppear {
-                if browser.error == nil {
+                if browser.problem == nil {
                     browser.signIn()
                 }
             }
@@ -100,6 +100,7 @@ import MacServices
                     guard let target = browser.target else {
                         preconditionFailure("Set up needs a chosen folder")
                     }
+                    browser.clearProblem()
                     return try await cloudSyncSetup.connect(
                         target.location,
                         setup
@@ -121,7 +122,7 @@ import MacServices
                     ScrollView {
                         VStack(alignment: .leading, spacing: ThemeSpace.group) {
                             MacFolderPicker(browser: browser, listing: listing)
-                            if let error = browser.error {
+                            if case .failed(let error) = browser.problem {
                                 MacNotice(error: error, look: .quiet)
                             }
                         }

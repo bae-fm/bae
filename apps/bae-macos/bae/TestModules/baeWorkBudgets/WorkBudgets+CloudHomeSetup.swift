@@ -35,6 +35,8 @@ enum CloudHomeSetupInteraction: Hashable, Sendable {
     case lookAgain
     /// Set up on a chosen folder connects it and shows the restore code.
     case setUpFolder
+    /// Set up on a chosen folder, which core refuses, shows why.
+    case setUpFolderThatFails
     /// Cancel on the one provider's screen closes the sheet.
     case closeOneProvider
     /// Continue to a provider whose folders can't be listed shows why.
@@ -86,6 +88,12 @@ extension WorkBudgets {
             turns: 8,
             reason:
                 "the folders give way to the setup's running line, its step arrives, the setup's answer shows the restore code's screen, and the code arrives; after each, the sheet takes its new height and the window lays out again on the next turn"
+        ),
+        TurnException(
+            interaction: .cloudHomeSetup(.setUpFolderThatFails),
+            turns: 4,
+            reason:
+                "the folders give way to the setup's running line and come back under the failure; after each, the sheet takes its new height and the window lays out again on the next turn"
         ),
         TurnException(
             interaction: .cloudHomeSetup(.signInAgain),
@@ -193,6 +201,20 @@ extension WorkBudgets {
                     "the progress draws the step that arrives after it opens",
                     ["MacProgressContainer": [.body: 2]]
                 ),
+            ]
+        ),
+        exceptions(
+            of: .cloudHomeSetup(.setUpFolderThatFails),
+            [
+                (
+                    "the step draws its running line in place of the folders and then the folders under the failure, and its footer's buttons change with each",
+                    [
+                        "SetupStep": [.body: 2],
+                        "StorageSetupRunLine": [.body: 2],
+                        "MacSheetFooter": [.body: 2],
+                        "MacButton": [.body: 6],
+                    ]
+                )
             ]
         ),
         exceptions(

@@ -26,7 +26,7 @@ extension ShotScene {
                 dropbox(["Family", "Music", "Photos"]),
                 isNaming: true,
                 newFolderName: "Music",
-                isNameTaken: true
+                problem: .nameTaken
             ),
             folderPicker(
                 "mac.component.folder-picker.made",
@@ -37,7 +37,7 @@ extension ShotScene {
                 "mac.component.folder-picker.not-empty",
                 dropbox(["Family", "Music", "Photos"]),
                 selected: "Music",
-                notEmpty: "Music"
+                problem: .notEmpty(dropbox(["Music"]).folders[0])
             ),
             folderPicker(
                 "mac.component.folder-picker.empty",
@@ -99,8 +99,7 @@ extension ShotScene {
             selected: String? = nil,
             isNaming: Bool = false,
             newFolderName: String = "",
-            isNameTaken: Bool = false,
-            notEmpty: String? = nil
+            problem: StorageFolderBrowser.Problem? = nil
         ) -> ShotScene {
             // A taken name is one the person typed, so the capture puts the
             // caret after it, where AppKit selects the text of a field that
@@ -112,7 +111,7 @@ extension ShotScene {
                 height: 440,
                 isDrawn: { host in
                     guard isNaming else { return true }
-                    return isNameTaken
+                    return problem != nil
                         ? ShotStage.caretAfterTypedText(in: host.window)
                         : ShotStage.selectsFieldText(in: host.window)
                 },
@@ -132,8 +131,7 @@ extension ShotScene {
                             selected: named(selected),
                             isNaming: isNaming,
                             newFolderName: newFolderName,
-                            isNameTaken: isNameTaken,
-                            notEmpty: named(notEmpty)
+                            problem: problem
                         ),
                         listing: folders
                     )

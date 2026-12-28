@@ -483,6 +483,32 @@ async fn set_up_on_a_chosen_folder_connects_it(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_setup_that_fails_replaces_the_pickers_reason(_cx: &mut TestAppContext) {
+    let not_empty = "Folder occupied";
+    let mut setup = Setup::open().await;
+    setup.click("sync-setup-continue");
+    setup.replies(|replies| {
+        replies.setup = Err(fixture::refusal(BridgeStorageFailure::OwnLocationRequired));
+    });
+    setup.click("folder-1");
+    setup.click("sync-setup-set-up");
+    assert!(setup.says(not_empty));
+
+    setup.replies(|replies| {
+        replies.setup = Err(fixture::refusal(BridgeStorageFailure::Authentication));
+    });
+    setup.click("folder-2");
+    let budget = budgets::person_press("a_setup_that_fails_replaces_the_pickers_reason");
+    setup.press(budget, "sync-setup-set-up");
+
+    assert!(!setup.says(not_empty));
+    assert!(setup.says("Details"));
+    setup.click("sync-setup-look-again");
+    assert!(!setup.says("Details"));
+    setup.finish();
+}
+
+#[gpui::test]
 async fn sign_in_after_a_refused_sign_in_signs_in_again(_cx: &mut TestAppContext) {
     let host = fixture::over(|replies| {
         let refused = fixture::refusal(BridgeStorageFailure::ProviderUnavailable);

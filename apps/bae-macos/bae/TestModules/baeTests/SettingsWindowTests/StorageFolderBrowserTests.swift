@@ -128,11 +128,15 @@
 
             browser.newFolderName = " Music "
             browser.createFolder()
-            try await Wait.until { browser.isNameTaken }
+            try await Wait.until { browser.problem != nil }
             try await Wait.until { browser.working == nil }
 
-            #expect(browser.isNameTaken)
-            #expect(browser.error == nil)
+            guard case .nameTaken? = browser.problem else {
+                Issue.record(
+                    "the picker says \(String(describing: browser.problem))"
+                )
+                return
+            }
             #expect(browser.listing?.folders == [existing])
             #expect(browser.selected == nil)
         }
@@ -177,7 +181,13 @@
                 detail: ""
             )
             #expect(browser.place(taken))
-            #expect(browser.notEmpty == music)
+            guard case .notEmpty(let refused)? = browser.problem else {
+                Issue.record(
+                    "the picker says \(String(describing: browser.problem))"
+                )
+                return
+            }
+            #expect(refused == music)
             #expect(browser.target == nil)
 
             browser.select(other)
@@ -226,7 +236,7 @@
             #expect(!line.handOnHeld(call: "onedriveFolders"))
             #expect(browser.listing?.path == [top])
             #expect(browser.listing?.folders == [music])
-            #expect(browser.error == nil)
+            #expect(browser.problem == nil)
         }
 
         @Test("the line names the call its provider runs")

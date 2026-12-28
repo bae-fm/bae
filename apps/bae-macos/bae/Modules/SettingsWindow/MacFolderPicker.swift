@@ -106,36 +106,45 @@ import MacComponents
                             })
                         }
                     }
-                    if browser.isNameTaken {
-                        MacNotice(
-                            title: String(
-                                localized: "That name is taken",
-                                comment:
-                                    "Dropbox and OneDrive setup, under the new folder name field, when the person named a folder that is already there: the notice's title."
-                            ),
-                            advice: String(
-                                localized: "Choose another name.",
-                                comment:
-                                    "Dropbox and OneDrive setup, under \"That name is taken\": what to do."
-                            ),
-                            error: nil,
-                            look: .quiet
-                        )
-                    }
-                    if browser.notEmpty != nil {
-                        MacNotice(
-                            title: String(
-                                localized:
-                                    "This folder is not empty. Choose an empty folder, or make a new one."
-                            ),
-                            advice: nil,
-                            error: nil,
-                            look: .quiet
-                        )
-                    }
+                    refusal
                 }
             }
             .countsLayout(countsBody)
+        }
+
+        /// The notice of a refusal under the list: a taken name, or a folder
+        /// that holds other files.
+        @ViewBuilder
+        private var refusal: some View {
+            switch browser.problem {
+            case .nameTaken:
+                MacNotice(
+                    title: String(
+                        localized: "That name is taken",
+                        comment:
+                            "Dropbox and OneDrive setup, under the new folder name field, when the person named a folder that is already there: the notice's title."
+                    ),
+                    advice: String(
+                        localized: "Choose another name.",
+                        comment:
+                            "Dropbox and OneDrive setup, under \"That name is taken\": what to do."
+                    ),
+                    error: nil,
+                    look: .quiet
+                )
+            case .notEmpty:
+                MacNotice(
+                    title: String(
+                        localized:
+                            "This folder is not empty. Choose an empty folder, or make a new one."
+                    ),
+                    advice: nil,
+                    error: nil,
+                    look: .quiet
+                )
+            case .failed, nil:
+                EmptyView()
+            }
         }
 
         /// Where the person is: the folders above in secondary text, the one

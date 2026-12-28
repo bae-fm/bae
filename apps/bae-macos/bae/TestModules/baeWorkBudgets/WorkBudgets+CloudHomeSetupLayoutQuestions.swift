@@ -24,6 +24,7 @@ extension WorkBudgets {
         .cloudHomeSetup(.signInAgain): 385,
         .cloudHomeSetup(.lookAgain): 305,
         .cloudHomeSetup(.setUpFolder): 365,
+        .cloudHomeSetup(.setUpFolderThatFails): 312,
         .cloudHomeSetup(.closeOneProvider): 0,
         .cloudHomeSetup(.continueToFailedList): 313,
         .cloudHomeSetup(.chooseFolder): 6,

@@ -7674,7 +7674,11 @@ chooses it, and Escape in the field closes it. Folders that share a name each
 have their own row. An empty list says *No shared folders yet* on Dropbox and
 *No folders here yet* on OneDrive. When a folder there already has the name,
 the picker refuses it, leaving the list as it was, and shows a notice with no
-background: *That name is taken*, with *Choose another name.* under it. Set up
+background: *That name is taken*, with *Choose another name.* under it. The
+picker says one reason for why its last call stopped, a taken name, a folder that
+holds files or a failure, until its next call or setup. A folder that setup
+finds holding files replaces the reason before it, and a setup that fails for
+another reason says only its own. Set up
 needs a chosen folder, and checks it first: a folder holding anything returns to
 the list, saying the folder isn't empty and to choose an empty one or make a new
 one, and that folder isn't set up until another

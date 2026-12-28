@@ -88,6 +88,18 @@ public final class StorageFolderBrowser {
         case makingFolder(String)
     }
 
+    /// Why the last call stopped, which the picker says until the next call or
+    /// setup.
+    public enum Problem {
+        /// The provider refused the name of a folder to make, which another
+        /// folder has.
+        case nameTaken
+        /// Setup found that this folder holds other files, which the person
+        /// replaces by choosing another or making one.
+        case notEmpty(BridgeStorageFolder)
+        case failed(DisplayError)
+    }
+
     public let provider: Provider
     /// Nil until sign-in lists the first folders.
     public private(set) var listing: Listing?
@@ -96,15 +108,9 @@ public final class StorageFolderBrowser {
     /// Whether the name field for a new folder shows.
     public private(set) var isNaming = false
     public var newFolderName = ""
-    /// Whether the provider refused the last name given because a folder of
-    /// that name is already there.
-    public private(set) var isNameTaken = false
-    /// The folder setup found holding other files, which the person
-    /// replaces by choosing another or making one.
-    public private(set) var notEmpty: BridgeStorageFolder?
     /// The call running; nil while none is.
     public private(set) var working: Work?
-    public private(set) var error: DisplayError?
+    public private(set) var problem: Problem?
 
     @ObservationIgnored
     private let operations: Operations
@@ -135,8 +141,7 @@ public final class StorageFolderBrowser {
             selected: BridgeStorageFolder? = nil,
             isNaming: Bool = false,
             newFolderName: String = "",
-            isNameTaken: Bool = false,
-            notEmpty: BridgeStorageFolder? = nil,
+            problem: Problem? = nil,
             working: Work? = nil
         ) {
             self.provider = provider
@@ -162,8 +167,7 @@ public final class StorageFolderBrowser {
             self.selected = selected
             self.isNaming = isNaming
             self.newFolderName = newFolderName
-            self.isNameTaken = isNameTaken
-            self.notEmpty = notEmpty
+            self.problem = problem
             self.working = working
         }
     #endif
@@ -171,7 +175,9 @@ public final class StorageFolderBrowser {
     /// The folder Set up uses: the one chosen, unless setup just found it
     /// holding other files.
     public var target: BridgeStorageFolder? {
-        guard let selected, selected != notEmpty else { return nil }
+        if case .notEmpty(let folder) = problem, folder == selected {
+            return nil
+        }
         return selected
     }
 
@@ -256,14 +262,13 @@ public final class StorageFolderBrowser {
 
     /// Make a folder named `newFolderName` in the folder shown, add it to the
     /// list and choose it. A name already taken is not a failure of the call:
-    /// the list stays as it was and `isNameTaken` says so.
+    /// the list stays as it was and `problem` says so.
     public func createFolder() {
         guard let listing else {
             preconditionFailure("folders are made only after sign-in")
         }
         let name = newFolderName.trimmingCharacters(in: .whitespaces)
         let operations = operations
-        isNameTaken = false
         run(.makingFolder(name)) {
             do {
                 let created = try await operations.make(listing.path.last, name)
@@ -280,7 +285,7 @@ public final class StorageFolderBrowser {
                 detail: _,
                 fields: _
             ) {
-                self.isNameTaken = true
+                self.problem = .nameTaken
                 return listing
             }
         }
@@ -295,8 +300,14 @@ public final class StorageFolderBrowser {
                 as? BridgeError,
             let selected
         else { return false }
-        notEmpty = selected
+        problem = .notEmpty(selected)
         return true
+    }
+
+    /// Drop the reason as a setup starts, which is a later call than the one
+    /// it is about.
+    public func clearProblem() {
+        problem = nil
     }
 
     public func cancel() {
@@ -309,8 +320,7 @@ public final class StorageFolderBrowser {
         _ work: Work,
         _ operation: @escaping @MainActor () async throws -> Listing
     ) {
-        error = nil
-        notEmpty = nil
+        problem = nil
         working = work
         task = UnansweredCommand.task(counting: unanswered) { [self] in
             defer {
@@ -325,7 +335,7 @@ public final class StorageFolderBrowser {
                 logger.error(
                     "folder setup step failed: \(String(reflecting: error))"
                 )
-                self.error = DisplayError(error)
+                problem = DisplayError(error).map(Problem.failed)
             }
         }
     }

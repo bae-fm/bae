@@ -706,8 +706,7 @@ extension ShotScene {
             var selected: String?
             var isNaming = false
             var newFolderName = ""
-            var isNameTaken = false
-            var notEmpty: String?
+            var problem: StorageFolderBrowser.Problem?
             var working: StorageFolderBrowser.Work?
         }
 
@@ -733,8 +732,7 @@ extension ShotScene {
                 selected: named(staging.selected),
                 isNaming: staging.isNaming,
                 newFolderName: staging.newFolderName,
-                isNameTaken: staging.isNameTaken,
-                notEmpty: named(staging.notEmpty),
+                problem: staging.problem,
                 working: staging.working
             )
         }
@@ -780,15 +778,23 @@ extension ShotScene {
                     Staging(
                         isNaming: true,
                         newFolderName: chosen,
-                        isNameTaken: true
+                        problem: .nameTaken
                     )
                 )
             case .made:
                 return staged(names + ["bae"], Staging(selected: "bae"))
             case .notEmpty:
+                let listed =
+                    provider == .dropbox ? dropbox(names) : oneDrive(names)
+                let refused = listed.folders.first { $0.name == chosen }
                 return staged(
                     names,
-                    Staging(selected: chosen, notEmpty: chosen)
+                    Staging(
+                        selected: chosen,
+                        problem: refused.map(
+                            StorageFolderBrowser.Problem.notEmpty
+                        )
+                    )
                 )
             case .empty:
                 return staged([])

@@ -358,11 +358,15 @@ where
         let changes = [
             // While a call runs the step draws Cancel alone, and the control that had the keys
             // leaves with the folders, so Cancel takes them.
+            // A call of the picker's is later than the setup that failed, whose failure goes.
             cx.observe_in(&browser, window, |sheet, browser, window, cx| {
-                let shown = matches!(&sheet.page.step, Step::Folder { browser: shown, .. }
-                    if *shown == browser);
-                if shown && browser.read(cx).working().is_some() {
-                    window.focus(&sheet.page.focus.cancel, cx);
+                if browser.read(cx).working().is_some() {
+                    if let Step::Folder { browser: shown, failure, .. } = &mut sheet.page.step {
+                        if *shown == browser {
+                            *failure = None;
+                            window.focus(&sheet.page.focus.cancel, cx);
+                        }
+                    }
                 }
                 cx.notify();
             }),
@@ -458,6 +462,7 @@ where
         let Step::Folder { browser, failure, .. } = &mut self.page.step else { return };
         let Some(target) = browser.read(cx).target().cloned() else { return };
         *failure = None;
+        browser.update(cx, |browser, cx| browser.clear_problem(cx));
         let calls = self.parts.calls.clone();
         let operation = move |run| calls.connect(target.location, run);
         self.start(Some(target.name), operation, window, cx);

@@ -83,7 +83,7 @@ pub enum StorageFolderEvent {
     MakeFailed,
 }
 
-/// Why the last call stopped, which the browser says until the next call.
+/// Why the last call stopped, which the browser says until the next call or setup.
 pub enum StorageFolderProblem {
     /// The provider refused the name of a folder to make, which another folder has.
     NameTaken,
@@ -245,6 +245,13 @@ impl StorageFolderBrowser {
             }
         }
         false
+    }
+
+    /// Drop the reason as a setup starts, which is a later call than the one it is about.
+    pub fn clear_problem(&mut self, cx: &mut Context<Self>) {
+        if self.problem.take().is_some() {
+            cx.notify();
+        }
     }
 
     pub fn cancel(&mut self, cx: &mut Context<Self>) {

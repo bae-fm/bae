@@ -238,6 +238,62 @@ extension CloudHomeSetupInteractionTests {
         )
     }
 
+    @Test("A setup that fails says only its own reason")
+    func aSetupThatFailsReplacesThePickersReason() async throws {
+        try await Self.openDropboxFolders(["Music", "Photos"]) {
+            settings,
+            sheet in
+            Self.failSetups(with: .ownLocationRequired, settings)
+            try await Self.chooseForSetUp("Music", settings, sheet)
+            try settings.click(
+                settings.control("Set up", role: kAXButtonRole, in: sheet),
+                in: sheet
+            )
+            try await settings.settled("the folder to be refused") {
+                try settings.says(Self.notEmpty, in: sheet)
+            }
+
+            Self.failSetups(with: .providerUnavailable, settings)
+            try await Self.chooseForSetUp("Photos", settings, sheet)
+            let setUp = try settings.control(
+                "Set up",
+                role: kAXButtonRole,
+                in: sheet
+            )
+            try await settings.interact(
+                .cloudHomeSetup(.setUpFolderThatFails),
+                calls: [
+                    RecordedCall(
+                        "setupOauthStorage",
+                        "\(Self.dropbox("Photos").location)"
+                    )
+                ]
+            ) {
+                try settings.click(setUp, in: sheet)
+            } check: {
+                _ = try settings.control(
+                    "Details",
+                    role: kAXButtonRole,
+                    in: sheet
+                )
+                #expect(try !settings.says(Self.notEmpty, in: sheet))
+            }
+
+            try settings.click(
+                settings.control(
+                    "Look again",
+                    role: kAXButtonRole,
+                    in: sheet
+                ),
+                in: sheet
+            )
+            try await settings.settled("the failure to go") {
+                try Self.find("Details", kAXButtonRole, settings, sheet) == nil
+                    && Self.find("Music", kAXButtonRole, settings, sheet) != nil
+            }
+        }
+    }
+
     @Test("A first list that fails shows the failure and no picker")
     func aFailedFirstReadShowsOnlyTheFailure() async throws {
         try await Self.open(
@@ -486,6 +542,37 @@ extension CloudHomeSetupInteractionTests {
             try find("Look again", kAXButtonRole, settings, sheet) != nil
         }
     }
+
+    /// Makes each setup from here on fail for `failure`.
+    private static func failSetups(
+        with failure: BridgeStorageFailure,
+        _ settings: SettingsInteractionWindow
+    ) {
+        settings.app.handle.fakeSync.setupError.change {
+            $0 = BridgeError.Diagnostic(
+                category: .storage(failure: failure),
+                detail: ""
+            )
+        }
+    }
+
+    /// Clicks the row of the folder `name` and waits for Set up to turn on.
+    private static func chooseForSetUp(
+        _ name: String,
+        _ settings: SettingsInteractionWindow,
+        _ sheet: NSWindow
+    ) async throws {
+        try settings.click(
+            settings.control(name, role: kAXButtonRole, in: sheet),
+            in: sheet
+        )
+        try await settings.settled("Set up to turn on") {
+            try find("Set up", kAXButtonRole, settings, sheet)?.enabled == true
+        }
+    }
+
+    private static let notEmpty =
+        "This folder is not empty. Choose an empty folder, or make a new one."
 
     private static let offline = BridgeError.Diagnostic(
         category: .network,

@@ -242,4 +242,69 @@
             )
         }
     }
+
+    /// The notice under the picker's list.
+    extension MacFolderPickerAccessibilityTests {
+        @Test("a folder setup found holding files replaces a taken name")
+        func aFolderThatHoldsFilesReplacesATakenName() async throws {
+            let (_, listing) = dropboxBrowser()
+            let music = try #require(listing.folders.first)
+            let browser = StorageFolderBrowser(
+                provider: .dropbox,
+                operations: StorageFolderBrowser.Operations(
+                    signIn: { _ in },
+                    top: { listing },
+                    inside: nil,
+                    make: { _, _ in
+                        throw BridgeError.Diagnostic(
+                            category: .storage(failure: .alreadyExists),
+                            detail: "taken"
+                        )
+                    }
+                )
+            )
+            browser.signIn()
+            try await Wait.until { browser.listing != nil }
+            browser.startNaming()
+            browser.newFolderName = "Music"
+            browser.createFolder()
+            try await Wait.until { browser.working == nil }
+            let taken = String(localized: "That name is taken")
+            let notEmpty = String(
+                localized:
+                    "This folder is not empty. Choose an empty folder, or make a new one."
+            )
+
+            try await SnapshotTestSupport.withHostedWindow(
+                MacFolderPicker(browser: browser, listing: listing),
+                size: NSSize(width: 460, height: 300)
+            ) { window, host in
+                @MainActor
+                func words() throws -> [String] {
+                    try AccessibilityTree.read(
+                        of: window,
+                        subject: "the Dropbox folder picker"
+                    )
+                    .nodes
+                    .compactMap(\.textWords)
+                }
+                try await SnapshotTestSupport.settle(host)
+                #expect(try words().contains(taken))
+
+                browser.select(music)
+                #expect(
+                    browser.place(
+                        BridgeError.Diagnostic(
+                            category: .storage(failure: .ownLocationRequired),
+                            detail: ""
+                        )
+                    )
+                )
+                try await Wait.untilLaidOut(host) {
+                    try words().contains(notEmpty)
+                }
+                #expect(try !words().contains(taken))
+            }
+        }
+    }
 #endif

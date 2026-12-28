@@ -41,7 +41,7 @@
         /// test sets none.
         public var setupStep: BridgeStorageSetupProgress?
 
-        /// What a storage setup on S3 fails with, when a test sets it.
+        /// What a storage setup fails with, when a test sets it.
         public let setupError = Recorded<BridgeError?>(nil)
 
         /// The connections the S3 setups were given, their secrets included.
@@ -170,7 +170,8 @@
         ) async throws -> BridgeStorageSetup {
             try await line.cancellableWrite("setupOauthStorage", "\(location)")
             {
-                BridgeStorageSetup(
+                if let error = setupError.value { throw error }
+                return BridgeStorageSetup(
                     location: location,
                     restoreCode: "SETU-PCOD-E001"
                 )
