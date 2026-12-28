@@ -58,7 +58,7 @@ impl AlbumsServices {
         live_reads::subscribe_lacked_album(
             self.library.manager(),
             self.library.store(),
-            self.library.person_downloads().looking_at_lacked_album(),
+            self.library.person_downloads().looking_at_lacked_page(),
         )
     }
 

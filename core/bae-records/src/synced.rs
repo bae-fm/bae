@@ -155,6 +155,11 @@ pub fn synced_tables() -> Vec<SyncedTable> {
             .key_columns(["item_key", "track", "position"]),
         SyncedTable::new("lacked_album_work_people", RowIdentity::SharedKey)
             .key_columns(["item_key", "work_key", "position"]),
+        SyncedTable::new("lacked_works", RowIdentity::SharedKey).key_columns(["work_key"]),
+        SyncedTable::new("lacked_work_people", RowIdentity::SharedKey)
+            .key_columns(["work_key", "position"]),
+        SyncedTable::new("lacked_work_parts", RowIdentity::SharedKey)
+            .key_columns(["work_key", "position"]),
         SyncedTable::new("catalog_covers", RowIdentity::SharedKey)
             .key_columns(["url"])
             .file_column(FileColumn::new("file").bound()),

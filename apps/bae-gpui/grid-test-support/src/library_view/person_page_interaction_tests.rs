@@ -1,13 +1,16 @@
 //! A person's page opened in place in the Library or picked beside a list of people, and Back
 //! from it.
 
+use std::sync::Arc;
+
 use bae_gpui_app_host::people_fixtures::{add_person, head, list_key, section, works, PERSON};
 use bae_gpui_bae_kit::{
     BridgeCreditLine, BridgeCreditedName, BridgeDurationClock, BridgeKeptLackedAlbum,
-    BridgeLackedAlbum, BridgeLackedAlbumContent, BridgeLackedItem, BridgeLackedTrack,
-    BridgeLackedTrackGroup, BridgeListedAlbum, BridgeListedRows, BridgeListedSection,
-    BridgeMembershipDiscogsPages, BridgeOtherName, BridgePeopleListRows, BridgePersonHead,
-    BridgePersonMember, BridgePersonSectionKind,
+    BridgeKeptLackedWork, BridgeLackedAlbum, BridgeLackedAlbumContent, BridgeLackedItem,
+    BridgeLackedTrack, BridgeLackedTrackGroup, BridgeLackedWork, BridgeLackedWorkContent,
+    BridgeLackedWorkPart, BridgeListedAlbum, BridgeListedRows, BridgeListedSection,
+    BridgeListedWork, BridgeMembershipDiscogsPages, BridgeOtherName, BridgePeopleListRows,
+    BridgePersonHead, BridgePersonMember, BridgePersonSectionKind,
 };
 use bae_gpui_fake_core::{FakeAnswers, FakePeopleFixtures};
 use bae_gpui_services::ui_store::{LibraryBrowserMode, LibraryPage};
@@ -78,6 +81,7 @@ fn lacked_album_page() -> BridgeLackedAlbum {
             second_column_start: None,
         }],
         sections: Vec::new(),
+        lacked_works: Vec::new(),
     };
     BridgeLackedAlbum {
         title: "Lacked Album".into(),
@@ -128,6 +132,65 @@ async fn a_lacked_album_opens_and_back_returns(cx: &mut TestAppContext) {
 
     assert!(stage.paints("Person Name"), "{:?}", stage.words());
     assert!(!stage.paints("Lacked Track"), "{:?}", stage.words());
+    stage.close();
+}
+
+/// The page of a work the library lacks, with one part.
+fn lacked_work_page() -> BridgeLackedWork {
+    let part = BridgeLackedWorkPart {
+        work_id: "lacked-part".into(),
+        held_work_id: None,
+        title: "Lacked Part".into(),
+        writers: None,
+    };
+    let work = BridgeKeptLackedWork {
+        work_type: Some("Suite".into()),
+        writers: Vec::new(),
+        parts: vec![part],
+    };
+    BridgeLackedWork {
+        title: "Lacked Work".into(),
+        musicbrainz_url: "https://example.com/work".parse().expect("a fixed address parses"),
+        content: BridgeLackedWorkContent::Kept { work },
+    }
+}
+
+#[gpui::test]
+async fn a_lacked_work_opens_and_back_returns(cx: &mut TestAppContext) {
+    let works = BridgeListedSection { held: 0, ..section(BridgePersonSectionKind::Works, 1, 1) };
+    let mut people = FakePeopleFixtures::default();
+    add_person(&mut people, PERSON, "Person Name", vec![works], Vec::new());
+    let item = BridgeLackedItem {
+        id: "lacked-work".into(),
+        title: "Lacked Work".into(),
+        year: None,
+        credit: None,
+        cover_url: None,
+    };
+    let rows = BridgeListedRows::Works { rows: vec![BridgeListedWork::Lacked { item }], shown: 1 };
+    people.listed.set(list_key(BridgePersonSectionKind::Works), vec![Ok(rows)]);
+    let mut lacked_works = FakeAnswers::default();
+    lacked_works.set("lacked-work".into(), vec![Ok(Some(lacked_work_page()))]);
+    people.lacked_works = Arc::new(lacked_works);
+    let mut stage = LibraryStage::open(Fixture { people, ..Fixture::default() }, cx).await;
+    let ui = stage.browse.ui.clone();
+    stage.update(|cx| ui.update(cx, |ui, cx| ui.open_person(PERSON.into(), cx)));
+
+    stage.within(library_press("Open a lacked work's page", 5), |stage| {
+        stage.click_named("Lacked Work, Not in your library");
+    });
+
+    assert!(stage.paints("Lacked Part"), "{:?}", stage.words());
+    assert!(stage.paints("Not in your library"), "{:?}", stage.words());
+    let shown = stage.window.visual.update(|_, cx| ui.read(cx).library_pages().last().cloned());
+    assert_eq!(shown, Some(LibraryPage::LackedWork("lacked-work".into())));
+
+    stage.within(library_press("Back from a lacked work's page", 6), |stage| {
+        stage.click("library-back");
+    });
+
+    assert!(stage.paints("Person Name"), "{:?}", stage.words());
+    assert!(!stage.paints("Lacked Part"), "{:?}", stage.words());
     stage.close();
 }
 

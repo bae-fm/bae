@@ -13,9 +13,9 @@ use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, Presentations};
 use bae_gpui_components::SidePaneMotion;
 use bae_gpui_library_browse::{
-    BrowseSummaryDisplay, GpuiLibraryPeople, GpuiLibraryPersonMerge, GpuiPersonPage, GpuiWorkPage,
-    LibraryPagePlace, LibraryPageServices, LibraryPeopleHost, LibraryPeopleLook,
-    LibraryPeopleStores, PersonPageActions, PersonPageCore,
+    BrowseSummaryDisplay, GpuiLackedWork, GpuiLibraryPeople, GpuiLibraryPersonMerge,
+    GpuiPersonPage, GpuiWorkPage, LibraryPagePlace, LibraryPageServices, LibraryPeopleHost,
+    LibraryPeopleLook, LibraryPeopleStores, PersonPageActions, PersonPageCore,
 };
 use bae_gpui_library_kit::{LibraryBrowseSession, ListedTrackActions, QueueActions};
 use bae_gpui_page_heading::{GpuiLibraryBack, LibraryPageScrolls};
@@ -157,6 +157,7 @@ struct Builders {
     person: BuildPage,
     work: BuildPage,
     lacked_album: BuildPage,
+    lacked_work: BuildPage,
 }
 
 /// What the Library shows under its heading.
@@ -333,6 +334,19 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
                 }
             })
         };
+        let lacked_work = {
+            let services = services.clone();
+            Box::new(move |work_key: String, window: &mut Window, cx: &mut App| {
+                let services = services.clone();
+                let page = cx.new(|cx| GpuiLackedWork::new(work_key, services, window, cx));
+                OpenedPage {
+                    view: page.clone().into(),
+                    show: Box::new(move |work_key, cx| {
+                        page.update(cx, |page, cx| page.show(work_key, cx));
+                    }),
+                }
+            })
+        };
         let work = Box::new(move |work_id: String, window: &mut Window, cx: &mut App| {
             let (services, projections) = (services.clone(), projections.clone());
             let actions = track_actions.clone();
@@ -351,6 +365,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
             person,
             work,
             lacked_album,
+            lacked_work,
         };
 
         cx.observe_in(&ui, window, |view, _, window, cx| view.follow(window, cx)).detach();
@@ -374,12 +389,17 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
             | (
                 Some(LibraryPage::LackedAlbum(id)),
                 Shown::Page(shown @ LibraryPage::LackedAlbum(_), opened),
+            )
+            | (
+                Some(LibraryPage::LackedWork(id)),
+                Shown::Page(shown @ LibraryPage::LackedWork(_), opened),
             ) => {
                 (opened.show)(id.clone(), cx);
                 *shown = match shown {
                     LibraryPage::Person(_) => LibraryPage::Person(id),
                     LibraryPage::Work(_) => LibraryPage::Work(id),
                     LibraryPage::LackedAlbum(_) => LibraryPage::LackedAlbum(id),
+                    LibraryPage::LackedWork(_) => LibraryPage::LackedWork(id),
                 };
             }
             (Some(page), _) => {
@@ -388,6 +408,9 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
                     LibraryPage::Work(id) => (self.builders.work)(id.clone(), window, cx),
                     LibraryPage::LackedAlbum(id) => {
                         (self.builders.lacked_album)(id.clone(), window, cx)
+                    }
+                    LibraryPage::LackedWork(id) => {
+                        (self.builders.lacked_work)(id.clone(), window, cx)
                     }
                 };
                 self.shown = Shown::Page(page, opened);

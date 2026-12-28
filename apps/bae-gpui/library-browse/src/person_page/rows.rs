@@ -111,6 +111,13 @@ enum TileOpens {
     Lacked(String),
 }
 
+/// What a press of a work's row opens: the work's page in the library, or the page of one the
+/// library lacks.
+enum WorkOpens {
+    Held(String),
+    Lacked(String),
+}
+
 impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
     /// The rows the preview shows: the header with its end and each section's first rows.
     pub(crate) fn preview_rows(&self, cx: &Context<Self>) -> Vec<Row> {
@@ -722,14 +729,14 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let Some(item) = item else { return self.loading_row(kind, index, window, cx) };
-        let (id, place, picture, title, subtitle, page_work) = match item {
+        let (id, place, picture, title, subtitle, opens) = match item {
             BridgeListedWork::Credited { work } => (
                 format!("work:{}", work.id),
                 if work.part { LibraryRowPlace::PagePart } else { LibraryRowPlace::Page },
                 work.work.representative_cover,
                 work.work.title,
                 work.work.composer_names,
-                Some(work.page_work_id),
+                WorkOpens::Held(work.page_work_id),
             ),
             BridgeListedWork::Catalogued { work } => (
                 format!("catalogued:{}", work.work_id),
@@ -737,7 +744,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                 work.representative_cover,
                 work.title,
                 work.composer_names,
-                Some(work.work_id),
+                WorkOpens::Held(work.work_id),
             ),
             BridgeListedWork::Lacked { item } => (
                 format!("lacked:{}", item.id),
@@ -745,22 +752,22 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                 None,
                 item.title,
                 item.credit,
-                None,
+                WorkOpens::Lacked(item.id),
             ),
         };
         let id = ElementId::Name(id.into());
         let ui = self.services.pictures.ui().clone();
-        let not_in_library = page_work.is_none();
+        let not_in_library = matches!(opens, WorkOpens::Lacked(_));
         let shown = LibraryRowShown {
             picture: LibraryRowPicture::Cover(picture),
             title: title.into(),
             subtitle: subtitle.map(Into::into),
             chip: None,
             action: LibraryRowAction::Opens(row_press(&id, window, cx, move |_, cx| {
-                // The row of a work the library lacks opens nothing.
-                if let Some(work) = &page_work {
-                    ui.update(cx, |ui, cx| ui.open_work(work.clone(), cx));
-                }
+                ui.update(cx, |ui, cx| match &opens {
+                    WorkOpens::Held(id) => ui.open_work(id.clone(), cx),
+                    WorkOpens::Lacked(id) => ui.open_lacked_work(id.clone(), cx),
+                });
             })),
             selected: false,
             dropping: false,

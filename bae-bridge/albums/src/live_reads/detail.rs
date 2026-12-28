@@ -94,11 +94,11 @@ pub(crate) fn subscribe_track_credits(
 pub(crate) fn subscribe_lacked_album(
     library: &LibraryManager,
     store: &bae_store::Store,
-    looked_at: bae_records::LackedAlbumLookedAt,
+    looked_at: bae_records::LackedPageLookedAt,
 ) -> bae_bridge_shared::live_reads::LiveDetail<crate::types::BridgeLackedAlbum> {
     let query = crate::reads::lacked_album::subscribe_lacked_album(store);
     follow_request(library, query, move |id: &Option<String>, album| {
-        looked_at.at(id.as_deref());
+        looked_at.at(id.clone().map(bae_records::LackedPage::Album));
         DetailSnapshot { id: id.clone(), value: album }
     })
 }

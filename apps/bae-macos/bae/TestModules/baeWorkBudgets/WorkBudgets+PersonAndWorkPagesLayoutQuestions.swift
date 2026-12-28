@@ -106,5 +106,12 @@ extension WorkBudgets {
         // artists list, with the tiles of its albums and the rows of its
         // works, and as its reads answer.
         .personPage(.goBackFromLackedAlbum): 550,
+        // The work's page lays out as it takes the person's place and as its
+        // read answers with the head, the two headings, the writer's row, the
+        // part's row and the link.
+        .personPage(.openLackedWork): 256,
+        // The person's page lays out as it takes the work's place beside the
+        // artists list, as going back from a lacked album's page does.
+        .personPage(.goBackFromLackedWork): 550,
     ]
 }

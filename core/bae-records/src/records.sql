@@ -354,6 +354,11 @@ CREATE TABLE IF NOT EXISTS artist_list_items (
 CREATE INDEX IF NOT EXISTS idx_artist_list_items_release_group
     ON artist_list_items (release_group) WHERE release_group IS NOT NULL;
 
+-- The rows of one item across the artists, which the page of a lacked work asks
+-- the title and writers of.
+CREATE INDEX IF NOT EXISTS idx_artist_list_items_item
+    ON artist_list_items (list_key, item_key);
+
 -- The sections of a person's page an item is listed in: Albums, Works, or one
 -- role's. `role` and `role_words` are a credit's role columns in a role
 -- section and empty in every other.
@@ -500,6 +505,8 @@ CREATE TABLE IF NOT EXISTS lacked_album_works (
         REFERENCES lacked_album_tracks (item_key, track) ON DELETE CASCADE
 ) STRICT;
 
+CREATE INDEX IF NOT EXISTS idx_lacked_album_works_work ON lacked_album_works (work_key);
+
 -- A writer of a work a lacked album performs.
 CREATE TABLE IF NOT EXISTS lacked_album_work_people (
     item_key TEXT NOT NULL,
@@ -518,6 +525,48 @@ CREATE INDEX IF NOT EXISTS idx_lacked_album_work_people_person
 -- which their open pages say. This device's own.
 CREATE TABLE IF NOT EXISTS lacked_album_failures (
     item_key TEXT PRIMARY KEY CHECK (item_key <> '')
+) STRICT;
+
+-- A work the library lacks whose page someone opened, as MusicBrainz states it.
+CREATE TABLE IF NOT EXISTS lacked_works (
+    work_key TEXT PRIMARY KEY CHECK (work_key <> ''),
+    title TEXT NOT NULL,
+    work_type TEXT CHECK (work_type <> ''),
+    saved_at TEXT NOT NULL
+) STRICT;
+
+-- A writer of a lacked work, as `lacked_album_credits` states a credit.
+CREATE TABLE IF NOT EXISTS lacked_work_people (
+    work_key TEXT NOT NULL,
+    position INTEGER NOT NULL CHECK (position >= 0),
+    person_id TEXT NOT NULL,
+    name TEXT CHECK (name <> ''),
+    role TEXT NOT NULL CHECK (role IN ('writer', 'composer', 'lyricist', 'librettist', 'translator', 'reviser', 'scriptwriter', 'reconstructor', 'arranger', 'producer', 'engineer', 'mixer', 'mastering', 'performer', 'instrument', 'voice', 'stated')),
+    role_words TEXT CHECK (role_words <> ''),
+    qualifiers TEXT NOT NULL CHECK (json_valid(qualifiers) AND json_type(qualifiers) = 'array'),
+    PRIMARY KEY (work_key, position),
+    FOREIGN KEY (work_key) REFERENCES lacked_works (work_key) ON DELETE CASCADE,
+    FOREIGN KEY (person_id) REFERENCES people (id) ON DELETE CASCADE
+) STRICT;
+
+CREATE INDEX IF NOT EXISTS idx_lacked_work_people_person ON lacked_work_people (person_id);
+
+-- The works that are parts of a lacked work, by MusicBrainz's id of each.
+CREATE TABLE IF NOT EXISTS lacked_work_parts (
+    work_key TEXT NOT NULL,
+    position INTEGER NOT NULL CHECK (position >= 0),
+    part_key TEXT NOT NULL CHECK (part_key <> ''),
+    title TEXT NOT NULL,
+    PRIMARY KEY (work_key, position),
+    FOREIGN KEY (work_key) REFERENCES lacked_works (work_key) ON DELETE CASCADE
+) STRICT;
+
+CREATE INDEX IF NOT EXISTS idx_lacked_work_parts_part ON lacked_work_parts (part_key);
+
+-- The lacked works that this device's last read failed to get, which their
+-- open pages say. This device's own.
+CREATE TABLE IF NOT EXISTS lacked_work_failures (
+    work_key TEXT PRIMARY KEY CHECK (work_key <> '')
 ) STRICT;
 
 -- The covers of albums the library lacks, each kept once a tile has shown it,

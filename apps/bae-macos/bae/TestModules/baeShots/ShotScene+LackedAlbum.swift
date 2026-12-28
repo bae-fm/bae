@@ -174,7 +174,8 @@ extension ShotScene {
                     credit("Producer", ["Ines Varga"]),
                     credit("Engineer", ["Pell Marsh"]),
                 ]),
-            ]
+            ],
+            lackedWorks: []
         )
     )
 

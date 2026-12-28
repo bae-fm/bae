@@ -39,7 +39,7 @@ public struct MacLackedAlbum: View {
                 MacLackedAlbumPage(
                     page: page,
                     onOpen: { uiStore.navigate(to: $0) },
-                    onOpenWork: { uiStore.openWork($0) }
+                    onOpenWork: { open(work: $0, of: page) }
                 )
                 .collapsesLibraryHeading()
             }
@@ -52,6 +52,19 @@ public struct MacLackedAlbum: View {
         .readOnAppear { show() }
         .onDisappear { reader?.close() }
         .countsLayout(countsBody)
+    }
+
+    /// The page a work's row opens: the work's in the library, or the one of
+    /// a work the library lacks.
+    private func open(work: String, of page: BridgeLackedAlbum) {
+        if case .kept(let album) = page.content,
+            album.lackedWorks.contains(work)
+        {
+            uiStore.openLackedWork(work)
+        }
+        else {
+            uiStore.openWork(work)
+        }
     }
 
     private func show() {

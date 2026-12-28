@@ -119,6 +119,41 @@ struct PersonPageListingTests {
         }
     }
 
+    @Test("A click on a work the library lacks opens its page, Back returns")
+    func aLackedWorkOpensAndBackReturns() async throws {
+        let handle = Self.handle()
+        handle.fakePeople.lackedWorks
+            .change {
+                $0["lacked-work"] = Self.keptLackedWork
+            }
+        try await PeopleWindow.open(.artists, handle: handle) { run in
+            try await run.pickPerson("Artist", showing: "Albums")
+            let uiStore = run.target.uiStore
+
+            let over = try await run.overBudget(
+                .personPage(.openLackedWork),
+                settling: "the work's page to show its parts",
+                until: { (try? run.listsHeading("Lacked Part")) == true }
+            ) {
+                try run.pressElement { $0.hasPrefix("Lacked Work") }
+            }
+
+            #expect(uiStore.libraryPages.last == .lackedWork("lacked-work"))
+
+            let back = try await run.overBudget(
+                .personPage(.goBackFromLackedWork),
+                settling: "the work's page to close",
+                until: { uiStore.libraryPages.isEmpty }
+            ) {
+                try run.pressBack()
+            }
+
+            #expect(try run.listsHeading("4, 3 in your library"))
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            #expect(back.isEmpty, "\(back.joined(separator: "\n"))")
+        }
+    }
+
     @Test(
         "One line says why the lists are not saved whole",
         arguments: [
@@ -270,7 +305,37 @@ extension PersonPageListingTests {
                         secondColumnStart: nil
                     )
                 ],
-                sections: []
+                sections: [],
+                lackedWorks: []
+            )
+        )
+    )
+
+    private static let keptLackedWork = BridgeLackedWork(
+        title: "Lacked Work",
+        musicbrainzUrl: URL(string: "https://example.com/work")!,
+        content: .kept(
+            work: BridgeKeptLackedWork(
+                workType: "Suite",
+                writers: [
+                    BridgeLackedWorkWriter(
+                        name: "Artist",
+                        link: .artist(id: FakePeopleState.personId("Artist")),
+                        picture: nil,
+                        role: BridgeCreditRole(
+                            role: .verbatim(text: "Composer"),
+                            qualifiers: []
+                        )
+                    )
+                ],
+                parts: [
+                    BridgeLackedWorkPart(
+                        workId: "lacked-part",
+                        heldWorkId: nil,
+                        title: "Lacked Part",
+                        writers: nil
+                    )
+                ]
             )
         )
     )

@@ -144,6 +144,11 @@ impl FakeCatalogs {
         self.musicbrainz.seed_listed_release(release_id, raw_json);
     }
 
+    /// MusicBrainz answers the lookup of the work `work_id` with `raw_json`.
+    pub fn seed_listed_work(&self, work_id: &str, raw_json: String) {
+        self.musicbrainz.seed_listed_work(work_id, raw_json);
+    }
+
     /// MusicBrainz answers the search for the releases `ids` with `raw_json`.
     pub fn seed_releases_by_id(&self, ids: &[String], raw_json: String) {
         self.musicbrainz.seed_releases_by_id(ids, raw_json);

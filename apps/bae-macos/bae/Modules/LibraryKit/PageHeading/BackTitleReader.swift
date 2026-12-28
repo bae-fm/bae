@@ -72,6 +72,16 @@ final class BackTitleReader {
             )
             reader.show(itemId)
             endRead = { reader.close() }
+        case .page(.lackedWork(let workKey)):
+            let reader = DetailReader<BridgeLackedWork>(
+                open: library.workPageReads.lackedWork,
+                onValue: { [weak self] _, work in
+                    self?.take(work?.title, for: target)
+                },
+                onError: { _, error in onError(error) }
+            )
+            reader.show(workKey)
+            endRead = { reader.close() }
         case .album(let albumId):
             let reader = DetailReader<BridgeAlbumHead>(
                 open: library.albumPageReads.albumHead,

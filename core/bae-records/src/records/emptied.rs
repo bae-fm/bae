@@ -137,6 +137,7 @@ coven::write!(
     AND NOT EXISTS (SELECT 1 FROM track_person_roles WHERE person_id = :artist)
     AND NOT EXISTS (SELECT 1 FROM lacked_album_credits WHERE person_id = :artist)
     AND NOT EXISTS (SELECT 1 FROM lacked_album_work_people WHERE person_id = :artist)
+    AND NOT EXISTS (SELECT 1 FROM lacked_work_people WHERE person_id = :artist)
     AND NOT EXISTS (SELECT 1 FROM person_members WHERE band_id = :artist OR member_id = :artist)
     AND NOT EXISTS (
         SELECT 1 FROM person_merges WHERE id = :artist OR into_person_id = :artist)

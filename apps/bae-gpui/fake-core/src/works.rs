@@ -1,11 +1,12 @@
 use std::sync::{Arc, Mutex};
 
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeTrackRow, BridgeWorkReleaseSummary, BridgeWorkSections, BridgeWorkSummary,
+    BridgeError, BridgeLackedWork, BridgeTrackRow, BridgeWorkReleaseSummary, BridgeWorkSections,
+    BridgeWorkSummary,
 };
 use bae_gpui_bae_kit_services::{KeyedDetailQuery, WorkPageReads, WorkPageValue};
 
-use crate::{FakeDetailAnswers, OwedAnswers};
+use crate::{albums::keyed_detail, FakeAnswers, FakeDetailAnswers, OwedAnswers};
 
 #[derive(Clone)]
 enum WorkFixtures {
@@ -25,6 +26,8 @@ pub struct FakeWorkReads {
     releases: WorkFeed<Vec<BridgeWorkReleaseSummary>>,
     tracks: WorkFeed<Vec<BridgeTrackRow>>,
     sections: WorkFeed<BridgeWorkSections>,
+    /// The page of each work the library lacks.
+    lacked: Arc<FakeAnswers<String, Option<BridgeLackedWork>>>,
     /// The error that the next head read asked answers with.
     next_head_failure: Arc<Mutex<Option<BridgeError>>>,
 }
@@ -39,12 +42,18 @@ impl FakeWorkReads {
             releases: WorkFeed::default(),
             tracks: WorkFeed::default(),
             sections: WorkFeed::default(),
+            lacked: Arc::default(),
             next_head_failure: Arc::default(),
         }
     }
 
-    pub(crate) fn with_pages(line: OwedAnswers, pages: Option<Arc<[WorkPageValue]>>) -> Self {
-        Self { fixtures: WorkFixtures::Pages(pages), ..Self::new(line) }
+    /// `pages` of the library's works and `lacked` of the works it lacks.
+    pub(crate) fn with_pages(
+        line: OwedAnswers,
+        pages: Option<Arc<[WorkPageValue]>>,
+        lacked: Arc<FakeAnswers<String, Option<BridgeLackedWork>>>,
+    ) -> Self {
+        Self { fixtures: WorkFixtures::Pages(pages), lacked, ..Self::new(line) }
     }
 
     pub fn answer(&self, id: &str) {
@@ -134,4 +143,11 @@ impl WorkPageReads for FakeWorkReads {
     subscribe!(releases, subscribe_work_releases, Vec<BridgeWorkReleaseSummary>, releases);
     subscribe!(tracks, subscribe_work_tracks, Vec<BridgeTrackRow>, tracks);
     subscribe!(sections, subscribe_work_sections, BridgeWorkSections, sections);
+
+    fn lacked_work(
+        &self,
+        id: String,
+    ) -> Result<KeyedDetailQuery<String, BridgeLackedWork>, BridgeError> {
+        keyed_detail(&self.line, "subscribe_lacked_work", id, self.lacked.clone())
+    }
 }

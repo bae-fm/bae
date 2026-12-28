@@ -17,6 +17,14 @@ detail_subscription! {
 }
 
 detail_subscription! {
+    object: LackedWorkSubscription,
+    built by lacked_work,
+    snapshot: BridgeLackedWorkSnapshot,
+    record: crate::types::BridgeLackedWork,
+    id: String = String,
+}
+
+detail_subscription! {
     object: WorkHeadSubscription,
     built by work_head,
     snapshot: BridgeWorkHeadSnapshot,

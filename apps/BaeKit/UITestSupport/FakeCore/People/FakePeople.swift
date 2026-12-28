@@ -38,6 +38,8 @@
         let workTrackReads = CallLog<FakeWorkTracksRead>()
         private let workHeadReads = CallLog<FakeWorkHeadRead>()
         private let removedWorks = Recorded<Set<String>>([])
+        /// The pages of the works the library lacks, by MusicBrainz id.
+        public let lackedWorks = Recorded<[String: BridgeLackedWork]>([:])
         let currentTrack = Recorded<FakeCurrentTrack?>(nil)
         private let pictures: FakePersonPictures
         /// What a save of a person's editor fails with, when a test sets it.
@@ -287,6 +289,11 @@
             -> CatalogPeopleSubscription
         {
             try await catalogPeople(named: name)
+        }
+
+        public override func subscribeLackedWork() -> LackedWorkSubscription {
+            line.record("subscribeLackedWork")
+            return FakeLackedWorkRead(line: line, pages: lackedWorks)
         }
 
         public override func subscribeWorkHead() -> WorkHeadSubscription {

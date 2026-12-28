@@ -31,6 +31,11 @@ use bae_types::credit_role::musicbrainz::Subject;
 pub(crate) use credits::artist_credits;
 use credits::*;
 
+/// A work as MusicBrainz states it on its own, as a lacked work's page reads it.
+pub(crate) fn source_work_alone(work: &MbWork) -> SourceWork {
+    source_work(work, &mut HashSet::new())
+}
+
 /// The pressing a MusicBrainz release describes — its own release date's
 /// year, every label's name and catalog number, its barcode, and what it
 /// is: its country, every medium, its status and packaging — and its media

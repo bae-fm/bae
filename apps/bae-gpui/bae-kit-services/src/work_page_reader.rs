@@ -1,6 +1,8 @@
 use std::rc::Rc;
 
-use bae_bridge_people::{BridgePeople, BridgeWorkReleaseSummary, BridgeWorkSections};
+use bae_bridge_people::{
+    BridgeLackedWork, BridgePeople, BridgeWorkReleaseSummary, BridgeWorkSections,
+};
 use bae_bridge_shared::{BridgeError, BridgeTrackRow, BridgeWorkSummary};
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
@@ -22,6 +24,11 @@ macro_rules! work_reads {
     ($($field:ident, $open:ident => $value:ty),+ $(,)?) => {
         pub trait WorkPageReads: Send + Sync + 'static {
             $(fn $open(&self, id: String) -> Result<KeyedDetailQuery<String, $value>, BridgeError>;)+
+            /// The page of a work the library lacks, named by its MusicBrainz id.
+            fn lacked_work(
+                &self,
+                id: String,
+            ) -> Result<KeyedDetailQuery<String, BridgeLackedWork>, BridgeError>;
         }
 
         impl WorkPageReads for BridgePeople {
@@ -30,6 +37,13 @@ macro_rules! work_reads {
                     crate::detail_reader::detail!(BridgePeople::$open(self), id)
                 }
             )+
+
+            fn lacked_work(
+                &self,
+                id: String,
+            ) -> Result<KeyedDetailQuery<String, BridgeLackedWork>, BridgeError> {
+                crate::detail_reader::detail!(self.subscribe_lacked_work(), id)
+            }
         }
 
         /// The five answers the selected work's page displays.

@@ -3,10 +3,10 @@
 use std::sync::Arc;
 
 use bae_gpui_app_host::SceneHands;
-use bae_gpui_bae_kit::{BridgeLackedAlbumContent, BridgeLookupCatalog};
+use bae_gpui_bae_kit::{BridgeLackedAlbumContent, BridgeLackedWorkContent, BridgeLookupCatalog};
 use bae_gpui_fake_core::{FakeAnswers, FakeBridgeHost, FakeLibrary};
 use bae_gpui_fixtures::library::{
-    self as fixture, lacked_album as lacked_fixture,
+    self as fixture, lacked_album as lacked_fixture, lacked_work as lacked_work_fixture,
     people::{self as person_fixture, Person},
 };
 use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
@@ -15,7 +15,7 @@ use gpui::px;
 use super::{choose_view, grid, playing, window};
 use crate::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 19] = [
+pub(super) const SCENES: [Scene<Draw>; 22] = [
     shot("gpui.library.artists", artists),
     shot("gpui.library.artists.reading", artists_reading),
     shot("gpui.library.person.composer", composer),
@@ -28,6 +28,9 @@ pub(super) const SCENES: [Scene<Draw>; 19] = [
     shot("gpui.library.person.lacked-album", lacked_album),
     shot("gpui.library.person.lacked-album-fetching", lacked_album_fetching),
     shot("gpui.library.person.lacked-album-unreachable", lacked_album_unreachable),
+    shot("gpui.library.person.lacked-work", lacked_work),
+    shot("gpui.library.person.lacked-work-fetching", lacked_work_fetching),
+    shot("gpui.library.person.lacked-work-unreachable", lacked_work_unreachable),
     shot("gpui.library.person.link-ask", link_ask),
     shot("gpui.library.person.menu", menu),
     shot("gpui.library.person.merged", merged),
@@ -143,6 +146,51 @@ fn lacked_album_unreachable(
         catalog: BridgeLookupCatalog::MusicBrainz,
     };
     lacked_page(r, name, board, content)
+}
+
+/// The window with the page of *Second Harbor*, which the library lacks, showing `content`,
+/// over Odile Fen's in the Artists view.
+fn lacked_work_page(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+    content: BridgeLackedWorkContent,
+) -> gpui::Result<CapturedShot> {
+    let person = person_fixture::odile();
+    let mut library = person_fixture::library(&person);
+    let mut pages = FakeAnswers::default();
+    let page = lacked_work_fixture::second_harbor(content);
+    pages.set("Second Harbor".into(), vec![Ok(Some(page))]);
+    let people = Arc::get_mut(&mut library.people).expect("the library is not shared yet");
+    people.lacked_works = Arc::new(pages);
+    lacked_work_fixture::answer_pictures(&library);
+    window(renderer, name, board, FakeBridgeHost::with_library(library), |hands| {
+        choose_view(hands, "Artists")?;
+        hands.press(person.name)?;
+        // Its row is below the fold of the short boards.
+        hands.scroll("From Wikipedia", px(700.))?;
+        hands.press("Second Harbor, Odile Fen, Not in your library")
+    })
+}
+
+fn lacked_work(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    lacked_work_page(r, name, board, lacked_work_fixture::kept())
+}
+
+fn lacked_work_fetching(
+    r: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    lacked_work_page(r, name, board, BridgeLackedWorkContent::Fetching)
+}
+
+fn lacked_work_unreachable(
+    r: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    lacked_work_page(r, name, board, BridgeLackedWorkContent::Unreachable)
 }
 
 fn link_ask(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {

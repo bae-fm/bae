@@ -2646,7 +2646,7 @@ task_types = [
 # else shares.
 "core/bae-records/src/records/artist_list_downloads.rs" = ["ListWorker::new"]
 "core/bae-records/src/records/catalog_covers.rs" = ["CatalogCovers::new"]
-"core/bae-records/src/records/lacked_album_downloads.rs" = ["LackedAlbumPages::new"]
+"core/bae-records/src/records/lacked_downloads.rs" = ["LackedPages::new"]
 # A schema's `static` builds it once in the process, and it keeps what coven
 # checked of it for each open of its libraries.
 "core/bae-store/src/schema.rs" = ["Schema::new"]
@@ -3017,6 +3017,10 @@ tables = [
     "lacked_album_works",
     "lacked_album_work_people",
     "lacked_album_failures",
+    "lacked_works",
+    "lacked_work_people",
+    "lacked_work_parts",
+    "lacked_work_failures",
     "catalog_covers",
     "albums",
     "album_people",

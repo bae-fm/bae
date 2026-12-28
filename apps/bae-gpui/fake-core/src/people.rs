@@ -54,6 +54,8 @@ pub struct FakePeopleFixtures {
     /// The whole rows of a list of people, which answer its count and each window asked of it.
     pub lists: FakeAnswers<String, BridgePeopleListRows>,
     pub works: Option<Arc<[WorkPageValue]>>,
+    /// The page of each work the library lacks.
+    pub lacked_works: Arc<FakeAnswers<String, Option<BridgeLackedWork>>>,
     pub editor: FakePersonEditor,
 }
 
@@ -126,7 +128,11 @@ pub struct FakePeople {
 
 impl FakePeople {
     pub fn new(line: OwedAnswers, fixtures: Arc<FakePeopleFixtures>) -> Self {
-        let works = FakeWorkReads::with_pages(line.clone(), fixtures.works.clone());
+        let works = FakeWorkReads::with_pages(
+            line.clone(),
+            fixtures.works.clone(),
+            fixtures.lacked_works.clone(),
+        );
         Self {
             line,
             pictures: Mutex::default(),
@@ -671,5 +677,12 @@ impl WorkPageReads for FakePeople {
         id: String,
     ) -> Result<KeyedDetailQuery<String, BridgeWorkSections>, BridgeError> {
         self.works.subscribe_work_sections(id)
+    }
+
+    fn lacked_work(
+        &self,
+        id: String,
+    ) -> Result<KeyedDetailQuery<String, BridgeLackedWork>, BridgeError> {
+        self.works.lacked_work(id)
     }
 }

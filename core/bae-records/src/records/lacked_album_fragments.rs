@@ -87,7 +87,8 @@ coven::fragment!(
 );
 
 // Each work that a track of the lacked album `item_key` performs, with each of its writers
-// as the artist they show after merges; one row for a work with no writer.
+// as the artist they show after merges; one row for a work with no writer. `work_held` is the
+// work the library holds of it.
 coven::fragment!(
     KeptLackedAlbumWork complete(item_key: String) {
         work_track: i64,
@@ -96,13 +97,16 @@ coven::fragment!(
         work_title: String,
         writer_position: Option<i64>,
         writer_id: Option<String>,
-        writer_name: Option<String>
+        writer_name: Option<String>,
+        work_held: Option<String>
     },
     r#"
     SELECT performed.track AS work_track, performed.position AS work_position,
            performed.work_key, performed.title AS work_title,
            wrote.position AS writer_position, person.id AS writer_id,
-           person.name AS writer_name
+           person.name AS writer_name,
+           (SELECT MIN(held.id) FROM works AS held
+            WHERE held.musicbrainz_work_id = performed.work_key) AS work_held
     FROM lacked_album_works AS performed
     LEFT JOIN lacked_album_work_people AS wrote
            ON wrote.item_key = performed.item_key AND wrote.work_key = performed.work_key

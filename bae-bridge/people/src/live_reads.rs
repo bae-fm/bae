@@ -1,5 +1,5 @@
 use bae_app_base::LibraryManager;
-use bae_bridge_shared::live_reads::detail_read;
+use bae_bridge_shared::live_reads::{detail_read, follow_request, DetailSnapshot};
 
 /// The header of the person page as it changes: the person the read is set
 /// to, shown as the artist it merged into; another person is a new id on
@@ -23,6 +23,21 @@ pub(crate) fn subscribe_person_edit_text(
 > {
     let query = crate::reads::person_text::subscribe_person_edit_text(store);
     detail_read(library, query, |text| text)
+}
+
+/// The page of a work the library lacks as it changes, read for the MusicBrainz id the
+/// subscription is set to. While the read lives, bae reads the work it was last set to from
+/// MusicBrainz.
+pub(crate) fn subscribe_lacked_work(
+    library: &LibraryManager,
+    store: &bae_store::Store,
+    looked_at: bae_records::LackedPageLookedAt,
+) -> bae_bridge_shared::live_reads::LiveDetail<crate::types::BridgeLackedWork> {
+    let query = crate::reads::lacked_work::subscribe_lacked_work(store);
+    follow_request(library, query, move |id: &Option<String>, work| {
+        looked_at.at(id.clone().map(bae_records::LackedPage::Work));
+        DetailSnapshot { id: id.clone(), value: work }
+    })
 }
 
 /// The page of a work shows the work itself as it changes; another work is a new id on

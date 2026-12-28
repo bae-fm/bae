@@ -263,6 +263,7 @@ extension ShotScene {
         personReads: PersonReads = PersonReads(),
         personEditorReads: PersonEditorReads = PersonEditorReads(),
         personSources: PersonSources = PersonSources(),
+        workPageReads: WorkPageReads = WorkPageReads(),
         librarySearch: @escaping @Sendable () -> LibrarySearch =
             unansweringSearch,
         defaults: UserDefaults = ScratchDefaults()
@@ -279,6 +280,7 @@ extension ShotScene {
                 .fixed(artists, answers: UnansweredCount())
             },
             librarySearch: librarySearch,
+            workPageReads: workPageReads,
             artistSearch: artistSearch,
             historyList: boardHistoryList(history, people: historyPeople),
             playlistReads: PlaylistReads(

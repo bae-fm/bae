@@ -222,6 +222,9 @@ extension LibraryView {
             case .lackedAlbum(let itemId):
                 MacLackedAlbum(itemId: itemId)
                     .id(itemId)
+            case .lackedWork(let workKey):
+                MacLackedWork(workKey: workKey)
+                    .id(workKey)
             }
         }
         .libraryContentContainer(fullWidth: fullWidth)

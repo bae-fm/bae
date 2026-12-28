@@ -6450,6 +6450,30 @@
    "x": 7680,
    "y": 34170
   },
+  "mac.library.person.lacked-work.dc.html": {
+   "h": 860,
+   "page": "home",
+   "title": "MacOS: Artists, a work the library lacks",
+   "w": 1200,
+   "x": 8960,
+   "y": 34170
+  },
+  "mac.library.person.lacked-work-fetching.dc.html": {
+   "h": 640,
+   "page": "home",
+   "title": "MacOS: Artists, a work the library lacks on its first load",
+   "w": 1200,
+   "x": 10240,
+   "y": 34170
+  },
+  "mac.library.person.lacked-work-unreachable.dc.html": {
+   "h": 640,
+   "page": "home",
+   "title": "MacOS: Artists, a work the library lacks, offline",
+   "w": 1200,
+   "x": 11520,
+   "y": 34170
+  },
   "mac.library.person.scrolled.dc.html": {
    "h": 760,
    "page": "home",
@@ -9048,6 +9072,30 @@
    "title": "Windows and Linux: Artists, an album the library lacks, offline",
    "w": 1200,
    "x": 7680,
+   "y": 17100
+  },
+  "gpui.library.person.lacked-work.dc.html": {
+   "h": 860,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Artists, a work the library lacks",
+   "w": 1200,
+   "x": 8960,
+   "y": 17100
+  },
+  "gpui.library.person.lacked-work-fetching.dc.html": {
+   "h": 640,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Artists, a work the library lacks on its first load",
+   "w": 1200,
+   "x": 10240,
+   "y": 17100
+  },
+  "gpui.library.person.lacked-work-unreachable.dc.html": {
+   "h": 640,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Artists, a work the library lacks, offline",
+   "w": 1200,
+   "x": 11520,
    "y": 17100
   },
   "gpui.library.person.scrolled.dc.html": {
@@ -14534,6 +14582,9 @@
   "mac.library.person.lacked-album.dc.html",
   "mac.library.person.lacked-album-fetching.dc.html",
   "mac.library.person.lacked-album-unreachable.dc.html",
+  "mac.library.person.lacked-work.dc.html",
+  "mac.library.person.lacked-work-fetching.dc.html",
+  "mac.library.person.lacked-work-unreachable.dc.html",
   "mac.library.person.scrolled.dc.html",
   "mac.library.person.composer.dc.html",
   "mac.library.person.menu.dc.html",
@@ -14822,6 +14873,9 @@
   "gpui.library.person.lacked-album.dc.html",
   "gpui.library.person.lacked-album-fetching.dc.html",
   "gpui.library.person.lacked-album-unreachable.dc.html",
+  "gpui.library.person.lacked-work.dc.html",
+  "gpui.library.person.lacked-work-fetching.dc.html",
+  "gpui.library.person.lacked-work-unreachable.dc.html",
   "gpui.library.person.scrolled.dc.html",
   "gpui.library.composers.dc.html",
   "gpui.library.composers.empty.dc.html",

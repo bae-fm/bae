@@ -58,6 +58,8 @@ pub enum LibraryPage {
     Work(String),
     /// The page of an album the library lacks, by the id its lists give it.
     LackedAlbum(String),
+    /// The page of a work the library lacks, by its MusicBrainz id.
+    LackedWork(String),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -274,6 +276,10 @@ impl UiStore {
 
     pub fn open_lacked_album(&mut self, id: String, cx: &mut Context<Self>) {
         self.open_page(LibraryPage::LackedAlbum(id), cx);
+    }
+
+    pub fn open_lacked_work(&mut self, id: String, cx: &mut Context<Self>) {
+        self.open_page(LibraryPage::LackedWork(id), cx);
     }
 
     /// Open the page a name links to: one page shows any person, whichever list

@@ -66,8 +66,20 @@ extension KeyedDetailQuery where Id == String, Value == BridgeWorkSections {
     }
 }
 
+extension KeyedDetailQuery where Id == String, Value == BridgeLackedWork {
+    init(_ subscription: LackedWorkSubscription, unanswered: UnansweredCount?) {
+        self.init(
+            setId: { try subscription.setId(id: $0) },
+            values: PulledValues(subscription, unanswered: unanswered) {
+                DetailDelivery(id: $0.id, value: $0.value)
+            }
+        )
+    }
+}
+
 /// The reads of a work's page. Each is a live read of its own, named by a
-/// work id and pointed at each work the page shows in place.
+/// work id and pointed at each work the page shows in place. The page of a
+/// work the library lacks has one read, named by the work's MusicBrainz id.
 public struct WorkPageReads: Sendable {
     /// The work itself.
     public let head: @Sendable () -> DetailQuery<BridgeWorkSummary>
@@ -80,6 +92,8 @@ public struct WorkPageReads: Sendable {
     /// How many parts, releases and recordings the page lists, which decide
     /// the sections it shows.
     public let sections: @Sendable () -> DetailQuery<BridgeWorkSections>
+    /// The page of a work the library lacks, named by its MusicBrainz id.
+    public let lackedWork: @Sendable () -> DetailQuery<BridgeLackedWork>
 
     public init(
         head: @escaping @Sendable () -> DetailQuery<BridgeWorkSummary> = {
@@ -98,6 +112,9 @@ public struct WorkPageReads: Sendable {
         },
         sections: @escaping @Sendable () -> DetailQuery<BridgeWorkSections> = {
             fatalError("Library work sections are not installed")
+        },
+        lackedWork: @escaping @Sendable () -> DetailQuery<BridgeLackedWork> = {
+            fatalError("Library lacked works are not installed")
         }
     ) {
         self.head = head
@@ -105,6 +122,7 @@ public struct WorkPageReads: Sendable {
         self.releases = releases
         self.tracks = tracks
         self.sections = sections
+        self.lackedWork = lackedWork
     }
 
     /// The reads of a work's page through `handle`.
@@ -137,6 +155,12 @@ public struct WorkPageReads: Sendable {
             sections: {
                 DetailQuery(
                     handle.people().subscribeWorkSections(),
+                    unanswered: unanswered
+                )
+            },
+            lackedWork: {
+                DetailQuery(
+                    handle.people().subscribeLackedWork(),
                     unanswered: unanswered
                 )
             }

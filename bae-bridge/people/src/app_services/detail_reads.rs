@@ -26,6 +26,16 @@ impl PeopleServices {
         live_reads::subscribe_person_edit_text(self.library.manager(), self.library.store())
     }
 
+    /// The page of a work the library lacks as it changes; see
+    /// [`live_reads::subscribe_lacked_work`].
+    pub(crate) fn subscribe_lacked_work(&self) -> LiveDetail<crate::types::BridgeLackedWork> {
+        live_reads::subscribe_lacked_work(
+            self.library.manager(),
+            self.library.store(),
+            self.library.person_downloads().looking_at_lacked_page(),
+        )
+    }
+
     /// The work page's head as it changes; see
     /// [`live_reads::subscribe_work_head`].
     pub(crate) fn subscribe_work_head(&self) -> LiveDetail<crate::types::BridgeWorkSummary> {

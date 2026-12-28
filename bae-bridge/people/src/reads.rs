@@ -2,6 +2,7 @@
 
 pub mod artist_search;
 pub mod composer_page;
+pub mod lacked_work;
 pub mod person_albums;
 pub mod person_listing;
 pub mod person_members;

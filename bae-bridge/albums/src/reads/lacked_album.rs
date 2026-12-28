@@ -100,10 +100,11 @@ coven::read!(
         writer_name: Option<String>,
         writer_page: Option<String>,
         writer_picture: Option<String>,
+        work_held: Option<String>,
     },
     r#"
     SELECT work.work_track, work.work_key, work.work_title, work.writer_id, work.writer_name,
-           page.page AS writer_page, page.picture AS writer_picture
+           page.page AS writer_page, page.picture AS writer_picture, work.work_held
     FROM @bae_records::records::lacked_album_fragments::KeptLackedAlbumWork(item_key: :item)
          AS work
     LEFT JOIN @bae_views::person_pages::PersonPages AS page ON page.person_id = work.writer_id
@@ -192,6 +193,17 @@ fn catalog_of(item: &str) -> LookupCatalog {
     }
 }
 
+/// A work that the album's tracks perform, as its row gathers it.
+struct PerformedWork {
+    /// MusicBrainz's id of the work.
+    key: String,
+    /// The id its row opens: the work the library holds, else `key`.
+    page: String,
+    title: String,
+    tracks: Vec<usize>,
+    writers: Vec<BridgeNameLink>,
+}
+
 /// What the page shows of the release bae keeps.
 fn kept(
     discogs_page: Option<String>,
@@ -238,6 +250,14 @@ fn kept(
             tracks,
         })
         .collect();
+    // A work of several tracks or writers has several rows, one after another only where
+    // one track performs it.
+    let mut lacked_works: Vec<String> = Vec::new();
+    for work in works.iter().filter(|work| work.work_held.is_none()) {
+        if !lacked_works.contains(&work.work_key) {
+            lacked_works.push(work.work_key.clone());
+        }
+    }
     let discogs_page = discogs_page
         .map(|page| {
             page.parse().map_err(|_| DbError::unreadable("a lacked album's Discogs page", page))
@@ -248,6 +268,7 @@ fn kept(
         discogs_page,
         track_groups,
         sections: sections(&credits, works, &positions)?,
+        lacked_works,
     })
 }
 
@@ -429,7 +450,7 @@ fn sections(
     }
 
     // Each work once, in the order the tracks first perform them.
-    let mut performed: Vec<(String, String, Vec<usize>, Vec<BridgeNameLink>)> = Vec::new();
+    let mut performed: Vec<PerformedWork> = Vec::new();
     for row in works {
         let track = track_index(row.work_track)?;
         let writer = match (row.writer_id, row.writer_name, row.writer_page) {
@@ -438,14 +459,20 @@ fn sections(
             }
             _ => None,
         };
-        let index = match performed.iter().position(|(key, ..)| *key == row.work_key) {
+        let index = match performed.iter().position(|work| work.key == row.work_key) {
             Some(index) => index,
             None => {
-                performed.push((row.work_key, row.work_title, Vec::new(), Vec::new()));
+                performed.push(PerformedWork {
+                    page: row.work_held.unwrap_or_else(|| row.work_key.clone()),
+                    key: row.work_key,
+                    title: row.work_title,
+                    tracks: Vec::new(),
+                    writers: Vec::new(),
+                });
                 performed.len() - 1
             }
         };
-        let (_, _, tracks, writers) = &mut performed[index];
+        let PerformedWork { tracks, writers, .. } = &mut performed[index];
         if !tracks.contains(&track) {
             tracks.push(track);
         }
@@ -457,11 +484,11 @@ fn sections(
     }
     let works: Vec<BridgeDetailsWork> = performed
         .into_iter()
-        .map(|(key, title, tracks, writers)| BridgeDetailsWork {
-            work_id: key.clone(),
+        .map(|PerformedWork { key, page, title, tracks, writers }| BridgeDetailsWork {
+            work_id: key,
             title,
             depth: 0,
-            page_work_id: key,
+            page_work_id: page,
             composers: (!writers.is_empty()).then_some(BridgePeopleLine { people: writers }),
             tracks: covered(&tracks, positions),
         })

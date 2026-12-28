@@ -24,6 +24,7 @@ extension ShotScene {
         + adminChangeScenes + menuScenes + playlistScenes + historyScenes
         + personMenuScenes + personPageScenes + personStateScenes
         + lackedAlbumScenes
+        + lackedWorkScenes
         + castingScenes
         + settingsPlaybackScenes + settingsAppearanceScenes
         + subsonicSettingsScenes + automationSettingsScenes

@@ -52,6 +52,8 @@ public enum LibraryPage: Hashable {
     case work(String)
     /// The page of an album the library lacks, by the id its lists give it.
     case lackedAlbum(String)
+    /// The page of a work the library lacks, by its MusicBrainz id.
+    case lackedWork(String)
 }
 
 /// A request to show an album in the album grid, by a navigation such as Go
@@ -548,6 +550,10 @@ extension UiStore {
 
     public func openLackedAlbum(_ itemId: String) {
         openLibraryPage(.lackedAlbum(itemId))
+    }
+
+    public func openLackedWork(_ workKey: String) {
+        openLibraryPage(.lackedWork(workKey))
     }
 
     private func openLibraryPage(_ page: LibraryPage) {

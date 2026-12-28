@@ -16,7 +16,7 @@
 //! records each wait, which the Activity panel shows.
 
 use super::artist_list_downloads::ListWorker;
-use super::lacked_album_downloads::{LackedAlbumLookedAt, LackedAlbumPages};
+use super::lacked_downloads::{LackedPageLookedAt, LackedPages};
 use super::person_download_queue::{QueuedDownload, Turn};
 use super::Records;
 use bae_catalogs::person_fill::{FetchedPerson, PersonFetcher, PictureImages};
@@ -150,7 +150,7 @@ pub struct PersonDownloads {
     /// Where a catalog's cover is fetched, and what keeps it.
     covers: super::catalog_covers::CatalogCovers,
     /// The reads of the lacked albums whose pages are open.
-    lacked_albums: LackedAlbumPages,
+    lacked_pages: LackedPages,
 }
 
 impl PersonDownloads {
@@ -177,7 +177,7 @@ impl PersonDownloads {
             images.clone(),
             diagnostics.clone(),
         );
-        let lacked_albums = LackedAlbumPages::new(
+        let lacked_pages = LackedPages::new(
             records.clone(),
             sources.clone(),
             diagnostics.clone(),
@@ -215,7 +215,7 @@ impl PersonDownloads {
         tasks
             .spawn_to_end("read catalog artists' lists", lists.run(), |_| {})
             .expect("downloads being started have not closed");
-        Ok(Self { looked_at, opened, tasks, covers, lacked_albums })
+        Ok(Self { looked_at, opened, tasks, covers, lacked_pages })
     }
 
     /// A guard for one view of a release's details, which names no release
@@ -248,10 +248,10 @@ impl PersonDownloads {
         OpenPersonPage { looked_at: self.looked_at.clone(), key }
     }
 
-    /// A guard for one view of the lacked albums' pages: bae reads the release of the album
-    /// that [`LackedAlbumLookedAt::at`] names and keeps it, unless it keeps it already.
-    pub fn looking_at_lacked_album(&self) -> LackedAlbumLookedAt {
-        self.lacked_albums.looked_at()
+    /// A guard for one view of the pages of what the library lacks: bae reads what the page
+    /// that [`LackedPageLookedAt::at`] names shows and keeps it, unless it keeps it already.
+    pub fn looking_at_lacked_page(&self) -> LackedPageLookedAt {
+        self.lacked_pages.looked_at()
     }
 
     /// The cover a catalog serves at `url` for an album the library lacks:

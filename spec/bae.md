@@ -1938,12 +1938,26 @@ page is open, bae reads the album from its catalog and keeps what it read
 release; for a Discogs master, its main release; a Discogs release, itself. The
 page then shows the album's tracks, credits, works and catalog links, as Details
 shows a release's, and Discogs' data notice when Discogs gave values it shows.
-The people it credits are artists of the library, whose pages open. The album
-stays out of the grid, search, counts and Storage. While bae reads, the page says
+The people it credits are artists of the library, whose pages open. A work that
+its tracks perform opens the work's page when the library holds it, and its
+lacked work's page when not. The album stays out of the grid, search, counts and
+Storage. While bae reads, the page says
 *Fetching tracks and credits…* beside a spinner. When the read fails, or the
 device has no usable network, it says *bae cannot reach MusicBrainz, so there are
 no tracks or credits yet.*, naming Discogs for an album that Discogs lists, and
 bae reads again after a wait that grows, and once the device has a network.
+
+**A lacked work's page.** A click or tap on a work that the library lacks opens
+its page. The page shows at once the work's title, *Not in your library* and the
+link to the work on MusicBrainz. While the page is open, bae reads the work from
+MusicBrainz and keeps what it read (`lacked_works`). The page then shows the
+work's type above *Not in your library*, its writers under *Credits* and the
+works that are its parts under *Works*, each only where MusicBrainz states it.
+The writers are artists of the library, whose pages open. A part opens the work's page when the library holds it, and its own
+lacked work's page when not; the parts are not dimmed. While bae reads, the page
+says *Fetching credits and parts…* beside a spinner. When the read fails, or the
+device has no usable network, it says *bae cannot reach MusicBrainz, so there
+are no credits or parts yet.*, and bae reads again as for a lacked album.
 
 **Band membership.** A band's members and a person's bands are rows between
 two artists, each with what the member plays in the band (`person_members`).
@@ -13060,6 +13074,9 @@ All sync.
 | `lacked_album_credits` | a credit on such an album or on one of its tracks, keyed by the album and its place: a place in an artist line or a role, with the artist and the name the catalog prints. Owned by the records domain |
 | `lacked_album_works` | a work that a track of such an album performs, keyed by the track and its place: MusicBrainz's id and title. Owned by the records domain |
 | `lacked_album_work_people` | a writer of such a work, keyed by the album, the work and the writer's place. Owned by the records domain |
+| `lacked_works` | a work the library lacks whose page someone opened, keyed by MusicBrainz's id of it: title, type and when bae saved it (§2.3, *A lacked work's page*). Owned by the records domain |
+| `lacked_work_people` | a writer of such a work, keyed by the work and the writer's place: the artist, the name MusicBrainz prints, the role and its qualifiers. Owned by the records domain |
+| `lacked_work_parts` | a part of such a work, keyed by the work and the part's place: MusicBrainz's id and title. Owned by the records domain |
 | `catalog_covers` | the cover of an album the library lacks, keyed by the address its catalog serves it from: the coven file it references (`file`), with an index by it. Owned by the records domain |
 | `albums` | album: title, year, compilation flag |
 | `album_people` | album's credit, one per place in its list, from position 0: its artist, the other name it prints (none: the artist's own) and what follows it |
@@ -13097,6 +13114,7 @@ Beside them, device-local tables:
 | `person_download_queue` | a person whose data this device is still to download, keyed by the person, with when they were queued, which with the id orders the queue through an index, when bae is to ask about them again, and whether MusicBrainz keeps them waiting (§2.3, *A person's data*). Owned by the records domain |
 | `artist_list_queue` | a list this device is reading, keyed by the list and the artist, with where its next call reads from, whether only its roles are left to resolve, when to read it on and why its last call failed. Owned by the records domain |
 | `lacked_album_failures` | a lacked album whose release this device's last read failed to get, keyed by the album (§2.3, *A lacked album's page*). Owned by the records domain |
+| `lacked_work_failures` | a lacked work that this device's last read failed to get, keyed by the work (§2.3, *A lacked work's page*). Owned by the records domain |
 | `artist_list_unresolved` | a role on a release or recording that a list of roles is to resolve to an album, keyed by the list, the artist, the release or recording and the role. Owned by the records domain |
 | `artist_list_seen` | a section row that the read in progress has answered, so that the read's end deletes what it did not answer. Owned by the records domain |
 | `person_download_batch` | person bae has had to download data for since none was left, keyed by the person, which the Activity panel's Downloading metadata line counts (§6.4). Owned by the records domain |
@@ -13401,6 +13419,9 @@ transfer queues (A.9), so they never sync.
 | `lacked_album_credits` | shared key: the album and the credit's place | store | | |
 | `lacked_album_works` | shared key: the track and the work's place | store | | |
 | `lacked_album_work_people` | shared key: the album, the work and the writer's place | store | | |
+| `lacked_works` | shared key: the work | store | | |
+| `lacked_work_people` | shared key: the work and the writer's place | store | | |
+| `lacked_work_parts` | shared key: the work and the part's place | store | | |
 | `catalog_covers` | shared key: the address | store | | `file`, bound, in `catalog_covers`: bae's own; read on first use |
 | `profiles` | shared key: the member's `MemberId` | store | yes | `avatar_id`, bound, in `avatars`: bae's own; read on first use |
 | `ratings` | shared key: the person, and the album or track | store | yes | |

@@ -28,6 +28,7 @@ mod cut_text;
 mod edit_form;
 mod edit_section;
 mod kept_pictures;
+mod lacked_work;
 mod library_page;
 mod library_people;
 mod linked_records;
@@ -54,6 +55,7 @@ pub use catalog_matches::{GpuiCatalogMatches, PickMatch};
 pub use edit_form::GpuiEditForm;
 pub use edit_section::{EditSectionOpening, GpuiEditSection};
 pub use kept_pictures::GpuiKeptPictures;
+pub use lacked_work::GpuiLackedWork;
 pub use library_page::{GpuiLibraryPage, LibraryPagePlace};
 pub use library_people::{
     BrowseSummaryDisplay, GpuiLibraryPeople, LibraryPeopleHost, LibraryPeopleLook,

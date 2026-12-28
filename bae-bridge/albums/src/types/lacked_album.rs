@@ -40,6 +40,9 @@ pub struct BridgeKeptLackedAlbum {
     /// The tracks in playing order, one group for each of the release's mediums.
     pub track_groups: Vec<BridgeLackedTrackGroup>,
     pub sections: Vec<BridgeCreditsSection>,
+    /// The works among `sections` that the library lacks: the MusicBrainz ids their rows
+    /// name as their pages. Each other row names the page of a work the library holds.
+    pub lacked_works: Vec<String>,
 }
 
 /// The tracks of one medium of an album the library lacks.

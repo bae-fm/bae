@@ -6,7 +6,7 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_album_tracks::{
-    read_failure, CreditsParts, GpuiTrackLead, GpuiTrackRow, TrackRowLead, TrackRowPlace,
+    read_failure, CreditsParts, GpuiTrackLead, GpuiTrackRow, OpenWork, TrackRowLead, TrackRowPlace,
 };
 use bae_gpui_bae_kit::{
     bridge_catalog_name,
@@ -383,6 +383,21 @@ where
         div().h(height).child(row).into_any_element()
     }
 
+    /// What a press of a work's row opens: the work's page in the library, or the one of a
+    /// work the library lacks.
+    fn open_work(&self, album: &BridgeKeptLackedAlbum) -> OpenWork {
+        let lacked = album.lacked_works.clone();
+        let held = self.credits.open_work.clone();
+        let ui = self.parts.ui.clone();
+        Rc::new(move |work, window, cx| {
+            if lacked.contains(&work) {
+                ui.update(cx, |ui, cx| ui.open_lacked_work(work, cx));
+            } else {
+                held(work, window, cx);
+            }
+        })
+    }
+
     /// The album's credits and works, as Details draws a release's.
     fn sections(
         &self,
@@ -395,7 +410,7 @@ where
         let credits = GpuiDetailsCredits {
             sections: &album.sections,
             open_link: self.credits.open_link.clone(),
-            open_work: self.credits.open_work.clone(),
+            open_work: self.open_work(album),
             theme,
         };
         // The credits' rows take the window while they are worded, so they borrow the

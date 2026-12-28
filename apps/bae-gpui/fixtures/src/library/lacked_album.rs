@@ -108,6 +108,7 @@ pub fn kept() -> BridgeLackedAlbumContent {
                 ],
             },
         ],
+        lacked_works: Vec::new(),
     };
     BridgeLackedAlbumContent::Kept { album }
 }

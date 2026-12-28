@@ -228,7 +228,7 @@ struct MacPersonListedWorkRow: View {
                     subtitle: lacked.credit,
                     bleed: true,
                     notInLibrary: true,
-                    action: {}
+                    action: { uiStore.openLackedWork(lacked.id) }
                 )
             }
         }

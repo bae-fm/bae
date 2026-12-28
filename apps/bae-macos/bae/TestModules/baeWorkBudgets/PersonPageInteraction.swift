@@ -18,6 +18,10 @@ enum PersonPageInteraction: Hashable, Sendable {
     case openLackedAlbum
     /// Back over that page shows the person's page again.
     case goBackFromLackedAlbum
+    /// A click on a work the library lacks opens its page.
+    case openLackedWork
+    /// Back over that page shows the person's page again.
+    case goBackFromLackedWork
     /// More under a cut bio.
     case showWholeBio
     /// Details beside a whole list that failed to read.

@@ -70,4 +70,7 @@ async fn a_kept_page_has_the_releases_tracks_and_works() {
         _ => None,
     });
     assert_eq!(works.map(Vec::len), Some(2));
+    // The library holds neither work, so each row opens the page of a lacked one.
+    let pages: Vec<_> = works.into_iter().flatten().map(|work| &work.page_work_id).collect();
+    assert_eq!(pages, album.lacked_works.iter().collect::<Vec<_>>());
 }

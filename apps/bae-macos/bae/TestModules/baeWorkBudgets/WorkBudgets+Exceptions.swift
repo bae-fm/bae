@@ -203,6 +203,8 @@ extension WorkBudgets {
         goBackFromMemberExceptions,
         openLackedAlbumExceptions,
         goBackFromLackedAlbumExceptions,
+        openLackedWorkExceptions,
+        goBackFromLackedWorkExceptions,
         showSeeAllFailureDetailsExceptions,
         openPartFromComposerPageExceptions,
         openPartFromWorkPageExceptions,

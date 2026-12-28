@@ -370,6 +370,17 @@ impl CatalogSession {
         self.fetch_payloads(&release, ReadDepth::Complete, class).await?.extract()
     }
 
+    /// The work that the page of the lacked work `work_key` shows, as MusicBrainz states
+    /// it.
+    pub async fn read_listed_work(
+        &self,
+        work_key: &str,
+        class: CallClass,
+    ) -> Result<crate::source_release::SourceWork, CatalogError> {
+        let work = self.providers.musicbrainz.listed_work(work_key, class).await?;
+        Ok(crate::musicbrainz_mapper::source_work_alone(&work))
+    }
+
     /// The release that [`Self::read_listed_album`] reads of `key`.
     pub(crate) async fn release_of_listed_album(
         &self,

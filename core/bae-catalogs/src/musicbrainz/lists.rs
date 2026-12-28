@@ -175,6 +175,10 @@ fn listed_release_url(release_id: &str) -> String {
     ws2(&format!("release/{release_id}?inc=release-groups+artist-credits&fmt=json"))
 }
 
+fn listed_work_url(work_id: &str) -> String {
+    ws2(&format!("work/{work_id}?inc=artist-rels+work-rels&fmt=json"))
+}
+
 fn listed_recording_url(recording_id: &str) -> String {
     ws2(&format!("recording/{recording_id}?inc=releases+release-groups+artist-credits&fmt=json"))
 }
@@ -330,6 +334,16 @@ impl MusicBrainz {
         }
     }
 
+    /// The work `work_id`, with the artists and the works it relates to.
+    pub(crate) async fn listed_work(
+        &self,
+        work_id: &str,
+        class: CallClass,
+    ) -> Result<MbWork, MusicBrainzError> {
+        let url = listed_work_url(work_id);
+        self.list_document("MusicBrainz listed work", url, work_id, class).await
+    }
+
     /// The releases the recording `recording_id` is on, looked up by itself;
     /// none where MusicBrainz has no such recording. A release that states no
     /// artist credit of its own takes its recording's.
@@ -395,6 +409,12 @@ impl MusicBrainz {
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_listed_release(&self, release_id: &str, raw_json: String) {
         self.seed_response(&listed_release_url(release_id), 200, raw_json);
+    }
+
+    /// MusicBrainz answers the lookup of the work `work_id` with `raw_json`.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn seed_listed_work(&self, work_id: &str, raw_json: String) {
+        self.seed_response(&listed_work_url(work_id), 200, raw_json);
     }
 
     /// MusicBrainz answers the search for the releases `ids` with `raw_json`.

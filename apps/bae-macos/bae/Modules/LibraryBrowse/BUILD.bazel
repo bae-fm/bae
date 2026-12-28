@@ -16,6 +16,7 @@ bae_swift_library(
         "MacEditForm.swift",
         "MacEditSection.swift",
         "MacKeptPictures.swift",
+        "MacLackedWork.swift",
         "MacLibraryArtistsDetail.swift",
         "MacLibraryComposersDetail.swift",
         "MacLibraryPage.swift",
