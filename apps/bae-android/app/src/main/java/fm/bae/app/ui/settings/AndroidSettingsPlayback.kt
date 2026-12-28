@@ -60,7 +60,7 @@ internal fun AndroidSettingsPlaybackContainer(
     val status by session.castStore.status.collectAsState()
     val receivers by session.castStore.receivers.collectAsState()
     val listsNothing by session.castStore.listsNothing.collectAsState()
-    val attemptState by session.castStart.attemptState.collectAsState()
+    val connecting by session.castStart.connecting.collectAsState()
     var pendingDisconnect by remember { mutableStateOf<String?>(null) }
 
     fun setPlayOnOtherDevices(enabled: Boolean) {
@@ -90,7 +90,7 @@ internal fun AndroidSettingsPlaybackContainer(
         playOnEnabled = config.castEnabled,
         receivers = { receivers },
         listsNothing = { listsNothing },
-        connecting = { attemptState as? CastStart.Connecting },
+        connecting = { connecting },
         transcodeFormat = config.castTranscodeFormat,
         onBack = onBack,
         onPauseBetweenSides = {

@@ -47,7 +47,7 @@ class CastPinBoardShots : BaeBoardShot() {
     @Test
     fun androidPlaybackCastPicker() =
         shot("android.playback.cast-picker") {
-            Picker(receivers = playingReceivers, attemptState = null)
+            Picker(receivers = playingReceivers, connecting = null)
         }
 
     /** Kitchen has held bae's request for five seconds while its owner decides, with Living Room playing. */
@@ -56,7 +56,7 @@ class CastPinBoardShots : BaeBoardShot() {
         shot("android.playback.cast-picker.owner-deciding", enterMillis = SPINNER_ARC_MILLIS) {
             Picker(
                 receivers = playingReceivers,
-                attemptState = CastStart.Connecting(kitchen, ownerDeciding = true),
+                connecting = CastStart.Connecting(kitchen, ownerDeciding = true),
             )
         }
 
@@ -118,7 +118,7 @@ class CastPinBoardShots : BaeBoardShot() {
     @Test
     fun androidPlaybackCastPinRefused() =
         shot("android.playback.cast-pin.refused") {
-            Picker(attemptState = CastStart.Failure(lockedOutError()))
+            Picker(connecting = null, failure = lockedOutError())
         }
 
     @Test
@@ -162,12 +162,13 @@ class CastPinBoardShots : BaeBoardShot() {
         )
 
     /**
-     * The cast picker over the library listing [receivers], with the current [attemptState].
+     * The cast picker over the library listing [receivers], with the cast [connecting] or the [failure] of the last.
      */
     @Composable
     private fun Picker(
         receivers: List<BridgeListedCastReceiver> = this.receivers,
-        attemptState: CastStart.AttemptState? = CastStart.Connecting(kitchen, ownerDeciding = false),
+        connecting: CastStart.Connecting? = CastStart.Connecting(kitchen, ownerDeciding = false),
+        failure: DisplayError? = null,
     ) {
         SheetScene(
             heading = castPickerHeading(),
@@ -182,7 +183,8 @@ class CastPinBoardShots : BaeBoardShot() {
             CastPickerContent(
                 receivers = receivers,
                 listsNothing = receivers.isEmpty(),
-                attemptState = attemptState,
+                connecting = connecting,
+                failure = failure,
                 endedFailure = null,
                 onCast = {},
                 onDisconnect = {},

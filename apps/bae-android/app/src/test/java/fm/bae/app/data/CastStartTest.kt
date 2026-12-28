@@ -4,8 +4,12 @@ import android.app.Application
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.DisplayError
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.withContext
@@ -55,7 +59,7 @@ class CastStartTest {
         CastStart(
             scope = scope,
             castTo = { _, _ -> throw BridgeException.Diagnostic(BridgeErrorCategory.Network, "unreachable") },
-            failureOf = { CastStart.Failure(DisplayError("Couldn't reach it", null)) },
+            failureOf = { DisplayError("Couldn't reach it", null) },
             pickerOpen = { pickerOpen },
             tell = { told += it },
         )
@@ -66,9 +70,10 @@ class CastStartTest {
 
         start.cast(kitchen)
 
-        val failure = start.attemptState.value as CastStart.Failure
-        assertEquals("Couldn't reach it", failure.error.line)
-        assertNull(failure.error.refusingReceiver)
+        val failure = start.failure.value!!
+        assertNull(start.connecting.value)
+        assertEquals("Couldn't reach it", failure.line)
+        assertNull(failure.refusingReceiver)
         assertEquals(emptyList<DisplayError>(), told)
         assertNull(start.started.value)
     }
@@ -79,7 +84,8 @@ class CastStartTest {
 
         start.cast(kitchen)
 
-        assertNull(start.attemptState.value)
+        assertNull(start.connecting.value)
+        assertNull(start.failure.value)
         assertEquals(listOf("Couldn't reach it"), told.map { it.line })
     }
 
@@ -90,7 +96,7 @@ class CastStartTest {
 
         start.clearFailure()
 
-        assertNull(start.attemptState.value)
+        assertNull(start.failure.value)
     }
 
     @Test
@@ -112,9 +118,9 @@ class CastStartTest {
         val kitchenAsked = start.cast(kitchen)
         assertEquals(
             "Kitchen",
-            (start.attemptState.value as CastStart.Connecting)
-                .receiver
-                .name,
+            start.connecting.value
+                ?.receiver
+                ?.name,
         )
         val denAsked = start.cast(den)
         waiting.complete(Unit)
@@ -122,7 +128,55 @@ class CastStartTest {
         assertEquals(listOf("den"), reached)
         assertTrue(start.didStart(denAsked))
         assertFalse(start.didStart(kitchenAsked))
-        assertNull(start.attemptState.value)
+        assertNull(start.connecting.value)
+    }
+
+    @Test
+    fun aLaterCastEndsTheEarlierStart() {
+        val answers = Channel<Unit>()
+        val start =
+            CastStart(
+                scope = scope,
+                castTo = { _, _ -> answers.receive() },
+                failureOf = { null },
+                pickerOpen = { true },
+                tell = { told += it },
+            )
+
+        val kitchenAsked = start.cast(kitchen)
+        answers.trySend(Unit)
+        assertTrue(start.didStart(kitchenAsked))
+
+        val denAsked = start.cast(den)
+        assertEquals(den, start.connecting.value?.receiver)
+        assertNull(start.started.value)
+        assertFalse(start.didStart(kitchenAsked))
+        assertFalse(start.didStart(denAsked))
+
+        answers.trySend(Unit)
+        assertTrue(start.didStart(denAsked))
+        assertFalse(start.didStart(kitchenAsked))
+    }
+
+    @Test
+    fun aCastWhoseCallIsCancelledStopsConnecting() {
+        val call = CompletableDeferred<Unit>()
+        val start =
+            CastStart(
+                scope = scope,
+                castTo = { _, _ -> call.await() },
+                failureOf = { null },
+                pickerOpen = { true },
+                tell = { told += it },
+            )
+
+        val asked = start.cast(kitchen)
+        call.cancel()
+
+        assertNull(start.connecting.value)
+        assertNull(start.failure.value)
+        assertFalse(start.didStart(asked))
+        assertEquals(emptyList<DisplayError>(), told)
     }
 
     @Test
@@ -167,12 +221,12 @@ class CastStartTest {
             )
 
         start.cast(kitchen)
-        assertEquals(CastStart.Connecting(kitchen, ownerDeciding = true), start.attemptState.value)
+        assertEquals(CastStart.Connecting(kitchen, ownerDeciding = true), start.connecting.value)
         answered.complete(Unit)
-        assertEquals(CastStart.Connecting(kitchen, ownerDeciding = false), start.attemptState.value)
+        assertEquals(CastStart.Connecting(kitchen, ownerDeciding = false), start.connecting.value)
         connected.complete(Unit)
 
-        assertNull(start.attemptState.value)
+        assertNull(start.connecting.value)
     }
 
     private val pinRequest =
@@ -213,7 +267,7 @@ class CastStartTest {
 
         finish.complete(Unit)
         assertNull(start.codeSheet.value)
-        assertNull(start.attemptState.value)
+        assertNull(start.connecting.value)
     }
 
     @Test
@@ -235,8 +289,35 @@ class CastStartTest {
 
         assertEquals(BridgeAirPlayCodeAnswer.Cancelled, answer.getCompleted())
         assertNull(start.codeSheet.value)
-        assertNull(start.attemptState.value)
+        assertNull(start.connecting.value)
         assertFalse(start.didStart(asked))
+    }
+
+    @Test
+    fun aCastThatThrowsStopsConnectingAndClosesItsDialog() {
+        val thrown = mutableListOf<String?>()
+        val start =
+            CastStart(
+                scope =
+                    CoroutineScope(
+                        SupervisorJob() + UnconfinedTestDispatcher() +
+                            CoroutineExceptionHandler { _, e -> thrown += e.message },
+                    ),
+                castTo = { _, prompt ->
+                    prompt.code(pinRequest)
+                    error("core broke")
+                },
+                failureOf = { null },
+                pickerOpen = { true },
+                tell = { told += it },
+            )
+
+        start.cast(kitchen)
+        start.pair("0482")
+
+        assertEquals(listOf("core broke"), thrown)
+        assertNull(start.codeSheet.value)
+        assertNull(start.connecting.value)
     }
 
     @Test
@@ -248,13 +329,11 @@ class CastStartTest {
                     throw BridgeException.Diagnostic(BridgeErrorCategory.AirPlayLockedOut("Kitchen"), "locked")
                 },
                 failureOf = {
-                    CastStart.Failure(
-                        DisplayError(
-                            "Kitchen refuses more PIN attempts.",
-                            detail = null,
-                            offersRetry = false,
-                            refusingReceiver = "Kitchen",
-                        ),
+                    DisplayError(
+                        "Kitchen refuses more PIN attempts.",
+                        detail = null,
+                        offersRetry = false,
+                        refusingReceiver = "Kitchen",
                     )
                 },
                 pickerOpen = { true },
@@ -263,6 +342,6 @@ class CastStartTest {
 
         start.cast(kitchen)
 
-        assertEquals("Kitchen", (start.attemptState.value as CastStart.Failure).error.refusingReceiver)
+        assertEquals("Kitchen", start.failure.value?.refusingReceiver)
     }
 }

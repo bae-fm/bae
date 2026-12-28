@@ -7,8 +7,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.SendChannel
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,16 +22,17 @@ private val logger = BaeLogger("bae.CastStart")
 /**
  * The cast the person started last, while it connects. There is one for the open library, not one per
  * place that lists receivers: the picker and the Playback settings show the same start, and closing the one
- * that began it leaves it connecting. A newer start calls off the one before it. A start that connects
- * shows as [started]; a place that began one closes itself when [didStart] says it is the [Attempt] it
- * was given, so a place opened later never closes for a start it did not ask for.
+ * that began it leaves it connecting. A newer start calls off the one before it, and replaces what the app
+ * shows of it, also once it has connected. A start that connects shows as [started]; a place that began one
+ * closes itself when [didStart] says it is the [Attempt] it was given, so a place opened later never closes
+ * for a start it did not ask for.
  *
  * A start that fails says why where the person is: in the picker, which is a sheet that hides a snackbar,
- * while it is open ([attemptState]); otherwise through [tell]. [failureOf] words a failure and names the
+ * while it is open ([failure]); otherwise through [tell]. [failureOf] words a failure and names the
  * receiver that refused it, and is null for one core gives no line, such as a start called off by
  * stopping casting, turning it off, or another cast.
  *
- * An AirPlay 2 receiver that holds the cast while its owner decides whether to accept bae marks [attemptState]
+ * An AirPlay 2 receiver that holds the cast while its owner decides whether to accept bae marks [connecting]
  * as [Connecting.ownerDeciding], which the places that list the receiver say on its row.
  *
  * An AirPlay receiver that wants a PIN or a password asks the person through [codeSheet], which the app
@@ -43,36 +42,34 @@ private val logger = BaeLogger("bae.CastStart")
 class CastStart(
     private val scope: CoroutineScope,
     private val castTo: suspend (String, AirPlayCodePromptCallback) -> Unit,
-    private val failureOf: (BridgeException) -> Failure?,
+    private val failureOf: (BridgeException) -> DisplayError?,
     private val pickerOpen: () -> Boolean,
     private val tell: (DisplayError) -> Unit,
 ) {
-    private val _attemptState = MutableStateFlow<AttemptState?>(null)
+    /** Views read the values computed from this, each as a flow of its own, which [move] sets. */
+    private var last: LastCast = LastCast.Idle
+    private var attempts = 0
+    private var job: Job? = null
 
-    /** The current connection or the failure the picker shows until it closes or a new attempt starts. */
-    val attemptState: StateFlow<AttemptState?> = _attemptState.asStateFlow()
+    private val _connecting = MutableStateFlow<Connecting?>(null)
+
+    /** The cast connecting, while one is. */
+    val connecting: StateFlow<Connecting?> = _connecting.asStateFlow()
 
     private val _started = MutableStateFlow<Attempt?>(null)
 
-    /** The latest start that reached playback on its receiver. */
+    /** The latest start, once it has reached playback on its receiver. */
     val started: StateFlow<Attempt?> = _started.asStateFlow()
+
+    private val _failure = MutableStateFlow<DisplayError?>(null)
+
+    /** Why the last start failed, as the picker shows it until it closes or the person casts again. */
+    val failure: StateFlow<DisplayError?> = _failure.asStateFlow()
 
     private val _codeSheet = MutableStateFlow<CodeSheet?>(null)
 
     /** The dialog that asks for the code the receiver of the cast connecting wants, while it is open. */
     val codeSheet: StateFlow<CodeSheet?> = _codeSheet.asStateFlow()
-
-    /** The open dialog, while one is; [codeSheet] shows it. */
-    private var codeState: CodeState? = null
-        set(value) {
-            field = value
-            _codeSheet.value = value?.sheet
-        }
-
-    private var attempts = 0
-    private var job: Job? = null
-
-    sealed interface AttemptState
 
     /**
      * A cast while it connects: its receiver, and whether the receiver holds it while its owner decides whether to
@@ -82,56 +79,20 @@ class CastStart(
     data class Connecting(
         val receiver: BridgeCastReceiver,
         val ownerDeciding: Boolean,
-    ) : AttemptState
-
-    /**
-     * Why a start failed, as the picker shows it.
-     */
-    data class Failure(
-        val error: DisplayError,
-    ) : AttemptState
+    )
 
     /**
      * What the open dialog asks: the receiver, core's request, and whether the person's code is out, so the
-     * dialog shows Pairing… until core asks again or the cast ends.
+     * dialog shows Pairing… until core asks again or the cast ends. [attempt] is the cast whose dialog this is,
+     * which keeps one dialog open across its requests.
      */
     @ConsistentCopyVisibility
     data class CodeSheet internal constructor(
-        private val asked: Asked,
-        val pairing: Boolean,
-    ) {
-        val receiver: BridgeCastReceiver get() = asked.receiver
-        val request: BridgeAirPlayCodeRequest get() = asked.request
-
-        /** The cast whose dialog this is, which keeps one dialog open across its requests. */
-        val attempt: Int get() = asked.attempt
-    }
-
-    /** What a receiver of the cast [attempt] asked for. */
-    data class Asked(
+        val attempt: Attempt,
         val receiver: BridgeCastReceiver,
         val request: BridgeAirPlayCodeRequest,
-        val attempt: Int,
+        val pairing: Boolean,
     )
-
-    /** Where the open dialog is. */
-    private sealed interface CodeState {
-        val asked: Asked
-
-        /** The dialog waits for the person's code, which [answer] takes to core. */
-        class Asking(
-            override val asked: Asked,
-            val answer: CompletableDeferred<BridgeAirPlayCodeAnswer>,
-        ) : CodeState
-
-        /** The person's code is out, and the dialog shows Pairing… until core asks again or the cast ends. */
-        class Pairing(
-            override val asked: Asked,
-        ) : CodeState
-
-        val sheet: CodeSheet
-            get() = CodeSheet(asked, pairing = this is Pairing)
-    }
 
     /** One call to [cast]. [started] equals it once that start connects. */
     class Attempt internal constructor(
@@ -146,7 +107,7 @@ class CastStart(
      * Whether [attempt], what a place was given when it asked, is the start that connected. A place that
      * asked nothing, or asked an earlier start that a later one replaced, gets false.
      */
-    fun didStart(attempt: Attempt?): Boolean = attempt != null && attempt == _started.value
+    fun didStart(attempt: Attempt?): Boolean = attempt != null && attempt == started.value
 
     /**
      * Switch playback to [receiver], calling off the start an earlier call began. Returns the attempt
@@ -154,43 +115,27 @@ class CastStart(
      */
     fun cast(receiver: BridgeCastReceiver): Attempt {
         job?.cancel()
-        closeCodeSheet()
-        val number = ++attempts
-        val attempt = Attempt(number)
-        _attemptState.value = Connecting(receiver, ownerDeciding = false)
+        val attempt = Attempt(++attempts)
+        move(LastCast.Casting(attempt, Connecting(receiver, ownerDeciding = false), code = null))
         // Core holds the prompt for the whole cast, so the prompt holds only the sending end of the channel this
         // start reads its requests from. The channel cancels requests the start never shows.
         val asks =
             Channel<CodeAsk>(Channel.UNLIMITED) { request ->
                 (request as? CodeAsk.Ask)?.answer?.complete(BridgeAirPlayCodeAnswer.Cancelled)
             }
-        val showing = scope.launch { for (ask in asks) take(ask, receiver, number) }
+        val showing = scope.launch { for (ask in asks) take(ask, attempt) }
         job =
             scope.launch {
                 try {
                     castTo(receiver.id, CodePrompt(asks))
-                    currentCoroutineContext().ensureActive()
-                    _attemptState.value = null
-                    _started.value = attempt
-                } catch (e: BridgeException.Cancelled) {
-                    currentCoroutineContext().ensureActive()
-                    logger.debug("Cancelled cast to ${receiver.id}", e)
-                    _attemptState.value = null
+                    end(attempt) { LastCast.Started(attempt) }
                 } catch (e: BridgeException) {
-                    currentCoroutineContext().ensureActive()
-                    logger.error("Failed to cast to ${receiver.id}", e)
-                    val failure = failureOf(e)
-                    if (failure != null && pickerOpen()) {
-                        _attemptState.value = failure
-                    } else {
-                        _attemptState.value = null
-                        failure?.let { tell(it.error) }
-                    }
+                    end(attempt) { afterFailure(receiver, e) }
                 } finally {
-                    // However the cast ended, its dialog closes with it.
+                    // A call that was cancelled, or that threw what core never words, ends the cast too.
+                    end(attempt) { LastCast.Idle }
                     asks.cancel()
                     showing.cancel()
-                    closeCodeSheet(number)
                 }
             }
         return attempt
@@ -198,64 +143,143 @@ class CastStart(
 
     /** Hand core the code the person entered in the open dialog, which shows Pairing… until core asks again. */
     fun pair(code: String) {
-        val asking = codeState as? CodeState.Asking ?: return
-        codeState = CodeState.Pairing(asking.asked)
-        asking.answer.complete(BridgeAirPlayCodeAnswer.Entered(code))
+        val casting = last as? LastCast.Casting ?: return
+        casting.code?.let { asked ->
+            asked.answer?.let { answer ->
+                move(casting.copy(code = asked.copy(answer = null)))
+                answer.complete(BridgeAirPlayCodeAnswer.Entered(code))
+            }
+        }
     }
 
     /** The person cancelled the open dialog: close it and call off the cast it asks for, which casts nothing. */
     fun cancelCode() {
-        if (codeState == null) return
+        if ((last as? LastCast.Casting)?.code == null) return
         job?.cancel()
-        job = null
-        _attemptState.value = null
-        closeCodeSheet()
+        move(LastCast.Idle)
+    }
+
+    /** The picker closed: what it showed of a failure goes with it. */
+    fun clearFailure() {
+        if (last is LastCast.Failed) move(LastCast.Idle)
+    }
+
+    /** Replace the last cast's state with [next]. Leaving a cast cancels a request of its dialog still open. */
+    private fun move(next: LastCast) {
+        val left = last as? LastCast.Casting
+        last = next
+        _connecting.value = next.connecting
+        _started.value = next.started
+        _failure.value = next.failure
+        _codeSheet.value = next.codeSheet
+        if (left != null && left.attempt != (next as? LastCast.Casting)?.attempt) left.cancelRequest()
     }
 
     /** Show what the prompt of the cast [attempt] sent. */
     private fun take(
         ask: CodeAsk,
-        receiver: BridgeCastReceiver,
-        attempt: Int,
+        attempt: Attempt,
     ) {
+        val casting = (last as? LastCast.Casting)?.takeIf { it.attempt == attempt }
+        if (casting == null) {
+            // A cast that was called off asks and tells nothing more.
+            (ask as? CodeAsk.Ask)?.answer?.complete(BridgeAirPlayCodeAnswer.Cancelled)
+            return
+        }
         when (ask) {
             is CodeAsk.Ask -> {
-                // A cast another start replaced asks nothing more.
-                if (attempt != attempts || _attemptState.value !is Connecting) {
-                    ask.answer.complete(BridgeAirPlayCodeAnswer.Cancelled)
-                    return
-                }
-                (codeState as? CodeState.Asking)?.answer?.complete(BridgeAirPlayCodeAnswer.Cancelled)
-                codeState = CodeState.Asking(Asked(receiver, ask.request, attempt), ask.answer)
+                casting.cancelRequest()
+                move(casting.copy(code = Code(ask.request, ask.answer)))
             }
 
             is CodeAsk.OwnerDeciding -> {
-                // A cast another start replaced tells nothing more.
-                if (attempt == attempts) {
-                    (_attemptState.value as? Connecting)?.let {
-                        _attemptState.value = it.copy(ownerDeciding = ask.deciding)
-                    }
-                }
+                move(casting.copy(connecting = casting.connecting.copy(ownerDeciding = ask.deciding)))
             }
 
             CodeAsk.Withdrawn -> {
-                closeCodeSheet(attempt)
+                casting.cancelRequest()
+                move(casting.copy(code = null))
             }
         }
     }
 
-    /** Close the dialog, or only the dialog of [attempt], cancelling any request still open. */
-    private fun closeCodeSheet(attempt: Int? = null) {
-        val open = codeState ?: return
-        if (attempt != null && open.asked.attempt != attempt) return
-        codeState = null
-        (open as? CodeState.Asking)?.answer?.complete(BridgeAirPlayCodeAnswer.Cancelled)
+    /** Show how the cast [attempt] ended, while it is the one connecting; an ended or replaced one shows nothing. */
+    private fun end(
+        attempt: Attempt,
+        next: () -> LastCast,
+    ) {
+        if ((last as? LastCast.Casting)?.attempt == attempt) move(next())
     }
 
-    /** The picker closed: what it showed of a failure goes with it. */
-    fun clearFailure() {
-        if (_attemptState.value is Failure) _attemptState.value = null
+    /** Where the cast to [receiver] that failed with [e] leaves the last cast, telling the person if no picker will. */
+    private fun afterFailure(
+        receiver: BridgeCastReceiver,
+        e: BridgeException,
+    ): LastCast {
+        if (e is BridgeException.Cancelled) {
+            logger.debug("Cancelled cast to ${receiver.id}", e)
+            return LastCast.Idle
+        }
+        logger.error("Failed to cast to ${receiver.id}", e)
+        val failure = failureOf(e)
+        return when {
+            failure == null -> {
+                LastCast.Idle
+            }
+
+            pickerOpen() -> {
+                LastCast.Failed(failure)
+            }
+
+            else -> {
+                tell(failure)
+                LastCast.Idle
+            }
+        }
     }
+
+    /** Where the cast the person started last is, and what that shows the views. */
+    private sealed interface LastCast {
+        val connecting: Connecting? get() = null
+        val started: Attempt? get() = null
+        val failure: DisplayError? get() = null
+        val codeSheet: CodeSheet? get() = null
+
+        /**
+         * There is none to show: the person started none, or the last one was called off, threw, failed with an
+         * error that went to [tell] or that core gives no line, or had its failure cleared.
+         */
+        data object Idle : LastCast
+
+        /** The cast connecting: its attempt, what the places that list receivers show of it, and its open dialog. */
+        data class Casting(
+            val attempt: Attempt,
+            override val connecting: Connecting,
+            val code: Code?,
+        ) : LastCast {
+            override val codeSheet: CodeSheet?
+                get() = code?.let { CodeSheet(attempt, connecting.receiver, it.request, pairing = it.answer == null) }
+
+            /** Cancel the request of the open dialog, if its answer is still awaited. */
+            fun cancelRequest() {
+                code?.answer?.complete(BridgeAirPlayCodeAnswer.Cancelled)
+            }
+        }
+
+        data class Started(
+            override val started: Attempt,
+        ) : LastCast
+
+        data class Failed(
+            override val failure: DisplayError,
+        ) : LastCast
+    }
+
+    /** What the open dialog asks, and what takes the person's answer to core until their code is out. */
+    private data class Code(
+        val request: BridgeAirPlayCodeRequest,
+        val answer: CompletableDeferred<BridgeAirPlayCodeAnswer>?,
+    )
 }
 
 /** What a cast's prompt sends its start: a request to show, with what takes the person's code back to core, whether

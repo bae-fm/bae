@@ -99,7 +99,8 @@ private fun AndroidPlaybackCastPicker(
 ) {
     val receivers by session.castStore.receivers.collectAsState()
     val listsNothing by session.castStore.listsNothing.collectAsState()
-    val attemptState by session.castStart.attemptState.collectAsState()
+    val connecting by session.castStart.connecting.collectAsState()
+    val failure by session.castStart.failure.collectAsState()
     val started by session.castStart.started.collectAsState()
     // The start this sheet began: a sheet opened later has none, so it stays open for an earlier one.
     var asked by remember { mutableStateOf<CastStart.Attempt?>(null) }
@@ -115,7 +116,8 @@ private fun AndroidPlaybackCastPicker(
         CastPickerContent(
             receivers = receivers,
             listsNothing = listsNothing,
-            attemptState = attemptState,
+            connecting = connecting,
+            failure = failure,
             endedFailure = endedFailure,
             onCast = { receiver -> asked = session.castStart.cast(receiver) },
             onDisconnect = {
@@ -134,17 +136,18 @@ fun castPickerHeading(): AndroidSheetHeading = AndroidSheetHeading(stringResourc
 fun CastPickerContent(
     receivers: List<BridgeListedCastReceiver>,
     listsNothing: Boolean,
-    attemptState: CastStart.AttemptState?,
+    connecting: CastStart.Connecting?,
+    failure: DisplayError?,
     endedFailure: DisplayError?,
     onCast: (BridgeCastReceiver) -> Unit,
     onDisconnect: () -> Unit,
 ) {
-    PickerFailures(endedFailure = endedFailure, castFailure = attemptState as? CastStart.Failure)
+    PickerFailures(endedFailure = endedFailure, castFailure = failure)
     CastReceiverRows(
         place = CastReceiverPlace.PICKER,
         receivers = receivers,
         listsNothing = listsNothing,
-        connecting = attemptState as? CastStart.Connecting,
+        connecting = connecting,
         onCast = onCast,
         onDisconnect = onDisconnect,
         looking = stringResource(R.string.cast_looking_for_devices),
@@ -158,7 +161,7 @@ fun CastPickerContent(
 @Composable
 private fun PickerFailures(
     endedFailure: DisplayError?,
-    castFailure: CastStart.Failure?,
+    castFailure: DisplayError?,
 ) {
     endedFailure?.let { failure ->
         AndroidNotice(
@@ -168,13 +171,13 @@ private fun PickerFailures(
         )
     }
     castFailure?.let { failure ->
-        val receiver = failure.error.refusingReceiver
+        val receiver = failure.refusingReceiver
         if (receiver != null) {
             AndroidNotice(
                 title = stringResource(R.string.cast_refused_title, receiver),
-                advice = failure.error.line,
+                advice = failure.line,
                 // Details only for a fault core names beyond the line, which the notice shows already.
-                error = failure.error.takeIf { it.detail != null },
+                error = failure.takeIf { it.detail != null },
                 modifier =
                     Modifier
                         .padding(horizontal = ThemeSpace.edge)
@@ -183,7 +186,7 @@ private fun PickerFailures(
             )
         } else {
             AndroidNotice(
-                error = failure.error,
+                error = failure,
                 modifier = Modifier.padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related),
             )
         }
