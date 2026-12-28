@@ -12,20 +12,21 @@ use bae_gpui::{
 };
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports, BridgeError, BridgeErrorCategory, BridgeOpenError, BridgeReplacedBy,
-    RecordingBugReporter,
+    diagnostics::BugReports, BridgeError, BridgeErrorCategory, BridgeMemberRef, BridgeMembersView,
+    BridgeOpenError, BridgeReplacedBy, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     BootstrapOutcome, CreateLibraryForm, HostWiring, LibraryHost, LibrarySessionOpener, Outcome,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{
-    FakeAppHandle, FakeBridgeHost, FakeLibrary, FakePreparedLibrary, OwedAnswers, RecordedCall,
+    fake_alone, FakeAppHandle, FakeBridgeHost, FakeLibrary, FakePreparedLibrary, OwedAnswers,
+    RecordedCall,
 };
 use bae_gpui_services::file_panels::FilePanel;
 use bae_gpui_work_budgets::{
     check_for_updates, failed_switch_from_main_window, open_activity_from_title_bar,
-    restart_for_update, WorkBudget,
+    restart_for_update, switch_from_main_window, WorkBudget,
 };
 use gpui::{AppContext, TestAppContext};
 
@@ -509,6 +510,60 @@ fn switch(app: &mut FakeApp, id: &str) {
         app.root.update(cx, |root, _, cx| root.switch_library(id.into(), cx)).unwrap().unwrap();
     });
     app.settle().unwrap();
+}
+
+/// The members of a library whose person is `name`, with the `initials` that the title bar's
+/// person button draws.
+fn person_named(name: &str, initials: &str) -> BridgeMembersView {
+    fake_alone(BridgeMemberRef {
+        member: "member-1".into(),
+        name: name.into(),
+        initials: initials.into(),
+        avatar_version: None,
+    })
+}
+
+/// Whether the title bar's person button draws the initials `tile`.
+fn draws_initials(app: &mut FakeApp, tile: &'static str) -> bool {
+    app.window.visual.debug_bounds(tile).is_some()
+}
+
+/// Spec, §5.6: another library opens in place of the open one.
+#[gpui::test]
+async fn library_session_follows_a_profile_and_switches_in_the_same_window(
+    _cx: &mut TestAppContext,
+) {
+    let first = FakeLibrary::new("library-1");
+    first.set_members(Ok(person_named("Rowan", "R")));
+    let second = FakeLibrary::new("library-2");
+    second.set_members(Ok(person_named("Sage", "S")));
+    let mut host = FakeBridgeHost::with_library(first);
+    host.libraries.push(Arc::new(second));
+    let mut app = FakeApp::open(host).await;
+    app.settle().unwrap();
+    assert!(draws_initials(&mut app, "avatar-initials-R"));
+
+    let library = app.host.libraries[0].clone();
+    let renamed = WorkBudget::discrete("The person's name changes")
+        .allow_draws(1, "The person button draws the new initial");
+    app.counted(renamed, |_| library.set_members(Ok(person_named("Tamsin", "T"))));
+    assert!(draws_initials(&mut app, "avatar-initials-T"));
+
+    let main_window = app.root.update(&mut app.cx, |root, _, _| root.main_window_view());
+    let first_window = main_window.unwrap().expect("the library's main window shows");
+    app.counted(switch_from_main_window(), |app| app.switch_library("library-2"));
+    assert!(draws_initials(&mut app, "avatar-initials-S"));
+    assert!(first_window.upgrade().is_none(), "the first library's window is released");
+    assert_eq!(app.cx.windows().len(), 1);
+    assert_eq!(
+        session_calls(&app),
+        [
+            RecordedCall::new("open_library", "library-1, false"),
+            RecordedCall::new("open_library", "library-2, false"),
+            RecordedCall::new("close_library", "false"),
+        ]
+    );
+    app.finish();
 }
 
 #[gpui::test]

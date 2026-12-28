@@ -384,11 +384,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         }
     }
 
-    #[cfg(test)]
-    pub(super) fn active_service(&self) -> Option<&AppService<H::Handle>> {
-        self.lifecycle.service.as_ref()
-    }
-
     #[cfg(any(test, feature = "test-utils"))]
     pub(super) fn load_host(
         &mut self,

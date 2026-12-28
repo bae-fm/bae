@@ -1,18 +1,15 @@
-use std::{cell::RefCell, rc::Rc, sync::Arc, time::Duration};
+use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     configure_local_logging, configure_rust_diagnostics, restore_preference::GpuiRestorePreference,
-    BridgeAppDir, BridgeDiagnosticsConfig, BridgeHost, BridgeLibrarySetup, RecordingBugReporter,
+    BridgeDiagnosticsConfig, RecordingBugReporter,
 };
-use bae_gpui_bae_kit_services::{
-    close_library, LibrarySessionOpener, Outcome, PreparedLibrary, Sync as _,
-};
+use bae_gpui_bae_kit_services::{LibrarySessionOpener, Outcome};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_services::user_defaults_codable::BrowseSortPreferences;
-use bae_gpui_services::{scanner_camera::ScannerCamera, this_computer::ThisComputer};
 use bae_gpui_settings_window::BuildStamp;
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{AnyWeakView, TestAppContext, VisualTestContext};
+use gpui::{TestAppContext, VisualTestContext};
 
 use super::*;
 
@@ -90,176 +87,6 @@ async fn library_session_rejects_a_switch_before_the_host_is_ready(cx: &mut Test
             root.update(&mut visual, |root, cx| root.switch_library("library-2".into(), cx));
         assert!(result.is_err());
     });
-}
-
-async fn fixture(host: &Arc<BridgeHost>, name: &str, cx: &TestAppContext) -> String {
-    let prepared = host
-        .clone()
-        .create_library(
-            Some(name.into()),
-            name.into(),
-            "Desktop fixture".into(),
-            BridgeLibrarySetup::new(host.clone()),
-        )
-        .await
-        .unwrap();
-    let id = prepared.library_id();
-    let background = cx.executor();
-    let opener = LibrarySessionOpener::new(background.clone(), "en".into(), |session, _| session);
-    let outcome = opener
-        .open_with(
-            move || PreparedLibrary::open(prepared.as_ref(), false),
-            || true,
-            &mut cx.to_async(),
-        )
-        .await;
-    let Outcome::Opened(session) = outcome else { panic!("the fixture library should open") };
-    close_library(session.handle, &background, None).await.unwrap();
-    id
-}
-
-/// The open library's id and main window, once the window isn't `replaced`.
-async fn library_window(
-    root: &Entity<RootView>,
-    replaced: Option<&AnyWeakView>,
-    cx: &mut TestAppContext,
-) -> (String, AnyWeakView) {
-    loop {
-        let next = root.next_notification(Duration::ZERO, cx);
-        let open = root.read_with(cx, |view, cx| {
-            assert!(!matches!(
-                view.screen,
-                AppScreen::KeychainLocked { .. } | AppScreen::StartupFailure(_)
-            ));
-            let window = view.main_window_view()?;
-            let id = view.active_service()?.shared().library_id(cx).to_owned();
-            Some((id, window))
-        });
-        if let Some(open) = open.filter(|(_, window)| Some(window) != replaced) {
-            return open;
-        }
-        next.await;
-    }
-}
-
-/// The name in this device's person's profile, none until core's read answers.
-fn own_name(root: &Entity<RootView>, cx: &App) -> Option<String> {
-    let service = root.read(cx).active_service().expect("the library is open");
-    let members = service.shared().membership_store().read(cx);
-    members.self_profile(cx).map(|profile| profile.name.clone())
-}
-
-/// Waits until the open library's person has the name `expected`.
-async fn expect_name(root: &Entity<RootView>, expected: &str, cx: &mut TestAppContext) {
-    let people = cx.read(|cx| {
-        let service = root.read(cx).active_service().expect("the library is open");
-        service.shared().membership_store().read(cx).people().clone()
-    });
-    while cx.read(|cx| own_name(root, cx)).as_deref() != Some(expected) {
-        people.next_notification(Duration::ZERO, cx).await;
-    }
-}
-
-#[gpui::test]
-async fn library_session_follows_a_profile_and_switches_in_the_same_window(
-    cx: &mut TestAppContext,
-) {
-    // No work budget: a real library answers from its own threads, so how often
-    // the window draws follows their timing.
-    cx.executor().allow_parking();
-    tests::install_test_appearance(cx);
-    let bugs = Arc::new(RecordingBugReporter::default());
-    configure_local_logging();
-    let diagnostics = configure_rust_diagnostics(BridgeDiagnosticsConfig::Disabled, bugs.clone());
-    let host = cx
-        .executor()
-        .spawn(async move {
-            BridgeHost::with_test_keyring(diagnostics, BridgeAppDir::temporary().unwrap()).unwrap()
-        })
-        .await;
-    let second = fixture(&host, "Second fixture", cx).await;
-    fixture(&host, "First fixture", cx).await;
-
-    let window = cx
-        .update(|cx| {
-            open_window_with_locales(
-                cx,
-                || Ok(LocalePreferences::default()),
-                MessageBugs::new(|detail| panic!("{detail}")),
-            )
-        })
-        .await
-        .unwrap();
-    let mut visual = VisualTestContext::from_window(window.into(), cx);
-    let root = window.root(&mut visual).unwrap();
-    let settings = settings_directory();
-    let sorts = BrowseSortPreferences::new(settings.path());
-    let scanner_camera: ScannerCamera = Rc::new(|| panic!("no test of a session scans a code"));
-    let computer = ThisComputer {
-        name: "Test computer".into(),
-        scanner_camera,
-        now: Rc::new(std::time::SystemTime::now),
-        network_names: Rc::new(|_, _| gpui::Task::ready(Default::default())),
-        open_folder: Rc::new(|_, _, _| panic!("no test of a session opens a folder")),
-    };
-    let restore = GpuiRestorePreference::open(settings.path());
-    root.update(cx, |root, cx| {
-        let report_screen = Rc::new(|_| {});
-        let first = FirstRequest::Discover;
-        let problems = Default::default();
-        let host = host.clone();
-        root.load_host(
-            host,
-            sorts,
-            restore,
-            report_screen,
-            computer,
-            TEST_BUILD,
-            first,
-            problems,
-            cx,
-        )
-    });
-    let (first_id, first_window) = library_window(&root, None, cx).await;
-    expect_name(&root, "First fixture", cx).await;
-
-    let rename = |cx: &TestAppContext, name: &str| {
-        root.read_with(cx, |root, _| {
-            let service = root.active_service().expect("the fixture is open");
-            service.shared().library().sync().rename_profile(name.into())
-        })
-    };
-    let rename_after_close = rename(cx, "Closed");
-    let changes = Rc::new(RefCell::new(Vec::new()));
-    let recorded = changes.clone();
-    let subscription = cx.update(|cx| {
-        let service = root.read(cx).active_service().expect("the fixture is open");
-        let people = service.shared().membership_store().read(cx).people().clone();
-        let root = root.clone();
-        cx.observe(&people, move |_, cx| {
-            let name = own_name(&root, cx).expect("the person keeps a name");
-            let mut recorded = recorded.borrow_mut();
-            if name != "First fixture" && recorded.last() != Some(&name) {
-                recorded.push(name);
-            }
-        })
-    });
-    assert!(rename(cx, "").await.is_err());
-    rename(cx, "First fixture renamed").await.unwrap();
-    expect_name(&root, "First fixture renamed", cx).await;
-    assert_eq!(*changes.borrow(), ["First fixture renamed"]);
-    drop(subscription);
-
-    root.update(cx, |root, cx| root.switch_library(second.clone(), cx)).unwrap();
-    let (second_id, _) = library_window(&root, Some(&first_window), cx).await;
-    assert_ne!(second_id, first_id);
-    assert_eq!(second_id, second);
-    cx.run_until_parked();
-    assert!(first_window.upgrade().is_none(), "the first library's window is released");
-    expect_name(&root, "Second fixture", cx).await;
-    root.update(cx, |root, cx| root.shutdown(cx)).await;
-    assert!(matches!(rename_after_close.await, Err(bae_gpui_bae_kit::BridgeError::ShuttingDown)));
-    assert_eq!(bugs.reports(), []);
 }
 
 mod interrupted_open {

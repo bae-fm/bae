@@ -1,4 +1,7 @@
-use bae_gpui_app_host::pictures::{library_with_picture, png};
+use bae_gpui_app_host::{
+    component_window::enabled,
+    pictures::{library_with_picture, png},
+};
 use bae_gpui_bae_kit::{
     BridgeAdminChange, BridgeAdminChangeKind, BridgeAdminChangePlace, BridgeAdminChangeState,
     BridgeAdminChanges, BridgeDeviceCutOff, BridgeInviteEntry, BridgeMemberRole,
@@ -45,6 +48,23 @@ async fn save_renames_the_person(_cx: &mut TestAppContext) {
     let texts = settings.texts();
     assert!(texts.contains(&"Ana Lee".to_string()), "{texts:?}");
     assert!(!texts.contains(&"Save".to_string()), "{texts:?}");
+    settings.finish();
+}
+
+/// Spec, §5.3: a blank name is refused.
+#[gpui::test]
+async fn a_blank_name_keeps_save_off(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open(people::library()).await;
+    settings.click("you-rename");
+
+    let budget = WorkBudget::discrete("a_blank_name_keeps_save_off")
+        .allow_draws(3, "each typed space draws the field, and the first turns Save off");
+    settings.interaction(budget, |window| window.type_text("  "));
+
+    assert!(!enabled(&mut settings.window, "Save"));
+    settings.click("your-name-save");
+    assert!(settings.calls("rename_profile").is_empty());
+    assert!(settings.texts().contains(&"Save".to_string()), "the sheet stays");
     settings.finish();
 }
 
