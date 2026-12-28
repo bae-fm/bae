@@ -583,7 +583,7 @@ pub fn odile_unreachable() -> Person {
 
 /// Odile's page with albums that Discogs listed.
 pub fn odile_from_discogs() -> Person {
-    Person { albums_from_discogs: true, ..odile_lists(&ODILE_ANSWERED, None) }
+    Person { albums_from_discogs: true, ..odile() }
 }
 
 /// Tomas's page, of whom neither catalog has a record.

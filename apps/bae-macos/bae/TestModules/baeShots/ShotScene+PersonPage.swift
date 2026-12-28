@@ -64,10 +64,12 @@ extension ShotScene {
         },
         ShotScene(
             id: "mac.library.person.discogs-notice",
-            size: CGSize(width: 1200, height: 860),
+            // The page runs past the window, which fills the shots' free
+            // area, as its board draws it.
+            size: CGSize(width: 1200, height: 1170),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
-            personPageStage(.odileFromDiscogs, height: 860)
+            personPageStage(.odileFromDiscogs, height: 1170)
         },
         ShotScene(
             id: "mac.library.person.long",

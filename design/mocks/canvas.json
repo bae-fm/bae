@@ -6443,7 +6443,7 @@
    "y": 34170
   },
   "mac.library.person.discogs-notice.dc.html": {
-   "h": 860,
+   "h": 1170,
    "page": "home",
    "title": "MacOS: Artists, Discogs' data notice under a section",
    "w": 1200,
@@ -9195,7 +9195,7 @@
    "y": 17100
   },
   "gpui.library.person.discogs-notice.dc.html": {
-   "h": 860,
+   "h": 1170,
    "page": "gpui-library",
    "title": "Windows and Linux: Artists, Discogs' data notice under a section",
    "w": 1200,

@@ -384,7 +384,7 @@ extension BoardPerson {
 
     /// Odile's page with albums that Discogs listed.
     static var odileFromDiscogs: BoardPerson {
-        var person = odileLists(lacked: odileAnswered)
+        var person = odile
         person.albumsFromDiscogs = true
         return person
     }
