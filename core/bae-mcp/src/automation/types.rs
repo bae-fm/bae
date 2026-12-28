@@ -554,6 +554,7 @@ pub(crate) enum AutomationPrepareStep {
     Queued,
     ValidatingSourceFiles,
     LookingUpPeople,
+    MusicBrainzBusy,
 }
 
 /// Mirrors bae-import's `ImportPhase`.

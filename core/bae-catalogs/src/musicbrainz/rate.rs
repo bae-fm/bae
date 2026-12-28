@@ -2,11 +2,12 @@
 //! what a response says of the rate, and which failures are asked again.
 
 use super::{MusicBrainz, MusicBrainzError};
-use crate::rate_limiter::{RateAnswer, WindowCount};
+use crate::rate_limiter::{CallClass, RateAnswer, RowChange, WindowCount};
 use bae_util::retry::{Repeat, RetryPolicy};
 use reqwest::header::HeaderMap;
 use reqwest::StatusCode;
 use std::time::{Duration, SystemTime};
+use tracing::warn;
 
 /// A request every 1.2 seconds: a sixth under the one a second MusicBrainz
 /// allows an address (<https://musicbrainz.org/doc/MusicBrainz_API/Rate_Limiting>).
@@ -50,7 +51,7 @@ pub(super) fn repeat_mb(error: &MusicBrainzError) -> Repeat {
 
 /// How MusicBrainz is asked again after a server error or a lost connection.
 /// A 503 its rate limiter sends is not repeated here — the limiter holds every
-/// request until the refusing window starts over (see [`MusicBrainz::send`]);
+/// request until it may be sent again (see [`MusicBrainz::send`]);
 /// a 503 without a rate-limit zone is the servers failing. The waits double
 /// from one second, giving a failing server some fifteen seconds in all to
 /// recover, and each is jittered, since a server failing everyone at once
@@ -64,28 +65,50 @@ impl MusicBrainz {
     /// Wrap one request in the client's own retry policy — a caller shouldn't
     /// have to know which of these failures are worth repeating. (Discogs
     /// does the same.)
-    pub(super) async fn retried<F, Fut, T>(&self, label: &str, f: F) -> Result<T, MusicBrainzError>
+    ///
+    /// The request counts as one call of `class` waiting for MusicBrainz's
+    /// answer from here to its end, its repeats included.
+    pub(super) async fn retried<F, Fut, T>(
+        &self,
+        label: &str,
+        class: CallClass,
+        f: F,
+    ) -> Result<T, MusicBrainzError>
     where
         F: Fn() -> Fut,
         Fut: std::future::Future<Output = Result<T, MusicBrainzError>>,
     {
+        let calling = self.limiter.calling(class);
+        if let Some(RowChange::Abandoned { refusals, lasted }) = calling.abandoned() {
+            warn!(
+                "MusicBrainz had turned {refusals} request(s) in a row away over {lasted:?} \
+                 when bae stopped asking"
+            );
+        }
         let clock = self.http.clock().as_ref();
         bae_util::retry::retry_with_backoff_if(clock, RETRY, label, repeat_mb, f).await
     }
 }
 
 /// The header MusicBrainz's rate limiter names the refusing zone in: `per-ip`
-/// for this address over its rate, `global` for the servers over theirs. Only
-/// a refusal carries it.
+/// for this address over its rate, `global` for the servers over theirs.
+/// MusicBrainz also refuses searches with `search`. Only a refusal carries
+/// it.
 pub(super) const RATE_ZONE: &str = "x-ratelimit-zone";
+
+/// The zone that refuses this address for its own rate. Every other zone
+/// refuses whoever asks: the servers are too busy
+/// (<https://community.metabrainz.org/t/259737/2>).
+const PER_ADDRESS_ZONE: &str = "per-ip";
 
 /// What a MusicBrainz response says of its rate.
 ///
 /// Its rate limiter turns a request away with a 503 naming the zone that
 /// refused it in `X-RateLimit-Zone`, when that zone's window starts over in
 /// `X-RateLimit-Reset` (whole seconds since the epoch), and a `Retry-After`;
-/// the request is held until the later of the two. A 503 without a zone is
-/// the servers failing, an error like any other.
+/// the request is held until the later of the two, or longer while a row of
+/// refusals of everyone lasts. A server error without a zone is the servers
+/// failing, an error like any other, which ends no row.
 ///
 /// Every other response counts the servers' shared window:
 /// `X-RateLimit-Remaining` of the `X-RateLimit-Limit` requests (some
@@ -100,10 +123,19 @@ pub(super) fn mb_rate_answer(
     now: SystemTime,
 ) -> RateAnswer {
     let resets_in = bae_util::http::wait_until_epoch(headers, "x-ratelimit-reset", now);
-    if status == StatusCode::SERVICE_UNAVAILABLE && headers.contains_key(RATE_ZONE) {
-        return RateAnswer::Refused {
-            wait: [bae_util::http::told_wait(headers, now), resets_in].into_iter().flatten().max(),
-        };
+    if status == StatusCode::SERVICE_UNAVAILABLE {
+        if let Some(zone) = headers.get(RATE_ZONE) {
+            let wait =
+                [bae_util::http::told_wait(headers, now), resets_in].into_iter().flatten().max();
+            return if zone == PER_ADDRESS_ZONE {
+                RateAnswer::Refused { wait }
+            } else {
+                RateAnswer::Overloaded { wait }
+            };
+        }
+    }
+    if status.is_server_error() {
+        return RateAnswer::Failing;
     }
     let remaining = headers
         .get("x-ratelimit-remaining")

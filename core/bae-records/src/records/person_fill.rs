@@ -278,9 +278,9 @@ impl Records {
     /// `session`, with the pictures cached in `images`, in the library's
     /// `languages`, then what each person
     /// their fills name as a member or a band, and the library lacks, is
-    /// filled with: their texts and picture, and no members or bands. A
-    /// source that can't be reached, or a picture that can't be fetched,
-    /// fails the fetch, naming the person.
+    /// filled with: their texts and picture, and no members or bands. Each
+    /// source call is admitted as `class`. A source that can't be reached, or
+    /// a picture that can't be fetched, fails the fetch, naming the person.
     pub async fn fetch_people_fills(
         &self,
         session: bae_catalogs::providers::CatalogSession,
@@ -288,8 +288,9 @@ impl Records {
         diagnostics: &bae_diagnostics::Diagnostics,
         languages: Vec<String>,
         mut targets: Vec<FillTarget>,
+        class: bae_catalogs::rate_limiter::CallClass,
     ) -> Result<PeopleFills, FillFetchError> {
-        let fetcher = &PersonFetcher::new(session, images, diagnostics.clone(), languages);
+        let fetcher = &PersonFetcher::new(session, images, diagnostics.clone(), languages, class);
         let ids: Vec<String> = targets.iter().map(|target| target.person_id.clone()).collect();
         let keeping = self
             .store

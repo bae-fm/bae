@@ -32,7 +32,8 @@ coven::fragment!(
             'finalizing', 'reading_pick'), 0) AND @parent.draft_valid))), 0),
         'can_CancelImport', COALESCE((@parent.item = 'candidate' AND @parent.actionable
             AND st.import_step IN ('queued', 'validating_source_files',
-            'looking_up_people', 'reading_files', 'measuring_loudness')), 0),
+            'looking_up_people', 'musicbrainz_busy', 'reading_files',
+            'measuring_loudness')), 0),
         'can_Identify', COALESCE((@parent.item = 'candidate' AND @parent.actionable AND
             NOT (st.import_step IS NOT NULL) AND @parent.tab = 'pending' AND NOT
             COALESCE(st.identification IN ('queued', 'running', 'finalizing',

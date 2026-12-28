@@ -139,6 +139,12 @@ impl CatalogSessions {
         }
     }
 
+    /// Return once MusicBrainz keeps a call of `work` waiting, or once it no
+    /// longer does, as `waiting` says ([`Providers::musicbrainz_held_up`]).
+    pub async fn musicbrainz_held_up(&self, work: CallWork, waiting: bool) {
+        self.providers.musicbrainz_held_up(work, waiting).await;
+    }
+
     /// The catalogs as this library may ask them right now: those the person
     /// has switched on, and Discogs as the stored key allows. No client while
     /// no key is stored or the stored one was rejected. Otherwise the one

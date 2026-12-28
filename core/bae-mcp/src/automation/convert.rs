@@ -610,7 +610,7 @@ pub(super) fn cover_selection(selection: AutomationCoverSelection) -> CoverSelec
 mirror_enum! {
     AutomationPrepareStep = PrepareStep,
     from_core: pub(crate) fn,
-    variants: { Queued, ValidatingSourceFiles, LookingUpPeople },
+    variants: { Queued, ValidatingSourceFiles, LookingUpPeople, MusicBrainzBusy },
 }
 
 mirror_enum! {

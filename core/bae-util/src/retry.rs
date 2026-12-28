@@ -74,8 +74,9 @@ impl RetryPolicy {
         span / 2 + span.mul_f64(draw.clamp(0.0, 1.0) / 2.0)
     }
 
-    /// The wait before repeat `retry`, drawn within its span.
-    fn drawn_wait(&self, retry: u32) -> Duration {
+    /// The wait before repeat `retry`, drawn within its span: for a caller
+    /// that counts its own repeats and waits them out itself.
+    pub fn drawn_wait(&self, retry: u32) -> Duration {
         self.wait(retry, rand::rng().random::<f64>())
     }
 }
@@ -136,8 +137,8 @@ impl Repeat {
 /// server asking for more than a minute is saying it is down for now, not
 /// busy, and the lookup ends at once rather than asking early only to be
 /// turned away again. (Discogs's and MusicBrainz's rate refusals never come
-/// through here: their clients hold every request for whatever wait a refusal
-/// names, and send the refused one again.)
+/// through here: their clients hold every request for at least the wait a
+/// refusal names, up to a minute, and send the refused one again.)
 const LONGEST_TOLD_WAIT: Duration = Duration::from_secs(60);
 
 /// One attempt's outcome for [`retry_classified`], for callers whose retry

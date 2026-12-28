@@ -206,12 +206,13 @@ fn commons_file_address(file: &str) -> String {
 
 /// Ask the sources the records of `request` lead to, publishing each one's
 /// state on `states` (which starts as [`SourcesSnapshot::asking`]) as it
-/// answers. Returns once every source has.
+/// answers, each call admitted as `class`. Returns once every source has.
 pub(crate) async fn ask_sources(
     providers: &Providers,
     discogs: Option<&Arc<DiscogsClient>>,
     request: PersonSourcesRequest,
     states: &watch::Sender<SourcesSnapshot>,
+    class: CallClass,
 ) {
     if states.borrow().sources.is_empty() {
         return;
@@ -222,27 +223,26 @@ pub(crate) async fn ask_sources(
     };
     let ask_musicbrainz = async {
         let id = request.musicbrainz.as_deref()?;
-        let answer =
-            providers.lookup_musicbrainz_artist(id, CallClass::REQUESTED).await.map(|artist| {
-                let mut bios = BTreeMap::new();
-                if let Some(annotation) = artist.annotation {
-                    bios.insert(ENGLISH.to_string(), annotation);
-                }
-                SourceValues {
-                    name: Some(artist.name).filter(|name| !name.trim().is_empty()),
-                    bios,
-                    links: artist
-                        .links
-                        .into_iter()
-                        .map(|url| SourceLink { language: None, url })
-                        .collect(),
-                    other_names: artist.aliases,
-                    pictures: Vec::new(),
-                    members: artist.members,
-                    bands: artist.bands,
-                    says: Some(artist.says).filter(|says| !says.is_empty()),
-                }
-            });
+        let answer = providers.lookup_musicbrainz_artist(id, class).await.map(|artist| {
+            let mut bios = BTreeMap::new();
+            if let Some(annotation) = artist.annotation {
+                bios.insert(ENGLISH.to_string(), annotation);
+            }
+            SourceValues {
+                name: Some(artist.name).filter(|name| !name.trim().is_empty()),
+                bios,
+                links: artist
+                    .links
+                    .into_iter()
+                    .map(|url| SourceLink { language: None, url })
+                    .collect(),
+                other_names: artist.aliases,
+                pictures: Vec::new(),
+                members: artist.members,
+                bands: artist.bands,
+                says: Some(artist.says).filter(|says| !says.is_empty()),
+            }
+        });
         Some(publish(FetchedSource::MusicBrainz, state_of("MusicBrainz", answer)))
     };
     let ask_discogs = async {
@@ -250,7 +250,7 @@ pub(crate) async fn ask_sources(
         let state = match discogs {
             None => SourceState::NeedsKey,
             Some(client) => {
-                let answer = client.get_artist(id, CallClass::REQUESTED).await.map(|artist| {
+                let answer = client.get_artist(id, class).await.map(|artist| {
                     let mut bios = BTreeMap::new();
                     if let Some(profile) = artist.profile {
                         bios.insert(ENGLISH.to_string(), profile);
@@ -303,7 +303,7 @@ pub(crate) async fn ask_sources(
             };
             (state.clone(), state)
         }
-        Some(item) => ask_wikimedia(providers, &item, &request.languages).await,
+        Some(item) => ask_wikimedia(providers, &item, &request.languages, class).await,
     };
     publish(FetchedSource::Wikipedia, wikipedia);
     publish(FetchedSource::Commons, commons);
@@ -315,8 +315,9 @@ async fn ask_wikimedia(
     providers: &Providers,
     item: &str,
     languages: &[String],
+    class: CallClass,
 ) -> (SourceState, SourceState) {
-    let person = match providers.fetch_wikidata_person(item, CallClass::REQUESTED).await {
+    let person = match providers.fetch_wikidata_person(item, class).await {
         Ok(person) => person,
         Err(error) => {
             let state = state_of::<WikidataError>("Wikidata", Err(error));
@@ -332,7 +333,7 @@ async fn ask_wikimedia(
         let Some(title) = person.wikipedia_pages.get(language) else {
             continue;
         };
-        match providers.fetch_wikipedia_summary(language, title, CallClass::REQUESTED).await {
+        match providers.fetch_wikipedia_summary(language, title, class).await {
             Ok(Some(summary)) => {
                 values.bios.insert(language.clone(), summary.extract);
                 values

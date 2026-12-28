@@ -64,6 +64,8 @@ extension PreviewData {
     /// identified and waiting.
     public enum NorthboundStanding {
         case importing
+        /// Its import waits on a MusicBrainz that turns everyone away.
+        case waitingOnMusicBrainz
         case identified
 
         private static let importingStep = BridgeImportStep.running(
@@ -77,8 +79,26 @@ extension PreviewData {
                     [],
                     status: .line(line: .importing(step: Self.importingStep))
                 )
+            case .waitingOnMusicBrainz:
+                PreviewData.triageLive(
+                    [],
+                    status: .line(
+                        line: .importing(
+                            step: .preparing(step: .musicBrainzBusy)
+                        )
+                    )
+                )
             case .identified:
                 PreviewData.triageLive(PreviewData.boardDraftActions)
+            }
+        }
+
+        /// How far through its step Northbound's import is, which a step
+        /// that waits does not say.
+        var percents: [Data: UInt32] {
+            switch self {
+            case .importing, .identified: [BoardFolder.northbound.key: 60]
+            case .waitingOnMusicBrainz: [:]
             }
         }
     }

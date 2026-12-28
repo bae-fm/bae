@@ -23,6 +23,7 @@ pub enum BridgePrepareStep {
     Queued,
     ValidatingSourceFiles,
     LookingUpPeople,
+    MusicBrainzBusy,
 }
 
 impl BridgePrepareStep {
@@ -31,6 +32,7 @@ impl BridgePrepareStep {
             Self::Queued => "core.import.prepare.queued",
             Self::ValidatingSourceFiles => "core.import.prepare.validating_source_files",
             Self::LookingUpPeople => "core.import.prepare.looking_up_people",
+            Self::MusicBrainzBusy => "core.import.prepare.musicbrainz_busy",
         }
     }
 }
@@ -65,7 +67,7 @@ mirror_enum! {
     #[cfg(desktop)]
     BridgePrepareStep = bae_import::PrepareStep,
     from_core: fn,
-    variants: { Queued, ValidatingSourceFiles, LookingUpPeople },
+    variants: { Queued, ValidatingSourceFiles, LookingUpPeople, MusicBrainzBusy },
 }
 
 mirror_enum! {

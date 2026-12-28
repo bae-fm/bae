@@ -312,6 +312,7 @@ fn produced_keys() -> Vec<String> {
         BridgePrepareStep::Queued,
         BridgePrepareStep::ValidatingSourceFiles,
         BridgePrepareStep::LookingUpPeople,
+        BridgePrepareStep::MusicBrainzBusy,
     ] {
         keys.push(bridge_prepare_step_key(step));
     }

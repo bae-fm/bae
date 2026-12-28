@@ -8,6 +8,7 @@ use bae_catalogs::artist_search::CatalogSearchState;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::person_sources::{PersonSourcesRequest, SourcesSnapshot};
 use bae_catalogs::providers::CatalogSession;
+use bae_catalogs::rate_limiter::CallClass;
 use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 
 use super::answer_watch::{ask_panics, AnswerWatch, AskedRead, LibraryRead};
@@ -217,7 +218,7 @@ impl PeopleServices {
         self.library.manager().spawn_stoppable_task(
             "ask a person's sources",
             stop.clone(),
-            async move { session.ask_person_sources(request, &sender).await },
+            async move { session.ask_person_sources(request, &sender, CallClass::REQUESTED).await },
             on_panic,
         )?;
         Ok(AnswerWatch::new(states, stop, panics, library, move |snapshot, read| {
@@ -279,6 +280,7 @@ impl PeopleServices {
                         self.library.diagnostics(),
                         languages,
                         vec![target],
+                        CallClass::REQUESTED,
                     )
                     .await
                     .map_err(bae_app_base::LibraryError::from)?;

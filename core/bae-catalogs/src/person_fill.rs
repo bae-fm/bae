@@ -13,6 +13,7 @@ use crate::person_sources::{
     SourcesSnapshot,
 };
 use crate::providers::CatalogSession;
+use crate::rate_limiter::CallClass;
 use crate::remote_image::RemoteImage;
 
 /// The source a filled bio comes from.
@@ -344,6 +345,8 @@ pub struct PersonFetcher {
     diagnostics: bae_diagnostics::Diagnostics,
     /// The library's languages, canonical tags in the library's order.
     languages: Vec<String>,
+    /// How the sources' calls are admitted, and the work they are part of.
+    class: CallClass,
 }
 
 impl PersonFetcher {
@@ -352,8 +355,9 @@ impl PersonFetcher {
         images: std::sync::Arc<dyn PictureImages>,
         diagnostics: bae_diagnostics::Diagnostics,
         languages: Vec<String>,
+        class: CallClass,
     ) -> Self {
-        Self { session, images, diagnostics, languages }
+        Self { session, images, diagnostics, languages, class }
     }
 
     /// What the sources `records` leads to give the person, as far as `reach`
@@ -371,7 +375,7 @@ impl PersonFetcher {
             discogs: records.discogs.clone(),
             languages: self.languages.clone(),
         };
-        let fill = self.session.fetch_person_fill(request, reach).await?;
+        let fill = self.session.fetch_person_fill(request, reach, self.class).await?;
         let picture = match records.discogs.as_deref().filter(|_| picture) {
             Some(discogs_id) => self.discogs_picture(discogs_id).await?,
             None => None,

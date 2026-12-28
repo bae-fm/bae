@@ -8,9 +8,9 @@ use bae_gpui_bae_kit::{
     BridgeCoverImageSource, BridgeDraftAlbum, BridgeDraftReleaseLines, BridgeDurationUnits,
     BridgeEditionLabel, BridgeFactTerm, BridgeFileAudition, BridgeFolderCandidate,
     BridgeFolderCheck, BridgeFolderImageFocus, BridgeFolderImageNeighbors, BridgeFolderImages,
-    BridgeImportCandidateHead, BridgeImportStep, BridgeInvalidCandidateFiles, BridgeLabelRow,
-    BridgeLeftOutAudio, BridgeLibraryAlbumLinks, BridgeLibraryAlbumMatch, BridgeLibraryStatus,
-    BridgeListPlace, BridgeLookupCatalog, BridgeLookupRef, BridgeMappingFile, BridgeMappingFileRow,
+    BridgeImportCandidateHead, BridgeInvalidCandidateFiles, BridgeLabelRow, BridgeLeftOutAudio,
+    BridgeLibraryAlbumLinks, BridgeLibraryAlbumMatch, BridgeLibraryStatus, BridgeListPlace,
+    BridgeLookupCatalog, BridgeLookupRef, BridgeMappingFile, BridgeMappingFileRow,
     BridgeMappingImage, BridgeMappingRole, BridgeMediaCount, BridgeMedium,
     BridgeMetadataPresentation, BridgeMetadataProvenance, BridgeNeedsYouReason, BridgePackaging,
     BridgePeopleStanding, BridgePersonStanding, BridgePressingFacts, BridgePressingLink,
@@ -399,10 +399,7 @@ pub fn northbound(standing: Northbound, left_out: bool) -> FakeCandidate {
     draft.release_lines = Some(pressing.lines(18));
     from_record(&mut draft, "northbound");
     let mut head = drafting_head(Folder::Northbound);
-    if standing == Northbound::Importing {
-        let step = BridgeImportStep::Running {
-            phase: bae_gpui_bae_kit::BridgeImportPhase::MeasuringLoudness,
-        };
+    if let Some(step) = standing.step() {
         head.live = BridgeCandidateLiveState {
             import: Some(step.clone()),
             offers: offers(&[]),

@@ -9,11 +9,101 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
 /// A 503 from MusicBrainz's rate limiter, naming the zone that refused.
-fn rate_refusal(extra_headers: &str) -> String {
+fn refusal(zone: &str, extra_headers: &str) -> String {
     format!(
-        "HTTP/1.1 503 Service Unavailable\r\nx-ratelimit-zone: per-ip\r\n{extra_headers}\
+        "HTTP/1.1 503 Service Unavailable\r\nx-ratelimit-zone: {zone}\r\n{extra_headers}\
          Content-Length: 0\r\n\r\n"
     )
+}
+
+/// A refusal of this address for its own rate.
+fn rate_refusal(extra_headers: &str) -> String {
+    refusal("per-ip", extra_headers)
+}
+
+/// The waits a lookup of each of `ids` takes on a clock that passes each as
+/// it is armed, over a client with no request interval, against a server
+/// answering `script`.
+async fn waits_over(script: Vec<String>, ids: &[&str]) -> Vec<Duration> {
+    let (url, _, _) = raw_server(script).await;
+    let clock =
+        Arc::new(coven::PollingClock::new(Arc::new(coven::FixedClock::new(std::time::UNIX_EPOCH))));
+    let musicbrainz = MusicBrainz::for_test(
+        Http::for_test().serve("musicbrainz.org", &url).on_clock(clock.clone()),
+    );
+    for id in ids {
+        musicbrainz
+            .fetch_release_group_json(id, CallClass::REQUESTED)
+            .await
+            .expect("the lookup answers");
+    }
+    clock.waited()
+}
+
+/// While the servers turn everyone away, each further refusal in a row holds
+/// longer, up to a minute, jittered within the upper half of its doubled
+/// span; the first answer ends the row, so the next refusal holds as the
+/// first did.
+async fn assert_refusals_in_a_row_hold_longer(zone: &str) {
+    let busy = refusal(zone, "retry-after: 1\r\n");
+    let mut script = vec![busy.clone(); 9];
+    script.extend([release_group_ok("rg-first"), busy, release_group_ok("rg-second")]);
+
+    let waits = waits_over(script, &["rg-first", "rg-second"]).await;
+
+    assert_eq!(waits.len(), 10, "{waits:?}");
+    assert_eq!(waits[0], Duration::from_secs(1), "the first holds as asked");
+    for (doublings, wait) in waits[..9].iter().enumerate().skip(1) {
+        let span = Duration::from_secs(1 << doublings);
+        let least = (span / 2).min(Duration::from_secs(30));
+        let most = span.min(Duration::from_secs(60));
+        assert!(
+            (least..=most).contains(wait),
+            "refusal {} held {wait:?}, not {least:?} to {most:?}",
+            doublings + 1
+        );
+    }
+    assert_eq!(waits[9], Duration::from_secs(1), "the answer ended the row");
+}
+
+#[tokio::test]
+async fn each_global_refusal_in_a_row_holds_longer_until_an_answer() {
+    assert_refusals_in_a_row_hold_longer("global").await;
+}
+
+#[tokio::test]
+async fn each_search_refusal_in_a_row_holds_longer_until_an_answer() {
+    assert_refusals_in_a_row_hold_longer("search").await;
+}
+
+/// A server error that names no zone is no answer: the refusal after it goes
+/// on with the row, so it holds longer than the first did.
+#[tokio::test]
+async fn a_server_error_does_not_end_a_row_of_refusals() {
+    let busy = refusal("global", "retry-after: 4\r\n");
+    let failing = "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\n\r\n".to_string();
+    let script = vec![busy.clone(), failing, busy, release_group_ok("rg-failing")];
+
+    let waits = waits_over(script, &["rg-failing"]).await;
+
+    // The first hold, the repeat's backoff, then the second refusal's hold.
+    let [first, _backoff, second] = waits[..] else {
+        panic!("two holds around one backoff: {waits:?}");
+    };
+    assert_eq!(first, Duration::from_secs(4));
+    assert!(second > first, "the row went on: {waits:?}");
+}
+
+/// A refusal of this address holds as long as it asks, however many there
+/// are.
+#[tokio::test]
+async fn refusals_of_this_address_hold_what_they_ask_each_time() {
+    let mut script = vec![rate_refusal("retry-after: 3\r\n"); 4];
+    script.push(release_group_ok("rg-paced"));
+
+    let waits = waits_over(script, &["rg-paced"]).await;
+
+    assert_eq!(waits, [Duration::from_secs(3); 4]);
 }
 
 fn release_group_ok(id: &str) -> String {

@@ -6,10 +6,10 @@ use bae_gpui_bae_kit::{
     BridgeFolderReleaseDecisionKey, BridgeIdentifyingStep, BridgeImportGroupHeader,
     BridgeImportGroupMember, BridgeImportListItem, BridgeImportPhase, BridgeImportStep,
     BridgeImportedRelease, BridgeInvalidCandidate, BridgeInvalidReason, BridgeNeedsYouReason,
-    BridgePendingBadge, BridgeReleaseRecord, BridgeRowBadge, BridgeSelectionOffer,
-    BridgeSkippedTags, BridgeTriageGroup, BridgeTriageImportStatus, BridgeTriageListLiveState,
-    BridgeTriagePlacement, BridgeTriageReading, BridgeTriageRow, BridgeTriageRowStatus,
-    BridgeTriageStateLine,
+    BridgePendingBadge, BridgePrepareStep, BridgeReleaseRecord, BridgeRowBadge,
+    BridgeSelectionOffer, BridgeSkippedTags, BridgeTriageGroup, BridgeTriageImportStatus,
+    BridgeTriageListLiveState, BridgeTriagePlacement, BridgeTriageReading, BridgeTriageRow,
+    BridgeTriageRowStatus, BridgeTriageStateLine,
 };
 
 use crate::main_window::credit;
@@ -82,6 +82,8 @@ impl Folder {
 pub enum Northbound {
     /// Its import is measuring loudness.
     Importing,
+    /// Its import waits on a MusicBrainz that turns everyone away.
+    WaitingOnMusicBrainz,
     /// Identified, waiting for its import.
     Identified,
 }
@@ -97,9 +99,20 @@ pub enum FoundList {
     Identifying,
 }
 
-/// The step that Northbound's import is at.
-const MEASURING: BridgeImportStep =
-    BridgeImportStep::Running { phase: BridgeImportPhase::MeasuringLoudness };
+impl Northbound {
+    /// The step that Northbound's import is at, when it has one.
+    pub(super) fn step(self) -> Option<BridgeImportStep> {
+        match self {
+            Self::Importing => {
+                Some(BridgeImportStep::Running { phase: BridgeImportPhase::MeasuringLoudness })
+            }
+            Self::WaitingOnMusicBrainz => {
+                Some(BridgeImportStep::Preparing { step: BridgePrepareStep::MusicBrainzBusy })
+            }
+            Self::Identified => None,
+        }
+    }
+}
 
 /// The offers of `actions`, each for one candidate.
 pub(super) fn offers(actions: &[BridgeCandidateAction]) -> Vec<BridgeSelectionOffer> {
@@ -338,11 +351,11 @@ pub(super) fn found(northbound: Northbound, list: FoundList) -> Vec<BridgeImport
     } else {
         needs_you(BridgeNeedsYouReason::NotFound)
     };
-    let northbound_live = match northbound {
-        Northbound::Importing => with_status(BridgeTriageRowStatus::Line {
-            line: BridgeTriageStateLine::Importing { step: MEASURING },
+    let northbound_live = match northbound.step() {
+        Some(step) => with_status(BridgeTriageRowStatus::Line {
+            line: BridgeTriageStateLine::Importing { step },
         }),
-        Northbound::Identified => live(draft_offers()),
+        None => live(draft_offers()),
     };
     let (long_weekend_reading, long_weekend_live) = if identifying_run {
         (prefilled("Long Weekend", "The Cold Assassins"), live(draft_offers()))

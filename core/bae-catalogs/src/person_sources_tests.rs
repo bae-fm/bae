@@ -60,7 +60,7 @@ async fn ask(
     let (states, _watch) = watch::channel(SourcesSnapshot::asking(&request));
     tokio::time::timeout(
         std::time::Duration::from_secs(20),
-        ask_sources(providers, discogs, request, &states),
+        ask_sources(providers, discogs, request, &states, CallClass::REQUESTED),
     )
     .await
     .expect("the sources finish");

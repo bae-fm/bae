@@ -2,6 +2,7 @@ use super::cover_image::ImportCover;
 use super::*;
 use crate::import_cancel::{ImportRunEnd, ImportStop};
 use crate::types::{ImportStep, TrackAudio};
+use bae_catalogs::rate_limiter::{CallClass, CallPriority};
 use bae_util::task_failure::{caught, TaskFailed};
 
 impl ImportService {
@@ -118,22 +119,11 @@ impl ImportService {
         let expected_edit_revision = expectation.candidate.file_edit_revision;
 
         let import_start = std::time::Instant::now();
-        self.event_tx
-            .send_once_written(
-                crate::ImportEvent::ImportProgress {
-                    candidate_key: candidate_key.clone(),
-                    progress: ImportProgress::Preparing {
-                        import_id: import_id.clone(),
-                        step: PrepareStep::ValidatingSourceFiles,
-                    },
-                },
-                self.runtime.move_import(
-                    &candidate_key,
-                    &import_id,
-                    Some(ImportStep::Preparing(PrepareStep::ValidatingSourceFiles)),
-                ),
-            )
-            .await?;
+        let run = ImportRun { import_id: &import_id, candidate_key: &candidate_key };
+        self.prepare_at(run, PrepareStep::ValidatingSourceFiles).await?;
+        // This import's calls to the catalogs, told apart from every other's.
+        let work = self.catalogs.new_work();
+        let class = CallClass::of_work(CallPriority::Requested, work);
 
         let stored_candidate = match self
             .tables
@@ -231,13 +221,14 @@ impl ImportService {
         let records = match &release_link {
             // Boxed: the worker thread's stack holds this future whole.
             Some(link) => {
-                Box::pin(linked_records(
+                let reading = Box::pin(linked_records(
                     &self.release_reads,
                     &self.tables,
                     &expected_content_hash,
                     link,
-                ))
-                .await?
+                    class,
+                ));
+                self.asking_catalogs(run, PrepareStep::ValidatingSourceFiles, work, reading).await?
             }
             None => Vec::new(),
         };
@@ -260,8 +251,8 @@ impl ImportService {
         // The data of the people this import creates who link a catalog
         // record is fetched now, before any file is read or row written: what
         // their sources give, and Discogs' picture. A source that can't be
-        // reached gives nothing; a picture that can't be fetched fails the
-        // import, and importing again fetches again.
+        // reached, or a picture that can't be fetched, fails the import, and
+        // importing again fetches again.
         let new_people = self
             .records
             .people_to_fill(
@@ -271,24 +262,11 @@ impl ImportService {
             )
             .await?;
         if !new_people.is_empty() {
-            self.event_tx
-                .send_once_written(
-                    crate::ImportEvent::ImportProgress {
-                        candidate_key: candidate_key.clone(),
-                        progress: ImportProgress::Preparing {
-                            import_id: import_id.clone(),
-                            step: PrepareStep::LookingUpPeople,
-                        },
-                    },
-                    self.runtime.move_import(
-                        &candidate_key,
-                        &import_id,
-                        Some(ImportStep::Preparing(PrepareStep::LookingUpPeople)),
-                    ),
-                )
-                .await?;
+            self.prepare_at(run, PrepareStep::LookingUpPeople).await?;
         }
-        let fills = self.fetch_people_fills(new_people).await?;
+        let looking_up = Box::pin(self.fetch_people_fills(new_people, class));
+        let fills =
+            self.asking_catalogs(run, PrepareStep::LookingUpPeople, work, looking_up).await?;
 
         // Audio the draft has no track for is not the release's.
         let release_files: Vec<_> = categorized
@@ -315,7 +293,7 @@ impl ImportService {
 
         self.run_import(
             CommittedCandidate { source, expectation: expectation.clone() },
-            ImportRun { import_id: &import_id, candidate_key: &candidate_key },
+            run,
             destination,
             &mut prepared,
             ImportFiles {
@@ -775,12 +753,12 @@ async fn linked_records(
     tables: &crate::tables::ImportTables,
     content_hash: &str,
     link: &crate::ReleaseLink,
+    class: CallClass,
 ) -> Result<Vec<bae_catalogs::records::ReleaseRecord>, crate::ImportError> {
     let releases = match link {
         crate::ReleaseLink::Album(_) => Vec::new(),
         crate::ReleaseLink::Pressing(pressing) => {
-            let (primary, partners) =
-                reads.claimed(pressing, bae_catalogs::rate_limiter::CallClass::REQUESTED).await?;
+            let (primary, partners) = reads.claimed(pressing, class).await?;
             std::iter::once(primary).chain(partners).map(|read| read.stored).collect()
         }
     };

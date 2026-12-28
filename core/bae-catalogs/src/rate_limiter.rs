@@ -1,16 +1,21 @@
 //! Admission control for provider API clients: requests spaced under the
 //! provider's published rate, held while the provider's own count of its
 //! window says it is nearly spent, and held all together when the provider
-//! turns one away for its rate.
+//! turns one away for its rate, or longer each time while it turns everyone
+//! away.
 
 use std::collections::{BTreeSet, VecDeque};
 use std::sync::Mutex;
 use std::time::Duration;
 
+use bae_util::retry::RetryPolicy;
 use coven::ClockRef;
 use tokio::sync::Notify;
 
+mod callers;
 mod ledger;
+use callers::Callers;
+pub use callers::Calling;
 use ledger::Ledger;
 
 /// How soon a person needs a call's answer, which orders its admission:
@@ -68,17 +73,42 @@ impl CallClass {
 /// refused again and holds again.
 const LONGEST_HOLD: Duration = Duration::from_secs(60);
 
+/// The shortest a refusal of everyone holds the limiter: MusicBrainz asks for
+/// at least a second between tries then
+/// (<https://community.metabrainz.org/t/816150/8>).
+const SHORTEST_OVERLOAD_HOLD: Duration = Duration::from_secs(1);
+
 /// What a provider's response said about its rate, read off by the client
 /// that knows the provider's headers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RateAnswer {
-    /// The provider turned the request away for its rate. `wait` is how long
-    /// it asked to be left alone, when it said.
+    /// The provider turned the request away for this caller's own rate.
+    /// `wait` is how long it asked to be left alone, when it said.
     Refused { wait: Option<Duration> },
+    /// The provider turned the request away because it is too busy for all of
+    /// its callers: each further such refusal in a row holds longer. `wait`
+    /// is how long it asked to be left alone, when it said.
+    Overloaded { wait: Option<Duration> },
+    /// The provider's servers failed the request: it says nothing of the
+    /// rate, and is no answer that ends a row of refusals of everyone.
+    Failing,
     /// The provider's count of its window as the request found it.
     Counted(WindowCount),
     /// Nothing about the rate.
     Silent,
+}
+
+/// Where a row of refusals of everyone turned as an answer was settled.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RowChange {
+    /// The first refusal of a row, which holds every call for `hold`.
+    Began { hold: Duration },
+    /// The first answer after a row: how many requests it turned away, and
+    /// how long ago the first of them was refused.
+    Ended { refusals: u32, lasted: Duration },
+    /// A call found a row whose hold had passed with nobody left asking: how
+    /// many requests it turned away, from the first refusal to the last.
+    Abandoned { refusals: u32, lasted: Duration },
 }
 
 /// How many more requests the provider's window takes.
@@ -132,6 +162,9 @@ pub struct RateLimiter {
     /// the next slot opens, so the next candidate re-checks its turn instead
     /// of waiting out a timer it can no longer see.
     advanced: Notify,
+    /// The calls waiting for the provider's answer, which says what work a
+    /// row of refusals keeps waiting.
+    callers: Callers,
     /// Woken whenever a ticket joins a queue, for a test to wait on a queue's
     /// length.
     #[cfg(any(test, feature = "test-instrumentation"))]
@@ -147,10 +180,15 @@ pub struct RateLimiter {
 struct Inner {
     /// When the last admitted call was stamped; `None` until the first one.
     last_call: Option<Duration>,
-    /// No call is admitted before this: the provider refused one for its rate.
+    /// No call is admitted before this: the provider refused one for the
+    /// caller's own rate. A row of refusals of everyone holds by itself
+    /// ([`Row::holds_until`]), so that the answer that ends it lifts its hold.
     held_until: Option<Duration>,
     /// The provider's count of its window, for a provider that reports one.
     ledger: Option<Ledger>,
+    /// The refusals of everyone since the provider last answered; `None`
+    /// while it answers.
+    row: Option<Row>,
     /// Admissions so far; each admitted call is known by its number.
     admissions: u64,
     /// Queued tickets by the class each is admitted in now, oldest first.
@@ -166,6 +204,17 @@ struct Inner {
     admitted: Vec<(CallPriority, u64)>,
 }
 
+/// A row of refusals of everyone, with no answer between them.
+struct Row {
+    /// When the first of them was settled.
+    began: Duration,
+    /// When the last of them was settled.
+    refused: Duration,
+    /// No call is admitted before this.
+    holds_until: Duration,
+    refusals: u32,
+}
+
 /// A waiting ticket and the class its call asked for.
 struct WaitingCall {
     id: u64,
@@ -178,6 +227,7 @@ impl Inner {
             last_call: None,
             held_until: None,
             ledger,
+            row: None,
             admissions: 0,
             awaited: VecDeque::new(),
             requested: VecDeque::new(),
@@ -273,7 +323,35 @@ impl Inner {
     fn opens_at(&mut self, interval: Duration, now: Duration) -> Option<Duration> {
         let spaced = self.last_call.map(|last| last + interval);
         let counted = self.ledger.as_mut().and_then(|ledger| ledger.spent_until(now));
-        [spaced, self.held_until, counted].into_iter().flatten().filter(|at| *at > now).max()
+        let overloaded = self.row.as_ref().map(|row| row.holds_until);
+        [spaced, self.held_until, overloaded, counted]
+            .into_iter()
+            .flatten()
+            .filter(|at| *at > now)
+            .max()
+    }
+
+    /// Admit no call before `wait` has passed, a minute at the most, and
+    /// forget the count a refusal proves wrong.
+    fn hold(&mut self, now: Duration, wait: Duration) {
+        let until = now + wait.min(LONGEST_HOLD);
+        self.held_until = Some(self.held_until.map_or(until, |held| held.max(until)));
+        self.forget_count();
+    }
+
+    /// Forget the provider's count, which a refusal proves wrong.
+    fn forget_count(&mut self) {
+        if let Some(ledger) = &mut self.ledger {
+            ledger.forget_count();
+        }
+    }
+
+    /// The provider answered, which ends the row of refusals if one stands.
+    fn end_row(&mut self, now: Duration) -> Option<RowChange> {
+        self.row.take().map(|row| RowChange::Ended {
+            refusals: row.refusals,
+            lasted: now.saturating_sub(row.began),
+        })
     }
 
     /// Stamp an admission and return its number.
@@ -318,6 +396,7 @@ impl RateLimiter {
             clock,
             inner: Mutex::new(Inner::new(ledger)),
             advanced: Notify::new(),
+            callers: Callers::new(),
             #[cfg(any(test, feature = "test-instrumentation"))]
             joined: Notify::new(),
             #[cfg(test)]
@@ -420,36 +499,84 @@ impl RateLimiter {
         }
     }
 
+    /// Count `class`'s call as waiting for the provider's answer until the
+    /// returned [`Calling`] is dropped, across however many times it is sent.
+    /// A row of refusals that the last callers gave up on is over once its
+    /// hold has passed: this call starts afresh, and reports that row.
+    pub fn calling(&self, class: CallClass) -> Calling<'_> {
+        let now = self.clock.elapsed();
+        let mut inner = self.lock();
+        let abandoned = match &inner.row {
+            Some(row) if row.holds_until <= now && !self.callers.any() => {
+                inner.row.take().map(|row| RowChange::Abandoned {
+                    refusals: row.refusals,
+                    lasted: row.refused.saturating_sub(row.began),
+                })
+            }
+            _ => None,
+        };
+        self.callers.set_row_stands(inner.row.is_some());
+        Calling::join(&self.callers, class.work, abandoned)
+    }
+
+    /// Return once a row of refusals of everyone keeps `work` waiting, with
+    /// `waiting`, or once it no longer does, without.
+    pub async fn held_up(&self, work: CallWork, waiting: bool) {
+        self.callers.held_up(work, waiting).await;
+    }
+
     /// Admission `admission` came back, carrying `answer` when it reached the
     /// provider and the provider answered.
-    fn settle(&self, admission: u64, answer: RateAnswer) {
+    fn settle(&self, admission: u64, answer: Option<RateAnswer>) -> Option<RowChange> {
         let now = self.clock.elapsed();
-        let unread = {
+        let (change, unread) = {
             let mut inner = self.lock();
             if let Some(ledger) = &mut inner.ledger {
                 ledger.answer(admission, now);
             }
-            match answer {
-                RateAnswer::Refused { wait } => {
-                    let wait = wait.unwrap_or_else(|| {
-                        inner.ledger.as_ref().map_or(self.interval, Ledger::window)
-                    });
-                    let until = now + wait.min(LONGEST_HOLD);
-                    inner.held_until = Some(inner.held_until.map_or(until, |held| held.max(until)));
-                    if let Some(ledger) = &mut inner.ledger {
-                        ledger.forget_count();
-                    }
-                    None
+            let settled = match answer {
+                Some(RateAnswer::Refused { wait }) => {
+                    let wait = self.told_wait(&inner, wait);
+                    inner.hold(now, wait);
+                    (None, None)
                 }
-                RateAnswer::Counted(count) => match &mut inner.ledger {
-                    Some(ledger) => {
-                        ledger.counted(admission, now, count);
-                        None
+                Some(RateAnswer::Overloaded { wait }) => {
+                    let wait = self.told_wait(&inner, wait).max(SHORTEST_OVERLOAD_HOLD);
+                    let row = inner.row.get_or_insert(Row {
+                        began: now,
+                        refused: now,
+                        holds_until: now,
+                        refusals: 0,
+                    });
+                    row.refused = now;
+                    row.refusals = row.refusals.saturating_add(1);
+                    let refusals = row.refusals;
+                    // Doubled for each refusal before this one, drawn from the
+                    // upper half so the callers a busy provider turned away
+                    // together come back apart; never under what it asked.
+                    let hold = RetryPolicy::exponential(u32::MAX, wait, LONGEST_HOLD)
+                        .drawn_wait(refusals)
+                        .max(wait)
+                        .min(LONGEST_HOLD);
+                    row.holds_until = row.holds_until.max(now + hold);
+                    inner.forget_count();
+                    ((refusals == 1).then_some(RowChange::Began { hold }), None)
+                }
+                Some(RateAnswer::Counted(count)) => {
+                    let ended = inner.end_row(now);
+                    match &mut inner.ledger {
+                        Some(ledger) => {
+                            ledger.counted(admission, now, count);
+                            (ended, None)
+                        }
+                        None => (ended, Some(count)),
                     }
-                    None => Some(count),
-                },
-                RateAnswer::Silent => None,
-            }
+                }
+                Some(RateAnswer::Silent) => (inner.end_row(now), None),
+                Some(RateAnswer::Failing) | None => (None, None),
+            };
+            self.callers.set_row_stands(inner.row.is_some());
+            settled
         };
         self.advanced.notify_waiters();
         #[cfg(test)]
@@ -457,6 +584,13 @@ impl RateLimiter {
         if let Some(count) = unread {
             panic!("only a limiter counted over a window reads a provider's count, got {count:?}");
         }
+        change
+    }
+
+    /// The wait a refusal asked for, or, when it named none, the span the
+    /// provider counts requests over.
+    fn told_wait(&self, inner: &Inner, wait: Option<Duration>) -> Duration {
+        wait.unwrap_or_else(|| inner.ledger.as_ref().map_or(self.interval, Ledger::window))
     }
 
     /// The tickets waiting in `priority`'s queue, oldest first.
@@ -541,17 +675,19 @@ impl<'a> Admitted<'a> {
     }
 
     /// What the provider's response said about its rate. A refusal holds every
-    /// waiter, not only the caller's next try.
-    pub fn answered(mut self, answer: RateAnswer) {
+    /// waiter, not only the caller's next try. Returns the turn this took a
+    /// row of refusals of everyone, when it took one.
+    pub fn answered(mut self, answer: RateAnswer) -> Option<RowChange> {
         self.settled = true;
-        self.limiter.settle(self.admission, answer);
+        self.limiter.settle(self.admission, Some(answer))
     }
 }
 
 impl Drop for Admitted<'_> {
     fn drop(&mut self) {
         if !self.settled {
-            self.limiter.settle(self.admission, RateAnswer::Silent);
+            // No answer came, so it says nothing of a row of refusals.
+            let _ = self.limiter.settle(self.admission, None);
         }
     }
 }

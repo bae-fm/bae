@@ -118,6 +118,12 @@ impl Providers {
         self.wikidata.await_work(works);
     }
 
+    /// Return once MusicBrainz keeps a call of `work` waiting by turning
+    /// everyone away, with `waiting`, or once it no longer does, without.
+    pub async fn musicbrainz_held_up(&self, work: CallWork, waiting: bool) {
+        self.musicbrainz.held_up(work, waiting).await;
+    }
+
     /// A client asking Discogs with `api_key`, over this app's Discogs
     /// transport. `observer` hears what each call proves about the key.
     pub fn discogs_client(
@@ -218,16 +224,23 @@ impl CatalogSession {
     /// Ask the sources the records of `request` lead to, Discogs among them
     /// only when this session holds a key, publishing each one's state on
     /// `states`, which starts as [`SourcesSnapshot::asking`]. Returns once
-    /// every source has answered.
+    /// every source has answered. Each call is admitted as `class`.
     ///
     /// [`SourcesSnapshot::asking`]: crate::person_sources::SourcesSnapshot::asking
     pub async fn ask_person_sources(
         &self,
         request: crate::person_sources::PersonSourcesRequest,
         states: &tokio::sync::watch::Sender<crate::person_sources::SourcesSnapshot>,
+        class: CallClass,
     ) {
-        crate::person_sources::ask_sources(&self.providers, self.client.as_ref(), request, states)
-            .await;
+        crate::person_sources::ask_sources(
+            &self.providers,
+            self.client.as_ref(),
+            request,
+            states,
+            class,
+        )
+        .await;
     }
 
     /// What the sources the records of `request` lead to give the person, in
@@ -238,11 +251,12 @@ impl CatalogSession {
         &self,
         request: crate::person_sources::PersonSourcesRequest,
         reach: crate::person_fill::FillReach,
+        class: CallClass,
     ) -> Result<crate::person_fill::PersonFill, crate::person_fill::SourceUnreachable> {
         let languages = request.languages.clone();
         let (states, _) =
             tokio::sync::watch::channel(crate::person_sources::SourcesSnapshot::asking(&request));
-        self.ask_person_sources(request, &states).await;
+        self.ask_person_sources(request, &states, class).await;
         let answered = states.borrow();
         crate::person_fill::PersonFill::of(&answered, &languages, reach)
     }

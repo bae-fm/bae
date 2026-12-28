@@ -7,6 +7,7 @@ import Testing
 @testable import ImportWindow
 @testable import MacComponents
 @testable import MacServices
+@testable import ShotsHarness
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
@@ -32,6 +33,31 @@ struct ImportStandingRowTests {
         #expect(queued.bars == 0)
         #expect(queued.height == idle.height)
         #expect(running.bars == 1)
+    }
+
+    @Test("an import kept waiting says MusicBrainz is busy")
+    func busyMusicBrainzRow() async throws {
+        var row = PreviewData.triageRowDoneFromTags
+        let busy = BridgeImportStep.preparing(step: .musicBrainzBusy)
+        row.live.status = .line(line: .importing(step: busy))
+
+        try await AppHostedWindow.with(
+            MacImportRow(row: row, coverContent: nil, isGroupMember: false),
+            in: .mainWindow,
+            size: Self.rowSize
+        ) { window, host in
+            try await SnapshotTestSupport.settle(host)
+            let words =
+                try AccessibilityTree.read(
+                    of: window,
+                    subject: "the row"
+                )
+                .nodes.compactMap(\.textWords)
+            #expect(
+                words.contains("MusicBrainz is busy. Waiting…"),
+                "the row shows \(words)"
+            )
+        }
     }
 
     private struct Drawn {

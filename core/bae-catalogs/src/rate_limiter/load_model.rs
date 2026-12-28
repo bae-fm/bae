@@ -91,7 +91,7 @@ pub async fn sustain(
                 tokio::time::sleep(back).await;
                 let answer = read(status, &headers, limiter.clock.now());
                 admitted.answered(answer);
-                if !matches!(answer, RateAnswer::Refused { .. }) {
+                if !matches!(answer, RateAnswer::Refused { .. } | RateAnswer::Overloaded { .. }) {
                     return;
                 }
                 *refused.lock().unwrap() += 1;

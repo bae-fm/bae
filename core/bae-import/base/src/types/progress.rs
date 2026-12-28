@@ -84,7 +84,9 @@ pub enum ImportPhase {
 }
 
 /// Preparation steps, emitted by the import worker before the running phases
-/// ([`ImportPhase`]) begin, in this order.
+/// ([`ImportPhase`]) begin, in this order. A step that asks the catalogs gives
+/// way to [`Self::MusicBrainzBusy`] while MusicBrainz keeps it waiting, and
+/// follows it again once it answers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PrepareStep {
     /// Claimed, waiting for the worker.
@@ -95,6 +97,9 @@ pub enum PrepareStep {
     /// people the import creates. Reported only by an import that creates
     /// one who links a catalog record.
     LookingUpPeople,
+    /// MusicBrainz is turning everyone away and keeps a call of the import
+    /// waiting.
+    MusicBrainzBusy,
 }
 
 /// Which step of an import is in progress, for the candidate progress UI. The

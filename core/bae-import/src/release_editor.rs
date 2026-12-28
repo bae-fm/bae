@@ -129,6 +129,7 @@ impl ReleaseEditor {
             &self.remote_images,
             &self.diagnostics,
             targets,
+            bae_catalogs::rate_limiter::CallClass::REQUESTED,
         )
         .await?;
         Ok(bae_records::PeopleFillsWrite::new(fills, &*self.ids, self.store.now_utc()))

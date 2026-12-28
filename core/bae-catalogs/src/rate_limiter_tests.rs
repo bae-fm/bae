@@ -460,3 +460,81 @@ async fn a_count_the_limiter_cannot_read_panics_without_poisoning_it() {
     drop(limiter.wait(CallClass::REQUESTED).await);
     assert!(start.elapsed() >= Duration::from_millis(900));
 }
+
+/// A row of refusals of everyone keeps waiting each work with a call out,
+/// from its first refusal to the first answer. A call that hears no answer
+/// says nothing of the row, and a call given up leaves it at once.
+#[tokio::test(start_paused = true)]
+async fn a_row_of_overloads_keeps_the_calling_work_waiting_until_an_answer() {
+    let limiter = RateLimiter::new(INTERVAL, clock());
+    let (work, given_up) = (CallWork(1), CallWork(2));
+    let class = CallClass::of_work(CallPriority::Requested, work);
+    let overloaded = RateAnswer::Overloaded { wait: Some(Duration::from_secs(2)) };
+
+    let _calling = limiter.calling(class);
+    let other = limiter.calling(CallClass::of_work(CallPriority::Requested, given_up));
+    assert!(limiter.callers.held_up_now().is_empty(), "no refusal yet");
+
+    let began = limiter.wait(class).await.answered(overloaded);
+    assert_eq!(began, Some(RowChange::Began { hold: Duration::from_secs(2) }));
+    assert_eq!(limiter.callers.held_up_now(), BTreeSet::from([work, given_up]));
+    drop(other);
+    assert_eq!(limiter.callers.held_up_now(), BTreeSet::from([work]));
+
+    drop(limiter.wait(class).await);
+    assert_eq!(limiter.wait(class).await.answered(overloaded), None);
+    assert_eq!(limiter.callers.held_up_now(), BTreeSet::from([work]));
+
+    let ended = limiter.wait(class).await.answered(RateAnswer::Silent);
+    assert!(
+        matches!(ended, Some(RowChange::Ended { refusals: 2, .. })),
+        "the answer ends the row of two: {ended:?}"
+    );
+    assert!(limiter.callers.held_up_now().is_empty());
+}
+
+/// The answer that ends a row lifts the row's hold, however much of it is
+/// left: a request sent before the last refusal can be answered after it.
+#[tokio::test(start_paused = true)]
+async fn the_answer_that_ends_a_row_lifts_its_hold() {
+    let limiter = RateLimiter::new(INTERVAL, clock());
+    let earlier = limiter.wait(CallClass::REQUESTED).await;
+    let refused = limiter.wait(CallClass::REQUESTED).await;
+    refused.answered(RateAnswer::Overloaded { wait: Some(Duration::from_secs(40)) });
+    assert!(limiter.opens_at().is_some(), "the refusal holds");
+
+    earlier.answered(RateAnswer::Silent);
+
+    let start = Instant::now();
+    drop(limiter.wait(CallClass::REQUESTED).await);
+    assert!(start.elapsed() <= INTERVAL, "held {:?} past the answer", start.elapsed());
+}
+
+/// A row that every caller gave up on is over once its hold has passed: the
+/// next call is not kept waiting, and its first refusal holds as a first one
+/// does.
+#[tokio::test(start_paused = true)]
+async fn a_row_nobody_is_left_asking_in_ends_with_its_hold() {
+    let limiter = RateLimiter::new(INTERVAL, clock());
+    let class = CallClass::of_work(CallPriority::Requested, CallWork(1));
+    let overloaded = RateAnswer::Overloaded { wait: Some(Duration::from_secs(2)) };
+
+    let calling = limiter.calling(class);
+    limiter.wait(class).await.answered(overloaded);
+    drop(calling);
+    // While the hold lasts, the row still keeps a new call waiting.
+    let calling = limiter.calling(class);
+    assert_eq!(calling.abandoned(), None);
+    assert_eq!(limiter.callers.held_up_now(), BTreeSet::from([CallWork(1)]));
+    drop(calling);
+
+    tokio::time::advance(Duration::from_secs(3600)).await;
+    let calling = limiter.calling(class);
+
+    assert!(matches!(calling.abandoned(), Some(RowChange::Abandoned { refusals: 1, .. })));
+    assert!(limiter.callers.held_up_now().is_empty());
+    assert_eq!(
+        limiter.wait(class).await.answered(overloaded),
+        Some(RowChange::Began { hold: Duration::from_secs(2) })
+    );
+}

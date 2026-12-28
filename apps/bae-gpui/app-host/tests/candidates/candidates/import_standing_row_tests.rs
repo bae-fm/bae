@@ -1,6 +1,7 @@
 use bae_gpui_app_host::import_fixtures::live;
 use bae_gpui_bae_kit::{
-    BridgeImportPhase, BridgeImportStep, BridgeTriageRowStatus, BridgeTriageStateLine,
+    BridgeImportPhase, BridgeImportStep, BridgePrepareStep, BridgeTriageRowStatus,
+    BridgeTriageStateLine,
 };
 use gpui::TestAppContext;
 
@@ -26,5 +27,20 @@ async fn queued_done_row(_cx: &mut TestAppContext) {
     assert_eq!(queued.0, 0);
     assert_eq!(queued.1, idle.1);
     assert_eq!(running.0, 1);
+    rows.finish();
+}
+
+/// An import kept waiting says MusicBrainz is busy.
+#[gpui::test]
+async fn busy_musicbrainz_row(_cx: &mut TestAppContext) {
+    let mut rows = ImportRows::open().await;
+    rows.input.activate_accessibility();
+    let view = rows.row(done_from_tags_row());
+    let step = BridgeImportStep::Preparing { step: BridgePrepareStep::MusicBrainzBusy };
+    let mut row = done_from_tags_row();
+    row.live = live(line(BridgeTriageStateLine::Importing { step }));
+    rows.show(&view, row, false);
+
+    assert_eq!(rows.names("ProgressIndicator"), ["MusicBrainz is busy. Waiting…"]);
     rows.finish();
 }

@@ -28,6 +28,7 @@ mod file_identity;
 mod format_prep;
 pub(crate) mod person_fills;
 pub use format_prep::{build_audio_formats, BuiltAudioFormats, CueImageOpener};
+mod catalog_wait;
 mod embedded_pictures;
 mod importing;
 mod progress;

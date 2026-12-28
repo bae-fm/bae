@@ -13,7 +13,7 @@
 use std::collections::HashMap;
 use std::time::Duration;
 
-use crate::rate_limiter::{CallClass, CallWork, RateAnswer, RateLimiter};
+use crate::rate_limiter::{CallClass, CallWork, RateAnswer, RateLimiter, RowChange};
 use bae_util::error_text::CauseChain;
 use bae_util::http::{is_cacheable, CachedResponse, Http, TransportFailure};
 use bae_util::session_cache::{SessionCache, PROVIDER_RESPONSE_CAPACITY};
@@ -377,12 +377,19 @@ impl MusicBrainz {
         answer
     }
 
+    /// Return once MusicBrainz keeps a call of `work` waiting by turning
+    /// everyone away, with `waiting`, or once it no longer does, without.
+    pub(crate) async fn held_up(&self, work: CallWork, waiting: bool) {
+        self.limiter.held_up(work, waiting).await;
+    }
+
     /// Send `request` once the limiter admits it, handing the limiter what the
     /// response says of MusicBrainz's rate. A 503 from MusicBrainz's rate
     /// limiter is its rate, not its answer: the limiter holds every request
-    /// until the refusing window starts over, and this one is sent again then,
-    /// however often that takes — so a rate limit never reaches a caller as a
-    /// failed lookup.
+    /// until the refusing window starts over, or longer and longer while the
+    /// servers turn everyone away, and this one is sent again then, however
+    /// often that takes — so a rate limit never reaches a caller as a failed
+    /// lookup, and only dropping the future ends the wait.
     async fn send(
         &self,
         request: reqwest::Request,
@@ -395,20 +402,39 @@ impl MusicBrainz {
                 self.http.execute(attempt).await.map_err(MusicBrainzError::from_reqwest)?;
             let rate =
                 mb_rate_answer(response.status(), response.headers(), self.http.clock().now());
-            admitted.answered(rate);
-            let RateAnswer::Refused { wait } = rate else {
-                return Ok(response);
-            };
-            warn!(
-                "MusicBrainz turned a request away for its rate ({}); holding every MusicBrainz \
-                 request {} before sending it again",
+            let zone = || {
                 response
                     .headers()
                     .get(RATE_ZONE)
                     .and_then(|zone| zone.to_str().ok())
-                    .unwrap_or_default(),
-                wait.map_or_else(|| format!("{RATE_WINDOW:?}"), |wait| format!("{wait:?}"))
-            );
+                    .unwrap_or_default()
+            };
+            match admitted.answered(rate) {
+                Some(RowChange::Began { hold }) => warn!(
+                    "MusicBrainz is turning every client away ({}); asking less and less often \
+                     until it answers, first in {hold:?}",
+                    zone()
+                ),
+                Some(RowChange::Ended { refusals, lasted }) => warn!(
+                    "MusicBrainz answered again, after turning away {refusals} request(s) in a \
+                     row over {lasted:?}"
+                ),
+                // Reported as the call that finds it begins.
+                Some(RowChange::Abandoned { .. }) | None => {}
+            }
+            match rate {
+                RateAnswer::Refused { wait } => warn!(
+                    "MusicBrainz turned a request away for its rate ({}); holding every \
+                     MusicBrainz request {} before sending it again",
+                    zone(),
+                    wait.map_or_else(|| format!("{RATE_WINDOW:?}"), |wait| format!("{wait:?}"))
+                ),
+                // Logged as its row begins and ends.
+                RateAnswer::Overloaded { .. } => {}
+                RateAnswer::Counted(_) | RateAnswer::Silent | RateAnswer::Failing => {
+                    return Ok(response)
+                }
+            }
         }
     }
 
@@ -422,8 +448,10 @@ impl MusicBrainz {
         discid: &str,
         class: CallClass,
     ) -> Result<Vec<(MbReleaseResponse, String)>, MusicBrainzError> {
-        self.retried("MusicBrainz DiscID lookup", || self.lookup_by_discid_once(discid, class))
-            .await
+        self.retried("MusicBrainz DiscID lookup", class, || {
+            self.lookup_by_discid_once(discid, class)
+        })
+        .await
     }
 
     async fn lookup_by_discid_once(
@@ -473,7 +501,7 @@ impl MusicBrainz {
         release_id: &str,
         class: CallClass,
     ) -> Result<(MbReleaseResponse, String), MusicBrainzError> {
-        self.retried("MusicBrainz release fetch", || async {
+        self.retried("MusicBrainz release fetch", class, || async {
             let raw_json = match self.get(&release_url(release_id), class).await {
                 Ok(body) => body,
                 Err(MusicBrainzError::Provider { status: Some(404), .. }) => {
@@ -498,7 +526,7 @@ impl MusicBrainz {
         let url = release_group_url(release_group_id);
         debug!("Fetching release-group JSON: {}", url);
 
-        self.retried("MusicBrainz release-group fetch", || async {
+        self.retried("MusicBrainz release-group fetch", class, || async {
             let json = self.get(&url, class).await?;
             parse_release_group(&json).map_err(|error| {
                 MusicBrainzError::Other(format!("Failed to parse release-group JSON: {error}"))
@@ -521,7 +549,7 @@ impl MusicBrainz {
     ) -> Result<HashMap<DiscogsPage, Vec<String>>, MusicBrainzError> {
         let pages = asked_pages(pages);
         let url = discogs_lookup_url(&pages);
-        self.retried("MusicBrainz URL lookup", || async {
+        self.retried("MusicBrainz URL lookup", class, || async {
             let body = match self.get(&url, class).await {
                 Ok(body) => body,
                 // The URL endpoint answers one address it has no document
@@ -556,7 +584,7 @@ impl MusicBrainz {
         loop {
             let offset = recordings.len();
             let page = self
-                .retried("MusicBrainz ISRC search", || {
+                .retried("MusicBrainz ISRC search", class, || {
                     self.search_recordings_once(&query, offset, class)
                 })
                 .await?;
@@ -605,8 +633,10 @@ impl MusicBrainz {
                 "At least one search field must be provided",
             ));
         }
-        self.retried("MusicBrainz search", || self.search_releases_with_params_once(params, class))
-            .await
+        self.retried("MusicBrainz search", class, || {
+            self.search_releases_with_params_once(params, class)
+        })
+        .await
     }
 
     async fn search_releases_with_params_once(

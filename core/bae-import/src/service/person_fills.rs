@@ -3,15 +3,18 @@
 //! write with the people.
 
 use super::ImportService;
+use bae_catalogs::rate_limiter::CallClass;
 
 impl ImportService {
     /// What the sources give the people `targets`, and the people their
     /// fills name as members or bands that the library lacks, in the
-    /// library's languages. A source that can't be reached gives nothing; a
-    /// picture that can't be fetched fails the import.
+    /// library's languages, each source call admitted as `class`. A source
+    /// that can't be reached, or a picture that can't be fetched, fails the
+    /// import.
     pub(super) async fn fetch_people_fills(
         &self,
         targets: Vec<bae_records::FillTarget>,
+        class: CallClass,
     ) -> Result<bae_records::PeopleFills, crate::ImportError> {
         fetch_people_fills(
             &self.catalogs,
@@ -20,6 +23,7 @@ impl ImportService {
             &self.remote_images,
             &self.diagnostics,
             targets,
+            class,
         )
         .await
     }
@@ -27,7 +31,8 @@ impl ImportService {
 
 /// What the sources give the people `targets`, and the people their fills
 /// name as members or bands that the library lacks, asked through a
-/// session of `catalogs` in the library's languages: what a write that
+/// session of `catalogs` in the library's languages, each source call
+/// admitted as `class`: what a write that
 /// creates people stores for them (§2.3, "A person's data"). No targets ask
 /// nothing.
 pub(crate) async fn fetch_people_fills<E>(
@@ -37,6 +42,7 @@ pub(crate) async fn fetch_people_fills<E>(
     remote_images: &bae_local_cache::images::RemoteImageCache,
     diagnostics: &bae_diagnostics::Diagnostics,
     targets: Vec<bae_records::FillTarget>,
+    class: CallClass,
 ) -> Result<bae_records::PeopleFills, E>
 where
     E: From<crate::CatalogSessionError>
@@ -53,6 +59,7 @@ where
             diagnostics,
             profiles.library_languages().await?,
             targets,
+            class,
         )
         .await?)
 }

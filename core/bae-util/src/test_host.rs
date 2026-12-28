@@ -4,6 +4,21 @@
 
 use std::sync::{Arc, Mutex};
 
+/// What a request containing `needle` is answered with.
+struct Route {
+    needle: String,
+    status: u16,
+    /// Headers beside the ones every response has, each ended by CRLF.
+    headers: String,
+    body: Vec<u8>,
+}
+
+impl Route {
+    fn new(needle: &str, status: u16, body: Vec<u8>) -> Self {
+        Route { needle: needle.to_string(), status, headers: String::new(), body }
+    }
+}
+
 /// The local host. Requests reach it through [`crate::http::Http::serve`]
 /// pointed at [`FakeHost::base_url`].
 pub struct FakeHost {
@@ -15,7 +30,7 @@ pub struct FakeHost {
 
 #[derive(Default)]
 struct FakeState {
-    routes: Vec<(String, u16, Vec<u8>)>,
+    routes: Vec<Route>,
     requests: Vec<String>,
     /// While set, a request containing any of the needles waits here after
     /// recording itself.
@@ -55,15 +70,26 @@ impl FakeHost {
     /// Answer any request containing `needle` with `status` and `body`; an
     /// earlier route wins over a later one.
     pub fn route(&self, needle: &str, status: u16, body: impl Into<Vec<u8>>) {
-        self.state.lock().unwrap().routes.push((needle.to_string(), status, body.into()));
+        self.state.lock().unwrap().routes.push(Route::new(needle, status, body.into()));
     }
 
     /// Answer requests containing `needle` with `status` and `body` from now
     /// on, in place of what the route for it said before.
     pub fn reroute(&self, needle: &str, status: u16, body: impl Into<Vec<u8>>) {
+        self.replace_route(Route::new(needle, status, body.into()));
+    }
+
+    /// [`Self::reroute`] to an empty answer with `headers`, each ended by
+    /// CRLF.
+    pub fn reroute_with_headers(&self, needle: &str, status: u16, headers: &str) {
+        let headers = headers.to_string();
+        self.replace_route(Route { headers, ..Route::new(needle, status, Vec::new()) });
+    }
+
+    fn replace_route(&self, route: Route) {
         let mut state = self.state.lock().unwrap();
-        state.routes.retain(|(existing, _, _)| existing != needle);
-        state.routes.insert(0, (needle.to_string(), status, body.into()));
+        state.routes.retain(|existing| existing.needle != route.needle);
+        state.routes.insert(0, route);
     }
 
     /// Replace every route.
@@ -71,7 +97,7 @@ impl FakeHost {
         let mut state = self.state.lock().unwrap();
         state.routes = routes
             .into_iter()
-            .map(|(needle, status, body)| (needle.to_string(), status, body.into_bytes()))
+            .map(|(needle, status, body)| Route::new(needle, status, body.into_bytes()))
             .collect();
     }
 
@@ -174,21 +200,21 @@ async fn serve_one(
     let head = String::from_utf8_lossy(&buffer).to_string();
     let target = head.split_whitespace().nth(1).unwrap_or_default().to_string();
 
-    let (status, body, gate) = {
+    let (status, headers, body, gate) = {
         let mut state = state.lock().unwrap();
         state.requests.push(target.clone());
-        let (status, body) = state
+        let (status, headers, body) = state
             .routes
             .iter()
-            .find(|(needle, _, _)| target.contains(needle.as_str()))
-            .map(|(_, status, body)| (*status, body.clone()))
-            .unwrap_or((404, b"{}".to_vec()));
+            .find(|route| target.contains(route.needle.as_str()))
+            .map(|route| (route.status, route.headers.clone(), route.body.clone()))
+            .unwrap_or((404, String::new(), b"{}".to_vec()));
         let gate = state
             .gate
             .as_ref()
             .filter(|(needles, _)| needles.iter().any(|needle| target.contains(needle.as_str())))
             .map(|(_, gate)| gate.clone());
-        (status, body, gate)
+        (status, headers, body, gate)
     };
     arrivals.send_modify(|arrived| *arrived += 1);
     if let Some(gate) = gate {
@@ -217,7 +243,7 @@ async fn serve_one(
     }
 
     let response_head = format!(
-        "HTTP/1.1 {status} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 {status} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n{headers}\r\n",
         body.len()
     );
     #[expect(

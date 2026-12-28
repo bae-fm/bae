@@ -3534,6 +3534,14 @@ those on a catalog switched on; the rest it names as not asked, and a later
 read asks them once their catalog is switched on. MusicBrainz is asked no more than once every 1.2 seconds, under
 the rate it allows.
 
+MusicBrainz turns a request away either for this address's own rate or because
+its servers are too busy for all of their clients. When MusicBrainz turns a
+request away, bae sends that request again until MusicBrainz answers, so
+neither kind of refusal fails a lookup. For its own rate bae waits as long as
+the refusal asks. While the servers turn everyone away, bae doubles its wait
+after each further refusal until MusicBrainz answers, from at least a second to
+at most a minute.
+
 **Which lookups go first.** Each catalog's calls wait in three lines, and the
 next call allowed goes to the first line holding one, oldest first within it:
 
@@ -4202,6 +4210,14 @@ Ana clicks Import. bae:
    again asks again. While bae looks people up, the import's progress says
    "Looking up new people…"; an import that creates no such person looks
    nobody up, and its progress never says so.
+
+   The import can wait on MusicBrainz in two places: when bae reads a release
+   that the draft links, and when bae looks people up. While MusicBrainz turns
+   everyone away (§3.5) and the import waits, the progress says "MusicBrainz
+   is busy. Waiting…" instead of the step's words. Once MusicBrainz answers,
+   the progress says the step's words again. The import doesn't fail for this,
+   however long it lasts, since a refusal says nothing about what bae asked;
+   Cancel ends it.
 3. **Reads each file** whole where it sits, for a local import as for an
    import to storage, one file at a time: bae records its path, size and
    modification time and hashes its content and each chunk of it, and the

@@ -233,7 +233,7 @@ impl MusicBrainz {
         artist_id: &str,
         class: CallClass,
     ) -> Result<MbArtist, MusicBrainzError> {
-        self.retried("MusicBrainz artist fetch", || async {
+        self.retried("MusicBrainz artist fetch", class, || async {
             let body = match self.get(&artist_url(artist_id), class).await {
                 Ok(body) => body,
                 Err(MusicBrainzError::Provider { status: Some(404), .. }) => {
@@ -288,7 +288,7 @@ impl MusicBrainz {
             return Ok(Vec::new());
         }
         let query = format!("artist:{}", quoted(name));
-        self.retried("MusicBrainz artist search", || async {
+        self.retried("MusicBrainz artist search", class, || async {
             let request = self.http.get(&ws2("artist")).query(&[
                 ("query", query.as_str()),
                 ("limit", "25"),

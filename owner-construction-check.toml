@@ -1698,6 +1698,8 @@ task_types = [
 "bae_bridge_shared::lists::view::ListViewHandle" = "bae_bridge_shared::lists::view::ListView"
 # One request a rate limiter let through, settled against the limiter.
 "bae_catalogs::rate_limiter::Admitted" = "bae_catalogs::rate_limiter::RateLimiter"
+# One call counted as waiting for its provider's answer, across its sends.
+"bae_catalogs::rate_limiter::Calling" = "bae_catalogs::rate_limiter::RateLimiter"
 # One reader of a sparse buffer, with its own slot in the buffer's demands.
 "bae_audio::sparse_buffer::BufferReader" = "bae_audio::sparse_buffer::SparseStreamingBuffer"
 # One seek's hold on the chunks its old reader kept, until the new decoder is
@@ -2473,6 +2475,7 @@ task_types = [
 "core/bae-catalogs/src/providers.rs" = [
     "Providers::new",
 ]
+"core/bae-catalogs/src/rate_limiter/callers.rs" = ["Callers::new"]
 "core/bae-catalogs/src/rate_limiter.rs" = [
     "RateLimiter::build",
     "RateLimiter::counted",

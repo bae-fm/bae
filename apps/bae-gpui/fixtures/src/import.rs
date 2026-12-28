@@ -296,6 +296,15 @@ pub fn publish_progress(host: &FakeBridgeHost) {
     }]));
 }
 
+/// Has core say that Northbound's import is at a step that says nothing of how far it is.
+pub fn publish_waiting(host: &FakeBridgeHost) {
+    let session = host.opened_library();
+    let desktop = session.desktop();
+    desktop
+        .import_percents()
+        .owe(Ok(vec![BridgeImportFastValueChange { key: Folder::Northbound.key(), value: None }]));
+}
+
 /// Has core say that bytes are moving, as they do while an imported release uploads.
 pub fn publish_upload(host: &FakeBridgeHost) {
     let moving = BridgeSyncIndicator { moving: true, held: false, failure: None, full_disk: None };

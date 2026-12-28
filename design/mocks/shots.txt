@@ -226,6 +226,7 @@ gpui.import.folder.found
 gpui.import.folder.identified
 gpui.import.folder.imported
 gpui.import.folder.importing
+gpui.import.folder.musicbrainz-busy
 gpui.import.folder.nothing-read
 gpui.import.folder.skipped
 gpui.import.identify.automatic
@@ -566,6 +567,7 @@ mac.import.folder.found
 mac.import.folder.identified
 mac.import.folder.imported
 mac.import.folder.importing
+mac.import.folder.musicbrainz-busy
 mac.import.folder.nothing-read
 mac.import.folder.skipped
 mac.import.identify.automatic
