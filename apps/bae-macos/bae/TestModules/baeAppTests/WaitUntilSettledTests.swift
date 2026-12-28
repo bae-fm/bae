@@ -41,7 +41,7 @@ struct WaitUntilSettledTests {
             try await Wait.untilSettled(
                 window: window,
                 fake: line,
-                within: 60,
+                within: .seconds(60),
                 clock: { start.advanced(by: passed.value) }
             )
 

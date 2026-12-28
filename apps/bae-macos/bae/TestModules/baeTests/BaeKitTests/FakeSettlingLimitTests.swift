@@ -59,13 +59,48 @@ struct FakeSettlingLimitTests {
             #expect(line.handOnNext())
         }
 
+        limit.looked(found: "busy")
         #expect(limit.current(at: start.advanced(by: .seconds(1))) == start)
         let looping = try #require(line.openReads.first).subscription
         #expect(
-            limit.atTheEnd("busy")
+            limit.atTheEnd(waitingFor: .frame)
                 .hasSuffix("the last of them to \(looping), \(looping)")
         )
         try await reader.value
+        read.cancel()
+    }
+
+    @Test("a wait that ran out before another look names what did not come")
+    func aWaitThatRanOutBeforeAnotherLookNamesWhatDidNotCome() async throws {
+        let line = OwedAnswers()
+        var limit = FakeSettling.Limit(for: line)
+        #expect(
+            limit.atTheEnd(waitingFor: .frame)
+                == "no frame of the display came since the wait began"
+        )
+        let read = PullQueue<String>(
+            line: line,
+            arguments: .nothing,
+            owesFirstAnswer: true
+        )
+        let reader = Task { try await read.next() }
+        read.owe("first")
+        try await Wait.until { line.readersWaiting == 1 }
+
+        // The look that hands on an answer says nothing about the app after it.
+        #expect(line.handOnNext())
+        limit.looked(found: "the fake handed on an answer")
+        #expect(
+            limit.atTheEnd(waitingFor: .idle)
+                == "no idle of the main run loop came since the last answer"
+        )
+
+        limit.looked(found: "the window has layout to do")
+        #expect(
+            limit.atTheEnd(waitingFor: .frame)
+                == "the window has layout to do, and it waited for a frame of the display"
+        )
+        _ = try await reader.value
         read.cancel()
     }
 }

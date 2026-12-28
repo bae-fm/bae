@@ -29,11 +29,13 @@ extension HostedScreen {
         handingOnAnswers: Bool = true
     ) async throws {
         guard let fake else { throw FakeCoreRequired() }
-        var limit = FakeSettling.Limit(.seconds(5), for: fake)
-        var busy = "the test was waiting for its first reading"
+        var limit = FakeSettling.Limit(for: fake)
+        var awaited = FakeSettling.Awaited.frame
         do {
-            while ContinuousClock.now < limit.current() {
-                await DisplayFrames.wait()
+            while true {
+                awaited = .frame
+                try await DisplayFrames.wait(before: limit.current(), file: file, line: line)
+                awaited = .idle
                 try await Wait.nextIdle(before: limit.current(), file: file, line: line)
                 try fake.checkForFailure()
                 noteUncoveredContent()
@@ -50,7 +52,7 @@ extension HostedScreen {
                         ?? libraryChange?()
                     : FakeSettling.pendingWork(line: fake, windowWork: windowWork)
                 if let running {
-                    busy = running
+                    limit.looked(found: running)
                     continue
                 }
                 checkCoveredReads(file: file, line: line)
@@ -61,9 +63,9 @@ extension HostedScreen {
             }
         }
         catch is Wait.TimedOut {}
+        let busy = limit.atTheEnd(waitingFor: awaited)
         let failure = SettleTimedOut(
-            description:
-                "The wait for \(what()) timed out. At the end, \(limit.atTheEnd(busy))."
+            description: "The wait for \(what()) timed out. At the end, \(busy)."
         )
         XCTFail(failure.description, file: file, line: line)
         throw failure

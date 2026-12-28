@@ -11873,7 +11873,14 @@ picture loads must be waiting in the fake before the wait sends another answer.
 Each read that the fake owes an answer must be waiting in the fake too. The
 fake counts that answer from the moment it owes it until the read pulls it, so
 the app has not settled while the read is on its way to the fake. The count
-covers a setup's states, which BaeKit does not count.
+covers a setup's states, which BaeKit does not count. The wait fails once the
+app takes longer than 30 seconds over one answer, since a busy machine can take
+more than 5 seconds to decode a picture or to load the keyboard the first time a
+field takes it. Each answer that the fake hands on gives the app the whole 30
+seconds again. A wait also fails once the fake has handed on more than 1,000
+answers. The failure says what the app was doing: what the wait's last look at
+the app found, or, when no look came since the last answer, what the wait was
+waiting for then, such as a display frame or an idle of the main run loop.
 When a Mac or iPhone test opens or switches libraries on the fake core,
 the test delivers answers while the app finds, opens or closes a library.
 The test waits until the next screen replaces the loading screen. Mac tests

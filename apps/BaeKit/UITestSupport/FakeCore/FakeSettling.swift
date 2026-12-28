@@ -15,14 +15,49 @@
     /// nothing. Unfinished app work can keep the app from settling while the
     /// fake hands on its next answer.
     public enum FakeSettling {
+        /// What a settle wait waits for before it looks at the app again.
+        public enum Awaited: CustomStringConvertible, Sendable {
+            case frame
+            case idle
+            /// The Mac's wait for the window's sheet to take the keys.
+            case sheetKeys
+
+            public var description: String {
+                switch self {
+                case .frame: "a frame of the display"
+                case .idle: "an idle of the main run loop"
+                case .sheetKeys: "the window's sheet to take the keys"
+                }
+            }
+
+            /// What the failure says did not happen when it kept the wait
+            /// from looking at the app again.
+            fileprivate var missing: String {
+                switch self {
+                case .frame: "no frame of the display came"
+                case .idle: "no idle of the main run loop came"
+                case .sheetKeys: "the window's sheet did not take the keys"
+                }
+            }
+        }
+
         /// When a settle wait gives up: once the app takes longer than
         /// `duration` over one answer, or the wait has handed on more than
         /// `mostAnswers`. Each answer that the line hands on gives the app
         /// the whole duration again, so the time that a chain of answers
         /// takes together does not run the wait out. The count ends the wait
         /// of an app that asks for answers without end. The caller reads the
-        /// clock.
+        /// clock, and notes what each look found, which the failure of a wait
+        /// that ran out says.
         public struct Limit {
+            /// How long a wait gives the app over one answer unless it names
+            /// another time. A busy machine can take more than 5 s over one:
+            /// a picture decodes on a thread that waits for a core, and iOS
+            /// loads the keyboard on the main thread the first time a field of
+            /// the process takes it. A wait ends as soon as the app settles,
+            /// so only a wait that fails takes this long.
+            public static let answerDuration: Duration = .seconds(30)
+
             /// The answers a wait takes unless it names another count.
             public static let mostAnswers = 1000
 
@@ -33,9 +68,15 @@
             private let answersBefore: Int
             private var handedOn: Int
             private var end: ContinuousClock.Instant
+            /// What the last look found the app doing, nil before the first.
+            private var found: String?
+            /// The count of answers handed on when the last look ended.
+            private var handedOnAtLook: Int
+            /// Whether the last look handed on an answer.
+            private var lastLookAnswered = false
 
             public init(
-                _ duration: Duration,
+                _ duration: Duration = Limit.answerDuration,
                 for line: OwedAnswers,
                 mostAnswers: Int = Limit.mostAnswers,
                 began: ContinuousClock.Instant = .now
@@ -46,6 +87,7 @@
                 self.began = began
                 answersBefore = line.answersHandedOn
                 handedOn = answersBefore
+                handedOnAtLook = answersBefore
                 end = began.advanced(by: duration)
             }
 
@@ -66,15 +108,34 @@
                 return end
             }
 
-            /// What the failure of a wait that ran out says the app was
-            /// doing: `busy`, and, once the wait handed on more answers than
-            /// it takes, that too, with the last calls and reads answered,
-            /// which show what the app keeps asking for.
-            public func atTheEnd(_ busy: String) -> String {
-                guard askedWithoutEnd else { return busy }
-                let last = line.lastAnswered.map(\.description)
-                return
-                    "\(busy); the wait had handed on more than \(mostAnswers) answers, more than a wait takes, the last of them to \(last.joined(separator: ", "))"
+            /// Notes what a look at the app found it doing, once the look
+            /// has read the app and handed on any answer.
+            public mutating func looked(found busy: String) {
+                let answered = line.answersHandedOn
+                lastLookAnswered = answered != handedOnAtLook
+                handedOnAtLook = answered
+                found = busy
+            }
+
+            /// What the failure of a wait that ran out while it waited for
+            /// `awaited` says the app was doing: what the last look found, or,
+            /// when no look came since the last answer, that `awaited` did not
+            /// come. Once the wait handed on more answers than it takes, it
+            /// says that too, with the last calls and reads answered, which
+            /// show what the app keeps asking for.
+            public func atTheEnd(waitingFor awaited: Awaited) -> String {
+                if askedWithoutEnd {
+                    let last = line.lastAnswered.map(\.description)
+                    return
+                        "\(found ?? awaited.missing); the wait had handed on more than \(mostAnswers) answers, more than a wait takes, the last of them to \(last.joined(separator: ", "))"
+                }
+                if let found, !lastLookAnswered {
+                    return "\(found), and it waited for \(awaited)"
+                }
+                let since =
+                    line.answersHandedOn == answersBefore
+                    ? "the wait began" : "the last answer"
+                return "\(awaited.missing) since \(since)"
             }
 
             private var askedWithoutEnd: Bool {

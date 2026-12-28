@@ -119,10 +119,12 @@ class HarnessWindow {
     /// Returns once the app has settled after the test's last interaction
     /// and `condition` holds (`Wait.untilSettled`). Throws `Wait.Unsettled`
     /// naming `what` when a window takes longer than `seconds`: over one
-    /// answer where the app runs on the fake core (`FakeSettling.Limit`).
+    /// answer where the app runs on the fake core (`FakeSettling.Limit`). With
+    /// no `seconds`, each answer of the fake has `Limit.answerDuration`, and an
+    /// app on its own core has 5 s.
     func settled(
         _ what: @autoclosure () -> String = "the app to settle",
-        within seconds: Double = 5,
+        within seconds: Double? = nil,
         file: StaticString = #filePath,
         line: UInt = #line,
         _ condition: @MainActor () throws -> Bool = { true }
@@ -132,18 +134,21 @@ class HarnessWindow {
                 what(),
                 window: window,
                 app: RunningApp.host,
-                within: seconds,
+                within: seconds ?? 5,
                 file: file,
                 line: line,
                 condition
             )
             return
         }
+        let answerLimit =
+            seconds.map { Duration.seconds($0) }
+            ?? FakeSettling.Limit.answerDuration
         for other in beside {
             try await Wait.untilSettled(
                 window: other,
                 fake: fake.line,
-                within: seconds,
+                within: answerLimit,
                 file: file,
                 line: line,
                 waitForWindow: {
@@ -155,7 +160,7 @@ class HarnessWindow {
             what(),
             window: window,
             fake: fake.line,
-            within: seconds,
+            within: answerLimit,
             file: file,
             line: line,
             condition,
