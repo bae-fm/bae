@@ -1,12 +1,13 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeAirPlayCode, BridgeAirPlayCodeAsked, BridgeAirPlayCodeRefused, BridgeAirPlayCodeRequest,
-    BridgeCastReceiver, BridgeError, BridgeErrorCategory, BridgeRendererKind,
+    BridgeAirPlayCode, BridgeAirPlayCodeRefused, BridgeCastReceiver, BridgeError,
+    BridgeErrorCategory, BridgeRendererKind,
 };
 use bae_gpui_bae_kit_services::{cast_start::Attempt, CastStart};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakeCast, FakeCode, OwedAnswers, RecordedCall};
+use bae_gpui_fixtures::playback::code_asked;
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, TestAppContext};
 
@@ -57,15 +58,7 @@ impl Fixture {
 }
 
 fn pin_asked() -> FakeCode {
-    FakeCode {
-        request: BridgeAirPlayCodeRequest {
-            code: BridgeAirPlayCode::Pin,
-            why: BridgeAirPlayCodeAsked::FirstPairing,
-            last_try: None,
-        },
-        entered: "1234".into(),
-        refuses_first: None,
-    }
+    code_asked(BridgeAirPlayCode::Pin, "1234", None)
 }
 
 #[gpui::test]

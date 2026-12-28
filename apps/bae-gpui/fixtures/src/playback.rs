@@ -6,11 +6,12 @@ use std::time::Duration;
 use bae_gpui_bae_kit::{
     BridgeAirPlayCode, BridgeAirPlayCodeAsked, BridgeAirPlayCodeRefused, BridgeAirPlayCodeRequest,
     BridgeAudioOutputProblem, BridgeCountdown, BridgeDurationClock, BridgeError,
-    BridgeErrorCategory, BridgeListedTrack, BridgeLoadingTrack, BridgeNowPlayingDisplay,
-    BridgePlaybackContext, BridgePlaybackErrorReason, BridgePlaybackPauseReason,
-    BridgePlaybackSourceKind, BridgePlaybackValueState, BridgeQueueEntry, BridgeRendererKind,
-    BridgeSideHeading, BridgeSidePausePrompt, BridgeStars, BridgeTrackBuffered,
-    BridgeTrackBufferedChange, BridgeTrackDisplay, BridgeTrackRating, BridgeTrackSpan,
+    BridgeErrorCategory, BridgeListedCastReceiver, BridgeListedTrack, BridgeLoadingTrack,
+    BridgeNowPlayingDisplay, BridgePlaybackContext, BridgePlaybackErrorReason,
+    BridgePlaybackPauseReason, BridgePlaybackSourceKind, BridgePlaybackValueState,
+    BridgeQueueEntry, BridgeRendererKind, BridgeSideHeading, BridgeSidePausePrompt, BridgeStars,
+    BridgeTrackBuffered, BridgeTrackBufferedChange, BridgeTrackDisplay, BridgeTrackRating,
+    BridgeTrackSpan,
 };
 use bae_gpui_fake_core::{fake_now, FakeCode, FakeLibrary, FakeUpcomingAnswer};
 
@@ -77,55 +78,65 @@ pub fn casting(takes_volume: bool) -> FakeLibrary {
     let receivers = [
         ("Living Room", BridgeRendererKind::Cast, "192.0.2.10", true),
         ("Den receiver", BridgeRendererKind::Dlna, "192.0.2.11", false),
-        ("Kitchen", BridgeRendererKind::AirPlay, "192.0.2.12", false),
     ];
     let listed = receivers.map(|(name, kind, address, is_casting)| {
         let mut listed = receiver(name, kind, None, address, is_casting);
         listed.receiver.takes_volume = takes_volume || !is_casting;
         listed
     });
-    library.set_receivers(listed.into());
+    library.set_receivers(listed.into_iter().chain([kitchen()]).collect());
     library
 }
 
-/// The AirPlay receiver that the pairing boards cast to.
-const KITCHEN: &str = "Kitchen";
+/// Kitchen, the AirPlay receiver that the pairing boards cast to, while playback is not on it.
+fn kitchen() -> BridgeListedCastReceiver {
+    receiver("Kitchen", BridgeRendererKind::AirPlay, None, "192.0.2.12", false)
+}
 
-/// The library on a device that finds the AirPlay receiver [`KITCHEN`] and plays on none.
+/// The library on a device that finds [`kitchen`] alone and plays on none.
 fn finds_kitchen() -> FakeLibrary {
     let library = library();
-    let kitchen = receiver(KITCHEN, BridgeRendererKind::AirPlay, None, "192.0.2.12", false);
-    library.set_receivers(vec![kitchen]);
+    library.set_receivers(vec![kitchen()]);
     library
 }
 
-/// [`finds_kitchen`], where the receiver asks for a code of the kind `code` while a cast to it
-/// connects. The person is to enter `entered`, and the receiver refuses the first code entered
-/// where `refuses_first` says why.
+/// What a receiver asks on its first pairing: a code of the kind `code`, which the person is to
+/// enter as `entered`. The receiver refuses the first code entered where `refuses_first` says
+/// why.
+pub fn code_asked(
+    code: BridgeAirPlayCode,
+    entered: &str,
+    refuses_first: Option<BridgeAirPlayCodeRefused>,
+) -> FakeCode {
+    let why = BridgeAirPlayCodeAsked::FirstPairing;
+    let request = BridgeAirPlayCodeRequest { code, why, last_try: None };
+    FakeCode { request, entered: entered.into(), refuses_first }
+}
+
+/// [`finds_kitchen`], where the receiver asks for a code while a cast to it connects, as
+/// [`code_asked`] states it.
 pub fn kitchen_asks(
     code: BridgeAirPlayCode,
     entered: &str,
     refuses_first: Option<BridgeAirPlayCodeRefused>,
 ) -> FakeLibrary {
     let mut library = finds_kitchen();
-    let why = BridgeAirPlayCodeAsked::FirstPairing;
-    let request = BridgeAirPlayCodeRequest { code, why, last_try: None };
-    library.receiver_codes = vec![FakeCode { request, entered: entered.into(), refuses_first }];
+    library.receiver_codes = vec![code_asked(code, entered, refuses_first)];
     library
 }
 
 /// [`finds_kitchen`], where the receiver refuses a cast because it takes no more PIN attempts.
 pub fn kitchen_locked_out() -> FakeLibrary {
     let mut library = finds_kitchen();
-    let category = BridgeErrorCategory::AirPlayLockedOut { receiver: KITCHEN.into() };
+    let receiver = kitchen().receiver.name;
+    let category = BridgeErrorCategory::AirPlayLockedOut { receiver };
     library.cast_outcome = Err(BridgeError::diagnostic(category, "The fixture refuses the cast"));
     library
 }
 
-/// Why playback failed where the receiver [`KITCHEN`] no longer accepts this device.
+/// Why playback failed where [`kitchen`] no longer accepts this device.
 pub fn pairing_lost() -> BridgePlaybackErrorReason {
-    let receiver =
-        receiver(KITCHEN, BridgeRendererKind::AirPlay, None, "192.0.2.12", false).receiver;
+    let receiver = kitchen().receiver;
     let problem = BridgeAudioOutputProblem::AirPlayPairingLost { receiver };
     BridgePlaybackErrorReason::AudioOutput { problem }
 }

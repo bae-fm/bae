@@ -6,13 +6,13 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeAirPlayCode, BridgeAirPlayCodeAsked, BridgeAirPlayCodeRefused, BridgeAirPlayCodeRequest,
-    BridgeCastReceiver, BridgeRendererKind,
+    BridgeAirPlayCode, BridgeAirPlayCodeRefused, BridgeCastReceiver, BridgeRendererKind,
 };
 use bae_gpui_bae_kit_services::CastStart;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
 use bae_gpui_fake_core::{FakeCast, FakeCode, OwedAnswers, RecordedCall};
+use bae_gpui_fixtures::playback::code_asked;
 use bae_gpui_now_playing::{CastPinParts, GpuiPlaybackCastPin};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
@@ -136,18 +136,6 @@ impl Sheet {
     }
 }
 
-fn asks(code: BridgeAirPlayCode, entered: &str) -> FakeCode {
-    FakeCode {
-        request: BridgeAirPlayCodeRequest {
-            code,
-            why: BridgeAirPlayCodeAsked::FirstPairing,
-            last_try: None,
-        },
-        entered: entered.to_owned(),
-        refuses_first: None,
-    }
-}
-
 /// Send `typed` to a receiver that asks for `code`, have it refuse it, and check that the field
 /// has the keyboard with all of `typed` selected. `shown` is how the field reads it, and
 /// `replaced` how it reads the one character typed over it.
@@ -158,8 +146,7 @@ async fn expect_refused_code_selected(
     shown: &str,
     replaced: &str,
 ) {
-    let refused =
-        FakeCode { refuses_first: Some(BridgeAirPlayCodeRefused::WrongCode), ..asks(code, typed) };
+    let refused = code_asked(code, typed, Some(BridgeAirPlayCodeRefused::WrongCode));
     let mut sheet = Sheet::open(vec![refused]).await;
     sheet.calls.hold("receiver_checks");
     sheet.cast();
@@ -208,7 +195,7 @@ async fn refused_password_keeps_the_keyboard(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn undo_and_redo_change_the_pin(_cx: &mut TestAppContext) {
     let answer = RecordedCall::new("cast_answer", "kitchen");
-    let mut sheet = Sheet::open(vec![asks(BridgeAirPlayCode::Pin, "4821")]).await;
+    let mut sheet = Sheet::open(vec![code_asked(BridgeAirPlayCode::Pin, "4821", None)]).await;
     sheet.cast();
     sheet.type_text("482");
     // Moving the caret away and back ends the run of typing.
@@ -229,7 +216,7 @@ async fn undo_and_redo_change_the_pin(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn undo_after_a_dropped_letter(_cx: &mut TestAppContext) {
-    let mut sheet = Sheet::open(vec![asks(BridgeAirPlayCode::Pin, "4821")]).await;
+    let mut sheet = Sheet::open(vec![code_asked(BridgeAirPlayCode::Pin, "4821", None)]).await;
     sheet.cast();
     sheet.type_text("4x8");
     assert_eq!(sheet.field("PIN"), "48");
@@ -243,8 +230,10 @@ async fn undo_after_a_dropped_letter(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn a_password_after_a_pin_starts_empty_with_the_keyboard(_cx: &mut TestAppContext) {
-    let both =
-        vec![asks(BridgeAirPlayCode::Pin, "4821"), asks(BridgeAirPlayCode::Password, "gardenwall")];
+    let both = vec![
+        code_asked(BridgeAirPlayCode::Pin, "4821", None),
+        code_asked(BridgeAirPlayCode::Password, "gardenwall", None),
+    ];
     let mut sheet = Sheet::open(both).await;
     sheet.cast();
     sheet.type_text("4821");
