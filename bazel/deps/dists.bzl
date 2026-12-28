@@ -234,6 +234,10 @@ THIRD_PARTY_TEXT_SOURCES = {
         _GITHUB_FILES + "vasi/squashfuse/0.5.2/LICENSE",
         "9e909cc8a8ba27b1a649c964cf9eda37de911f3138c2b64e6d2f01703904ac13",
     ),
+    "third_party_texts/spdx-cc0-1.0.txt": (
+        _GITHUB_FILES + "spdx/license-list-data/v3.27.0/text/CC0-1.0.txt",
+        "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+    ),
     "third_party_texts/spdx-mit.txt": (
         _GITHUB_FILES + "spdx/license-list-data/v3.27.0/text/MIT.txt",
         "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5",

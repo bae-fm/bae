@@ -92,6 +92,7 @@ CRATE_ROWS = {
     "ffmpeg-sys-next": {"versions": ["8.1.0"], "texts_of": "ffmpeg-next"},
     "drm-fourcc": {"versions": ["2.2.0"], "authors": True},
     "harfrust": {"versions": ["0.5.2", "0.12.0"], "texts": ["harfrust-efdae314.txt"]},
+    "jittered-fractional-indexing": {"versions": ["0.1.3"], "texts": ["spdx-cc0-1.0.txt"]},
     "mina_core": {"versions": ["0.1.0"], "texts": ["mina-14cb3d05.txt"]},
     "objc2": dict(_OBJC2, versions = ["0.5.3", "0.6.5"]),
     "objc2-encode": dict(_OBJC2, versions = ["4.1.0"]),
