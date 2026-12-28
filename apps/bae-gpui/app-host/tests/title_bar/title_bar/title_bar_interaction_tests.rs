@@ -9,9 +9,8 @@ use bae_gpui::{
 };
 use bae_gpui_bae_kit::{
     diagnostics::BugReports, strings::DesktopTimeZone, theme::ThemeSpace, BridgeActivityRing,
-    BridgeCloudHome, BridgeMemberRef, BridgeMemberRole, BridgeMembersView, BridgeRingLine,
-    BridgeSearchResults, BridgeStorageLocation, BridgeSyncIndicator, BridgeSyncStatusSnapshot,
-    RecordingBugReporter,
+    BridgeCloudHome, BridgeMemberRef, BridgeMemberRole, BridgeMembersView, BridgeSearchResults,
+    BridgeStorageLocation, BridgeSyncIndicator, BridgeSyncStatusSnapshot, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, ImageStore, LaunchProblems, Library, LibraryProjectionStore,
