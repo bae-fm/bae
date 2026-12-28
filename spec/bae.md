@@ -2836,10 +2836,11 @@ after a change on disk, begin with one composed statement that reads what the
 store knows of the watched folder: the file decisions made for any files, how
 the folders below it read, and the releases, sidecar files and tags the scans
 stored under it. When the person changes how a folder reads, bae instead runs
-one statement for each folder above it, up to the first that holds another
-release or a download, to find which folder to read again. One more statement
-reads how that folder and the folders below it read, and their releases,
-sidecar files and tags. bae then reads the file decisions made for the releases
+one statement that finds which folder to read again, and reads how that folder
+and the folders below it read, and their releases, sidecar files and tags. The
+folder to read again is the highest one above the changed folder that holds no
+other release and no download, or the changed folder itself when the one above
+it holds one. bae then reads the file decisions made for the releases
 that the folder yields. Before the pass writes a batch of releases, one statement
 reads what the store has for each of them. The statement takes the audio files
 the pass found, and reads a stored picture only when the track it came from is

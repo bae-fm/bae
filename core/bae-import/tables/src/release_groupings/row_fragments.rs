@@ -1,17 +1,19 @@
 //! The release groupings' rows that other domains' fragments spread to reach
 //! them.
 
-// The groupings anchored at the folder `root` or at a folder below it, whose
-// paths run from `below_first` to `below_past`.
+// The groupings anchored at the one folder in `under` or at a folder below it,
+// whose paths run from `below_first` to `below_past`.
 coven::fragment!(
-    AnchoredGroupingKeys(root: Vec<u8>, below_first: Vec<u8>, below_past: Vec<u8>) {
+    AnchoredGroupingKeys with under(folder BLOB, below_first BLOB, below_past BLOB) {
         grouping_key: sql
     },
     r#"
     SELECT stored.key AS grouping_key
-    FROM release_grouping AS stored
-    WHERE stored.anchor_folder = :root
-        OR (stored.anchor_folder >= :below_first AND stored.anchor_folder < :below_past)
+    FROM under
+    CROSS JOIN release_grouping AS stored
+    WHERE stored.anchor_folder = under.folder
+        OR (stored.anchor_folder >= under.below_first
+            AND stored.anchor_folder < under.below_past)
 "#
 );
 

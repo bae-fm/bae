@@ -781,6 +781,9 @@ non_owner_types = [
     # What one scan pass or one folder reading is asked to do.
     "bae_import::watching::active_roots::RootPass",
     "bae_import::watching::active_roots::FolderReadingRequest",
+    # What one folder reading yields, with its file reads, until one write
+    # stores it.
+    "bae_import::scan_passes::folder_reading::FolderReading",
     # What one decode is started with.
     "bae_track_audio::decode::StreamDecodeParams",
     "bae_track_audio::decode::SegmentDecodeParams",

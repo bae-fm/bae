@@ -321,10 +321,15 @@ impl GrownLibrary {
             "folder" => Value::Blob(coven::path_bytes(&folder)),
             "below_first" => Value::Blob([coven::path_bytes(below), b"/".into()].concat()),
             "below_past" => Value::Blob([coven::path_bytes(below), b"0".into()].concat()),
-            // The folder above the named one, inside the watched folder.
-            "parent" => Value::Blob(coven::path_bytes(parent)),
-            "parent_first" => Value::Blob([coven::path_bytes(parent), b"/".into()].concat()),
-            "parent_past" => Value::Blob([coven::path_bytes(parent), b"0".into()].concat()),
+            // The named folder and the folder above it, inside the watched folder.
+            "climb" => list(&json!([folder.as_path(), parent].map(|climbed| {
+                let path = hex_of(climbed);
+                json!({
+                    "folder": path,
+                    "below_first": format!("{path}2F"),
+                    "below_past": format!("{path}30"),
+                })
+            }))),
             "keys" => list(&json!([hex::encode_upper(&key)])),
             "folders" | "touched" | "sidecars" => list(&json!([hex_of(&folder)])),
             "paths" => list(&json!([hex_of(&folder.join(folder_file(0)))])),

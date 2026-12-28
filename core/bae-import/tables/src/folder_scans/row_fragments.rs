@@ -347,29 +347,31 @@ coven::fragment!(
 "#
 );
 
-// The keys of what the store holds of the folder `folder` of the watched folder
-// `root`, a row for each, with the other columns NULL: the scanned entries and
-// the sidecars of the folder and of the folders below it, and the groupings in
-// `anchored`.
+// The keys of what the store holds of the one folder in `under`, of the watched
+// folder `root`, a row for each, with the other columns NULL: the scanned entries
+// and the sidecars of the folder and of the folders below it, whose paths run
+// from `below_first` to `below_past`, and the groupings in `anchored`.
 coven::fragment!(
-    FolderKeys(root: Vec<u8>, folder: Vec<u8>, below_first: Vec<u8>, below_past: Vec<u8>)
-        with anchored(grouping_key BLOB) {
+    FolderKeys(root: Vec<u8>)
+        with under(folder BLOB, below_first BLOB, below_past BLOB), anchored(grouping_key BLOB) {
         item_key: sql,
         sidecar_key: sql,
         anchored_key: sql
     },
     r#"
     SELECT candidate.path AS item_key, NULL AS sidecar_key, NULL AS anchored_key
-    FROM scan_candidate AS candidate
+    FROM under
+    CROSS JOIN scan_candidate AS candidate
     WHERE candidate.watched_folder_path = :root AND candidate.source_kind = 'folder'
-        AND candidate.folder >= :folder AND candidate.folder < :below_past
-        AND (candidate.folder = :folder OR candidate.folder >= :below_first)
+        AND candidate.folder >= under.folder AND candidate.folder < under.below_past
+        AND (candidate.folder = under.folder OR candidate.folder >= under.below_first)
     UNION ALL
     SELECT NULL, sidecar.folder, NULL
-    FROM scan_sidecar AS sidecar
+    FROM under
+    CROSS JOIN scan_sidecar AS sidecar
     WHERE sidecar.watched_folder_path = :root
-        AND sidecar.folder >= :folder AND sidecar.folder < :below_past
-        AND (sidecar.folder = :folder OR sidecar.folder >= :below_first)
+        AND sidecar.folder >= under.folder AND sidecar.folder < under.below_past
+        AND (sidecar.folder = under.folder OR sidecar.folder >= under.below_first)
     UNION ALL
     SELECT NULL, NULL, anchored.grouping_key FROM anchored
 "#

@@ -296,7 +296,7 @@ async fn read_stored_folder(
     let services = &scan.services;
     let tables = &services.tables;
     let stamp = tables.begin_folder_reading(root).await?;
-    let crate::tables::StoredFolder { folder, entries, mut decisions, reads } = tables
+    let (crate::tables::StoredFolder { folder, entries, mut decisions }, reads) = tables
         .load_stored_folder(root, decided, services.file_tags.clone(), services.files.clone())
         .await?;
     // The scan stores no files of a folder that is still downloading, so what
