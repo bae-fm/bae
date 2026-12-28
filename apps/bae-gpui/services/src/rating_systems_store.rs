@@ -5,7 +5,9 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeRatedItems, BridgeRatingSystem, BridgeRatingSystems, BridgeSettings,
 };
 use bae_gpui_bae_kit_services::SettingsAnswer;
-use bae_gpui_bae_kit_store::{PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount};
+use bae_gpui_bae_kit_store::{
+    pulled, PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount,
+};
 use gpui::{App, Context};
 
 pub trait RatingSystemsCalls: Send + Sync + 'static {
@@ -19,9 +21,7 @@ pub trait RatingSystemsCalls: Send + Sync + 'static {
 
 impl RatingSystemsCalls for BridgeSettings {
     fn subscribe_rating_systems(&self) -> Arc<PulledValues<BridgeRatingSystems>> {
-        let read = BridgeSettings::subscribe_rating_systems(self);
-        let cancel = read.clone();
-        PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel())
+        pulled!(BridgeSettings::subscribe_rating_systems(self))
     }
 
     async fn set_rating_system(

@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     BridgeStorageSetupStream,
 };
 use bae_gpui_bae_kit_store::{
-    FastStream, LatestFeed, LatestSource, LatestStream, PulledValues, ScreenSubscription,
+    pulled, FastStream, LatestFeed, LatestSource, LatestStream, PulledValues, ScreenSubscription,
     UnansweredCount,
 };
 use gpui::{App, AppContext, Context, Entity, EventEmitter, Subscription, Task};
@@ -27,9 +27,7 @@ impl StorageSetupRun for BridgeStorageSetupRun {
     }
 
     fn subscribe_finishing(&self) -> Arc<PulledValues<bool>> {
-        let source = self.subscribe_storage_finishing();
-        let cancel = source.clone();
-        PulledValues::new(move || source.clone().next(), move || cancel.clone().cancel())
+        pulled!(self.subscribe_storage_finishing())
     }
 }
 

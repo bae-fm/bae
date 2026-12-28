@@ -1,7 +1,7 @@
 use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{BridgeError, BridgeServerStatus, BridgeSettings};
-use bae_gpui_bae_kit_store::PulledValues;
+use bae_gpui_bae_kit_store::{pulled, PulledValues};
 
 /// Automation server settings and credentials. A token's value is answered for copying and
 /// replacing it, and is kept by no store.
@@ -33,9 +33,7 @@ impl Automation for BridgeSettings {
     }
 
     fn mcp_server_status(&self) -> Arc<PulledValues<BridgeServerStatus>> {
-        let read = self.subscribe_mcp_server_status();
-        let cancel = read.clone();
-        PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel())
+        pulled!(self.subscribe_mcp_server_status())
     }
 
     async fn get_mcp_token(self: Arc<Self>) -> Result<String, BridgeError> {

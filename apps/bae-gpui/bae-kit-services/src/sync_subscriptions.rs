@@ -6,12 +6,11 @@ use bae_gpui_bae_kit::{
     FastValueStream,
 };
 use bae_gpui_bae_kit_store::{
-    FastStream, PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount,
+    pulled, FastStream, PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount,
 };
 use gpui::{App, Context};
 
 use crate::{
-    bridge_list_queries::values,
     common_subscriptions::{read, CancelError, ReadError},
     SyncActivityRead, SyncActivityStore, SyncStatusStore,
 };
@@ -31,12 +30,12 @@ impl SyncSources<FastValueStream> {
     pub(crate) fn live(handle: &AppHandle) -> Self {
         let sync = handle.sync();
         Self {
-            status: values!(sync.subscribe_sync_status(), std::convert::identity),
-            indicator: values!(sync.subscribe_sync_indicator(), std::convert::identity),
-            syncing: values!(sync.subscribe_syncing(), std::convert::identity),
-            uploading: values!(sync.subscribe_uploading_line(), std::convert::identity),
-            pinning: values!(sync.subscribe_pinning_line(), std::convert::identity),
-            moving: values!(sync.subscribe_moving_to_this_device_line(), std::convert::identity),
+            status: pulled!(sync.subscribe_sync_status()),
+            indicator: pulled!(sync.subscribe_sync_indicator()),
+            syncing: pulled!(sync.subscribe_syncing()),
+            uploading: pulled!(sync.subscribe_uploading_line()),
+            pinning: pulled!(sync.subscribe_pinning_line()),
+            moving: pulled!(sync.subscribe_moving_to_this_device_line()),
             bars: handle.feed_activity_bars(),
         }
     }

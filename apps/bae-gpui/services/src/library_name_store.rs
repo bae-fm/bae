@@ -2,7 +2,9 @@ use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{BridgeError, BridgeSettings};
 use bae_gpui_bae_kit_services::SettingsAnswer;
-use bae_gpui_bae_kit_store::{PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount};
+use bae_gpui_bae_kit_store::{
+    pulled, PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount,
+};
 use gpui::Context;
 
 /// The calls [`LibraryNameStore`] makes on the library's settings.
@@ -15,9 +17,7 @@ pub trait LibraryNameCalls: Send + Sync + 'static {
 
 impl LibraryNameCalls for BridgeSettings {
     fn subscribe_library_name(&self) -> Arc<PulledValues<String>> {
-        let read = BridgeSettings::subscribe_library_name(self);
-        let cancel = read.clone();
-        PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel())
+        pulled!(BridgeSettings::subscribe_library_name(self))
     }
 
     async fn library_name(self: Arc<Self>) -> Result<String, BridgeError> {

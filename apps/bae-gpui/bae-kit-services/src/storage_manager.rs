@@ -8,7 +8,7 @@ use bae_bridge_transfers::{
 use bae_gpui_bae_kit::{
     diagnostics::BugReports, BridgeError, BridgeStorageFilter, BridgeStorageSort,
 };
-use bae_gpui_bae_kit_store::{Delivery, PulledValues, ScreenSubscription, UnansweredCount};
+use bae_gpui_bae_kit_store::{pulled, Delivery, PulledValues, ScreenSubscription, UnansweredCount};
 use gpui::{App, AppContext, Context, Entity, Pixels, Subscription, Task};
 
 use crate::{
@@ -93,14 +93,10 @@ impl StorageManagerReads {
             }),
             selection: Box::new(move |filter, search| {
                 let source = selection.subscribe_storage_selection(filter, search);
-                let next = source.clone();
-                let cancel = source.clone();
+                let control = source.clone();
                 StorageSelectionQuery {
-                    set_selected: Box::new(move |ids| source.set_selected(ids)),
-                    values: PulledValues::new(
-                        move || next.clone().next(),
-                        move || cancel.clone().cancel(),
-                    ),
+                    set_selected: Box::new(move |ids| control.set_selected(ids)),
+                    values: pulled!(source),
                 }
             }),
             ids_between: Box::new(move |request, from, to| {
@@ -142,21 +138,9 @@ impl StorageManagerReads {
                 ))
             }),
             ids: Box::new(move |filter, search| Box::pin(ids.clone().storage_ids(filter, search))),
-            upload_queue: Box::new(move || {
-                let source = uploads.subscribe_storage_upload_queue();
-                let cancel = source.clone();
-                PulledValues::new(move || source.clone().next(), move || cancel.clone().cancel())
-            }),
-            download_queue: Box::new(move || {
-                let source = downloads.subscribe_storage_download_queue();
-                let cancel = source.clone();
-                PulledValues::new(move || source.clone().next(), move || cancel.clone().cancel())
-            }),
-            output_queue: Box::new(move || {
-                let source = transfers.subscribe_storage_output_queue();
-                let cancel = source.clone();
-                PulledValues::new(move || source.clone().next(), move || cancel.clone().cancel())
-            }),
+            upload_queue: Box::new(move || pulled!(uploads.subscribe_storage_upload_queue())),
+            download_queue: Box::new(move || pulled!(downloads.subscribe_storage_download_queue())),
+            output_queue: Box::new(move || pulled!(transfers.subscribe_storage_output_queue())),
         }
     }
 }

@@ -4,10 +4,10 @@ use bae_gpui_bae_kit::{
     diagnostics::BugReports, BridgeCacheLimitChoice, BridgeDeviceStorage, BridgeError,
     BridgeSettings,
 };
-use bae_gpui_bae_kit_store::{PulledValues, SubscriptionEnd, UnansweredCount};
+use bae_gpui_bae_kit_store::{pulled, PulledValues, SubscriptionEnd, UnansweredCount};
 use gpui::{App, AppContext, Context, Entity};
 
-use crate::{bridge_list_queries::values, SectionLoad, SettingsRead};
+use crate::{SectionLoad, SettingsRead};
 
 /// The calls [`DeviceStorageStore`] makes on the library's settings.
 #[async_trait::async_trait]
@@ -24,7 +24,7 @@ pub trait DeviceStorageCalls: Send + Sync + 'static {
 #[async_trait::async_trait]
 impl DeviceStorageCalls for BridgeSettings {
     fn subscribe_device_storage(&self) -> Arc<PulledValues<BridgeDeviceStorage>> {
-        values!(BridgeSettings::subscribe_device_storage(self), std::convert::identity)
+        pulled!(BridgeSettings::subscribe_device_storage(self))
     }
 
     async fn clear_cache(self: Arc<Self>) -> Result<(), BridgeError> {

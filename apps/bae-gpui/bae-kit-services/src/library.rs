@@ -11,7 +11,7 @@ use bae_bridge_shared::{
     BridgeAlbumAppearance, BridgeArtistSummary, BridgeComposerSummary, BridgeSortCriterion,
 };
 use bae_gpui_bae_kit::{diagnostics::BugReports, AppHandle, BridgeAlbumHeadDetail, BridgeError};
-use bae_gpui_bae_kit_store::{await_answer, PulledValues};
+use bae_gpui_bae_kit_store::{await_answer, pulled, PulledValues};
 
 use crate::{
     bridge_list_queries::values, list_answers, BridgeListQueries, HistoryQueries,
@@ -166,15 +166,12 @@ impl LibraryCalls for AppHandle {
         grouping: AlbumGrouping,
         card: AlbumCard,
     ) -> Arc<PulledValues<Option<BridgeAlbumPlace>>> {
-        values!(
-            self.albums().subscribe_album_place(
-                sort,
-                card.album_id,
-                grouping.by_artist,
-                card.section_id,
-            ),
-            std::convert::identity
-        )
+        pulled!(self.albums().subscribe_album_place(
+            sort,
+            card.album_id,
+            grouping.by_artist,
+            card.section_id,
+        ))
     }
 
     fn album_ids_between(
@@ -236,7 +233,7 @@ impl LibraryCalls for AppHandle {
         let control = source.clone();
         LibrarySearch {
             set_query: Box::new(move |query| control.set_query(query)),
-            values: values!(source, std::convert::identity),
+            values: pulled!(source),
         }
     }
 

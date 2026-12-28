@@ -200,7 +200,7 @@ use bae_gpui_bae_kit::{
     BridgeSettings, BridgeTrackBufferedChange, BridgeTransfersFastValueChange, TrackBufferedStream,
     TransfersFastValueStream,
 };
-use bae_gpui_bae_kit_store::{FastStream, PulledValues};
+use bae_gpui_bae_kit_store::{pulled, FastStream, PulledValues};
 
 /// The host makes the progress objects before the opener starts the blocking work.
 pub trait LibraryHost: Send + std::marker::Sync + 'static {
@@ -586,26 +586,18 @@ impl LibrarySettings for BridgeSettings {
     }
 
     fn subscribe_config(&self) -> Arc<PulledValues<BridgeConfig>> {
-        let read = BridgeSettings::subscribe_config(self);
-        let cancel = read.clone();
-        PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel())
+        pulled!(BridgeSettings::subscribe_config(self))
     }
 
     fn subscribe_saving(&self) -> Arc<PulledValues<BridgeSaving>> {
-        let read = BridgeSettings::subscribe_saving(self);
-        let cancel = read.clone();
-        PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel())
+        pulled!(BridgeSettings::subscribe_saving(self))
     }
 
     fn subscribe_recorded_storage(&self) -> Arc<PulledValues<BridgeRecordedStorage>> {
-        let read = BridgeSettings::subscribe_recorded_storage(self);
-        let cancel = read.clone();
-        PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel())
+        pulled!(BridgeSettings::subscribe_recorded_storage(self))
     }
     fn subscribe_subsonic(&self) -> Arc<PulledValues<bae_gpui_bae_kit::BridgeSubsonicView>> {
-        let read = BridgeSettings::subscribe_subsonic(self);
-        let cancel = read.clone();
-        PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel())
+        pulled!(BridgeSettings::subscribe_subsonic(self))
     }
     fn get_discogs_token(
         self: Arc<Self>,

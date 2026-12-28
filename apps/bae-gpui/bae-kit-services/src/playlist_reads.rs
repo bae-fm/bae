@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     BridgePlaylistEntriesSnapshot, BridgePlaylistEntryRow, BridgePlaylistHead,
     BridgePlaylistHeadSnapshot, BridgePlaylistListRow,
 };
-use bae_gpui_bae_kit_store::PulledValues;
+use bae_gpui_bae_kit_store::{pulled, PulledValues};
 
 use crate::{bridge_list_queries::values, KeyedDetailDelivery, KeyedDetailQuery};
 
@@ -26,19 +26,19 @@ pub trait PlaylistReads {
 
 impl PlaylistReads for AppHandle {
     fn playlist_rows(&self) -> Arc<PulledValues<Vec<BridgePlaylistListRow>>> {
-        values!(self.playlists().subscribe_playlists(), std::convert::identity)
+        pulled!(self.playlists().subscribe_playlists())
     }
 
     fn playlist_add_targets(&self) -> Arc<PulledValues<Vec<BridgePlaylistCard>>> {
-        values!(self.playlists().subscribe_playlist_add_targets(), std::convert::identity)
+        pulled!(self.playlists().subscribe_playlist_add_targets())
     }
 
     fn playlists_empty(&self, own: bool) -> Arc<PulledValues<bool>> {
-        values!(self.playlists().subscribe_playlists_empty(own), std::convert::identity)
+        pulled!(self.playlists().subscribe_playlists_empty(own))
     }
 
     fn can_create_playlist(&self) -> Arc<PulledValues<BridgeCanCreatePlaylist>> {
-        values!(self.playlists().subscribe_can_create_playlist(), std::convert::identity)
+        pulled!(self.playlists().subscribe_can_create_playlist())
     }
 
     fn playlist_head(

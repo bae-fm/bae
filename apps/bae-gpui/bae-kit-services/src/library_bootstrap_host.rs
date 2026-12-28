@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     BridgeS3Credentials, BridgeUnfinishedJoin, BridgeUnfinishedRestore, BridgeUnfinishedSetup,
     OpenedLibrary,
 };
-use bae_gpui_bae_kit_store::PulledValues;
+use bae_gpui_bae_kit_store::{pulled, PulledValues};
 
 use crate::{LibrarySetup, LibrarySetupObject};
 
@@ -120,9 +120,7 @@ pub trait BootstrapFollowing: LibrarySetupObject {
 
 impl BootstrapFollowing for BridgeLibrarySetup {
     fn subscribe_states(&self) -> Arc<PulledValues<BridgeBootstrapState>> {
-        let source = BridgeLibrarySetup::subscribe_states(self);
-        let cancel = source.clone();
-        PulledValues::new(move || source.clone().next(), move || cancel.clone().cancel())
+        pulled!(BridgeLibrarySetup::subscribe_states(self))
     }
 }
 

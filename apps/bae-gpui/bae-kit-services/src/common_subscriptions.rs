@@ -11,15 +11,15 @@ use bae_gpui_bae_kit::{
     BridgeTransfersFastValueChange, BridgeUploadTransfer, TransfersFastValueStream,
 };
 use bae_gpui_bae_kit_store::{
-    Delivery, DownloadStore, FastStream, LatestFeed, OutboxStore, PulledValues, ScreenSubscription,
-    SubscriptionEnd, UnansweredCount,
+    pulled, Delivery, DownloadStore, FastStream, LatestFeed, OutboxStore, PulledValues,
+    ScreenSubscription, SubscriptionEnd, UnansweredCount,
 };
 use gpui::{App, Context, Entity};
 
 use crate::{
-    bridge_list_queries::values, playback_value_handler::PlaybackValueHandler,
-    sync_subscriptions::SyncSubscriptions, CastStore, ConfigStore, LibrarySessionHandle,
-    LibrarySettings, PlaybackStore, SyncActivityStore, SyncSources, SyncStatusStore,
+    playback_value_handler::PlaybackValueHandler, sync_subscriptions::SyncSubscriptions, CastStore,
+    ConfigStore, LibrarySessionHandle, LibrarySettings, PlaybackStore, SyncActivityStore,
+    SyncSources, SyncStatusStore,
 };
 
 /// The playback reads the open library's handle gives.
@@ -37,17 +37,14 @@ pub struct PlaybackSources {
 impl PlaybackSources {
     pub(crate) fn live(playback: Arc<BridgePlayback>) -> Self {
         Self {
-            values: values!(playback.subscribe_playback_values(), std::convert::identity),
-            queue_status: values!(playback.subscribe_queue_status(), std::convert::identity),
-            up_next: values!(playback.subscribe_up_next(), std::convert::identity),
-            preview: values!(playback.subscribe_preview(), std::convert::identity),
-            media_control: values!(playback.subscribe_media_control(), std::convert::identity),
-            timeline: values!(playback.subscribe_playback_timeline(), std::convert::identity),
-            receivers: values!(playback.subscribe_cast_receivers(), std::convert::identity),
-            picker_empty: values!(
-                playback.subscribe_cast_picker_lists_nothing(),
-                std::convert::identity
-            ),
+            values: pulled!(playback.subscribe_playback_values()),
+            queue_status: pulled!(playback.subscribe_queue_status()),
+            up_next: pulled!(playback.subscribe_up_next()),
+            preview: pulled!(playback.subscribe_preview()),
+            media_control: pulled!(playback.subscribe_media_control()),
+            timeline: pulled!(playback.subscribe_playback_timeline()),
+            receivers: pulled!(playback.subscribe_cast_receivers()),
+            picker_empty: pulled!(playback.subscribe_cast_picker_lists_nothing()),
         }
     }
 }
@@ -67,8 +64,8 @@ impl TransferSources<TransfersFastValueStream> {
         let transfers = handle.transfers();
         let BridgeOutboxFeeds::Streams { releases, total } = transfers.feed_outbox_transfers();
         Self {
-            uploads_paused: values!(sync.subscribe_uploads_paused(), std::convert::identity),
-            download_counts: values!(transfers.subscribe_download_counts(), std::convert::identity),
+            uploads_paused: pulled!(sync.subscribe_uploads_paused()),
+            download_counts: pulled!(transfers.subscribe_download_counts()),
             upload_releases: releases,
             upload_total: total,
             download_releases: transfers.feed_download_transfers(),
