@@ -1,6 +1,7 @@
 import BaeKit
 import Foundation
 import Testing
+import os
 
 @testable import MacServices
 
@@ -61,5 +62,46 @@ struct VisionArtworkAnalyzerTests {
             image: picture("duplicate-codes", "png")
         )
         #expect(analysis.barcodes == ["0123456789012"])
+    }
+
+    /// Core reads pictures on threads that end only once no work is left, and
+    /// nothing else frees what a read leaves in their autorelease pool.
+    @Test
+    func freesAPictureOnceItIsRead() async throws {
+        let file = try picture("duplicate-codes", "png")
+        let analyzer = analyzer
+        let freed: Bool = try await withCheckedThrowingContinuation { done in
+            Thread.detachNewThread {
+                done.resume(
+                    with: Result { try Self.frees(file, after: analyzer) }
+                )
+            }
+        }
+        #expect(freed)
+    }
+
+    /// Whether a copy of `file` is freed by the time `analyzer` has read it.
+    private static func frees(
+        _ file: Data,
+        after analyzer: VisionArtworkAnalyzer
+    ) throws -> Bool {
+        let freed = OSAllocatedUnfairLock(initialState: false)
+        let bytes = UnsafeMutableRawBufferPointer.allocate(
+            byteCount: file.count,
+            alignment: 1
+        )
+        file.copyBytes(to: bytes)
+        let address = try #require(bytes.baseAddress)
+        var image: Data? = Data(
+            bytesNoCopy: address,
+            count: bytes.count,
+            deallocator: .custom { address, _ in
+                address.deallocate()
+                freed.withLock { $0 = true }
+            }
+        )
+        _ = try analyzer.analyze(image: #require(image))
+        image = nil
+        return freed.withLock { $0 }
     }
 }

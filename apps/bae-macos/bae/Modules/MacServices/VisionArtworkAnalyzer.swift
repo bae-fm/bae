@@ -59,7 +59,15 @@ public final class VisionArtworkAnalyzer: ArtworkAnalyzerCallback {
 
     /// An image nothing is printed on reads as empty; one that can't be
     /// decoded, prepared or read throws, so core says the image went unread.
+    ///
+    /// ImageIO, Core Image and Vision autorelease the image's file and
+    /// pixels, and core's blocking threads empty no autorelease pool while
+    /// they have work, so each read has a pool of its own.
     public func analyze(image: Data) throws -> BridgeArtworkAnalysis {
+        try autoreleasepool { try read(image) }
+    }
+
+    private func read(_ image: Data) throws -> BridgeArtworkAnalysis {
         guard let decoded = decode(data: image) else {
             logger.error(
                 "analyze could not decode an image of \(image.count) bytes"

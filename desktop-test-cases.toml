@@ -2774,6 +2774,12 @@ reason = "A Mac drag carries text that a list parses, and GPUI passes a dragged 
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/VisionArtworkAnalyzerTests.swift::freesAPictureOnceItIsRead",
+]
+reason = "Apple's frameworks autorelease a picture's file and pixels, and Windows and Linux have no autorelease pools."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeTests/PlaybackPanesTests/QueueDropTests.swift::anotherTablesRow",
 ]
 reason = "The Mac's queue is two tables, and the Windows and Linux app shows one queue table."
