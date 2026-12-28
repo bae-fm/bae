@@ -287,8 +287,8 @@ async fn shared_album_of(verdict: TerminalVerdict) -> Option<bae_identify::Share
 }
 
 /// Two offered rows on one album are several pressings of it: the statement
-/// answers the album and each row's lead, the row the folder's text agrees
-/// with first.
+/// answers the album and each row's lead, in the order the verdict ranked
+/// them, whichever row the list shows first.
 #[tokio::test]
 async fn several_pressings_of_one_album_name_it_in_each_catalog() {
     let mb = |release_id: &str, catalog: &str| {
@@ -308,10 +308,10 @@ async fn several_pressings_of_one_album_name_it_in_each_catalog() {
     assert_eq!(
         shared.leads,
         vec![
-            bae_catalogs::records::LookupRef::new(LookupCatalog::MusicBrainz, "a"),
             bae_catalogs::records::LookupRef::new(LookupCatalog::MusicBrainz, "b"),
+            bae_catalogs::records::LookupRef::new(LookupCatalog::MusicBrainz, "a"),
         ],
-        "the rows as the cards order them"
+        "the rows as the verdict ranked them"
     );
 }
 

@@ -46,8 +46,8 @@ impl AlbumLink {
 /// The offered rows of a list that are several pressings of one album.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SharedAlbum {
-    /// Each offered row's lead — the release picking the row reads — in the
-    /// list's order, most agreed-with first.
+    /// Each offered row's lead — the release picking the row reads — as
+    /// identification ranked the rows, most agreed-with first.
     pub leads: Vec<LookupRef>,
     /// The album the rows are pressings of.
     pub link: AlbumLink,

@@ -65,8 +65,7 @@ impl ImportServiceHandle {
                 ),
             });
         }
-        // The rows as the pane lists them: ranked by the candidate's own text,
-        // as it reads now.
+        // The candidate's own text, which names the year of its pressing.
         let text =
             bae_identify::CandidateText::of_stored(current.signals.as_ref(), &lookup_choices);
         let shared = shared.ok_or_else(|| crate::ImportError::Internal {

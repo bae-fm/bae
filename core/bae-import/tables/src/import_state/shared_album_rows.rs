@@ -1,6 +1,6 @@
 //! The album a candidate's stored verdict offers several pressings of, read
-//! as rows: each offered row's lead release in card order, and the album each
-//! catalog files them under.
+//! as rows: each offered pressing's lead release in the order identification
+//! ranked them, and the album each catalog files them under.
 
 use super::*;
 use crate::album_link_rows::AlbumLinkRow;
@@ -8,9 +8,9 @@ use bae_catalogs::records::LookupRef;
 use bae_identify::{AlbumLink, SharedAlbum};
 
 // The rows of the shared album of the verdict stored under `content_hash`:
-// one `lead` row for each offered pressing in the cards' order, then one
-// `album` row for each catalog that files the pressings under an album, in
-// catalog order. No row unless the offered rows are at least two pressings on
+// one `lead` row for each offered pressing as identification ranked them,
+// the most agreed-with first, then one `album` row for each catalog that files
+// the pressings under an album, in catalog order. No row unless the offered rows are at least two pressings on
 // one card, and each catalog that files them files them under one album.
 coven::read!(
     SharedAlbumOf(content_hash: String) {
@@ -21,8 +21,7 @@ coven::read!(
     r#"
     WITH offered AS (
         SELECT 'shared' AS owner_row, found.card, found.pressing, found.source,
-               found.source_group_id, found.release_id, found.record_order, found.section,
-               found.row_order
+               found.source_group_id, found.release_id, found.record_order, found.position
         FROM import_candidate_verdict AS verdict
         JOIN import_candidate_match AS found ON found.verdict_id = verdict.verdict_id
         WHERE verdict.content_hash = :content_hash AND verdict.identify_run IS NULL
@@ -36,14 +35,12 @@ coven::read!(
         SELECT 0 AS part_order, 'lead' AS part,
                MAX(offered.source) FILTER (WHERE offered.record_order = 0) AS catalog,
                MAX(offered.release_id) FILTER (WHERE offered.record_order = 0) AS key,
-               MIN(offered.section) AS section, MIN(offered.row_order) AS row_order,
-               offered.pressing AS pressing
+               MIN(offered.position) AS place
         FROM offered
         GROUP BY offered.card, offered.pressing
     ), albums AS (
         SELECT 1 AS part_order, 'album' AS part, offered.source AS catalog,
-               MIN(offered.source_group_id) AS key, 0 AS section, bae_catalog_rank(offered.source)
-               AS row_order, 0 AS pressing
+               MIN(offered.source_group_id) AS key, bae_catalog_rank(offered.source) AS place
         FROM offered
         WHERE offered.source_group_id IS NOT NULL
         GROUP BY offered.source
@@ -51,7 +48,7 @@ coven::read!(
     SELECT part, catalog, key
     FROM (SELECT * FROM leads UNION ALL SELECT * FROM albums)
     WHERE EXISTS (SELECT 1 FROM shared WHERE shared.offers_shared_album)
-    ORDER BY part_order, section, row_order, pressing
+    ORDER BY part_order, place
 "#
 );
 
