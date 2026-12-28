@@ -91,26 +91,16 @@ struct ArtworkRetryTests {
                 .environment(store),
             size: size
         ) { window, host in
-            try await Wait.until { attempts.count == 1 }
-            try await SnapshotTestSupport.settle(host)
-
-            // The failed tile is drawn once the load's error has reached the
-            // main actor, a turn after the store was asked; a click before
-            // that lands on the plain tile and asks for nothing. The tree
-            // has no AppKit view or accessibility element to wait on, so
-            // click at each idle of the run loop until the store is asked.
-            let end = ContinuousClock.now.advanced(by: HangGuard.duration)
-            while attempts.count < 2 {
-                try HostedInput.click(
-                    at: NSPoint(x: side / 2, y: side / 2),
-                    in: window
-                )
-                try await Wait.nextIdle(
-                    before: end,
-                    file: #filePath,
-                    line: #line
-                )
+            // The store's image stays unanswered until the load's error has
+            // reached the slot, which then draws its retry tile.
+            try await Wait.until {
+                attempts.count == 1 && store.unansweredImages == 0
             }
+            try await SnapshotTestSupport.settle(host)
+            try HostedInput.click(
+                at: NSPoint(x: side / 2, y: side / 2),
+                in: window
+            )
             try await Wait.until {
                 stored.count > 0 && store.unansweredImages == 0
             }

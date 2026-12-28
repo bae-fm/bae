@@ -19,7 +19,8 @@ import XCTest
 /// window, with the app's open library: the elements VoiceOver reaches in it
 /// and in what it opens, such as its sheets, menus and alerts, and input sent
 /// to them. Each read lays the window out first, and each wait reads again
-/// at each idle of the main run loop until what it waits for shows.
+/// at the idle of the main run loop that follows a wake, until what it waits
+/// for shows.
 @MainActor
 final class HostedScreen {
     let window: UIWindow
@@ -352,8 +353,8 @@ extension HostedScreen {
     }
 
     /// Returns once `condition` holds of what shows, read at once and then at
-    /// each idle of the main run loop; fails naming `what`, with every label
-    /// that shows, when it never does.
+    /// each idle of the main run loop after something woke it; fails naming
+    /// `what`, with every label that shows, when it never does.
     func wait(
         for what: String,
         file: StaticString = #filePath,

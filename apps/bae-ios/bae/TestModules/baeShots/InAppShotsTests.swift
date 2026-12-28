@@ -256,14 +256,17 @@ final class InAppShotsTests: XCTestCase {
     private func screenWindow(on scene: UIWindowScene) throws -> UIWindow {
         try XCTUnwrap(shownWindow(on: scene))
     }
+}
 
+/// How the shots test waits for the host's marks.
+extension InAppShotsTests {
     /// The host's mark `identifier`, once it shows; throws what the host says
     /// when it shows `failed` instead.
     private func mark(_ identifier: String, _ failed: String, on scene: UIWindowScene)
         async throws -> UIView
     {
         var found: UIView?
-        try await wait(for: identifier) {
+        try await wait(for: identifier, on: scene) {
             // A UI test's wait for the mark reads the whole tree, which makes
             // a lazy stack build its rows below the screen, and some scenes
             // wait for what those rows read.
@@ -283,28 +286,42 @@ final class InAppShotsTests: XCTestCase {
         return mark
     }
 
-    /// Returns once `condition` holds, read at each idle of the main run
-    /// loop. It fails only after the host's own waits have failed, so that a
-    /// scene whose host wait hangs fails with the host's message.
-    private func wait(for what: String, _ condition: () throws -> Bool) async throws {
-        let clock = ContinuousClock()
-        let end = clock.now.advanced(by: HangGuard.markDuration)
-        while try !condition() {
-            guard clock.now < end else { throw Failed(description: "waited for \(what)") }
-            await idle()
+    /// Returns once `condition` holds of the windows of `scene`, laid out
+    /// before each reading, read at once and then at each idle of the main
+    /// run loop after something woke it. A reading that leaves layout to do,
+    /// such as the rows a lazy stack builds as the tree is read, has the loop
+    /// turn once. It fails only after the host's own waits have failed, so
+    /// that a scene whose host wait hangs fails with the host's message.
+    private func wait(
+        for what: String,
+        on scene: UIWindowScene,
+        _ condition: () throws -> Bool
+    ) async throws {
+        let end = ContinuousClock.now.advanced(by: HangGuard.markDuration)
+        func read() throws -> IdleReadings.Reading {
+            let pending = scene.windows.contains(where: needsLayout)
+            scene.windows.forEach { $0.layoutIfNeeded() }
+            if try condition() { return .done }
+            return pending || scene.windows.contains(where: needsLayout) ? .turn : .rest
+        }
+        do {
+            while try !IdleReadings.take(read) {
+                try await IdleReadings.until(
+                    wake: Wake(),
+                    before: end,
+                    file: #filePath,
+                    line: #line,
+                    read
+                )
+            }
+        }
+        catch is Wait.TimedOut {
+            throw Failed(description: "waited for \(what)")
         }
     }
 
-    private func idle() async {
-        await withCheckedContinuation { continuation in
-            let observer = CFRunLoopObserverCreateWithHandler(
-                nil,
-                CFRunLoopActivity.beforeWaiting.rawValue,
-                false,
-                CFIndex.max
-            ) { _, _ in continuation.resume() }
-            CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
-        }
+    private func needsLayout(_ view: UIView) -> Bool {
+        view.layer.needsLayout() || view.subviews.contains(where: needsLayout)
     }
 }
 

@@ -55,7 +55,7 @@ enum LeasedDisplay {
         window.setFrameOrigin(origin)
     }
 
-    private static func screen() throws -> NSScreen {
+    static func screen() throws -> NSScreen {
         try ShotDisplay.leased().screen()
     }
 

@@ -263,21 +263,16 @@ extension SnapshotTestSupport {
     }
 
     /// Return once `condition` holds of AppKit's windows, which send no
-    /// change notice: it is read at once and at each idle of the run loop,
-    /// in a pool of its own. The wait ends on the windows' own state, not on
-    /// a stretch with no notices.
+    /// change notice: it is read at once and then at each idle of the run
+    /// loop after something woke it, in a pool of its own. The wait ends on
+    /// the windows' own state, not on a stretch with no notices.
     @MainActor
     public static func untilWindows(
         file: StaticString = #filePath,
         line: UInt = #line,
         _ condition: @MainActor () throws -> Bool
     ) async throws {
-        try await Wait.untilIdle(
-            before: ContinuousClock.now.advanced(by: HangGuard.duration),
-            file: file,
-            line: line,
-            condition
-        )
+        try await Wait.untilIdle(file: file, line: line, condition)
     }
 
     /// Whether `condition` holds before the window wait times out.

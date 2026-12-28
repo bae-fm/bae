@@ -176,9 +176,7 @@ extension StorageManagerSelectionTests {
                 // selection, and before the new list's first rows arrive.
                 try run.press("Cloud", as: .tab)
                 try await Wait.untilIdle(
-                    before: ContinuousClock.now.advanced(by: .seconds(5)),
-                    file: #filePath,
-                    line: #line
+                    by: .now.advanced(by: .seconds(5))
                 ) {
                     table.selectedRowIndexes.isEmpty
                 }

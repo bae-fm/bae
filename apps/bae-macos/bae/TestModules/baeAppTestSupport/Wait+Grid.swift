@@ -46,22 +46,6 @@ extension Wait {
             return holds
         }
     }
-
-    /// Return once `condition` holds, read at once and at each idle of the
-    /// main run loop, in an autorelease pool of its own, and throw what
-    /// `nextIdle` throws when `end` passes first.
-    @MainActor
-    static func untilIdle(
-        before end: ContinuousClock.Instant,
-        file: StaticString,
-        line: UInt,
-        _ condition: @MainActor () throws -> Bool
-    ) async throws {
-        while true {
-            if try autoreleasepool(invoking: condition) { return }
-            try await nextIdle(before: end, file: file, line: line)
-        }
-    }
 }
 
 extension Wait {
@@ -103,15 +87,14 @@ extension Wait {
     /// `Unsettled` naming `what` and what still ran when `seconds` have
     /// passed first.
     ///
-    /// The wait reads the app after each display frame of `window`, at the
+    /// The wait reads the app after each frame of the leased display, at the
     /// next idle of the main run loop: a Core Animation animation runs, and
     /// core hands a change to its reads, off the main thread, with nothing
-    /// that wakes the main run loop, so a frame wakes it. Each hand-off and
-    /// each read a view schedules is counted until it is done, so the app has
-    /// settled once a reading finds nothing running, and `condition` is read
-    /// then. A window that is not visible, has no screen or is empty gets no
-    /// frames: from the moment it is so, the wait reads its work at each idle
-    /// instead.
+    /// that wakes the main run loop, so a frame wakes it. The frames are the
+    /// display's, which come whether or not `window` draws them, as a closed
+    /// window draws none. Each hand-off and each read a view schedules is
+    /// counted until it is done, so the app has settled once a reading finds
+    /// nothing running, and `condition` is read then.
     /// `core` is the open library's service, nil where the window reads
     /// fixtures.
     @MainActor
@@ -127,7 +110,6 @@ extension Wait {
         let end = ContinuousClock.now.advanced(by: .seconds(seconds))
         try await waitForSettlement(
             what,
-            window: window,
             before: { end },
             source: (file, line),
             reading: {
@@ -157,7 +139,6 @@ extension Wait {
         let end = ContinuousClock.now.advanced(by: .seconds(seconds))
         try await waitForSettlement(
             what,
-            window: window,
             before: { end },
             source: (file, line),
             reading: {
@@ -175,8 +156,8 @@ extension Wait {
 
     /// Hands on the fake's answers until the app settles, then checks
     /// `condition` once. Throws `Unsettled` naming `what` when `seconds` pass
-    /// after the last answer, or the app asks for more answers than a wait
-    /// takes (`FakeSettling.Limit`). `clock` times each answer. `libraryChange`
+    /// after the last answer, or the app asks for more than `mostAnswers`
+    /// answers (`FakeSettling.Limit`). `clock` times each answer. `libraryChange`
     /// names the open, close or reset of a library that the app runs, nil while
     /// it runs none.
     @MainActor
@@ -185,6 +166,7 @@ extension Wait {
         window: NSWindow,
         fake lineOfAnswers: OwedAnswers,
         within seconds: Double = 5,
+        mostAnswers: Int = FakeSettling.Limit.mostAnswers,
         file: StaticString = #filePath,
         line: UInt = #line,
         _ condition: @MainActor () throws -> Bool = { true },
@@ -197,6 +179,7 @@ extension Wait {
         var limit = FakeSettling.Limit(
             .seconds(seconds),
             for: lineOfAnswers,
+            mostAnswers: mostAnswers,
             began: clock()
         )
         // When the wait gives up, on the computer's clock, on which its waits
@@ -208,7 +191,6 @@ extension Wait {
         do {
             try await waitForSettlement(
                 what,
-                window: window,
                 before: { deadline() },
                 source: (file, line),
                 reading: {
@@ -257,30 +239,36 @@ extension Wait {
     ) async throws {
         var limit = FakeSettling.Limit(.seconds(5), for: lineOfAnswers)
         var busy: String?
-        do {
-            while true {
-                let done = try autoreleasepool {
+        while true {
+            let end = limit.current()
+            do {
+                try await untilIdle(by: end, file: file, line: line) {
                     busy = try FakeSettling.unsettled(
                         line: lineOfAnswers,
                         windowWork: nil
                     )
+                    // The limit counts an answer's time from the reading
+                    // that handed it on, and ends at once past its most
+                    // answers.
+                    if limit.current() <= .now {
+                        throw TimedOut(file: file, line: line)
+                    }
                     return try busy == nil && condition()
                 }
-                if done { return }
-                try await nextIdle(
-                    before: limit.current(),
-                    file: file,
-                    line: line
-                )
+                return
             }
-        }
-        catch is TimedOut {
-            throw Unsettled(
-                what: "the answers at \(file):\(line)",
-                busy: limit.atTheEnd(
-                    busy ?? "the wait's condition did not hold"
-                )
-            )
+            catch is TimedOut {
+                // An answer handed on since the wait began gives the app its
+                // time again.
+                guard limit.current() > end else {
+                    throw Unsettled(
+                        what: "the answers at \(file):\(line)",
+                        busy: limit.atTheEnd(
+                            busy ?? "the wait's condition did not hold"
+                        )
+                    )
+                }
+            }
         }
     }
 
@@ -298,7 +286,6 @@ extension Wait {
         let end = ContinuousClock.now.advanced(by: .seconds(5))
         try await waitForSettlement(
             what,
-            window: window,
             before: { end },
             source: (file, line),
             reading: {
@@ -310,30 +297,30 @@ extension Wait {
         )
     }
 
-    private struct GivesNoFrames: Error {}
-
-    /// A window gets display frames while it is visible, has a screen and is
-    /// not empty. The check throws `GivesNoFrames` once it does not.
+    /// Return once the leased display, which each window of a Mac test shows
+    /// on, has shown another frame.
     @MainActor
-    private static func givingFrames(_ window: NSWindow) -> Requirement {
-        Requirement(
-            notices: [
-                Notice(NSWindow.didChangeScreenNotification, of: window),
-                Notice(NSWindow.didResizeNotification, of: window),
-                // Not the occlusion state: ordering out a window that nobody
-                // saw, such as a covered one, changes none of it.
-                Notice(changesOf: \.isVisible, on: window),
-            ]
+    private static func nextDisplayFrame(
+        by deadline: ContinuousClock.Instant,
+        file: StaticString,
+        line: UInt
+    ) async throws {
+        var read = false
+        try await until(
+            atFramesOf: LeasedDisplay.screen(),
+            by: deadline,
+            file: file,
+            line: line
         ) {
-            guard window.isVisible, window.screen != nil, !window.frame.isEmpty
-            else { throw GivesNoFrames() }
+            // The first reading is the one at once, before any frame.
+            defer { read = true }
+            return read
         }
     }
 
     @MainActor
     private static func waitForSettlement(
         _ what: () -> String,
-        window: NSWindow,
         before end: @MainActor () -> ContinuousClock.Instant,
         source: (file: StaticString, line: UInt),
         reading: @MainActor () async throws -> String?
@@ -342,20 +329,12 @@ extension Wait {
         var step = "an idle of the main run loop"
         do {
             while true {
-                if let view = window.contentView {
-                    step = "a frame of the window's display"
-                    do {
-                        try await frames(
-                            1,
-                            of: view,
-                            requiring: givingFrames(window),
-                            by: end(),
-                            file: source.file,
-                            line: source.line
-                        )
-                    }
-                    catch is GivesNoFrames {}
-                }
+                step = "a frame of the display"
+                try await nextDisplayFrame(
+                    by: end(),
+                    file: source.file,
+                    line: source.line
+                )
                 step = "an idle of the main run loop"
                 try await nextIdle(
                     before: end(),

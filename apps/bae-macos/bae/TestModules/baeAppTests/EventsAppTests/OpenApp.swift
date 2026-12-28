@@ -187,9 +187,7 @@ struct OpenApp {
     /// the app from settling.
     func shows(_ condition: @MainActor () throws -> Bool) async throws {
         try await Wait.untilIdle(
-            before: ContinuousClock.now.advanced(by: .seconds(5)),
-            file: #filePath,
-            line: #line,
+            by: .now.advanced(by: .seconds(5)),
             condition
         )
     }

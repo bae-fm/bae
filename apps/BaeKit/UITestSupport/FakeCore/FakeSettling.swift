@@ -23,6 +23,9 @@
         /// of an app that asks for answers without end. The caller reads the
         /// clock.
         public struct Limit {
+            /// The answers a wait takes unless it names another count.
+            public static let mostAnswers = 1000
+
             private let duration: Duration
             private let line: OwedAnswers
             private let mostAnswers: Int
@@ -34,7 +37,7 @@
             public init(
                 _ duration: Duration,
                 for line: OwedAnswers,
-                mostAnswers: Int = 1000,
+                mostAnswers: Int = Limit.mostAnswers,
                 began: ContinuousClock.Instant = .now
             ) {
                 self.duration = duration

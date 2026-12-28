@@ -43,18 +43,19 @@ extension Wait {
     /// announcer lives on the object, so it deinitializes with it.
     public static func release(of object: AnyObject) -> Recorded<Bool> {
         let released = Recorded(false)
+        let announcer = ReleaseAnnouncer(released)
+        // Each announcer is its own key: one that replaced another on the
+        // object would end it, which records a release.
         objc_setAssociatedObject(
             object,
-            &ReleaseAnnouncer.key,
-            ReleaseAnnouncer(released),
+            Unmanaged.passUnretained(announcer).toOpaque(),
+            announcer,
             .OBJC_ASSOCIATION_RETAIN_NONATOMIC
         )
         return released
     }
 
     private final class ReleaseAnnouncer {
-        nonisolated(unsafe) static var key = 0
-
         private let released: Recorded<Bool>
 
         init(_ released: Recorded<Bool>) {

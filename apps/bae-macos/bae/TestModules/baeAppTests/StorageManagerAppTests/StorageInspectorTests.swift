@@ -76,11 +76,7 @@ struct StorageInspectorTests {
                 for (file, row) in zip(files, rows) {
                     try run.click(centerOf: row)
                     try await Wait.untilIdle(
-                        before: ContinuousClock.now.advanced(
-                            by: .seconds(5)
-                        ),
-                        file: #filePath,
-                        line: #line
+                        by: .now.advanced(by: .seconds(5))
                     ) {
                         run.calls("storageFile.setId").last == file.id
                     }

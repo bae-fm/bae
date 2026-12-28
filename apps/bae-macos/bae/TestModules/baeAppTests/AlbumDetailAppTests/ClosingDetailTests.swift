@@ -89,25 +89,12 @@ struct ClosingDetailTests {
         _ buttons: [ProcessElement],
         in run: GridWindow
     ) async throws {
-        try await untilIdle {
+        try await Wait.untilIdle(by: .now.advanced(by: .seconds(5))) {
             // Reading an element makes SwiftUI update at once, so the test
             // reads none until the grid has drawn the detail as closing.
             run.target.uiStore.selectedAlbumId == nil
                 && run.recording.passes().last?.motion == true
                 && buttons.allSatisfy { !$0.enabled }
         }
-    }
-
-    private static func untilIdle(
-        file: StaticString = #filePath,
-        line: UInt = #line,
-        _ condition: @MainActor () throws -> Bool
-    ) async throws {
-        try await Wait.untilIdle(
-            before: ContinuousClock.now.advanced(by: .seconds(5)),
-            file: file,
-            line: line,
-            condition
-        )
     }
 }

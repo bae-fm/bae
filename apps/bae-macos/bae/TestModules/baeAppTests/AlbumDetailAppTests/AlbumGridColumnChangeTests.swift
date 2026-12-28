@@ -86,9 +86,7 @@ struct AlbumGridColumnChangeTests {
                     height: MainWindow.minSize.height
                 )
                 try await Wait.untilIdle(
-                    before: .now.advanced(by: .seconds(5)),
-                    file: #filePath,
-                    line: #line
+                    by: .now.advanced(by: .seconds(5))
                 ) { !leaving().isEmpty }
                 for card in leaving() {
                     #expect(card.bounds.width > narrow)

@@ -179,9 +179,7 @@ struct StorageManagerSelectionTests {
                 /// waits in the fake.
                 func asked(_ ids: String) async throws {
                     try await Wait.untilIdle(
-                        before: ContinuousClock.now.advanced(by: .seconds(5)),
-                        file: #filePath,
-                        line: #line
+                        by: .now.advanced(by: .seconds(5))
                     ) {
                         run.lastSelection() == ids
                     }
@@ -200,9 +198,7 @@ struct StorageManagerSelectionTests {
                     try run.rightClick(row: 0, in: table)
                     try #require(line.handOnNext())
                     try await Wait.untilIdle(
-                        before: ContinuousClock.now.advanced(by: .seconds(5)),
-                        file: #filePath,
-                        line: #line
+                        by: .now.advanced(by: .seconds(5))
                     ) {
                         line.onTheirWay == 0
                     }

@@ -96,12 +96,8 @@ struct ListResizeTests {
                 .frame(maxWidth: .infinity, maxHeight: .infinity),
             size: Self.size
         ) { window, host in
-            try await Wait.untilLaidOut(host) {
-                try FakeSettling.unsettled(
-                    line: handle.line,
-                    windowWork: Settled.windowWork(window)
-                ) == nil
-                    && history.row(at: 0) != nil
+            try await Wait.untilSettled(window: window, fake: handle.line) {
+                history.row(at: 0) != nil
             }
             let before = try recorder.viewWork.bodies(of: "HistoryPlays")
             try await HostedResize.shorten(window, steps: 30, stride: 5)

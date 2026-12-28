@@ -151,9 +151,7 @@ struct SidePaneDirectionTests {
     private static func waitForTicks(of run: GridWindow) async throws {
         let target = run.recording.ticks().count + 2
         try await Wait.untilIdle(
-            before: .now.advanced(by: .seconds(5)),
-            file: #filePath,
-            line: #line
+            by: .now.advanced(by: .seconds(5))
         ) {
             run.recording.ticks().count >= target
         }

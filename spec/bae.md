@@ -11811,9 +11811,9 @@ answers only when its value changes owes no value, so BaeKit counts none: a
 stream of fast values, and a setup's states, which answer once the setup reports
 a step. When several views share a picture load, the fake owes one answer.
 The test counts that load once through decoding and delivery. The Mac app
-delivers the result to those views together. A hosted Mac window that is beyond
-the displays, or that has no width or no height, receives no frames, so the
-test reads its state when the main run loop goes idle. Each SwiftUI
+delivers the result to those views together. A Mac test reads a hosted window
+after each frame of the display leased to the run, which comes whether or not
+the window draws it, as a closed window draws none. Each SwiftUI
 animation of the Mac app, the iOS app and BaeKit starts through one helper, or one modifier,
 which a debug build counts until SwiftUI removes the animation, and a commit
 hook refuses an animation that starts any other way, except one that repeats

@@ -416,11 +416,12 @@ extension PeoplePageInteractionTests {
                 try await settings.settled("the sheet to close") {
                     settings.window.attachedSheet == nil
                 }
-                try await Wait.untilIdle(
-                    before: ContinuousClock.now.advanced(by: .seconds(5)),
-                    file: #filePath,
-                    line: #line
-                ) { released == nil }
+                try await SnapshotTestSupport.untilReleased(
+                    "the closed Add a device sheet's window",
+                    within: .seconds(5)
+                ) {
+                    released
+                }
             }
         }
     }
@@ -584,9 +585,8 @@ extension PeoplePageInteractionTests {
             try await settings.withKeyFocus {
                 _ = try await Self.openAddDevice(settings)
             }
-            // The app lets a closed window go, and its views with it. A closed
-            // window draws no frames, so the wait reads the app after the
-            // library window's frames.
+            // The app lets a closed window go, and its views with it, so the
+            // wait reads the work of the library window, which stays.
             settings.window.close()
             settings.window.contentViewController = nil
             try await Wait.untilSettled(

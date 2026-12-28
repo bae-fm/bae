@@ -47,9 +47,7 @@ struct HostedWindowReleaseTests {
         ) { window, _ in
             pressed = window
             try await Wait.untilIdle(
-                before: ContinuousClock.now.advanced(by: .seconds(5)),
-                file: #filePath,
-                line: #line
+                by: .now.advanced(by: .seconds(5))
             ) { shown.now }
             try HostedInput.click(at: NSPoint(x: 100, y: 50), in: window)
         }
@@ -138,6 +136,20 @@ struct HostedWindowReleaseTests {
         }
     }
 
+    @Test("a second announcer of an object records no release for the first")
+    func twoAnnouncersOfOneObject() throws {
+        var object: Held? = Held()
+        weak var released = object
+        let first = Wait.release(of: try #require(object))
+        let second = Wait.release(of: try #require(object))
+        #expect(!first.value && !second.value)
+
+        object = nil
+
+        #expect(released == nil)
+        #expect(first.value && second.value)
+    }
+
     @Test(
         "a window autoreleased as the run loop lets a block go is let go after its test"
     )
@@ -190,6 +202,9 @@ private final class ClosingWindow {
         gone()
     }
 }
+
+/// An object a test lets go.
+private final class Held: Sendable {}
 
 /// Whether a hosted view is on screen, as its appearance and disappearance
 /// report it.
