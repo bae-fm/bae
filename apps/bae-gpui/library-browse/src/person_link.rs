@@ -1,5 +1,7 @@
 //! The sheet *Link <catalog>…* opens over the person editor.
 
+use std::rc::Rc;
+
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::SourceNamed,
@@ -8,13 +10,15 @@ use bae_gpui_bae_kit::{
     BridgeCatalogSearchState, BridgeLookupCatalog,
 };
 use bae_gpui_bae_kit_services::{AsyncSubscriptionReader, ImageCore, PersonSources, PersonWrites};
+use bae_gpui_bae_kit_store::ScreenSubscription;
 use bae_gpui_bae_kit_views::{
     control::Control, search_failure, shot_elements::shown_text,
     view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
     EntitySheet, GpuiButton, GpuiSpinner, Presentations, WindowAction,
 };
 use bae_gpui_components::{
-    GpuiDiscogsDataNotice, GpuiSheet, GpuiSheetFooter, OpenWebPage, SheetHeading, SheetLayout,
+    GpuiDiscogsDataNotice, GpuiProgressContainer, GpuiSheet, GpuiSheetFooter, OpenWebPage,
+    SheetHeading, SheetLayout,
 };
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, InputKind, TextEditor};
 use bae_gpui_picture_gallery::PictureServices;
@@ -42,6 +46,11 @@ pub(crate) struct GpuiLibraryPersonLink<S, H> {
     /// The match the person clicked, until the search starts again.
     picked: Option<String>,
     linking: bool,
+    /// Whether the running link waits on a busy MusicBrainz, as `link_wait` reads it.
+    link_waits: bool,
+    link_wait: ScreenSubscription,
+    /// The line that says MusicBrainz is busy, as it keeps the search or the link waiting.
+    busy: Entity<GpuiProgressContainer>,
     presented: Option<EntitySheet>,
     cancel: FocusHandle,
     link: FocusHandle,
@@ -109,6 +118,11 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> GpuiLibraryPersonLink<S, H> 
             EditorEvent::Escaped => sheet.close(window, cx),
             EditorEvent::Edited { .. } | EditorEvent::Blurred => {}
         });
+        let busy = GpuiProgressContainer::musicbrainz_busy(
+            services.strings().clone(),
+            services.theme().clone(),
+            cx,
+        );
         let mut sheet = Self {
             services,
             stack,
@@ -118,6 +132,9 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> GpuiLibraryPersonLink<S, H> 
             search: AsyncSubscriptionReader::default(),
             picked: None,
             linking: false,
+            link_waits: false,
+            link_wait: ScreenSubscription::default(),
+            busy,
             presented: None,
             cancel: cx.focus_handle(),
             link: cx.focus_handle(),
@@ -163,10 +180,20 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> GpuiLibraryPersonLink<S, H> 
         }
         self.linking = true;
         cx.notify();
-        let write = self.services.people().clone().link_person_catalog_record(
+        let people = self.services.people().clone();
+        let (link, waits) = people.person_record_link();
+        self.link_wait.start_value(
+            waits,
+            self.services.unanswered(),
+            cx,
+            |sheet: &mut Self| &mut sheet.link_waits,
+            Rc::new(self.services.cancel_failed()),
+        );
+        let write = people.link_person_catalog_record(
             self.person_id.clone(),
             self.catalog,
             record_id,
+            link,
         );
         run_sheet_write(
             &self.services,
@@ -175,6 +202,8 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> GpuiLibraryPersonLink<S, H> 
             Self::close,
             |sheet: &mut Self, cx| {
                 sheet.linking = false;
+                drop(sheet.link_wait.stop());
+                sheet.link_waits = false;
                 cx.notify();
             },
             window,
@@ -255,8 +284,8 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> GpuiLibraryPersonLink<S, H> 
         Some(notice.into_any_element())
     }
 
-    /// The matches' place: a spinner while the catalog searches, the artists it found, or why it
-    /// found none.
+    /// The matches' place: a spinner while the catalog searches, saying that MusicBrainz is busy
+    /// while it keeps the search waiting, the artists it found, or why it found none.
     fn results(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let theme = self.services.theme().read(cx).theme();
         let strings = self.services.strings();
@@ -272,12 +301,15 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> GpuiLibraryPersonLink<S, H> 
                 let id = "person-link-failure";
                 search_failure(id, error, &self.stack, strings, theme, window, cx)
             }
-            None | Some(Ok(BridgeCatalogSearchState::Searching)) => {
+            None | Some(Ok(BridgeCatalogSearchState::Searching { musicbrainz_busy: false })) => {
                 Some(GpuiSpinner::unnamed(strings.read(cx), theme).into_any_element())
+            }
+            Some(Ok(BridgeCatalogSearchState::Searching { musicbrainz_busy: true })) => {
+                Some(self.busy.clone().into_any_element())
             }
             Some(Ok(BridgeCatalogSearchState::Found { matches, .. })) => {
                 let sheet = cx.weak_entity();
-                let pick = std::rc::Rc::new(move |id: &str, _: &mut Window, cx: &mut App| {
+                let pick = Rc::new(move |id: &str, _: &mut Window, cx: &mut App| {
                     let id = id.to_owned();
                     // A released sheet has no match to pick.
                     sheet.update_unless_released(cx, |sheet, cx| {
@@ -312,6 +344,7 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> Render for GpuiLibraryPerson
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let results = self.results(window, cx);
+        let busy = self.link_waits.then(|| self.busy.clone());
         let notice = self.discogs_data_notice(cx);
         div()
             .w_full()
@@ -326,6 +359,7 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> Render for GpuiLibraryPerson
                     .overflow_y_scroll()
                     .children(results),
             )
+            .children(busy)
             .children(notice)
     }
 }

@@ -355,7 +355,9 @@ impl From<crate::PersonCatalogError> for bae_bridge_shared::BridgeError {
 /// Where a search of a catalog's artists stands.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeCatalogSearchState {
-    Searching,
+    /// The search has not answered; `musicbrainz_busy` while MusicBrainz keeps
+    /// it waiting by turning everyone away, which the sheet says.
+    Searching { musicbrainz_busy: bool },
     /// The artists the catalog lists, best match first.
     Found {
         matches: Vec<BridgeCatalogArtistMatch>,
@@ -377,7 +379,7 @@ impl BridgeCatalogSearchState {
     pub(crate) fn from_core(state: bae_catalogs::artist_search::CatalogSearchState) -> Self {
         use bae_catalogs::artist_search::CatalogSearchState as State;
         match state {
-            State::Searching => Self::Searching,
+            State::Searching { musicbrainz_busy } => Self::Searching { musicbrainz_busy },
             State::Found { matches, selected_record_id, discogs_page } => Self::Found {
                 matches: matches.into_iter().map(BridgeCatalogArtistMatch::from_core).collect(),
                 selected_record_id,

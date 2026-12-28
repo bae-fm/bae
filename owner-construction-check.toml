@@ -982,6 +982,8 @@ task_types = [
     "bae_bridge_shared::cancellation::CancelOnDrop",
     # One save of the release editor, which the app may stop while it waits.
     "bae_bridge_shared::release_save::BridgeReleaseSave",
+    # One link of a person to a catalog record, which says whether it waits.
+    "bae_bridge_people::person_record_link::BridgePersonRecordLink",
     # A screen's live read of the library, for as long as the screen shows it,
     # and the bridge's subscription the app holds over each one.
     "bae_bridge_shared::lists::view::ListView",
@@ -1409,6 +1411,7 @@ task_types = [
     "bae_bridge_people::screens::SourcePictureKeptSubscription",
     "bae_bridge_people::screens::CatalogArtistSearchSubscription",
     "bae_bridge_people::screens::CatalogPeopleSubscription",
+    "bae_bridge_people::screens::PersonRecordLinkWaitSubscription",
     "bae_bridge_people::screens::PersonSectionsSubscription",
     "bae_bridge_albums::screens::lists::AlbumsListCountSubscription",
     "bae_bridge_albums::screens::lists::AlbumsListPageSubscription",
@@ -1918,6 +1921,9 @@ task_types = [
 # The app makes a save object for each save of the release editor, which stops the save while
 # it looks people up.
 "bae-bridge/shared/src/release_save.rs" = ["BridgeReleaseSave::new"]
+# The app makes a link object for each link of a person that its sheet shows, which says whether
+# the link waits on MusicBrainz.
+"bae-bridge/people/src/person_record_link.rs" = ["BridgePersonRecordLink::new"]
 # The app makes a turn for each picture it asks for and changes it while
 # the call runs.
 "bae-bridge/shared/src/types/picture.rs" = ["BridgePictureTurnSignal::new"]

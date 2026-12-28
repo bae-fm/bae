@@ -16,16 +16,19 @@ mod app_services;
 mod lists;
 mod live_reads;
 mod person_edits;
+mod person_record_link;
 pub mod reads;
 mod screens;
 mod subscriptions;
 mod types;
 
 pub use app_services::PeopleServices;
+pub(crate) type PersonRecordLinkWaitWatch = bae_bridge_shared::WatchedValues<bool, bool>;
 use app_services::*;
 pub use lists::{
     BridgePeopleList, BridgePeopleListCount, BridgePeopleListRows, BridgePeoplePagedList,
 };
+pub use person_record_link::BridgePersonRecordLink;
 pub use screens::*;
 pub use types::*;
 

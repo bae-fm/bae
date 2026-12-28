@@ -462,7 +462,7 @@ internal class PersonPages(
         check(catalogRead?.subscription?.pulls?.cancelled != false) { "a catalog search is still pending" }
         FakeCatalogArtistSearchSubscription(line).also {
             catalogRead = CatalogRead(name, it)
-            it.pulls.deliver(BridgeCatalogSearchState.Searching)
+            it.pulls.deliver(BridgeCatalogSearchState.Searching(false))
         }
     }
 

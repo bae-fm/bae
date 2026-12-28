@@ -69,14 +69,18 @@ struct PersonLinkSheet: View {
         .countsLayout(countsBody)
     }
 
-    /// The list's place: a spinner while the catalog searches, the artists it
+    /// The list's place: a spinner while the catalog searches, saying that
+    /// MusicBrainz is busy while it keeps the search waiting, the artists it
     /// found, or why it found none.
     @ViewBuilder
     private var results: some View {
         let catalogName = bridgeLookupCatalogName(catalog: catalog)
         switch search.value {
-        case .none, .searching:
+        case .none, .searching(false):
             IosSpinner(Text("Searching \(catalogName)…"))
+                .padding(ThemeSpace.edge)
+        case .searching(true):
+            IosSpinner(Text(verbatim: .musicBrainzBusy))
                 .padding(ThemeSpace.edge)
         case .found(let matches, _, let discogsPage):
             IosSection {
@@ -133,7 +137,7 @@ struct PersonLinkSheet: View {
             personId, catalog, match.recordId, writes.linkRecord
         )
         messages.perform("link person \(personId) to \(recordId)") {
-            try await linkRecord(personId, catalog, recordId)
+            try await linkRecord(personId, catalog, recordId, nil)
         }
         dismiss()
     }

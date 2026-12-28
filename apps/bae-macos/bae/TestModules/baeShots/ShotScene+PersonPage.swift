@@ -95,7 +95,21 @@ extension ShotScene {
             size: CGSize(width: 1200, height: 1140),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
-            personPageStage(.juno, height: 1140, modal: .link)
+            personPageStage(.juno, height: 1140, modal: .link(.found))
+        },
+        ShotScene(
+            id: "mac.library.person.link-musicbrainz-busy",
+            size: CGSize(width: 1200, height: 1140),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            personPageStage(.juno, height: 1140, modal: .link(.searchBusy))
+        },
+        ShotScene(
+            id: "mac.library.person.linking-musicbrainz-busy",
+            size: CGSize(width: 1200, height: 1140),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            personPageStage(.juno, height: 1140, modal: .link(.linkBusy))
         },
         ShotScene(
             id: "mac.library.person-pictures",
@@ -234,9 +248,13 @@ extension ShotScene {
             asking: nil,
             unreachable: nil
         )
-        var search = BridgeCatalogSearchState.searching
+        var search = BridgeCatalogSearchState.searching(
+            musicbrainzBusy: false
+        )
         switch modal {
         case .pictures(let shot): pictures = shot.sections
+        case .link(.searchBusy):
+            search = .searching(musicbrainzBusy: true)
         case .link:
             // Core selects the best match, which MusicBrainz lists first.
             search = .found(
@@ -450,12 +468,19 @@ extension ShotScene {
         )
     }
 
+    /// What the Link sheet shows: the artists found, a search that a busy
+    /// MusicBrainz keeps waiting, or a link of the picked artist that it keeps
+    /// waiting.
+    enum LinkShot {
+        case found, searchBusy, linkBusy
+    }
+
     /// What opens over the person's page.
     fileprivate enum PersonModal {
         case editor(EditorShot)
         case merge
         case mergeConfirm
-        case link
+        case link(LinkShot)
         case pictures(PicturesShot)
 
         /// How many pictures the person keeps in the state.
@@ -733,8 +758,8 @@ extension ShotScene {
         switch modal {
         case .editor(let shot):
             presentEditor(shot, for: name, headReader: openHead(), in: uiStore)
-        case .link:
-            presentLink(for: name, headReader: openHead(), in: uiStore)
+        case .link(let shot):
+            presentLink(shot, for: name, headReader: openHead(), in: uiStore)
         case .pictures(let shot):
             presentPictures(
                 shot,
@@ -770,6 +795,7 @@ extension ShotScene {
     }
 
     private static func presentLink(
+        _ shot: LinkShot,
         for name: String,
         headReader: PersonHeadReader,
         in uiStore: UiStore
@@ -786,7 +812,9 @@ extension ShotScene {
                     personId: name,
                     personName: name,
                     catalog: .musicBrainz,
-                    presentation: PersonLinkPresentation()
+                    presentation: PersonLinkPresentation(),
+                    linking: shot == .linkBusy
+                        ? RunningPersonLink(waits: true) : nil
                 )
             }
         }

@@ -150,21 +150,32 @@ class PersonEditBoardShots : BaeBoardShot() {
     @Test
     fun androidLibraryPersonLink() =
         shot("android.library.person.link") {
-            Covers {
-                ScreenScene {
-                    PersonLinkPage(
-                        catalog = BridgeLookupCatalog.MUSIC_BRAINZ,
-                        name = rememberUpdatedState("Juno Vale"),
-                        onNameChange = {},
-                        state = rememberUpdatedState(BridgeCatalogSearchState.Found(found, selectedRecordId = "1", discogsPage = null)),
-                        failure = rememberUpdatedState(null),
-                        onRetry = {},
-                        onBack = {},
-                        onPick = {},
-                    )
-                }
-            }
+            Covers { LinkPage(BridgeCatalogSearchState.Found(found, selectedRecordId = "1", discogsPage = null)) }
         }
+
+    /** The same screen while MusicBrainz is too busy to search. */
+    @Test
+    fun androidLibraryPersonLinkMusicbrainzBusy() =
+        shot("android.library.person.link-musicbrainz-busy") {
+            LinkPage(BridgeCatalogSearchState.Searching(musicbrainzBusy = true))
+        }
+}
+
+/** The screen that links a MusicBrainz record to Juno Vale, at [state]. */
+@Composable
+private fun LinkPage(state: BridgeCatalogSearchState) {
+    ScreenScene {
+        PersonLinkPage(
+            catalog = BridgeLookupCatalog.MUSIC_BRAINZ,
+            name = rememberUpdatedState("Juno Vale"),
+            onNameChange = {},
+            state = rememberUpdatedState(state),
+            failure = rememberUpdatedState(null),
+            onRetry = {},
+            onBack = {},
+            onPick = {},
+        )
+    }
 }
 
 /** Where the bio's menu opens on the editor board, under the bio's label. */

@@ -55,7 +55,10 @@ final class DesktopServices {
             unanswered: unanswered,
             bugReporter: bugReports
         )
-        personWrites = PersonWrites(handle: appHandle)
+        personWrites = PersonWrites(
+            handle: appHandle,
+            unanswered: unanswered
+        )
         personSources = PersonSources(
             handle: appHandle,
             unanswered: unanswered

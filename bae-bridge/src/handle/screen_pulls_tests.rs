@@ -183,7 +183,7 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
         pull_until(
             &handle,
             || Box::pin(search.clone().next()),
-            |state| *state != bae_bridge_people::BridgeCatalogSearchState::Searching,
+            |state| !matches!(state, bae_bridge_people::BridgeCatalogSearchState::Searching { .. }),
         ),
         bae_bridge_people::BridgeCatalogSearchState::NeedsKey
     );

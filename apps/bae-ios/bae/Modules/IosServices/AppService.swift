@@ -74,7 +74,10 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
             unanswered: unanswered,
             bugReporter: bugReports
         )
-        personWrites = PersonWrites(handle: appHandle)
+        personWrites = PersonWrites(
+            handle: appHandle,
+            unanswered: unanswered
+        )
         personSources = PersonSources(handle: appHandle, unanswered: unanswered)
         super
             .init(

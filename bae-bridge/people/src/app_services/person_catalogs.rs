@@ -3,6 +3,7 @@
 //! kept for the person.
 
 use super::*;
+use crate::person_record_link::BridgePersonRecordLink;
 use crate::types::BridgePersonEditText;
 use bae_catalogs::artist_search::CatalogSearchState;
 use bae_catalogs::catalog::LookupCatalog;
@@ -235,14 +236,14 @@ impl PeopleServices {
     ) -> Result<CatalogSearchWatch, PersonCatalogError> {
         let session = self.person_catalog_session().await?;
         let name = name.to_string();
-        let (sender, states) = tokio::sync::watch::channel(CatalogSearchState::Searching);
+        let searching = CatalogSearchState::Searching { musicbrainz_busy: false };
+        let (sender, states) = tokio::sync::watch::channel(searching);
         let stop = bae_app_base::CancellationToken::new();
         self.library.manager().spawn_stoppable_task(
             "search a catalog for a person",
             stop.clone(),
             async move {
-                let found = session.search_artists(catalog, &name).await;
-                sender.send_replace(CatalogSearchState::of(catalog, &name, found));
+                session.ask_artist_search(catalog, &name, &sender, CallClass::REQUESTED).await;
             },
             |_| {},
         )?;
@@ -252,12 +253,14 @@ impl PeopleServices {
     /// Link the person `person_id` to the record `record_id` in `catalog`. A
     /// person that takes the record has what its sources give fetched first,
     /// through the session a person's page asks, and stored in the same
-    /// write.
+    /// write. While MusicBrainz keeps the fetch waiting by turning everyone
+    /// away, `link` says so.
     pub(crate) async fn link_person_catalog_record(
         &self,
         person_id: &str,
         catalog: LookupCatalog,
         record_id: &str,
+        link: Option<&BridgePersonRecordLink>,
     ) -> Result<(), PersonCatalogError> {
         let session = self.person_catalog_session().await?;
         let records = self.library.records();
@@ -273,17 +276,31 @@ impl PeopleServices {
                     .library_languages()
                     .await
                     .map_err(bae_app_base::LibraryError::from)?;
-                let fills = records
-                    .fetch_people_fills(
-                        session,
+                let fetch = |class| {
+                    records.fetch_people_fills(
+                        session.clone(),
                         std::sync::Arc::new(self.library.remote_images().clone()),
                         self.library.diagnostics(),
                         languages,
                         vec![target],
-                        CallClass::REQUESTED,
+                        class,
                     )
-                    .await
-                    .map_err(bae_app_base::LibraryError::from)?;
+                };
+                let fills = match link {
+                    Some(link) => {
+                        let (class, work) = CallClass::REQUESTED.in_work(|| session.new_work());
+                        let say = |waiting| {
+                            link.say_waiting(waiting);
+                            std::future::ready(Ok::<(), std::convert::Infallible>(()))
+                        };
+                        let Ok((fills, _)) =
+                            session.saying_musicbrainz_waits(work, fetch(class), say).await;
+                        link.say_waiting(false);
+                        fills
+                    }
+                    None => fetch(CallClass::REQUESTED).await,
+                }
+                .map_err(bae_app_base::LibraryError::from)?;
                 Some(bae_records::PeopleFillsWrite::new(
                     fills,
                     &**self.library.ids(),

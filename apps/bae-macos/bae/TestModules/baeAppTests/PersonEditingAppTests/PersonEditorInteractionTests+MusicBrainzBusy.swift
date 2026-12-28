@@ -11,8 +11,8 @@ import Testing
 @testable import baeWorkBudgets
 
 /// Spec, §2.3, *Editing a person* and *A person's pictures*: while a busy
-/// MusicBrainz keeps the sources waiting, an open source menu and the pictures
-/// sheet say so.
+/// MusicBrainz keeps the sources, the Link sheet's search or its link waiting,
+/// the open source menu, the pictures sheet and the Link sheet say so.
 extension PersonEditorInteractionTests {
     private static let busy = "MusicBrainz is busy. Waiting…"
 
@@ -107,6 +107,67 @@ extension PersonEditorInteractionTests {
                     "the pictures show \(words)"
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("The Link sheet says MusicBrainz is busy while its search waits")
+    func theLinkSheetSaysMusicBrainzIsBusy() async throws {
+        try await PersonEditorFixture.open { run, editor in
+            let sheet = try await run.openLinkSheet(over: editor)
+
+            var over = try await run.overBudget(
+                .personEditor(.showLinkSearchBusy)
+            ) {
+                run.handle.fakePeople.publishArtistSearch(
+                    .searching(musicbrainzBusy: true)
+                )
+            }
+            var words = try run.layerWords(in: sheet)
+            #expect(words.contains(Self.busy), "the sheet shows \(words)")
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+
+            over = try await run.overBudget(
+                .personEditor(.hideLinkSearchBusy)
+            ) {
+                run.handle.fakePeople.publishArtistSearch(
+                    .searching(musicbrainzBusy: false)
+                )
+            }
+            words = try run.layerWords(in: sheet)
+            #expect(!words.contains(Self.busy), "the sheet shows \(words)")
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("The Link sheet says MusicBrainz is busy while its link waits")
+    func theLinkSheetSaysMusicBrainzIsBusyAsItLinks() async throws {
+        try await PersonEditorFixture.open { run, editor in
+            let sheet = try await run.openLinkSheet(over: editor)
+            let link = try run.listedControl(named: "Link", in: sheet)
+            run.app.line.hold(call: "linkPersonCatalogRecord")
+            try run.press(link)
+            try await run.settled("the link to be asked for") {
+                !run.calls("linkPersonCatalogRecord").isEmpty
+            }
+
+            var over = try await run.overBudget(.personEditor(.showLinkBusy)) {
+                run.handle.fakePeople.publishLinkWait(true)
+            }
+            var words = try run.layerWords(in: sheet)
+            #expect(words.contains(Self.busy), "the sheet shows \(words)")
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+
+            over = try await run.overBudget(.personEditor(.hideLinkBusy)) {
+                run.handle.fakePeople.publishLinkWait(false)
+            }
+            words = try run.layerWords(in: sheet)
+            #expect(!words.contains(Self.busy), "the sheet shows \(words)")
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+
+            run.app.line.release(call: "linkPersonCatalogRecord")
+            try await run.settled("the sheet to close") {
+                editor.attachedSheet == nil
             }
         }
     }

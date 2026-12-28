@@ -4,7 +4,10 @@ use crate::fake_catalogs::FakeCatalogs;
 use crate::musicbrainz::MbArtistKind;
 use crate::test_fixtures::routed_server;
 use bae_util::http::Http;
+use bae_util::test_channels::HANG_GUARD;
+use bae_util::test_host::FakeHost;
 use std::sync::Arc;
+use tokio::sync::watch;
 
 fn http_over(origin: &str) -> Http {
     Http::for_test().serve("musicbrainz.org", origin).serve("api.discogs.com", origin)
@@ -25,9 +28,15 @@ async fn musicbrainz_lists_what_it_says_of_each_artist() {
     let origin = routed_server(vec![("/ws/2/artist", 200, MB_SEARCH.to_string())]).await;
     let providers = FakeCatalogs::over(http_over(&origin)).providers();
 
-    let found = search_catalog_artists(&providers, None, LookupCatalog::MusicBrainz, "Test Artist")
-        .await
-        .unwrap();
+    let found = search_catalog_artists(
+        &providers,
+        None,
+        LookupCatalog::MusicBrainz,
+        "Test Artist",
+        CallClass::REQUESTED,
+    )
+    .await
+    .unwrap();
 
     assert_eq!(found.len(), 2);
     assert_eq!(found[0].record_id, "a-1");
@@ -53,12 +62,23 @@ async fn discogs_lists_name_and_thumbnail_and_needs_a_key() {
     let providers = FakeCatalogs::over(http.clone()).providers();
     let client = DiscogsClient::new(Arc::new(Discogs::for_test(http)), "token".into());
 
-    let found =
-        search_catalog_artists(&providers, Some(&client), LookupCatalog::Discogs, "Test Artist")
-            .await
-            .unwrap();
-    let refused =
-        search_catalog_artists(&providers, None, LookupCatalog::Discogs, "Test Artist").await;
+    let found = search_catalog_artists(
+        &providers,
+        Some(&client),
+        LookupCatalog::Discogs,
+        "Test Artist",
+        CallClass::REQUESTED,
+    )
+    .await
+    .unwrap();
+    let refused = search_catalog_artists(
+        &providers,
+        None,
+        LookupCatalog::Discogs,
+        "Test Artist",
+        CallClass::REQUESTED,
+    )
+    .await;
 
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].name, "Test Artist");
@@ -75,7 +95,13 @@ async fn discogs_lists_name_and_thumbnail_and_needs_a_key() {
 async fn a_finished_search_is_a_state_a_screen_shows() {
     let origin = routed_server(vec![("/ws/2/artist", 200, MB_SEARCH.to_string())]).await;
     let providers = FakeCatalogs::over(http_over(&origin)).providers();
-    let found = search_catalog_artists(&providers, None, LookupCatalog::MusicBrainz, "Test Artist");
+    let found = search_catalog_artists(
+        &providers,
+        None,
+        LookupCatalog::MusicBrainz,
+        "Test Artist",
+        CallClass::REQUESTED,
+    );
     let CatalogSearchState::Found { matches, selected_record_id, discogs_page } =
         CatalogSearchState::of(LookupCatalog::MusicBrainz, "Test Artist", found.await)
     else {
@@ -95,14 +121,26 @@ async fn a_finished_search_is_a_state_a_screen_shows() {
         }
     );
 
-    let needs_key =
-        search_catalog_artists(&providers, None, LookupCatalog::Discogs, "Test Artist").await;
+    let needs_key = search_catalog_artists(
+        &providers,
+        None,
+        LookupCatalog::Discogs,
+        "Test Artist",
+        CallClass::REQUESTED,
+    )
+    .await;
     assert_eq!(discogs(needs_key), CatalogSearchState::NeedsKey);
 
     let down = routed_server(vec![("/ws/2/artist", 500, String::new())]).await;
     let providers = FakeCatalogs::over(http_over(&down)).providers();
-    let failed =
-        search_catalog_artists(&providers, None, LookupCatalog::MusicBrainz, "Test Artist").await;
+    let failed = search_catalog_artists(
+        &providers,
+        None,
+        LookupCatalog::MusicBrainz,
+        "Test Artist",
+        CallClass::REQUESTED,
+    )
+    .await;
     assert_eq!(
         CatalogSearchState::of(LookupCatalog::MusicBrainz, "Test Artist", failed),
         CatalogSearchState::Unreachable
@@ -218,4 +256,44 @@ fn a_catalog_persons_credit_links_their_record() {
         (discogs.musicbrainz_artist_id, discogs.discogs_artist_id.as_deref()),
         (None, Some("r-0"))
     );
+}
+
+/// While MusicBrainz turns everyone away, the search says it is busy, and then
+/// gives what MusicBrainz answers.
+#[tokio::test]
+async fn a_search_says_musicbrainz_is_busy_until_it_answers() {
+    const SEARCH: &str = "/ws/2/artist";
+    let host = FakeHost::start().await;
+    host.reroute_with_headers(SEARCH, 503, "x-ratelimit-zone: global\r\nretry-after: 1\r\n");
+    host.hold(SEARCH);
+    let providers = FakeCatalogs::over(http_over(host.base_url())).providers();
+    let searching = CatalogSearchState::Searching { musicbrainz_busy: false };
+    let (states, mut watch) = watch::channel(searching);
+    let asking = ask_catalog_artists(
+        &providers,
+        None,
+        LookupCatalog::MusicBrainz,
+        "Test Artist",
+        &states,
+        CallClass::REQUESTED,
+    );
+    let answering = async {
+        // The first refusal begins the row, and the second goes on with it.
+        host.wait_for_request(SEARCH, 1).await;
+        host.let_one_through();
+        host.wait_for_request(SEARCH, 2).await;
+        watch
+            .wait_for(|state| *state == CatalogSearchState::Searching { musicbrainz_busy: true })
+            .await
+            .unwrap();
+        host.reroute(SEARCH, 200, MB_SEARCH);
+        host.release();
+    };
+    tokio::time::timeout(HANG_GUARD, async { tokio::join!(asking, answering) })
+        .await
+        .expect("the search finishes");
+    let CatalogSearchState::Found { ref matches, .. } = *states.borrow() else {
+        panic!("the search finishes with its artists: {:?}", *states.borrow());
+    };
+    assert_eq!(matches.len(), 2);
 }

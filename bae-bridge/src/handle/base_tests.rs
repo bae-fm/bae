@@ -263,12 +263,14 @@ fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
             survivor.clone(),
             bae_bridge_shared::BridgeLookupCatalog::MusicBrainz,
             "mb-record".to_string(),
+            None,
         ))
         .expect("link the person's record");
     let again = runtime.block_on(handle.handle().people().link_person_catalog_record(
         survivor.clone(),
         bae_bridge_shared::BridgeLookupCatalog::MusicBrainz,
         "another-record".to_string(),
+        None,
     ));
     assert!(again.is_err(), "a second record in a catalog is refused");
     let blank = runtime.block_on(handle.handle().people().edit_person(survivor, edit("  ")));

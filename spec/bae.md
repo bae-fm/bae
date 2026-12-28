@@ -1973,10 +1973,12 @@ has, and a link that fails keeps the sheet open and shows why in an alert. The
 sheet selects the best match when the matches load, so Link links it unless the
 person picks another, and a link that succeeds closes the sheet. On Windows and
 Linux, closing the sheet leaves a link running, and one that fails after the
-sheet closed shows why in an alert. While it searches, the list shows that it
-is loading; Discogs without a stored key shows that it needs the key, and a
-catalog bae can't reach shows that bae can't reach it, each in the list's
-place. Under Discogs' matches, Discogs' data notice (§2.5, *Discogs' data
+sheet closed shows why in an alert. While a link waits on a MusicBrainz too
+busy for all of its clients (§3.4), the sheet says "MusicBrainz is busy.
+Waiting…" under the matches. While it searches, the list shows that it
+is loading, or says those words while the search waits on MusicBrainz that way;
+Discogs without a stored key shows that it needs the key, and a catalog bae
+can't reach shows that bae can't reach it, each in the list's place. Under Discogs' matches, Discogs' data notice (§2.5, *Discogs' data
 notice*) opens Discogs' search page for the name searched, since each match has
 a page of its own. Another person who already links that record merges with this one,
 because one id is one artist; the page keeps the name of the person with the

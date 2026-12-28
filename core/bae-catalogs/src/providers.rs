@@ -241,6 +241,7 @@ impl Providers {
 /// Discogs key, when there is one Discogs may be asked with, the catalogs the
 /// person has switched on, and the other providers a release fetch follows
 /// links into.
+#[derive(Clone)]
 pub struct CatalogSession {
     client: Option<Arc<DiscogsClient>>,
     /// The catalogs switched on that this session can ask. A read follows
@@ -309,19 +310,63 @@ impl CatalogSession {
     }
 
     /// The artists `catalog` lists under `name`; Discogs is refused without a
-    /// key.
+    /// key. Each call is admitted as `class`.
     pub async fn search_artists(
         &self,
         catalog: LookupCatalog,
         name: &str,
+        class: CallClass,
     ) -> Result<Vec<crate::artist_search::CatalogArtistMatch>, CatalogError> {
         crate::artist_search::search_catalog_artists(
             &self.providers,
             self.client.as_deref(),
             catalog,
             name,
+            class,
         )
         .await
+    }
+
+    /// Search `catalog` for `name`, publishing on `states`, which starts
+    /// searching, whether a busy MusicBrainz keeps the search waiting and then
+    /// what it found.
+    pub async fn ask_artist_search(
+        &self,
+        catalog: LookupCatalog,
+        name: &str,
+        states: &tokio::sync::watch::Sender<crate::artist_search::CatalogSearchState>,
+        class: CallClass,
+    ) {
+        crate::artist_search::ask_catalog_artists(
+            &self.providers,
+            self.client.as_deref(),
+            catalog,
+            name,
+            states,
+            class,
+        )
+        .await;
+    }
+
+    /// A piece of work no other catalog call is part of, whose wait on
+    /// MusicBrainz [`Self::saying_musicbrainz_waits`] follows.
+    pub fn new_work(&self) -> crate::rate_limiter::CallWork {
+        self.providers.new_work()
+    }
+
+    /// Drive `asking`, telling `say` as MusicBrainz comes to keep or stops
+    /// keeping one of `work`'s calls waiting
+    /// ([`Providers::saying_musicbrainz_waits`]).
+    pub async fn saying_musicbrainz_waits<T, E, Said>(
+        &self,
+        work: crate::rate_limiter::CallWork,
+        asking: impl std::future::Future<Output = T>,
+        say: impl FnMut(bool) -> Said,
+    ) -> Result<(T, bool), E>
+    where
+        Said: std::future::Future<Output = Result<(), E>>,
+    {
+        self.providers.saying_musicbrainz_waits(work, asking, say).await
     }
 
     /// Ask one provider for releases matching `params`.

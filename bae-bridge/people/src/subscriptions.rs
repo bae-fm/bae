@@ -9,6 +9,21 @@ use bae_bridge_shared::BridgeError;
 
 #[uniffi::export]
 impl BridgePeople {
+    /// A new object that follows one link of a person to a catalog record.
+    /// The app subscribes to its wait, then passes it as `link` to
+    /// `link_person_catalog_record`.
+    pub fn person_record_link(&self) -> Arc<crate::BridgePersonRecordLink> {
+        crate::BridgePersonRecordLink::new()
+    }
+
+    /// Whether `link` waits on a busy MusicBrainz, now and as it changes.
+    pub fn subscribe_person_record_link_wait(
+        &self,
+        link: Arc<crate::BridgePersonRecordLink>,
+    ) -> Arc<crate::PersonRecordLinkWaitSubscription> {
+        crate::screens::person_record_link_wait(link.watch(), self.runtime.clone())
+    }
+
     /// Read the window around the rows `rows` on screen.
     pub fn subscribe_list_view(
         &self,

@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
+import fm.bae.app.coreString
 import fm.bae.app.data.LiveValue
 import fm.bae.app.data.SEARCH_DEBOUNCE_MS
 import fm.bae.app.namesLine
@@ -44,6 +45,7 @@ import uniffi.bae_bridge_people.BridgePersonHead
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
 import uniffi.bae_bridge_shared.bridgeDiscogsDataNotice
 import uniffi.bae_bridge_shared.bridgeLookupCatalogName
+import uniffi.bae_bridge_shared.bridgeMusicbrainzBusyKey
 
 /**
  * The screen that links [head]'s person to a record of [catalog]: its field, with the person's name typed in, finds
@@ -69,7 +71,7 @@ internal fun PersonLinkScreen(
     val read = rememberCatalogSearch(session, head.personId, catalog, searched)
     // Derived, so that the screen runs again only when what it shows changes: it shows a search with no answer yet as
     // it shows one that searches.
-    val found = remember(read) { derivedStateOf { read.value ?: BridgeCatalogSearchState.Searching } }
+    val found = remember(read) { derivedStateOf { read.value ?: BridgeCatalogSearchState.Searching(false) } }
     val failure = remember(read) { derivedStateOf { read.state as? LiveValue.Failed } }
     PersonLinkPage(
         catalog = catalog,
@@ -81,7 +83,7 @@ internal fun PersonLinkScreen(
         onBack = onClose,
         onPick = { match ->
             session.messages.perform("link a person", about = "${head.personId} to ${match.recordId}") {
-                session.appHandle.peopleArea.linkPersonCatalogRecord(head.personId, catalog, match.recordId)
+                session.appHandle.peopleArea.linkPersonCatalogRecord(head.personId, catalog, match.recordId, null)
             }
             onClose()
         },
@@ -174,11 +176,12 @@ private fun SearchAnswer(
     onPick: (BridgeCatalogArtistMatch) -> Unit,
 ) {
     when (state) {
-        null, BridgeCatalogSearchState.Searching -> {
-            AndroidSpinner(
-                text = stringResource(R.string.person_link_searching, bridgeLookupCatalogName(catalog)),
-                modifier = Modifier.padding(ThemeSpace.edge),
-            )
+        null -> {
+            Searching(catalog, musicBrainzBusy = false)
+        }
+
+        is BridgeCatalogSearchState.Searching -> {
+            Searching(catalog, state.musicbrainzBusy)
         }
 
         is BridgeCatalogSearchState.Found -> {
@@ -201,6 +204,23 @@ private fun SearchAnswer(
             SearchLine(stringResource(R.string.person_link_unreachable, bridgeLookupCatalogName(catalog)))
         }
     }
+}
+
+/** The spinner in the list's place, which says that MusicBrainz is busy while the search waits for it. */
+@Composable
+private fun Searching(
+    catalog: BridgeLookupCatalog,
+    musicBrainzBusy: Boolean,
+) {
+    AndroidSpinner(
+        text =
+            if (musicBrainzBusy) {
+                LocalContext.current.coreString(bridgeMusicbrainzBusyKey())
+            } else {
+                stringResource(R.string.person_link_searching, bridgeLookupCatalogName(catalog))
+            },
+        modifier = Modifier.padding(ThemeSpace.edge).countsLayout("Searching"),
+    )
 }
 
 /** A line in the list's place. */

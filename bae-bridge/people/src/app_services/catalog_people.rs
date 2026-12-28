@@ -35,7 +35,18 @@ impl PeopleServices {
                 let answers =
                     futures_util::future::join_all(session.asked().iter().map(|catalog| {
                         let (catalog, name, session) = (*catalog, &name, &session);
-                        async move { (catalog, session.search_artists(catalog, name).await) }
+                        async move {
+                            (
+                                catalog,
+                                session
+                                    .search_artists(
+                                        catalog,
+                                        name,
+                                        bae_catalogs::rate_limiter::CallClass::REQUESTED,
+                                    )
+                                    .await,
+                            )
+                        }
                     }))
                     .await;
                 sender.send_replace(CatalogPeopleState::of(&name, answers));

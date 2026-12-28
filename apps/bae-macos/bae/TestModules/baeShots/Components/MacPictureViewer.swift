@@ -67,7 +67,7 @@ extension ShotScene {
                 PersonSources.fixed(
                     menus: emptySourceMenus,
                     pictures: shot.sections,
-                    search: .searching,
+                    search: .searching(musicbrainzBusy: false),
                     bytes: { try PicturesShot.bytes(of: person, at: $0) }
                 )
             )

@@ -10,12 +10,15 @@ forward! { BridgePeople: save this => {
     /// Link the person `person_id` to the record `record_id` in `catalog`. A
     /// person links at most one record in each catalog, and no call removes
     /// one; another person already linking the record is merged with them.
+    /// `link` says while a busy MusicBrainz keeps the link waiting; it is
+    /// none where no screen shows the link as it runs.
     fn link_person_catalog_record(
         person_id: String,
         catalog: bae_bridge_shared::BridgeLookupCatalog,
         record_id: String,
+        link: Option<std::sync::Arc<crate::BridgePersonRecordLink>>
     ) -> () {
-        Ok(this.services.link_person_catalog_record(&person_id, catalog.into_core(), &record_id).await?)
+        Ok(this.services.link_person_catalog_record(&person_id, catalog.into_core(), &record_id, link.as_deref()).await?)
     }
 
     /// Keep a picture for the person `person_id`: the image in `bytes`, in any

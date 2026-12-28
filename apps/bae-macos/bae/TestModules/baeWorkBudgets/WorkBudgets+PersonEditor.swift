@@ -31,6 +31,14 @@ extension WorkBudgets {
         // without it.
         .personEditor(.showSourceMenuBusy): 29,
         .personEditor(.hideSourceMenuBusy): 7,
+        // The sheet lays out with the busy line in the spinner's place, and
+        // then with the spinner again.
+        .personEditor(.showLinkSearchBusy): 48,
+        .personEditor(.hideLinkSearchBusy): 5,
+        // The sheet lays out with the line under its matches, and then
+        // without it.
+        .personEditor(.showLinkBusy): 96,
+        .personEditor(.hideLinkBusy): 6,
         .personEditor(.refusePersonSave): 0,
     ]
 
@@ -52,6 +60,7 @@ extension WorkBudgets {
                     [
                         "MacButton": [.body: 2],
                         "PersonLinkSubmit": [.body: 2],
+                        "PersonLinkWaitLine": [.body: 2],
                     ]
                 )
             ]

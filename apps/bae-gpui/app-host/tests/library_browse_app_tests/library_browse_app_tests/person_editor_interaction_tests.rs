@@ -1,10 +1,10 @@
 //! Working in a person's editor, opened from their page over a fake library.
 
 use bae_gpui_bae_kit::{
-    text, theme::ThemeSpace, BridgeAskingSources, BridgeFetchedSource, BridgeLookupCatalog,
-    BridgeNameChange, BridgePersonEditTextRequest, BridgePersonHead, BridgePersonSource,
-    BridgePersonSourcePictures, BridgePictureSection, BridgePictureSectionState,
-    BridgeTextRowState,
+    text, theme::ThemeSpace, BridgeAskingSources, BridgeCatalogSearchState, BridgeFetchedSource,
+    BridgeLookupCatalog, BridgeNameChange, BridgePersonEditTextRequest, BridgePersonHead,
+    BridgePersonSource, BridgePersonSourcePictures, BridgePictureSection,
+    BridgePictureSectionState, BridgeTextRowState,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_work_budgets::{
@@ -430,6 +430,62 @@ fn return_in_the_name_field_searches_again(cx: &mut TestAppContext) {
     let asked = format!("{:?}", (BridgeLookupCatalog::MusicBrainz, "Person Name"));
     assert_eq!(stage.calls("subscribe_catalog_artist_search"), vec![asked; 4]);
     assert!(stage.calls("link_person_catalog_record").is_empty());
+    stage.close();
+}
+
+/// While a busy MusicBrainz keeps the Link sheet's search waiting, the sheet says so in place of
+/// its spinner.
+#[gpui::test]
+fn the_link_sheet_says_music_brainz_is_busy(cx: &mut TestAppContext) {
+    let searching = |musicbrainz_busy| BridgeCatalogSearchState::Searching { musicbrainz_busy };
+    let name = "Person Name";
+    let mut stage = PersonStage::open(editor_fixtures(), cx);
+    open_editor(&mut stage, cx);
+    open_link(&mut stage, cx);
+
+    stage.work.take();
+    stage.people.answer_catalog_search(BridgeLookupCatalog::MusicBrainz, name, searching(true));
+    stage.settle(cx);
+    person_sources_answer("person-link-search-busy").check(&stage.work.take()).unwrap();
+    assert!(shows(&mut stage, BUSY), "{:?}", stage.words());
+
+    stage.work.take();
+    stage.people.answer_catalog_search(BridgeLookupCatalog::MusicBrainz, name, searching(false));
+    stage.settle(cx);
+    person_sources_answer("person-link-search-free").check(&stage.work.take()).unwrap();
+    assert!(!shows(&mut stage, BUSY), "{:?}", stage.words());
+    stage.close();
+}
+
+/// While a busy MusicBrainz keeps the sheet's link waiting, the sheet says so under the artists.
+#[gpui::test]
+fn the_link_sheet_says_music_brainz_is_busy_as_it_links(cx: &mut TestAppContext) {
+    let mut fixtures = editor_fixtures();
+    let key = (PERSON.into(), BridgeLookupCatalog::MusicBrainz, "mb-1".to_owned());
+    let mut linked = editor_head();
+    linked.unlinked = Vec::new();
+    fixtures.editor.link_record.set(key, vec![Ok(linked)]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    open_editor(&mut stage, cx);
+    open_link(&mut stage, cx);
+    stage.browse.line.hold("link_person_catalog_record");
+    stage.press(Role::Button, "Link", cx);
+
+    stage.work.take();
+    stage.people.answer_link_wait(true);
+    stage.settle(cx);
+    person_sources_answer("person-link-busy").check(&stage.work.take()).unwrap();
+    assert!(shows(&mut stage, BUSY), "{:?}", stage.words());
+
+    stage.work.take();
+    stage.people.answer_link_wait(false);
+    stage.settle(cx);
+    person_sources_answer("person-link-free").check(&stage.work.take()).unwrap();
+    assert!(!shows(&mut stage, BUSY), "{:?}", stage.words());
+
+    stage.browse.line.release("link_person_catalog_record");
+    stage.settle(cx);
+    assert!(!shows(&mut stage, "Link MusicBrainz"));
     stage.close();
 }
 

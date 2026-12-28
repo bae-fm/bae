@@ -6546,6 +6546,22 @@
    "x": 1280,
    "y": 91350
   },
+  "mac.library.person.link-musicbrainz-busy.dc.html": {
+   "h": 1140,
+   "page": "home",
+   "title": "Person: link a catalog record, MusicBrainz busy",
+   "w": 1200,
+   "x": 2560,
+   "y": 91350
+  },
+  "mac.library.person.linking-musicbrainz-busy.dc.html": {
+   "h": 1140,
+   "page": "home",
+   "title": "Person: link a catalog record, linking, MusicBrainz busy",
+   "w": 1200,
+   "x": 3840,
+   "y": 91350
+  },
   "mac.library.person.merge.dc.html": {
    "h": 1140,
    "page": "home",
@@ -6762,6 +6778,14 @@
    "x": 482,
    "y": 324320
   },
+  "ios.library.person.link-musicbrainz-busy.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person: link a catalog record, MusicBrainz busy",
+   "w": 402,
+   "x": 964,
+   "y": 324320
+  },
   "ios.library.person.merge.dc.html": {
    "h": 874,
    "page": "home",
@@ -6976,6 +7000,14 @@
    "title": "Person: link a catalog record",
    "w": 412,
    "x": 492,
+   "y": 711322
+  },
+  "android.library.person.link-musicbrainz-busy.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person: link a catalog record, MusicBrainz busy",
+   "w": 412,
+   "x": 984,
    "y": 711322
   },
   "android.library.person.merge.dc.html": {
@@ -8968,6 +9000,22 @@
    "title": "Windows and Linux: Link a catalog record",
    "w": 1200,
    "x": 3840,
+   "y": 8790
+  },
+  "gpui.library.person.link-musicbrainz-busy.dc.html": {
+   "h": 1140,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Link a catalog record, MusicBrainz busy",
+   "w": 1200,
+   "x": 5120,
+   "y": 8790
+  },
+  "gpui.library.person.linking-musicbrainz-busy.dc.html": {
+   "h": 1140,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Link a catalog record, linking, MusicBrainz busy",
+   "w": 1200,
+   "x": 6400,
    "y": 8790
   },
   "gpui.library.person-edit.dc.html": {
@@ -14376,6 +14424,8 @@
   "mac.library.person-pictures.offline.dc.html",
   "mac.library.person-pictures.added.dc.html",
   "mac.library.person.link.dc.html",
+  "mac.library.person.link-musicbrainz-busy.dc.html",
+  "mac.library.person.linking-musicbrainz-busy.dc.html",
   "mac.library.person.merge.dc.html",
   "mac.library.person.merge-confirm.dc.html",
   "mac.library.person.merged.dc.html",
@@ -14403,6 +14453,7 @@
   "ios.library.person-pictures.kept-open.dc.html",
   "ios.library.person-pictures.offline.dc.html",
   "ios.library.person.link.dc.html",
+  "ios.library.person.link-musicbrainz-busy.dc.html",
   "ios.library.person.merge.dc.html",
   "ios.library.person.merge-confirm.dc.html",
   "ios.library.person.merged.dc.html",
@@ -14430,6 +14481,7 @@
   "android.library.person-pictures.kept-open.dc.html",
   "android.library.person-pictures.offline.dc.html",
   "android.library.person.link.dc.html",
+  "android.library.person.link-musicbrainz-busy.dc.html",
   "android.library.person.merge.dc.html",
   "android.library.person.merge-confirm.dc.html",
   "android.library.person.merged.dc.html",
@@ -14642,6 +14694,8 @@
   "gpui.library.person.menu.dc.html",
   "gpui.library.person.link-ask.dc.html",
   "gpui.library.person.link.dc.html",
+  "gpui.library.person.link-musicbrainz-busy.dc.html",
+  "gpui.library.person.linking-musicbrainz-busy.dc.html",
   "gpui.library.person-edit.dc.html",
   "gpui.library.person-edit.loading.dc.html",
   "gpui.library.person-edit.musicbrainz-busy.dc.html",

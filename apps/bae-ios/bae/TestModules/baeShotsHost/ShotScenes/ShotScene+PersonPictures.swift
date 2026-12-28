@@ -21,6 +21,9 @@ extension ShotScene {
         },
         ShotScene(id: "ios.library.person-pictures.offline") { pictures(.offline) },
         ShotScene(id: "ios.library.person.link") { linking() },
+        ShotScene(id: "ios.library.person.link-musicbrainz-busy") {
+            linking(busy: true)
+        },
     ]
 
     /// What core hands the pictures sheet.
@@ -225,8 +228,9 @@ extension ShotScene {
     }
 
     /// Juno Vale's page with the sheet that links a MusicBrainz record over
-    /// it, listing the artists MusicBrainz finds under her name.
-    private static func linking() -> ShotStage {
+    /// it, listing the artists MusicBrainz finds under her name, or, while
+    /// `busy`, saying that MusicBrainz is too busy to search.
+    private static func linking(busy: Bool = false) -> ShotStage {
         let page = BoardPerson.juno
         func match(_ name: String, _ says: String, _ id: String) -> BridgeCatalogArtistMatch {
             BridgeCatalogArtistMatch(
@@ -260,11 +264,13 @@ extension ShotScene {
                 library.personSources = PersonSources(
                     searchCatalog: { _, _ in
                         .fixed(
-                            .found(
-                                matches: matches,
-                                selectedRecordId: "7d1c0e52",
-                                discogsPage: nil
-                            ),
+                            busy
+                                ? .searching(musicbrainzBusy: true)
+                                : .found(
+                                    matches: matches,
+                                    selectedRecordId: "7d1c0e52",
+                                    discogsPage: nil
+                                ),
                             answers: answers
                         )
                     }

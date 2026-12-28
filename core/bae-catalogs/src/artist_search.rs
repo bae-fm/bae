@@ -9,6 +9,8 @@ use crate::musicbrainz::MbArtistSays;
 use crate::providers::Providers;
 use crate::rate_limiter::CallClass;
 use crate::CatalogError;
+use std::convert::Infallible;
+use tokio::sync::watch;
 
 /// An artist a catalog's search found.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -32,7 +34,9 @@ pub enum CatalogSays {
 /// Where a search of a catalog's artists stands, as a screen shows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CatalogSearchState {
-    Searching,
+    /// The search has not answered; `musicbrainz_busy` while MusicBrainz keeps
+    /// it waiting by turning everyone away.
+    Searching { musicbrainz_busy: bool },
     /// The artists the catalog lists, best match first; none when it lists
     /// none.
     Found {
@@ -74,18 +78,41 @@ impl CatalogSearchState {
     }
 }
 
+/// Search `catalog` for `name` as [`search_catalog_artists`] does, publishing
+/// on `states`, which starts searching, whether MusicBrainz keeps the search
+/// waiting by turning everyone away, and then the finished search.
+pub(crate) async fn ask_catalog_artists(
+    providers: &Providers,
+    discogs: Option<&DiscogsClient>,
+    catalog: LookupCatalog,
+    name: &str,
+    states: &watch::Sender<CatalogSearchState>,
+    class: CallClass,
+) {
+    let (class, work) = class.in_work(|| providers.new_work());
+    let say = |musicbrainz_busy| {
+        states.send_replace(CatalogSearchState::Searching { musicbrainz_busy });
+        std::future::ready(Ok::<(), Infallible>(()))
+    };
+    let search = search_catalog_artists(providers, discogs, catalog, name, class);
+    let Ok((found, _)) = providers.saying_musicbrainz_waits(work, search, say).await;
+    states.send_replace(CatalogSearchState::of(catalog, name, found));
+}
+
 /// The artists `catalog` lists under `name`, best match first. Discogs is
 /// asked with `discogs`, the client for the stored key: without one the
-/// search is refused. A blank name lists none.
+/// search is refused. A blank name lists none. Each call is admitted as
+/// `class`.
 pub async fn search_catalog_artists(
     providers: &Providers,
     discogs: Option<&DiscogsClient>,
     catalog: LookupCatalog,
     name: &str,
+    class: CallClass,
 ) -> Result<Vec<CatalogArtistMatch>, CatalogError> {
     match catalog {
         LookupCatalog::MusicBrainz => {
-            let found = providers.search_musicbrainz_artists(name, CallClass::REQUESTED).await?;
+            let found = providers.search_musicbrainz_artists(name, class).await?;
             Ok(found
                 .into_iter()
                 .map(|found| CatalogArtistMatch {
@@ -97,7 +124,7 @@ pub async fn search_catalog_artists(
         }
         LookupCatalog::Discogs => {
             let client = discogs.ok_or(CatalogError::DiscogsNotConfigured)?;
-            let found = client.search_artists(name, CallClass::REQUESTED).await?;
+            let found = client.search_artists(name, class).await?;
             Ok(found
                 .into_iter()
                 .map(|found| CatalogArtistMatch {

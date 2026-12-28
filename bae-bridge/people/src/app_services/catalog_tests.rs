@@ -200,7 +200,7 @@ async fn a_link_whose_source_is_unreachable_fails_naming_the_person() {
     library.records().insert_person(&person).await.unwrap();
 
     let error = services
-        .link_person_catalog_record(&person.id, LookupCatalog::Discogs, "4242")
+        .link_person_catalog_record(&person.id, LookupCatalog::Discogs, "4242", None)
         .await
         .expect_err("an unreachable source fails the link");
 
