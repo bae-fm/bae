@@ -20,8 +20,8 @@ use bae_gpui_bae_kit::{
     diagnostics::BugReports, BridgeError, BridgeErrorCategory, BridgeRowsOnScreen, BugReporter,
     ErrorFields, PanicDetails,
 };
-use bae_gpui_bae_kit_store::{PulledSubscription, PulledValues};
-use gpui::block_on;
+use bae_gpui_bae_kit_store::{PulledSubscription, PulledValues, UnansweredCount};
+use gpui::{block_on, AppContext, TestAppContext};
 
 use super::*;
 use crate::bridge_list_queries::{
@@ -30,7 +30,7 @@ use crate::bridge_list_queries::{
 use crate::people_reads::{
     merge_candidates as merge_finder, people_list, PeopleLists, PeopleWindow,
 };
-use crate::{BridgeListQueries, HistoryCountExtra};
+use crate::{BridgeListQueries, HistoryCountExtra, PaginatedList};
 
 #[derive(Default)]
 struct Reports(Mutex<Vec<String>>);
@@ -229,25 +229,97 @@ impl TransferLists for OtherTransfers {
     }
 }
 
-#[test]
-fn the_storage_list_refuses_another_lists_rows() {
-    let reports = Arc::new(Reports::default());
-    let list = BridgeTransfersList::Storage {
+/// The Storage Manager's list of each release, by album title.
+fn storage_list() -> BridgeTransfersList {
+    BridgeTransfersList::Storage {
         sort: BridgeStorageSort {
             field: BridgeStorageSortField::AlbumTitle,
             direction: BridgeSortDirection::Ascending,
         },
         filter: BridgeStorageFilter::All,
         search: String::new(),
-    };
+    }
+}
+
+#[test]
+fn the_storage_list_refuses_another_lists_rows() {
+    let reports = Arc::new(Reports::default());
     let queries = BridgeListQueries::transfers(
         Arc::new(OtherTransfers),
-        list,
+        storage_list(),
         BugReports::new(reports.clone()),
         storage,
     );
 
     assert_both_reads_refused(&queries, &reports, "Read the storage list");
+}
+
+/// A read that answers `value` once, and then nothing.
+fn answers_once<Value: Send + 'static>(value: Value) -> Arc<PulledValues<Value>> {
+    let value = Mutex::new(Some(value));
+    PulledValues::new(
+        move || {
+            let value = value.lock().unwrap().take();
+            async move {
+                match value {
+                    Some(value) => Ok(value),
+                    None => std::future::pending().await,
+                }
+            }
+        },
+        || async { Ok(()) },
+    )
+}
+
+/// A library whose Storage Manager list has its own rows, none, and a count without its total
+/// size.
+struct CountWithoutTotal;
+
+impl TransferLists for CountWithoutTotal {
+    fn transfers_window(
+        &self,
+        _: BridgeTransfersList,
+        _: BridgeRowsOnScreen,
+    ) -> ListWindow<BridgeTransfersListView> {
+        let view = BridgeTransfersListView {
+            start: 0,
+            rows: BridgeTransfersListRows::Storage { rows: Vec::new() },
+            top_row_moved_by: 0,
+        };
+        ListWindow { set_visible: Box::new(|_| {}), values: answers_once(view) }
+    }
+
+    fn transfers_count(
+        &self,
+        _: BridgeTransfersList,
+    ) -> Arc<PulledValues<BridgeTransfersListCount>> {
+        let extra = BridgeTransfersListCountExtra::None;
+        answers_once(BridgeTransfersListCount { rows: 0, items: 0, extra })
+    }
+}
+
+#[gpui::test]
+fn a_count_without_its_total_shows_as_failed(cx: &mut TestAppContext) {
+    let reports = Arc::new(Reports::default());
+    let queries = BridgeListQueries::transfers(
+        Arc::new(CountWithoutTotal),
+        storage_list(),
+        BugReports::new(reports.clone()),
+        storage,
+    );
+    let list = cx.new(|_| {
+        PaginatedList::new(queries, UnansweredCount::default(), |error| panic!("{error}"))
+    });
+
+    list.update(cx, |list, cx| list.open(cx));
+    cx.run_until_parked();
+
+    list.read_with(cx, |list, _| {
+        assert_bug(list.initial_error().cloned().map_or(Ok(()), Err));
+        // The count carries the total size, so the list has none.
+        assert!(list.count().is_none());
+    });
+    assert_eq!(reports.operations(), ["Read the storage list"]);
 }
 
 #[test]
