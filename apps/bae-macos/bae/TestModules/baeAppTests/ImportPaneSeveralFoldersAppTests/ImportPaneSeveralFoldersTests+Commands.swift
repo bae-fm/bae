@@ -16,8 +16,8 @@ import Testing
 
 /// The list's commands and *Import* over a second folder, while core has yet
 /// to answer a write of the first. Spec §3.6.
-extension ImportPaneWriteTests {
-    private static let selectionCall = "importList.runSelectionAction"
+extension ImportPaneSeveralFoldersTests {
+    static let selectionCall = "importList.runSelectionAction"
     private static let oneFolderNotChanged =
         "bae could not save a change in one of the selected folders"
 
@@ -35,7 +35,7 @@ extension ImportPaneWriteTests {
         let action = Self.selectionCall
         try await ImportPaneFixture.openInMainWindow(candidate: first.candidate)
         { fake in
-            Self.answerPendingWrites(on: fake, refusing: false)
+            ImportPaneFixture.answerPendingWrites(on: fake, refusing: false)
             ImportPaneFixture.addSecondFolder(to: fake)
             fake.list.allKeys.change { $0 = { _ in Self.bothKeys } }
             let list = fake.list
@@ -107,7 +107,7 @@ extension ImportPaneWriteTests {
         try await ImportPaneFixture.openInMainWindow(
             candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
-            Self.answerPendingWrites(
+            ImportPaneFixture.answerPendingWrites(
                 on: fake,
                 refusing: false,
                 refusingLater: .unlink
@@ -158,7 +158,7 @@ extension ImportPaneWriteTests {
         try await ImportPaneFixture.openInMainWindow(
             candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
-            Self.answerPendingWrites(
+            ImportPaneFixture.answerPendingWrites(
                 on: fake,
                 refusing: false,
                 refusingLater: .typedTitle
@@ -205,7 +205,7 @@ extension ImportPaneWriteTests {
         try await ImportPaneFixture.openInMainWindow(
             candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
-            Self.answerPendingWrites(
+            ImportPaneFixture.answerPendingWrites(
                 on: fake,
                 refusing: false,
                 refusingLater: .typedTitle
@@ -260,7 +260,7 @@ extension ImportPaneWriteTests {
         try await ImportPaneFixture.openInMainWindow(
             candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
-            Self.answerPendingWrites(
+            ImportPaneFixture.answerPendingWrites(
                 on: fake,
                 refusing: false,
                 refusingLater: .unlink
@@ -309,7 +309,7 @@ extension ImportPaneWriteTests {
         try await ImportPaneFixture.openInMainWindow(
             candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
-            Self.answerPendingWrites(
+            ImportPaneFixture.answerPendingWrites(
                 on: fake,
                 refusing: false,
                 refusingLater: .unlink
@@ -357,7 +357,7 @@ extension ImportPaneWriteTests {
         try await ImportPaneFixture.openInMainWindow(
             candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
-            Self.answerPendingWrites(
+            ImportPaneFixture.answerPendingWrites(
                 on: fake,
                 refusing: false,
                 refusingLater: .unlink
@@ -402,7 +402,7 @@ extension ImportPaneWriteTests {
         try await ImportPaneFixture.openInMainWindow(
             candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
-            Self.answerPendingWrites(on: fake, refusing: false)
+            ImportPaneFixture.answerPendingWrites(on: fake, refusing: false)
             ImportPaneFixture.addSecondFolder(
                 to: fake,
                 offeringBoth: .clearMetadata
@@ -453,7 +453,7 @@ extension ImportPaneWriteTests {
         try await ImportPaneFixture.openInMainWindow(
             candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
-            Self.answerPendingWrites(
+            ImportPaneFixture.answerPendingWrites(
                 on: fake,
                 refusing: false,
                 refusingLater: .typedTitle
@@ -506,7 +506,7 @@ extension ImportPaneWriteTests {
         try await ImportPaneFixture.openInMainWindow(
             candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
-            Self.answerPendingWrites(on: fake, refusing: false)
+            ImportPaneFixture.answerPendingWrites(on: fake, refusing: false)
             Self.offerCombine(on: fake)
         } _: { run in
             try await run.withKeyFocus {
@@ -650,7 +650,7 @@ extension ImportPaneWriteTests {
             candidate: Self.combinedCandidate
         ) {
             fake in
-            Self.answerPendingWrites(on: fake, refusing: false)
+            ImportPaneFixture.answerPendingWrites(on: fake, refusing: false)
             ImportPaneFixture.addSecondFolder(to: fake)
             fake.list.separation.change {
                 $0 = { _ in [ImportPaneFixture.key] }
@@ -795,7 +795,7 @@ extension ImportPaneWriteTests {
             takesKey: false,
             candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
-            Self.answerPendingWrites(on: fake, refusing: false)
+            ImportPaneFixture.answerPendingWrites(on: fake, refusing: false)
             fake.candidates.paneOutcome.change { $0 = .failed }
             ImportPaneFixture.addSecondFolder(to: fake)
         } _: { run in
@@ -830,7 +830,7 @@ extension ImportPaneWriteTests {
         try await ImportPaneFixture.openInMainWindow(
             candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
-            Self.answerPendingWrites(on: fake, refusing: false)
+            ImportPaneFixture.answerPendingWrites(on: fake, refusing: false)
             fake.candidates.paneOutcome.change { $0 = .failed }
             ImportPaneFixture.addSecondFolder(to: fake, offering: .skip)
             let list = fake.list

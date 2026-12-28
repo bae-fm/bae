@@ -226,7 +226,7 @@ extension ImportPaneWriteTests {
             candidate: PendingWrite.droppedCover.candidate,
             pictureBytes: pictureBytes
         ) { fake in
-            answerPendingWrites(on: fake, refusing: false)
+            ImportPaneFixture.answerPendingWrites(on: fake, refusing: false)
             offeringClear(refusingCovers: false)(fake)
             offer(fake)
         } _: { run in
@@ -245,7 +245,7 @@ extension ImportPaneWriteTests {
     /// writes answered.
     private static func offerCoversOverPendingWrites(on fake: FakeImport) {
         ImportPaneFixture.offerCovers(in: fake)
-        answerPendingWrites(on: fake, refusing: false)
+        ImportPaneFixture.answerPendingWrites(on: fake, refusing: false)
     }
 
     /// Core refuses each *Clear metadata* and takes each other write.

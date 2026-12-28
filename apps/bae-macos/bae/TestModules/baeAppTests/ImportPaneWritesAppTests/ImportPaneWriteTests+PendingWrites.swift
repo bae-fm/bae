@@ -12,216 +12,70 @@ import Testing
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
+/// The work of the cases that press *Import* before core answers a write.
+extension PendingWrite {
+    /// The work of an *Import* pressed before core answers the write.
+    fileprivate var importBudget: ImportPaneInteraction {
+        switch self {
+        case .sheetPlace, .sheetAudio, .droppedCover, .unlink,
+            .clearMetadata:
+            .importOverPendingWrite
+        case .resetToFileMetadata: .importOverPendingReset
+        case .pickedPressing, .keptOwnDraft: .importOverPendingPick
+        }
+    }
+
+    /// The work of an *Import* pressed before core refuses the write.
+    fileprivate var refusalBudget: ImportPaneInteraction {
+        switch self {
+        case .sheetPlace, .sheetAudio, .droppedCover, .clearMetadata,
+            .pickedPressing:
+            .refuseImportOverPendingWrite
+        case .unlink, .keptOwnDraft: .refuseImportOverPendingCommand
+        case .resetToFileMetadata: .refuseImportOverPendingReset
+        }
+    }
+}
+
+extension LaterChange {
+    /// The work of the answers that end with the import.
+    fileprivate var importBudget: ImportPaneInteraction {
+        switch self {
+        case .typedTitle: .importAfterLaterTitle
+        case .unsentTitle: .importAfterUnsentTitle
+        case .unlink, .sheetAudio: .importAfterLaterCommand
+        }
+    }
+
+    /// The work of the answers that end with core's refusal.
+    fileprivate var refusalBudget: ImportPaneInteraction {
+        switch self {
+        case .typedTitle, .unsentTitle: .refuseImportOverLaterTitle
+        case .unlink: .refuseImportOverLaterUnlink
+        case .sheetAudio: .refuseImportOverLaterSheet
+        }
+    }
+
+    @MainActor
+    fileprivate func make(in run: HarnessWindow) async throws {
+        switch self {
+        case .typedTitle:
+            try await ImportPaneFixture.typeAlbumTitle(Self.title, in: run)
+            try HostedInput.keyDown(.return, in: run.window)
+        case .unsentTitle:
+            try await ImportPaneFixture.typeAlbumTitle(Self.title, in: run)
+        case .unlink:
+            try await PendingWrite.unlink.press(in: run)
+        case .sheetAudio:
+            try await PendingWrite.sheetAudio.press(in: run)
+        }
+        try await run.settled()
+    }
+}
+
 /// *Import* pressed while core has yet to answer a write of the folder that a
 /// command or a drop made. Spec §3.6.
 extension ImportPaneWriteTests {
-    /// A write of the pane, as the person makes it.
-    enum PendingWrite: CaseIterable {
-        case sheetPlace, sheetAudio, droppedCover
-        case unlink, clearMetadata, resetToFileMetadata
-        case pickedPressing, keptOwnDraft
-
-        var call: String {
-            switch self {
-            case .sheetPlace: "import.setSheetPlace"
-            case .sheetAudio: "import.setSheetBinding"
-            case .droppedCover: "import.setCandidateCover"
-            case .unlink: "import.unlinkCandidateRelease"
-            case .clearMetadata: "import.clearCandidateMetadata"
-            case .resetToFileMetadata: "import.readCandidateFileTags"
-            case .pickedPressing: "import.selectCandidateRelease"
-            case .keptOwnDraft: "import.keepCandidateDraft"
-            }
-        }
-
-        /// The work of an *Import* pressed before core answers the write.
-        fileprivate var importBudget: ImportPaneInteraction {
-            switch self {
-            case .sheetPlace, .sheetAudio, .droppedCover, .unlink,
-                .clearMetadata:
-                .importOverPendingWrite
-            case .resetToFileMetadata: .importOverPendingReset
-            case .pickedPressing, .keptOwnDraft: .importOverPendingPick
-            }
-        }
-
-        /// The work of an *Import* pressed before core refuses the write.
-        fileprivate var refusalBudget: ImportPaneInteraction {
-            switch self {
-            case .sheetPlace, .sheetAudio, .droppedCover, .clearMetadata,
-                .pickedPressing:
-                .refuseImportOverPendingWrite
-            case .unlink, .keptOwnDraft: .refuseImportOverPendingCommand
-            case .resetToFileMetadata: .refuseImportOverPendingReset
-            }
-        }
-
-        /// The command whose failure core states on the pane, where core
-        /// stores why it refused the write. An alert says why it refused
-        /// each of the others.
-        var paneCommand: BridgePaneCommand? {
-            switch self {
-            case .sheetPlace, .sheetAudio, .droppedCover, .clearMetadata,
-                .pickedPressing:
-                nil
-            case .unlink: .unlink
-            case .resetToFileMetadata: .readFileTags
-            case .keptOwnDraft: .keepOwnDraft
-            }
-        }
-
-        var refusalShowsAnAlert: Bool { paneCommand == nil }
-
-        /// The folder as the pane opens it for the write.
-        @MainActor
-        var candidate: FakeImportCandidates.Candidate {
-            var candidate = ImportPaneFixture.candidateWithAnUnboundSheet
-            // A folder that waits on the person offers to keep its draft.
-            if self == .keptOwnDraft {
-                candidate.head.live.needsYou = .notFound
-            }
-            return candidate
-        }
-
-        @MainActor
-        func press(in run: HarnessWindow) async throws {
-            switch self {
-            case .sheetPlace:
-                try await run.choose(
-                    "Disc 2",
-                    fromMenuAt: run.middle(
-                        of: "Side or disc",
-                        as: .popUpButton
-                    )
-                )
-            case .sheetAudio:
-                try await ImportPaneFixture.openAudioMenu(in: run)
-                try OpenMenu.press(MappingFixtures.containerId)
-            case .droppedCover:
-                try FakeDrag.drop(
-                    "cover.jpg",
-                    on: try run.control("Change cover"),
-                    in: run.window
-                )
-            case .unlink:
-                try HostedInput.press(run.control("Unlink"), in: run.window)
-            case .clearMetadata:
-                try await Self.confirmMetadata("Clear metadata", in: run)
-            case .resetToFileMetadata:
-                try await Self.confirmMetadata(
-                    "Reset to file metadata",
-                    in: run
-                )
-            case .pickedPressing:
-                try await ImportPaneFixture.listReleases(in: run)
-                try ImportPaneFixture.pick("6006-2", in: run)
-                try await goBack(in: run)
-            case .keptOwnDraft:
-                try HostedInput.click(
-                    try run.control("Automatic"),
-                    in: run.window
-                )
-                try await run.settled("Find online to open") {
-                    run.calls("import.subscribeCandidateRuntime").count == 1
-                }
-                run.app.handle.fakeImport.candidateSearch.owe(
-                    runtime: .init(
-                        identifyState: .state(
-                            state: .manualOnly(trackCount: 9, run: nil)
-                        ),
-                        hasGroups: false,
-                        musicbrainzBusy: false
-                    ),
-                    of: ImportPaneFixture.key
-                )
-                try await run.settled()
-                try run.press("Keep my info")
-                try await goBack(in: run)
-            }
-        }
-
-        /// Goes back from Find online to the draft once core has the answer
-        /// the person gave there.
-        @MainActor
-        private func goBack(in run: HarnessWindow) async throws {
-            try await run.settled("the answer to be sent") {
-                run.calls(call).count == 1
-            }
-            try run.press("Back")
-            try await run.settled()
-        }
-
-        /// Chooses `command` in the *Metadata* menu and confirms it.
-        @MainActor
-        private static func confirmMetadata(
-            _ command: String,
-            in run: HarnessWindow
-        ) async throws {
-            try await run.choose(
-                command,
-                fromMenuAt: run.middle(of: "Metadata", as: .popUpButton)
-            )
-            let alert = try await run.openSheet()
-            HostedInput.press(try run.button(command, of: alert))
-            try await run.settled("the question to close") {
-                run.window.attachedSheet == nil
-            }
-        }
-    }
-
-    /// A change the person makes after pressing *Import*, while it waits.
-    enum LaterChange: CaseIterable {
-        /// A title stored with Return.
-        case typedTitle
-        /// A title still in the field, which core gets when *Import* asks.
-        case unsentTitle
-        case unlink, sheetAudio
-
-        static let title = "Edited Album Title"
-
-        var call: String {
-            switch self {
-            case .typedTitle, .unsentTitle: "import.setCandidateEditField"
-            case .unlink: PendingWrite.unlink.call
-            case .sheetAudio: PendingWrite.sheetAudio.call
-            }
-        }
-
-        /// The work of the answers that end with the import.
-        fileprivate var importBudget: ImportPaneInteraction {
-            switch self {
-            case .typedTitle: .importAfterLaterTitle
-            case .unsentTitle: .importAfterUnsentTitle
-            case .unlink, .sheetAudio: .importAfterLaterCommand
-            }
-        }
-
-        /// The work of the answers that end with core's refusal.
-        fileprivate var refusalBudget: ImportPaneInteraction {
-            switch self {
-            case .typedTitle, .unsentTitle: .refuseImportOverLaterTitle
-            case .unlink: .refuseImportOverLaterUnlink
-            case .sheetAudio: .refuseImportOverLaterSheet
-            }
-        }
-
-        @MainActor
-        fileprivate func make(in run: HarnessWindow) async throws {
-            switch self {
-            case .typedTitle:
-                try await ImportPaneFixture.typeAlbumTitle(Self.title, in: run)
-                try HostedInput.keyDown(.return, in: run.window)
-            case .unsentTitle:
-                try await ImportPaneFixture.typeAlbumTitle(Self.title, in: run)
-            case .unlink:
-                try await PendingWrite.unlink.press(in: run)
-            case .sheetAudio:
-                try await PendingWrite.sheetAudio.press(in: run)
-            }
-            try await run.settled()
-        }
-    }
-
     /// Presses *Import* while core holds a sheet's place, makes `change`, and
     /// hands on the answer to the sheet's place, so that only `change` is
     /// unanswered. Then runs `body`.
@@ -233,7 +87,7 @@ extension ImportPaneWriteTests {
         let first = PendingWrite.sheetPlace
         try await ImportPaneFixture.openInMainWindow(candidate: first.candidate)
         { fake in
-            answerPendingWrites(
+            ImportPaneFixture.answerPendingWrites(
                 on: fake,
                 refusing: false,
                 refusingLater: refusing ? change : nil
@@ -370,7 +224,7 @@ extension ImportPaneWriteTests {
         let pick = PendingWrite.pickedPressing
         try await ImportPaneFixture.openInMainWindow(candidate: pick.candidate)
         { fake in
-            answerPendingWrites(on: fake, refusing: false)
+            ImportPaneFixture.answerPendingWrites(on: fake, refusing: false)
             if let refused { refusePick(of: refused, on: fake) }
             // A picker with no linked release offers to find one.
             offerUnlinkedCovers(in: fake)
@@ -453,37 +307,12 @@ extension ImportPaneWriteTests {
     )
     func anImportWaitsForAPendingWrite(_ write: PendingWrite) async throws {
         try await Self.withPendingWrite(write) { run in
-            try await Self.importOnceAnswered(
+            try await ImportPaneFixture.importOnceAnswered(
                 write.call,
                 budget: write.importBudget,
                 in: run
             )
         }
-    }
-
-    /// Presses *Import* while core holds its answer to `call`, hands that
-    /// answer on, and checks that the pane shows the import.
-    static func importOnceAnswered(
-        _ call: String,
-        budget: ImportPaneInteraction,
-        in run: HarnessWindow
-    ) async throws {
-        let start = try run.control("Import")
-        let imported: @MainActor @Sendable () -> Bool = {
-            run.calls("import.startImport").count == 1
-        }
-        let over = try await run.overBudget(
-            .importPane(budget),
-            settling: "the import to be asked for",
-            until: imported
-        ) {
-            try HostedInput.click(start, in: run.window)
-            try await run.settled()
-            #expect(run.calls("import.startImport").isEmpty)
-            #expect(run.app.line.handOnHeld(call: call))
-        }
-        #expect(try run.lists(ImportPaneFixture.importStep.localizedText))
-        #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
     }
 
     @Test(
@@ -560,7 +389,7 @@ extension ImportPaneWriteTests {
     func anImportWaitsForThePickThatReplacedARefusedOne() async throws {
         let call = PendingWrite.pickedPressing.call
         try await ImportPaneFixture.openInMainWindow { fake in
-            Self.answerPendingWrites(on: fake, refusing: false)
+            ImportPaneFixture.answerPendingWrites(on: fake, refusing: false)
             Self.refusePick(of: "rel-aaa", on: fake)
         } _: { run in
             try await run.withKeyFocus {
@@ -676,7 +505,7 @@ extension ImportPaneWriteTests {
         try await ImportPaneFixture.openInMainWindow(
             candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
-            Self.answerPendingWrites(on: fake, refusing: false)
+            ImportPaneFixture.answerPendingWrites(on: fake, refusing: false)
         } _: { run in
             try await run.withKeyFocus {
                 try await ImportPaneFixture.typeAlbumTitle(
@@ -720,7 +549,7 @@ extension ImportPaneWriteTests {
         let place = PendingWrite.sheetPlace
         try await ImportPaneFixture.openInMainWindow(candidate: place.candidate)
         { fake in
-            Self.answerPendingWrites(on: fake, refusing: false)
+            ImportPaneFixture.answerPendingWrites(on: fake, refusing: false)
         } _: { run in
             try await run.withKeyFocus {
                 run.app.line.hold(call: write)
@@ -781,7 +610,7 @@ extension ImportPaneWriteTests {
     ) async throws {
         try await ImportPaneFixture.openInMainWindow(candidate: write.candidate)
         { fake in
-            answerPendingWrites(on: fake, refusing: refusing)
+            ImportPaneFixture.answerPendingWrites(on: fake, refusing: refusing)
             offer(fake)
         } _: { run in
             try await run.withKeyFocus {

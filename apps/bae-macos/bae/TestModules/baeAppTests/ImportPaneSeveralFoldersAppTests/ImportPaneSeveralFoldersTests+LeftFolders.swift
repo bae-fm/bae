@@ -14,7 +14,7 @@ import Testing
 
 /// *Import* and changes of a folder that the person leaves, or leaves and
 /// shows again, while core has yet to answer one of its writes. Spec §3.6.
-extension ImportPaneWriteTests {
+extension ImportPaneSeveralFoldersTests {
     private static let titleWrite = "import.setCandidateEditField"
 
     @Test(
@@ -55,7 +55,7 @@ extension ImportPaneWriteTests {
             try await Self.storeTitle("First Title", in: run)
             try await ImportPaneFixture.showSecondFolder(in: run)
             try await Self.showFirstFolder(in: run)
-            try await Self.importOnceAnswered(
+            try await ImportPaneFixture.importOnceAnswered(
                 write,
                 budget: .importOverTitleOfReturnedFolder,
                 in: run
@@ -76,7 +76,7 @@ extension ImportPaneWriteTests {
             }
             try await ImportPaneFixture.showSecondFolder(in: run)
             try await Self.showFirstFolder(in: run)
-            try await Self.importOnceAnswered(
+            try await ImportPaneFixture.importOnceAnswered(
                 drop.call,
                 budget: .importOverPendingWrite,
                 in: run
@@ -155,7 +155,7 @@ extension ImportPaneWriteTests {
             takesKey: takesKey,
             candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
-            answerPendingWrites(on: fake, refusing: false)
+            ImportPaneFixture.answerPendingWrites(on: fake, refusing: false)
             ImportPaneFixture.addSecondFolder(to: fake)
         } _: { run in
             try await run.withKeyFocusIfWindowTakesKey {

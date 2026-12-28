@@ -139,7 +139,7 @@ extension ImportPaneWriteTests {
         try await ImportPaneFixture.openInMainWindow(
             candidate: PendingWrite.pickedPressing.candidate
         ) { fake in
-            answerPendingWrites(on: fake, refusing: false)
+            ImportPaneFixture.answerPendingWrites(on: fake, refusing: false)
             if let refused { refusePick(of: refused, on: fake) }
         } _: { run in
             try await run.withKeyFocus {

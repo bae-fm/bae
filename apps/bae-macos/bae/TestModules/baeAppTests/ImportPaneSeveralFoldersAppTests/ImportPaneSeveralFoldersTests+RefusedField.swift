@@ -16,7 +16,7 @@ import Testing
 
 /// A command over the folder whose title core has already refused, which sends
 /// the title that the field still shows. Spec §3.6.
-extension ImportPaneWriteTests {
+extension ImportPaneSeveralFoldersTests {
     enum CommandOverRefusedTitle: CaseIterable {
         /// *Skip* from the row's menu, over the second folder.
         case skip
@@ -60,7 +60,7 @@ extension ImportPaneWriteTests {
                 ImportPaneFixture.candidateWithAnUnboundSheet
             )
         ) { fake in
-            Self.answerPendingWrites(
+            ImportPaneFixture.answerPendingWrites(
                 on: fake,
                 refusing: false,
                 refusingLater: .typedTitle
