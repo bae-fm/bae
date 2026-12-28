@@ -21,9 +21,18 @@ pub enum CoverGalleryOwner {
     Candidate { key: Vec<u8>, open: Open<BridgeCoverGalleryRequest, BridgeCoverGallery> },
 }
 
+/// The owner of the shown gallery, with the reader of its live read.
 enum Reading {
-    Release(KeyedDetailReader<BridgeReleaseGalleryRequest, BridgeReleaseGallery>),
-    Candidate(KeyedDetailReader<BridgeCoverGalleryRequest, BridgeCoverGallery>),
+    Release {
+        id: String,
+        open: Open<BridgeReleaseGalleryRequest, BridgeReleaseGallery>,
+        reader: KeyedDetailReader<BridgeReleaseGalleryRequest, BridgeReleaseGallery>,
+    },
+    Candidate {
+        key: Vec<u8>,
+        open: Open<BridgeCoverGalleryRequest, BridgeCoverGallery>,
+        reader: KeyedDetailReader<BridgeCoverGalleryRequest, BridgeCoverGallery>,
+    },
 }
 
 /// One live read of the gallery failed. Each failed read emits it, one after another failed read
@@ -42,7 +51,6 @@ impl EventEmitter<LookupFailed> for CoverGalleryState {}
 /// library, so the query delivers a new value; focusing another picture is a new request on the
 /// same query. Dropping the state closes the query and cancels the lookup.
 pub struct CoverGalleryState {
-    owner: CoverGalleryOwner,
     reading: Reading,
     /// None until the first gallery arrives or when the owner is gone.
     content: Option<GalleryContent>,
@@ -76,11 +84,14 @@ impl CoverGalleryState {
         cx: &mut Context<Self>,
     ) -> Self {
         let reading = match owner {
-            CoverGalleryOwner::Release { .. } => Reading::Release(Default::default()),
-            CoverGalleryOwner::Candidate { .. } => Reading::Candidate(Default::default()),
+            CoverGalleryOwner::Release { id, open } => {
+                Reading::Release { id, open, reader: Default::default() }
+            }
+            CoverGalleryOwner::Candidate { key, open } => {
+                Reading::Candidate { key, open, reader: Default::default() }
+            }
         };
         let mut state = Self {
-            owner,
             reading,
             content: None,
             read_failure: None,
@@ -145,8 +156,8 @@ impl CoverGalleryState {
     /// Read the gallery again, after its read failed.
     pub fn retry_read(&mut self, cx: &mut Context<Self>) {
         match &mut self.reading {
-            Reading::Release(reader) => drop(reader.close()),
-            Reading::Candidate(reader) => drop(reader.close()),
+            Reading::Release { reader, .. } => drop(reader.close()),
+            Reading::Candidate { reader, .. } => drop(reader.close()),
         }
         self.read_failure = None;
         self.show(cx);
@@ -161,8 +172,8 @@ impl CoverGalleryState {
     fn show(&mut self, cx: &mut Context<Self>) {
         let on_cancel_error = self.on_cancel_error.clone();
         let on_cancel_error = move |error| on_cancel_error(error);
-        let shown = match (&self.owner, &mut self.reading) {
-            (CoverGalleryOwner::Release { id, open }, Reading::Release(reader)) => {
+        let shown = match &mut self.reading {
+            Reading::Release { id, open, reader } => {
                 let open = open.clone();
                 reader.show_with_context(
                     BridgeReleaseGalleryRequest {
@@ -182,7 +193,7 @@ impl CoverGalleryState {
                     on_cancel_error,
                 )
             }
-            (CoverGalleryOwner::Candidate { key, open }, Reading::Candidate(reader)) => {
+            Reading::Candidate { key, open, reader } => {
                 let open = open.clone();
                 reader.show_with_context(
                     BridgeCoverGalleryRequest {
@@ -202,7 +213,6 @@ impl CoverGalleryState {
                     on_cancel_error,
                 )
             }
-            _ => unreachable!("the reader is made for its owner"),
         };
         if let Err(error) = shown {
             self.receive(Err(error), cx);
