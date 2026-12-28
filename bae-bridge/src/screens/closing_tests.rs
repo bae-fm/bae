@@ -27,7 +27,6 @@ fn a_close_writes_each_step_it_runs() {
     #[cfg(desktop)]
     expected.push(Some(BridgeClosingStep::StoppingImports));
     expected.extend([
-        Some(BridgeClosingStep::StoppingSync),
         Some(BridgeClosingStep::FinishingWork),
         Some(BridgeClosingStep::ClosingStore),
         None,

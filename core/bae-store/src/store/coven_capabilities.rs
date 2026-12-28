@@ -96,9 +96,12 @@ impl Store {
         self.reported(self.inner.handle.read(move |sql| read(ReadContext::new(sql))).await)
     }
 
-    /// Stop the sync loop: returns once the running pass and transfers have
-    /// finished and the provider client is released. A failed release is
-    /// returned, and coven records it as the last pass's failure.
+    /// Stop the sync loop: returns once the running pass has finished, each
+    /// upload has stopped at its next part and the provider client is
+    /// released. A failed release is returned, and coven records it as the
+    /// last pass's failure. It waits for the provider's answers, so a close
+    /// ([`Self::close`]) does not call it.
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn stop_sync(&self) -> Result<(), coven::SyncError> {
         self.reported(self.inner.handle.stop_sync().await)
     }

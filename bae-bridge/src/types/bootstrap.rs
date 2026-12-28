@@ -68,11 +68,10 @@ pub enum BridgeClosingStep {
     StoppingPlayback,
     /// Stopping identification and import, waiting for the file each is on.
     StoppingImports,
-    /// Stopping sync, once the pass that runs has ended.
-    StoppingSync,
     /// Ending the library's background work.
     FinishingWork,
-    /// Closing the library's database.
+    /// Closing the library's database, which stops sync and drops what waits
+    /// on the provider.
     ClosingStore,
     /// Leaving the library and deleting its store on this device.
     LeavingLibrary,
@@ -100,7 +99,6 @@ impl BridgeClosingStep {
             Self::StoppingServers => "core.library.closing_step.stopping_servers",
             Self::StoppingPlayback => "core.library.closing_step.stopping_playback",
             Self::StoppingImports => "core.library.closing_step.stopping_imports",
-            Self::StoppingSync => "core.library.closing_step.stopping_sync",
             Self::FinishingWork => "core.library.closing_step.finishing_work",
             Self::ClosingStore => "core.library.closing_step.closing_store",
             Self::LeavingLibrary => "core.library.closing_step.leaving_library",
@@ -115,7 +113,6 @@ impl BridgeClosingStep {
             bae_app_base::ClosingStep::StoppingPlayback => Self::StoppingPlayback,
             #[cfg(desktop)]
             bae_app_base::ClosingStep::StoppingImports => Self::StoppingImports,
-            bae_app_base::ClosingStep::StoppingSync => Self::StoppingSync,
             bae_app_base::ClosingStep::FinishingWork => Self::FinishingWork,
             bae_app_base::ClosingStep::ClosingStore => Self::ClosingStore,
             bae_app_base::ClosingStep::LeavingLibrary => Self::LeavingLibrary,

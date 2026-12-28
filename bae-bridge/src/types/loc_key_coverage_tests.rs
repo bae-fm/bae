@@ -487,7 +487,6 @@ fn produced_keys() -> Vec<String> {
         BridgeClosingStep::StoppingServers,
         BridgeClosingStep::StoppingPlayback,
         BridgeClosingStep::StoppingImports,
-        BridgeClosingStep::StoppingSync,
         BridgeClosingStep::FinishingWork,
         BridgeClosingStep::ClosingStore,
         BridgeClosingStep::LeavingLibrary,

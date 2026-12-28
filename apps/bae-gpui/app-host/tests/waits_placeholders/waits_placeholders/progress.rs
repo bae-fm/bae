@@ -74,7 +74,7 @@ async fn step_fixture(app: &FakeApp, look: ProgressLook, initial: bool) -> StepW
         (stream, feed, ViewWorkCounter::install(cx))
     });
     if initial {
-        publish(&source, Some((BridgeClosingStep::StoppingSync, "stopping_sync")));
+        publish(&source, Some((BridgeClosingStep::FinishingWork, "finishing_work")));
         app.settle().unwrap();
     }
     let idle_draws = Rc::new(Cell::new(0));
@@ -150,7 +150,7 @@ async fn step_without_bar(_cx: &mut TestAppContext) {
     let texts = input.painted_texts();
     let (_, name) = texts
         .iter()
-        .find(|(words, _)| words == "Stopping sync…")
+        .find(|(words, _)| words == "Finishing background work…")
         .unwrap_or_else(|| panic!("the line shows no step's name: {texts:?}"));
     assert_eq!(input.visual.debug_bounds("after-step").unwrap().origin.y, name.bottom());
     input.visual.update(|window, _| window.remove_window());
@@ -169,7 +169,8 @@ async fn step_running_at_first_layout(_cx: &mut TestAppContext) {
     app.settle().unwrap();
     let tree = input.tree();
     assert!(tree["nodes"].as_object().unwrap().values().any(|node| {
-        node["aria"]["role"] == "ProgressIndicator" && node["aria"]["label"] == "Stopping sync…"
+        node["aria"]["role"] == "ProgressIndicator"
+            && node["aria"]["label"] == "Finishing background work…"
     }));
     input.visual.update(|window, _| window.remove_window());
     app.finish();
@@ -184,7 +185,7 @@ async fn a_screen_reader_finds_the_bar_after_the_window_redraws(_cx: &mut TestAp
         step_fixture(&app, ProgressLook::Line, true).await;
     input.activate_accessibility();
     app.settle().unwrap();
-    let before = input.accessible_node("ProgressIndicator", "Stopping sync…");
+    let before = input.accessible_node("ProgressIndicator", "Finishing background work…");
     counter.take();
 
     app.cx.update(|cx| handle.update(cx, |_, _, cx| cx.notify())).unwrap();
@@ -193,7 +194,7 @@ async fn a_screen_reader_finds_the_bar_after_the_window_redraws(_cx: &mut TestAp
         .allow_renders(std::any::type_name::<GpuiProgressTrack>(), 0, "The bar did not change")
         .check(&counter.take())
         .unwrap();
-    assert_eq!(input.accessible_node("ProgressIndicator", "Stopping sync…"), before);
+    assert_eq!(input.accessible_node("ProgressIndicator", "Finishing background work…"), before);
     input.visual.update(|window, _| window.remove_window());
     app.finish();
 }
@@ -206,7 +207,7 @@ async fn step_starting_and_ending(_cx: &mut TestAppContext) {
     let idle_position = input.visual.debug_bounds("after-step").unwrap().origin.y;
     assert!(input.visual.debug_bounds("idle").is_some());
     counter.take();
-    publish(&source, Some((BridgeClosingStep::StoppingSync, "stopping_sync")));
+    publish(&source, Some((BridgeClosingStep::FinishingWork, "finishing_work")));
     app.settle().unwrap();
     WorkBudget::discrete("Start a closing step").check(&counter.take()).unwrap();
     assert!(input.visual.debug_bounds("idle").is_none());

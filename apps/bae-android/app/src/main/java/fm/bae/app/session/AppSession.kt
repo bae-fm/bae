@@ -355,7 +355,7 @@ class OpenLibrary(
 
     /**
      * Stop the session service, close the library — saving where playback was,
-     * then stopping sync and closing its store before the core's runtime ends —
+     * then closing its store before the core's runtime ends —
      * and release the [appHandle]. Called when a different library is opened so
      * the old session doesn't leak its handle. The close blocks until it's done,
      * so it runs off the main thread, and the library is closed when this

@@ -133,13 +133,15 @@ impl LibraryManager {
         self.store.undelivered_changes()
     }
 
-    /// Close the library: stop the sync loop, end every background task the
-    /// manager runs, every subscription `until_closed` made, and the
-    /// transfers' workers and file operations, then close
-    /// the store, so when this returns nothing of the manager holds a file in
-    /// the library directory and nothing reads the closed store. The services
-    /// built on the manager (playback, import) end their own work when they
-    /// are dropped.
+    /// Close the library: end every background task the manager runs, every
+    /// subscription `until_closed` made, and the transfers' workers and file
+    /// operations, then close the store, so when this returns nothing of the
+    /// manager holds a file in the library directory and nothing reads the
+    /// closed store. The services built on the manager (playback, import) end
+    /// their own work when they are dropped.
+    ///
+    /// Closing the store stops sync and drops every call of coven's that
+    /// waits on the provider, so the close waits for no answer from it.
     pub async fn close(&self) -> Result<(), LibraryError> {
         self.close_reporting(&|_| ()).await
     }
@@ -149,10 +151,6 @@ impl LibraryManager {
         &self,
         steps: &(dyn Fn(crate::ClosingStep) + Send + Sync),
     ) -> Result<(), LibraryError> {
-        steps(crate::ClosingStep::StoppingSync);
-        if let Err(error) = self.store.stop_sync().await {
-            warn!(%error, "stopping sync as the library closes failed");
-        }
         steps(crate::ClosingStep::FinishingWork);
         self.end_work().await;
         steps(crate::ClosingStep::ClosingStore);

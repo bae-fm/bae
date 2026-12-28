@@ -2,8 +2,8 @@
 //! shows while it waits instead of a bare spinner.
 
 /// A step closing or removing the open library runs, in the order they run.
-/// Each starts once the one before it has ended. A close stops sync and
-/// closes the store; a removal leaves the library and deletes its files.
+/// Each starts once the one before it has ended. A close closes the store;
+/// a removal leaves the library and deletes its files.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ClosingStep {
     /// Stopping the desktop's servers, which the desktop root runs before it
@@ -15,11 +15,10 @@ pub enum ClosingStep {
     /// Stopping identification and import, waiting for the file each is on.
     #[cfg(desktop)]
     StoppingImports,
-    /// Stopping sync, once the pass that runs has ended.
-    StoppingSync,
     /// Ending the library's background work.
     FinishingWork,
-    /// Closing the library's database.
+    /// Closing the library's database, which stops sync and drops what waits
+    /// on the provider.
     ClosingStore,
     /// Leaving the library: this device tells the library's other devices it
     /// is gone, discarding what it hasn't sent, and its copy of the store here

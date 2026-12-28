@@ -15,9 +15,9 @@ import Testing
 @MainActor
 @Suite("Step progress line")
 struct StepProgressLineTests {
-    static let stoppingSync = BridgeClosingProgress(
-        step: .stoppingSync,
-        key: "core.library.closing_step.stopping_sync"
+    static let finishingWork = BridgeClosingProgress(
+        step: .finishingWork,
+        key: "core.library.closing_step.finishing_work"
     )
 
     static let stoppingPlayback = BridgeClosingProgress(
@@ -34,7 +34,7 @@ struct StepProgressLineTests {
         let size = NSSize(width: 360, height: 120)
         try await SnapshotTestSupport.withHostedWindow(
             MacProgressContainer(
-                steps: LatestStream.closingSteps(holding: Self.stoppingSync)
+                steps: LatestStream.closingSteps(holding: Self.finishingWork)
                     .only
             ) {
                 EmptyView()
@@ -58,7 +58,7 @@ struct StepProgressLineTests {
             let words = SnapshotTestSupport.descendants(of: line)
                 .compactMap { ($0 as? NSTextField)?.stringValue }
             #expect(
-                words.contains { $0.hasPrefix("Stopping sync") },
+                words.contains { $0.hasPrefix("Finishing") },
                 "drew \(words)"
             )
         }
@@ -69,7 +69,7 @@ struct StepProgressLineTests {
         let size = NSSize(width: 360, height: 120)
         try await SnapshotTestSupport.withHostedWindow(
             MacProgressContainer(
-                steps: LatestStream.closingSteps(holding: Self.stoppingSync)
+                steps: LatestStream.closingSteps(holding: Self.finishingWork)
                     .only,
                 look: .note
             ) {
@@ -98,7 +98,7 @@ struct StepProgressLineTests {
                     .first
             )
             #expect(abs(line.frame.height - label.frame.height) < 1)
-            #expect(label.stringValue.hasPrefix("Stopping sync"))
+            #expect(label.stringValue.hasPrefix("Finishing"))
         }
     }
 
@@ -107,7 +107,7 @@ struct StepProgressLineTests {
         let size = NSSize(width: 360, height: 120)
         try await SnapshotTestSupport.withHostedWindow(
             MacProgressContainer(
-                steps: LatestStream.closingSteps(holding: Self.stoppingSync)
+                steps: LatestStream.closingSteps(holding: Self.finishingWork)
                     .only
             ) {
                 IdleMarker()
@@ -136,7 +136,7 @@ struct StepProgressLineTests {
             try await SnapshotTestSupport.settle(host)
             #expect(Self.showsIdle(host))
 
-            steps.set(Self.stoppingSync)
+            steps.set(Self.finishingWork)
             try await Wait.untilLaidOut(host) { !Self.showsIdle(host) }
 
             steps.remove()
@@ -148,7 +148,7 @@ struct StepProgressLineTests {
     func changingTheStepKeyIgnoresALateValue() async throws {
         let size = NSSize(width: 360, height: 120)
         let steps = LatestStream<BridgeClosingProgress>.written()
-        steps.set(Self.stoppingSync, for: "old")
+        steps.set(Self.finishingWork, for: "old")
         steps.set(Self.stoppingPlayback, for: "next")
         let counter = ViewWorkCounter()
         func line(following key: String) -> some View {

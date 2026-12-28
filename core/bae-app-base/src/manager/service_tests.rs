@@ -327,6 +327,43 @@ async fn closing_the_library_cancels_a_waiting_live_read() {
     assert!(matches!(read.set(bae_store::ListWindow::top(10)), Err(LiveQueryError::Cancelled)));
 }
 
+/// Closing the library returns though storage never answers the upload under
+/// way.
+#[tokio::test]
+async fn closing_the_library_waits_for_no_upload_storage_never_answers() {
+    let (test, temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    connect_test_cloud(&test).await;
+    insert_release_with_queued_uploads(
+        &test.library,
+        &temp_dir,
+        "unanswered",
+        "Album Title",
+        &[("a.flac", b"bytes-a")],
+    )
+    .await;
+    // Held for good: the test never sends the resume it keeps.
+    let (started, created) = tokio::sync::oneshot::channel();
+    let (_resume, resumed) = tokio::sync::oneshot::channel();
+    test.storage
+        .hold_next_creation(
+            coven::ObjectPrefix::files(manager.store.store_id_for_test()),
+            started,
+            resumed,
+        )
+        .await;
+    manager.store.set_uploads_paused(false).await.unwrap();
+    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, created)
+        .await
+        .expect("the file is sent")
+        .unwrap();
+
+    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, manager.close())
+        .await
+        .expect("the close returns")
+        .unwrap();
+}
+
 /// Work asked of a closed library starts nothing, and the caller hears so
 /// rather than a log line: starting sync after close is refused.
 #[tokio::test]

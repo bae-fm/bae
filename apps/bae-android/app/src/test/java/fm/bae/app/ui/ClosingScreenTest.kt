@@ -48,24 +48,24 @@ class ClosingScreenTest {
     fun aStepTheCloseWroteIsNamed() {
         show()
 
-        steps.write(KEY, STOPPING_SYNC)
+        steps.write(KEY, STOPPING_PLAYBACK)
 
         val shown = shownTexts()
         steps.write(KEY, null)
-        assertTrue(shown.toString(), shown.any { it.contains("Stopping sync") })
+        assertTrue(shown.toString(), shown.any { it.contains("Stopping playback") })
     }
 
     /** Once the close's stream holds nothing, the step hides and the screen names its work again. */
     @Test
     fun theWorkIsNamedOnceTheCloseStreamEmpties() {
         show()
-        steps.write(KEY, STOPPING_SYNC)
+        steps.write(KEY, STOPPING_PLAYBACK)
         val stepping = shownTexts()
 
         steps.write(KEY, null)
         compose.waitForIdle()
 
-        assertTrue(stepping.toString(), stepping.any { it.contains("Stopping sync") })
+        assertTrue(stepping.toString(), stepping.any { it.contains("Stopping playback") })
         compose.onNodeWithText("Closing the library", substring = true).assertIsDisplayed()
         val shown = shownTexts()
         assertTrue(shown.toString(), shown.none { it.contains("Stopping") })
@@ -87,7 +87,7 @@ class ClosingScreenTest {
 
     private companion object {
         const val KEY = "close"
-        val STOPPING_SYNC =
-            BridgeClosingProgress(BridgeClosingStep.STOPPING_SYNC, "core.library.closing_step.stopping_sync")
+        val STOPPING_PLAYBACK =
+            BridgeClosingProgress(BridgeClosingStep.STOPPING_PLAYBACK, "core.library.closing_step.stopping_playback")
     }
 }

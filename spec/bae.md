@@ -9891,7 +9891,11 @@ background, and on Android each time the system asks apps to trim their memory.
 Later reads load what they need again.
 
 **Closing a library** stops the desktop's servers, then playback, saving where
-it was, then identification, import and sync, and then the library's store. A
+it was, then identification and import, then the library's background work, and
+last closes the library's store, which stops sync. A close waits for no storage
+provider: closing the store drops each upload, download and read under way, the
+sync pass, and each other call waiting on the provider, and the next open goes
+on from what they recorded. A
 server's stop, the cast session's included, waits for no client: it ends each
 of its connections and gives up each request and tool call under way. A close
 waits for no AirPlay receiver: it ends each connection that is still pairing
@@ -9908,8 +9912,7 @@ and bae stores nothing of the pick or file decision the read was for. A close
 gives up each removal of a watched folder that has not begun writing, and bae
 keeps watching the folder. A close the app shows reports each step as it starts:
 stopping the desktop's servers, stopping playback, stopping identification and
-import, stopping sync once its running pass ends, ending the library's
-background work, and closing the store. The apps name each step and indicate
+import, ending the library's background work, and closing the store. The apps name each step and indicate
 progress while it runs. Before and between steps, both apps say what they are
 waiting for: closing or removing the library. That covers closing a
 library, the close before restoring or resetting this device's copy, and, on
