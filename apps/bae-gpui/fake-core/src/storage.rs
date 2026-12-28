@@ -55,13 +55,9 @@ pub struct FakeStorage {
     /// Core's answer to each selection, in place of one the test owes.
     pub selections: Option<Selections>,
     /// What the inspector reads of any release, in place of an answer the test owes.
-    pub inspected: Option<BridgeStorageInspector>,
+    pub inspected: Option<Result<BridgeStorageInspector, BridgeError>>,
     /// What the read of any file's details answers, in place of one the test owes.
-    pub file_details: Option<BridgeFile>,
-    /// Why the inspector's read of any release fails, whatever `inspected` has.
-    pub inspector_failure: Option<BridgeError>,
-    /// Why the read of any file's details fails, whatever `file_details` has.
-    pub file_failure: Option<BridgeError>,
+    pub file_details: Option<Result<BridgeFile, BridgeError>>,
     /// Where the bytes of any release are, as its Storage sheet reads them, in place of an
     /// answer the test owes.
     pub release_band: Option<BridgeReleaseStorageBand>,
@@ -137,8 +133,6 @@ impl FakeStorage {
             selections: None,
             inspected: None,
             file_details: None,
-            inspector_failure: None,
-            file_failure: None,
             release_band: None,
             release_files: None,
             transfers: FakeTransferValues::default(),
@@ -390,13 +384,12 @@ impl FakeStorage {
                     &inspector.line,
                     "subscribe_storage_inspector",
                     &mut inspector.reads.lock().unwrap().inspector,
-                    answer(&inspector.inspector_failure, &inspector.inspected),
+                    inspector.inspected.clone(),
                 )
             }),
             file: Box::new(move || {
                 let opened = &mut file.reads.lock().unwrap().file;
-                let answered = answer(&file.file_failure, &file.file_details);
-                detail(&file.line, "subscribe_storage_file", opened, answered)
+                detail(&file.line, "subscribe_storage_file", opened, file.file_details.clone())
             }),
             release_band: Box::new(move || {
                 detail(
@@ -416,14 +409,6 @@ impl FakeStorage {
             }),
         }
     }
-}
-
-/// What a read answers each request with where the fake has it: `failure`, or else `value`.
-fn answer<V: Clone>(
-    failure: &Option<BridgeError>,
-    value: &Option<V>,
-) -> Option<Result<V, BridgeError>> {
-    failure.clone().map(Err).or_else(|| value.clone().map(Ok))
 }
 
 /// A keyed read, which answers each request with `answered` where the fake has it.

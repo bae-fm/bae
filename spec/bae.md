@@ -10247,7 +10247,7 @@ they are. The inspector also keeps that release while bae reads which selected
 releases a new filter or search lists. When that read fails, the inspector says
 *Select a release*. When the inspector's read of a release fails, the
 inspector says why in place of the release, the one it showed before included,
-with *Details* (§9.6) and *Retry*. For a
+with *Details* (§9.6) and, where reading again can help, *Retry*. For a
 release with no files, it says *No files* in place of the file list. The Storage
 Manager's queue controls apply to the whole queue (§4.2). For an
 upload, the inspector counts files uploading, queued and stored, omits
@@ -10275,7 +10275,8 @@ A click or an up or down arrow key selects a file, and selecting it shows its
 details under the file list, which keeps the selected file's row in view.
 Selecting another file keeps the details shown until bae has read that file.
 When the read of the selected file fails, the inspector keeps the list and says
-why under it, where the details go, with *Details* (§9.6) and *Retry*. A
+why under it, where the details go, with *Details* (§9.6) and, where reading
+again can help, *Retry*. A
 button closes the details, as does clearing the selection. The inspector shows the file's name and folder within the release's folder, what
 kind of file it is, its audio format, and its size. A file's kind
 comes from the role and document kind its import stored (§2.2): a CUE sheet,

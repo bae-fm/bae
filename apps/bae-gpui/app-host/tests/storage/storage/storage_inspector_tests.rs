@@ -116,8 +116,9 @@ async fn the_file_details_stay_until_the_next_file_answers(_cx: &mut TestAppCont
     test.finish();
 }
 
-#[gpui::test]
-async fn a_file_that_cannot_be_read_drops_the_details(_cx: &mut TestAppContext) {
+/// The inspector of two files, where the read of the second one's details failed with the first
+/// one's on the pane.
+async fn second_file_unread() -> InspectorTest {
     let mut test = InspectorTest::open(inspector(Vec::new(), vec![file("one"), file("two")])).await;
     select(&mut test, "Select a file", |input| input.click("file:one"), "one");
     let (line, storage) = (test.view.app.host.line.clone(), test.storage.clone());
@@ -129,14 +130,29 @@ async fn a_file_that_cannot_be_read_drops_the_details(_cx: &mut TestAppContext) 
         storage.file_read().owe(Err(failure));
         hand_on(input, &line);
     });
+    test
+}
+
+#[gpui::test]
+async fn a_file_that_cannot_be_read_drops_the_details(_cx: &mut TestAppContext) {
+    let mut test = second_file_unread().await;
     assert!(test.view.input.visual.debug_bounds("storage-file-close").is_none());
     assert!(test.view.paints(DATABASE_WORDS));
     assert!(test.view.input.visual.debug_bounds("file:one").is_some(), "the list stays");
+    test.finish();
+}
 
+#[gpui::test]
+async fn retry_reads_a_failed_file_again(_cx: &mut TestAppContext) {
+    let mut test = second_file_unread().await;
+    let (line, storage) = (test.view.app.host.line.clone(), test.storage.clone());
     let budget = WorkBudget::discrete("Read the file again")
         .allow_draws(4, "GPUI draws the press, the release and the file's details");
     test.view.counted(budget, |input| {
         input.click("storage-file-failed-retry");
+        input.visual.run_until_parked();
+        let asked = line.arguments("subscribe_storage_file.set_request");
+        assert_eq!(asked, [r#""one""#, r#""two""#, r#""two""#]);
         storage
             .file_read()
             .owe(Ok(KeyedDetailDelivery { id: Some("two".into()), value: Some(details("two")) }));

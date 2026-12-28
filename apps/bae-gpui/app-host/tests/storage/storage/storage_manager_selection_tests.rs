@@ -89,8 +89,12 @@ async fn another_click_takes_the_inspector_to_the_next_release(_cx: &mut TestApp
     stage.finish();
 }
 
-#[gpui::test]
-async fn a_release_that_cannot_be_read_empties_the_inspector(_cx: &mut TestAppContext) {
+/// What the inspector says of a release it cannot read, in the centred notice, which leaves out
+/// the line's period.
+const RELEASE_UNREAD: &str = "Something went wrong reading your library";
+
+/// The window where the read of the release clicked after `rel-row-1` failed.
+async fn second_release_unread() -> WindowStage {
     let mut stage = inspecting().await;
     click(&mut stage, "Album 01", Modifiers::none(), &[1], 3);
     let at = stage.point_of("Album 02");
@@ -106,27 +110,39 @@ async fn a_release_that_cannot_be_read_empties_the_inspector(_cx: &mut TestAppCo
         let failure = BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "The read failed");
         storage.inspector_read().owe(Err(failure));
     });
+    stage
+}
 
+#[gpui::test]
+async fn a_release_that_cannot_be_read_empties_the_inspector(_cx: &mut TestAppContext) {
+    let mut stage = second_release_unread().await;
     let painted = stage.window.input.painted_words();
     assert!(!painted.iter().any(|words| words == "rel-row-1.flac"), "{painted:?}");
-    // The centred notice leaves out the line's period.
-    let why = "Something went wrong reading your library";
-    assert!(painted.iter().any(|words| words == why), "{painted:?}");
+    assert!(painted.iter().any(|words| words == RELEASE_UNREAD), "{painted:?}");
+    stage.window.input.activate_accessibility();
+    stage.window.app.settle().unwrap();
+    assert!(stage.window.input.alert_message().is_none());
+    stage.finish();
+}
 
+#[gpui::test]
+async fn retry_reads_a_failed_release_again(_cx: &mut TestAppContext) {
+    let mut stage = second_release_unread().await;
+    let storage = stage.storage.clone();
+    let line = stage.window.app.host.line.clone();
     let budget = WorkBudget::discrete("Read the release again")
         .allow_draws(4, "The press, the release and the release's files");
     stage.window.counted(budget, |input| {
         input.click("storage-release-failed-retry");
         input.visual.run_until_parked();
+        let asked = line.arguments("subscribe_storage_inspector.set_request");
+        assert_eq!(asked, [r#""rel-row-1""#, r#""rel-row-2""#, r#""rel-row-2""#]);
         WindowStage::owe_inspector(&storage, id(2));
         hand_on(input, &line);
     });
     let painted = stage.window.input.painted_words();
     assert!(painted.iter().any(|words| words == "rel-row-2.flac"), "{painted:?}");
-    assert!(!painted.iter().any(|words| words == why), "{painted:?}");
-    stage.window.input.activate_accessibility();
-    stage.window.app.settle().unwrap();
-    assert!(stage.window.input.alert_message().is_none());
+    assert!(!painted.iter().any(|words| words == RELEASE_UNREAD), "{painted:?}");
     stage.finish();
 }
 

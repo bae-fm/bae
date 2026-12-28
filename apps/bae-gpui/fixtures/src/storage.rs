@@ -443,10 +443,8 @@ pub struct StorageBoard {
     releases: Vec<Listed>,
     /// How many of the last releases the list counts and has yet to read.
     unread: usize,
-    inspected: Option<BridgeStorageInspector>,
-    file_details: Option<BridgeFile>,
-    inspector_failure: Option<BridgeError>,
-    file_failure: Option<BridgeError>,
+    inspected: Option<Result<BridgeStorageInspector, BridgeError>>,
+    file_details: Option<Result<BridgeFile, BridgeError>>,
     /// The values the transfers push, beside the footer's two rates.
     transfers: FakeTransferValues,
     /// Whether the download queue runs a move, which reports no rate.
@@ -462,8 +460,6 @@ impl StorageBoard {
             unread: 0,
             inspected: None,
             file_details: None,
-            inspector_failure: None,
-            file_failure: None,
             transfers: FakeTransferValues::default(),
             moving: false,
             queues: true,
@@ -568,7 +564,7 @@ impl StorageBoard {
     }
 
     fn inspecting(mut self, inspected: BridgeStorageInspector) -> Self {
-        self.inspected = Some(inspected);
+        self.inspected = Some(Ok(inspected));
         self
     }
 
@@ -579,12 +575,12 @@ impl StorageBoard {
 
     /// The releases, where the inspector's read of each one fails.
     pub fn inspector_unread() -> Self {
-        Self { inspector_failure: Some(unread()), ..Self::releases() }
+        Self { inspected: Some(Err(unread())), ..Self::releases() }
     }
 
     /// [`Self::uploading`], where the read of a selected file's details fails.
     pub fn file_unread() -> Self {
-        Self { file_failure: Some(unread()), ..Self::uploading() }
+        Self { file_details: Some(Err(unread())), ..Self::uploading() }
     }
 
     /// Field Recordings on its way to the cloud.
@@ -605,7 +601,7 @@ impl StorageBoard {
         let transfers = vec![upload(&release, BridgeUploadStep::Sending, summary)];
         let mut board = board.inspecting(inspector(transfers, files));
         board.transfers.upload_files = vec![share("13 Slow Signal.flac", 0.7)];
-        board.file_details = Some(BridgeFile {
+        board.file_details = Some(Ok(BridgeFile {
             id: "Field Recordings.log".into(),
             original_filename: "Field Recordings.log".into(),
             name: "Field Recordings.log".into(),
@@ -615,7 +611,7 @@ impl StorageBoard {
             content_type: "text/plain".into(),
             is_image: false,
             audio_format: None,
-        });
+        }));
         board
     }
 
@@ -771,8 +767,6 @@ impl StorageBoard {
         storage.selections = Some(Arc::new(move |ids| selection(&rows, ids)));
         storage.inspected.clone_from(&self.inspected);
         storage.file_details.clone_from(&self.file_details);
-        storage.inspector_failure.clone_from(&self.inspector_failure);
-        storage.file_failure.clone_from(&self.file_failure);
         storage.transfers = self.transfers.clone();
         if self.queues {
             self.stock_queues(storage);
