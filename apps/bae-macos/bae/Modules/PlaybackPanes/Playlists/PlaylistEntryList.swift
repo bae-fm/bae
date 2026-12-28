@@ -45,6 +45,8 @@ struct PlaylistEntryList: View {
     private var uiStore
     @Environment(\.listedTrackActions)
     private var listedTrackActions
+    @Environment(\.trackSaves)
+    private var trackSaves
 
     /// The order the list wrote, which it draws until the last move's write
     /// returns. Then the list draws the playlist's rows, in the order the
@@ -213,6 +215,7 @@ struct PlaylistEntryList: View {
                                 \.listedTrackActions,
                                 listedTrackActions
                             )
+                            .environment(\.trackSaves, trackSaves)
                     ),
                     height: drag.height,
                     top: reorder.pointerY - drag.grab,

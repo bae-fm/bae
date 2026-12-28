@@ -91,6 +91,10 @@
 .bae-m-track-artist { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bae-m-track-time { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text-secondary); }
 .bae-m-track-time { flex: none; }
+/* The length keeps its width while the ring stands over it, against the same end. */
+.bae-m-track-saving { position: relative; }
+.bae-m-track-length-hidden { visibility: hidden; }
+.bae-m-track-saving > :last-child { position: absolute; inset-inline-end: 0; top: 50%; transform: translateY(-50%); }
 .bae-m-track-remove { display: flex; }
 .bae-m-track-remove-hidden { visibility: hidden; }
 /* A row with a cover sits inside its list's inset, as tall as the album page's two-line row; `bleed` lines its cover up with a page's edge, the fill reaching past it as the album page's rows do. */

@@ -204,7 +204,9 @@
           h('div', { className: cx('bae-m-track-title', props.current && 'bae-accent') }, props.title),
           line ? h('div', { className: 'bae-m-track-artist' }, line) : null),
         props.who ? h(P.PersonTag, { name: props.who }) : null,
-        h('span', { className: 'bae-m-track-time' }, props.duration),
+        // While the track is saved the ring stands in the length's place, in the same width, so nothing in the row moves.
+        props.saving != null ? h('span', { className: 'bae-m-track-time bae-m-track-saving' }, h('span', { className: 'bae-m-track-length-hidden', 'aria-hidden': true }, props.duration), h(P.ProgressRing, { value: props.saving, label: 'Saving' }))
+          : h('span', { className: 'bae-m-track-time' }, props.duration),
         listed ? stars : null,
         // The remove button keeps its place while hidden, so the pointer never moves the row.
         props.remove ? h('span', { className: cx('bae-m-track-remove', !props.hover && 'bae-m-track-remove-hidden'), 'aria-hidden': !props.hover || null }, h(P.IconButton, { icon: 'close', size: 'small', small: true, label: props.remove })) : null);

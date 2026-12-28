@@ -226,6 +226,7 @@ private struct MacLackedTracks: View {
                     title: track.title,
                     subtitle: artists,
                     duration: track.duration.map(DurationClock.label) ?? "",
+                    trackId: nil,
                     place: .album,
                     current: nil,
                     rating: .hidden

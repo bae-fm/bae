@@ -6352,7 +6352,17 @@ Two ways put a release back on disk, from desktop:
   and for a release, starting with the one last used; its Format menu ends in
   Edit formats…, which opens Settings at Save as and keeps the panel open.
   A track's Save as runs to its end when the screen or window that
-  offered it closes and when another Save as starts. A release's Save as or an
+  offered it closes and when another Save as starts. While it runs, each row
+  of that track, in each list of tracks, shows a ring in place of the track's
+  length, in the same width, so that nothing in the row moves; the length comes
+  back when the save completes, fails or is cancelled. A row that appears during
+  the save shows how far the save has got. With two saves of one track, the row
+  shows the one that started last. The ring of a copy, for a track already in
+  the format, fills with the bytes written of the file's size, and the ring of
+  an encode with the frames given to the encoder of the frames the saved file
+  has, its silences and the next track's pregap among them. The now playing
+  bar and the queue's now playing card show no ring for a save that starts
+  there. A release's Save as or an
   export that bae can't queue, and a track's Save as that fails, show why in an
   alert, after that screen has closed too; a queued one that fails stays in its
   queue with its error.

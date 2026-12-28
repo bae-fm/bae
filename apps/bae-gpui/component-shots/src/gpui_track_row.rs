@@ -2,16 +2,21 @@ use std::rc::Rc;
 
 use bae_gpui_album_tracks::{
     GpuiTrackRow, TrackLeadActions, TrackRowLead, TrackRowLift, TrackRowListed, TrackRowRemove,
+    TrackSaves,
 };
 use bae_gpui_bae_kit::{
-    BridgeCreditLine, BridgeCreditedName, BridgeCurrentTrackState, BridgeDurationClock,
-    BridgeImageRef, BridgeLibraryImageType, BridgeListedTrack, BridgeMemberRef, BridgeStars,
-    BridgeTrackDisplay, BridgeTrackRating,
+    theme::GpuiWindowTheme, BridgeCreditLine, BridgeCreditedName, BridgeCurrentTrackState,
+    BridgeDurationClock, BridgeImageRef, BridgeLibraryImageType, BridgeListedTrack,
+    BridgeMemberRef, BridgeStars, BridgeTrackDisplay, BridgeTrackRating, ShareChange,
 };
-use bae_gpui_bae_kit_store::Track;
+use bae_gpui_bae_kit_store::{LatestStream, Track};
 use bae_gpui_components::{Artwork, ArtworkMask, Avatar, GpuiPersonTag};
-use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, px, AnyElement, App, ParentElement, Pixels, Styled, Window};
+use bae_gpui_fake_core::{FakeStream, OwedAnswers, SettleStep};
+use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
+use gpui::{
+    div, px, AnyElement, AnyWindowHandle, App, Global, HeadlessAppContext, ParentElement, Pixels,
+    Styled, Window,
+};
 
 use crate::scenes::{board_picture, component, preview, ComponentDraw};
 
@@ -21,7 +26,16 @@ const TITLE: &str = "Low Tide Hours";
 const ARTIST: &str = "Mara Quill";
 const ALBUM: &str = "Northbound";
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 18] = [
+/// The row whose track is being saved, which [`settle_saving`] hands its share.
+pub(super) const SAVING: Scene<ComponentDraw> =
+    component("gpui.component.track-row.saving", saving);
+
+/// The queue that the saving row's share answers from.
+struct Saves(OwedAnswers);
+
+impl Global for Saves {}
+
+pub(super) const SCENES: [Scene<ComponentDraw>; 19] = [
     component("gpui.component.track-row.resting", |w, cx| album(|_| (), w, cx)),
     component("gpui.component.track-row.hover", |w, cx| album(|row| row.hover = true, w, cx)),
     component("gpui.component.track-row.current", |w, cx| {
@@ -116,11 +130,52 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 18] = [
         let place = TrackRowListed { lift: TrackRowLift::Dragging, ..at_rest() };
         listed(place, |_| (), px(0.), w, cx)
     }),
+    SAVING,
 ];
+
+/// Hand the saving row its share, then settle as any component.
+pub(super) fn settle_saving(
+    cx: &mut HeadlessAppContext,
+    window: AnyWindowHandle,
+) -> gpui::Result<()> {
+    cx.run_until_parked();
+    let line = cx.update(|cx| cx.global::<Saves>().0.clone());
+    while line.settle_step(0).map_err(std::io::Error::other)? == SettleStep::Delivered {
+        cx.run_until_parked();
+    }
+    component_settle(cx, window)
+}
+
+/// A row in a list while its track's save has written two fifths of the file.
+fn saving(window: &mut Window, cx: &mut App) -> AnyElement {
+    let held = window.use_keyed_state("track-saves", cx, |_, cx| {
+        let line = OwedAnswers::default();
+        cx.set_global(Saves(line.clone()));
+        let source = FakeStream::new(&line, "feed_track_save_shares");
+        let shares = LatestStream::default();
+        let feed = shares.fed_shares(
+            source.clone(),
+            |error, _| panic!("the saves' feed failed ({error})"),
+            cx,
+        );
+        source.owe(Ok(vec![ShareChange { key: "track".into(), value: Some(0.4) }]));
+        let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+        (TrackSaves { shares, theme }, feed)
+    });
+    let saves = held.read(cx).0.clone();
+    let row = listed_row(TITLE, DURATION_MS, at_rest(), &saves, |_| (), window, cx);
+    preview(div().w_full().child(row))
+}
 
 /// A listed row's place with no person, drag, bleed or remove button.
 pub(super) fn at_rest() -> TrackRowListed {
     TrackRowListed { who: None, lift: TrackRowLift::Resting, bleed: false, remove: None }
+}
+
+/// The rows of a board that shows no save running.
+pub(super) fn no_saves(cx: &mut App) -> TrackSaves {
+    let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+    TrackSaves { shares: LatestStream::default(), theme }
 }
 
 fn stars(mine: Option<BridgeStars>) -> BridgeTrackRating {
@@ -146,7 +201,8 @@ fn album(change: impl FnOnce(&mut GpuiTrackRow), window: &mut Window, cx: &mut A
         on_resume: Rc::new(|_, _| ()),
     };
     let strings = BaeShotLook::strings();
-    let mut row = GpuiTrackRow::album("row", &track, px(22.), actions, &strings);
+    let saves = no_saves(cx);
+    let mut row = GpuiTrackRow::album("row", &track, px(22.), actions, &saves, &strings);
     change(&mut row);
     let height = if row.subtitle.is_some() { px(52.) } else { px(40.) };
     let row = drawn(row, window, cx);
@@ -166,7 +222,8 @@ fn listed(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let row = listed_row(TITLE, DURATION_MS, place, change, window, cx);
+    let saves = no_saves(cx);
+    let row = listed_row(TITLE, DURATION_MS, place, &saves, change, window, cx);
     preview(div().w_full().flex().flex_col().pl(margin).child(row))
 }
 
@@ -175,6 +232,7 @@ pub(super) fn listed_row(
     title: &str,
     duration_ms: u64,
     place: TrackRowListed,
+    saves: &TrackSaves,
     change: impl FnOnce(&mut GpuiTrackRow),
     window: &mut Window,
     cx: &mut App,
@@ -200,7 +258,7 @@ pub(super) fn listed_row(
         rating: stars(None),
     };
     let strings = BaeShotLook::strings();
-    let mut row = GpuiTrackRow::listed("row", &track, None, place, &strings);
+    let mut row = GpuiTrackRow::listed("row", &track, None, place, saves, &strings);
     change(&mut row);
     drawn(row, window, cx)
 }

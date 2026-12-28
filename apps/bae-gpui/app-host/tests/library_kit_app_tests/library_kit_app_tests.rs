@@ -1,12 +1,15 @@
 mod mac_track_row_reading_order_tests;
+mod mac_track_row_save_tests;
 mod redundant_icons_hidden_tests;
 mod track_lead_box_tests;
 
 use std::rc::Rc;
 
-use bae_gpui_album_tracks::{GpuiTrackRow, TrackLeadActions};
-use bae_gpui_bae_kit::{BridgeCurrentTrackState, BridgeDurationClock, BridgeTrackRating};
-use bae_gpui_bae_kit_store::Track;
+use bae_gpui_album_tracks::{GpuiTrackRow, TrackLeadActions, TrackSaves};
+use bae_gpui_bae_kit::{
+    theme::GpuiWindowTheme, BridgeCurrentTrackState, BridgeDurationClock, BridgeTrackRating,
+};
+use bae_gpui_bae_kit_store::{LatestStream, Track};
 use bae_gpui_bae_kit_views::focus;
 use gpui::{px, AnyElement, App, Window};
 
@@ -28,6 +31,11 @@ fn track(title: &str, position: &str, current: Option<BridgeCurrentTrackState>) 
     }
 }
 
+/// The saves of a row whose track is not being saved.
+fn no_saves(cx: &mut App) -> TrackSaves {
+    TrackSaves { shares: LatestStream::default(), theme: GpuiWindowTheme::fixed(theme(), cx) }
+}
+
 /// The album page's row of `track`, whose presses `asked` records.
 fn album_row(
     id: &'static str,
@@ -45,7 +53,8 @@ fn album_row(
         on_resume: Rc::new(asked.press("resume")),
     };
     let strings = english();
-    let mut row = GpuiTrackRow::album(id, track, px(22.), actions, &strings);
+    let saves = no_saves(cx);
+    let mut row = GpuiTrackRow::album(id, track, px(22.), actions, &saves, &strings);
     row.hover = hover;
     row.element(
         theme(),

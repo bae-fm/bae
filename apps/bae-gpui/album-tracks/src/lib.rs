@@ -6,6 +6,7 @@ mod heart_menu_item;
 mod people_text;
 mod playlists_add_to_playlist;
 mod rate_menu;
+mod row_save;
 mod track_credits;
 mod track_lead;
 mod track_menu;
@@ -23,6 +24,7 @@ pub use playlists_add_to_playlist::{
     AddToPlaylist, GpuiPlaylistsAddToPlaylist, NewPlaylist, ShowReadFailure, TrackPlaylistChoices,
 };
 pub use rate_menu::{Rate, RateMenu};
+pub use row_save::{RowSaveSource, TrackSaves};
 pub use track_credits::{GpuiTrackCredits, GpuiTrackCreditsFace, OpenWork};
 pub use track_lead::{GpuiTrackLead, TrackLeadActions};
 pub use track_menu::{ChooseTrackCommand, MenuTracks, TrackCommand, TrackMenu, TrackRemoval};

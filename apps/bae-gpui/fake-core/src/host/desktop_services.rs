@@ -26,10 +26,15 @@ impl DesktopServices for FakeAppHandle {
     type ReleaseEditor = crate::FakeReleaseEditor;
     type ReleaseEditing = crate::FakeReleaseEditing;
     type ImportPercents = FakeStream<BridgeImportFastValueChange>;
+    type TrackSaveShares = FakeStream<ShareChange>;
 
     fn desktop_sources(
         &self,
-    ) -> DesktopSources<FakeStream<BridgeTransfersFastValueChange>, Self::ImportPercents> {
+    ) -> DesktopSources<
+        FakeStream<BridgeTransfersFastValueChange>,
+        Self::ImportPercents,
+        Self::TrackSaveShares,
+    > {
         let sources = self.desktop.sources(self.settings.config.subscribe_subsonic());
         self.storage.transfers.start_desktop(&sources);
         sources

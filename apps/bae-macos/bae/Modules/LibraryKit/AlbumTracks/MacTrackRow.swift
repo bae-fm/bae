@@ -18,6 +18,9 @@ public struct MacTrackRow: View {
     @CountsBody(MacTrackRow.self)
     private var countsBody
 
+    @Environment(\.trackSaves)
+    private var trackSaves
+
     /// What leads the row.
     public enum Lead {
         /// The track's position, Play under the pointer (Pause on the
@@ -81,6 +84,9 @@ public struct MacTrackRow: View {
     /// for none.
     let subtitle: String?
     let duration: String
+    /// The track the row shows, whose saves its length's place follows; nil
+    /// for a track of an album the library lacks.
+    let trackId: String?
     let place: Place
     /// What playback does with the track, on the current track's row; `nil`
     /// on every other row, and on each row of a list that marks none.
@@ -124,6 +130,7 @@ public struct MacTrackRow: View {
         title: String,
         subtitle: String?,
         duration: String,
+        trackId: String?,
         place: Place,
         current: BridgeCurrentTrackState?,
         hover: Bool = false,
@@ -135,6 +142,7 @@ public struct MacTrackRow: View {
         self.title = title
         self.subtitle = subtitle
         self.duration = duration
+        self.trackId = trackId
         self.place = place
         self.current = current
         self.hover = hover
@@ -218,6 +226,11 @@ public struct MacTrackRow: View {
                 .frame(
                     minWidth: showsCover ? Self.durationWidth : nil,
                     alignment: .trailing
+                )
+                .modifier(
+                    TrackSaveRing(
+                        save: trackId.flatMap { trackSaves?.source(for: $0) }
+                    )
                 )
                 .accessibilitySortPriority(1)
             if showsCover {
@@ -315,6 +328,7 @@ extension MacTrackRow {
             title: track.title,
             subtitle: artist,
             duration: track.durationLabel,
+            trackId: track.id,
             place: .album,
             current: track.current,
             hover: hover,
@@ -343,6 +357,7 @@ extension MacTrackRow {
             title: track.display.title,
             subtitle: track.creditAndAlbumLine,
             duration: track.durationLabel,
+            trackId: track.trackId,
             place: .listed(
                 Listed(
                     cover: track.display.coverImage,

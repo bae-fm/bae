@@ -45,8 +45,10 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let theme: GpuiTheme = self.actions.theme().read(cx).theme();
         let listed =
             TrackRowListed { who: None, lift: TrackRowLift::Dragging, bleed: false, remove: None };
+        let saves = self.actions.track_saves();
         let row = self.actions.strings().clone().update(cx, |strings, cx| {
-            let mut row = GpuiTrackRow::listed("row-drag", &self.track, None, listed, strings);
+            let mut row =
+                GpuiTrackRow::listed("row-drag", &self.track, None, listed, &saves, strings);
             if let Some((number, width)) = self.hanging.clone() {
                 row.lead = TrackRowLead::Hanging { text: Some(number), width };
             }

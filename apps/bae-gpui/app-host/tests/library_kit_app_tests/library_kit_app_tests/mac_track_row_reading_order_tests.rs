@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_fake_core::FakeBridgeHost;
 use gpui::{div, px, AnyElement, App, IntoElement, ParentElement, Styled, TestAppContext, Window};
 
-use super::{album_row, theme, track, Asked};
+use super::{album_row, no_saves, theme, track, Asked};
 use crate::{
     stage::{close, stage},
     test_strings::english,
@@ -50,7 +50,8 @@ fn listed_row(track: &BridgeListedTrack, window: &mut Window, cx: &mut App) -> A
     let listed =
         TrackRowListed { who: None, lift: TrackRowLift::Resting, bleed: false, remove: None };
     let strings = english();
-    GpuiTrackRow::listed("row", track, None, listed, &strings).element(
+    let saves = no_saves(cx);
+    GpuiTrackRow::listed("row", track, None, listed, &saves, &strings).element(
         theme(),
         &strings,
         |_, style, _, cx| style.face(None, None, cx),

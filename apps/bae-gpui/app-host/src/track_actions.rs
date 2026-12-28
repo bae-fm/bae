@@ -121,6 +121,7 @@ impl TrackActionsFixture {
             projections.clone(),
             playback_store.clone(),
             save_as,
+            LatestStream::default(),
             drags.clone(),
             unanswered.clone(),
             Rc::new(|error| panic!("{error}")),

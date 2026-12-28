@@ -1,3 +1,4 @@
+import AlbumTracks
 import AppKit
 import BaeKit
 import BaeKitServices
@@ -65,6 +66,8 @@ struct QueueTable: NSViewRepresentable {
     private var bugReports
     @Environment(\.accessibilityReduceMotion)
     private var reduceMotion
+    @Environment(\.trackSaves)
+    private var trackSaves
 
     func makeCoordinator() -> QueueTableController {
         QueueTableController()
@@ -101,6 +104,7 @@ struct QueueTable: NSViewRepresentable {
         let displayScale = context.environment.displayScale
         let store = playbackStore
         let listed = listedTrackActions
+        let saves = trackSaves
         context.coordinator.update(
             content: content,
             actions: actions,
@@ -119,6 +123,7 @@ struct QueueTable: NSViewRepresentable {
                                 .environment(store)
                                 .environment(\.displayScale, displayScale)
                                 .environment(\.listedTrackActions, listed)
+                                .environment(\.trackSaves, saves)
                         )
                     )
                 }

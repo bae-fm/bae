@@ -383,6 +383,7 @@ where
                     .map(|duration| words.desktop_duration(duration))
                     .unwrap_or_default()
                     .into(),
+                save: None,
                 place: TrackRowPlace::Album,
                 current: None,
                 hover: false,

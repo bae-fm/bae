@@ -174,6 +174,7 @@ where
             cx,
             |_, _| false,
         );
+        let saves = self.parts.actions.track_saves();
         let strings = self.parts.strings.read(cx);
         let theme = self.parts.theme.read(cx).theme();
         let mut row = GpuiTrackRow::listed(
@@ -186,6 +187,7 @@ where
                 bleed: false,
                 remove: None,
             },
+            &saves,
             strings,
         );
         let number = SharedString::from(strings.ungrouped_integer(self.entry.number.into()));

@@ -598,3 +598,28 @@ fn a_save_whose_source_met_a_full_disk_is_a_full_disk() {
         bae_diagnostics::UiError::of(error.category(), &error);
     assert_eq!(category, bae_diagnostics::UiErrorCategory::DiskFull);
 }
+
+/// The share of a copy is the bytes written over the file's size.
+#[test]
+fn a_copys_share_is_the_bytes_written_of_the_files() {
+    let bytes = vec![7u8; 160 * 1024];
+    let source = bae_audio::test_samples::filled_sparse_buffer(&bytes);
+    let dir = bae_util::test_files::TestFolder::new();
+    let file = dir.open_with(
+        "copy.flac",
+        std::fs::OpenOptions::new().write(true).create(true).truncate(true),
+    );
+    let shares = std::sync::Mutex::new(Vec::new());
+
+    copy_file_audio(
+        &source,
+        file,
+        bytes.len() as u64,
+        &|share| shares.lock().unwrap().push(share),
+        &AtomicBool::new(false),
+    )
+    .unwrap();
+
+    assert_eq!(shares.into_inner().unwrap(), [0.4, 0.8, 1.0]);
+    assert!(dir.read(dir.path().join("copy.flac")) == bytes, "the audio is copied");
+}

@@ -142,12 +142,15 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             theme: theme.clone(),
             strings: strings.clone(),
         };
+        let track_saves =
+            self.desktop_subscriptions.read(cx).output_store().read(cx).track_saves().clone();
         let track_actions = ListedTrackActions::new(
             library.clone(),
             ui.clone(),
             projections.clone(),
             playback_store.clone(),
             save_as,
+            track_saves,
             drag.clone(),
             unanswered.clone(),
             cancel_failed.clone(),

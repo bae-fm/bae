@@ -41,6 +41,7 @@ mod test_release_edit_validation;
 mod test_restore_resume;
 mod test_save_names;
 mod test_save_s3_config;
+mod test_save_share;
 mod test_scrub_points;
 mod test_sql_read_tripwire;
 mod test_startup_sync;

@@ -16,7 +16,7 @@ private let logger = Logger.bae("LatestValues")
 // screen value is, and the stream hands each one on the main actor to the
 // native views following its key (`ValueFollowing`), which glide to it.
 // App code passes streams and sources around; nothing SwiftUI observes
-// holds a value. `scripts/fast-value-stream-boundary.py` keeps the bridge's
+// holds a value, only which keys have one. `scripts/fast-value-stream-boundary.py` keeps the bridge's
 // stream inside the attach API.
 
 /// One component's fast stream, which is pulled like every other bridge pull
@@ -102,7 +102,7 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
         var pulledAnotherKind = false
     }
 
-    let routes = KeyRoutes<Value>()
+    let routes: KeyRoutes<Value>
     private let read: @Sendable (any Sendable) -> Value?
     /// The failed read a fed value tells for its key, in place of a value.
     private let failure: @Sendable (any Sendable) -> (any Error)?
@@ -127,6 +127,7 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
         self.read = { ($0 as? Fast).flatMap(read) }
         self.failure = { ($0 as? Fast).flatMap(failure) }
         self.absent = { ($0 as? Fast).map(absent) ?? false }
+        routes = KeyRoutes(present: Set(values.keys))
         held = OSAllocatedUnfairLock(
             uncheckedState: Held(
                 backing: values.isEmpty && !written ? .unfed : .fixed,
@@ -852,6 +853,34 @@ extension LatestStream where Value == UInt8 {
 #endif
 
 #if os(macOS)
+    extension LatestStream where Value == Double {
+        /// The share of its file each running save of one track has written
+        /// or encoded, by track id; a preview's holds `values` and nothing
+        /// feeds it.
+        public static func trackSaveShares(
+            holding values: [String: Value] = [:]
+        )
+            -> LatestStream
+        {
+            LatestStream(holding: keyed(values)) { (share: Double) in share }
+        }
+
+        /// Fill from core.
+        public func feedTrackSaves(
+            from transfers: any BridgeTransfersProtocol,
+            bugReporter: BugReports
+        ) -> LatestFeed {
+            fed(
+                bugReporter: bugReporter,
+                operation: "read the track saves' shares"
+            ) {
+                transfers.feedTrackSaveShares()
+            }
+        }
+    }
+#endif
+
+#if os(macOS)
     extension LatestStream where Value == BridgeSelectionActionProgress {
         /// How far a bulk action over an import list's selection has got,
         /// while it runs; a shot's holds `value` and nothing feeds it.
@@ -916,16 +945,26 @@ extension LatestSource: Equatable {
 /// The native views following each key of one stream, each handed every new
 /// value of its key on the main actor.
 @MainActor
+@Observable
 final class KeyRoutes<Value: Sendable> {
     struct Route: Hashable, Sendable {
         let key: Data
         let id: Int
     }
 
+    /// The keys that hold a value. It changes only as a key gains or loses
+    /// its value, so what observes it hears nothing of the values between.
+    private(set) var present: Set<Data>
+
+    @ObservationIgnored
     private var byKey: [Data: [Int: (Value?) -> Void]] = [:]
+    @ObservationIgnored
     private var nextId = 0
 
-    nonisolated init() {}
+    nonisolated init(present: Set<Data>) {
+        // The storage behind `present`: its setter is the main actor's.
+        _present = present
+    }
 
     func add(_ key: Data, _ hand: @escaping (Value?) -> Void) -> Route {
         let route = Route(key: key, id: nextId)
@@ -943,6 +982,10 @@ final class KeyRoutes<Value: Sendable> {
 
     /// Hand `value` to the views following `key`.
     func hand(_ value: Value?, to key: Data) {
+        // Observers hear each mutation, so only a change is one.
+        if present.contains(key) != (value != nil) {
+            present.formSymmetricDifference([key])
+        }
         for hand in Array((byKey[key] ?? [:]).values) {
             hand(value)
         }
@@ -950,6 +993,9 @@ final class KeyRoutes<Value: Sendable> {
 
     /// Hand every following view nothing: the stream ended.
     func handEveryKeyNothing() {
+        if !present.isEmpty {
+            present = []
+        }
         for hand in byKey.values.flatMap(\.values) {
             hand(nil)
         }

@@ -115,6 +115,7 @@ where
     ) -> (T, impl IntoElement) {
         let hover = Self::pointer_rest(window, cx).read(cx).fills();
         let theme = self.theme(cx);
+        let saves = self.actions.track_saves();
         self.actions.strings().clone().update(cx, |strings, cx| {
             let listed =
                 TrackRowListed { who: None, lift: TrackRowLift::Resting, bleed, remove: None };
@@ -124,6 +125,7 @@ where
                 &self.row.track,
                 self.row.current,
                 listed,
+                &saves,
                 strings,
             );
             row.hover = hover;

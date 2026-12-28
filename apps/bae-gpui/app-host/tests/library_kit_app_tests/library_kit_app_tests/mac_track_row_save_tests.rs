@@ -1,0 +1,129 @@
+use bae_gpui_album_tracks::{GpuiTrackRow, TrackRowLift, TrackRowListed, TrackSaves};
+use bae_gpui_app_host::painted_scene::{Painted, Painter};
+use bae_gpui_bae_kit::{
+    theme::{GpuiThemeColor, GpuiWindowTheme},
+    BridgeDurationClock, BridgeListedTrack, BridgeTrackDisplay, BridgeTrackRating, ShareChange,
+};
+use bae_gpui_bae_kit_store::LatestStream;
+use bae_gpui_fake_core::{FakeStream, OwedAnswers};
+use gpui::{
+    div, point, px, size, AppContext, Background, Context, IntoElement, ParentElement, Render,
+    Styled, Window,
+};
+
+use crate::{stage::theme, test_strings::english};
+
+/// A listed row of the track "track", which follows `saves`.
+struct SavingRow {
+    saves: TrackSaves,
+}
+
+impl Render for SavingRow {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let track = BridgeListedTrack {
+            track_id: "track".into(),
+            display: BridgeTrackDisplay {
+                title: "Track Title 1".into(),
+                artist_line: None,
+                album_id: "album".into(),
+                release_id: "release".into(),
+                album_title: "Album Title A".into(),
+                cover_image: None,
+            },
+            duration_clock: BridgeDurationClock::of_length(210_000),
+            duration_ms: 210_000,
+            rating: BridgeTrackRating::Hidden,
+        };
+        let listed =
+            TrackRowListed { who: None, lift: TrackRowLift::Resting, bleed: false, remove: None };
+        let strings = english();
+        let row = GpuiTrackRow::listed("row", &track, None, listed, &self.saves, &strings).element(
+            theme(),
+            &strings,
+            |_, style, _, cx| style.face(None, None, cx),
+            |_, _, _| unreachable!("the row names no one"),
+            window,
+            cx,
+        );
+        div().w(px(360.)).h(px(52.)).child(row)
+    }
+}
+
+/// A row that first draws while its track's save runs shows the share the save has got to: a
+/// quarter of the ring, clockwise from the top.
+#[test]
+fn a_row_that_appears_during_a_save_shows_its_share() {
+    let mut painter = Painter::new();
+    let line = OwedAnswers::default();
+    let shares = LatestStream::default();
+    let source = FakeStream::new(&line, "feed_track_save_shares");
+    let _feed =
+        painter.cx.update(|cx| shares.fed_shares(source.clone(), |error, _| panic!("{error}"), cx));
+    source.owe(Ok(vec![ShareChange { key: b"track".to_vec(), value: Some(0.25) }]));
+    painter.cx.run_until_parked();
+    assert!(line.hand_on_next(), "the share is handed on");
+    painter.cx.run_until_parked();
+
+    let painted = painter.paint(|_, cx| {
+        let theme = GpuiWindowTheme::fixed(theme(), cx);
+        cx.new(|_| SavingRow { saves: TrackSaves { shares: shares.clone(), theme } })
+    });
+
+    let ring = painted
+        .paths
+        .iter()
+        .find(|path| path.color == Background::from(theme().color(GpuiThemeColor::HAIRLINE)))
+        .expect("the row paints the ring's track");
+    let center = ring.bounds.center();
+    let radius = ring.bounds.size.width.as_f32() / 2.;
+    let ends: Vec<_> = painted
+        .paths
+        .iter()
+        .filter(|path| path.color == Background::from(theme().accent()))
+        .flat_map(|path| &path.curve_ends)
+        .map(|end| point(end.x - center.x.as_f32(), end.y - center.y.as_f32()))
+        .collect();
+    // The stroke's round ends reach half its width past the share's, 1.75 device pixels, and
+    // half a pixel is the renderer's rounding.
+    let (past, edge) = (2.25, 0.5);
+    assert!(
+        ends.iter().all(|end| end.x >= -past && end.y <= past),
+        "a quarter stays in the upper right: {ends:?}"
+    );
+    assert!(
+        ends.iter().any(|end| (end.x - radius).abs() <= edge && end.y.abs() <= edge),
+        "a quarter ends at the right edge: {ends:?} of radius {radius}"
+    );
+}
+
+/// A row on screen shows the ring in place of its length while its track's save runs, and the
+/// length again once the save ends.
+#[test]
+fn a_row_on_screen_shows_the_ring_while_its_track_is_saved() {
+    let mut painter = Painter::new();
+    let line = OwedAnswers::default();
+    let shares = LatestStream::default();
+    let source = FakeStream::new(&line, "feed_track_save_shares");
+    let _feed =
+        painter.cx.update(|cx| shares.fed_shares(source.clone(), |error, _| panic!("{error}"), cx));
+    let window = painter.open(size(px(400.), px(300.)), |_, cx| {
+        let theme = GpuiWindowTheme::fixed(theme(), cx);
+        cx.new(|_| SavingRow { saves: TrackSaves { shares: shares.clone(), theme } })
+    });
+    let ring = Background::from(theme().color(GpuiThemeColor::HAIRLINE));
+    let rings = |painted: &Painted| painted.paths.iter().filter(|path| path.color == ring).count();
+    let resting = painter.capture(window);
+    assert_eq!(rings(&resting), 0);
+
+    let mut tell = |value: Option<f64>| {
+        source.owe(Ok(vec![ShareChange { key: b"track".to_vec(), value }]));
+        painter.cx.run_until_parked();
+        assert!(line.hand_on_next(), "the share is handed on");
+        painter.capture(window)
+    };
+    let saving = tell(Some(0.25));
+    assert_eq!(rings(&saving), 1);
+    assert!(saving.sprites.len() < resting.sprites.len(), "the length's words leave");
+
+    assert_eq!(tell(None), resting);
+}

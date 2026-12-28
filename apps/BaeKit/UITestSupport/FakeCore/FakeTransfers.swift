@@ -526,6 +526,10 @@
                 stream(into: exportPercents)
             }
 
+            public override func feedTrackSaveShares() -> ShareStream {
+                FakeShareStream(line: line)
+            }
+
             public override func moveReleasesToThisDevice(
                 releaseIds: [String],
                 folder: Data

@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex, Weak};
 
 use bae_gpui_bae_kit::{
     BridgeFolderScans, BridgeImportCounts, BridgeImportFastValueChange, BridgeScanningFolder,
-    BridgeSubsonicView, BridgeTransfersFastValueChange,
+    BridgeSubsonicView, BridgeTransfersFastValueChange, ShareChange,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 use bae_gpui_services::desktop_subscriptions::DesktopSources;
@@ -12,6 +12,7 @@ use crate::{FakeStream, OwedAnswers};
 
 type Transfers = FakeStream<BridgeTransfersFastValueChange>;
 type Percents = FakeStream<BridgeImportFastValueChange>;
+type Shares = FakeStream<ShareChange>;
 /// The newest source of one stream, which the test owes.
 type Newest<S> = Mutex<Weak<S>>;
 
@@ -27,6 +28,7 @@ pub struct FakeDesktopReads {
     scan_shares: Newest<Percents>,
     scan_counts: Newest<Percents>,
     export_percents: Newest<Transfers>,
+    track_save_shares: Newest<Shares>,
     upload_file_shares: Newest<Transfers>,
     pin_file_shares: Newest<Transfers>,
     move_releases: Newest<Transfers>,
@@ -63,6 +65,7 @@ impl FakeDesktopReads {
             scan_shares: Newest::default(),
             scan_counts: Newest::default(),
             export_percents: Newest::default(),
+            track_save_shares: Newest::default(),
             upload_file_shares: Newest::default(),
             pin_file_shares: Newest::default(),
             move_releases: Newest::default(),
@@ -73,7 +76,7 @@ impl FakeDesktopReads {
     pub(super) fn sources(
         self: &Arc<Self>,
         subsonic: Arc<PulledValues<BridgeSubsonicView>>,
-    ) -> DesktopSources<Transfers, Percents> {
+    ) -> DesktopSources<Transfers, Percents, Shares> {
         let line = &self.line;
         DesktopSources {
             folder_scans: self.scans.lock().unwrap().subscribe(line, "subscribe_folder_scans"),
@@ -88,6 +91,7 @@ impl FakeDesktopReads {
             scan_shares: stream(&self.scan_shares, line, "feed_folder_scan_counts.shares"),
             scan_counts: stream(&self.scan_counts, line, "feed_folder_scan_counts.counts"),
             export_percents: stream(&self.export_percents, line, "feed_export_percents"),
+            track_save_shares: stream(&self.track_save_shares, line, "feed_track_save_shares"),
             upload_file_shares: stream(&self.upload_file_shares, line, "feed_upload_file_shares"),
             pin_file_shares: stream(&self.pin_file_shares, line, "feed_pin_file_shares"),
             move_releases: stream(&self.move_releases, line, "feed_move_to_this_device_transfers"),
@@ -123,6 +127,11 @@ impl FakeDesktopReads {
 
     pub fn export_percents(&self) -> Arc<Transfers> {
         followed(&self.export_percents)
+    }
+
+    /// The stream of the running track saves' shares, which the rows follow.
+    pub fn track_save_shares(&self) -> Arc<Shares> {
+        followed(&self.track_save_shares)
     }
 
     pub fn upload_file_shares(&self) -> Arc<Transfers> {

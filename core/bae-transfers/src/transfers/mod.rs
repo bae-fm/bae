@@ -17,6 +17,8 @@ use bae_types::release_storage::ReleaseStorageAction;
 use std::path::Path;
 
 use bae_store::Store;
+#[cfg(desktop)]
+use bae_util::running_shares::{RunningShares, ShownRun};
 use bae_util::task_failure::Bug;
 use coven::ClockRef;
 use tokio_util::sync::CancellationToken;
@@ -85,6 +87,10 @@ pub struct Transfers {
     /// to a folder the person chose.
     #[cfg(desktop)]
     outputs: Outputs,
+    /// How far each running save of one track has got, by the track's id; of
+    /// two saves of one track, the one that started last.
+    #[cfg(desktop)]
+    track_saves: RunningShares<String>,
     /// Where a test holds each run of a pin's query of which of its
     /// release's files are kept.
     #[cfg(any(test, feature = "test-utils"))]
@@ -124,6 +130,8 @@ impl Transfers {
             downloads: Downloads::new(store.clone()),
             #[cfg(desktop)]
             outputs: Outputs::new(store.clone()),
+            #[cfg(desktop)]
+            track_saves: RunningShares::new(ShownRun::LastStarted),
             tasks: OwnedTasks::new(diagnostics.clone(), runtime.clone(), closing),
             store,
             #[cfg(desktop)]

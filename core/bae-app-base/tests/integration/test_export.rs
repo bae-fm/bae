@@ -17,7 +17,7 @@ use std::sync::Arc;
 pub(super) struct ExportFixture {
     pub(super) library: bae_app_base::test_libraries::TestLibrary,
     handle: bae_import::ImportServiceHandle,
-    cloud: Arc<MemoryStorage>,
+    pub(super) cloud: Arc<MemoryStorage>,
     pub(super) temp: TestFolder,
 }
 
@@ -52,7 +52,10 @@ impl ExportFixture {
 /// remote with no local copy, encrypted files seeded in the mock cloud,
 /// originals deleted. This is the state export must handle: no local bytes,
 /// audio only in the cloud.
-async fn import_then_strand_in_cloud(f: &ExportFixture, album_dir: &Path) -> (String, Vec<u8>) {
+pub(super) async fn import_then_strand_in_cloud(
+    f: &ExportFixture,
+    album_dir: &Path,
+) -> (String, Vec<u8>) {
     let import_id = "import-then-strand-in-cloud".to_string();
     f.handle
         .send_command(bae_import::test_imports::folder_import(

@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
     diagnostics::BugReports, BridgeCandidateImages, BridgeCandidatePanePlacement,
     BridgeFolderScanCount, BridgeImportFastValue, BridgeImportFastValueChange, BridgeLeftOutAudio,
     BridgeMoveToThisDeviceProgress, BridgeSelectionSummary, BridgeSingleSelection,
-    BridgeTransfersFastValue, BridgeTransfersFastValueChange, RecordingBugReporter,
+    BridgeTransfersFastValue, BridgeTransfersFastValueChange, RecordingBugReporter, ShareChange,
 };
 use bae_gpui_bae_kit_services::PreparedLibrary;
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
@@ -242,7 +242,7 @@ fn the_reads_follow_the_single_selection(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn start_runs_each_read_once_and_stop_ends_each_one(cx: &mut TestAppContext) {
-    const READS: [&str; 17] = [
+    const READS: [&str; 18] = [
         "subscribe_folder_scans",
         "subscribe_scanning_folders",
         "subscribe_import_counts",
@@ -254,6 +254,7 @@ fn start_runs_each_read_once_and_stop_ends_each_one(cx: &mut TestAppContext) {
         "feed_folder_scan_counts.shares",
         "feed_folder_scan_counts.counts",
         "feed_export_percents",
+        "feed_track_save_shares",
         "feed_upload_file_shares",
         "feed_pin_file_shares",
         "feed_move_to_this_device_transfers",
@@ -285,6 +286,10 @@ fn each_feed_fills_its_store(cx: &mut TestAppContext) {
     let export = hear("export")();
     let (_, _export) = test.output_store.read_with(cx, |store, _| {
         store.export_progress("release").follow(move |percent, _| export(format!("{percent:?}")))
+    });
+    let save = hear("track save")();
+    let (_, _save) = test.output_store.read_with(cx, |store, _| {
+        store.track_saves().source("track").follow(move |share, _| save(format!("{share:?}")))
     });
     let upload = hear("upload")();
     let (_, _upload) = test.outbox_store.read_with(cx, |store, _| {
@@ -341,6 +346,9 @@ fn each_feed_fills_its_store(cx: &mut TestAppContext) {
     desktop.scan_shares().owe(counted());
     desktop.scan_counts().owe(counted());
     desktop
+        .track_save_shares()
+        .owe(Ok(vec![ShareChange { key: "track".into(), value: Some(0.625) }]));
+    desktop
         .upload_file_shares()
         .owe(change("file", BridgeTransfersFastValue::FileShare { fraction: 0.5 }));
     desktop
@@ -364,6 +372,7 @@ fn each_feed_fills_its_store(cx: &mut TestAppContext) {
             ("pin", "Some(0.75)".to_owned()),
             ("scan count", "Some(3)".to_owned()),
             ("scan share", "Some(0.25)".to_owned()),
+            ("track save", "Some(0.625)".to_owned()),
             ("upload", "Some(0.5)".to_owned()),
         ]
     );

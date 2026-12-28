@@ -1,3 +1,4 @@
+import AlbumTracks
 import AppKit
 import BaeKit
 import BaeKitServices
@@ -270,6 +271,7 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         .environment(outputStore)
         .environment(uiStore)
         .environment(\.importPercents, importStore.importPercents)
+        .environment(\.trackSaves, outputStore.trackSaves)
         return desktop.install(shared)
     }
 

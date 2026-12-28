@@ -154,6 +154,7 @@ impl SmokePage {
             projections,
             playback.clone(),
             save_as,
+            LatestStream::default(),
             Rc::new(DragSession::default()),
             unanswered.clone(),
             Rc::new(fail),

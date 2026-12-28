@@ -25,7 +25,8 @@ use gpui::{
     StatefulInteractiveElement, Styled, Window,
 };
 
-use crate::{GpuiTrackLead, TrackLeadActions};
+use crate::row_save::RowSave;
+use crate::{GpuiTrackLead, RowSaveSource, TrackLeadActions, TrackSaves};
 
 /// What leads a track row.
 pub enum TrackRowLead {
@@ -106,6 +107,9 @@ pub struct GpuiTrackRow {
     /// in a list, or the artist on an album page that shows one.
     pub subtitle: Option<SharedString>,
     pub duration: SharedString,
+    /// What the row's length follows to show a ring in its place while the track is saved;
+    /// `None` for a track of an album the library lacks.
+    pub save: Option<RowSaveSource>,
     pub place: TrackRowPlace,
     /// What playback does with the track, on the current track's row; `None` on
     /// every other row, and on each row of a list that marks none.
@@ -156,6 +160,7 @@ impl GpuiTrackRow {
         track: &Track,
         position_width: Pixels,
         actions: TrackLeadActions,
+        saves: &TrackSaves,
         strings: &Strings,
     ) -> Self {
         Self {
@@ -168,6 +173,7 @@ impl GpuiTrackRow {
             title: track.title.clone().into(),
             subtitle: track.display_artist.as_ref().map(|artist| artist.text(strings).into()),
             duration: strings.desktop_duration(track.duration_clock).into(),
+            save: Some(saves.of(&track.id)),
             place: TrackRowPlace::Album,
             current: track.current,
             hover: false,
@@ -187,6 +193,7 @@ impl GpuiTrackRow {
         track: &BridgeListedTrack,
         current: Option<BridgeCurrentTrackState>,
         listed: TrackRowListed,
+        saves: &TrackSaves,
         strings: &Strings,
     ) -> Self {
         let display = &track.display;
@@ -198,6 +205,7 @@ impl GpuiTrackRow {
             title: display.title.clone().into(),
             subtitle: (!line.is_empty()).then(|| line.into()),
             duration: strings.desktop_duration(track.duration_clock).into(),
+            save: Some(saves.of(&track.track_id)),
             place: TrackRowPlace::Listed { cover: display.cover_image.clone(), listed },
             current,
             hover: false,
@@ -303,6 +311,7 @@ impl GpuiTrackRow {
             title,
             subtitle,
             duration,
+            save,
             place,
             current,
             hover,
@@ -418,6 +427,10 @@ impl GpuiTrackRow {
             .when(shows_cover, |duration| duration.min_w(Self::DURATION_WIDTH))
             .text_align(direction.text_end())
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY));
+        let duration = match save {
+            Some(save) => RowSave::place(save, duration, strings, window, cx),
+            None => duration.into_any_element(),
+        };
         // The button keeps its place while hidden, so the pointer entering never
         // changes the row's layout.
         let remove = remove.map(|remove| {

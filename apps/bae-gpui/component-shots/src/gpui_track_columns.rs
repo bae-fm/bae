@@ -93,7 +93,8 @@ fn row(
     };
     let width = GpuiTrackLead::widest_number([track.position_text.as_str()], window);
     let id = gpui::ElementId::Name(format!("row-{position}").into());
-    let row = GpuiTrackRow::album(id, &track, width, actions, &strings);
+    let saves = crate::gpui_track_row::no_saves(cx);
+    let row = GpuiTrackRow::album(id, &track, width, actions, &saves, &strings);
     let row = row.album_element(BaeShotLook::theme(), &strings, window, cx);
     div().w_full().h(px(40.)).child(row).into_any_element()
 }

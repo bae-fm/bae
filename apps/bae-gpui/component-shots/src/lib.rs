@@ -773,6 +773,8 @@ mod scenes {
             super::gpui_library_row::settle_hovered
         } else if scene.name.starts_with("gpui.component.import-bulk.") {
             super::gpui_import_bulk::settle
+        } else if scene.name == super::gpui_track_row::SAVING.name {
+            super::gpui_track_row::settle_saving
         } else if scene.name.starts_with("gpui.component.seek-bar.") {
             super::gpui_seek_bar::settle
         } else if scene.name.starts_with("gpui.component.cover-gallery.") {

@@ -8,7 +8,11 @@ use std::sync::Arc;
 use crate::screens::TransfersFastValueStream;
 use crate::types::{BridgeMoveToThisDeviceFeeds, BridgeOutboxFeeds};
 use crate::BridgeTransfers;
+#[cfg(desktop)]
+use bae_bridge_shared::fast_value_stream::feed;
 use bae_bridge_shared::fast_value_stream::Writes;
+#[cfg(desktop)]
+use bae_bridge_shared::share_stream::{share_stream, ShareStream};
 
 impl BridgeTransfers {
     /// Where a stream's feed runs: as the library's work, until the stream
@@ -63,5 +67,32 @@ impl BridgeTransfers {
     /// Write each exporting release's percent into a stream by release id.
     pub fn feed_export_percents(&self) -> Arc<TransfersFastValueStream> {
         crate::screens::export_percents(self.runtime.clone(), self.run_feed())
+    }
+
+    /// Write the share of its file each running save of one track has
+    /// written or encoded, from 0 to 1, into a stream keyed by track id. A
+    /// track with no save running has no key.
+    pub fn feed_track_save_shares(&self) -> Arc<ShareStream> {
+        share_stream(feed(
+            self.runtime.clone(),
+            self.run_feed(),
+            |library: &bae_app_base::OpenLibrary, writer| {
+                let mut saves = library.transfers().watch_track_saves();
+                async move {
+                    loop {
+                        writer.reset(
+                            saves
+                                .shares()
+                                .into_iter()
+                                .map(|(track_id, share)| (track_id.into_bytes(), share))
+                                .collect(),
+                        );
+                        if saves.changed().await.is_err() {
+                            return;
+                        }
+                    }
+                }
+            },
+        ))
     }
 }

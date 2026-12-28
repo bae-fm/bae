@@ -144,6 +144,7 @@ extension ShotScene {
         ),
         listedTrackRow("mac.component.track-row.lifted", lift: .lifted),
         listedTrackRow("mac.component.track-row.dragging", lift: .dragging),
+        listedTrackRow("mac.component.track-row.saving", saved: 0.4),
     ]
 
     private static func trackRow(
@@ -183,7 +184,8 @@ extension ShotScene {
         bleed: Bool = false,
         who: BridgeMemberRef? = nil,
         lift: MacTrackRow.Lift = .resting,
-        removes: Bool = false
+        removes: Bool = false,
+        saved: Double? = nil
     ) -> ShotScene {
         // The board's row is as wide as its preview cell: 842 points.
         component(id, width: 842, height: 70, images: coverStore()) {
@@ -217,6 +219,14 @@ extension ShotScene {
             )
             .padding(.leading, margin)
             .frame(width: 842, height: MacTrackRow.listedHeight)
+            // How far the running save of the row's track has got; no row
+            // of a scene without one is saving.
+            .environment(
+                \.trackSaves,
+                .trackSaveShares(
+                    holding: saved.map { ["track-low-tide-hours": $0] } ?? [:]
+                )
+            )
         }
     }
 }

@@ -175,10 +175,17 @@ where
         let lead = self.lead_actions();
         let rest = window.use_keyed_state("pointer-rest", cx, |_, _| PointerRest::default());
         let hover = rest.read(cx).fills();
+        let saves = self.actions.track_saves();
         let row = self.actions.strings().clone().update(cx, |strings, cx| {
             let element_id = ElementId::Name(format!("{id}-row").into());
-            let mut row =
-                GpuiTrackRow::album(element_id, &self.track, self.position_width, lead, strings);
+            let mut row = GpuiTrackRow::album(
+                element_id,
+                &self.track,
+                self.position_width,
+                lead,
+                &saves,
+                strings,
+            );
             row.hover = hover;
             row.picked = self.drawn.picked;
             row.rating = self.drawn.rating;

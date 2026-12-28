@@ -9,6 +9,7 @@ use bae_records::TrackForSave;
 use bae_track_audio::track_sources::SourceStream;
 use bae_track_audio::{SegmentDecodeParams, StreamDecodeParams};
 use bae_types::resolved_track_audio::ResolvedTrackAudio;
+use bae_util::running_shares::SharesWatch;
 use std::collections::HashMap;
 use std::num::NonZeroUsize;
 use std::sync::Arc;
@@ -192,6 +193,12 @@ impl Transfers {
             .to_string())
     }
 
+    /// How far each running save of one track has got, by the track's id, now
+    /// and as it moves. A save has a share from its start to its end.
+    pub fn watch_track_saves(&self) -> SharesWatch<String> {
+        self.track_saves.watch()
+    }
+
     /// Save one track to `output_path` under the preset named by `preset_id`
     /// (must exist). The source audio is decoded and re-encoded to the
     /// preset's codec, or copied when the track is already in it; either way
@@ -202,6 +209,8 @@ impl Transfers {
         output_path: &Path,
         preset_id: &str,
     ) -> Result<(), TransferError> {
+        let run = self.track_saves.run(track_id.to_string());
+        run.reached(0.0);
         let saving = bae_preferences::save_settings(&self.store).await?;
         let preset = preset_named(&saving, preset_id)?;
         self.preferences.set_last_save_preset(preset.clone()).await?;
@@ -225,6 +234,7 @@ impl Transfers {
                 self.open_save_source(sources[file_id], lease)
             },
             Arc::new(|| {}),
+            Arc::new(move |share| run.reached(share)),
             self.diagnostics.bug_sink(),
         )
         .await
@@ -296,6 +306,8 @@ impl Transfers {
                 self.open_save_source(sources[file_id], lease)
             },
             on_saved,
+            // A release's save shows its progress by the tracks saved.
+            Arc::new(|_| {}),
             self.diagnostics.bug_sink(),
         )
         .await
@@ -363,14 +375,34 @@ impl SaveTrackPlan {
         SaveSegments { segments, leading_silence_frames, trailing_silence_frames }
     }
 
-    /// The release file whose bytes are already what `codec` writes for this
+    /// The frames the saved file has: its silences and each segment's stretch
+    /// of its file. A segment that runs to its file's end states no end, so
+    /// it counts the track's length, which is that stretch's.
+    pub(crate) fn frames(&self) -> u64 {
+        let window = self.segments();
+        let sample_rate = u64::from(self.audio.sample_rate.get());
+        let decoded: u64 = window
+            .segments
+            .iter()
+            .map(|segment| match segment.span.end_sample {
+                Some(end) => end - segment.span.start_sample,
+                None => self.audio.duration_ms * sample_rate / 1000,
+            })
+            .sum();
+        window.leading_silence_frames + decoded + window.trailing_silence_frames
+    }
+
+    /// The segment whose file's bytes are already what `codec` writes for this
     /// track, which a save copies instead of decoding and encoding it: the
     /// track is all of one file, at the depth the codec writes, in the codec's
     /// own container. Only lossless codecs qualify, since a lossy one writes
     /// the bitrate the format names, which the stored file does not state. A
     /// track cut from an image, or given a gap or hidden audio from the track
     /// after or before it, is not one file's bytes.
-    pub(crate) fn copied_file(&self, codec: &bae_preferences::SaveCodec) -> Option<&str> {
+    pub(crate) fn copied_file(
+        &self,
+        codec: &bae_preferences::SaveCodec,
+    ) -> Option<&bae_types::resolved_track_audio::ResolvedTrackAudioSegment> {
         use bae_preferences::SaveCodec;
         use bae_util::audio_container::AudioContainer;
         use bae_util::content_type::ContentType;
@@ -411,7 +443,7 @@ impl SaveTrackPlan {
             }
             SaveCodec::Mp3 { .. } | SaveCodec::Aac { .. } | SaveCodec::OpusOgg { .. } => false,
         };
-        already.then_some(segment.file_id.as_str())
+        already.then_some(segment)
     }
 
     /// The release files this track's saved audio reads, by id.
@@ -476,3 +508,7 @@ fn unique_output_path(
         index += 1;
     }
 }
+
+#[cfg(test)]
+#[path = "save_tests.rs"]
+mod tests;

@@ -293,6 +293,8 @@ private struct TrackRowsColumn<Row: View & Equatable>: NSViewRepresentable {
     private var imageStore: ImageStore?
     @Environment(Departure.self)
     private var departure: Departure?
+    @Environment(\.trackSaves)
+    private var trackSaves
     private var hostedWork = HostedWork()
 
     func makeNSView(context _: Context) -> TrackRowsView<Row> {
@@ -307,7 +309,8 @@ private struct TrackRowsColumn<Row: View & Equatable>: NSViewRepresentable {
             bugReports: bugReports,
             library: library,
             imageStore: imageStore,
-            departure: departure
+            departure: departure,
+            trackSaves: trackSaves
         )
         let work = hostedWork
         view.update(
@@ -353,6 +356,7 @@ private struct RowStores: Equatable {
     let library: Library?
     let imageStore: ImageStore?
     let departure: Departure?
+    let trackSaves: LatestStream<Double>?
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.uiStore === rhs.uiStore && lhs.detailsReads === rhs.detailsReads
@@ -360,6 +364,7 @@ private struct RowStores: Equatable {
             && lhs.library === rhs.library
             && lhs.imageStore === rhs.imageStore
             && lhs.departure === rhs.departure
+            && lhs.trackSaves === rhs.trackSaves
     }
 
     @MainActor
@@ -372,6 +377,7 @@ private struct RowStores: Equatable {
         if let bugReports { view = AnyView(view.environment(bugReports)) }
         if let library { view = AnyView(view.environment(library)) }
         if let imageStore { view = AnyView(view.environment(imageStore)) }
+        view = AnyView(view.environment(\.trackSaves, trackSaves))
         if let departure {
             view = AnyView(view.turnedOffWhileLeaving(departure))
         }

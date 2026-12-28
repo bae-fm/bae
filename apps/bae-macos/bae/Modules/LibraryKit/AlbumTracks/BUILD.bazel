@@ -15,6 +15,7 @@ bae_swift_library(
         "TrackMenu.swift",
         "TrackSaveAs.swift",
         "TrackSavePanel.swift",
+        "TrackSaveRing.swift",
     ],
     module_name = "AlbumTracks",
     visibility = ["//visibility:public"],

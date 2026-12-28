@@ -149,10 +149,11 @@ where
             bleed: false,
             remove: None,
         };
+        let saves = self.actions.track_saves();
         let row = self.actions.strings().clone().update(cx, |strings, cx| {
             let id = ElementId::Name(format!("history-play-{}-row", self.play.id).into());
             // History is a record of past plays: it marks no playing track.
-            let mut row = GpuiTrackRow::listed(id, &track, None, listed, strings);
+            let mut row = GpuiTrackRow::listed(id, &track, None, listed, &saves, strings);
             row.lead = TrackRowLead::Hanging {
                 // Without the device's time zone a play shows no time. A start
                 // that names no time of day shows none, and the strings report it.

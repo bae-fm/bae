@@ -6,6 +6,7 @@ The row every Mac track list draws: an album's tracks, a playlist's, the queue's
 - **Cover** (`cover`, the album's title): 40pt, in every list but the album page, whose header shows the cover.
 - **Text:** the title, and under it the credit line: the artist and the album joined by a comma. The album page shows the artist on a compilation only, and no album. The playing track's title (`current`) is in the accent, except in History.
 - **End:** History's listener (`who`, a `MacPersonTag`), the length, and the slot for the stars after the row.
+- **Saving** (`saving`, the share written): while a Save as of the track runs, a `MacProgressRing` stands in the length's place, in the same width, and the length comes back when the save ends. The ring shows in every list of tracks, and not in the now-playing bar or the queue's now-playing card.
 - `hover` tints the row. In the queue, `remove` names the button that takes the row out of the queue (Remove from queue). The row keeps the button's place at its end and shows the button under the pointer.
 - `lifted` fades the row that a move leaves in its place, and `dragging` raises the copy under the pointer.
 

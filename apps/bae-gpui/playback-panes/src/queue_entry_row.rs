@@ -139,9 +139,10 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             bleed: false,
             remove: Some(TrackRowRemove { focus: self.handles.remove.clone(), perform: remove }),
         };
+        let saves = self.actions.track_saves();
         self.actions.strings().clone().update(cx, |strings, cx| {
             let id = ElementId::Name(format!("queue-entry-{entry_id}").into());
-            let mut row = GpuiTrackRow::listed(id, track, None, listed, strings);
+            let mut row = GpuiTrackRow::listed(id, track, None, listed, &saves, strings);
             row.hover = self.hover;
             row.picked = self.drawn.picked;
             row.rating = self.drawn.rating;

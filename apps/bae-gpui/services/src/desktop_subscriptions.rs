@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
     BridgeImportListOrder, BridgeInvalidCandidate, BridgeInvalidCandidateFiles, BridgeLeftOutAudio,
     BridgeMoveToThisDeviceProgress, BridgeScanningFolder, BridgeSheetLineId,
     BridgeSheetLineOptions, BridgeSingleSelection, BridgeSubsonicView,
-    BridgeTransfersFastValueChange,
+    BridgeTransfersFastValueChange, ShareChange,
 };
 use bae_gpui_bae_kit_services::{
     read, CancelError, ImportCandidateQueries, ImportErrorReporter, InvalidCandidateQueries,
@@ -399,6 +399,7 @@ pub fn move_pane_of(
 pub struct DesktopSources<
     T: FastStream<Change = BridgeTransfersFastValueChange>,
     I: FastStream<Change = BridgeImportFastValueChange>,
+    S: FastStream<Change = ShareChange>,
 > {
     pub folder_scans: Arc<PulledValues<BridgeFolderScans>>,
     pub scanning_folders: Arc<PulledValues<Vec<BridgeScanningFolder>>>,
@@ -408,6 +409,7 @@ pub struct DesktopSources<
     pub scan_shares: Arc<I>,
     pub scan_counts: Arc<I>,
     pub export_percents: Arc<T>,
+    pub track_save_shares: Arc<S>,
     pub upload_file_shares: Arc<T>,
     pub pin_file_shares: Arc<T>,
     /// The releases moving to this device, and the files of theirs.
@@ -421,6 +423,7 @@ struct Feeds {
     _scan_shares: LatestFeed<f64>,
     _scan_counts: LatestFeed<BridgeFolderScanCount>,
     _export_percents: LatestFeed<u8>,
+    _track_save_shares: LatestFeed<f64>,
     _upload_file_shares: LatestFeed<f64>,
     _pin_file_shares: LatestFeed<f64>,
     _move_releases: LatestFeed<BridgeMoveToThisDeviceProgress>,
@@ -684,7 +687,7 @@ impl<H: DesktopServices> DesktopSubscriptions<H> {
     /// The fast streams core writes.
     fn start_feeds(
         &self,
-        sources: &DesktopSources<H::Transfers, H::ImportPercents>,
+        sources: &DesktopSources<H::Transfers, H::ImportPercents, H::TrackSaveShares>,
         cx: &App,
     ) -> Feeds {
         let reporting = |operation: &'static str| {
@@ -719,6 +722,11 @@ impl<H: DesktopServices> DesktopSubscriptions<H> {
                 sources.export_percents.clone(),
                 reporter.clone(),
                 reporting("Read export progress"),
+                cx,
+            ),
+            _track_save_shares: output.track_saves().fed_shares(
+                sources.track_save_shares.clone(),
+                reporting("Read save progress"),
                 cx,
             ),
             _upload_file_shares: outbox.file_shares().fed(

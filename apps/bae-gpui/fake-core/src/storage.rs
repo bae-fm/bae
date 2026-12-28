@@ -6,6 +6,7 @@ use bae_gpui_bae_kit::{
     BridgeStorageInspectorRequest, BridgeStorageListExtension, BridgeStorageListRelease,
     BridgeStorageRow, BridgeStorageSelection, BridgeStorageSort, BridgeStorageSortField,
     BridgeTransfersFastValueChange, BridgeTransfersListCountExtra, BridgeUploadQueueRun,
+    ShareChange,
 };
 use bae_gpui_bae_kit_services::{
     BesideRows, KeyedDetailDelivery, KeyedDetailQuery, LibraryListCount, StorageListRequest,
@@ -96,9 +97,10 @@ impl FakeTransferValues {
     }
 
     /// Owes the desktop's file and move streams their values.
-    pub(crate) fn start_desktop<I>(&self, sources: &DesktopSources<FastTransfers, I>)
+    pub(crate) fn start_desktop<I, S>(&self, sources: &DesktopSources<FastTransfers, I, S>)
     where
         I: FastStream<Change = BridgeImportFastValueChange>,
+        S: FastStream<Change = ShareChange>,
     {
         start(&sources.upload_file_shares, &self.upload_files);
         start(&sources.pin_file_shares, &self.pin_files);

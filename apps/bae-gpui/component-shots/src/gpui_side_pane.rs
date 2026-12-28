@@ -231,6 +231,7 @@ fn parts(cover: bool, window: &mut Window, cx: &mut App) -> Parts {
         projections,
         store.clone(),
         save_as,
+        LatestStream::default(),
         drags.clone(),
         unanswered.clone(),
         Rc::new(|error| panic!("{error}")),

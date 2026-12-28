@@ -1,7 +1,7 @@
 use super::error::SaveIoError;
 use super::save::SaveTrackPlan;
 use bae_audio::sparse_buffer::SharedSparseBuffer;
-use bae_audio::{EncodeFormat, StreamingEncoder};
+use bae_audio::{DecodedPacket, DecodedSink, DecodedStream, EncodeFormat, StreamingEncoder};
 use bae_track_audio::track_sources::{run_tracks_over_sources, SourceStream};
 use bae_util::task_failure::{Bug, TaskFailed};
 use coven::task::{blocking_completing, BugSinkRef};
@@ -163,6 +163,58 @@ pub(crate) fn save_file_name(stem: &str, extension: &str) -> PathBuf {
 
 pub(crate) struct SaveService;
 
+/// Hears how far the writing of one track's audio has got, from 0 to 1.
+pub(crate) type OnShare = Arc<dyn Fn(f64) + Send + Sync>;
+
+/// A decode's sink that tells `on_share`, as each chunk goes on to `sink`, the
+/// share of `total` frames the sink has been given.
+pub(super) struct SharedFrames<'a> {
+    sink: &'a mut dyn DecodedSink,
+    channels: u32,
+    given: u64,
+    total: u64,
+    on_share: &'a dyn Fn(f64),
+}
+
+impl<'a> SharedFrames<'a> {
+    pub(super) fn new(
+        sink: &'a mut dyn DecodedSink,
+        channels: u32,
+        total: u64,
+        on_share: &'a dyn Fn(f64),
+    ) -> Self {
+        Self { sink, channels, given: 0, total, on_share }
+    }
+}
+
+impl DecodedSink for SharedFrames<'_> {
+    fn on_format(&mut self, sample_rate: u32, channels: u32) {
+        self.sink.on_format(sample_rate, channels);
+    }
+
+    fn on_samples(&mut self, samples: &[i32]) {
+        self.sink.on_samples(samples);
+        self.given += (samples.len() / self.channels as usize) as u64;
+        (self.on_share)(self.given as f64 / self.total as f64);
+    }
+
+    fn add_decode_error_count(&mut self, count: u32) {
+        self.sink.add_decode_error_count(count);
+    }
+
+    fn add_discarded_packet_count(&mut self, count: u32) {
+        self.sink.add_discarded_packet_count(count);
+    }
+
+    fn on_stream(&mut self, stream: &DecodedStream) {
+        self.sink.on_stream(stream);
+    }
+
+    fn on_packet(&mut self, packet: DecodedPacket) {
+        self.sink.on_packet(packet);
+    }
+}
+
 /// Why a save wrote nothing.
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum SaveError {
@@ -292,7 +344,9 @@ impl SaveService {
     /// (see [`run_tracks_over_sources`]), in a place the pass took from
     /// `files` in one wait; `open` opens one by release file id in a place of
     /// the lease it is given.
-    /// `on_saved` runs as each track's file is written. `existing` says what a
+    /// `on_saved` runs as each track's file is written, and `on_share` hears
+    /// how far the audio of the track being written has got. `existing` says
+    /// what a
     /// file already at a track's output path does. A track whose save panics
     /// fails the save as unfinished, which the caller reports; once the
     /// caller stops waiting, an encode that panics goes to `bugs`.
@@ -308,6 +362,7 @@ impl SaveService {
         existing: ExistingOutput,
         open: impl Fn(&String, &coven::FileLease) -> SourceStream,
         on_saved: Arc<dyn Fn() + Send + Sync>,
+        on_share: OnShare,
         bugs: BugSinkRef,
     ) -> Result<(), SaveError> {
         let cover_image_bytes = Arc::new(cover_image_bytes);
@@ -321,6 +376,7 @@ impl SaveService {
                 let cover_image_bytes = cover_image_bytes.clone();
                 let codec = codec.clone();
                 let on_saved = on_saved.clone();
+                let on_share = on_share.clone();
                 let bugs = bugs.clone();
                 async move {
                     Self::save_track_with_codec(
@@ -330,6 +386,7 @@ impl SaveService {
                         output_path,
                         codec,
                         existing,
+                        on_share,
                         bugs,
                     )
                     .await?;
@@ -355,6 +412,7 @@ impl SaveService {
         output_path: PathBuf,
         codec: bae_preferences::SaveCodec,
         existing: ExistingOutput,
+        on_share: OnShare,
         bugs: BugSinkRef,
     ) -> Result<(), SaveError> {
         let track_id = plan.audio.track_id.clone();
@@ -372,17 +430,22 @@ impl SaveService {
         let write_audio: Box<dyn FnOnce(std::fs::File) -> Result<(), SaveError> + Send> = match plan
             .copied_file(&codec)
         {
-            Some(file_id) => {
+            Some(segment) => {
+                let file_id = &segment.file_id;
                 debug!("Track {track_id} is already in the saved codec: copying file {file_id}");
                 let source = streams
                     .get(file_id)
                     .ok_or_else(|| format!("no audio stream opened for file {file_id}"))?
                     .clone();
-                Box::new(move |file| copy_file_audio(&source, file, &cancel_for_audio))
+                let size = segment.file_size;
+                Box::new(move |file| {
+                    copy_file_audio(&source, file, size, &*on_share, &cancel_for_audio)
+                })
             }
             None => {
                 let format = encode_format(&codec, plan.audio.bits_per_sample);
                 let decode = plan.decode(&streams).map_err(|e| e.to_string())?;
+                let frames = plan.frames();
                 Box::new(move |file| {
                     let mut encoder = StreamingEncoder::seekable(
                         format,
@@ -392,7 +455,7 @@ impl SaveService {
                     decode.run_to_sink(
                         sample_rate,
                         channels,
-                        &mut encoder,
+                        &mut SharedFrames::new(&mut encoder, channels, frames, &*on_share),
                         cancel_for_audio.clone(),
                     )?;
                     // `finish` closes the muxer and drops the file handle,
@@ -461,10 +524,13 @@ impl SaveService {
 }
 
 /// Write every byte of the source file behind `source` to `file`, then close
-/// it: a save of a track that is already in the codec it writes.
+/// it: a save of a track that is already in the codec it writes. `on_share`
+/// hears the bytes written over the file's `size`.
 fn copy_file_audio(
     source: &SharedSparseBuffer,
     mut file: std::fs::File,
+    size: u64,
+    on_share: &dyn Fn(f64),
     cancel: &AtomicBool,
 ) -> Result<(), SaveError> {
     use bae_audio::sparse_buffer::BufferStop;
@@ -472,15 +538,19 @@ fn copy_file_audio(
 
     let mut reader = source.new_reader();
     let mut chunk = vec![0u8; 64 * 1024];
+    let mut written = 0;
     loop {
         if cancel.load(Ordering::Relaxed) {
             return Err(SaveError::Failed("export cancelled".to_string()));
         }
         match reader.read(&mut chunk) {
             Ok(0) => break,
-            Ok(read) => file
-                .write_all(&chunk[..read])
-                .map_err(|e| SaveError::write("Failed to write track file", e))?,
+            Ok(read) => {
+                file.write_all(&chunk[..read])
+                    .map_err(|e| SaveError::write("Failed to write track file", e))?;
+                written += read as u64;
+                on_share(written as f64 / size as f64);
+            }
             Err(BufferStop::Cancelled) => {
                 return Err(SaveError::Failed("export cancelled".to_string()))
             }

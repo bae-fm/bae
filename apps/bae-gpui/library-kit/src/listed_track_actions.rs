@@ -16,7 +16,7 @@ use std::rc::Rc;
 
 use bae_gpui_album_tracks::{
     CreditsParts, GpuiTrackCredits, OpenLink, OpenWork, SaveFailure, TrackPlaylistChoices,
-    TrackSaveAs,
+    TrackSaveAs, TrackSaves,
 };
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
@@ -31,7 +31,7 @@ use bae_gpui_bae_kit_services::{
     AlbumWrites, Library, LibraryCalls, LibraryProjectionStore, LibrarySessionHandle, PendingHeart,
     Playback, PlaybackStore, PlaylistWrites, Queue,
 };
-use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_bae_kit_store::{LatestStream, UnansweredCount};
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_services::{
     drag_payload::DragSession,
@@ -61,6 +61,8 @@ struct Parts<H: LibrarySessionHandle, C: OutputCalls, E: TrackSave> {
     /// The window's Save as, whose stack, theme and strings the menus and
     /// Credits also use.
     save_as: TrackSaveAs<C, E>,
+    /// The share each running save of one track has written, which the rows follow.
+    track_saves: LatestStream<f64>,
     /// The drags of the open library, which a drag of rows starts.
     drag: Rc<DragSession>,
     unanswered: UnansweredCount,
@@ -82,6 +84,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
         projections: Entity<LibraryProjectionStore>,
         playback_store: Entity<PlaybackStore>,
         save_as: TrackSaveAs<C, E>,
+        track_saves: LatestStream<f64>,
         drag: Rc<DragSession>,
         unanswered: UnansweredCount,
         on_cancel_error: Rc<dyn Fn(BridgeError)>,
@@ -98,6 +101,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
             projections,
             commands,
             save_as,
+            track_saves,
             drag,
             unanswered,
             on_cancel_error,
@@ -123,6 +127,14 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
             open_link,
             open_work,
             on_cancel_error: self.parts.on_cancel_error.clone(),
+        }
+    }
+
+    /// The running saves of single tracks, which the rows follow.
+    pub fn track_saves(&self) -> TrackSaves {
+        TrackSaves {
+            shares: self.parts.track_saves.clone(),
+            theme: self.parts.save_as.theme.clone(),
         }
     }
 

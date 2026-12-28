@@ -4,7 +4,7 @@ use bae_bridge::BridgePagedList;
 use bae_gpui_bae_kit::{
     diagnostics::BugReports, AppHandle, BridgeCoverSelection, BridgeEditing,
     BridgeImportFastValueChange, BridgeMoveToThisDeviceFeeds, BridgeSettings, BridgeSync,
-    BridgeTransfers, ImportFastValueStream, TransfersFastValueStream,
+    BridgeTransfers, ImportFastValueStream, ShareChange, ShareStream, TransfersFastValueStream,
 };
 use bae_gpui_bae_kit_services::{
     AlbumSearchOpener, CandidateIdentifyReads, ImageCore, ImportAnswer, ImportCandidateQueries,
@@ -43,9 +43,12 @@ pub trait DesktopServices: LibrarySessionHandle + ImageCore {
     type ReleaseEditor: ReleaseEditor;
     type ReleaseEditing: ReleaseEditing + 'static;
     type ImportPercents: FastStream<Change = BridgeImportFastValueChange>;
+    type TrackSaveShares: FastStream<Change = ShareChange>;
 
     /// What [`DesktopSubscriptions`](crate::desktop_subscriptions::DesktopSubscriptions) reads.
-    fn desktop_sources(&self) -> DesktopSources<Self::Transfers, Self::ImportPercents>;
+    fn desktop_sources(
+        &self,
+    ) -> DesktopSources<Self::Transfers, Self::ImportPercents, Self::TrackSaveShares>;
     fn import_list(&self) -> Rc<dyn ImportListCalls>;
     fn candidate_queries(&self) -> Arc<dyn ImportCandidateQueries>;
     fn invalid_candidate_queries(&self) -> Arc<dyn InvalidCandidateQueries>;
@@ -90,8 +93,11 @@ impl DesktopServices for AppHandle {
     type ReleaseEditing = Arc<BridgeEditing>;
     type Importer = AppHandleImporter;
     type ImportPercents = ImportFastValueStream;
+    type TrackSaveShares = ShareStream;
 
-    fn desktop_sources(&self) -> DesktopSources<TransfersFastValueStream, ImportFastValueStream> {
+    fn desktop_sources(
+        &self,
+    ) -> DesktopSources<TransfersFastValueStream, ImportFastValueStream, ShareStream> {
         let import = self.import();
         let transfers = self.transfers();
         let BridgeMoveToThisDeviceFeeds::Streams { releases, files } =
@@ -105,6 +111,7 @@ impl DesktopServices for AppHandle {
             scan_shares: import.feed_folder_scan_counts(),
             scan_counts: import.feed_folder_scan_counts(),
             export_percents: transfers.feed_export_percents(),
+            track_save_shares: transfers.feed_track_save_shares(),
             upload_file_shares: transfers.feed_upload_file_shares(),
             pin_file_shares: transfers.feed_pin_file_shares(),
             move_releases: releases,

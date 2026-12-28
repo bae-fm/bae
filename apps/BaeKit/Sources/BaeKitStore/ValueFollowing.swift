@@ -50,6 +50,15 @@ public final class ValueFollowing<Value: Sendable & Equatable> {
     }
 }
 
+extension LatestSource {
+    /// Whether the key holds a value, under observation: a SwiftUI view that
+    /// reads this in its body runs again as a key of the stream gains or
+    /// loses its value, and for nothing of the values between. What a view
+    /// reads to show a native view only while there is something to draw.
+    @MainActor
+    public var observedHoldsValue: Bool { stream.routes.present.contains(key) }
+}
+
 extension FastValueArrival {
     /// How a bar or ring that shows the share `shown` of its whole, or
     /// nothing, moves to `share`: a pushed share glides there from a shown

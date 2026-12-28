@@ -631,6 +631,10 @@ public final class DesktopSubscriptions {
                     from: appHandle,
                     bugReporter: bugReporter
                 ),
+                outputStore.trackSaves.feedTrackSaves(
+                    from: appHandle.transfers(),
+                    bugReporter: bugReporter
+                ),
                 outboxStore.fileShares.feedUploads(
                     from: appHandle,
                     bugReporter: bugReporter
