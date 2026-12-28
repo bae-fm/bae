@@ -68,7 +68,8 @@ final class DesktopServices {
         importer = Importer(handle: appHandle, unanswered: unanswered)
         outputs = Outputs(
             handle: appHandle,
-            unanswered: unanswered
+            unanswered: unanswered,
+            bugReporter: bugReports
         )
         discogs = Discogs(handle: appHandle)
         automation = Automation(handle: appHandle, unanswered: unanswered)

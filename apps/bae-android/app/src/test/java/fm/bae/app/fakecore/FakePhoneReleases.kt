@@ -17,6 +17,9 @@ internal class FakePhoneReleases(
     private val line: AnswerLine,
     var releases: List<BridgePhoneReleaseRow>,
 ) {
+    /** Whether each count has its releases' total size, which core's always have. */
+    var countsTotal = true
+
     val views = mutableListOf<BridgePhoneReleaseFilter>()
     val counts = mutableListOf<BridgePhoneReleaseFilter>()
 
@@ -56,7 +59,13 @@ internal class FakePhoneReleases(
             val rows = rows(filter)
             val count = rows.size.toULong()
             val size = rows.fold(0uL) { total, row -> total + row.totalSize }
-            pulls.deliver(BridgeTransfersListCount(count, count, BridgeTransfersListCountExtra.Storage(size, searching = false)))
+            val extra =
+                if (countsTotal) {
+                    BridgeTransfersListCountExtra.Storage(size, searching = false)
+                } else {
+                    BridgeTransfersListCountExtra.None
+                }
+            pulls.deliver(BridgeTransfersListCount(count, count, extra))
         }
         deliveries += deliver
         deliver()

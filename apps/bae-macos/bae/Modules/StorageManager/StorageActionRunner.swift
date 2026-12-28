@@ -118,7 +118,10 @@ public final class StorageActionRunner {
                         panels: panels,
                         configStore: configStore,
                         outputs: outputs,
-                        openFormats: openSaveAsSettings,
+                        formats: SaveFormatPicker.Host(
+                            openFormats: openSaveAsSettings,
+                            showError: { [uiStore] in uiStore.showError($0) }
+                        ),
                         reportingTo: bugReporter
                     )
                 })

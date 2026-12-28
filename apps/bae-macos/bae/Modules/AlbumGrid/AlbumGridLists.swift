@@ -397,7 +397,8 @@ final class AlbumGridLists {
             )
             return switch carry {
             case .keep: .keeps
-            case .move(let anchor): .moves(names.anchor(anchor))
+            case .move(let anchor):
+                names.anchor(anchor).map { .moves($0) } ?? .releases
             case .release: .releases
             case .wait: .waits
             }

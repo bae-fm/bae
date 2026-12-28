@@ -437,7 +437,10 @@ extension AlbumDetailView {
                             panels: filePanels,
                             configStore: configStore,
                             outputs: outputs,
-                            openFormats: openSaveAsSettings,
+                            formats: SaveFormatPicker.Host(
+                                openFormats: openSaveAsSettings,
+                                showError: { uiStore.showError($0) }
+                            ),
                             reportingTo: bugReports
                         )
                     }

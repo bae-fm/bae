@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitStore
+import FakeCore
 import Testing
 
 @testable import MacComponents
@@ -17,6 +18,9 @@ private final class FakeSaveChoice: @unchecked Sendable {
     private var reads:
         [(selected: String, feed: ImportFeed<[BridgeSaveChoiceRow]>)] =
             []
+    /// Whether the answers mark no format chosen, which core's never do.
+    private var marksNone = false
+    let bugs = RecordingBugReporter()
 
     init(_ presets: [BridgeSavePreset], lastUsed: String) {
         self.presets = presets
@@ -27,7 +31,17 @@ private final class FakeSaveChoice: @unchecked Sendable {
         let chosen =
             presets.contains { $0.id == selected } ? selected : lastUsed
         return presets.map {
-            BridgeSaveChoiceRow(preset: $0, chosen: $0.id == chosen)
+            BridgeSaveChoiceRow(
+                preset: $0,
+                chosen: !marksNone && $0.id == chosen
+            )
+        }
+    }
+
+    func markNone() {
+        lock.withLock {
+            marksNone = true
+            for read in reads { read.feed.emit(rows(selected: read.selected)) }
         }
     }
 
@@ -48,7 +62,8 @@ private final class FakeSaveChoice: @unchecked Sendable {
                     return reads.count - 1
                 }
                 return SaveChoiceRead(
-                    values: PulledValues(read: { try await feed.next() }),
+                    rows: PulledValues(read: { try await feed.next() }),
+                    reportingTo: BugReports(bugs),
                     select: { [self] id in
                         lock.withLock {
                             reads[index].selected = id
@@ -118,7 +133,10 @@ struct SaveFormatPickerTests {
     private func open(
         _ presets: [BridgeSavePreset],
         lastUsed: String,
-        openFormats: @escaping @MainActor () -> Void = {}
+        openFormats: @escaping @MainActor () -> Void = {},
+        onError: @escaping @MainActor (any Error) -> Void = {
+            Issue.record($0)
+        }
     ) -> Open {
         let core = FakeSaveChoice(presets, lastUsed: lastUsed)
         let outputs = core.outputs()
@@ -131,7 +149,10 @@ struct SaveFormatPickerTests {
             ),
             outputs: outputs,
             frame: .zero,
-            openFormats: openFormats,
+            host: SaveFormatPicker.Host(
+                openFormats: openFormats,
+                showError: onError
+            ),
             onChange: { log.record($0) }
         )
         return Open(core: core, outputs: outputs, log: log, picker: picker)
@@ -243,7 +264,10 @@ struct SaveFormatPickerTests {
             ),
             outputs: first.outputs,
             frame: .zero,
-            openFormats: {},
+            host: SaveFormatPicker.Host(
+                openFormats: {},
+                showError: { Issue.record($0) }
+            ),
             onChange: { secondLog.record($0) }
         )
         defer {
@@ -275,7 +299,10 @@ struct SaveFormatPickerTests {
             ),
             outputs: outputs,
             frame: .zero,
-            openFormats: {},
+            host: SaveFormatPicker.Host(
+                openFormats: {},
+                showError: { Issue.record($0) }
+            ),
             onChange: { _ in }
         )
         defer { picker.stop() }
@@ -330,5 +357,28 @@ struct SaveFormatPickerTests {
 
         #expect(open.picker.selectedPresetId == "a")
         #expect(popup.selectedItem?.representedObject as? String == "a")
+    }
+}
+
+extension SaveFormatPickerTests {
+    @Test("a read that marks no format chosen is a reported failure")
+    func aReadWithNoChosenFormatFails() async throws {
+        let (failures, failed) = AsyncStream<any Error>.makeStream()
+        let open = open(
+            [preset("a", "FLAC"), preset("b", "Phone")],
+            lastUsed: "b",
+            onError: { failed.yield($0) }
+        )
+        defer { open.picker.stop() }
+        await open.log.untilReports(1)
+
+        open.core.markNone()
+        var iterator = failures.makeAsyncIterator()
+        let failure = try #require(await iterator.next())
+
+        #expect((failure as? BridgeError)?.isBug == true)
+        #expect(open.core.bugs.operations == ["Read the save formats"])
+        #expect(open.picker.selectedPresetId == "b")
+        #expect(open.picker.popup.selectedItem?.title == "Phone")
     }
 }

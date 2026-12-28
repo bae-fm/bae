@@ -74,7 +74,7 @@ class OpenLibrary(
     // than requiring callers to pass a separately-constructed instance.
     val library = Library(appHandle)
     val newCancellation: () -> BridgeCancellation get() = runtime.newCancellation
-    val browserPages = BrowserPageStores(library, appContext, runtime.errors, runtime.scope)
+    val browserPages = BrowserPageStores(library, appContext, runtime.errors, runtime.scope, runtime.bugs)
     val libraryQueries = LibraryQueryStores(library, runtime.scope)
 
     /** This device's person, whose picture ends the library's top bar. */

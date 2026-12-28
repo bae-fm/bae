@@ -877,7 +877,8 @@ private final class RenameAnswer {
     func outputs(over app: FakeApp) -> Outputs {
         let core = Outputs(
             handle: app.handle,
-            unanswered: app.line.unanswered
+            unanswered: app.line.unanswered,
+            bugReporter: BugReports(RecordingBugReporter())
         )
         return Outputs(
             subscribeSavePreset: core.subscribeSavePreset,

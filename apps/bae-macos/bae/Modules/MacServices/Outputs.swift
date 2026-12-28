@@ -2,6 +2,9 @@ import BaeKit
 import BaeKitStore
 import Combine
 import Foundation
+import os.log
+
+private let logger = Logger.bae("Outputs")
 
 /// Controls for the export queue: enqueue a release export
 /// out to a folder, pause/resume the queue, and cancel a release's export.
@@ -180,9 +183,11 @@ public final class Outputs: Sendable, Observable {
 
     public convenience init(
         handle: any AppHandleProtocol,
-        unanswered: UnansweredCount?
+        unanswered: UnansweredCount?,
+        bugReporter: BugReports
     ) {
         let settings = { @Sendable in handle.settings() }
+        let saveChoice = Outputs.saveChoice(handle, unanswered, bugReporter)
         self.init(
             enqueueExport: {
                 try await handle.transfers()
@@ -211,10 +216,7 @@ public final class Outputs: Sendable, Observable {
                     unanswered: unanswered
                 )
             },
-            subscribeSaveChoice: Outputs.saveChoice(
-                handle: handle,
-                unanswered: unanswered
-            ),
+            subscribeSaveChoice: saveChoice,
             addNewSavePreset: {
                 try await settings()
                     .addNewSavePreset(zeroDigit: Outputs.zeroDigit)
@@ -263,14 +265,16 @@ public final class Outputs: Sendable, Observable {
     /// The read of the format a save panel's pop-up shows, with the call
     /// that moves its selection.
     private static func saveChoice(
-        handle: any AppHandleProtocol,
-        unanswered: UnansweredCount?
+        _ handle: any AppHandleProtocol,
+        _ unanswered: UnansweredCount?,
+        _ bugReporter: BugReports
     ) -> @Sendable (_ selected: String) throws -> SaveChoiceRead {
         { selected in
             let read = handle.settings()
                 .subscribeSaveChoice(selected: selected)
             return SaveChoiceRead(
-                values: PulledValues(read, unanswered: unanswered),
+                rows: PulledValues(read, unanswered: unanswered),
+                reportingTo: bugReporter,
                 select: { try read.select(presetId: $0) }
             )
         }
@@ -284,9 +288,38 @@ public final class Outputs: Sendable, Observable {
     #endif
 }
 
+/// The formats a save panel's pop-up lists, in menu order, and which of them
+/// it shows chosen.
+public struct SaveChoices: Sendable {
+    public let presets: [BridgeSavePreset]
+    /// The index in `presets` of the chosen format.
+    public let chosen: Int
+}
+
 /// A save panel's read of the format its pop-up shows: the values core
 /// answers, and the call that moves the selection the answer is for.
 public struct SaveChoiceRead: Sendable {
-    public let values: PulledValues<[BridgeSaveChoiceRow]>
+    public let values: PulledValues<SaveChoices>
     public let select: @Sendable (_ presetId: String) throws -> Void
+
+    /// The read of `rows`, core's answers. An answer that marks no format
+    /// chosen is a bug, which goes to `bugReporter`, and the read fails with
+    /// it.
+    public init(
+        rows: PulledValues<[BridgeSaveChoiceRow]>,
+        reportingTo bugReporter: BugReports,
+        select: @escaping @Sendable (_ presetId: String) throws -> Void
+    ) {
+        values = PulledValues(rows, unanswered: rows.unanswered) { rows in
+            guard let chosen = rows.firstIndex(where: \.chosen) else {
+                throw logger.reportBug(
+                    operation: "Read the save formats",
+                    detail: "the read marked no format chosen",
+                    to: bugReporter
+                )
+            }
+            return SaveChoices(presets: rows.map(\.preset), chosen: chosen)
+        }
+        self.select = select
+    }
 }

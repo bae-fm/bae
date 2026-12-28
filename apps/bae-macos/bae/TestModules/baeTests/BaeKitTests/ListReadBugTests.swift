@@ -4,6 +4,8 @@ import BaeKitStore
 import FakeCore
 import Testing
 
+@testable import baeTestSupport
+
 // Handle-less bridge objects whose list reads answer another list's rows and
 // counts.
 
@@ -200,6 +202,87 @@ private final class OtherTransfers: BridgeTransfers, @unchecked Sendable {
     }
 }
 
+/// The Storage Manager's own rows, answered once.
+private final class StorageView: TransfersListViewSubscription,
+    @unchecked Sendable
+{
+    private let answers = ImportFeed<BridgeTransfersListView>()
+
+    init() {
+        super.init(noHandle: TransfersListViewSubscription.NoHandle())
+        answers.emit(
+            BridgeTransfersListView(
+                start: 0,
+                rows: .storage(rows: []),
+                topRowMovedBy: 0
+            )
+        )
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        preconditionFailure("made by init()")
+    }
+
+    override func next() async throws -> BridgeTransfersListView {
+        try await answers.next()
+    }
+
+    override func setVisible(rows: BridgeRowsOnScreen) {}
+
+    override func cancel() async throws {}
+}
+
+/// A count of the Storage Manager's list without its total size, answered
+/// once.
+private final class CountWithoutTotal: TransfersListCountSubscription,
+    @unchecked Sendable
+{
+    private let answers = ImportFeed<BridgeTransfersListCount>()
+
+    init() {
+        super.init(noHandle: TransfersListCountSubscription.NoHandle())
+        answers.emit(
+            BridgeTransfersListCount(rows: 0, items: 0, extra: .none)
+        )
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        preconditionFailure("made by init()")
+    }
+
+    override func next() async throws -> BridgeTransfersListCount {
+        try await answers.next()
+    }
+
+    override func cancel() async throws {}
+}
+
+/// The transfers whose Storage Manager list counts without its total size.
+private final class TransfersWithoutTotal: BridgeTransfers,
+    @unchecked Sendable
+{
+    init() {
+        super.init(noHandle: BridgeTransfers.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        preconditionFailure("made by init()")
+    }
+
+    override func subscribeListView(
+        list: BridgeTransfersList,
+        rows: BridgeRowsOnScreen
+    ) -> TransfersListViewSubscription {
+        StorageView()
+    }
+
+    override func subscribeListCount(list: BridgeTransfersList)
+        -> TransfersListCountSubscription
+    {
+        CountWithoutTotal()
+    }
+}
+
 /// A handle-less `AppHandle` each of whose list reads answers another list's.
 private final class OtherListsHandle: AppHandle, @unchecked Sendable {
     init() {
@@ -315,6 +398,86 @@ struct ListReadBugTests {
             .values
         #expect(await failsAsABug(view))
         #expect(bugs.operations == ["Read the artist search"])
+    }
+
+    /// A section's rows say where the section ends, so rows of another list,
+    /// which say no end, are refused.
+    @Test(
+        "A person's section refuses rows that say no section end",
+        arguments: ["albums", "members", "works"]
+    )
+    func personSection(section: String) async throws {
+        let reads = PersonReads(
+            handle: OtherListsHandle(),
+            unanswered: nil,
+            bugReporter: BugReports(bugs)
+        )
+        let shown = BridgeRowsOnScreen(first: 0, last: 1, keepsTopRow: false)
+        let refused =
+            switch section {
+            case "albums":
+                await failsAsABug(
+                    try reads.albums("person", .albums).view(shown).values
+                )
+            case "members":
+                await failsAsABug(
+                    try reads.members("person", .members).view(shown).values
+                )
+            default:
+                await failsAsABug(try reads.works("person").view(shown).values)
+            }
+
+        #expect(refused)
+        #expect(bugs.operations == ["Read a person's section"])
+    }
+
+    @Test("A release list's count without its total size is refused")
+    func releaseCount() async throws {
+        let queries = BridgeListQueries<BridgePhoneReleaseRow>(
+            transfers: OtherTransfers(),
+            unanswered: nil,
+            bugReporter: BugReports(bugs),
+            list: .phoneReleases(filter: .all)
+        ) { rows in
+            guard case .phoneReleases(let releases) = rows else { return nil }
+            return releases
+        }
+
+        let count = try queries.count()
+
+        #expect(await failsAsABug(count))
+        #expect(bugs.operations == ["Read the release list"])
+    }
+
+    @Test("A count without its total size shows as the list's failed read")
+    func aCountWithoutItsTotalShowsAsFailed() async {
+        let list = StorageList(
+            queries: BridgeListQueries(
+                transfers: TransfersWithoutTotal(),
+                unanswered: nil,
+                bugReporter: BugReports(bugs),
+                list: .storage(
+                    sort: BridgeStorageSort(
+                        field: .albumTitle,
+                        direction: .ascending
+                    ),
+                    filter: .all,
+                    search: ""
+                )
+            ) { rows in
+                guard case .storage(let releases) = rows else { return nil }
+                return releases
+            },
+            onError: { Issue.record($0) }
+        )
+        defer { list.cancel() }
+
+        await list.loadInitial()
+        await list.waitForAnswers()
+
+        #expect(list.initialLoadError != nil)
+        #expect(list.totalSize == nil)
+        #expect(bugs.operations == ["Read the storage list"])
     }
 
     @Test("a list takes its own rows with no report")

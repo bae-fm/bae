@@ -100,17 +100,18 @@ private fun BoxScope.ReleasesBody(page: PhoneReleasePageStore) {
             // The summary line is above the releases.
             val followed = remember { RowsFollowed() }
             FollowPageRows(page, listState, followed, itemsAbove = 1)
-            val totalSize =
-                (page.transfersCountExtra as? BridgeTransfersListCountExtra.Storage)?.totalSize
-                    ?: error("the release list count carried ${page.transfersCountExtra}")
-            AndroidReleaseList(
-                count = page.totalCount,
-                positions = { page.positionCount },
-                totalSize = totalSize,
-                row = { index -> page.rowAt(index) },
-                listState = listState,
-                modifier = followed.modifier.countsLayout("ReleasesBody"),
-            )
+            // The page lists releases once the count answered, and the count's read refuses one without the total.
+            val storage = page.transfersCountExtra as? BridgeTransfersListCountExtra.Storage
+            storage?.let {
+                AndroidReleaseList(
+                    count = page.totalCount,
+                    positions = { page.positionCount },
+                    totalSize = it.totalSize,
+                    row = { index -> page.rowAt(index) },
+                    listState = listState,
+                    modifier = followed.modifier.countsLayout("ReleasesBody"),
+                )
+            }
         }
     }
 }

@@ -9,15 +9,13 @@ extension BridgePersonSection {
     /// answers runs no view that called this.
     @MainActor
     public func positionsLaidOut<Row>(of list: PaginatedList<Row>) -> Int {
-        guard let delivered = list.delivered else { return Int(shown) }
-        switch delivered.sectionEnd {
+        switch list.delivered?.sectionEnd {
         case .shown(let rows): return rows
         case .listed(let rows), .members(let rows, _):
             return min(rows, Int(most))
-        case nil:
-            preconditionFailure(
-                "A delivery of a person's section says where the section ends"
-            )
+        // Until the rows arrive. A section's read takes where the section
+        // ends from the rows' own variant, and refuses another list's rows.
+        case nil: return Int(shown)
         }
     }
 }

@@ -3,6 +3,7 @@ package fm.bae.app.data
 import android.content.Context
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import fm.bae.app.BugReports
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.R
@@ -141,13 +142,14 @@ class PhoneReleasePageStore(
     appContext: Context,
     errors: ErrorDisplays,
     scope: CoroutineScope,
+    private val bugs: BugReports,
 ) : ListBrowserPageStore<BridgePhoneReleaseFilter, BridgePhoneReleaseRow>(
         appContext,
         errors,
         scope,
         loadFailed = R.string.releases_load_failed,
     ) {
-    override fun open(parameter: BridgePhoneReleaseFilter) = library.phoneReleaseList(parameter)
+    override fun open(parameter: BridgePhoneReleaseFilter) = library.phoneReleaseList(parameter, bugs)
 }
 
 /** Whose plays History lists: everyone's with a null [person], else those of the person with that member id. */
@@ -207,12 +209,11 @@ class PersonSectionPageStore(
         scope,
         loadFailed = R.string.person_load_failed,
     ) {
-    /** Where the view's latest answer ends the section; null until the view answers. */
-    val sectionEnd: PersonSectionEnd? by derivedStateOf {
-        viewDelivery?.let {
-            checkNotNull(it.sectionEnd) { "a delivery of a person's section says where the section ends" }
-        }
-    }
+    /**
+     * Where the view's latest answer ends the section; null until the view answers. A section's read takes the end
+     * from the rows' own variant and refuses another list's rows.
+     */
+    val sectionEnd: PersonSectionEnd? by derivedStateOf { viewDelivery?.sectionEnd }
 
     override fun open(parameter: PersonSectionRequest): ListReads<PersonRow> =
         library.personSectionList(parameter.personId, parameter.section)
@@ -223,6 +224,7 @@ class BrowserPageStores(
     private val appContext: Context,
     private val errors: ErrorDisplays,
     private val scope: CoroutineScope,
+    bugs: BugReports,
 ) {
     /** A store for one section of a person's page, which its page deactivates when it leaves. */
     fun personSection() = PersonSectionPageStore(library, appContext, errors, scope)
@@ -233,7 +235,7 @@ class BrowserPageStores(
     val composers = ComposerPageStore(library, appContext, errors, scope)
     val downloads = DownloadPageStore(library, appContext, errors, scope)
     val history = HistoryPageStore(library, appContext, errors, scope)
-    val phoneReleases = PhoneReleasePageStore(library, appContext, errors, scope)
+    val phoneReleases = PhoneReleasePageStore(library, appContext, errors, scope, bugs)
     val playlists = PlaylistListingStore(library::playlists, library::playlistsEmpty, appContext, errors, scope)
 
     /** The person's own playlists, which Add to playlist's sheet reads while it shows. */

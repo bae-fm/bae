@@ -51,7 +51,12 @@ public struct TrackSaveAs {
             try await export.suggestedName(trackId)
         } then: { stem in
             do {
-                try await save(trackId, as: stem.get(), counting: commandCount)
+                try await save(
+                    trackId,
+                    as: stem.get(),
+                    counting: commandCount,
+                    failed: failed
+                )
             }
             catch is CancellationError {
                 // Core ended the save, as closing the library does.
@@ -66,14 +71,18 @@ public struct TrackSaveAs {
     private func save(
         _ trackId: String,
         as stem: String,
-        counting commandCount: UnansweredCount?
+        counting commandCount: UnansweredCount?,
+        failed: @escaping @MainActor (any Error) -> Void
     ) async throws {
         let panel = TrackSavePanel.make(
             panels: panels,
             suggestedStem: stem,
             configStore: configStore,
             outputs: outputs,
-            openFormats: openFormats
+            formats: SaveFormatPicker.Host(
+                openFormats: openFormats,
+                showError: failed
+            )
         )
         defer { panel.picker.stop() }
         guard

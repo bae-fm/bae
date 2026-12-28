@@ -20,6 +20,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
 import uniffi.bae_bridge_settings.BridgeCacheLimitChoice
 import uniffi.bae_bridge_transfers.BridgePhoneReleaseFilter
 
@@ -93,6 +94,18 @@ class StorageInteractionTest : SettingsInteraction() {
         compose.onNodeWithText("Not pinned").assertIsDisplayed()
         assertEquals(listOf(BridgePhoneReleaseFilter.ALL), checkNotNull(handle.transfers().phoneReleases).views)
         assertWithinBudget(Interaction.OPEN_RELEASES, counter)
+    }
+
+    @Test
+    fun aReleaseCountWithoutItsTotalShowsAsAFailedReadAndIsReported() {
+        openStorage()
+        checkNotNull(handle.transfers().phoneReleases).countsTotal = false
+
+        compose.clickText("Releases")
+        compose.waitForText("Could not load your releases.")
+
+        val report = ShadowLog.getLogsForTag("bae.BugReports").single()
+        assertEquals("bug: Read the release list failed", report.msg.lineSequence().first())
     }
 
     @Test

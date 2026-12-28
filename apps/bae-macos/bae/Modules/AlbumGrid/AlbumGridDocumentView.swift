@@ -410,7 +410,14 @@ extension AlbumGridDocumentView {
             },
             placeSlots: { drawn in
                 place(
-                    drawn.map { $0.named($0.pass.cells) } ?? [],
+                    drawn.map { rows in
+                        rows.named(rows.pass.cells) {
+                            viewport.reportBug(
+                                "name the grid's cells",
+                                "the rows have a detail of no card"
+                            )
+                        }
+                    } ?? [],
                     metrics: metrics,
                     input: input
                 )

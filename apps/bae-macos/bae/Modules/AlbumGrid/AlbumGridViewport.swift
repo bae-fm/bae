@@ -282,9 +282,7 @@ final class AlbumGridViewport {
         guard let anchor,
             case .placeholder(let position, let sectionId) = anchor.shows,
             names.sectionId(at: position) == sectionId,
-            let shows = AlbumGridAnchorSlot(
-                names.cell(.card(position: UInt64(position)))
-            ),
+            let shows = AlbumGridAnchorSlot(names.card(at: position)),
             shows != anchor.shows
         else { return }
         state.anchorMoved(
@@ -382,7 +380,7 @@ final class AlbumGridViewport {
     func topSlot() -> AlbumGridAnchor? {
         guard let drawn else { return nil }
         return drawn.laid.scrolled(offset: state.offset).anchor
-            .map(drawn.names.anchor)
+            .flatMap(drawn.names.anchor)
     }
 
     /// Keeps `shows` where it is on screen from now on, `delta` points past
@@ -758,7 +756,7 @@ extension AlbumGridViewport {
             return
         }
         let scrolled = drawn.laid.scrolled(offset: offset)
-        let top = scrolled.anchor.map(drawn.names.anchor)
+        let top = scrolled.anchor.flatMap(drawn.names.anchor)
         if moved || top != state.anchor { state.keep(top) }
         if scrolled.collapse != drawnHeading.collapse
             || scrolled.built != builtSpan

@@ -408,7 +408,11 @@ extension SaveAsSettingsInteractionTests {
         -> Outputs
     {
         let line = app.line
-        let core = Outputs(handle: app.handle, unanswered: line.unanswered)
+        let core = Outputs(
+            handle: app.handle,
+            unanswered: line.unanswered,
+            bugReporter: BugReports(RecordingBugReporter())
+        )
         return Outputs(
             subscribeSavePreset: core.subscribeSavePreset,
             addNewSavePreset: { @MainActor in

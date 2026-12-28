@@ -13143,7 +13143,10 @@ reaches only the views that show it:
   Settings → Save as follows it, and a save panel, on Windows and Linux the
   *Save as* sheet, starts its Format menu at the last-used format from it. The
   menu then follows a read of its own, which lists the formats and marks the
-  chosen one.
+  chosen one. When that read fails, the menu keeps what it shows and the
+  window's alert says why. An answer of the read that marks no format chosen is
+  a bug: bae reports it, logs it at error level and fails the read with
+  *Something went wrong*.
 - The storage read returns the location recorded on this device, with its
   account and folder labels, as coven's sync status row holds it, and this
   person's access as the library records it (their provider account, or the

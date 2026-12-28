@@ -15,7 +15,11 @@ struct OutputsTests {
     private let handle = FakeAppHandle()
 
     private var outputs: Outputs {
-        Outputs(handle: handle, unanswered: nil)
+        Outputs(
+            handle: handle,
+            unanswered: nil,
+            bugReporter: BugReports(RecordingBugReporter())
+        )
     }
 
     private let folder = URL(filePath: "/fixture/exports")
@@ -86,18 +90,12 @@ struct OutputsTests {
         handle.fakeSettings.startWith(saving)
         let choice = try outputs.subscribeSaveChoice("flac")
 
-        let rows = try await handle.line.answering {
+        let read = try await handle.line.answering {
             try await choice.values.next()
         }
 
-        #expect(
-            rows == [
-                BridgeSaveChoiceRow(
-                    preset: saving.savePresets[0],
-                    chosen: true
-                )
-            ]
-        )
+        #expect(read.presets == [saving.savePresets[0]])
+        #expect(read.chosen == 0)
         try choice.select("flac")
         #expect(
             handle.line.calls.all.contains(

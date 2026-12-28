@@ -68,7 +68,7 @@ public enum OutputTarget {
         panels: any FilePanelPresenter,
         configStore: ConfigStore,
         outputs: Outputs,
-        openFormats: @escaping @MainActor () -> Void,
+        formats: SaveFormatPicker.Host,
         reportingTo bugReporter: BugReports
     ) async throws -> ReleaseSaveTarget? {
         let panel = makeFolderPanel(panels)
@@ -76,7 +76,7 @@ public enum OutputTarget {
             configStore: configStore,
             outputs: outputs,
             frame: MacSavePanelFormat.popupFrame,
-            openFormats: openFormats,
+            host: formats,
             onChange: { _ in }
         )
         defer { picker.stop() }

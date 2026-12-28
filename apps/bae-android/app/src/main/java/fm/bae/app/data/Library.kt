@@ -1,5 +1,6 @@
 package fm.bae.app.data
 
+import fm.bae.app.BugReports
 import fm.bae.app.OpenLibraryHandle
 import fm.bae.screensubscription.PulledSubscription
 import fm.bae.screensubscription.map
@@ -46,6 +47,8 @@ import uniffi.bae_bridge_search.LibrarySearchSubscription
 import uniffi.bae_bridge_shared.BridgeAlbumAppearance
 import uniffi.bae_bridge_shared.BridgeArtistSummary
 import uniffi.bae_bridge_shared.BridgeComposerSummary
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
 import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import uniffi.bae_bridge_shared.BridgeSortCriterion
@@ -55,6 +58,8 @@ import uniffi.bae_bridge_transfers.BridgeDownloadOp
 import uniffi.bae_bridge_transfers.BridgePhoneReleaseFilter
 import uniffi.bae_bridge_transfers.BridgePhoneReleaseRow
 import uniffi.bae_bridge_transfers.BridgeTransfersList
+import uniffi.bae_bridge_transfers.BridgeTransfersListCount
+import uniffi.bae_bridge_transfers.BridgeTransfersListCountExtra
 import uniffi.bae_bridge_transfers.BridgeTransfersListRows
 
 /**
@@ -188,9 +193,10 @@ class Library(
             sections = sections,
         )
 
-    /** The window and count of a transfers list. */
+    /** The window and count of a transfers list, whose count [counted] takes as it arrives. */
     private fun <Row> transfersListReads(
         list: BridgeTransfersList,
+        counted: (BridgeTransfersListCount) -> BridgeTransfersListCount = { it },
         rows: (BridgeTransfersListRows) -> List<Row>,
     ): ListReads<Row> =
         ListReads(
@@ -203,7 +209,7 @@ class Library(
                 ),
             count = {
                 handle.transfersArea.subscribeListCount(list).let {
-                    pulled(it::next, it::cancel).map { count -> LibraryListCount.Transfers(count) }
+                    pulled(it::next, it::cancel).map { count -> LibraryListCount.Transfers(counted(count)) }
                 }
             },
         )
@@ -532,12 +538,34 @@ class Library(
                 ?: error("the download queue delivered rows of another list")
         }
 
-    /** The phones' Releases page under [filter], by album title. */
-    internal fun phoneReleaseList(filter: BridgePhoneReleaseFilter): ListReads<BridgePhoneReleaseRow> =
-        transfersListReads(BridgeTransfersList.PhoneReleases(filter)) { rows ->
-            (rows as? BridgeTransfersListRows.PhoneReleases)?.rows
-                ?: error("the release list delivered rows of another list")
-        }
+    /**
+     * The phones' Releases page under [filter], by album title. A count without the releases' total size is a bug,
+     * which goes to [bugs], and the read fails with it.
+     */
+    internal fun phoneReleaseList(
+        filter: BridgePhoneReleaseFilter,
+        bugs: BugReports,
+    ): ListReads<BridgePhoneReleaseRow> =
+        transfersListReads(
+            BridgeTransfersList.PhoneReleases(filter),
+            rows = { rows ->
+                (rows as? BridgeTransfersListRows.PhoneReleases)?.rows
+                    ?: error("the release list delivered rows of another list")
+            },
+            counted = { count ->
+                if (count.extra !is BridgeTransfersListCountExtra.Storage) {
+                    val error =
+                        BridgeException.Diagnostic(
+                            BridgeErrorCategory.Internal,
+                            "the release list's count has no total size",
+                        )
+                    // The page shows the failed read, which says that something went wrong.
+                    bugs.reportShownInPlace("Read the release list", error)
+                    throw error
+                }
+                count
+            },
+        )
 
     /** One live library search, whose text changes on the same live query as the person types. */
     internal fun librarySearch(): LibrarySearch =

@@ -27,7 +27,7 @@ enum TrackSavePanel {
         suggestedStem stem: String,
         configStore: ConfigStore,
         outputs: Outputs,
-        openFormats: @escaping @MainActor () -> Void
+        formats: SaveFormatPicker.Host
     ) -> SaveFilePanel {
         let panel = panels.makeSavePanel()
         panel.canCreateDirectories = true
@@ -36,7 +36,7 @@ enum TrackSavePanel {
             configStore: configStore,
             outputs: outputs,
             frame: MacSavePanelFormat.popupFrame,
-            openFormats: openFormats,
+            host: formats,
             onChange: { [weak panel] choice in
                 // The stem, suggested or typed, stays as it is.
                 guard let panel else { return }

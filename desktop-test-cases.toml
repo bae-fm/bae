@@ -4825,6 +4825,8 @@ mac = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ListReadBugTests.swift::albums",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ListReadBugTests.swift::history",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ListReadBugTests.swift::people",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ListReadBugTests.swift::personSection",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ListReadBugTests.swift::releaseCount",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ListReadBugTests.swift::transfers",
 ]
 gpui = [
@@ -5218,3 +5220,9 @@ gpui = [
     "apps/bae-gpui/tests/launch.rs::native_app_child",
 ]
 reason = "One of the two GPUI tests starts the other in a display of its own."
+
+[[owed]]
+tests = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ListReadBugTests.swift::aCountWithoutItsTotalShowsAsFailed",
+    "apps/bae-macos/bae/TestModules/baeTests/MacComponentsTests/SaveFormatPickerTests.swift::aReadWithNoChosenFormatFails",
+]

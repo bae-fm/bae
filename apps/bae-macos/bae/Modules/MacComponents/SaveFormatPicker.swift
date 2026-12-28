@@ -20,22 +20,38 @@ private let logger = Logger.bae("SaveFormatPicker")
 /// format the person picks, or the format added in Settings, which every open
 /// panel selects when it hears the add. A selection whose row has not arrived
 /// shows the last used format until it does. `onChange` hears the chosen
-/// format each time the read answers. Call `stop()` when the panel closes.
+/// format each time the read answers. A read that fails shows through `host`,
+/// and the pop-up keeps what it showed. Call `stop()` when the panel closes.
 ///
 /// Each item is keyed by its preset's id, never by its title: a format name
 /// is unique in core, but `NSPopUpButton.addItems(withTitles:)` keeps one item
 /// per title and the id is what a save needs.
 @MainActor
 public final class SaveFormatPicker: NSObject {
+    /// What the pop-up asks of the window that shows it.
+    public struct Host {
+        /// Open the settings page that sets the save formats.
+        let openFormats: @MainActor () -> Void
+        /// Show why a read of the formats failed.
+        let showError: @MainActor (any Error) -> Void
+
+        public init(
+            openFormats: @escaping @MainActor () -> Void,
+            showError: @escaping @MainActor (any Error) -> Void
+        ) {
+            self.openFormats = openFormats
+            self.showError = showError
+        }
+    }
+
     public let popup: NSPopUpButton
 
-    private let openFormats: @MainActor () -> Void
+    private let host: Host
     private let onChange: @MainActor (SaveFormatChoice) -> Void
     private let choiceRead: SaveChoiceRead?
     private var choices: [SaveFormatChoice]
     private var chosenIndex: Int
-    private var subscription:
-        ScreenSubscription<PulledValues<[BridgeSaveChoiceRow]>>?
+    private var subscription: ScreenSubscription<PulledValues<SaveChoices>>?
     private var addedSubscription: AnyCancellable?
 
     /// The id of the format the panel saves with: the one it draws chosen.
@@ -50,15 +66,17 @@ public final class SaveFormatPicker: NSObject {
         configStore: ConfigStore,
         outputs: Outputs,
         frame: NSRect,
-        openFormats: @escaping @MainActor () -> Void,
+        host: Host,
         onChange: @escaping @MainActor (SaveFormatChoice) -> Void
     ) {
         let last = configStore.lastSavePreset
-        self.openFormats = openFormats
+        self.host = host
         self.onChange = onChange
         choices = SaveFormatChoice.choices(presets: [last])
         chosenIndex = 0
-        choiceRead = Self.open { try outputs.subscribeSaveChoice(last.id) }
+        choiceRead = Self.open(host) {
+            try outputs.subscribeSaveChoice(last.id)
+        }
         popup = NSPopUpButton(frame: frame, pullsDown: false)
         super.init()
         popup.target = self
@@ -73,7 +91,10 @@ public final class SaveFormatPicker: NSObject {
         addedSubscription = nil
     }
 
-    private static func open<Read>(_ make: () throws -> Read) -> Read? {
+    private static func open<Read>(
+        _ host: Host,
+        _ make: () throws -> Read
+    ) -> Read? {
         do {
             return try make()
         }
@@ -81,9 +102,8 @@ public final class SaveFormatPicker: NSObject {
             return nil
         }
         catch {
-            logger.warning(
-                "a save panel could not read the formats: \(String(reflecting: error))"
-            )
+            log(error)
+            host.showError(error)
             return nil
         }
     }
@@ -92,8 +112,8 @@ public final class SaveFormatPicker: NSObject {
         if let choiceRead {
             subscription = ScreenSubscription(
                 choiceRead.values,
-                onValue: { [weak self] rows in self?.draw(rows) },
-                onError: Self.log
+                onValue: { [weak self] read in self?.draw(read) },
+                onError: { [weak self] error in self?.failed(error) }
             )
         }
         // The add returns on any thread, so the event hops to the main queue.
@@ -105,9 +125,14 @@ public final class SaveFormatPicker: NSObject {
     }
 
     private static func log(_ error: any Error) {
-        logger.warning(
-            "a save panel's read failed: \(String(reflecting: error))"
+        logger.error(
+            "a save panel's read of the formats failed: \(String(reflecting: error))"
         )
+    }
+
+    private func failed(_ error: any Error) {
+        Self.log(error)
+        host.showError(error)
     }
 
     /// Ask the choice read for the format `presetId`.
@@ -116,16 +141,13 @@ public final class SaveFormatPicker: NSObject {
             try choiceRead?.select(presetId)
         }
         catch {
-            Self.log(error)
+            failed(error)
         }
     }
 
-    private func draw(_ rows: [BridgeSaveChoiceRow]) {
-        choices = SaveFormatChoice.choices(presets: rows.map(\.preset))
-        guard let index = rows.firstIndex(where: \.chosen) else {
-            preconditionFailure("the read marks one format chosen")
-        }
-        chosenIndex = index
+    private func draw(_ read: SaveChoices) {
+        choices = SaveFormatChoice.choices(presets: read.presets)
+        chosenIndex = read.chosen
         rebuildItems()
         onChange(selectedChoice)
     }
@@ -161,7 +183,7 @@ public final class SaveFormatPicker: NSObject {
         else {
             // Edit formats…: the choice stays where it was.
             drawChosen()
-            openFormats()
+            host.openFormats()
             return
         }
         select(presetId)

@@ -67,7 +67,7 @@ struct AlbumGridPendingMotion {
             // The old rows hold the card at the place of its list position,
             // and only when the same album stood there.
             cell.isDetail
-                || drawn.names.id(of: drawn.names.cell(place)) == id
+                || drawn.names.cell(place).map({ drawn.names.id(of: $0) }) == id
         else { return nil }
         return drawn.frame(of: place)?.inDocument(direction)
     }

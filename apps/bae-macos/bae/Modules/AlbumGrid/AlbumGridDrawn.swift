@@ -29,7 +29,7 @@ struct AlbumGridNames {
     }
 
     /// What shows in the card's place at `position`.
-    private func card(at position: Int) -> AlbumGridCell {
+    func card(at position: Int) -> AlbumGridCell {
         if let card = loadedCard(position) {
             return .album(
                 position: position,
@@ -43,24 +43,25 @@ struct AlbumGridNames {
         )
     }
 
-    /// What shows in the place `cell` of the rows.
-    func cell(_ cell: BridgeAlbumGridCell) -> AlbumGridCell {
+    /// What shows in the place `cell` of the rows. Nil for the detail of no
+    /// card, which the rows can't have, since the grid gives core a detail
+    /// to lay out only from `detail`: a bug, which `AlbumGridDrawn.named`
+    /// tells its caller.
+    func cell(_ cell: BridgeAlbumGridCell) -> AlbumGridCell? {
         switch cell {
         case .card(let position):
             return card(at: Int(position))
         case .heading(let section):
             return .heading(model.sections[Int(section)])
         case .detail:
-            guard let detail else {
-                preconditionFailure("the rows have a detail of no card")
-            }
-            return .detail(albumId: detail.albumId)
+            return detail.map { .detail(albumId: $0.albumId) }
         }
     }
 
-    /// The anchor on what shows where `anchor` is.
-    func anchor(_ anchor: BridgeAlbumGridAnchor) -> AlbumGridAnchor {
-        guard let shows = AlbumGridAnchorSlot(cell(anchor.slot.cell)) else {
+    /// The anchor on what shows where `anchor` is, nil where nothing does.
+    func anchor(_ anchor: BridgeAlbumGridAnchor) -> AlbumGridAnchor? {
+        guard let found = cell(anchor.slot.cell) else { return nil }
+        guard let shows = AlbumGridAnchorSlot(found) else {
             preconditionFailure("the grid keeps a heading on top")
         }
         return AlbumGridAnchor(shows: shows, delta: anchor.delta)
@@ -174,10 +175,17 @@ struct AlbumGridDrawn {
         frame(of: names.place(of: slot))
     }
 
-    /// `cells`, each with what shows there.
-    func named(_ cells: [BridgeAlbumGridPlacedCell]) -> [AlbumGridPlacedCell] {
-        cells.map { placed in
-            let cell = names.cell(placed.cell)
+    /// `cells`, each with what shows there. A detail of no card shows
+    /// nothing, and `detailOfNoCard` hears of it.
+    func named(
+        _ cells: [BridgeAlbumGridPlacedCell],
+        detailOfNoCard: () -> Void
+    ) -> [AlbumGridPlacedCell] {
+        cells.compactMap { placed in
+            guard let cell = names.cell(placed.cell) else {
+                detailOfNoCard()
+                return nil
+            }
             return AlbumGridPlacedCell(
                 cell: cell,
                 frame: placed.frame.rect,

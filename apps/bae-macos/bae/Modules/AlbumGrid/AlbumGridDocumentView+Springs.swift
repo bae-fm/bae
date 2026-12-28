@@ -27,8 +27,9 @@ struct AlbumGridSpringStart {
         self.old = old
         self.motion = motion
         leaves = Dictionary(
-            motion.leaving.map {
-                (drawn.names.id(of: drawn.names.cell($0.cell)), $0)
+            motion.leaving.compactMap { leaving in
+                drawn.names.cell(leaving.cell)
+                    .map { (drawn.names.id(of: $0), leaving) }
             },
             uniquingKeysWith: { first, _ in first }
         )

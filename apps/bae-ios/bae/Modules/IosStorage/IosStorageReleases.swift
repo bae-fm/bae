@@ -96,12 +96,12 @@ private struct ReleaseList: View {
         .countsLayout(countsBody)
     }
 
-    /// "8 releases · 3.1 GB", from the list's count, which always carries the
-    /// total size.
+    /// "8 releases · 3.1 GB", from the list's count; empty until it answers.
+    /// The list's count read refuses a count without the total size
+    /// (`BridgeListQueries`).
     private func summary(_ list: PaginatedList<BridgePhoneReleaseRow>) -> String {
-        guard let count = list.count else { return "" }
-        guard case .storage(let totalSize, _)? = count.transferExtra else {
-            preconditionFailure("the release list count carried \(count)")
+        guard let count = list.count, case .storage(let totalSize, _)? = count.transferExtra else {
+            return ""
         }
         return FactList.joined([
             String(localized: "\(Int(count.rows)) releases"), totalSize.fileSizeText,

@@ -91,11 +91,15 @@ private struct AlbumGrid: View {
         .countsLayout(countsBody)
     }
 
+    /// The grid draws once the list's count answered, and the count read
+    /// refuses a count without the grid's facts (`BridgeListQueries`).
     private var isGrouped: Bool {
-        guard case .albumGrid(_, let grouped, _)? = list.count?.albumExtra else {
-            preconditionFailure("the album grid's count carries the grid's extra")
+        if case .albumGrid(_, true, _)? = list.count?.albumExtra {
+            true
         }
-        return grouped
+        else {
+            false
+        }
     }
 
     /// The grid positions of the albums under the section at `index`: from

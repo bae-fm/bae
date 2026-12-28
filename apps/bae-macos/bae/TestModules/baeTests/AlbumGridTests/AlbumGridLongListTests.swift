@@ -131,7 +131,7 @@ struct AlbumGridLongListTests {
             before: nil
         )
         let drawn = try #require(viewport.drawn)
-        let slots = drawn.named(drawn.pass.cells)
+        let slots = drawn.named(drawn.pass.cells) { Issue.record("no card") }
 
         #expect(slots.contains { $0.id == .detail("a\(open)") })
         #expect(
