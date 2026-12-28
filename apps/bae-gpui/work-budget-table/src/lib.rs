@@ -24,8 +24,6 @@ pub const HELD_STRETCH_GLIDE_AT_120_HZ_DRAWS: usize = 31;
 pub const TICKING_LABEL_TEXT_DRAWS: usize = 1;
 /// `playback_queue::ticking_label_tests::new_widest_text_resizes` changes the label's width once.
 pub const TICKING_LABEL_WIDTH_DRAWS: usize = 1;
-/// `playback_queue::ticking_label_tests::a_label_that_lost_its_font_keeps_its_size` retains its last size.
-pub const TICKING_LABEL_FONT_LOSS_DRAWS: usize = 0;
 /// The 40-pixel fill in `playback_queue::playback_motion_tests` includes its first draw.
 pub const PLAYBACK_FILL_DRAWS: usize = 41;
 /// `playback_queue::playback_motion_tests::reduced_motion_requests_no_playback_frames` draws the reported position once.

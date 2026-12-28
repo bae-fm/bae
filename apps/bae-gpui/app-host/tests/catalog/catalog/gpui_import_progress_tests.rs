@@ -48,7 +48,7 @@ impl Lines {
         let source = FakeStream::new(&app.host.line, "fixture-import-percents");
         let (stream, feed, counter) = app.cx.update(|cx| {
             cx.set_reduce_motion(reduced_motion);
-            cx.set_global(MotionSettings::default().child(Some(false)));
+            cx.set_global(MotionSettings::default());
             let (stream, feed) = LatestStream::feed(
                 source.clone(),
                 std::convert::identity,

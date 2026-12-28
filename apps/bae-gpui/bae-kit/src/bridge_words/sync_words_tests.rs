@@ -42,9 +42,9 @@ fn a_state_is_worded_from_cores_keys() {
     assert_eq!(shown.status_tone(), StatusTone::Warning);
     assert_eq!(shown.cause_line(&strings).as_deref(), Some("Dropbox asked bae to slow down."));
     let countdown = shown.cause_countdown().expect("a provider's wait counts down");
-    assert_eq!(countdown.line(now, &strings), "Resuming in 42 seconds.");
-    let almost = resumes - Duration::from_millis(500);
-    assert_eq!(countdown.line(almost, &strings), "Resuming in 1 second.");
+    assert_eq!(countdown.until, resumes);
+    assert_eq!(countdown.line_with_seconds(42, &strings), "Resuming in 42 seconds.");
+    assert_eq!(countdown.line_with_seconds(1, &strings), "Resuming in 1 second.");
     assert_eq!(shown.last_synced_line(now, &strings).as_deref(), Some("2 hours ago"));
 }
 

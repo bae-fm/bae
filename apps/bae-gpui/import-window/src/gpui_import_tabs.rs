@@ -101,7 +101,6 @@ impl RenderOnce for GpuiImportTabs {
                         .unwrap_or_default()
                         .into(),
                     tone: if chosen { StatusTone::Accent } else { StatusTone::Neutral },
-                    icon: None,
                     solid: false,
                 };
                 let segment = style

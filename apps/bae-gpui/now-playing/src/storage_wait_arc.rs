@@ -26,7 +26,7 @@ pub(crate) struct StorageWaitArc {
 impl RenderOnce for StorageWaitArc {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let arc = svg().data(ARC).size(SIDE).text_color(self.theme.accent());
-        let arc = if MotionSettings::for_window(window, cx).is_fixed() {
+        let arc = if MotionSettings::fixed_in(window, cx) {
             arc
         } else {
             arc.with_timed_transformation(TimedTransformation::rotation(

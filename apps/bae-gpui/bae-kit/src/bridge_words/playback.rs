@@ -1,5 +1,3 @@
-use std::time::SystemTime;
-
 use bae_bridge_playback::{BridgeNowPlayingDisplay, BridgeSidePausePrompt};
 use bae_bridge_shared::{
     bridge_side_pause_keep_pausing_key, bridge_side_pause_title_key, BridgeCountdown,
@@ -79,8 +77,6 @@ impl SidePauseWords for BridgeSidePausePrompt {
 }
 
 pub trait CountdownWords {
-    fn seconds_left(&self, now: SystemTime) -> u64;
-    fn line(&self, now: SystemTime, strings: &Strings) -> String;
     fn line_with_seconds(&self, seconds: u64, strings: &Strings) -> String;
     /// The lines to size a countdown from `seconds` by: in a tabular font, the widest of them is
     /// as wide as the widest line with up to that many seconds left.
@@ -88,16 +84,6 @@ pub trait CountdownWords {
 }
 
 impl CountdownWords for BridgeCountdown {
-    fn seconds_left(&self, now: SystemTime) -> u64 {
-        self.until
-            .duration_since(now)
-            .map_or(0, |left| left.as_secs().saturating_add(u64::from(left.subsec_nanos() != 0)))
-    }
-
-    fn line(&self, now: SystemTime, strings: &Strings) -> String {
-        self.line_with_seconds(self.seconds_left(now), strings)
-    }
-
     fn line_with_seconds(&self, seconds: u64, strings: &Strings) -> String {
         strings.core(&self.key, &[("seconds", Argument::Number(seconds.into()))]).into_owned()
     }

@@ -313,7 +313,9 @@ fn a_downloading_picture_rests_while_motion_is_reduced() {
 fn a_downloading_picture_rests_under_a_fixed_clock() {
     let painted = downloading_cover(|cx| {
         cx.set_reduce_motion(false);
-        cx.set_global(MotionSettings::default().child(Some(true)));
+        let motion = MotionSettings::default();
+        motion.set_fixed(true, cx);
+        cx.set_global(motion);
     });
     assert!(!painted.moves());
     // The tile is still painted, as a quad.

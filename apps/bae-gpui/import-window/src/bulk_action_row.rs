@@ -74,7 +74,7 @@ impl GpuiBulkActionRow {
             .min_w_0()
             .text_color(theme.color(color))
             .child(shown_text(label.clone(), cx));
-        let chip = StatusChip { label: count.clone().into(), tone, icon: None, solid: false }
+        let chip = StatusChip { label: count.clone().into(), tone, solid: false }
             .element(theme, strings, cx);
         let surface = div()
             .w_full()

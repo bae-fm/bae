@@ -67,13 +67,8 @@ impl GpuiImportFolderLine {
         let placement = self.tab.map(|tab| {
             let focus = kept_focus((self.id.clone(), "tab"), window, cx);
             let label: SharedString = Self::label(tab, strings).into_owned().into();
-            let chip = StatusChip {
-                label: label.clone(),
-                tone: StatusTone::Accent,
-                icon: None,
-                solid: false,
-            }
-            .element(theme, strings, cx);
+            let chip = StatusChip { label: label.clone(), tone: StatusTone::Accent, solid: false }
+                .element(theme, strings, cx);
             let control = Control::new((self.id.clone(), "tab"), label.clone(), &focus);
             let view = control.element(
                 div().flex_none().rounded(ThemeRadius::CONTROL).child(chip),

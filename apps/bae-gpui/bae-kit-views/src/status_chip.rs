@@ -1,19 +1,15 @@
 use bae_gpui_bae_kit::{
     bridge_words::StatusTone,
     strings::Strings,
-    theme::{
-        GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeOpacity, ThemeRadius,
-        ThemeSpace,
-    },
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeOpacity, ThemeRadius, ThemeSpace},
 };
 use gpui::{AnyElement, App, IntoElement, ParentElement, Rgba, SharedString, Styled};
 
-use crate::{control::symbol, shot_elements::shown_text};
+use crate::shot_elements::shown_text;
 
 pub struct StatusChip {
     pub label: SharedString,
     pub tone: StatusTone,
-    pub icon: Option<&'static str>,
     /// Draws the tint over the surface colour, so that a selection behind the
     /// chip does not show through it.
     pub solid: bool,
@@ -28,7 +24,6 @@ impl StatusChip {
             .flex()
             .font(style.font_for(strings.locales().translation()))
             .items_center()
-            .gap(ThemeSpace::INLINE)
             .px(ThemeSpace::COMPACT)
             .py(ThemeSpace::LINE)
             .rounded(ThemeRadius::CHIP)
@@ -38,7 +33,6 @@ impl StatusChip {
                 color.opacity(ThemeOpacity::TINT)
             })
             .text_color(color)
-            .children(self.icon.map(|icon| symbol(icon, GpuiThemeIcon::CHIP.symbol_size(), color)))
             .child(shown_text(self.label, cx))
             .into_any_element()
     }

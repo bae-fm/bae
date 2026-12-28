@@ -101,7 +101,7 @@ impl CountLook {
         cx: &mut App,
     ) {
         label.update(cx, |label, cx| {
-            label.measure(widest, Some(self.font.clone()), cx);
+            label.measure(widest, self.font.clone(), cx);
             label.show(words, cx);
         });
     }

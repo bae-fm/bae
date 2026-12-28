@@ -106,7 +106,11 @@ async fn a_new_playback_line_renders_no_part_of_the_bar_but_the_seek_bar(_cx: &m
 async fn badge(motion_off: bool) -> ViewStage<GpuiQueueAddBadge> {
     ViewStage::open(
         px(100.),
-        move |_, cx| cx.set_global(MotionSettings::default().child(Some(motion_off))),
+        move |_, cx| {
+            let motion = MotionSettings::default();
+            motion.set_fixed(motion_off, cx);
+            cx.set_global(motion);
+        },
         |sources, cx| {
             let strings = english().into_entity(cx);
             let theme = GpuiTheme::resolve(Default::default(), gpui::WindowAppearance::Dark);

@@ -68,7 +68,6 @@ pub struct PaintedElement {
 pub enum Paint {
     Frame,
     Element(PaintedElement),
-    ScrollClip(Bounds<Pixels>),
     Slot(Bounds<Pixels>),
 }
 
@@ -187,16 +186,6 @@ fn observe(element: impl IntoElement, observation: Observation, cx: &App) -> Any
         Observed { element, observation: Some(observation) }.into_any()
     } else {
         element
-    }
-}
-
-/// Records the final bounds of a scroll viewport in the window.
-pub fn scroll_clip(bounds: Bounds<Pixels>, window: &Window, cx: &App) {
-    if let Some(recorder) = cx.try_global::<ShotPaint>() {
-        let bounds = bounds.intersect(&window.content_mask().bounds);
-        if !bounds.is_empty() {
-            (recorder.observe.borrow_mut())(Paint::ScrollClip(bounds));
-        }
     }
 }
 

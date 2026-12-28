@@ -12434,8 +12434,8 @@ work before the capture proceeds. A picture that a scene's fake core never
 answers stays loading, and the wait finishes around it.
 The harness then refreshes the window and records visible elements from the
 final paint. The renderer reads pixels from that same draw. The shot saves
-the picture at 2× and reports, in logical window points, element positions,
-scroll clips and the box of each stand-in the app drew. A stand-in is the box
+the picture at 2× and reports, in logical window points, element positions
+and the box of each stand-in the app drew. A stand-in is the box
 that a component's preview draws in place of content that another component
 draws. The harness attempts each selected scene. For a scene whose draw
 or write fails or panics, the harness writes the reason into
@@ -13161,8 +13161,7 @@ start without a desktop setting. With reduced motion, progress
 fills change immediately and the pill on a track with unknown length holds
 still. A spinner advances in eight steps over 800 milliseconds, or over
 2.4 seconds with reduced motion. An unnamed spinner announces “Loading”.
-Shots freeze the indicators. A child window or sheet uses the parent's
-fixed motion setting unless it sets its own. On Windows and Linux, spinners,
+Shots freeze the indicators. On Windows and Linux, spinners,
 progress fills and the logo also rest in a window that the desktop does not
 show. The window draws again each time the desktop starts showing it, the
 first time after it opens hidden included, and their motion starts then.

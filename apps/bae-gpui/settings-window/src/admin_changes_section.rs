@@ -196,7 +196,7 @@ fn row<H: LibrarySessionHandle + LibraryCalls>(
     let asked: SharedString = change.asked(strings).into_owned().into();
     let why = change.ended_why(strings).map(|why| why.into_owned());
     let dismiss: SharedString = text!(strings, Localizable, "Dismiss").into_owned().into();
-    let chip = StatusChip { label: word.into_owned().into(), tone, icon: None, solid: false }
+    let chip = StatusChip { label: word.into_owned().into(), tone, solid: false }
         .element(theme, strings, cx);
 
     let mut row = GpuiRow::new(asked);

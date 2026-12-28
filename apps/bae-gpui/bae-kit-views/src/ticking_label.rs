@@ -93,11 +93,7 @@ impl TickingLabel {
         }
     }
 
-    pub fn measure(&mut self, widest: SharedString, font: Option<Font>, cx: &mut Context<Self>) {
-        let Some(font) = font else {
-            (self.report_bug)("The ticking label lost its font".into());
-            return;
-        };
+    pub fn measure(&mut self, widest: SharedString, font: Font, cx: &mut Context<Self>) {
         if self.widest != [widest.clone()] || self.font != font {
             self.widest = vec![widest];
             self.font = font;

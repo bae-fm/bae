@@ -20,8 +20,6 @@ pub use outbox_store::OutboxStore;
 pub use screen_subscription::{Delivery, ScreenSubscription, SubscriptionEnd};
 pub use unanswered_count::{await_answer, PendingAnswer, UnansweredCommand, UnansweredCount};
 
-pub use bae_gpui_bae_kit::BridgePlaybackContext as QueuePlaybackContext;
-
 #[derive(Clone, Debug, PartialEq)]
 pub struct SearchResults {
     pub query: String,

@@ -109,13 +109,8 @@ impl GpuiSettingsSidebar {
                     .when(chosen, |row| row.bg(theme.accent_colors().selection))
                     .child(shot_elements::shown_text(title, cx))
                     .children(status.map(|status| {
-                        StatusChip {
-                            label: status.label.clone(),
-                            tone: status.tone,
-                            icon: None,
-                            solid: chosen,
-                        }
-                        .element(theme, strings, cx)
+                        StatusChip { label: status.label.clone(), tone: status.tone, solid: chosen }
+                            .element(theme, strings, cx)
                     }));
                 let view = control.element(row, Role::Tab, theme).aria_selected(chosen);
                 let mut semantics =

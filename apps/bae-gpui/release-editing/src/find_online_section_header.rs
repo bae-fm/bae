@@ -89,7 +89,6 @@ impl FindOnlineSectionGlyph {
                 StatusChip {
                     label: strings.ungrouped_integer(0).into(),
                     tone: StatusTone::Neutral,
-                    icon: None,
                     solid: false,
                 }
                 .element(theme, strings, cx),

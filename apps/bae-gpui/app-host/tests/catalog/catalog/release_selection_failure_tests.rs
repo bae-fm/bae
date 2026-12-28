@@ -71,9 +71,6 @@ async fn unexpected_details_copy_whole(diagnostic_text: &str) {
 
     let failure = stage.failure();
     assert_eq!(failure.detail.as_deref(), Some(diagnostic_text));
-    assert!(failure
-        .detail_summary()
-        .is_some_and(|line| line.contains("Unsupported artwork input")));
     assert!(!failure.line.is_empty());
     assert_eq!(stage.copy_details(), diagnostic_text);
     stage.window.finish();

@@ -53,7 +53,6 @@ fn repeated_detail_is_not_shown() {
     let displayed = error.display_error(&strings).expect("import error");
     assert_eq!(displayed.line, Category::FilesAlreadyImported.text(&strings));
     assert!(displayed.detail.is_none());
-    assert_eq!(displayed.detail_summary(), None);
 }
 
 #[test]
@@ -135,47 +134,6 @@ fn context_preserves_typed_error() {
     assert_eq!(contextual.line, format!("Downloads (/Volumes/Music): {}", error.line));
     assert_eq!(contextual.detail.as_deref(), Some("connection reset"));
     assert_eq!(contextual.offers_retry, error.offers_retry);
-}
-
-#[test]
-fn detail_summary_is_the_concrete_fault() {
-    let error = diagnostic(Category::Internal, "sync cycle: pull Store commits: database: retained Merge replay has an unresolved foreign-key dependency");
-    let displayed = error.display_error(&strings("en-US")).expect("internal error");
-    let summary = displayed.detail_summary().expect("summary");
-    assert!(summary.starts_with("sync cycle: pull Store commits"));
-    assert!(summary.ends_with("unresolved foreign-key dependency"));
-    assert_ne!(displayed.line, summary);
-}
-
-#[test]
-fn detail_summary_is_bounded_to_one_line() {
-    let strings = strings("en-US");
-    let multiline = diagnostic(Category::Database, "no such table: albums\nbacktrace:\n  frame 0");
-    assert_eq!(
-        multiline.display_error(&strings).expect("database error").detail_summary().as_deref(),
-        Some("no such table: albums")
-    );
-    let long = "context ".repeat(60) + "end";
-    let displayed =
-        diagnostic(Category::Database, &long).display_error(&strings).expect("database error");
-    let summary = displayed.detail_summary().expect("summary");
-    assert_eq!(summary.chars().count(), 181);
-    assert!(summary.ends_with('…'));
-    assert_eq!(displayed.detail, Some(long));
-}
-
-#[test]
-fn no_detail_no_summary() {
-    let strings = strings("en-US");
-    let not_found = BridgeError::NotFound { entity: BridgeEntityKind::Library, id: "a".into() };
-    assert_eq!(not_found.display_error(&strings).expect("missing library").detail_summary(), None);
-    assert_eq!(
-        diagnostic(Category::Internal, "  \n ")
-            .display_error(&strings)
-            .expect("internal error")
-            .detail_summary(),
-        None
-    );
 }
 
 #[test]

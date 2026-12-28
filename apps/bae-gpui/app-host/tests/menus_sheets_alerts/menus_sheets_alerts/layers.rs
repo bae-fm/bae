@@ -768,9 +768,8 @@ async fn resize_builds_no_content(_cx: &mut TestAppContext) {
     stage.finish();
 }
 
-/// A sheet's content that waits, in a motion scope that is frozen.
+/// A sheet's content that waits.
 struct WaitingContent {
-    motion: MotionSettings,
     focus: FocusHandle,
 }
 
@@ -778,19 +777,21 @@ impl Render for WaitingContent {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = GpuiTheme::resolve(Default::default(), window.appearance());
-        div()
-            .track_focus(&self.focus)
-            .child(GpuiSpinner::named_only("Loading", theme).in_motion_scope(self.motion.clone()))
+        div().track_focus(&self.focus).child(GpuiSpinner::named_only("Loading", theme))
     }
 }
 
 #[gpui::test]
 async fn a_frozen_spinner_over_a_sheet_asks_for_no_draw(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
-    open_sheet(&mut stage, |window, cx| {
-        let motion = MotionSettings::for_window(window, cx).child(Some(true));
+    stage.update(|_, _, cx| {
+        let motion = MotionSettings::default();
+        motion.set_fixed(true, cx);
+        cx.set_global(motion);
+    });
+    open_sheet(&mut stage, |_, cx| {
         let focus = cx.focus_handle();
-        let content = cx.new(|_| WaitingContent { motion, focus: focus.clone() });
+        let content = cx.new(|_| WaitingContent { focus: focus.clone() });
         (content.into(), focus)
     });
     let budget = WorkBudget::discrete("A frozen spinner over a sheet")

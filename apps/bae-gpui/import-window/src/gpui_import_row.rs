@@ -255,7 +255,6 @@ impl<H: ImageCore> GpuiImportRow<H> {
             let chip = StatusChip {
                 label: badge.says.text(strings).into(),
                 tone: badge.tone.into(),
-                icon: None,
                 solid: false,
             };
             return Some(chip.element(theme, strings, cx));

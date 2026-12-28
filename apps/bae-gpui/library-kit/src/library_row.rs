@@ -287,13 +287,8 @@ impl LibraryRowShown {
                     )
                     .children(chip.map(|chip| {
                         div().flex_none().child(
-                            StatusChip {
-                                label: chip,
-                                tone: StatusTone::Accent,
-                                icon: None,
-                                solid: false,
-                            }
-                            .element(theme, strings, cx),
+                            StatusChip { label: chip, tone: StatusTone::Accent, solid: false }
+                                .element(theme, strings, cx),
                         )
                     })),
             )

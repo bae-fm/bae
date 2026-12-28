@@ -424,8 +424,7 @@ impl GpuiIdentifierBand {
         ));
         let control = Control::new("identifier-candidates", title.clone(), &self.candidates_focus)
             .enabled(self.enabled);
-        let chip =
-            StatusChip { label: title.into(), tone: StatusTone::Neutral, icon: None, solid: false };
+        let chip = StatusChip { label: title.into(), tone: StatusTone::Neutral, solid: false };
         let button = control
             .element(div(), Role::Button, theme)
             .aria_expanded(self.lists_catalog_candidates)

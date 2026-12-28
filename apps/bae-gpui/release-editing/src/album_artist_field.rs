@@ -246,7 +246,6 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiAlbumArtistField<S, H> {
                     let chip = StatusChip {
                         label: badge.clone().into(),
                         tone: StatusTone::Accent,
-                        icon: None,
                         solid: false,
                     };
                     div().flex_none().child(chip.element(theme, strings, cx))

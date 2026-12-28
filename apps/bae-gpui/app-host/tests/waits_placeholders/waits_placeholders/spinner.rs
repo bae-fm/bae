@@ -13,7 +13,6 @@ use crate::test_strings::english;
 use crate::FakeApp;
 
 struct SpinnerFixture {
-    scope: MotionSettings,
     shown: bool,
     label: Option<Strings>,
 }
@@ -26,7 +25,7 @@ impl Render for SpinnerFixture {
                 Some(strings) => GpuiSpinner::unnamed(strings, theme()),
                 None => GpuiSpinner::new("Reading audio…", theme()),
             };
-            root.child(spinner.in_motion_scope(self.scope.clone()))
+            root.child(spinner)
         });
         ViewWorkCounter::root(root, cx)
     }
@@ -43,10 +42,9 @@ async fn check_cadence(reduced: bool) {
         cx.set_reduce_motion(reduced);
         ViewWorkCounter::install(cx)
     });
-    let (handle, mut input) = mount(&app, 220., 40., |_, cx| {
-        cx.new(|_| SpinnerFixture { scope: MotionSettings::default(), shown: true, label: None })
-    })
-    .await;
+    let (handle, mut input) =
+        mount(&app, 220., 40., |_, cx| cx.new(|_| SpinnerFixture { shown: true, label: None }))
+            .await;
     let interval = if reduced { 300 } else { 100 };
     counter.take();
     for _ in 0..8 {
@@ -72,10 +70,9 @@ async fn stops_when_it_leaves_the_window_and_starts_when_a_window_takes_it_back(
 ) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let counter = app.cx.update(ViewWorkCounter::install);
-    let (handle, mut input) = mount(&app, 220., 40., |_, cx| {
-        cx.new(|_| SpinnerFixture { scope: MotionSettings::default(), shown: true, label: None })
-    })
-    .await;
+    let (handle, mut input) =
+        mount(&app, 220., 40., |_, cx| cx.new(|_| SpinnerFixture { shown: true, label: None }))
+            .await;
     app.cx
         .update(|cx| {
             handle.update(cx, |root, _, cx| {
@@ -104,15 +101,14 @@ async fn stops_when_it_leaves_the_window_and_starts_when_a_window_takes_it_back(
     app.finish();
 }
 
-/// A spinner in the scope `nested` makes of a window's settings turns, then stops once the
-/// window holds its spinners still if `fixed`, and turns once the window lets them go.
-async fn check_fixed_scope(nested: impl FnOnce(&MotionSettings) -> MotionSettings, fixed: bool) {
+#[gpui::test]
+async fn holds_still_in_a_window_that_holds_spinners_still(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-    let parent = MotionSettings::default();
+    let motion = MotionSettings::default();
     let counter = app.cx.update(ViewWorkCounter::install);
-    let scope = nested(&parent);
+    app.cx.update(|cx| cx.set_global(motion.clone()));
     let (handle, mut input) = mount(&app, 220., 40., |_, cx| {
-        cx.new(|_| SpinnerFixture { scope, shown: true, label: Some(english()) })
+        cx.new(|_| SpinnerFixture { shown: true, label: Some(english()) })
     })
     .await;
     let draws_in_300_ms = || {
@@ -122,33 +118,11 @@ async fn check_fixed_scope(nested: impl FnOnce(&MotionSettings) -> MotionSetting
     };
     assert_eq!(draws_in_300_ms(), 1);
 
-    app.cx.update(|cx| parent.set_fixed(true, cx));
-    assert_eq!(draws_in_300_ms(), usize::from(!fixed));
+    app.cx.update(|cx| motion.set_fixed(true, cx));
+    assert_eq!(draws_in_300_ms(), 0);
 
-    app.cx.update(|cx| parent.set_fixed(false, cx));
+    app.cx.update(|cx| motion.set_fixed(false, cx));
     assert_eq!(draws_in_300_ms(), 1);
     input.visual.update(|window, _| window.remove_window());
     app.finish();
-}
-
-#[gpui::test]
-async fn holds_still_in_a_window_that_holds_spinners_still(_cx: &mut TestAppContext) {
-    check_fixed_scope(Clone::clone, true).await;
-}
-
-#[gpui::test]
-async fn holds_still_in_a_child_window_of_a_window_that_holds_spinners_still(
-    _cx: &mut TestAppContext,
-) {
-    check_fixed_scope(|parent| parent.child(None), true).await;
-}
-
-#[gpui::test]
-async fn holds_still_in_a_sheet_of_a_window_that_holds_spinners_still(_cx: &mut TestAppContext) {
-    check_fixed_scope(|parent| parent.child(None).child(None), true).await;
-}
-
-#[gpui::test]
-async fn a_window_set_on_its_own_ignores_its_parent(_cx: &mut TestAppContext) {
-    check_fixed_scope(|parent| parent.child(Some(false)), false).await;
 }

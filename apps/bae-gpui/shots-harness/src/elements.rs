@@ -8,7 +8,6 @@ use crate::BoardSize;
 pub(crate) struct Frame {
     pub(crate) paints: usize,
     elements: Vec<PaintedElement>,
-    clips: Vec<Bounds<Pixels>>,
     slots: Vec<Bounds<Pixels>>,
 }
 
@@ -21,7 +20,6 @@ impl Frame {
                 self.elements.push(element);
                 return Some(index);
             }
-            Paint::ScrollClip(bounds) => self.clips.push(bounds),
             Paint::Slot(bounds) => self.slots.push(bounds),
         }
         None
@@ -63,7 +61,6 @@ impl Frame {
             size: LogicalSize { width: size.width, height: size.height },
             scale,
             elements,
-            clips: self.clips.iter().copied().map(Rect::from).collect(),
             slots: self.slots.iter().copied().map(Rect::from).collect(),
         })
     }
@@ -76,8 +73,6 @@ struct ElementList<'a> {
     size: LogicalSize,
     scale: f32,
     elements: Vec<Element<'a>>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    clips: Vec<Rect>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     slots: Vec<Rect>,
 }

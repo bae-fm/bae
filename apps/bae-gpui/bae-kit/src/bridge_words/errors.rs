@@ -22,6 +22,9 @@ use crate::{
     BridgeMessage, BridgePendingReason,
 };
 
+/// How many graphemes of a diagnostic an excerpt keeps.
+const EXCERPT_GRAPHEMES: usize = 400;
+
 /// The localized line and original diagnostic a failure shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DisplayError {
@@ -65,17 +68,12 @@ impl DisplayError {
     }
 
     pub fn detail_excerpt(&self) -> Option<String> {
-        self.detail.as_deref().map(|detail| excerpt(detail, 400))
-    }
-
-    pub fn detail_summary(&self) -> Option<String> {
-        let first = self
-            .detail
-            .as_deref()?
-            .split(['\n', '\r', '\u{000b}', '\u{000c}', '\u{0085}', '\u{2028}', '\u{2029}'])
-            .next()?
-            .trim();
-        (!first.is_empty()).then(|| excerpt(first, 180))
+        self.detail.as_deref().map(|detail| {
+            match detail.grapheme_indices(true).nth(EXCERPT_GRAPHEMES) {
+                Some((end, _)) => format!("{}…", &detail[..end]),
+                None => detail.to_owned(),
+            }
+        })
     }
 
     pub fn adding_context(mut self, context: &str, strings: &Strings) -> Self {
@@ -86,13 +84,6 @@ impl DisplayError {
     pub fn rewording(mut self, reword: impl FnOnce(&str) -> String) -> Self {
         self.line = reword(&self.line);
         self
-    }
-}
-
-fn excerpt(text: &str, length: usize) -> String {
-    match text.grapheme_indices(true).nth(length) {
-        Some((end, _)) => format!("{}…", &text[..end]),
-        None => text.to_owned(),
     }
 }
 

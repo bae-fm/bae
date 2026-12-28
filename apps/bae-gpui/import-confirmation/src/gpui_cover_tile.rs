@@ -97,7 +97,6 @@ impl GpuiCoverTile {
                 let chip = StatusChip {
                     label: cover_word.into(),
                     tone: StatusTone::Neutral,
-                    icon: None,
                     solid: false,
                 };
                 title.child(div().flex_none().child(chip.element(theme, strings, cx)))

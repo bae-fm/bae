@@ -258,8 +258,9 @@ async fn track_fixture(
 ) -> (Entity<GpuiProgressTrack>, HarnessWindow, ViewWorkCounter) {
     let (track, counter) = app.cx.update(|cx| {
         cx.set_reduce_motion(false);
-        let scope = MotionSettings::default().child(Some(fixed));
-        cx.set_global(scope);
+        let motion = MotionSettings::default();
+        motion.set_fixed(fixed, cx);
+        cx.set_global(motion);
         let track = cx.new(|cx| GpuiProgressTrack::new("transfer-track", theme(), cx));
         track.update(cx, |track, cx| {
             track.show(

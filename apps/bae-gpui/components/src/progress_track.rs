@@ -151,7 +151,7 @@ impl GpuiProgressTrack {
             let Some(entity) = view.upgrade() else { return };
             let state = entity.read(cx);
             let Some(paint) = state.paint.get() else { return };
-            let fixed = MotionSettings::for_window(window, cx).is_fixed();
+            let fixed = MotionSettings::fixed_in(window, cx);
             let (fill, moving) =
                 state.sample(cx.background_executor().now(), fixed, cx.reduce_motion());
             if !window.is_visible() {
@@ -171,7 +171,7 @@ impl GpuiProgressTrack {
 impl Render for GpuiProgressTrack {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
-        let fixed = MotionSettings::for_window(window, cx).is_fixed();
+        let fixed = MotionSettings::fixed_in(window, cx);
         let (fill, moving) = self.sample(cx.background_executor().now(), fixed, cx.reduce_motion());
         let paint = self.paint.clone();
         let pending = self.pending.clone();

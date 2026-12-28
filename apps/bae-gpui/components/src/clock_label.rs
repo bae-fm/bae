@@ -41,9 +41,8 @@ pub fn measure_clock(
     cx: &mut App,
 ) {
     let widest = strings.read(cx).widest_duration_clock(counts_down).into();
-    label.update(cx, |label, cx| {
-        label.measure(widest, Some(GpuiThemeTextStyle::FINE.tabular_font()), cx)
-    });
+    label
+        .update(cx, |label, cx| label.measure(widest, GpuiThemeTextStyle::FINE.tabular_font(), cx));
 }
 
 /// A clock as wide as the widest it can read in the person's language.

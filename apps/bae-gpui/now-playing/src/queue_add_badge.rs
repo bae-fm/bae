@@ -86,7 +86,7 @@ impl Render for GpuiQueueAddBadge {
         let Some(Shown { count, leaving }) = self.shown else {
             return div().into_any_element();
         };
-        let motion_off = MotionSettings::for_window(window, cx).is_fixed();
+        let motion_off = MotionSettings::fixed_in(window, cx);
         if leaving && motion_off {
             return div().into_any_element();
         }

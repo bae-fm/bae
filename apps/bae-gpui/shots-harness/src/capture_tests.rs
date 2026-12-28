@@ -1,9 +1,7 @@
 use std::{path::PathBuf, sync::Arc};
 
 use bae_gpui_bae_kit::theme::GpuiThemeTextStyle;
-use bae_gpui_bae_kit_views::shot_elements::{
-    observed, scroll_clip, shot_root, shot_slot, Role, Semantics,
-};
+use bae_gpui_bae_kit_views::shot_elements::{observed, shot_root, shot_slot, Role, Semantics};
 use gpui::{
     canvas, div, img, point, px, rgb, AppContext, Context, InteractiveElement, IntoElement,
     ParentElement, Render, RenderImage, ScrollHandle, StatefulInteractiveElement, Styled, Window,
@@ -52,36 +50,23 @@ impl Render for Tiles {
                 .flex()
                 .gap(px(12.))
                 .child(
-                    div()
-                        .relative()
-                        .size(px(72.))
-                        .child(
-                            canvas(
-                                |_, _, _| (),
-                                |bounds, (), window, cx| {
-                                    scroll_clip(bounds, window, cx);
-                                },
-                            )
-                            .absolute()
-                            .size_full(),
-                        )
-                        .child(
-                            div()
-                                .id("scroller")
-                                .size_full()
-                                .flex()
-                                .flex_col()
-                                .overflow_y_scroll()
-                                .track_scroll(&self.scroll)
-                                .child(div().h(px(24.)).flex_shrink_0())
-                                .child(observed(text, text_semantics, cx))
-                                .child(observed(
-                                    img(self.image.clone()).size(px(24.)).flex_shrink_0(),
-                                    image_semantics,
-                                    cx,
-                                ))
-                                .child(div().h(px(80.)).flex_shrink_0()),
-                        ),
+                    div().size(px(72.)).child(
+                        div()
+                            .id("scroller")
+                            .size_full()
+                            .flex()
+                            .flex_col()
+                            .overflow_y_scroll()
+                            .track_scroll(&self.scroll)
+                            .child(div().h(px(24.)).flex_shrink_0())
+                            .child(observed(text, text_semantics, cx))
+                            .child(observed(
+                                img(self.image.clone()).size(px(24.)).flex_shrink_0(),
+                                image_semantics,
+                                cx,
+                            ))
+                            .child(div().h(px(80.)).flex_shrink_0()),
+                    ),
                 )
                 .child(observed(
                     div().w(px(36.)).h(px(24.)).bg(rgb(0xdddddd)).shadow_md(),
@@ -130,7 +115,6 @@ fn gpui_capture_matches_a_fresh_draw_at_two_x() {
 
     let json: serde_json::Value = serde_json::from_slice(&first.json).unwrap();
     assert_eq!(json["scale"], 2.0);
-    assert_eq!(json["clips"][0], serde_json::json!({"x":10.0,"y":10.0,"width":72.0,"height":72.0}));
     let elements = json["elements"].as_array().unwrap();
     let text = elements.iter().find(|element| element["role"] == "text").unwrap();
     assert_eq!(text["label"], "Clipped words");

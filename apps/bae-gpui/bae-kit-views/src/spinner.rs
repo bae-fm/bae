@@ -35,7 +35,6 @@ enum SpinnerLabel {
 pub struct GpuiSpinner {
     label: SpinnerLabel,
     theme: GpuiTheme,
-    motion: Option<MotionSettings>,
     side: Pixels,
 }
 
@@ -59,7 +58,7 @@ impl GpuiSpinner {
     }
 
     fn labelled(label: SpinnerLabel, theme: GpuiTheme) -> Self {
-        Self { label, theme, motion: None, side: SIDE }
+        Self { label, theme, side: SIDE }
     }
 
     /// Draw the spokes in a square `side` wide.
@@ -67,18 +66,12 @@ impl GpuiSpinner {
         self.side = side;
         self
     }
-
-    pub fn in_motion_scope(mut self, motion: MotionSettings) -> Self {
-        self.motion = Some(motion);
-        self
-    }
 }
 
 impl RenderOnce for GpuiSpinner {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let motion = self.motion.unwrap_or_else(|| MotionSettings::for_window(window, cx));
         let interval = if cx.reduce_motion() { REDUCED_STEP } else { STEP };
-        let ticking = window.is_visible() && !motion.is_fixed();
+        let ticking = !MotionSettings::fixed_in(window, cx);
         let now = cx.background_executor().now();
         let state = window
             .use_keyed_state("spinner-cadence", cx, |_, _| Cadence { began: now, wake: None });

@@ -8,6 +8,8 @@ use bae_gpui_bae_kit::{
     strings::shipped_locales,
     text, BridgeCountdown, BridgeSideHeading, BridgeSidePausePrompt,
 };
+use bae_gpui_bae_kit_views::CountdownTimeline;
+use gpui::{AppContext, TestAppContext};
 
 use crate::test_strings::{english, strings_in};
 
@@ -78,29 +80,35 @@ fn picker_offers_every_choice() {
     assert_eq!(SIDE_PAUSE_CHOICES[1].0.text(&english()), "After 5 seconds");
 }
 
-#[test]
-fn seconds_left_round_up() {
+#[gpui::test]
+fn seconds_left_round_up(cx: &mut TestAppContext) {
     let countdown = countdown("side");
+    let mut left = |now| {
+        let timeline = cx.new(|cx| CountdownTimeline::new(countdown.clone(), now, cx));
+        timeline.read_with(cx, |timeline, _| timeline.seconds())
+    };
     let before = |ms| until() - Duration::from_millis(ms);
-    assert_eq!(countdown.seconds_left(before(5_000)), 5);
-    assert_eq!(countdown.seconds_left(before(4_001)), 5);
-    assert_eq!(countdown.seconds_left(before(4_000)), 4);
-    assert_eq!(countdown.seconds_left(before(1)), 1);
-    assert_eq!(countdown.seconds_left(until()), 0);
-    assert_eq!(countdown.seconds_left(until() + Duration::from_secs(3)), 0);
+    assert_eq!(left(before(5_000)), 5);
+    assert_eq!(left(before(4_001)), 5);
+    assert_eq!(left(before(4_000)), 4);
+    assert_eq!(left(before(1)), 1);
+    assert_eq!(left(until()), 0);
+    assert_eq!(left(until() + Duration::from_secs(3)), 0);
 }
 
 #[test]
 fn card_line_counts_down() {
     let strings = english();
-    let before = |ms| until() - Duration::from_millis(ms);
     assert_eq!(
-        countdown("side").line(before(5_000), &strings),
+        countdown("side").line_with_seconds(5, &strings),
         "The next side starts in 5 seconds."
     );
-    assert_eq!(countdown("side").line(before(900), &strings), "The next side starts in 1 second.");
     assert_eq!(
-        countdown("disc").line(before(15_000), &strings),
+        countdown("side").line_with_seconds(1, &strings),
+        "The next side starts in 1 second."
+    );
+    assert_eq!(
+        countdown("disc").line_with_seconds(15, &strings),
         "The next disc starts in 15 seconds."
     );
 }
