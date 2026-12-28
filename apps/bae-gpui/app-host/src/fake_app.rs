@@ -16,7 +16,6 @@ use bae_gpui::{
 use bae_gpui_app_test_support::{HarnessWindow, WindowStep};
 use bae_gpui_bae_kit::{
     appearance_preferences::{GpuiAppearance, GpuiAppearancePreferences},
-    fonts::{load_bundled_fonts, TEXT_FAMILY},
     restore_preference::GpuiRestorePreference,
     strings::{DesktopTimeZone, LocalePreferences, LocaleReadError, MessageBugs},
     theme::{GpuiTheme, GpuiWindowTheme},
@@ -30,7 +29,9 @@ use bae_gpui_services::{
     user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_settings_window::{BuildStamp, ChoosePicture, GpuiSettingsWindow};
-use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, ShotRenderer};
+use bae_gpui_shots_harness::{
+    bundled_text_system, BaeShotLook, BoardSize, CapturedShot, ShotRenderer,
+};
 use bae_gpui_test_support::{HeldCommand, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
@@ -38,7 +39,6 @@ use gpui::{
     Render, Task, TestAppContext, TestDispatcher, Tiling, VisualTestContext, Window,
     WindowAppearance, WindowHandle, WindowId,
 };
-use gpui_renderer_wgpu::CosmicTextSystem;
 
 use crate::{
     devices_window::{DevicesLook, DevicesWindow, OpenDevices},
@@ -256,8 +256,7 @@ impl FakeApp {
         zone: DesktopTimeZone,
         updates: impl FnOnce(&mut App) -> Updates,
     ) -> Self {
-        let fonts = Arc::new(CosmicTextSystem::new_without_system_fonts(TEXT_FAMILY));
-        load_bundled_fonts(fonts.as_ref()).expect("the test uses the shipped fonts");
+        let fonts = bundled_text_system().expect("the test uses the shipped fonts");
         let cx = TestAppContext::build_with_text_system(TestDispatcher::new(0), None, fonts);
         let host = Arc::new(host);
         let sorts = BrowseSortPreferences::new(settings.path());

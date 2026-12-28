@@ -9,7 +9,6 @@ use std::{
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    fonts::{load_bundled_fonts, TEXT_FAMILY},
     line_clock::LineNow,
     strings::Strings,
     theme::{AccentChoice, GpuiTheme, GpuiWindowTheme, ThemeOpacity},
@@ -24,13 +23,13 @@ use bae_gpui_fake_core::{
     fake_config, fake_current_track, FakePlayback, FakeStream, OwedAnswers, RecordedCall,
 };
 use bae_gpui_now_playing::{GpuiPlaybackProgress, GpuiVolumeSlider};
+use bae_gpui_shots_harness::bundled_text_system;
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, point, AppContext, Context, Entity, IntoElement, Modifiers, MouseButton, ParentElement,
     Pixels, Point, Render, Styled, TestAppContext, TestDispatcher, Window, WindowOptions,
 };
-use gpui_renderer_wgpu::CosmicTextSystem;
 use serde_json::Value;
 
 use crate::{component_window::dark_theme, followed_stores::held_parts, test_strings::english};
@@ -254,8 +253,7 @@ impl<View: Render> ViewStage<View> {
         set_up: impl FnOnce(&mut Sources, &mut gpui::App),
         build: impl FnOnce(&Sources, &mut Context<View>) -> View,
     ) -> Self {
-        let fonts = Arc::new(CosmicTextSystem::new_without_system_fonts(TEXT_FAMILY));
-        load_bundled_fonts(fonts.as_ref()).expect("the test uses the shipped fonts");
+        let fonts = bundled_text_system().expect("the test uses the shipped fonts");
         let cx = TestAppContext::build_with_text_system(TestDispatcher::new(0), None, fonts);
         let line = OwedAnswers::default();
         let (settling, work, sources, view, opening) = cx.update(|cx| {

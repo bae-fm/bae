@@ -1,9 +1,8 @@
-use std::sync::Arc;
-
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::fonts::{load_bundled_fonts, TEXT_FAMILY};
+use bae_gpui_bae_kit::fonts::TEXT_FAMILY;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, TickingLabel};
 use bae_gpui_fake_core::OwedAnswers;
+use bae_gpui_shots_harness::bundled_text_system;
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::{WorkBudget, TICKING_LABEL_TEXT_DRAWS, TICKING_LABEL_WIDTH_DRAWS};
 use gpui::{
@@ -11,7 +10,6 @@ use gpui::{
     ParentElement, Pixels, Render, Styled, TestAppContext, TestDispatcher, TextAlign, Window,
     WindowOptions,
 };
-use gpui_renderer_wgpu::CosmicTextSystem;
 
 struct Row {
     label: Entity<TickingLabel>,
@@ -40,8 +38,7 @@ struct Fixture {
 
 impl Fixture {
     async fn mount(widest: &'static str) -> Self {
-        let fonts = Arc::new(CosmicTextSystem::new_without_system_fonts(TEXT_FAMILY));
-        load_bundled_fonts(fonts.as_ref()).expect("the fixture uses the shipped fonts");
+        let fonts = bundled_text_system().expect("the fixture uses the shipped fonts");
         let cx = TestAppContext::build_with_text_system(TestDispatcher::new(0), None, fonts);
         let (label, settling, work, opening) = cx.update(|cx| {
             cx.set_reduce_motion(true);
