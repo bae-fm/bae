@@ -372,9 +372,21 @@ import BaeKitConcurrency
             let frames = MacMenuMetrics.frames(of: entries, width: size.width)
             var elements: [MenuItemElement] = []
             for (index, entry) in entries.enumerated() {
-                guard let title = entry.title else { continue }
+                // A note is read as the text it is; a divider and a header
+                // are not read.
+                let title: String
+                let role: NSAccessibility.Role
+                if case .note(let words) = entry {
+                    (title, role) = (words, .staticText)
+                }
+                else if let own = entry.title {
+                    (title, role) = (own, .menuItem)
+                }
+                else {
+                    continue
+                }
                 let element = MenuItemElement()
-                element.setAccessibilityRole(.menuItem)
+                element.setAccessibilityRole(role)
                 element.setAccessibilityLabel(title)
                 element.setAccessibilityParent(host)
                 if case .item(let item) = entry {
