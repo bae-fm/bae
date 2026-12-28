@@ -1,12 +1,15 @@
 //! What a person does on a shot scene's settled window before its picture.
 
-use std::time::Duration;
+use std::{path::PathBuf, time::Duration};
 
 use bae_gpui::RootView;
 use bae_gpui_app_test_support::{click, painted_elements};
 use bae_gpui_bae_kit::theme::GpuiWindowTheme;
-use bae_gpui_bae_kit_views::{shot_elements, view_work_counter::ViewWorkCounter};
-use bae_gpui_fake_core::FakeBridgeHost;
+use bae_gpui_bae_kit_views::{
+    shot_elements::{self, Role},
+    view_work_counter::ViewWorkCounter,
+};
+use bae_gpui_fake_core::{FakeBridgeHost, FakeFilePicker};
 use bae_gpui_services::settings_navigation::SettingsPage;
 use bae_gpui_settings_window::GpuiSettingsWindow;
 use bae_gpui_shots_harness::BaeShotLook;
@@ -54,6 +57,8 @@ pub struct SceneHands<'a> {
     settling: &'a Settling,
     /// The computer's core, whose answers and steps the scene gives.
     pub host: &'a FakeBridgeHost,
+    /// The computer's file picker, whose answer the scene chooses.
+    picker: FakeFilePicker,
     /// The held calls whose commands the picture shows running, released after it.
     running: Vec<String>,
     /// The window's content once a second window's was drawn over it.
@@ -67,13 +72,19 @@ impl<'a> SceneHands<'a> {
         window: WindowHandle<RootView<FakeBridgeHost>>,
         settling: &'a Settling,
         host: &'a FakeBridgeHost,
+        picker: FakeFilePicker,
     ) -> Self {
-        Self { cx, window, settling, host, running: Vec::new(), two_windows: None }
+        Self { cx, window, settling, host, picker, running: Vec::new(), two_windows: None }
     }
 
     /// The held calls whose commands the picture shows running.
     pub(crate) fn into_running(self) -> Vec<String> {
         self.running
+    }
+
+    /// Has the computer's file picker answer with `path` when the app next asks it.
+    pub fn choose_file(&self, path: impl Into<PathBuf>) {
+        self.picker.choose(path.into());
     }
 
     /// Clicks the first control or line that says `label`, and waits for the app to settle.
@@ -96,6 +107,22 @@ impl<'a> SceneHands<'a> {
         })?;
         // None that says it fails as a press of the first does.
         self.press_nth(label, said.saturating_sub(1))
+    }
+
+    /// Clicks the `nth` button that says `label`, counting from the top of the paint order,
+    /// among the controls that say it, and waits for the app to settle.
+    pub fn press_button(&mut self, label: &str, nth: usize) -> gpui::Result<()> {
+        self.cx.update_window(self.window.into(), |_, window, cx| {
+            let painted = painted_elements(window, cx);
+            let mut buttons =
+                painted.iter().filter(|(role, said, _)| *role == Role::Button && said == label);
+            let (_, _, bounds) = buttons.nth(nth).ok_or_else(|| {
+                std::io::Error::other(format!("No button {nth} says {label}: {painted:?}"))
+            })?;
+            click_at(bounds.center(), MouseButton::Left, Modifiers::none(), window, cx);
+            Ok::<_, std::io::Error>(())
+        })??;
+        self.settle()
     }
 
     /// Clicks the first control or line that says `label` with the platform's key that adds a

@@ -23,7 +23,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::{ViewWorkCounter, WindowWork};
-use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, FakeScannerCamera};
+use bae_gpui_fake_core::{FakeBridgeHost, FakeFilePicker, FakeLibrary, FakeScannerCamera};
 use bae_gpui_services::{
     file_manager::FileManagerError, settings_navigation::SettingsPage,
     user_defaults_codable::BrowseSortPreferences,
@@ -365,6 +365,9 @@ impl FakeApp {
         let host = Arc::new(fixture);
         let app_host = host.clone();
         let restore = GpuiRestorePreference::open(settings.path());
+        let picker = FakeFilePicker::default();
+        let mut computer = FakeScannerCamera::default().computer();
+        computer.pick_path = picker.pick_path();
         let root = cx.update(|cx| {
             cx.set_global(GpuiAppearancePreferences::open(settings.path()));
             player_root_with_host(
@@ -376,7 +379,7 @@ impl FakeApp {
                 sorts,
                 restore,
                 Rc::new(|_| {}),
-                FakeScannerCamera::default().computer(),
+                computer,
                 DEVELOPMENT_BUILD,
                 FirstRequest::Discover,
                 None,
@@ -391,7 +394,7 @@ impl FakeApp {
             settling
                 .wait_for_shot(&mut cx, held.as_ref(), unanswered)
                 .map_err(std::io::Error::other)?;
-            let mut hands = SceneHands::new(&mut cx, window, &settling, &host);
+            let mut hands = SceneHands::new(&mut cx, window, &settling, &host, picker);
             let acted = act(&mut hands);
             running = hands.into_running();
             acted?;

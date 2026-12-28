@@ -48,10 +48,7 @@ body{margin:0;background:var(--background)}
       </x-import>
     </div>
   </div>
-  <x-import component-from-global-scope="Bae.GpuiSheet" overlay="{{yes}}" nested="{{yes}}" width="1100" height="760">
-    <x-import component-from-global-scope="Bae.GpuiPictureSections" selected="Kept:2" copied="Discogs:3" discogsNotice="{{yes}}" discogsCopy="Kept:2"></x-import>
-  </x-import>
-  <x-import component-from-global-scope="Bae.GpuiSheet" overlay="{{yes}}" dimmed="{{yes}}" width="900" height="720">
+  <x-import component-from-global-scope="Bae.GpuiSheet" overlay="{{yes}}" dimmed="{{yes}}" title="Edit" width="900" height="720">
     <x-import component-from-global-scope="Bae.GpuiModalHeader" title="Edit" subtitle="Juno Vale"></x-import>
     <x-import component-from-global-scope="Bae.GpuiEditForm">
       <x-import component-from-global-scope="Bae.GpuiEditSection" title="Pictures"></x-import>
@@ -72,6 +69,9 @@ body{margin:0;background:var(--background)}
         <x-import component-from-global-scope="Bae.GpuiButton" kind="primary" label="Save"></x-import>
       </x-import>
     </x-import>
+  </x-import>
+  <x-import component-from-global-scope="Bae.GpuiSheet" overlay="{{yes}}" nested="{{yes}}" title="Pictures" width="1100" height="760">
+    <x-import component-from-global-scope="Bae.GpuiPictureSections" selected="Kept:2" copied="Discogs:3" discogsNotice="{{yes}}" discogsCopy="Kept:2"></x-import>
   </x-import>
 </x-import>
 </x-dc>

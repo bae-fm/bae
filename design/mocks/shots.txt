@@ -300,6 +300,12 @@ gpui.library.person-edit.offline
 gpui.library.person-edit.other-names
 gpui.library.person-edit.sources
 gpui.library.person-edit.svenska
+gpui.library.person-pictures
+gpui.library.person-pictures.added
+gpui.library.person-pictures.fetching
+gpui.library.person-pictures.kept
+gpui.library.person-pictures.musicbrainz-busy
+gpui.library.person-pictures.offline
 gpui.library.person.band
 gpui.library.person.composer
 gpui.library.person.link
