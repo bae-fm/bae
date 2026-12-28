@@ -26,6 +26,7 @@
 mod allowances;
 mod extras;
 mod folders;
+mod lacked_sources;
 mod library;
 mod lookups;
 mod playing;
@@ -69,8 +70,9 @@ const ALBUMS_OF_ONE_PERSON: &str = "albums of one person";
 /// for a list that a filter narrows.
 const FILTERED_ALBUMS_OF_ONE_PERSON: &str = "albums of one person under a filter";
 
-/// The series whose libraries have a release, and a folder to import, of more
-/// and more tracks.
+/// The series whose libraries have a release, a folder to import and a page of a
+/// lacked album of more and more tracks, and a page of a lacked work of as many
+/// parts.
 const TRACKS: &str = "tracks of one release";
 
 /// The series whose libraries more and more people share.

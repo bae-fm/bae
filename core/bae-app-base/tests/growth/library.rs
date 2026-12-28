@@ -3,6 +3,7 @@
 
 use crate::extras::{self, Minted, OTHER_NAME};
 use crate::folders::{folders, Folders};
+use crate::lacked_sources;
 use crate::playing;
 use crate::shared::Shares;
 use bae_catalogs::artist_lists::{
@@ -33,7 +34,8 @@ pub(crate) struct Holds {
     /// Albums of other people, each played, listed in the named playlist,
     /// queued and rated, and as many folders to import: a multiple of ten.
     pub(crate) albums: usize,
-    /// Tracks of the named release, and of the named folder to import.
+    /// Tracks of the named release, of the named folder to import and of the album that the
+    /// library lacks, and parts of the work that it lacks.
     pub(crate) tracks: usize,
     /// Albums and works that credit the named person.
     pub(crate) credits: usize,
@@ -160,6 +162,7 @@ impl GrownLibrary {
         }
         band(&records).await;
         catalogued(&records, holds).await;
+        lacked_pages(&records, holds).await;
         let mut others: Vec<String> = (0..albums).map(bulk_library::artist_id).collect();
         let long_release_people =
             records.get_people_for_album(long_release::MANY_CREDITS_ALBUM).await.unwrap();
@@ -332,6 +335,22 @@ async fn band(records: &bae_records::Records) {
         ..PersonFill::default()
     };
     records.fill_person_for_test(&person(), fill).await;
+}
+
+/// The catalog's id of the album that the library lacks and keeps the page of.
+pub(crate) const LACKED_ALBUM: &str = "0c4a9f9c-3333-4222-8333-944455556666";
+
+/// MusicBrainz's id of the work that the library lacks and keeps the page of.
+pub(crate) const LACKED_WORK: &str = "0c4a9f9c-4444-4222-8333-944455556666";
+
+/// The pages that bae keeps of [`LACKED_ALBUM`], with as many tracks as `holds` says, and of
+/// [`LACKED_WORK`], with as many parts.
+async fn lacked_pages(records: &bae_records::Records, holds: Holds) {
+    let release = "0c4a9f9c-8888-4222-8333-944455556666";
+    let release = lacked_sources::release_of(LACKED_ALBUM, release, holds.tracks).await;
+    records.save_lacked_album(LACKED_ALBUM, release).await.unwrap();
+    let work = lacked_sources::work_of(LACKED_WORK, holds.tracks);
+    records.save_lacked_work(LACKED_WORK, work).await.unwrap();
 }
 
 /// The release group of an album that the catalogs list for the named person

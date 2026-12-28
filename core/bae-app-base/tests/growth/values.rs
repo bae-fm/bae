@@ -12,8 +12,8 @@ use crate::folders::{
 };
 use crate::library::{
     arranged_track, band_member, catalogued_group, credited_release, credited_track, credited_work,
-    folder_file, label, label_name, person, GrownLibrary, CATALOG_COVER, FOLDER,
-    MUSICBRAINZ_PERSON, PARTS,
+    folder_file, label, label_name, person, GrownLibrary, CATALOG_COVER, FOLDER, LACKED_ALBUM,
+    LACKED_WORK, MUSICBRAINZ_PERSON, PARTS,
 };
 use crate::lookups::{linked_group, linked_release, FOUND};
 use crate::Asked;
@@ -115,6 +115,16 @@ impl GrownLibrary {
             }
             ("UnresolvedRoles" | "HasUnresolvedRoles", "artist_key") => text(MUSICBRAINZ_PERSON),
             ("KeptCatalogCover", "url") => text(CATALOG_COVER),
+            // The rows of the pages that bae keeps of an album and of a work that the
+            // library lacks.
+            (
+                "LackedAlbumTracksOf"
+                | "LackedAlbumCreditsOf"
+                | "LackedAlbumWorksOf"
+                | "LackedAlbumRecordsOf",
+                "item",
+            ) => text(LACKED_ALBUM),
+            ("LackedWorkWritersOf" | "LackedWorkPartsOf", "work") => text(LACKED_WORK),
             ("CandidateStanding", "candidate_key") => Value::Blob(key(IDENTIFYING)),
             ("StoredFailure", "content_hash") => {
                 text(self.folders.library.files(&other_folder(FAILED_IMPORT)).content_hash)
