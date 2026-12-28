@@ -1,7 +1,7 @@
 use std::{sync::Arc, time::Instant};
 
 use bae_gpui_bae_kit::{
-    app_icon::app_icon,
+    app_icon::{app_icon, SHEEP_ASPECT_RATIO},
     assets::LOGO_WORD,
     theme::{GpuiTheme, GpuiThemeColor},
 };
@@ -83,7 +83,6 @@ impl WordMask {
     }
 }
 
-const SHEEP_ASPECT: f32 = 545. / 584.;
 /// The width and height of the word's drawing, its SVG's view box.
 const WORD_VIEW_BOX: Size<DevicePixels> =
     Size { width: DevicePixels(1556), height: DevicePixels(736) };
@@ -101,7 +100,7 @@ impl Logo {
         let drawn_shape = WORD_VIEW_BOX.height.0 as f32 / WORD_VIEW_BOX.width.0 as f32;
         let word_height = px((f32::from(Self::word_width(side)) * drawn_shape).round());
         let gap = px((f32::from(side) * 0.06).round());
-        size(side, side * SHEEP_ASPECT + gap + word_height)
+        size(side, side / SHEEP_ASPECT_RATIO + gap + word_height)
     }
 
     /// The pieces of a logo `side` wide with its box at `bounds`, `elapsed` seconds into its
@@ -112,7 +111,7 @@ impl Logo {
         elapsed: Option<f64>,
         window: &Window,
     ) -> LogoPieces {
-        let sheep_height = side * SHEEP_ASPECT;
+        let sheep_height = side / SHEEP_ASPECT_RATIO;
         let word_width = Self::word_width(side);
         let gap = px((f32::from(side) * 0.06).round());
         let word_height = Self::size(side).height - sheep_height - gap;
@@ -253,9 +252,9 @@ fn rasterize_glow(pixels: DevicePixels, theme: GpuiTheme, cx: &App) -> Arc<Rende
     let outer = color(GpuiThemeColor::LOGO_GLOW_OUTER);
     let pool_middle = color(GpuiThemeColor::LOGO_POOL_MIDDLE);
     let centre = GLOW_WIDTH / 2.;
-    let pool_y = centre + SHEEP_ASPECT * (POOL_CENTRE - GLOW_CENTRE);
+    let pool_y = centre + (POOL_CENTRE - GLOW_CENTRE) / SHEEP_ASPECT_RATIO;
     let pool_rx = 1.25 / 2.;
-    let pool_ry = SHEEP_ASPECT * 0.34 / 2.;
+    let pool_ry = 0.34 / SHEEP_ASPECT_RATIO / 2.;
     let pool_reach = 50. * 2.0_f32.sqrt();
     let svg = format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {GLOW_WIDTH} {GLOW_WIDTH}">

@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use gpui::{size, App, DevicePixels, RenderImage, SvgSize};
 
-const SHEEP_ASPECT_RATIO: f32 = 584. / 545.;
+/// The width of the sheep's drawing for each unit of its height.
+pub const SHEEP_ASPECT_RATIO: f32 = 584. / 545.;
 
 /// The Windows and Linux app icon without a tile.
 pub fn app_icon(width: DevicePixels, cx: &App) -> Arc<RenderImage> {
