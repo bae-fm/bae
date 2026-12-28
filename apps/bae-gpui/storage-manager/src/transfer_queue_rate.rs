@@ -198,10 +198,10 @@ impl GpuiTransferQueueRate {
             Some(hold) => line_width(hold, style.font(), style.size, window),
             None => self.rate.update(cx, |rate, _| rate.width(window)) + ThemeSpace::LINE * 2.,
         };
-        size(
-            GpuiThemeIcon::SMALL.symbol_size() + ThemeSpace::COMPACT + words,
-            style.line_height.expect("body line height"),
-        )
+        let arrow = GpuiThemeIcon::SMALL.symbol_size();
+        // The arrow is taller than a line of the words.
+        let height = style.line_height.expect("body line height").max(arrow);
+        size(arrow + ThemeSpace::COMPACT + words, height)
     }
 
     fn make_rate(&mut self, cx: &mut Context<Self>) {
