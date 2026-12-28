@@ -13310,10 +13310,14 @@ and the notice names the edition, the system and the CPU to download. A release
 that bae cannot update because the check of its installation fails opens the
 same page, and the notice adds *Something went wrong.* under that line and offers
 *Details*, with the causes. bae reports the failure as a bug, except when it
-cannot open the folder it keeps updates in, which the person can fix: bae logs
-it, and in place of *Something went wrong.* the notice says *bae cannot use its
-update folder. Delete the folder .bae-updates in your home folder, then open bae
-again.*, with *baeium* and *.baeium-updates* in a baeium copy. When the browser
+cannot create or use the folder it keeps updates in, which the person can fix:
+bae logs it, and the notice says what to do in place of *Something went wrong.*
+When that folder is there and bae cannot use it, the notice says *bae cannot use
+its update folder. Delete the folder .bae-updates in your home folder, then open
+bae again.* When bae cannot create the folder, the notice says *bae cannot create
+its update folder. Make sure the disk has free space and you can write to your
+home folder, then open bae again.* A baeium copy says *baeium* and
+*.baeium-updates* in these words. When the browser
 does not open the page, the notice says *Could not open the link.* under those
 lines.
 Development builds, including optimized development builds, skip the launch

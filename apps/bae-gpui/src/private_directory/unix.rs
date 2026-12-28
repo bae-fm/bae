@@ -11,13 +11,21 @@ use std::{
     ptr,
 };
 
+use super::OpenError;
+
 #[expect(clippy::disallowed_methods, reason = "these directories are outside the library")]
-pub fn open(path: &Path) -> io::Result<(File, libc::uid_t)> {
+pub fn open(path: &Path) -> Result<(File, libc::uid_t), OpenError> {
     match DirBuilder::new().mode(0o700).create(path) {
         Ok(()) => {}
         Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
-        Err(error) => return Err(error),
+        Err(error) => return Err(OpenError::Create(error)),
     }
+    checked(path).map_err(OpenError::Refused)
+}
+
+/// The directory at `path`, opened, where it is this user's alone.
+#[expect(clippy::disallowed_methods, reason = "these directories are outside the library")]
+fn checked(path: &Path) -> io::Result<(File, libc::uid_t)> {
     let directory = OpenOptions::new()
         .read(true)
         .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)

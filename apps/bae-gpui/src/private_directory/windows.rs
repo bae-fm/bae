@@ -19,7 +19,7 @@ use windows_sys::Win32::{
     UI::Shell::GetUserProfileDirectoryW,
 };
 
-use super::permission;
+use super::{permission, OpenError};
 use crate::{
     windows_handle::{file_information, owned},
     windows_security::{current_token, verify_private, wide, PrivateAccess},
@@ -46,7 +46,13 @@ pub(crate) fn account_home() -> io::Result<PathBuf> {
 /// Open the directory at `path`, which the call makes when it is missing, and refuse one that
 /// the user of `sid` does not have alone. With `inherit`, what is made in the directory is the
 /// user's alone too.
-pub(crate) fn open(path: &Path, sid: &str, inherit: bool) -> io::Result<OwnedHandle> {
+pub(crate) fn open(path: &Path, sid: &str, inherit: bool) -> Result<OwnedHandle, OpenError> {
+    let path_name = create(path, sid, inherit).map_err(OpenError::Create)?;
+    checked(&path_name, sid).map_err(OpenError::Refused)
+}
+
+/// Make the directory at `path` where it is missing, and answer its name for the system.
+fn create(path: &Path, sid: &str, inherit: bool) -> io::Result<Vec<u16>> {
     let path_name = wide(path.as_os_str())?;
     let access = PrivateAccess::directory(sid, inherit)?;
     // Both inputs are live and the security attributes make the directory private.
@@ -56,6 +62,11 @@ pub(crate) fn open(path: &Path, sid: &str, inherit: bool) -> io::Result<OwnedHan
             return Err(error);
         }
     }
+    Ok(path_name)
+}
+
+/// The directory named `path_name`, opened, where the user of `sid` has it alone.
+fn checked(path_name: &[u16], sid: &str) -> io::Result<OwnedHandle> {
     // Opening the directory without delete sharing pins it while we use it.
     let directory = owned(unsafe {
         CreateFileW(

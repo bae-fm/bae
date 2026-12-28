@@ -5603,6 +5603,40 @@ ko = "bae에서 이 알림을 닫았다는 것을 저장하지 못해 알림이 
 zh-Hans = "bae 无法保存你已关闭此通知，因此可能会再次显示它。再关闭一次即可重试。"
 zh-Hant = "bae 無法儲存你已關閉此通知，因此可能會再次顯示。再關閉一次即可重試。"
 
+[messages."ui.gpui.update.folder_not_created"]
+comment = "Windows and Linux: the update notice when bae cannot create the folder it keeps updates in, in the person's home folder. The edition is the brand name bae or baeium."
+args = { edition = "Str" }
+value = "{edition} cannot create its update folder. Make sure the disk has free space and you can write to your home folder, then open {edition} again."
+
+[messages."ui.gpui.update.folder_not_created".translations]
+de = "{edition} kann seinen Update-Ordner nicht erstellen. Sorge dafür, dass auf der Festplatte Speicherplatz frei ist und du in deinen persönlichen Ordner schreiben kannst, und öffne {edition} dann erneut."
+fr = "{edition} ne peut pas créer son dossier de mises à jour. Vérifiez que le disque dispose d’espace libre et que vous pouvez écrire dans votre dossier personnel, puis rouvrez {edition}."
+es = "{edition} no puede crear su carpeta de actualizaciones. Comprueba que el disco tiene espacio libre y que puedes escribir en tu carpeta personal y vuelve a abrir {edition}."
+it = "{edition} non può creare la sua cartella degli aggiornamenti. Controlla che il disco abbia spazio libero e che tu possa scrivere nella tua cartella personale, poi riapri {edition}."
+nl = "{edition} kan zijn updatemap niet aanmaken. Zorg dat de schijf vrije ruimte heeft en dat je in je persoonlijke map kunt schrijven, en open {edition} daarna opnieuw."
+pl = "{edition} nie może utworzyć swojego folderu aktualizacji. Upewnij się, że na dysku jest wolne miejsce i że możesz zapisywać w folderze domowym, a następnie otwórz ponownie {edition}."
+cs = "{edition} nemůže vytvořit svou složku pro aktualizace. Zkontrolujte, že je na disku volné místo a že můžete zapisovat do své domovské složky, a pak {edition} znovu otevřete."
+sk = "{edition} nemôže vytvoriť svoj priečinok aktualizácií. Skontrolujte, či je na disku voľné miesto a či môžete zapisovať do svojho domovského priečinka, a potom {edition} znova otvorte."
+hu = "A(z) {edition} nem tudja létrehozni a frissítési mappáját. Ellenőrizze, hogy van-e szabad hely a lemezen, és tud-e írni a saját mappájába, majd nyissa meg újra a(z) {edition} alkalmazást."
+ro = "{edition} nu își poate crea folderul de actualizări. Asigurați-vă că discul are spațiu liber și că puteți scrie în folderul personal, apoi deschideți din nou {edition}."
+el = "Το {edition} δεν μπορεί να δημιουργήσει τον φάκελο ενημερώσεών του. Βεβαιωθείτε ότι ο δίσκος έχει ελεύθερο χώρο και ότι μπορείτε να γράψετε στον προσωπικό σας φάκελο και ανοίξτε ξανά το {edition}."
+bg = "{edition} не може да създаде папката си за обновявания. Уверете се, че дискът има свободно място и че можете да записвате в личната си папка, и отворете {edition} отново."
+hr = "{edition} ne može stvoriti svoju mapu za ažuriranja. Provjerite ima li na disku slobodnog prostora i možete li pisati u svoju osobnu mapu, a zatim ponovno otvorite {edition}."
+uk = "{edition} не може створити свою папку оновлень. Переконайтеся, що на диску є вільне місце і що ви можете записувати у свою домашню папку, а потім знову відкрийте {edition}."
+tr = "{edition} güncelleme klasörünü oluşturamıyor. Diskte boş alan olduğundan ve ana klasörünüze yazabildiğinizden emin olun, ardından {edition} uygulamasını yeniden açın."
+he = "{edition} לא יכולה ליצור את תיקיית העדכונים שלה. ודאו שיש מקום פנוי בדיסק ושיש לכם הרשאת כתיבה בתיקיית הבית, ואז פתחו שוב את {edition}."
+ar = "لا يمكن لتطبيق {edition} إنشاء مجلد التحديثات الخاص به. تأكد من وجود مساحة خالية على القرص ومن إمكانية الكتابة في مجلدك الرئيسي، ثم افتح {edition} مرة أخرى."
+pt-BR = "O {edition} não consegue criar a pasta de atualizações. Verifique se o disco tem espaço livre e se você pode gravar na sua pasta pessoal e abra o {edition} novamente."
+pt-PT = "O {edition} não consegue criar a sua pasta de atualizações. Verifique se o disco tem espaço livre e se pode escrever na sua pasta pessoal e volte a abrir o {edition}."
+sv = "{edition} kan inte skapa sin uppdateringsmapp. Se till att disken har ledigt utrymme och att du kan skriva i din hemmapp och öppna sedan {edition} igen."
+da = "{edition} kan ikke oprette sin opdateringsmappe. Sørg for, at der er ledig plads på disken, og at du kan skrive i din hjemmemappe, og åbn derefter {edition} igen."
+nb = "{edition} kan ikke opprette oppdateringsmappen sin. Sørg for at disken har ledig plass og at du kan skrive i hjemmemappen din, og åpne deretter {edition} igjen."
+fi = "{edition} ei voi luoda päivityskansiotaan. Varmista, että levyllä on vapaata tilaa ja että voit kirjoittaa kotikansioosi, ja avaa sitten {edition} uudelleen."
+ja = "{edition} はアップデート用フォルダを作成できません。ディスクに空き容量があり、ホームフォルダに書き込めることを確認してから、{edition} をもう一度開いてください。"
+ko = "{edition}에서 업데이트 폴더를 만들 수 없습니다. 디스크에 여유 공간이 있고 홈 폴더에 쓸 수 있는지 확인한 다음 {edition}을(를) 다시 여세요."
+zh-Hans = "{edition} 无法创建其更新文件夹。请确认磁盘有可用空间且你可以写入个人主目录，然后重新打开 {edition}。"
+zh-Hant = "{edition} 無法建立其更新資料夾。請確認磁碟有可用空間，且你可以寫入個人專屬資料夾，然後重新打開 {edition}。"
+
 [messages."ui.gpui.update.folder_unusable"]
 comment = "Windows and Linux: the update notice when bae cannot use the folder it keeps updates in. The edition is the brand name bae or baeium, and folder is the name of a folder in the person's home folder."
 args = { edition = "Str", folder = "Str" }

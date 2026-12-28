@@ -1988,8 +1988,10 @@ tests = [
     "apps/bae-gpui/src/updates/tests/copy_kind.rs::a_copy_bae_cannot_replace_opens_its_release_page_and_names_the_download",
     "apps/bae-gpui/src/updates/tests/copy_kind.rs::a_failed_installation_check_reports_a_bug_unless_the_update_folder_does_not_open",
     "apps/bae-gpui/src/updates/tests/copy_kind.rs::a_release_bae_cannot_replace_opens_the_release_page",
+    "apps/bae-gpui/src/updates/tests/copy_kind.rs::a_release_page_notice_says_bae_cannot_create_its_update_folder",
     "apps/bae-gpui/src/updates/tests/copy_kind.rs::a_release_page_notice_says_why_bae_cannot_update_the_copy",
     "apps/bae-gpui/src/updates/tests/copy_kind.rs::an_installation_with_no_update_helper_is_reported",
+    "apps/bae-gpui/src/updates/tests/copy_kind.rs::an_update_folder_that_cannot_be_made_is_told_from_one_that_is_refused",
     "apps/bae-gpui/src/updates/tests/copy_kind.rs::each_system_release_page_has_its_own_tag",
 ]
 reason = "The Windows and Linux app downloads, verifies and installs its own updates, and the Mac app updates through Sparkle."

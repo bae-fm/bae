@@ -17,6 +17,23 @@ pub use unix::open;
 #[cfg(windows)]
 pub(crate) use windows::{account_home, open};
 
+/// Why [`open`] has no directory to give.
+#[derive(Debug)]
+pub enum OpenError {
+    /// The directory is missing and could not be made.
+    Create(io::Error),
+    /// The directory is there, and it does not open or is not this user's alone.
+    Refused(io::Error),
+}
+
+impl From<OpenError> for io::Error {
+    fn from(error: OpenError) -> Self {
+        match error {
+            OpenError::Create(error) | OpenError::Refused(error) => error,
+        }
+    }
+}
+
 /// The refusal of a file, a directory or a peer that is not this user's alone.
 pub(crate) fn permission(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::PermissionDenied, message)

@@ -1,5 +1,5 @@
 use std::{
-    env, fs, io,
+    env, fs,
     path::{Path, PathBuf},
 };
 
@@ -222,7 +222,7 @@ fn linux_replaceable(image: &Path) -> Result<bool, UpdateError> {
     {
         return Ok(true);
     }
-    match io::Error::last_os_error() {
+    match std::io::Error::last_os_error() {
         error if matches!(error.raw_os_error(), Some(libc::EACCES | libc::EPERM | libc::EROFS)) => {
             Ok(false)
         }
@@ -238,21 +238,23 @@ pub(super) fn update_folder_name(edition: Edition) -> String {
 fn storage(root: &Path, distribution: Distribution) -> Result<PathBuf, UpdateError> {
     let base = crate::private_directory::account_home()?;
     let parent = base.join(update_folder_name(distribution.edition));
-    private_dir(&parent).map_err(UpdateError::Folder)?;
+    private_dir(&parent)?;
     let path = parent.join(hex::encode(Sha256::digest(root.as_os_str().as_encoded_bytes())));
-    private_dir(&path).map_err(UpdateError::Folder)?;
+    private_dir(&path)?;
     Ok(path)
 }
 
 #[cfg(target_os = "linux")]
-fn private_dir(path: &Path) -> io::Result<()> {
-    crate::private_directory::open(path).map(drop)
+pub(super) fn private_dir(path: &Path) -> Result<(), UpdateError> {
+    crate::private_directory::open(path)?;
+    Ok(())
 }
 
 #[cfg(windows)]
-fn private_dir(path: &Path) -> io::Result<()> {
+pub(super) fn private_dir(path: &Path) -> Result<(), UpdateError> {
     let sid = crate::windows_security::current_sid()?;
-    crate::private_directory::open(path, &sid, true).map(drop)
+    crate::private_directory::open(path, &sid, true)?;
+    Ok(())
 }
 
 #[expect(clippy::disallowed_methods, reason = "the updater files are outside the music library")]

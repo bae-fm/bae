@@ -17,7 +17,7 @@ use std::{fmt, io};
 
 #[cfg(any(windows, test))]
 use crate::instance::OpenRequest;
-use crate::{diagnostics, instance::Edition, release_stamps};
+use crate::{diagnostics, instance::Edition, private_directory, release_stamps};
 use bae_gpui_bae_kit::{diagnostics::AppBug, error_kind, ErrorFields, TypedError};
 
 pub use app_updates::AppUpdates;
@@ -45,8 +45,10 @@ pub enum UpdateError {
     Package(String),
     #[error("Could not read or write update files")]
     Files(#[from] io::Error),
-    #[error("Could not open the folder that bae keeps updates in")]
+    #[error("Could not use the folder that bae keeps updates in")]
     Folder(#[source] io::Error),
+    #[error("Could not create the folder that bae keeps updates in")]
+    FolderCreation(#[source] io::Error),
     #[error("Velopack could not prepare the update")]
     Velopack(#[from] velopack::Error),
     #[error("Velopack could not start the update installer")]
@@ -76,15 +78,17 @@ impl TypedError for UpdateError {
                 Package,
                 Files,
                 Folder,
+                FolderCreation,
                 Velopack,
                 Spawn,
                 Cancelled,
             }
         ));
         match self {
-            Self::NetworkBody(source) | Self::Files(source) | Self::Folder(source) => {
-                source.record(fields)
-            }
+            Self::NetworkBody(source)
+            | Self::Files(source)
+            | Self::Folder(source)
+            | Self::FolderCreation(source) => source.record(fields),
             // The other causes have no typed fields.
             Self::Configuration(_)
             | Self::Network(_)
@@ -96,6 +100,15 @@ impl TypedError for UpdateError {
             | Self::Velopack(_)
             | Self::Spawn(_)
             | Self::Cancelled => {}
+        }
+    }
+}
+
+impl From<private_directory::OpenError> for UpdateError {
+    fn from(error: private_directory::OpenError) -> Self {
+        match error {
+            private_directory::OpenError::Create(error) => Self::FolderCreation(error),
+            private_directory::OpenError::Refused(error) => Self::Folder(error),
         }
     }
 }
@@ -237,10 +250,10 @@ impl UpdateSupport {
             Ok(Some(service)) => Self::Installed(service),
             Ok(None) => Self::ReleasePage { copy, check_failure: None },
             Err(error) => {
-                // A folder for updates that does not open is the computer's state. Any other
-                // failure, a file that the installation lacks among them, is a fault of the
-                // release or of bae.
-                if matches!(error, UpdateError::Folder(_)) {
+                // A folder for updates that cannot be made or used is the computer's state. Any
+                // other failure, a file that the installation lacks among them, is a fault of
+                // the release or of bae.
+                if matches!(error, UpdateError::Folder(_) | UpdateError::FolderCreation(_)) {
                     diagnostics::log_failure("Configure release updates", &error);
                 } else {
                     let bug = AppBug::of_error(

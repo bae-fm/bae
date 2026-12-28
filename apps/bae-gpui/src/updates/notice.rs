@@ -243,7 +243,9 @@ impl UpdateNotice {
                             (Press::Close, Cancel),
                         ],
                     ),
-                    UpdateError::Files(_) | UpdateError::Folder(_) => (
+                    UpdateError::Files(_)
+                    | UpdateError::Folder(_)
+                    | UpdateError::FolderCreation(_) => (
                         text!(strings, Core, "ui.gpui.update.check_failed.files", edition),
                         close_first,
                     ),
@@ -274,12 +276,17 @@ impl UpdateNotice {
                 let mut buttons = close;
                 if let Some(error) = check_failure {
                     message.push('\n');
-                    // The person can fix a folder that does not open, and no other failure here.
-                    let why = if matches!(**error, UpdateError::Folder(_)) {
-                        let folder = update_folder_name(self.edition);
-                        text!(strings, Core, "ui.gpui.update.folder_unusable", edition, folder)
-                    } else {
-                        text!(strings, Core, "core.error.category.internal")
+                    // The person can fix a folder that bae cannot make or use, and no other
+                    // failure here.
+                    let why = match **error {
+                        UpdateError::Folder(_) => {
+                            let folder = update_folder_name(self.edition);
+                            text!(strings, Core, "ui.gpui.update.folder_unusable", edition, folder)
+                        }
+                        UpdateError::FolderCreation(_) => {
+                            text!(strings, Core, "ui.gpui.update.folder_not_created", edition)
+                        }
+                        _ => text!(strings, Core, "core.error.category.internal"),
                     };
                     message.push_str(&why);
                     buttons.push((Press::Details, Action));
