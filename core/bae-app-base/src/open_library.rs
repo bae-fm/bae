@@ -353,6 +353,8 @@ impl OpenLibrary {
                     import.stop_and_join();
                 })
                 .await?;
+            // A panicked import worker left this wait to the close.
+            self.parts.import.wait_for_work().await;
             // The calls that make them have stopped; the store is still open.
             self.parts.catalogs.wait_for_writes().await;
         }

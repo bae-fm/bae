@@ -392,3 +392,45 @@ async fn a_stop_waits_for_a_candidate_write_under_way() {
         "Written as the service stops"
     );
 }
+
+/// A close waits for the service's writes under way though the import worker,
+/// which waits for them as it exits, has panicked.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stop_after_the_worker_panicked_waits_for_a_write_under_way() {
+    let (handle, _tmp, key, _hash) = pane_fixture().await;
+    let commit = handle.services.folder_state_commit.lock("hold for a test").await;
+    let edit = bae_util::test_spawn::task({
+        let handle = handle.clone();
+        let key = key.clone();
+        async move {
+            handle
+                .set_candidate_edit_field(
+                    &key,
+                    crate::DraftFieldEdit::Text {
+                        field: crate::CandidateEditField::AlbumTitle,
+                        value: "Written after the worker broke".to_string(),
+                    },
+                )
+                .await
+        }
+    });
+    tokio::time::timeout(HANG_GUARD, handle.services.folder_state_commit.waiting_reaches(1))
+        .await
+        .expect("the edit parks on the commit lock");
+    assert!(handle.worker.send(crate::service::ImportWorkerMessage::Panic).is_ok());
+    tokio::time::timeout(HANG_GUARD, handle.worker.ended()).await.expect("the worker ends");
+
+    let stopping = handle.clone();
+    let stopped = bae_util::test_spawn::task(async move {
+        let joining = stopping.clone();
+        bae_util::test_spawn::on_blocking_pool(move || joining.stop_and_join()).await;
+        stopping.wait_for_work().await;
+    });
+    tokio::time::timeout(HANG_GUARD, handle.tasks.cancelled())
+        .await
+        .expect("the stop reaches the service's set");
+    assert!(!stopped.is_finished(), "the stop returned while a write was under way");
+    drop(commit);
+    tokio::time::timeout(HANG_GUARD, stopped).await.expect("the stop ends").unwrap();
+    edit.await.unwrap().unwrap();
+}

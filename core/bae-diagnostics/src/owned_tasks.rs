@@ -171,15 +171,19 @@ impl OwnedTasks {
         task.await.map_err(|error| self.diagnostics.bug(TaskFailed::of_join(name, error)).into())
     }
 
+    /// [`Self::close`] without the wait, for an owner with more to stop before
+    /// it waits: start nothing from here on, and cancel every task's waits.
+    pub fn stop(&self) {
+        let mut closed = self.closed.lock().unwrap();
+        *closed = true;
+        self.closing.cancel();
+        self.tracker.close();
+    }
+
     /// Cancel every task's waits and wait for each task to be gone, with
     /// whatever it held.
     pub async fn close(&self) {
-        {
-            let mut closed = self.closed.lock().unwrap();
-            *closed = true;
-            self.closing.cancel();
-            self.tracker.close();
-        }
+        self.stop();
         self.tracker.wait().await;
     }
 }

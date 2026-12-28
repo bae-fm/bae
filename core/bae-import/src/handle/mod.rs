@@ -168,17 +168,19 @@ impl ImportServiceHandle {
     /// teardown returns. Each is sent `Shutdown` because `self` holds a live
     /// sender, so neither channel closes on its own.
     ///
-    /// The import worker reads its `Shutdown` after each import sent before
-    /// it, so every import that has not begun writing its release is
-    /// cancelled first, as Cancel all does: the worker drops the one it runs,
-    /// ends each one waiting as it takes it up, and then stops. An import
-    /// that is writing its release finishes the write.
+    /// Every cancel comes before the first join. The imports that have not
+    /// begun writing their releases are cancelled, as Cancel all does: the
+    /// worker drops the one it runs, ends each one waiting as it takes it up,
+    /// and then stops. An import that is writing its release finishes the
+    /// write. The service's set is stopped, which gives up the lookups of
+    /// each typed search and re-identify run and what each candidate write
+    /// reads from a catalog.
     ///
-    /// As it exits, the worker closes the service's set: the lookups of each
-    /// typed search and what each candidate write reads from a catalog are
-    /// given up, and each write under way is waited for.
+    /// The worker waits for the set's writes under way as it exits. A worker
+    /// that panicked did not, so a close also calls [`Self::wait_for_work`].
     pub fn stop_and_join(&self) {
         self.services.import_cancels.cancel_for_stop();
+        self.tasks.stop();
         self.watcher.stop_and_join(|watcher_tx| {
             let (completion, receiver) = std::sync::mpsc::channel();
             if watcher_tx.send(WatcherCommand::Shutdown { completion }).is_ok()
@@ -194,5 +196,11 @@ impl ImportServiceHandle {
                 tracing::warn!("import command channel closed before shutdown");
             }
         });
+    }
+
+    /// Wait for the work [`Self::stop_and_join`] stopped on the library's
+    /// runtime to end, which writes to the store until then.
+    pub async fn wait_for_work(&self) {
+        self.tasks.close().await;
     }
 }

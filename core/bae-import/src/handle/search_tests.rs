@@ -3,6 +3,7 @@
 use super::*;
 use crate::identification::tests::*;
 use bae_catalogs::test_releases::{mb_release_json, mb_search_json};
+use bae_util::test_channels::HANG_GUARD;
 
 /// A source's answer that cannot be saved is stored as that source's failure,
 /// so its row stops searching and Retry asks it again.
@@ -160,4 +161,33 @@ async fn a_search_that_replaces_another_cancels_its_lookups() {
 
     fixture.provider.wait_for_abandoned("/release?", 1).await;
     fixture.provider.release();
+}
+
+/// A stop cancels the service's work before it waits for its threads: a typed
+/// search's lookups are given up while a folder scan under way, which the
+/// folder watcher's stop waits for, still holds the stop.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stop_cancels_lookups_before_it_waits_for_a_scan() {
+    let (fixture, key) = held_search("search-stop-first").await;
+    search_for(&fixture, &key, "Album").await;
+    fixture.provider.wait_for_request("/release?", 1).await;
+    let commit = fixture.import.services.folder_state_commit.lock("hold for a test").await;
+    let scanning = bae_util::test_spawn::task({
+        let import = fixture.import.clone();
+        let root = fixture.root.to_path_buf();
+        async move { import.refresh_watched_folder(root).await }
+    });
+    let waits = fixture.import.services.folder_state_commit.waiting_reaches(1);
+    tokio::time::timeout(HANG_GUARD, waits).await.expect("the scan waits for the commit lock");
+
+    let stopping = fixture.import.clone();
+    let stopped = bae_util::test_spawn::task(async move {
+        bae_util::test_spawn::on_blocking_pool(move || stopping.stop_and_join()).await;
+    });
+
+    fixture.provider.wait_for_abandoned("/release?", 1).await;
+    assert!(!stopped.is_finished(), "the stop returned while a scan was under way");
+    drop(commit);
+    tokio::time::timeout(HANG_GUARD, stopped).await.expect("the stop ends").unwrap();
+    assert!(scanning.await.unwrap().is_err(), "the scan under way is cancelled");
 }
