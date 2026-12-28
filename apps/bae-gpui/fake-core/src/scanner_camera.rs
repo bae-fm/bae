@@ -51,6 +51,7 @@ impl FakeScannerCamera {
                 Task::ready(NetworkNames(names.into()))
             }),
             open_folder: Rc::new(|_, _, _| panic!("this test opens no folder")),
+            pick_path: crate::FakeFilePicker::default().pick_path(),
         }
     }
 

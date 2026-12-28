@@ -420,6 +420,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     ) {
         self.report_unread_appearance(cx);
         self.report_unread_restore(&services, cx);
+        self.file_panels.pick_with(services.computer.pick_path.clone());
         self.lifecycle.services = Some(services);
         let request = match first {
             FirstRequest::Discover => LibraryRequest::Discover,

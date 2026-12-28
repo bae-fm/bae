@@ -12,8 +12,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{BaeHost, HostStartError, LaunchProblems};
 use bae_gpui_services::{
-    file_manager::open_in_file_manager, network_names::NetworkNames, oauth_linking::OAuthLinking,
-    scanner_camera::system_camera, this_computer::ThisComputer,
+    file_manager::open_in_file_manager, file_panels::pick_on_desktop, network_names::NetworkNames,
+    oauth_linking::OAuthLinking, scanner_camera::system_camera, this_computer::ThisComputer,
     user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_settings_window::BuildStamp;
@@ -115,6 +115,7 @@ impl ApplicationServices {
                             cx.background_spawn(NetworkNames::read(interfaces))
                         }),
                         open_folder: Rc::new(open_in_file_manager),
+                        pick_path: Rc::new(pick_on_desktop),
                     },
                     self.build,
                     cx,

@@ -106,6 +106,9 @@ async fn open_app(
                 open_folder: std::rc::Rc::new(|_, _, _| {
                     panic!("no test of a real library opens a folder")
                 }),
+                pick_path: std::rc::Rc::new(|_, _| {
+                    panic!("no test of a real library opens a file picker")
+                }),
             },
             BuildStamp { version: "0.0-dev", revision: None },
             FirstRequest::Discover,

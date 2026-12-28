@@ -30,6 +30,7 @@ mod fake_queue;
 mod fake_settings;
 #[cfg(any(test, feature = "test-utils"))]
 mod fake_settling_limit;
+mod file_picker;
 #[cfg(any(test, feature = "test-utils"))]
 mod fixtures;
 #[cfg(any(test, feature = "test-utils"))]
@@ -147,6 +148,7 @@ pub use {
     works::FakeWorkReads,
 };
 
+pub use file_picker::FakeFilePicker;
 #[cfg(any(test, feature = "test-utils"))]
 pub use picture_text::FakePictureText;
 #[cfg(any(test, feature = "test-utils"))]

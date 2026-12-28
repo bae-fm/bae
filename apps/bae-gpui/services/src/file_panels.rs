@@ -24,7 +24,7 @@ mod windows;
 /// What a panel that asks for a path answers.
 pub type PathAnswer = Box<dyn FnOnce(FilePanelResult<PathBuf>, &mut Window, &mut App)>;
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum FilePanelMode {
     Directory,
     Image,
@@ -101,16 +101,51 @@ type NativeResult = FilePanelResult<PathBuf>;
 #[derive(Default)]
 pub struct FilePanelSession(Rc<()>);
 
+/// What a picker asks the person for.
+pub struct PickRequest {
+    mode: FilePanelMode,
+    initial_directory: Option<PathBuf>,
+    title: String,
+    images: String,
+}
+
+/// Shows the computer's file picker and answers with the path the person chose.
+pub type PickPath =
+    Rc<dyn Fn(PickRequest, &mut AsyncWindowContext) -> Task<FilePanelResult<PathBuf>>>;
+
+/// The file picker of the desktop.
+pub fn pick_on_desktop(
+    request: PickRequest,
+    cx: &mut AsyncWindowContext,
+) -> Task<FilePanelResult<PathBuf>> {
+    cx.spawn(async move |cx| {
+        let PickRequest { mode, initial_directory, title, images } = request;
+        native_picker(&mode, initial_directory.as_deref(), &title, &images, cx).await
+    })
+}
+
 /// The window root keeps this service across library changes.
 pub struct FilePanels {
     window: AsyncWindowContext,
+    pick: PickPath,
     open: Rc<Cell<bool>>,
     task: Option<Task<()>>,
 }
 
 impl FilePanels {
+    /// Panels that the desktop's picker shows, until [`Self::pick_with`] gives another.
     pub fn new(window: &Window, cx: &App) -> Self {
-        Self { window: window.to_async(cx), open: Rc::new(Cell::new(false)), task: None }
+        Self {
+            window: window.to_async(cx),
+            pick: Rc::new(pick_on_desktop),
+            open: Rc::new(Cell::new(false)),
+            task: None,
+        }
+    }
+
+    /// Show the picker of the computer the app runs on, `pick`, from now on.
+    pub fn pick_with(&mut self, pick: PickPath) {
+        self.pick = pick;
     }
 
     /// The window checks this before closing from either its title bar or a shortcut.
@@ -144,8 +179,10 @@ impl FilePanels {
             }
         };
         let images = text!(strings, Localizable, "Images");
+        let (title, images) = (title.into_owned(), images.into_owned());
+        let pick = self.pick.clone();
         self.task = Some(self.window.spawn(async move |cx| {
-            let result = answer(panel, session, &title, &images, cx).await;
+            let result = answer(panel, session, &pick, title, images, cx).await;
             open.set(false);
             if let Err(error) = cx.update(|window, cx| complete(result, window, cx)) {
                 debug_file_picker(&format!(
@@ -163,8 +200,9 @@ impl FilePanels {
 async fn answer<T: Send + 'static>(
     panel: FilePanel<T>,
     session: Weak<()>,
-    title: &str,
-    images: &str,
+    pick: &PickPath,
+    title: String,
+    images: String,
     cx: &mut AsyncWindowContext,
 ) -> FilePanelResult<T> {
     if session.strong_count() == 0 {
@@ -172,8 +210,13 @@ async fn answer<T: Send + 'static>(
         return Ok(None);
     }
 
-    let result =
-        native_picker(&panel.mode, panel.initial_directory.as_deref(), title, images, cx).await;
+    let request = PickRequest {
+        mode: panel.mode.clone(),
+        initial_directory: panel.initial_directory.clone(),
+        title,
+        images,
+    };
+    let result = pick(request, cx).await;
     if let Err(error) = &result {
         warn_file_picker(&format!("Native file picker failed: {error:?}"));
     }
