@@ -61,6 +61,14 @@ impl OwnedTasks {
         self.closing.child_token()
     }
 
+    /// Resolves once [`Self::close`] has cancelled every token of the set, for
+    /// a test that holds a task's work until the owner's close has reached it.
+    /// A [`Self::stop_token`] can be cancelled while others are still to be.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub async fn cancelled(&self) {
+        self.closing.cancelled().await;
+    }
+
     /// Run `task` until it ends or the owner closes, which drops it where it
     /// stands. Nothing awaits it, so a panic in it is reported as a bug here,
     /// and `on_panic` then ends what the task served, so its reader sees it

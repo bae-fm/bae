@@ -380,7 +380,7 @@ async fn a_stop_waits_for_a_candidate_write_under_way() {
         bae_util::test_spawn::on_blocking_pool(move || stopping.stop_and_join()).await;
     });
     // The worker is closing the service's set, which the write is in.
-    tokio::time::timeout(HANG_GUARD, handle.tasks.stop_token().cancelled())
+    tokio::time::timeout(HANG_GUARD, handle.tasks.cancelled())
         .await
         .expect("the stop reaches the service's set");
     assert!(!stopped.is_finished(), "the stop returned while a write was under way");
