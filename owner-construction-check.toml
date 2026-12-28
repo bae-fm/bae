@@ -2611,6 +2611,14 @@ task_types = [
     "ReleaseTransfers::clone",
     "ReleaseTransfers::new",
 ]
+# An embedded server's connections: serving makes the listener, which makes each
+# connection with its waits for the server's stop.
+"core/bae-util/src/serving.rs" = [
+    "serve_until",
+    "StoppedListener::accept",
+    "StoppedStream::new",
+    "Stop::of",
+]
 "core/bae-util/src/server.rs" = [
     "ServerController::new",
     # The server's task: the controller holds it, and shutdown cancels it and waits for it.
