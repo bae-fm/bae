@@ -181,6 +181,7 @@
       h('div', { className: 'bae-i-albumhead-actions' },
         props.unplayable ? h('div', { className: 'bae-i-albumhead-unplayable' }, h('span', null, 'Not on this device'),
           h('button', { type: 'button', className: 'bae-i-barbtn', 'aria-label': 'Show where it is' }, h(StatusGlyph, { tone: 'info', set: 'mac', size: tokenPoints('icon-medium-ios'), weight: 'regular' }))) : null,
+        props.notInLibrary ? h('div', { className: 'bae-i-albumhead-unplayable' }, h('span', null, 'Not in your library')) : null,
         props.children));
   }
 

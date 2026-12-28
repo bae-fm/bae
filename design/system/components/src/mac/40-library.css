@@ -271,6 +271,9 @@
 .bae-m-rd-main { display: flex; flex-direction: column; gap: var(--space-section); min-width: 0; }
 .bae-m-rd-main > .bae-m-albumhead { margin-top: var(--space-related); }
 .bae-m-rd-done { position: absolute; top: var(--space-page); right: var(--space-page); }
+.bae-m-reldet-page { height: auto; }
+.bae-m-reldet-page .bae-m-rd-body { overflow: visible; padding: 0; }
+.bae-m-reldet-page .bae-m-rd-main > .bae-m-albumhead { margin-top: 0; }
 .bae-m-albumhead-lines { display: flex; flex-direction: column; gap: var(--space-line); }
 .bae-m-albumhead-line { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); }
 .bae-m-rd-tiles { display: flex; flex-wrap: wrap; gap: var(--space-group) var(--space-section); }

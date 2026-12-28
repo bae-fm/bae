@@ -235,7 +235,7 @@
         return i % 2 ? part : h('a', { key: i, className: cx('bae-cr-link', props.hover === part && 'bae-cr-hover'), role: 'link', tabIndex: 0 }, part);
       });
     }
-    // The open album's head: the title, then the artist and the year on one line, each credited artist a link that opens their page, the release picker when the album holds several releases (`releases`, `release`), and the actions: Play (or, when only another device holds the files, Not on this device with a help tag naming the device, `unplayable`; `unplayableHover` draws it showing), Details, which opens the release's Details sheet, and the album's ⋯ (`options`, `optionsOpen`, `highlighted`, a boxed MacMoreMenu). After the ⋯ comes the person's own rating, read-only (`rating`, "4 ★"): nothing while they have not rated the album. The rest of the album's actions, the rating included, are items of the ⋯ menu.
+    // The open album's head (`notInLibrary`: the library lacks the album, so Not in your library stands where the actions would be): the title, then the artist and the year on one line, each credited artist a link that opens their page, the release picker when the album holds several releases (`releases`, `release`), and the actions: Play (or, when only another device holds the files, Not on this device with a help tag naming the device, `unplayable`; `unplayableHover` draws it showing), Details, which opens the release's Details sheet, and the album's ⋯ (`options`, `optionsOpen`, `highlighted`, a boxed MacMoreMenu). After the ⋯ comes the person's own rating, read-only (`rating`, "4 ★"): nothing while they have not rated the album. The rest of the album's actions, the rating included, are items of the ⋯ menu.
     function AlbumHeader(props) {
       var picker = h(P.ReleasePicker, { releases: props.releases, selected: props.release, currentRelease: props.currentRelease });
       return h('div', { className: 'bae-m-albumhead' },
@@ -244,7 +244,7 @@
         // `lines`: the release lines, one per entry separated by semicolons, in detail type and closer together than the head's other parts.
         props.lines ? h('div', { className: 'bae-m-albumhead-lines' }, String(props.lines).split(';').map(function (l) { return l.trim(); }).filter(Boolean).map(function (line) { return h('span', { key: line, className: 'bae-m-tertiary bae-m-albumhead-line' }, line); })) : null,
         list(props.releases).length > 1 ? h('div', { className: 'bae-m-albumpanel-releases' }, picker) : null,
-        props.noActions ? null : h('div', { className: 'bae-m-albumpanel-actions' }, props.unplayable ? h(P.HelpTag, { text: props.unplayableHover ? props.unplayable : null }, h('span', { className: 'bae-m-albumpanel-unplayable' }, 'Not on this device')) : h(P.Button, { kind: 'primary' }, 'Play'), h(P.Button, null, 'Details'), h(P.MoreMenu, { boxed: true, label: 'Album options', items: props.options, open: props.optionsOpen, highlighted: props.highlighted }),
+        props.notInLibrary ? h('div', { className: 'bae-m-albumpanel-actions' }, h('span', { className: 'bae-m-albumpanel-unplayable' }, 'Not in your library')) : props.noActions ? null : h('div', { className: 'bae-m-albumpanel-actions' }, props.unplayable ? h(P.HelpTag, { text: props.unplayableHover ? props.unplayable : null }, h('span', { className: 'bae-m-albumpanel-unplayable' }, 'Not on this device')) : h(P.Button, { kind: 'primary' }, 'Play'), h(P.Button, null, 'Details'), h(P.MoreMenu, { boxed: true, label: 'Album options', items: props.options, open: props.optionsOpen, highlighted: props.highlighted }),
           albumMark(props.rating, props.ratingSystem, 13, 'bae-m-albumpanel-rating', P.glyphs)));
     }
     // A help tag: the short words macOS shows under the pointer after it rests on a control (SwiftUI's `.help`), drawn under the control it describes; with no `text`, only the control.
@@ -370,16 +370,17 @@
             h('span', { className: 'bae-muted bae-cr-people' }, e[1] ? linkedSentence('by ', String(e[1]).split(' and ').filter(Boolean), function (n) { return creditLink(props, n); }) : null),
             h('span', { className: 'bae-m-tertiary' }, e[2] || ''));
         }))) : null;
-      return h('div', { className: 'bae-m-reldet' },
+      return h('div', { className: cx('bae-m-reldet', props.page && 'bae-m-reldet-page') },
         h('div', { className: 'bae-m-rd-body' },
           h('div', { className: 'bae-m-rd-col' },
             h(Artwork, { title: props.title, size: 300, radius: 'radius-cover', label: 'Cover' }),
             h(P.SiteLinks, { links: props.catalogs }),
             props.discogsNotice ? h(DiscogsDataNotice) : null),
           h('div', { className: 'bae-m-rd-main' },
-            h(P.AlbumHeader, { title: props.title, artist: props.artist, year: fact['Released'], lines: lines, noActions: true, hover: props.hover }),
+            h(P.AlbumHeader, { title: props.title, artist: props.artist, year: fact['Released'], lines: lines, noActions: true, notInLibrary: props.notInLibrary, hover: props.hover }),
+            props.children,
             tiles('Musicians', props.musicians), worksSec, rows('Production', props.production), rows('Other', props.other))),
-        h('span', { className: 'bae-m-rd-done' }, h(P.Button, null, 'Done')));
+        props.page ? null : h('span', { className: 'bae-m-rd-done' }, h(P.Button, null, 'Done')));
     }
     // Artists and composers: the list on the left, the selected one's page on the right in its card (`LibraryPage`), with no rule beside the list.
     function BrowseSplit(props) {

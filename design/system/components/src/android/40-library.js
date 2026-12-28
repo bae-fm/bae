@@ -174,6 +174,7 @@
         props.release ? h(AndroidButton, { kind: 'outlined', small: true, menu: true }, props.release) : null),
       h('div', { className: 'bae-a-albumhead-actions' },
         props.unplayable ? h('div', { className: 'bae-a-albumhead-unplayable' }, h('span', null, 'Not on this device'), h(AndroidIconButton, { icon: 'info', label: 'Show where it is', size: 'medium', tone: 'muted' })) : null,
+        props.notInLibrary ? h('div', { className: 'bae-a-albumhead-unplayable' }, h('span', null, 'Not in your library')) : null,
         props.children));
   }
 

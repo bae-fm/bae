@@ -8,4 +8,6 @@ Under them Play (the children) spans the page's 16dp column. There is no Details
 
 `unplayable`: when only another device holds them, the words Not on this device stand in place of Play, with an info button (Show where it is) that opens a sheet naming the device.
 
+`notInLibrary`: the library lacks the album, on the page a person's page opens for it, so the words Not in your library stand where Play stood.
+
 **In the code:** `AndroidAlbumPage` draws `AndroidAlbumHeader` from `ui/albumpage/AndroidAlbumHeader.kt`.
