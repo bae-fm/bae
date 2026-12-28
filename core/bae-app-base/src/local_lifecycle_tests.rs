@@ -9,7 +9,7 @@ use coven::Storage;
 use std::sync::Arc;
 
 struct Home {
-    _temp: TestFolder,
+    temp: TestFolder,
     app_dir: AppDir,
     installation: coven::Coven,
     /// Each library's storage: every S3 library has its bucket to itself.
@@ -22,7 +22,7 @@ impl Home {
         let temp = TestFolder::new();
         let app_dir = AppDir::under_home(temp.path()).unwrap();
         Self {
-            _temp: temp,
+            temp,
             installation: coven::Coven::in_memory(app_dir.coven_app_dir()),
             app_dir,
             storages: std::sync::Mutex::new(std::collections::HashMap::new()),
@@ -209,7 +209,7 @@ async fn one_share_covers_both_directories() {
     let handle = home.library("Library").await;
     let id = handle.store_id();
     for name in ["one", "two", "three"] {
-        std::fs::write(home.app_dir.registered_library(&id.to_string()).join(name), name).unwrap();
+        home.temp.write(home.app_dir.registered_library(&id.to_string()).join(name), name);
     }
     let own = home.app_dir.library_files(id).unwrap().len() as u64;
     let covens = Arc::new(std::sync::atomic::AtomicU64::new(0));
