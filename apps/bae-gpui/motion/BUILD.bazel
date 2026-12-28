@@ -310,6 +310,18 @@ rust_test(
     }),
 )
 
+load("//bazel:motion_checks.bzl", "motion_recorder_checks")
+
+# The recorder's lints, on Linux (bazel/motion_checks.bzl).
+motion_recorder_checks(
+    name = "recorder_checks",
+    programs = [
+        ":bae-gpui-motion",
+        ":record-motion",
+    ],
+    target_compatible_with = ["@platforms//os:linux"],
+)
+
 # Runtime libraries beside the program for a Linux measurement bundle.
 filegroup(
     name = "bundle",

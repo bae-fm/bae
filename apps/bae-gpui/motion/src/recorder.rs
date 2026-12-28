@@ -39,7 +39,7 @@ struct Manifest<'a> {
     gpui: &'static str,
     scenes: Vec<&'static str>,
     status: Verdict,
-    files: Vec<Artifact>,
+    files: &'a [Artifact],
 }
 
 #[derive(Serialize)]
@@ -81,6 +81,10 @@ async fn record_scene(
     let capture = motion::Capture::new(RECORDS);
     cx.update(|cx| cx.set_motion_capture(capture.clone()));
     let (events, inbox) = mpsc::sync_channel::<DriverEvent>(256);
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "this function joins the thread after the scene and takes over its panic"
+    )]
     let writer = thread::spawn(move || -> std::result::Result<Vec<DriverEvent>, String> {
         let mut output = io::stdout().lock();
         let mut events = Vec::new();
@@ -109,10 +113,17 @@ async fn record_scene(
             attempts: Vec::new(),
         },
     };
-    let driver = writer.join().map_err(|_| "The driver event writer panicked")??;
+    let driver = match writer.join() {
+        Ok(events) => events?,
+        Err(panic) => std::panic::resume_unwind(panic),
+    };
     Ok(Recorded { trace, frames, driver })
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the recorder's result files are its caller's, and coven has none of them"
+)]
 fn artifact(output: &Path, name: String) -> Result<Artifact> {
     let mut file = File::open(output.join(&name))?;
     let mut digest = Sha256::new();
@@ -120,6 +131,10 @@ fn artifact(output: &Path, name: String) -> Result<Artifact> {
     Ok(Artifact { path: name, bytes, sha256: format!("{:x}", digest.finalize()) })
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the recorder's result files are its caller's, and coven has none of them"
+)]
 fn write_json(path: &Path, value: &impl Serialize) -> Result<()> {
     let mut file = BufWriter::new(File::create_new(path)?);
     output_line(&mut file, value)
@@ -132,7 +147,7 @@ fn write_manifest(
     commit: &str,
     scenes: &[Scene],
     status: Verdict,
-    files: Vec<Artifact>,
+    files: &[Artifact],
 ) -> Result<()> {
     write_json(
         &folder.join("manifest.json"),
@@ -152,14 +167,19 @@ fn write_manifest(
     )
 }
 
-/// Writes a scene's trace, summary and manifest into `output`.
+/// Writes a scene's trace, summary and manifest into `output`, and returns the
+/// scene's verdict with the files that the manifest lists.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the recorder's result files are its caller's, and coven has none of them"
+)]
 fn write_scene(
     scene: Scene,
     recorded: Recorded,
     output: &Path,
     run: &str,
     commit: &str,
-) -> Result<Verdict> {
+) -> Result<(Verdict, Vec<Artifact>)> {
     let Recorded { trace, frames, driver } = recorded;
     let summary = score(&trace);
     let trace_name = "trace.json.gz";
@@ -188,14 +208,20 @@ fn write_scene(
         write_json(&output.join("summary.json"), &summary)?;
         (summary.verdict, vec![artifact(output, "summary.json".to_owned())?, trace_file])
     };
-    write_manifest(output, run, commit, &[scene], status, files)?;
-    Ok(status)
+    write_manifest(output, run, commit, &[scene], status, &files)?;
+    Ok((status, files))
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the output folder is its caller's, and coven has no file in it"
+)]
 fn output_folder(path: &str) -> Result<PathBuf> {
     let path = Path::new(path).canonicalize()?;
-    if path.ancestors().any(|parent| parent.join(".git").exists()) {
-        return Err("Choose an output folder outside the checkout".into());
+    for parent in path.ancestors() {
+        if parent.join(".git").try_exists()? {
+            return Err("Choose an output folder outside the checkout".into());
+        }
     }
     if fs::read_dir(&path)?.next().transpose()?.is_some() {
         return Err("Choose an empty output folder".into());
@@ -203,6 +229,10 @@ fn output_folder(path: &str) -> Result<PathBuf> {
     Ok(path)
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the trace is a file that the caller names, not one of coven's"
+)]
 fn replay(path: &str) -> Result<Verdict> {
     #[derive(serde::Deserialize)]
     struct RecordedTrace {
@@ -267,6 +297,10 @@ fn record(
 
 /// One scene's files go into `output` itself. Several scenes get a folder each,
 /// with a summary and a manifest of them all beside the folders.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the recorder's result files are its caller's, and coven has none of them"
+)]
 async fn record_scenes(
     scenes: &[Scene],
     rate: RefreshRate,
@@ -278,7 +312,8 @@ async fn record_scenes(
     let mut window = None;
     if let [scene] = scenes {
         let recorded = record_scene(*scene, rate, &mut window, cx).await?;
-        return write_scene(*scene, recorded, output, run, commit);
+        let (verdict, _) = write_scene(*scene, recorded, output, run, commit)?;
+        return Ok(verdict);
     }
     let mut status = Verdict::Pass;
     let mut summaries = Vec::new();
@@ -287,26 +322,26 @@ async fn record_scenes(
         let folder = output.join(scene.name());
         fs::create_dir(&folder)?;
         let recorded = record_scene(scene, rate, &mut window, cx).await?;
-        let verdict = write_scene(scene, recorded, &folder, run, commit)?;
+        let (verdict, scene_files) = write_scene(scene, recorded, &folder, run, commit)?;
         status = match (status, verdict) {
             (Verdict::Incomplete, _) | (_, Verdict::Incomplete) => Verdict::Incomplete,
             (Verdict::Fail, _) | (_, Verdict::Fail) => Verdict::Fail,
             _ => Verdict::Pass,
         };
         summaries.push((scene.name(), verdict));
-        for name in ["summary.json", "trace.json.gz", "manifest.json"] {
-            let relative = format!("{}/{name}", scene.name());
-            if output.join(&relative).exists() {
-                files.push(artifact(output, relative)?);
-            }
-        }
+        files.extend(
+            scene_files
+                .into_iter()
+                .map(|file| Artifact { path: format!("{}/{}", scene.name(), file.path), ..file }),
+        );
+        files.push(artifact(output, format!("{}/manifest.json", scene.name()))?);
     }
     write_json(
         &output.join("summary.json"),
         &serde_json::json!({ "version": VERSION, "verdict": status, "scenes": summaries }),
     )?;
     files.push(artifact(output, "summary.json".to_owned())?);
-    write_manifest(output, run, commit, scenes, status, files)?;
+    write_manifest(output, run, commit, scenes, status, &files)?;
     Ok(status)
 }
 

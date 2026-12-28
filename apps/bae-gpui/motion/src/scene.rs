@@ -55,7 +55,18 @@ struct SceneScript {
     initial_width: u32,
     initial_height: u32,
     steps: Vec<Step>,
+    conditions: Conditions,
+}
+
+/// What a scene asks of its window's viewport, each time against the viewport
+/// the scene started with.
+#[derive(Clone, Copy)]
+struct Conditions {
+    /// Whether the current viewport shows the native change that a desktop
+    /// driver makes.
     observe_native_change: fn(Viewport, Viewport) -> bool,
+    /// Whether the scene reached its end, from the last viewport and whether
+    /// the native change was observed.
     final_condition: fn(Viewport, Viewport, bool) -> bool,
 }
 
@@ -68,24 +79,29 @@ struct Step {
 
 impl Scene {
     fn script(self) -> SceneScript {
-        let (observe_native_change, final_condition): (
-            fn(Viewport, Viewport) -> bool,
-            fn(Viewport, Viewport, bool) -> bool,
-        ) = match self {
-            Self::Control => (|_, _| false, |_, _, _| true),
-            Self::NativeDrag => (
-                |initial, current| current.width.saturating_sub(initial.width) >= 80,
-                |initial, current, changed| changed && current.width == initial.width,
-            ),
-            Self::OutputMove => (
-                |initial, current| {
+        let conditions = match self {
+            Self::Control => {
+                Conditions { observe_native_change: |_, _| false, final_condition: |_, _, _| true }
+            }
+            Self::NativeDrag => Conditions {
+                observe_native_change: |initial, current| {
+                    current.width.saturating_sub(initial.width) >= 80
+                },
+                final_condition: |initial, current, changed| {
+                    changed && current.width == initial.width
+                },
+            },
+            Self::OutputMove => Conditions {
+                observe_native_change: |initial, current| {
                     initial
                         .output
                         .zip(current.output)
                         .is_some_and(|(before, after)| before != after)
                 },
-                |initial, current, changed| changed && current.output == initial.output,
-            ),
+                final_condition: |initial, current, changed| {
+                    changed && current.output == initial.output
+                },
+            },
         };
         SceneScript {
             name: self.name(),
@@ -102,8 +118,7 @@ impl Scene {
                     }),
                 })
                 .collect(),
-            observe_native_change,
-            final_condition,
+            conditions,
         }
     }
 }
@@ -176,8 +191,7 @@ pub struct SceneRun {
     steps: VecDeque<Step>,
     next_change: usize,
     refresh_callbacks: u32,
-    observe_native_change: fn(Viewport, Viewport) -> bool,
-    final_condition: fn(Viewport, Viewport, bool) -> bool,
+    conditions: Conditions,
     answers: OwedAnswers,
     events: Option<SyncSender<DriverEvent>>,
     losses: u64,
@@ -237,8 +251,7 @@ impl SceneRun {
             steps: script.steps.into(),
             next_change: 0,
             refresh_callbacks: 0,
-            observe_native_change: script.observe_native_change,
-            final_condition: script.final_condition,
+            conditions: script.conditions,
             answers: fixture.line.clone(),
             events: Some(events),
             losses: 0,
@@ -348,7 +361,7 @@ fn arm(window: &Window, handle: gpui::AnyWindowHandle, run: Rc<RefCell<SceneRun>
         if let Some(started) = state.started {
             state.refresh_callbacks += u32::from(frame_time > started.at);
             state.observed_native_change |=
-                (state.observe_native_change)(started.viewport, viewport);
+                (state.conditions.observe_native_change)(started.viewport, viewport);
             if let Some(step) = state.steps.front() {
                 if state.refresh_callbacks >= step.slot {
                     let step = state.steps.pop_front().expect("ready step");
@@ -381,7 +394,7 @@ fn arm(window: &Window, handle: gpui::AnyWindowHandle, run: Rc<RefCell<SceneRun>
                     return;
                 }
             } else {
-                let completed = (state.final_condition)(
+                let completed = (state.conditions.final_condition)(
                     started.viewport,
                     viewport,
                     state.observed_native_change,
