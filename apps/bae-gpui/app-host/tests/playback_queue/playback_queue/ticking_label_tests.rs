@@ -44,6 +44,7 @@ impl Fixture {
         load_bundled_fonts(fonts.as_ref()).expect("the fixture uses the shipped fonts");
         let cx = TestAppContext::build_with_text_system(TestDispatcher::new(0), None, fonts);
         let (label, settling, work, opening) = cx.update(|cx| {
+            cx.set_reduce_motion(true);
             let work = ViewWorkCounter::install(cx);
             let settling = Settling::install(cx, OwedAnswers::default());
             let label = cx.new(|_| {
