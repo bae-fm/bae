@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 @testable import IosComponents
@@ -42,7 +43,7 @@ extension ShotScene {
         },
         row("ios.component.row.switch") {
             IosRow(Text("Sync")) {
-                IosSwitch(Text("Sync"), isOn: .constant(true))
+                IosSwitch(Text("Sync"), isOn: true, set: LatestAction { _ in })
             }
         },
         row("ios.component.row.icon") {

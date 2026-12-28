@@ -17,6 +17,8 @@ public struct IosSidePause: View {
     private let switchLabel: String
     @Binding
     private var keepPausing: Bool
+    @State
+    private var setKeepPausing = LatestActionSlot<@MainActor (Bool) -> Void>()
     private let onAnswer: (_ play: Bool) -> Void
 
     public init(
@@ -57,7 +59,11 @@ public struct IosSidePause: View {
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityHidden(true)
-                IosSwitch(Text(verbatim: switchLabel), isOn: $keepPausing)
+                IosSwitch(
+                    Text(verbatim: switchLabel),
+                    isOn: keepPausing,
+                    set: setKeepPausing.keep { keepPausing = $0 }
+                )
             }
             .padding(.top, ThemeSpace.related)
             if !keepPausing {

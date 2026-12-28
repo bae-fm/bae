@@ -8,11 +8,10 @@ extension WorkBudgets {
             (
                 "the page runs again as the question opens, as it closes, and as the read turns the switch off",
                 [
-                    "IosList": [.body: 11],
-                    "IosRow": [.body: 22],
+                    "IosList": [.body: 9],
+                    "IosRow": [.body: 17],
                     "IosScreen": [.body: 3],
-                    "IosSection": [.body: 11],
-                    "IosSwitch": [.body: 6],
+                    "IosSection": [.body: 9],
                     "IosSettingsPlayback": [.body: 3],
                     "SettingsChoiceSection": [.body: 3],
                 ]

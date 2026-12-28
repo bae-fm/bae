@@ -10,18 +10,29 @@ public struct IosSwitch: View {
     private var countsBody
 
     private let label: Text
-    @Binding
-    private var isOn: Bool
+    private let isOn: Bool
+    private let set: LatestAction<@MainActor (Bool) -> Void>
     private let isOff: Bool
 
-    public init(_ label: Text, isOn: Binding<Bool>, off: Bool = false) {
+    /// `set` takes the value the person turns the switch to. The switch holds
+    /// the value and not a binding, and a `LatestAction` and not a closure,
+    /// because SwiftUI counts a closure, or a binding, as changed when it
+    /// updates the view, as a question opening or closing makes it do, and
+    /// runs the body again.
+    public init(
+        _ label: Text,
+        isOn: Bool,
+        set: LatestAction<@MainActor (Bool) -> Void>,
+        off: Bool = false
+    ) {
         self.label = label
-        self._isOn = isOn
+        self.isOn = isOn
+        self.set = set
         self.isOff = off
     }
 
     public var body: some View {
-        Toggle(isOn: $isOn) { label }
+        Toggle(isOn: Binding(get: { isOn }, set: { set.run($0) })) { label }
             .labelsHidden()
             .toggleStyle(SwitchStyle(Self.metrics))
             .countedAnimation(.snappy, value: isOn)

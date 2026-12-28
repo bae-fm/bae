@@ -52,12 +52,6 @@ private struct StorageLists: View {
 
     @Environment(DeviceStorageStore.self)
     private var store
-    @Environment(ConfigStore.self)
-    private var configStore
-    @Environment(Downloads.self)
-    private var downloads
-    @Environment(SessionMessages.self)
-    private var messages
     @Environment(\.commandCount)
     private var commandCount
 
@@ -116,20 +110,13 @@ private struct StorageLists: View {
             ) {
                 IosList {
                     IosRow(Text("Releases"), press: .opens { isOpeningReleases = true })
-                    IosRow(
-                        Text("Ask before unpinning"),
-                        subtitle: Text(
-                            "Unpinning removes a release’s files from this iPhone at once"
-                        )
-                    ) {
-                        IosSwitch(Text("Ask before unpinning"), isOn: asksBeforeUnpinning)
-                    }
+                    AskBeforeUnpinningRow()
                 }
             }
             .navigationDestination(isPresented: $isOpeningReleases) {
                 IosStorageReleases(back: Text("Storage"))
             }
-            BeforeResetSection(measured: storage.beforeReset)
+            BeforeResetSection()
         }
         .countsLayout(countsBody)
     }
@@ -139,16 +126,45 @@ private struct StorageLists: View {
             "bae keeps tracks you played from the cloud, covers and pictures here, and downloads them again when you play or open them."
         )
     }
+}
 
-    private var asksBeforeUnpinning: Binding<Bool> {
-        Binding(
-            get: { configStore.config.askBeforeUnpinning },
-            set: { asks in
-                messages.perform("set ask before unpinning") {
-                    try await downloads.setAskBeforeUnpinning(asks)
-                }
-            }
-        )
+/// The *Ask before unpinning* row and its switch. A view of its own, which
+/// takes nothing from the measurement, so that a new measurement runs neither
+/// it nor its switch.
+private struct AskBeforeUnpinningRow: View {
+    @CountsBody(AskBeforeUnpinningRow.self)
+    private var countsBody
+
+    @Environment(ConfigStore.self)
+    private var configStore
+    @Environment(Downloads.self)
+    private var downloads
+    @Environment(SessionMessages.self)
+    private var messages
+
+    @State
+    private var setAsks = LatestActionSlot<@MainActor (Bool) -> Void>()
+
+    var body: some View {
+        IosRow(
+            Text("Ask before unpinning"),
+            subtitle: Text(
+                "Unpinning removes a release’s files from this iPhone at once"
+            )
+        ) {
+            IosSwitch(
+                Text("Ask before unpinning"),
+                isOn: configStore.config.askBeforeUnpinning,
+                set: setAsks.keep(setAsksBeforeUnpinning)
+            )
+        }
+        .countsLayout(countsBody)
+    }
+
+    private func setAsksBeforeUnpinning(_ asks: Bool) {
+        messages.perform("set ask before unpinning") {
+            try await downloads.setAskBeforeUnpinning(asks)
+        }
     }
 }
 
@@ -159,8 +175,63 @@ private struct BeforeResetSection: View {
     @CountsBody(BeforeResetSection.self)
     private var countsBody
 
-    /// The size of the data that the measurement holds.
-    let measured: UInt64?
+    @Environment(DeviceStorageStore.self)
+    private var store
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        // The section stays while a deletion runs, whose start takes the old
+        // data off the measurement. The measurement is read here, and only
+        // while no deletion runs, so that a new one does not run this view
+        // during a deletion.
+        if let size = store.deletingBeforeReset ?? store.storage?.beforeReset {
+            IosSection(Text("From before the reset")) {
+                IosList {
+                    if store.deletingBeforeReset == nil {
+                        DeleteBeforeResetRow(size: size)
+                    }
+                    else {
+                        deletingRow(size)
+                    }
+                }
+            }
+        }
+    }
+
+    /// The row while the deletion runs: its button off, with the deletion's
+    /// ring at its end.
+    private func deletingRow(_ size: UInt64) -> some View {
+        IosRow(
+            Text("Delete this data"),
+            subtitle: beforeResetUnused(size),
+            look: .destructive,
+            // The row is a button that is off, so its press never runs.
+            press: .runs {},
+            off: true
+        ) {
+            // VoiceOver reads the ring, which is decoration, as the wait it
+            // shows.
+            IosProgressRing(
+                .followed(store.deletionShare, turnsWithoutShare: true)
+            )
+            .accessibilityRepresentation {
+                ProgressView {
+                    Text("Loading")
+                }
+            }
+        }
+    }
+}
+
+/// *Delete this data*, which asks before bae deletes the `size` bytes. The
+/// question's state is here, so that it opening or closing runs this row and
+/// not the section around it.
+private struct DeleteBeforeResetRow: View {
+    @CountsBody(DeleteBeforeResetRow.self)
+    private var countsBody
+
+    let size: UInt64
 
     @Environment(DeviceStorageStore.self)
     private var store
@@ -171,29 +242,9 @@ private struct BeforeResetSection: View {
     private var isAskingDelete = false
 
     var body: some View {
-        // swiftlint:disable:next redundant_discardable_let
-        let _ = countsBody
-        // The section stays while a deletion runs, whose start takes the old
-        // data off the measurement.
-        if let size = store.deletingBeforeReset ?? measured {
-            IosSection(Text("From before the reset")) {
-                IosList {
-                    if store.deletingBeforeReset == nil {
-                        deleteRow(size)
-                    }
-                    else {
-                        deletingRow(size)
-                    }
-                }
-            }
-        }
-    }
-
-    /// *Delete this data*, which asks before bae deletes the `size` bytes.
-    private func deleteRow(_ size: UInt64) -> some View {
         IosRow(
-            deleteTitle,
-            subtitle: unused(size),
+            Text("Delete this data"),
+            subtitle: beforeResetUnused(size),
             look: .destructive,
             press: .runs { isAskingDelete = true }
         )
@@ -211,34 +262,10 @@ private struct BeforeResetSection: View {
                 }
             }
         )
+        .countsLayout(countsBody)
     }
+}
 
-    /// The row while the deletion runs: its button off, with the deletion's
-    /// ring at its end.
-    private func deletingRow(_ size: UInt64) -> some View {
-        IosRow(
-            deleteTitle,
-            subtitle: unused(size),
-            look: .destructive,
-            press: .runs { isAskingDelete = true },
-            off: true
-        ) {
-            // VoiceOver reads the ring, which is decoration, as the wait it
-            // shows.
-            IosProgressRing(
-                .followed(store.deletionShare, turnsWithoutShare: true)
-            )
-            .accessibilityRepresentation {
-                ProgressView {
-                    Text("Loading")
-                }
-            }
-        }
-    }
-
-    private var deleteTitle: Text { Text("Delete this data") }
-
-    private func unused(_ size: UInt64) -> Text {
-        Text("\(size.fileSizeText) · nothing uses it")
-    }
+private func beforeResetUnused(_ size: UInt64) -> Text {
+    Text("\(size.fileSizeText) · nothing uses it")
 }

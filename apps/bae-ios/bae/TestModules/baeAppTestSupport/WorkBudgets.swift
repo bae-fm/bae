@@ -546,7 +546,6 @@ enum WorkBudgets: WorkBudgetTable {
             clearSearchExceptions,
             closeAlbumByBackButtonExceptions,
             closeAlbumBySwipeExceptions,
-            confirmDeleteBeforeResetExceptions,
             confirmPersonMergeExceptions,
             deleteAlbumOnIphoneExceptions,
             expandPersonBioExceptions,

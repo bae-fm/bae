@@ -61,7 +61,6 @@ bae_ios_swift_test_library(
         "WorkBudgets+ClearSearch.swift",
         "WorkBudgets+CloseAlbumByBackButton.swift",
         "WorkBudgets+CloseAlbumBySwipe.swift",
-        "WorkBudgets+ConfirmDeleteBeforeReset.swift",
         "WorkBudgets+ConfirmPersonMerge.swift",
         "WorkBudgets+DeleteAlbumOnIphone.swift",
         "WorkBudgets+DeletePlaylist.swift",

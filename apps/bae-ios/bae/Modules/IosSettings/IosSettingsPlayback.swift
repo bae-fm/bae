@@ -33,6 +33,12 @@ struct IosSettingsPlayback: View {
     @AppStorage(RestorePlayback.key)
     private var restoresOnLaunch = RestorePlayback.standard
     @State
+    private var setRestores = LatestActionSlot<@MainActor (Bool) -> Void>()
+    @State
+    private var setPauses = LatestActionSlot<@MainActor (Bool) -> Void>()
+    @State
+    private var setCast = LatestActionSlot<@MainActor (Bool) -> Void>()
+    @State
     private var choosing: PlaybackChoice?
     /// The name of the receiver whose play turning Play on other devices
     /// off would stop, while the page asks first.
@@ -51,7 +57,8 @@ struct IosSettingsPlayback: View {
                             IosRow(Text("Pause between sides and discs")) {
                                 IosSwitch(
                                     Text("Pause between sides and discs"),
-                                    isOn: pausesBetweenSides
+                                    isOn: config.pauseBetweenSides,
+                                    set: setPauses.keep(setPauseBetweenSides)
                                 )
                             }
                             IosRow(
@@ -66,7 +73,11 @@ struct IosSettingsPlayback: View {
                                     "Restores the last session’s track, position, queue and volume when the app opens."
                                 )
                             ) {
-                                IosSwitch(Text("Restore on launch"), isOn: $restoresOnLaunch)
+                                IosSwitch(
+                                    Text("Restore on launch"),
+                                    isOn: restoresOnLaunch,
+                                    set: setRestores.keep { restoresOnLaunch = $0 }
+                                )
                             }
                         }
                     }
@@ -75,7 +86,11 @@ struct IosSettingsPlayback: View {
                     ) {
                         IosList {
                             IosRow(Text("Play on other devices")) {
-                                IosSwitch(Text("Play on other devices"), isOn: castEnabled)
+                                IosSwitch(
+                                    Text("Play on other devices"),
+                                    isOn: config.castEnabled,
+                                    set: setCast.keep(turnCastSwitch)
+                                )
                             }
                         }
                     }
@@ -190,32 +205,22 @@ struct IosSettingsPlayback: View {
         }
     }
 
-    private var pausesBetweenSides: Binding<Bool> {
-        Binding(
-            get: { config.pauseBetweenSides },
-            set: { pauses in
-                messages.perform("set pause between sides") {
-                    try await playback.setPauseBetweenSides(pauses)
-                }
-            }
-        )
+    private func setPauseBetweenSides(_ pauses: Bool) {
+        messages.perform("set pause between sides") {
+            try await playback.setPauseBetweenSides(pauses)
+        }
     }
 
-    /// Play on other devices: turning it off while a receiver plays asks
-    /// first, since it stops that play.
-    private var castEnabled: Binding<Bool> {
-        Binding(
-            get: { config.castEnabled },
-            set: { enabled in
-                switch Cast.toggleAction(
-                    enabled: enabled,
-                    castingDeviceName: castStore.castingDeviceName
-                ) {
-                case .apply(let enabled): setCastEnabled(enabled)
-                case .confirmDisconnect(let device): stopping = device
-                }
-            }
-        )
+    /// The Play on other devices switch: turning it off while a receiver
+    /// plays asks first, since it stops that play.
+    private func turnCastSwitch(_ enabled: Bool) {
+        switch Cast.toggleAction(
+            enabled: enabled,
+            castingDeviceName: castStore.castingDeviceName
+        ) {
+        case .apply(let enabled): setCastEnabled(enabled)
+        case .confirmDisconnect(let device): stopping = device
+        }
     }
 
     private func setCastEnabled(_ enabled: Bool) {

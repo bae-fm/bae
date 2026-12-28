@@ -28,6 +28,8 @@ struct IosSettingsTransfers: View {
     private var unmeteredOnly = SettingsRead<Bool>("Wi-Fi only")
     @State
     private var isChoosing = false
+    @State
+    private var setWifiOnly = LatestActionSlot<@MainActor (Bool) -> Void>()
 
     var body: some View {
         IosScreen(Text("Transfers"), back: back) {
@@ -86,18 +88,18 @@ struct IosSettingsTransfers: View {
             IosRow(Text("Pin over Wi-Fi only")) {
                 IosSwitch(
                     Text("Pin over Wi-Fi only"),
-                    isOn: Binding(
-                        get: { isOn },
-                        set: { on in
-                            messages.perform("set Wi-Fi only") {
-                                try await calls.setUnmeteredOnly(on)
-                            }
-                        }
-                    )
+                    isOn: isOn,
+                    set: setWifiOnly.keep(setUnmeteredOnly)
                 )
             }
         case .failed(let error):
             IosRow(Text("Pin over Wi-Fi only"), subtitle: Text(verbatim: error.line), tone: .danger)
+        }
+    }
+
+    private func setUnmeteredOnly(_ on: Bool) {
+        messages.perform("set Wi-Fi only") {
+            try await calls.setUnmeteredOnly(on)
         }
     }
 }
