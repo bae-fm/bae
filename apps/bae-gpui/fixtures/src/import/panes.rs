@@ -312,6 +312,19 @@ fn find_online_head(folder: Folder, reason: BridgeNeedsYouReason) -> BridgeImpor
     head
 }
 
+/// The head of a folder on its draft while its import is at `step`.
+fn importing_head(folder: Folder, step: BridgeImportStep) -> BridgeImportCandidateHead {
+    let mut head = drafting_head(folder);
+    head.live = BridgeCandidateLiveState {
+        import: Some(step.clone()),
+        offers: offers(&[]),
+        needs_you: None,
+    };
+    head.import_status = Some(BridgeCandidateImportStatus::Importing { step });
+    head.takes_picks = false;
+    head
+}
+
 /// What a draft read from the release `key` of MusicBrainz states of it, besides its values.
 fn from_record(summary: &mut BridgeCandidateDraftSummary, key: &str) {
     let record = BridgeLookupRef { catalog: BridgeLookupCatalog::MusicBrainz, key: key.to_owned() };
@@ -398,16 +411,10 @@ pub fn northbound(standing: Northbound, left_out: bool) -> FakeCandidate {
     );
     draft.release_lines = Some(pressing.lines(18));
     from_record(&mut draft, "northbound");
-    let mut head = drafting_head(Folder::Northbound);
-    if let Some(step) = standing.step() {
-        head.live = BridgeCandidateLiveState {
-            import: Some(step.clone()),
-            offers: offers(&[]),
-            needs_you: None,
-        };
-        head.import_status = Some(BridgeCandidateImportStatus::Importing { step });
-        head.takes_picks = false;
-    }
+    let head = match standing.step() {
+        Some(step) => importing_head(Folder::Northbound, step),
+        None => drafting_head(Folder::Northbound),
+    };
     let artist = Some("Mara Quill");
     let tracks = file_tracks(&NORTHBOUND);
     let mut built = folder(head, draft, artist, tracks, rip_log(), northbound_images());
@@ -430,15 +437,8 @@ pub fn long_weekend_queued() -> FakeCandidate {
     );
     draft.release_lines = Some(pressing.lines(18));
     from_record(&mut draft, "long-weekend");
-    let mut head = drafting_head(Folder::LongWeekend);
     let step = BridgeImportStep::Preparing { step: BridgePrepareStep::Queued };
-    head.live = BridgeCandidateLiveState {
-        import: Some(step.clone()),
-        offers: offers(&[]),
-        needs_you: None,
-    };
-    head.import_status = Some(BridgeCandidateImportStatus::Importing { step });
-    head.takes_picks = false;
+    let head = importing_head(Folder::LongWeekend, step);
     let artist = Some("The Cold Assassins");
     let tracks = file_tracks(&NORTHBOUND);
     let images = vec![image("cover.jpg", "Long Weekend")];

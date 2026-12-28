@@ -46,6 +46,17 @@ pub struct FakeSettling {
     pub in_flight: usize,
 }
 
+impl FakeSettling {
+    /// How many of the app's unanswered reads and pictures wait in the fake: those it still
+    /// owes a first answer and those it never answers.
+    pub fn accounted_for(&self) -> usize {
+        self.first_answers_awaited
+            + self.images_owed
+            + self.images_unanswered
+            + self.reads_unanswered
+    }
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum SettleStep {
     Waiting,
@@ -393,13 +404,7 @@ impl OwedAnswers {
                 return Err(failure.clone());
             }
             let now = state.snapshot();
-            if now.in_flight > 0
-                || unanswered
-                    > now.first_answers_awaited
-                        + now.images_owed
-                        + now.images_unanswered
-                        + now.reads_unanswered
-            {
+            if now.in_flight > 0 || unanswered > now.accounted_for() {
                 return Ok(SettleStep::Waiting);
             }
             state.take_next()
