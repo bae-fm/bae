@@ -15,7 +15,7 @@ use crate::medium_coverage::MediumCoverage;
 use crate::records::{LookupRef, MetadataRef, ReleaseRecord};
 use crate::release_metadata::ReleaseMetadata;
 use crate::remote_image::RemoteCover;
-use crate::search::ImportSearchReleaseDetail;
+use crate::search::{ImportSearchReleaseDetail, SourceFailure};
 use crate::{CatalogError, LookupFailure};
 use bae_types::pressing::Pressing;
 use bae_types::pressing::{Medium, StatedMedia};
@@ -90,6 +90,10 @@ pub struct ReadFailures {
     /// How the first MusicBrainz page the read asked for and did not get
     /// failed: a lookup by address, a release or a release group.
     pub musicbrainz: Option<LookupFailure>,
+    /// The page that left the release's album unknown: the first its album
+    /// statements read that failed, where they name no album without it (see
+    /// [`crate::album_links::AlbumLinks::Unread`]).
+    pub album: Option<SourceFailure>,
 }
 
 /// One document a fetch followed a link to, or started from an answer in

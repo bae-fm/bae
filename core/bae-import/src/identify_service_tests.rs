@@ -398,6 +398,7 @@ async fn settle_a_run_that_keeps_album_links(inner: &Arc<IdentifyServiceInner>) 
         notes: Vec::new(),
         links: Vec::new(),
         album_links: AlbumLinks::Read(vec![MetadataRef::new(Catalog::Discogs, "909").unwrap()]),
+        album_links_failure: None,
         stored: std::sync::Arc::new(bae_catalogs::source_release::SourceRelease::for_test(
             LookupRef::new(LookupCatalog::MusicBrainz, "mb-release"),
         )),

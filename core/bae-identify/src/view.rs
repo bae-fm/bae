@@ -339,9 +339,9 @@ pub struct FailureLines {
     /// run first met it.
     pub catalogs: Vec<SourceFailure>,
     /// The same for the failed fetches of the release the run picked: its
-    /// cover. They leave no results missing from the list, and they are why
-    /// the run did not apply its pick. `None` when no fetch of the picked
-    /// release failed.
+    /// cover, or a page saying which album it is. They leave no results
+    /// missing from the list, and they are why the run did not apply its
+    /// pick. `None` when no fetch of the picked release failed.
     pub pick_catalogs: Option<Vec<SourceFailure>>,
     /// Each lookup among the other failures, once, in the order the run first
     /// met it.

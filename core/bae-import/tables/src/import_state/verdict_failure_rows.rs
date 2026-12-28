@@ -49,6 +49,7 @@ pub(super) fn store_failures(
             IdentifyFailure::Search(failed) => ("search", Some(failed.source), &failed.failure),
             IdentifyFailure::Pressing(failed) => ("pressing", Some(failed.source), &failed.failure),
             IdentifyFailure::Cover(failed) => ("cover", Some(failed.source), &failed.failure),
+            IdentifyFailure::Album(failed) => ("album", Some(failed.source), &failed.failure),
         };
         let (kind, status) = failure_stated(failed);
         sql.run(&InsertVerdictFailureParams {
@@ -193,6 +194,7 @@ impl StoredFailure {
             "search" => IdentifyFailure::Search(source()?),
             "pressing" => IdentifyFailure::Pressing(source()?),
             "cover" => IdentifyFailure::Cover(source()?),
+            "album" => IdentifyFailure::Album(source()?),
             other => {
                 return Err(DbError::unreadable("import_candidate_verdict_failure.lookup", other))
             }

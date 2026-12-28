@@ -10,7 +10,7 @@ use super::{
     SourceFailure,
 };
 use crate::agreements::CandidateText;
-use crate::combine::LookupAnswers;
+use crate::combine::{Findings, LookupAnswers};
 use crate::documents::{DocumentReading, FullReading, ReleaseReading};
 use crate::signals::{
     ArtworkScan, AudioFacts, BarcodeSignal, DiscIdSignal, Signals, SourcedValue, TextSignal,
@@ -559,6 +559,27 @@ impl SignalsContext {
             }
             Err(failure) => failed(Catalog::Discogs, failure),
         };
+    }
+
+    /// Why the album of a release `findings` would have the run pick is not
+    /// known: its read could not get a page its catalog's album statements
+    /// need. An import joins an album of the library by the links the run
+    /// stores, so a run with one of these picks nothing.
+    pub(super) fn album_failures(&self, findings: &Findings) -> Vec<IdentifyFailure> {
+        let Ok(pick) = crate::fit::unattended_pick(
+            &findings.matches,
+            &findings.pressings,
+            findings.medium_conflict,
+            self.audio.track_count,
+        ) else {
+            return Vec::new();
+        };
+        let (primary, partners) = pick.pressing().claims();
+        std::iter::once(primary)
+            .chain(partners)
+            .filter_map(|release| self.documents.album_failure(&release))
+            .map(IdentifyFailure::Album)
+            .collect()
     }
 
     pub(super) fn active_failures(&self) -> Vec<IdentifyFailure> {

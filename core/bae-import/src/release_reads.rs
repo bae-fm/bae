@@ -246,7 +246,7 @@ impl ReleaseReads {
         let step = CatalogApplyStep::ReadingRelease(release_ref.catalog().catalog());
         let (class, work) = class.in_work(|| self.catalogs.new_work());
         let payloads = self.during_read(steps, step, work, read(depth, class)).await?;
-        let failures = payloads.read_failures();
+        let failures = payloads.read_failures()?;
         let read = self.tables.prepared_release(payloads.extract()?).await?;
         let kept = match stored {
             Some(stored) if !read.stored.shortfall().replaces(stored.stored.shortfall()) => stored,

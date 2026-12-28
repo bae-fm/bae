@@ -35,7 +35,7 @@
 
 use bae_catalogs::album_links::AlbumLinks;
 use bae_catalogs::records::{LookupRef, MetadataRef};
-use bae_catalogs::search::{MetadataResult, SourceTracks};
+use bae_catalogs::search::{MetadataResult, SourceFailure, SourceTracks};
 use bae_catalogs::LookupFailure;
 use bae_types::pressing::ReleaseLabel;
 
@@ -113,6 +113,9 @@ pub struct ReleaseDocument {
     /// What its documents state its album is on the other lookup catalog;
     /// `NotAsked` for a Discogs release, whose documents state none.
     pub album_links: AlbumLinks,
+    /// How a page its album statements need failed, where `album_links` is
+    /// `Unread` for it.
+    pub album_links_failure: Option<SourceFailure>,
     /// The release as its read stores it, which the write of the run's rows
     /// naming it stores.
     pub stored: std::sync::Arc<bae_catalogs::source_release::SourceRelease>,
@@ -138,6 +141,7 @@ impl ReleaseDocument {
             notes: release.notes.clone(),
             links: release.links(),
             album_links: release.album_links(),
+            album_links_failure: prepared.failures.album,
             stored: std::sync::Arc::new(prepared.stored),
         }
     }
@@ -163,6 +167,18 @@ impl DocumentReading {
             .find(|held| held.release == reading.release)
             .expect("a release is read again only once it has been read");
         *held = reading;
+    }
+
+    /// The failure that kept `release`'s own reading from naming its album,
+    /// where one did. Its group's other releases may state it unread too (see
+    /// [`bae_catalogs::album_links`]), which is no failure of theirs.
+    pub(crate) fn album_failure(&self, release: &LookupRef) -> Option<SourceFailure> {
+        let reading = self.read().iter().find(|reading| reading.release == *release)?;
+        let document = reading.document.as_ref().ok()?;
+        match document.album_links {
+            AlbumLinks::Unread => document.album_links_failure.clone(),
+            AlbumLinks::NotAsked | AlbumLinks::Read(_) => None,
+        }
     }
 
     /// What `release`'s documents state its album is: `Unread` where they

@@ -184,6 +184,10 @@ impl AutomationIdentifyFailure {
                 source: failure.source.into(),
                 failure: AutomationLookupFailure::from_core(failure.failure),
             },
+            IdentifyFailure::Album(failure) => Self::Album {
+                source: failure.source.into(),
+                failure: AutomationLookupFailure::from_core(failure.failure),
+            },
         }
     }
 }

@@ -49,9 +49,8 @@ use bae_catalogs::{InternalFailure, LookupFailure};
 /// come from any catalog the picked pressing claims, so its failure names the
 /// one that offered it.
 ///
-/// The last two are the fetches that apply the release a run picked
-/// unattended: one failing leaves the pick unapplied, and the verdict stores
-/// the failure in its place.
+/// The last two keep a run from applying the release it would pick unattended,
+/// and the verdict stores the failure in its place.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum IdentifyFailure {
     DiscId(LookupFailure),
@@ -66,6 +65,9 @@ pub enum IdentifyFailure {
     Pressing(SourceFailure),
     /// The catalog offering the picked release's cover could not give it.
     Cover(SourceFailure),
+    /// A page that says which album the release to pick is could not be had,
+    /// naming the catalog asked for it.
+    Album(SourceFailure),
 }
 
 /// The identify pipeline's outcome once it can no longer change without new

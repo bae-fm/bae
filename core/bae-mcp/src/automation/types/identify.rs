@@ -177,6 +177,7 @@ pub(crate) enum AutomationIdentifyFailure {
     Isrc { failure: AutomationLookupFailure },
     Pressing { source: AutomationCatalog, failure: AutomationLookupFailure },
     Cover { source: AutomationCatalog, failure: AutomationLookupFailure },
+    Album { source: AutomationCatalog, failure: AutomationLookupFailure },
 }
 
 /// Mirrors bae-identify's `IdentifyStateView`.

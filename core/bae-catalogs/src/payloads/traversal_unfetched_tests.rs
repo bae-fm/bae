@@ -4,6 +4,7 @@
 use super::*;
 use crate::discogs::client::DiscogsError;
 use crate::musicbrainz::MusicBrainzError;
+use crate::search::SourceFailure;
 use crate::source_release::ReadFailures;
 use crate::LookupFailure;
 
@@ -340,8 +341,8 @@ async fn a_release_discogs_does_not_have_fails_the_read() {
     assert!(matches!(error, CatalogError::Discogs(DiscogsError::NotFound)), "{error:?}");
 }
 
-/// A read tells how MusicBrainz failed it. A catalog the read did not ask
-/// failed nothing.
+/// A read tells how MusicBrainz failed it, and which failure left a release's
+/// album unknown. A catalog the read did not ask failed nothing.
 #[tokio::test]
 async fn a_read_tells_the_failures_a_run_decides_by() {
     // The group's page fails, so nothing names the release's album.
@@ -377,10 +378,18 @@ async fn a_read_tells_the_failures_a_run_decides_by() {
         }
     };
 
+    let failed = read("unread-release").await;
+    assert_eq!(failed.extract().unwrap().album_links(), crate::album_links::AlbumLinks::Unread);
     let refused = LookupFailure::Provider { status: Some(400) };
     assert_eq!(
-        read("unread-release").await.read_failures(),
-        ReadFailures { musicbrainz: Some(refused) }
+        failed.read_failures().unwrap(),
+        ReadFailures {
+            musicbrainz: Some(refused.clone()),
+            album: Some(SourceFailure { source: Catalog::MusicBrainz, failure: refused }),
+        }
     );
-    assert_eq!(read("unasked-release").await.read_failures(), ReadFailures::default());
+
+    let unasked = read("unasked-release").await;
+    assert_eq!(unasked.extract().unwrap().album_links(), crate::album_links::AlbumLinks::Unread);
+    assert_eq!(unasked.read_failures().unwrap(), ReadFailures::default());
 }

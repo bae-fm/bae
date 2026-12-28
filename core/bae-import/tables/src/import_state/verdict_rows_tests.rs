@@ -42,13 +42,17 @@ async fn a_failed_verdict_round_trips_what_its_answering_lookups_found() {
     let candidate =
         track_files_candidate(&[("01 Track.flac", 123_456), ("02 Track.flac", 234_567)]);
     let hash = candidate.content_hash();
+    let failed = |source| bae_catalogs::search::SourceFailure {
+        source,
+        failure: bae_catalogs::LookupFailure::Provider { status: Some(503) },
+    };
     let verdict = TerminalVerdict::Failed {
-        failures: vec![bae_identify::IdentifyFailure::Search(
-            bae_catalogs::search::SourceFailure {
-                source: bae_catalogs::catalog::Catalog::MusicBrainz,
-                failure: bae_catalogs::LookupFailure::Provider { status: Some(503) },
-            },
-        )],
+        failures: vec![
+            bae_identify::IdentifyFailure::Search(failed(
+                bae_catalogs::catalog::Catalog::MusicBrainz,
+            )),
+            bae_identify::IdentifyFailure::Album(failed(bae_catalogs::catalog::Catalog::Wikidata)),
+        ],
         findings: sample_findings(),
         track_count: 11,
         ledger: Some(sample_ledger()),

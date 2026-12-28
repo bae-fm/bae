@@ -4,7 +4,10 @@ use super::*;
 use crate::documents::ReleaseDocument;
 use crate::state::tests::*;
 use crate::state::*;
+use crate::IdentifyFailure;
 use bae_catalogs::album_links::AlbumLinks;
+use bae_catalogs::search::SourceFailure;
+use bae_catalogs::LookupFailure;
 /// A catalog number only the fetched documents state joins the albums no
 /// document links, and what the group was then read to be is kept.
 #[test]
@@ -55,4 +58,67 @@ fn a_disc_id_alone_whose_documents_name_nothing_keeps_nothing() {
     );
     assert!(effects.is_empty(), "nothing is kept: {effects:?}");
     assert!(matches!(state, IdentifyState::Found { .. }));
+}
+
+/// A document whose album statements a failed page left unread.
+fn album_unread(failure: Option<LookupFailure>) -> ReleaseDocument {
+    ReleaseDocument {
+        album_links: AlbumLinks::Unread,
+        album_links_failure: failure.map(|failure| SourceFailure { source: MB.catalog(), failure }),
+        ..plain_document(&[])
+    }
+}
+
+/// A run that would pick a release whose album it could not read, because a
+/// page failed, counts the failed lookup and picks nothing. A page it never
+/// asked for is no failure.
+#[test]
+fn an_album_left_unread_by_a_failed_page_stops_the_pick() {
+    let settled = |failure: Option<LookupFailure>| {
+        let reading = disc_run_reading(vec![pair("mb-1", Some("g-1"))], Vec::new());
+        answer_rounds(reading, |_| album_unread(failure.clone()), |_, _| Vec::new()).0
+    };
+    let failed = settled(Some(LookupFailure::Timeout));
+    let IdentifyState::Failed { failures, .. } = &failed else {
+        panic!("expected Failed, got {failed:?}");
+    };
+    assert_eq!(
+        failures,
+        &vec![IdentifyFailure::Album(SourceFailure {
+            source: MB.catalog(),
+            failure: LookupFailure::Timeout,
+        })]
+    );
+    assert!(!failed.picks_unattended());
+
+    assert!(settled(None).picks_unattended());
+}
+
+/// Another release of the picked one's group stating the album unread marks
+/// the pick's record so too, which is no failure of the pick's own reading.
+#[test]
+fn another_release_s_unread_album_does_not_stop_the_pick() {
+    let reading = disc_run_reading(
+        vec![
+            packed_in(MB, "mb-1", "g-1", bae_types::pressing::Packaging::JewelCase),
+            packed_in(MB, "mb-2", "g-1", bae_types::pressing::Packaging::Digipak),
+        ],
+        Vec::new(),
+    );
+    let (state, _, _) = answer_rounds(
+        reading,
+        |release| match release.key() {
+            "mb-1" => {
+                ReleaseDocument { album_links: AlbumLinks::Read(Vec::new()), ..plain_document(&[]) }
+            }
+            // Lists other tracks than the folder, so it is no match.
+            _ => ReleaseDocument {
+                source_tracks: bae_catalogs::search::SourceTracks::Listed { count: 7 },
+                ..album_unread(Some(LookupFailure::Timeout))
+            },
+        },
+        |_, _| Vec::new(),
+    );
+    assert_eq!(rows_of(&state)[0].0.album_links, AlbumLinks::Unread);
+    assert!(state.picks_unattended(), "{state:?}");
 }

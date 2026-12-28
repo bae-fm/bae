@@ -226,7 +226,7 @@ coven::fragment!(
         SELECT COALESCE(failure.catalog, 'musicbrainz') AS catalog, failure.failure,
             failure.failure_status AS status, MIN(failure.position) AS first
         FROM unshown AS failure
-            WHERE failure.verdict_id = verdict.verdict_id AND failure.lookup = 'cover'
+            WHERE failure.verdict_id = verdict.verdict_id AND failure.lookup IN ('cover', 'album')
         GROUP BY COALESCE(failure.catalog, 'musicbrainz'), failure.failure
     ) AS line
     ), '[]')), 'missing_searches', json((
@@ -236,7 +236,7 @@ coven::fragment!(
         SELECT failure.lookup, COALESCE(failure.catalog, 'musicbrainz') AS catalog,
             MIN(failure.position) AS first
         FROM unshown AS failure
-            WHERE failure.verdict_id = verdict.verdict_id AND failure.lookup <> 'cover'
+            WHERE failure.verdict_id = verdict.verdict_id AND failure.lookup NOT IN ('cover', 'album')
         GROUP BY failure.lookup, COALESCE(failure.catalog, 'musicbrainz')
     ) AS missing
     ))) END AS failure_lines, (

@@ -48,6 +48,7 @@ fn document(labels: &[(&str, &str)], tracks: u32) -> crate::documents::ReleaseDo
         notes: Vec::new(),
         links: Vec::new(),
         album_links: bae_catalogs::album_links::AlbumLinks::NotAsked,
+        album_links_failure: None,
         stored: std::sync::Arc::new(bae_catalogs::source_release::SourceRelease::for_test(
             bae_catalogs::records::LookupRef::new(
                 bae_catalogs::catalog::LookupCatalog::MusicBrainz,

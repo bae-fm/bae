@@ -139,14 +139,15 @@ impl ReleasePayloads {
     }
 
     /// What this read failed to get, as far as an identify run decides by it.
-    pub fn read_failures(&self) -> ReadFailures {
-        ReadFailures {
+    pub fn read_failures(&self) -> Result<ReadFailures, CatalogError> {
+        Ok(ReadFailures {
             musicbrainz: self
                 .failures
                 .iter()
                 .find(|failed| failed.document.catalog() == Catalog::MusicBrainz)
                 .map(|failed| failed.failure.clone()),
-        }
+            album: self.album_failure()?,
+        })
     }
 
     fn document(&self, source: PayloadSource, key: &str) -> Option<&str> {

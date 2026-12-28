@@ -602,6 +602,7 @@ pub(super) fn plain_document(notes: &[&str]) -> ReleaseDocument {
         notes: notes.iter().map(|note| note.to_string()).collect(),
         links: Vec::new(),
         album_links: AlbumLinks::NotAsked,
+        album_links_failure: None,
         stored: std::sync::Arc::new(bae_catalogs::source_release::SourceRelease::for_test(
             bae_catalogs::records::LookupRef::new(
                 bae_catalogs::catalog::LookupCatalog::MusicBrainz,

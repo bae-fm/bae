@@ -104,8 +104,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS import_candidate_verdict_by_run
 -- The lookups a failed verdict's run could not get answered, in the order the
 -- run sent them (a failed verdict holds at least one): the Disc ID, a barcode,
 -- a catalog number, the title search or the ISRCs, which the ledger lays out,
--- or the lookup of an offered row's pressing or of the picked release's cover,
--- which it does not. `catalog` is the catalog that failed, none for a disc ID
+-- or the lookup of an offered row's pressing, of the picked release's cover or
+-- of which album it is, which it does not. `catalog` is the catalog that
+-- failed, none for a disc ID
 -- or the ISRCs, which MusicBrainz alone answers; `failure` and
 -- `failure_status` are how it failed, as a ledger lookup stores it.
 CREATE TABLE IF NOT EXISTS import_candidate_verdict_failure (
@@ -113,8 +114,9 @@ CREATE TABLE IF NOT EXISTS import_candidate_verdict_failure (
         REFERENCES import_candidate_verdict (verdict_id) ON DELETE CASCADE,
     position       INTEGER NOT NULL CHECK (position >= 0),
     lookup         TEXT NOT NULL
-        CHECK (lookup IN ('disc_id', 'barcode', 'catalog', 'search', 'isrc', 'pressing', 'cover')),
-    catalog        TEXT CHECK (catalog IN ('musicbrainz', 'discogs')),
+        CHECK (lookup IN
+            ('disc_id', 'barcode', 'catalog', 'search', 'isrc', 'pressing', 'cover', 'album')),
+    catalog        TEXT CHECK (catalog IN ('musicbrainz', 'discogs', 'wikidata')),
     failure        TEXT NOT NULL CHECK (failure IN ('network', 'provider', 'timeout')),
     failure_status INTEGER,
     PRIMARY KEY (verdict_id, position),

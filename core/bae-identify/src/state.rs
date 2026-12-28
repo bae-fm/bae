@@ -682,7 +682,8 @@ fn re_derive(context: SignalsContext, ledger: Option<IdentifyRunView>) -> Identi
     // Combine whatever failed: one provider failing leaves the others' matches.
     let findings = combined(&context);
     let track_count = context.audio.track_count;
-    let failures = context.active_failures();
+    let mut failures = context.active_failures();
+    failures.extend(context.album_failures(&findings));
     if !failures.is_empty() {
         return IdentifyState::Failed { failures, findings, track_count, ledger, context };
     }
