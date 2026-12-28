@@ -2267,6 +2267,7 @@ reason = "A Mac layer's panel is a window of its own that takes its stores from 
 [[one_app]]
 tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::aStepBeforeTheFrameOfTheUpdateIsNotLost",
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::rowsThatArriveAboveLeaveACoastGoing",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::rowsThatArriveAboveLeaveAScrollGoing",
 ]
 reason = "AppKit scrolls a Mac's list by itself after an event, also between SwiftUI's update and its frame, and GPUI moves a list only as the app handles a scroll event."

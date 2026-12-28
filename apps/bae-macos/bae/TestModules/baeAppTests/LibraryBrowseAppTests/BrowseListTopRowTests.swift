@@ -131,32 +131,52 @@ struct BrowseListTopRowTests {
 
     @Test(
         "rows that arrive above while the person scrolls leave the scroll going",
-        arguments: HostedScroll.Kind.allCases,
-        [1, 100]
+        arguments: [1, 100]
     )
-    func rowsThatArriveAboveLeaveAScrollGoing(
-        _ kind: HostedScroll.Kind,
-        added: Int
-    ) async throws {
+    func rowsThatArriveAboveLeaveAScrollGoing(added: Int) async throws {
         try await scrolled(to: Self.midList) { screen in
             let document = try #require(screen.scroll.documentView)
             let height = document.frame.height
-            let scroll = try HostedScroll(kind, in: screen.scroll)
+            let scroll = try HostedScroll(.gesture, in: screen.scroll)
             for _ in 0..<3 { try await scroll.goOn() }
 
-            let ids = (0..<added).map { "added-\($0)" } + Self.ids
-            screen.rows.deliver(
-                ids,
-                window: ids.indices,
-                topRowMovedBy: added
-            )
-            screen.rows.count(ids.count)
+            screen.rowsArriveAbove(added, of: Self.ids)
             try await screen.rows.taken()
             for _ in 0..<9 { try await scroll.goOn() }
-            try scroll.end()
+            try await scroll.end()
 
             let grown = CGFloat(added) * Self.rowHeight
             #expect(document.frame.height == height + grown)
+            #expect(scroll.frames.allSatisfy(scroll.moves), "\(scroll.frames)")
+        }
+    }
+
+    /// AppKit chooses how far a coast goes, so one with no rows arriving
+    /// measures it first. It goes as far however late its frames come, but
+    /// shows fewer of them, so the test counts none.
+    @Test(
+        "rows that arrive above while the list coasts leave the coast going",
+        arguments: [1, 100]
+    )
+    func rowsThatArriveAboveLeaveACoastGoing(added: Int) async throws {
+        try await scrolled(to: Self.midList) { screen in
+            let clip = screen.scroll.contentView
+            let alone = try HostedScroll(.momentum, in: screen.scroll)
+            try await alone.end()
+            let start = clip.bounds.origin.y
+            let coast = start - Self.midList
+
+            let scroll = try HostedScroll(.momentum, in: screen.scroll)
+            try await scroll.goOn()
+            screen.rowsArriveAbove(added, of: Self.ids)
+            try await screen.rows.taken()
+            try await scroll.end()
+            try await SnapshotTestSupport.settle(screen.host)
+
+            // AppKit's last frame rounds to within a point or so of the end.
+            let grown = CGFloat(added) * Self.rowHeight
+            let end = clip.bounds.origin.y
+            #expect(abs(end - (start + coast + grown)) <= 2, "\(coast) \(end)")
             #expect(scroll.frames.allSatisfy(scroll.moves), "\(scroll.frames)")
         }
     }
@@ -294,6 +314,14 @@ private struct ScrolledList {
     let rows: ChangingList<BridgeAlbum>
     let host: NSView
     let scroll: NSScrollView
+
+    /// `added` rows arrive above those of `ids`, as core delivers them when
+    /// it follows the top row.
+    func rowsArriveAbove(_ added: Int, of ids: [String]) {
+        let all = (0..<added).map { "added-\($0)" } + ids
+        rows.deliver(all, window: all.indices, topRowMovedBy: added)
+        rows.count(all.count)
+    }
 
     /// Once the list has taken what its reads answered last, its view stands
     /// at `offset`.

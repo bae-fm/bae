@@ -5,15 +5,17 @@ import Testing
 @testable import ShotsHarness
 @testable import baeTestSupport
 
-/// A scroll of the person's in a hosted scroll view that goes on for as long
-/// as the test asks for its steps.
+/// A scroll of the person's in a hosted scroll view. A gesture goes on for as
+/// long as the test asks for its steps, and a coast for as long as AppKit
+/// plays it.
 @MainActor
 struct HostedScroll {
-    enum Kind: CaseIterable {
+    enum Kind {
         /// Fingers on a trackpad.
         case gesture
         /// The momentum after the fingers left the trackpad, which AppKit
-        /// plays by itself.
+        /// plays by itself over a time that it chooses, by the clock: a late
+        /// frame goes further, and the coast ends no later for it.
         case momentum
     }
 
@@ -24,6 +26,8 @@ struct HostedScroll {
     private let kind: Kind
     private let scroll: NSScrollView
     private let distances: DistancesToEnd
+    /// Whether AppKit has ended the scroll.
+    private let ended: LiveScrollEnd
 
     /// How far each frame since the start that moved the content moved it up.
     var frames: [CGFloat] { distances.moves }
@@ -34,6 +38,7 @@ struct HostedScroll {
         self.kind = kind
         self.scroll = scroll
         distances = try DistancesToEnd(of: scroll)
+        ended = LiveScrollEnd(of: scroll)
         switch kind {
         case .gesture: try scroll.sendScroll(0, phase: .began)
         case .momentum:
@@ -51,7 +56,8 @@ struct HostedScroll {
         }
     }
 
-    /// Scrolls on, and returns once a frame shows it.
+    /// Scrolls on, and returns once a frame shows it. A coast that has ended
+    /// shows no more frames.
     func goOn() async throws {
         let before = frames.count
         switch kind {
@@ -69,9 +75,14 @@ struct HostedScroll {
         distance > 0 && (kind == .momentum || distance <= 3 * Self.step)
     }
 
-    /// Lifts the fingers of a gesture.
-    func end() throws {
-        if kind == .gesture { try scroll.sendScroll(0, phase: .ended) }
+    /// Lifts the fingers of a gesture, or returns once AppKit has ended a
+    /// coast, which then stands as far on as it goes.
+    func end() async throws {
+        switch kind {
+        case .gesture: try scroll.sendScroll(0, phase: .ended)
+        case .momentum:
+            try await Wait.until("AppKit to end the coast") { ended.value }
+        }
     }
 }
 
@@ -113,5 +124,29 @@ private final class DistancesToEnd {
 
     isolated deinit {
         CFRunLoopObserverInvalidate(observer)
+    }
+}
+
+/// Whether AppKit has ended a scroll view's scroll since this was made.
+@MainActor
+private final class LiveScrollEnd {
+    private let ended: Recorded<Bool>
+    var value: Bool { ended.value }
+    private let observer: any NSObjectProtocol
+
+    init(of scroll: NSScrollView) {
+        let ended = Recorded(false)
+        self.ended = ended
+        observer = NotificationCenter.default.addObserver(
+            forName: NSScrollView.didEndLiveScrollNotification,
+            object: scroll,
+            queue: nil
+        ) { _ in
+            ended.change { $0 = true }
+        }
+    }
+
+    isolated deinit {
+        NotificationCenter.default.removeObserver(observer)
     }
 }
