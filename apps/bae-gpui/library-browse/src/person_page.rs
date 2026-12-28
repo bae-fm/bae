@@ -72,6 +72,8 @@ pub(crate) struct SeeAll {
 /// What the page keeps for the person it shows, all of which another person's page replaces.
 struct ShownPerson<S: PersonPageCore, H: ImageCore> {
     person_id: String,
+    /// Says to core that the person's page is open.
+    _open: Box<dyn Send>,
     /// The head, which an editor opened from the page keeps.
     head: Entity<PersonHeadReader>,
     reader: Entity<PersonPageReader>,
@@ -94,6 +96,7 @@ impl<S: PersonPageCore, H: ImageCore> ShownPerson<S, H> {
         window: WindowId,
         cx: &mut Context<GpuiPersonPage<S, H>>,
     ) -> Self {
+        let open = services.pictures.people().open_person_page(person_id.clone());
         let head = PersonHeadReader::open(services, person_id.clone(), window, cx);
         let _head_changes = cx.observe(&head, |_, _, cx| cx.notify());
         let reader = PersonPageReader::open(services, &person_id, window, cx);
@@ -103,6 +106,7 @@ impl<S: PersonPageCore, H: ImageCore> ShownPerson<S, H> {
         follow_scroll(page.list(), cx, GpuiPersonPage::scrolled);
         Self {
             person_id,
+            _open: open,
             head,
             reader,
             _head_changes,

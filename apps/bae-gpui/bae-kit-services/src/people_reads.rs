@@ -19,6 +19,9 @@ use crate::{
 };
 
 pub trait PersonReads: PeopleLists {
+    /// Say that the page of the person `id` is open while the returned value lives, so that
+    /// core downloads the data the library lacks of them.
+    fn open_person_page(&self, id: String) -> Box<dyn Send>;
     fn person_head(
         &self,
         id: String,
@@ -90,6 +93,10 @@ pub trait PersonReads: PeopleLists {
 }
 
 impl PersonReads for BridgePeople {
+    fn open_person_page(&self, id: String) -> Box<dyn Send> {
+        Box::new(BridgePeople::open_person_page(self, id))
+    }
+
     fn person_head(
         &self,
         id: String,

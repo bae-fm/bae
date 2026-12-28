@@ -6,7 +6,7 @@ import SwiftUI
 /// The live reads one person's page draws, open for one artist: its head,
 /// the sections it has with the rows each shows, and the bio and links it
 /// shows for the device's language. Each value shows as its query delivers
-/// it.
+/// it. While they are open, core hears that the artist's page is.
 @MainActor
 @Observable
 final class PersonPageReader {
@@ -15,6 +15,9 @@ final class PersonPageReader {
     private(set) var sections: [BridgePersonSection]?
     private(set) var shownText: BridgePersonShownText?
 
+    /// Says to core that the page is open, while kept.
+    @ObservationIgnored
+    private var openPage: (any Sendable)?
     @ObservationIgnored
     private var stopShownText: (() -> Void)?
     @ObservationIgnored
@@ -43,6 +46,7 @@ final class PersonPageReader {
         onError: @escaping @MainActor (any Error) -> Void
     ) {
         if headReader.isOpen { close() }
+        openPage = reads.openPage(personId)
         headReader.open(personId: personId, reads: reads, onError: onError)
         do {
             let shown = ScreenSubscription(
@@ -77,6 +81,7 @@ final class PersonPageReader {
     /// Release the page's reads. An open editor can keep its person's
     /// head read after the page goes.
     func close() {
+        openPage = nil
         headReader = PersonHeadReader()
         stopShownText?()
         stopShownText = nil

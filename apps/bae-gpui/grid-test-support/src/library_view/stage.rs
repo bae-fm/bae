@@ -225,6 +225,8 @@ pub(super) struct LibraryStage {
     preferences: tempfile::TempDir,
     artists: Vec<BridgeArtistSummary>,
     composers: Vec<BridgeComposerSummary>,
+    /// The people the pages read, whose answers a test changes.
+    pub(super) people: Arc<FakePeople>,
 }
 
 /// What the window's opening makes before the window.
@@ -252,10 +254,10 @@ impl LibraryStage {
         } = fixture;
         let ids: Vec<usize> = (1..=albums).collect();
         let names: Vec<String> = ids.iter().map(|id| format!("album-{id}")).collect();
-        let people = Arc::new(people);
+        let fixtures = Arc::new(people);
         let preset = Rc::new(RefCell::new(None));
         let saved = preset.clone();
-        let library_people = people.clone();
+        let library_people = fixtures.clone();
         let (listed_artists, listed_composers) = (artists.clone(), composers.clone());
         let browse = Browse::configured(
             &[],
@@ -306,6 +308,7 @@ impl LibraryStage {
             cx.set_reduce_motion(true);
             ViewWorkCounter::install(cx)
         });
+        let people = Arc::new(FakePeople::new(browse.line.clone(), fixtures));
         let fake_images = FakeImages::new(browse.line.clone());
         let images = ImageStore::new(Arc::new(fake_images.clone()), cx.executor());
         let parts = Parts {
@@ -319,7 +322,7 @@ impl LibraryStage {
             unanswered: browse.count.clone(),
             images: images.clone(),
             pictures: fake_images,
-            people,
+            people: people.clone(),
         };
         let opening = cx.update(|cx| {
             cx.open_window(Default::default(), move |window, cx| {
@@ -338,8 +341,17 @@ impl LibraryStage {
             let window = window.window_handle().window_id();
             alert.update(cx, |alert, cx| alert.place_pending(window, cx));
         });
-        let mut stage =
-            Self { window, browse, work, cx: cx.clone(), images, preferences, artists, composers };
+        let mut stage = Self {
+            window,
+            browse,
+            work,
+            cx: cx.clone(),
+            images,
+            preferences,
+            artists,
+            composers,
+            people,
+        };
         let session = stage.browse.session().clone();
         stage.window.visual.update(|_, cx| {
             session.update(cx, |session, cx| session.start(cx));
@@ -638,7 +650,7 @@ struct Parts {
     unanswered: bae_gpui_bae_kit_store::UnansweredCount,
     images: ImageStore<FakeImages>,
     pictures: FakeImages,
-    people: Arc<FakePeopleFixtures>,
+    people: Arc<FakePeople>,
 }
 
 impl Parts {
@@ -706,9 +718,8 @@ impl Parts {
             drag.clone(),
             unanswered.clone(),
         ));
-        let read = Arc::new(FakePeople::new(line, people));
         let picture_services = PictureServices::new(
-            read,
+            people,
             images,
             ui,
             strings,

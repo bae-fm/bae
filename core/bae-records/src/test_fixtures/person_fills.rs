@@ -1,5 +1,6 @@
 //! What a test of another crate reads of a person a fill stored: their text
-//! in each language, what MusicBrainz says of them and the bands they are in.
+//! in each language, what MusicBrainz says of them, their members and the
+//! bands they are in.
 
 use crate::records::person_edit::LanguageText;
 
@@ -73,6 +74,15 @@ pub async fn picture_ids_of(store: &bae_store::Store, person: &str) -> Vec<Strin
     let rows =
         store.read_rows(FilledPicturesOfParams { person: person.to_string() }).await.unwrap();
     rows.into_iter().map(|row| row.picture.picture_id).collect()
+}
+
+/// The ids of the members of the person `person`.
+pub async fn members_of(store: &bae_store::Store, person: &str) -> Vec<String> {
+    let rows = store
+        .read_rows(FilledBandsOfParams { person: person.to_string(), as_band: true })
+        .await
+        .unwrap();
+    rows.into_iter().map(|row| row.entry.entry_person).collect()
 }
 
 /// The ids of the bands the person `person` is a member of.

@@ -2,6 +2,7 @@ package fm.bae.app.fakecore
 
 import uniffi.bae_bridge_people.BridgeComposerDetailRow
 import uniffi.bae_bridge_people.BridgeKeptName
+import uniffi.bae_bridge_people.BridgeOpenPersonPage
 import uniffi.bae_bridge_people.BridgePeople
 import uniffi.bae_bridge_people.BridgePeopleList
 import uniffi.bae_bridge_people.BridgePeopleListCount
@@ -69,6 +70,8 @@ internal class FakePeople(
     }
 
     private fun pages(method: String): PersonPages = personPages ?: unfaked(method)
+
+    override fun openPersonPage(personId: String): BridgeOpenPersonPage = FakeOpenPersonPage()
 
     override fun subscribePersonHead(): PersonHeadSubscription {
         val requests = personHeadsRead
@@ -261,3 +264,8 @@ internal class FakePeople(
 }
 
 private fun peopleCount(size: Int): BridgePeopleListCount = BridgePeopleListCount(size.toULong(), size.toULong())
+
+/** A person's page that the app says is open, which the fake library downloads nothing for. */
+private class FakeOpenPersonPage : BridgeOpenPersonPage(NoHandle) {
+    override fun close() = Unit
+}

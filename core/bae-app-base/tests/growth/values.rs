@@ -274,6 +274,7 @@ impl GrownLibrary {
             // waits out a backoff, and the named one is queued.
             "waiting" => list(&json!([])),
             "queued" => text(person()),
+            "pages" => list(&json!([person()])),
 
             // The named release and what is on it.
             "release" | "release_id" => text(MANY_CREDITS_RELEASE),

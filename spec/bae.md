@@ -1572,10 +1572,11 @@ and catalog ids.
 
 The write that credits a person who links a record queues them in the same
 transaction (`person_download_queue`, Appendix A), unless bae has downloaded
-their data (`person_data_downloaded`). So a band's member whom the library holds
-with a name alone is queued when a release credits them. A write that gives a
-person a record queues them again, since bae has not asked that record's
-sources: a link (below, **Link <catalog>…**); an import, a release editor's
+their data (`person_data_downloaded`). Opening the page of a person who links a
+record queues them the same way (*A person's page*, below). So bae queues a
+band's member whom the library knows by name alone when a release credits them
+or when someone opens their page. A write that gives a person a record queues
+them again, since bae has not asked that record's sources: a link (below, **Link <catalog>…**); an import, a release editor's
 save, the automation tool's release update or its metadata update whose credit
 names an existing person by one id and carries a MusicBrainz or Discogs id they
 lacked; and a merge that gives the survivor an id of the person merged into
@@ -1585,11 +1586,13 @@ entered by hand. The queue is this device's own and outlasts a restart, so the
 device that wrote the credit downloads the data, which then syncs.
 
 While the library is open, bae downloads one person at a time, in the queue's
-order. The people credited on a release whose Details someone has open go
-first, and a download that nobody waits for gives way to them. A download's
-calls go in the Background line, and in the Awaited line while the Details of a
-release that credits its person are open (§3.4, *Which lookups go first*). The
-languages asked for are the library's (§5.3).
+order. A person whose page someone has open goes first, the page opened last
+before the others, and then the people credited on a release whose Details
+someone has open. A download that nobody waits for gives way to either, and the
+download of a release's person gives way to a person whose page is open. A
+download's calls go in the Background line, and in the Awaited line while its
+person's page, or the Details of a release that credits them, is open (§3.4,
+*Which lookups go first*). The languages asked for are the library's (§5.3).
 
 A download stores what the sources give in one transaction. bae stores what
 MusicBrainz says of the person in its short fields (their disambiguation, type,
@@ -1609,9 +1612,9 @@ members and groups, and replace the ones the person had at that end. Each
 catalog names a member by their record, so a member the library holds is that
 person, and storing the same members again adds nobody. A member or band the
 library lacks joins it with a name and a catalog id alone, and bae downloads
-nothing about them until a release credits them, so a download goes one level
-deep. For a person who keeps no picture, bae fetches Discogs' picture of them,
-else the one Wikimedia Commons has for their Wikidata item, which it asks for
+nothing about them until a release credits them or someone opens their page, so
+a download goes one level deep. For a person who keeps no picture, bae fetches
+Discogs' picture of them, else the one Wikimedia Commons has for their Wikidata item, which it asks for
 at 960 pixels wide. The picture becomes their main picture and names the
 address it was copied from, so the person's Pictures sheet shows it as kept.
 bae takes Commons' only once Discogs has answered that it has none, or when it
@@ -1627,15 +1630,15 @@ the links wait for MusicBrainz, Discogs and Wikipedia, and the members and
 bands wait for MusicBrainz. When bae could not reach a source or fetch a
 picture, and asking again may succeed, bae moves the person to the queue's end.
 bae asks about them again after a minute, twice as long after each further
-failure, up to an hour, and at once when the library next opens. A later
-download stores no picture, bio, links or other name that an earlier one gave
+failure, up to an hour, and at once when the library next opens or someone
+opens their page. A later download stores no picture, bio, links or other name that an earlier one gave
 (`person_download_parts`), so what the person at bae removed in between stays
 removed. bae does not ask again after an answer that asking again cannot
 change, such as a request the source refuses, and it leaves out a picture that
 is no image. When Discogs asks for a key, because this device holds none or
 Discogs refused the one it holds, bae stores what the other sources gave and
 takes the person off the queue without marking them downloaded, so a later
-write that credits them queues them again. Once each source has answered, bae
+write that credits them, or opening their page, queues them again. Once each source has answered, bae
 marks the person downloaded and takes them off the queue, and asks about them
 again when a write gives them a record.
 
@@ -1759,7 +1762,14 @@ another name meanwhile shows as it is. Picking an artist for a tag credit that
 spelled it differently prints the artist's own name.
 
 **A person's page.** One page shows an artist, a composer or any other
-credited person, whatever they did. Its header shows the person's main picture
+credited person, whatever they did. The page shows at once what the library has
+of them. While the page is open and the device is online, bae downloads what the
+library lacks of the person's data (*A person's data*), such as for a band's
+member whom the library knows by name and catalog id alone, and the page shows
+each part as bae saves it: the picture, bio, links and other names, and the
+person's own bands and members, whose pages do the same. What bae downloads
+stays in the library. Offline, the page shows what is saved, and bae downloads
+the rest when someone opens the page online. Its header shows the person's main picture
 and name and, under the name, the person's other names when they
 have some ("Also known as"). Under it come the bio, in secondary text, cut at four lines with *More* under it only when the text is cut, and its source ("From Wikipedia"), in the device's language when that is a library language and else
 in the library's first language. When the bio or
@@ -3650,8 +3660,8 @@ next call allowed goes to the first line holding one, oldest first within it:
    search, the covers of the picker, a pick and the reads that apply it,
    linking an album, saving a Discogs key, a library release identified
    again from its sheet, every lookup of the run of the candidate a pane has
-   open, and the data of the people credited on a release whose Details are
-   open (§2.3, *A person's data*).
+   open, and the data of a person whose page is open and of the people
+   credited on a release whose Details are open (§2.3, *A person's data*).
 2. **Requested**: a person asked for it and isn't watching it, such as the
    run of a release they asked to identify, and checking a stored Discogs key
    again.

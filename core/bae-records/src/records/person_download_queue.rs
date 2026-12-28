@@ -3,11 +3,14 @@
 //!
 //! A write that credits a person who links a catalog record, or gives a
 //! person a record, queues them in its own transaction, so the library says
-//! that their data is to come from the moment it holds them. A download that
-//! a source may answer later for moves them to the queue's end. One that
-//! stored everything the person's sources give takes them off the queue and
-//! marks them downloaded; one that a source's key kept something back from
-//! takes them off and marks nothing, so a later credit queues them again.
+//! that their data is to come from the moment it holds them. Opening the page
+//! of a person who links a record queues them too, so a band's member whom
+//! the library holds by name alone is downloaded when someone looks. A
+//! download that a source may answer later for moves them to the queue's end.
+//! One that stored everything the person's sources give takes them off the
+//! queue and marks them downloaded; one that a source's key kept something
+//! back from takes them off and marks nothing, so a later credit queues them
+//! again.
 
 use super::image_writes::keep_person_picture_row;
 use super::person_fill::PersonFillWrite;
@@ -210,6 +213,33 @@ coven::read!(
 "#
 );
 
+// [`NextInLine`] among the artists the JSON array `pages` names, one it names
+// sooner before one it names later.
+coven::read!(
+    NextOnPages(pages: String, waiting: String) {
+        queued_id: String,
+        person_id: String,
+        musicbrainz: Option<String>,
+        discogs: Option<String>,
+        keeps_picture: bool,
+    },
+    r#"
+    SELECT queued.id AS queued_id, person.id AS person_id,
+           person.musicbrainz_artist_id AS musicbrainz,
+           person.discogs_artist_id AS discogs,
+           EXISTS (SELECT 1 FROM person_images AS image
+                   WHERE image.person_id = person.id) AS keeps_picture
+    FROM json_each(:pages) AS page
+    CROSS JOIN person_shown_as AS shown ON shown.person_id = page.value
+    CROSS JOIN person_shown_as AS same ON same.shown_person_id = shown.shown_person_id
+    CROSS JOIN person_download_queue AS queued ON queued.id = same.person_id
+    CROSS JOIN people AS person ON person.id = shown.shown_person_id
+    WHERE person.id NOT IN (SELECT held.value FROM json_each(:waiting) AS held)
+    ORDER BY page.key, queued.queued_at, queued.id
+    LIMIT 1
+"#
+);
+
 // Whether a release of the JSON array `releases` credits the artist
 // `person_id`, as it shows.
 coven::read!(
@@ -223,6 +253,17 @@ coven::read!(
     ) AS credited
 "#
 );
+
+/// Why a queued person is downloaded now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Turn {
+    /// Someone has their page open.
+    Page,
+    /// Someone looks at the details of a release that credits them.
+    Release,
+    /// They are next in the queue's order, and nobody awaits them.
+    Queue,
+}
 
 /// A person this device is to download the data of, as the queue holds them.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -319,18 +360,33 @@ impl ResolvedPeople {
 }
 
 impl Records {
-    /// The person to download next, none of them among `waiting`: one the
-    /// releases `open` credit where there is one, with true, else the first
-    /// of the queue.
+    /// The person to download next, none of them among `waiting`: the first
+    /// of `pages` who is queued where there is one, else one the releases
+    /// `open` credit, else the first of the queue.
     pub(super) async fn next_download(
         &self,
+        pages: &[String],
         open: &[String],
         waiting: &[String],
-    ) -> Result<Option<(QueuedDownload, bool)>, DbError> {
+    ) -> Result<Option<(QueuedDownload, Turn)>, DbError> {
+        let pages = (!pages.is_empty()).then(|| id_array(pages));
         let releases = (!open.is_empty()).then(|| id_array(open));
         let waiting = id_array(waiting);
         self.store
             .read_coven(move |sql| {
+                if let Some(pages) = pages {
+                    let statement = NextOnPagesParams { pages, waiting: waiting.clone() };
+                    if let Some(row) = bae_store::statement_optional(&sql, &statement)? {
+                        let download = QueuedDownload::of(
+                            row.queued_id,
+                            row.person_id,
+                            row.musicbrainz,
+                            row.discogs,
+                            row.keeps_picture,
+                        );
+                        return Ok(Some((download, Turn::Page)));
+                    }
+                }
                 if let Some(releases) = releases {
                     let statement = NextOnReleasesParams { releases, waiting: waiting.clone() };
                     if let Some(row) = bae_store::statement_optional(&sql, &statement)? {
@@ -341,7 +397,7 @@ impl Records {
                             row.discogs,
                             row.keeps_picture,
                         );
-                        return Ok(Some((download, true)));
+                        return Ok(Some((download, Turn::Release)));
                     }
                 }
                 let statement = NextInLineParams { waiting };
@@ -353,8 +409,28 @@ impl Records {
                         row.discogs,
                         row.keeps_picture,
                     );
-                    (download, false)
+                    (download, Turn::Queue)
                 }))
+            })
+            .await
+    }
+
+    /// Queue the person `person_id`, whose page opened, where their data is to
+    /// download. Returns the id they show as, none for a person the library
+    /// doesn't hold.
+    pub(super) async fn queue_opened_person(
+        &self,
+        person_id: &str,
+    ) -> Result<Option<String>, DbError> {
+        let person_id = person_id.to_owned();
+        let now = self.store.now_utc().to_rfc3339();
+        self.store
+            .write(move |sql| -> Result<_, DbError> {
+                let people = id_array(std::slice::from_ref(&person_id));
+                sql.run(&QueuePeopleParams { credited: &people, queued_at: &now })?;
+                let statement = QueuedPersonNowParams { queued: person_id };
+                let person = bae_store::statement_optional(&sql, &statement)?;
+                Ok(person.map(|person| person.person_id))
             })
             .await
     }

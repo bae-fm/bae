@@ -5,6 +5,12 @@ use crate::live_reads;
 use bae_bridge_shared::live_reads::LiveDetail;
 
 impl PeopleServices {
+    /// Say that the page of the person `person_id` is open, while the guard
+    /// lives.
+    pub(crate) fn open_person_page(&self, person_id: &str) -> bae_records::OpenPersonPage {
+        self.library.person_downloads().open_person_page(person_id)
+    }
+
     /// The person page's header as it changes; see
     /// [`live_reads::subscribe_person_head`].
     pub(crate) fn subscribe_person_head(&self) -> LiveDetail<crate::types::BridgePersonHead> {

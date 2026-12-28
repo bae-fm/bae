@@ -1,15 +1,16 @@
 //! Downloading the data of the queued people (§2.3, "A person's data"), from
 //! the library's opening to its closing: one person at a time, in the queue's
-//! order, except that the people credited on a release whose details someone
-//! looks at come first.
+//! order, except that a person whose page someone has open comes first, and
+//! then the people credited on a release whose details someone looks at.
+//! Opening a person's page queues them.
 //!
 //! The catalogs admit a download's calls behind every call a person waits for,
-//! and ahead of the rest while someone looks at a release that credits its
-//! person. A download that a source kept something back from, or that failed,
-//! waits out a backoff that doubles each time, on the clock it is given, while
-//! the others go on. Opening the library asks again at once.
+//! and ahead of the rest while someone awaits its person. A download that a
+//! source kept something back from, or that failed, waits out a backoff that
+//! doubles each time, on the clock it is given, while the others go on.
+//! Opening the library asks again at once, as does opening the person's page.
 
-use super::person_download_queue::QueuedDownload;
+use super::person_download_queue::{QueuedDownload, Turn};
 use super::Records;
 use bae_catalogs::person_fill::{FetchedPerson, PersonFetcher, PictureImages};
 use bae_catalogs::providers::CatalogSession;
@@ -59,18 +60,32 @@ pub trait DownloadSources: Send + Sync {
     fn await_work(&self, works: &BTreeSet<CallWork>);
 }
 
-/// The releases whose details someone looks at, each by the key of the guard
-/// that says so.
+/// What someone looks at now, each by the key of the guard that says so. The
+/// keys grow in the order they are given out.
 #[derive(Default)]
 struct LookedAt {
     next_key: u64,
     releases: BTreeMap<u64, String>,
+    /// The people whose pages are open.
+    pages: BTreeMap<u64, String>,
+    /// The people whose pages opened since the worker last queued them.
+    opened: Vec<String>,
 }
 
 impl LookedAt {
+    fn new_key(&mut self) -> u64 {
+        self.next_key += 1;
+        self.next_key
+    }
+
     /// The releases looked at, each once.
     fn releases(&self) -> Vec<String> {
         self.releases.values().collect::<BTreeSet<_>>().into_iter().cloned().collect()
+    }
+
+    /// The people whose pages are open, the page opened last first.
+    fn pages(&self) -> Vec<String> {
+        self.pages.values().rev().cloned().collect()
     }
 }
 
@@ -100,6 +115,19 @@ impl Drop for ReleaseLookedAt {
     }
 }
 
+/// Says that a person's page is open while it lives, so that their data
+/// downloads first.
+pub struct OpenPersonPage {
+    looked_at: watch::Sender<LookedAt>,
+    key: u64,
+}
+
+impl Drop for OpenPersonPage {
+    fn drop(&mut self) {
+        self.looked_at.send_if_modified(|looked_at| looked_at.pages.remove(&self.key).is_some());
+    }
+}
+
 /// The downloads of the data of the library's people, which run while the
 /// library is open.
 #[derive(Clone)]
@@ -126,6 +154,7 @@ impl PersonDownloads {
         let tasks = OwnedTasks::new(diagnostics.clone(), runtime, closing);
         let worker = Worker {
             looked_at: looked_at.subscribe(),
+            opened: looked_at.clone(),
             stop: tasks.stop_token(),
             retries: HashMap::new(),
             records,
@@ -148,11 +177,23 @@ impl PersonDownloads {
     pub fn looking_at_release(&self) -> ReleaseLookedAt {
         let mut key = 0;
         self.looked_at.send_if_modified(|looked_at| {
-            looked_at.next_key += 1;
-            key = looked_at.next_key;
+            key = looked_at.new_key();
             false
         });
         ReleaseLookedAt { looked_at: self.looked_at.clone(), key }
+    }
+
+    /// The page of the person `person_id` is open until the guard drops. They
+    /// are queued where their data is to download, asked about at once even
+    /// though an earlier ask failed, and downloaded before anyone else.
+    pub fn open_person_page(&self, person_id: &str) -> OpenPersonPage {
+        let mut key = 0;
+        self.looked_at.send_modify(|looked_at| {
+            key = looked_at.new_key();
+            looked_at.pages.insert(key, person_id.to_string());
+            looked_at.opened.push(person_id.to_string());
+        });
+        OpenPersonPage { looked_at: self.looked_at.clone(), key }
     }
 
     /// End the worker without waiting for it.
@@ -186,11 +227,12 @@ enum Fetch {
     GiveWay,
 }
 
-/// Whom someone awaits while a person is asked about: that person, another
-/// queued person, both or neither.
-struct Awaited {
-    this: bool,
-    another: bool,
+/// Where a person being asked about stands, as what someone looks at changes.
+struct Standing {
+    /// Whether someone awaits them.
+    awaited: bool,
+    /// Whether a person someone awaits comes before them now.
+    gives_way: bool,
 }
 
 /// Why a download could not ask about its person.
@@ -209,6 +251,8 @@ struct Worker {
     /// What the waits before another try pass on.
     clock: coven::ClockRef,
     looked_at: watch::Receiver<LookedAt>,
+    /// Where the worker takes the people whose pages opened from.
+    opened: watch::Sender<LookedAt>,
     stop: CancellationToken,
     /// Each person waiting out a backoff, by the id they show as.
     retries: HashMap<String, Retry>,
@@ -222,6 +266,7 @@ impl Worker {
         let mut queue = store.results(query);
         let mut followed = Vec::new();
         while !self.stop.is_cancelled() {
+            let (pages, releases) = self.look().await;
             // One reading of the clock says who waits in this turn and how
             // long the turn waits, so a backoff that ends during it wakes it.
             let now = self.clock.elapsed();
@@ -232,10 +277,9 @@ impl Worker {
                 }
                 followed = waiting.clone();
             }
-            let releases = self.looked_at.borrow_and_update().releases();
-            match self.records.next_download(&releases, &waiting).await {
-                Ok(Some((download, awaited))) => {
-                    self.download(download, awaited, &mut queue).await;
+            match self.records.next_download(&pages, &releases, &waiting).await {
+                Ok(Some((download, turn))) => {
+                    self.download(download, turn != Turn::Queue, &mut queue).await;
                 }
                 Ok(None) => {
                     if !self.wait(&mut queue, now).await {
@@ -252,6 +296,35 @@ impl Worker {
         }
     }
 
+    /// The people whose pages are open, the page opened last first, and the
+    /// releases looked at, once the people whose pages opened are queued and
+    /// wait out no backoff.
+    async fn look(&mut self) -> (Vec<String>, Vec<String>) {
+        // Seen first, so that a page opened after this wakes the worker again.
+        let looked = {
+            let looked_at = self.looked_at.borrow_and_update();
+            (looked_at.pages(), looked_at.releases())
+        };
+        let mut opened = Vec::new();
+        self.opened.send_if_modified(|looked_at| {
+            opened = std::mem::take(&mut looked_at.opened);
+            false
+        });
+        for person_id in opened {
+            match self.records.queue_opened_person(&person_id).await {
+                Ok(Some(shown)) => {
+                    self.retries.remove(&shown);
+                }
+                // The library holds no such person any more.
+                Ok(None) => {}
+                Err(error) => {
+                    self.diagnostics.report_failure("queue the person of an open page", &error)
+                }
+            }
+        }
+        looked
+    }
+
     /// The people waiting out a backoff at `now`, by id.
     fn waiting(&self, now: Duration) -> Vec<String> {
         let mut waiting: Vec<String> = self
@@ -264,7 +337,7 @@ impl Worker {
         waiting
     }
 
-    /// Wait until the queue, the releases looked at or a backoff that runs
+    /// Wait until the queue, what someone looks at or a backoff that runs
     /// past `now` may give the worker someone to download. False once the
     /// worker has nothing more to wait for.
     async fn wait(&mut self, queue: &mut Queue, now: Duration) -> bool {
@@ -338,7 +411,7 @@ impl Worker {
     }
 
     /// What the sources give `download`'s person, unless the library closes,
-    /// or someone comes to await another person first.
+    /// or a person someone awaits comes before them.
     async fn fetch(
         &mut self,
         download: &QueuedDownload,
@@ -364,10 +437,10 @@ impl Worker {
                 Some(_) = queue.next() => {}
                 Ok(()) = self.looked_at.changed() => {}
             }
-            match self.awaited(&download.person_id).await {
-                Ok(Awaited { this, another }) => {
-                    awaited = this;
-                    if another && !this {
+            match self.standing(&download.person_id).await {
+                Ok(standing) => {
+                    awaited = standing.awaited;
+                    if standing.gives_way {
                         return Fetch::GiveWay;
                     }
                 }
@@ -379,15 +452,24 @@ impl Worker {
         }
     }
 
-    /// Whom the releases looked at now credit, `person_id` being the person
-    /// asked about.
-    async fn awaited(&mut self, person_id: &str) -> Result<Awaited, DbError> {
-        let releases = self.looked_at.borrow_and_update().releases();
+    /// Where `person_id`, the person asked about, stands now.
+    async fn standing(&mut self, person_id: &str) -> Result<Standing, DbError> {
+        let (pages, releases) = self.look().await;
         let waiting = self.waiting(self.clock.elapsed());
-        let next = self.records.next_download(&releases, &waiting).await?;
-        Ok(Awaited {
-            this: self.records.credited_on(&releases, person_id).await?,
-            another: next.is_some_and(|(next, awaited)| awaited && next.person_id != person_id),
+        Ok(match self.records.next_download(&pages, &releases, &waiting).await? {
+            Some((next, turn)) if next.person_id == person_id => {
+                Standing { awaited: turn != Turn::Queue, gives_way: false }
+            }
+            next => {
+                let credited = self.records.credited_on(&releases, person_id).await?;
+                let gives_way = match next {
+                    // Their page opened later than any of this person's.
+                    Some((_, Turn::Page)) => true,
+                    Some((_, Turn::Release)) => !credited,
+                    Some((_, Turn::Queue)) | None => false,
+                };
+                Standing { awaited: credited, gives_way }
+            }
         })
     }
 

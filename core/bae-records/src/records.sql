@@ -229,8 +229,9 @@ CREATE INDEX IF NOT EXISTS idx_person_members_member ON person_members (member_i
 
 -- The people whose data this device is still to download from their catalog
 -- records (§2.3, "A person's data"). A write that credits a person who links a
--- record, or gives a person a record, adds the row in its own transaction,
--- unless `person_data_downloaded` has the person; the download that stores
+-- record, or gives a person a record, adds the row in its own transaction, as
+-- opening the page of a person who links a record does, unless
+-- `person_data_downloaded` has the person; the download that stores
 -- everything the person's sources give deletes it, as does one that a
 -- source's key kept something back from. The table is this device's
 -- own, so one device downloads what its writes asked for. `id` is the

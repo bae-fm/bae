@@ -33,7 +33,7 @@ pub use release_file_role::{DocumentKind, ReleaseFileRole};
 pub use records::name_sort::SortLanguageError;
 pub use records::person_catalog_link::{linked_records, LinkedRecord};
 pub use records::person_downloads::{
-    DownloadSessionError, DownloadSources, PersonDownloads, ReleaseLookedAt,
+    DownloadSessionError, DownloadSources, OpenPersonPage, PersonDownloads, ReleaseLookedAt,
 };
 pub use records::person_edit::{
     person_links, BioEdit, LanguageText, LanguageTextEdit, LinksEdit, NameChange, NameEdit,

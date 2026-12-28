@@ -52,15 +52,20 @@ async fn queue(records: &Records, credited: &[&str], given: &[&str], minute: u8)
         .unwrap();
 }
 
-async fn next(records: &Records, open: &[&str], waiting: &[&str]) -> Option<(String, bool)> {
+async fn next(
+    records: &Records,
+    pages: &[&str],
+    open: &[&str],
+    waiting: &[&str],
+) -> Option<(String, Turn)> {
     let ids = |ids: &[&str]| ids.iter().map(ToString::to_string).collect::<Vec<_>>();
-    let next = records.next_download(&ids(open), &ids(waiting)).await.unwrap();
-    next.map(|(download, awaited)| (download.person_id, awaited))
+    let next = records.next_download(&ids(pages), &ids(open), &ids(waiting)).await.unwrap();
+    next.map(|(download, turn)| (download.person_id, turn))
 }
 
 /// Download the next person, the sources giving `fetched`.
 async fn download_next(records: &Records, fetched: FetchedPerson) {
-    let (download, _) = records.next_download(&[], &[]).await.unwrap().expect("one is queued");
+    let (download, _) = records.next_download(&[], &[], &[]).await.unwrap().expect("one is queued");
     records.store_download(&download, fetched).await.unwrap();
 }
 
@@ -172,10 +177,36 @@ async fn the_people_of_an_open_release_come_first() {
     queue(&records, &[FIRST], &[], 1).await;
     queue(&records, &[SECOND], &[], 2).await;
 
-    assert_eq!(next(&records, &[], &[]).await, Some((FIRST.to_string(), false)));
-    assert_eq!(next(&records, &[RELEASE], &[]).await, Some((SECOND.to_string(), true)));
-    assert_eq!(next(&records, &[RELEASE], &[SECOND]).await, Some((FIRST.to_string(), false)));
-    assert_eq!(next(&records, &[], &[FIRST, SECOND]).await, None);
+    let first = |turn| Some((FIRST.to_string(), turn));
+    assert_eq!(next(&records, &[], &[], &[]).await, first(Turn::Queue));
+    assert_eq!(
+        next(&records, &[], &[RELEASE], &[]).await,
+        Some((SECOND.to_string(), Turn::Release))
+    );
+    assert_eq!(next(&records, &[], &[RELEASE], &[SECOND]).await, first(Turn::Queue));
+    assert_eq!(next(&records, &[], &[], &[FIRST, SECOND]).await, None);
+}
+
+/// A person whose page is open comes before the people of an open release, the
+/// page named first before the others, and a page of a person who is not
+/// queued changes nothing.
+#[tokio::test]
+async fn the_people_of_open_pages_come_before_those_of_an_open_release() {
+    let (records, _temp) = library().await;
+    queue(&records, &[FIRST], &[], 1).await;
+    queue(&records, &[SECOND], &[], 2).await;
+
+    let first = Some((FIRST.to_string(), Turn::Page));
+    assert_eq!(next(&records, &[FIRST], &[RELEASE], &[]).await, first);
+    assert_eq!(
+        next(&records, &[SECOND, FIRST], &[], &[]).await,
+        Some((SECOND.to_string(), Turn::Page))
+    );
+    assert_eq!(next(&records, &[SECOND, FIRST], &[], &[SECOND]).await, first);
+    assert_eq!(
+        next(&records, &[NO_RECORD], &[], &[]).await,
+        Some((FIRST.to_string(), Turn::Queue))
+    );
 }
 
 /// A queued person merged into another downloads for the survivor, and the
@@ -206,7 +237,7 @@ async fn a_merged_persons_download_fills_the_survivor() {
         .await
         .unwrap();
 
-    assert_eq!(next(&records, &[], &[]).await, Some((FIRST.to_string(), false)));
+    assert_eq!(next(&records, &[], &[], &[]).await, Some((FIRST.to_string(), Turn::Queue)));
     download_next(&records, FetchedPerson::default()).await;
 
     assert!(records.queued_downloads_for_test().await.is_empty());

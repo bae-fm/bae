@@ -1734,6 +1734,10 @@ task_types = [
 # Where one view of a release's details says which release it shows, so that
 # the people the release credits download first, while the view's read lives.
 "bae_records::records::person_downloads::ReleaseLookedAt" = "bae_records::records::person_downloads::PersonDownloads"
+# A person's open page, whose data downloads first while it is open, and the
+# apps' object that keeps it.
+"bae_records::records::person_downloads::OpenPersonPage" = "bae_records::records::person_downloads::PersonDownloads"
+"bae_bridge_people::open_person_page::BridgeOpenPersonPage" = "bae_bridge_people::BridgePeople"
 
 # Facets (Appendix F.3): each exposes part of its owner's methods and keeps
 # only what that owner keeps.

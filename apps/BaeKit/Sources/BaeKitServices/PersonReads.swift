@@ -19,8 +19,12 @@ extension KeyedDetailQuery where Id == String, Value == BridgePersonHead {
 
 /// The reads of a person's page: the header, the sections it has with their
 /// counts, the bio and links it shows, and the rows of each section. Each is a
-/// live read of its own.
+/// live read of its own. The page also says that it is open.
 public struct PersonReads: Sendable {
+    /// Says that the page of the person `personId` is open while the returned
+    /// value is kept, so that core downloads the data the library lacks of
+    /// them.
+    public let openPage: @Sendable (_ personId: String) -> any Sendable
     /// The page's header, pointed at each person the page shows in place.
     public let head: @Sendable () -> DetailQuery<BridgePersonHead>
     /// The sections the page of the person `personId` has, for a page that
@@ -49,6 +53,9 @@ public struct PersonReads: Sendable {
         @Sendable (_ personId: String) -> BridgeListQueries<BridgePersonWork>
 
     public init(
+        openPage: @escaping @Sendable (String) -> any Sendable = { _ in
+            fatalError("Library person page is not installed")
+        },
         head: @escaping @Sendable () -> DetailQuery<BridgePersonHead> = {
             fatalError("Library person head is not installed")
         },
@@ -85,6 +92,7 @@ public struct PersonReads: Sendable {
                 fatalError("Library person works are not installed")
             }
     ) {
+        self.openPage = openPage
         self.head = head
         self.sections = sections
         self.shownText = shownText
@@ -100,6 +108,7 @@ public struct PersonReads: Sendable {
         bugReporter: BugReports
     ) {
         self.init(
+            openPage: { handle.people().openPersonPage(personId: $0) },
             head: {
                 DetailQuery(
                     handle.people().subscribePersonHead(),

@@ -66,8 +66,12 @@ fun AndroidLibraryPerson(
 ) {
     val query by session.libraryQueries.person.collectShownFor(personId)
     DisposableEffect(personId, session) {
+        val page = session.library.openPersonPage(personId)
         session.libraryQueries.person.activate(personId)
-        onDispose { session.libraryQueries.person.deactivate(personId) }
+        onDispose {
+            session.libraryQueries.person.deactivate(personId)
+            page.close()
+        }
     }
     val head = query.answer
     var task by remember(personId) { mutableStateOf<ArtistTask>(ArtistTask.None) }

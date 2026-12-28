@@ -431,6 +431,11 @@ impl OwedAnswers {
         self.state.lock().unwrap().log_request(&RecordedCall::new(name, arguments), self.session);
     }
 
+    /// Log the release of something the app held, which may come after its library closed.
+    pub(super) fn record_release(&self, name: &str, arguments: &str) {
+        self.state.lock().unwrap().log.push(RecordedCall::new(name, arguments));
+    }
+
     pub(super) fn record(&self, request: &RecordedCall) -> Result<(), BridgeError> {
         self.state.lock().unwrap().record(request, self.session)?;
         Ok(())

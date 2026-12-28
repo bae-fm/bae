@@ -48,7 +48,9 @@ extension ShotScene {
                     detail: "database is locked"
                 )
             )
-            shot.library = Library(personReads: PersonReads(head: { head }))
+            shot.library = Library(
+                personReads: PersonReads(openPage: { _ in () }, head: { head })
+            )
             shot.playing()
             return shot.stage(
                 IosLibraryPerson(personId: "board-juno-vale", back: Text("Artists"))
@@ -173,6 +175,7 @@ extension ShotScene {
         }
         shot.library = Library(
             personReads: PersonReads(
+                openPage: { _ in () },
                 head: { head },
                 sections: { _, _ in sections },
                 shownText: { _, _ in shownText },

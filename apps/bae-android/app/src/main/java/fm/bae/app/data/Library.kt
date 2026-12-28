@@ -317,6 +317,12 @@ class Library(
             )
         }
 
+    /**
+     * Says that [personId]'s page is open until the result closes, so that core downloads the data the library lacks
+     * of them.
+     */
+    fun openPersonPage(personId: String): AutoCloseable = handle.peopleArea.openPersonPage(personId)
+
     /** A person's page header, read for the person the page shows; after a merge it shows the person merged into. */
     internal fun personHead(): DetailRead<String, BridgePersonHead> =
         handle.peopleArea.subscribePersonHead().let { read ->

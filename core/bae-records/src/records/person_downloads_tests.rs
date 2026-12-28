@@ -1,5 +1,6 @@
 //! The downloads of the queued people's data: what they store, a source that
-//! is down asked again after a wait, and a library closed in between.
+//! is down asked again after a wait, a library closed in between, and a
+//! person whose page is opened.
 
 use super::*;
 use crate::test_fixtures::library::RecordsFixture;
@@ -9,6 +10,7 @@ use bae_catalogs::providers::{Awaiting, Providers};
 use bae_catalogs::remote_image::RemoteImage;
 use bae_util::content_type::ContentType;
 use bae_util::test_channels::HANG_GUARD;
+use tokio::sync::mpsc;
 
 const PERSON: &str = "1a000000-0000-4000-8000-000000000001";
 const DISCOGS_ID: &str = "4242";
@@ -16,6 +18,7 @@ const PICTURE: &str = "https://img.example.test/person.png";
 const COMMONS_FILE: &str = "https://commons.wikimedia.org/wiki/Special:FilePath/Some_Picture.jpg";
 const OTHER_PERSON: &str = "2b000000-0000-4000-8000-000000000002";
 const OTHER_DISCOGS_ID: &str = "4343";
+const THIRD_DISCOGS_ID: &str = "4444";
 /// A picture the image host never finishes serving.
 const HUNG_PICTURE: &str = "https://img.example.test/hung.png";
 
@@ -23,11 +26,17 @@ const HUNG_PICTURE: &str = "https://img.example.test/hung.png";
 struct FakeSources {
     fakes: Arc<FakeCatalogs>,
     providers: Providers,
+    /// Told each time a download asks for a session, once for each ask about
+    /// a person, when the test counts them.
+    asked: Option<mpsc::UnboundedSender<()>>,
 }
 
 #[async_trait::async_trait]
 impl DownloadSources for FakeSources {
     async fn session(&self) -> Result<CatalogSession, DownloadSessionError> {
+        if let Some(asked) = &self.asked {
+            asked.send(()).expect("the test counts the asks while the downloads run");
+        }
         Ok(CatalogSession::new(
             Some(Arc::new(self.fakes.discogs_client("test-discogs-token"))),
             vec![LookupCatalog::MusicBrainz, LookupCatalog::Discogs],
@@ -100,14 +109,23 @@ impl Queued {
     }
 
     /// Start the downloads, as opening the library does.
+    fn start_downloads(&self) -> PersonDownloads {
+        self.start_downloads_telling(None)
+    }
+
+    /// [`Self::start_downloads`], with `asked` told of each ask about a person.
     #[expect(
         clippy::disallowed_methods,
         reason = "test code: it takes the runtime the test runs on"
     )]
-    fn start_downloads(&self) -> PersonDownloads {
+    fn start_downloads_telling(&self, asked: Option<mpsc::UnboundedSender<()>>) -> PersonDownloads {
         PersonDownloads::start(
             self.records.clone(),
-            Arc::new(FakeSources { fakes: self.fakes.clone(), providers: self.fakes.providers() }),
+            Arc::new(FakeSources {
+                fakes: self.fakes.clone(),
+                providers: self.fakes.providers(),
+                asked,
+            }),
             self.images.clone(),
             Diagnostics::noop(),
             self.clock.clone(),
@@ -130,13 +148,66 @@ impl Queued {
         );
     }
 
+    /// Download the queued person, whom Discogs names two members of, and
+    /// give the members' ids: people the library holds with a name and a
+    /// Discogs record alone, whom nothing has queued.
+    async fn members(&self, asked: &mut mpsc::UnboundedReceiver<()>) -> [String; 2] {
+        asked_about_one(asked).await;
+        self.records.people_downloaded_for_test().await;
+        assert!(self.records.queued_downloads_for_test().await.is_empty());
+        let members = crate::test_fixtures::person_fills::members_of(&self.store, PERSON).await;
+        members.try_into().expect("the person has two members")
+    }
+
+    /// Discogs answers the person with two members, and each member with a
+    /// bio.
+    fn answer_with_members(&self) {
+        self.fakes.seed_discogs_artist(
+            DISCOGS_ID,
+            serde_json::json!({
+                "id": 4242,
+                "name": "Some Name",
+                "members": [
+                    { "id": 4343, "name": "Other Name", "active": true },
+                    { "id": 4444, "name": "Third Name", "active": true },
+                ],
+            })
+            .to_string(),
+        );
+        for (id, name) in [(OTHER_DISCOGS_ID, "Other Name"), (THIRD_DISCOGS_ID, "Third Name")] {
+            self.fakes.seed_discogs_artist(id, member_document(id, name));
+        }
+    }
+
     async fn bios(&self) -> Vec<String> {
-        crate::test_fixtures::person_fills::texts_of(&self.store, PERSON)
+        self.bios_of(PERSON).await
+    }
+
+    async fn bios_of(&self, person: &str) -> Vec<String> {
+        crate::test_fixtures::person_fills::texts_of(&self.store, person)
             .await
             .into_iter()
             .filter_map(|text| text.bio.map(|bio| bio.text))
             .collect()
     }
+}
+
+/// Discogs' document of the member `id`, with a bio.
+fn member_document(id: &str, name: &str) -> String {
+    serde_json::json!({
+        "id": id.parse::<u32>().expect("a Discogs id is a number"),
+        "name": name,
+        "profile": "A member made up for tests.",
+    })
+    .to_string()
+}
+
+/// Wait until a download asks about a person.
+async fn asked_about_one(asked: &mut mpsc::UnboundedReceiver<()>) {
+    tokio::time::timeout(HANG_GUARD, asked.recv())
+        .await
+        .expect("a person is asked about")
+        .expect("the downloads run");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -291,5 +362,105 @@ async fn looking_at_another_release_downloads_its_people_first() {
     })
     .await
     .expect("the other person is downloaded");
+    downloads.close().await;
+}
+
+/// Opening the page of a member whom the library holds by name alone downloads
+/// their data, and opening it again asks nothing.
+#[tokio::test(flavor = "multi_thread")]
+async fn opening_a_members_page_downloads_their_data_once() {
+    let library = Queued::new().await;
+    library.answer_with_members();
+    let (tell, mut asked) = mpsc::unbounded_channel();
+    let downloads = library.start_downloads_telling(Some(tell));
+    let [member, other] = library.members(&mut asked).await;
+    assert!(library.bios_of(&member).await.is_empty());
+
+    let page = downloads.open_person_page(&member);
+    asked_about_one(&mut asked).await;
+    library.records.people_downloaded_for_test().await;
+    assert_eq!(library.bios_of(&member).await, ["A member made up for tests."]);
+    drop(page);
+
+    // The other member's page, opened after the first one again, is the one
+    // ask that follows: the first member is not queued again.
+    let _again = downloads.open_person_page(&member);
+    let _other = downloads.open_person_page(&other);
+    asked_about_one(&mut asked).await;
+    library.records.people_downloaded_for_test().await;
+    assert_eq!(library.bios_of(&other).await, ["A member made up for tests."]);
+    downloads.close().await;
+    assert!(asked.try_recv().is_err(), "a person was asked about again");
+}
+
+/// A member's page opened while a source is down keeps them queued, and
+/// opening it once the source answers asks at once.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_members_page_opened_again_asks_a_source_that_was_down() {
+    let library = Queued::new().await;
+    library.answer_with_members();
+    library.fakes.seed_discogs_artist_down(OTHER_DISCOGS_ID);
+    library.fakes.seed_discogs_artist_down(THIRD_DISCOGS_ID);
+    let (tell, mut asked) = mpsc::unbounded_channel();
+    let downloads = library.start_downloads_telling(Some(tell));
+    let [member, _] = library.members(&mut asked).await;
+
+    let page = downloads.open_person_page(&member);
+    asked_about_one(&mut asked).await;
+    tokio::time::timeout(HANG_GUARD, library.clock.sleep_begun_after(0))
+        .await
+        .expect("the worker waits before it asks again");
+    assert_eq!(library.records.queued_downloads_for_test().await, [member.as_str()]);
+    drop(page);
+
+    for (id, name) in [(OTHER_DISCOGS_ID, "Other Name"), (THIRD_DISCOGS_ID, "Third Name")] {
+        library.fakes.seed_discogs_artist(id, member_document(id, name));
+    }
+    let _page = downloads.open_person_page(&member);
+    library.records.people_downloaded_for_test().await;
+
+    assert_eq!(library.bios_of(&member).await, ["A member made up for tests."]);
+    downloads.close().await;
+}
+
+/// The person whose page opens is downloaded while the one ahead of them in
+/// the queue is still being asked about.
+#[tokio::test(flavor = "multi_thread")]
+async fn opening_a_page_downloads_that_person_first() {
+    let library = Queued::new().await;
+    RecordsFixture::new().artist(OTHER_PERSON, "Other Name").write(&library.records).await;
+    library
+        .records
+        .link_person_catalog_record(OTHER_PERSON, LookupCatalog::Discogs, OTHER_DISCOGS_ID)
+        .await
+        .unwrap();
+    library.fakes.seed_discogs_artist(
+        DISCOGS_ID,
+        serde_json::json!({
+            "id": 4242,
+            "name": "Some Name",
+            "images": [{ "type": "primary", "uri": HUNG_PICTURE }],
+        })
+        .to_string(),
+    );
+    library
+        .fakes
+        .seed_discogs_artist(OTHER_DISCOGS_ID, member_document(OTHER_DISCOGS_ID, "Other Name"));
+    let downloads = library.start_downloads();
+    tokio::time::timeout(HANG_GUARD, library.images.hung.notified())
+        .await
+        .expect("the first person's picture is asked for");
+
+    let _page = downloads.open_person_page(OTHER_PERSON);
+
+    let mut queue = library.store.results(library.records.follow_download_queue());
+    tokio::time::timeout(HANG_GUARD, async {
+        while library.records.queued_downloads_for_test().await != [PERSON] {
+            queue.next().await.expect("the queue is followed");
+        }
+    })
+    .await
+    .expect("the person of the page is downloaded");
+    assert_eq!(library.bios_of(OTHER_PERSON).await, ["A member made up for tests."]);
     downloads.close().await;
 }

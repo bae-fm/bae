@@ -247,6 +247,7 @@ extension ShotScene {
                     canCreatePlaylist: LibraryView.canCreatePlaylist
                 ),
                 personReads: PersonReads(
+                    openPage: { _ in () },
                     head: { .fixed(answers: UnansweredCount()) { _ in nil } },
                     sections: { _, _ in
                         .fixed(BridgePersonSections(sections: []))

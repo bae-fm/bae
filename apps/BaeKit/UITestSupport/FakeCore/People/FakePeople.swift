@@ -79,6 +79,13 @@
             preconditionFailure("a fake area is made by init(line:state:)")
         }
 
+        public override func openPersonPage(
+            personId: String
+        ) -> BridgeOpenPersonPage {
+            line.record("openPersonPage", personId)
+            return FakeOpenPersonPage(line: line, personId: personId)
+        }
+
         public override func subscribePersonHead() -> PersonHeadSubscription {
             line.record("subscribePersonHead")
             let read = FakePersonHeadRead(line: line, answer: answerHead)

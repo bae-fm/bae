@@ -15,6 +15,7 @@ extern crate bae_mirror;
 mod app_services;
 mod lists;
 mod live_reads;
+mod open_person_page;
 mod person_edits;
 pub mod reads;
 mod screens;
@@ -26,6 +27,7 @@ use app_services::*;
 pub use lists::{
     BridgePeopleList, BridgePeopleListCount, BridgePeopleListRows, BridgePeoplePagedList,
 };
+pub use open_person_page::BridgeOpenPersonPage;
 pub use screens::*;
 pub use types::*;
 

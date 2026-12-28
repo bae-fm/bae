@@ -12,7 +12,7 @@ private let logger = Logger.bae("IosLibraryPerson")
 /// person's header, bio, the sections their page has and their links. Each
 /// concern is a live read of its own: the header, the sections with their
 /// counts, the rows of each section, and the bio and links in the library's
-/// language.
+/// language. While the page shows, core hears that the person's page is open.
 public struct IosLibraryPerson: View {
     @CountsBody(IosLibraryPerson.self)
     private var countsBody
@@ -30,11 +30,19 @@ public struct IosLibraryPerson: View {
 
     @Environment(Library.self)
     private var library
+    /// Says to core that the page is open, while kept.
+    @State
+    private var openPage: (any Sendable)?
 
     public var body: some View {
         DetailReadContainer(id: personId, open: library.personReads.head) { state, retry in
             PersonPage(state: state, retry: retry, back: back)
         }
+        .onAppear { openPage = library.personReads.openPage(personId) }
+        .onChange(of: personId) { _, shown in
+            openPage = library.personReads.openPage(shown)
+        }
+        .onDisappear { openPage = nil }
         .countsLayout(countsBody)
     }
 }

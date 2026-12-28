@@ -30,6 +30,8 @@ import BaeKitStore
             let worksShown = sections.first { $0.kind == .works }
                 .map { Int($0.shown) }
             return PersonReads(
+                // Fixed values have no core to download a person's data.
+                openPage: { _ in () },
                 head: {
                     .fixed(answers: answers) { id in
                         id == head.personId ? head : nil

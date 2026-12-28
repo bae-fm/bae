@@ -471,7 +471,24 @@ impl PeopleLists for FakePeople {
     }
 }
 
+/// A person's page that the app says is open, which the call log hears close.
+struct FakeOpenPersonPage {
+    line: OwedAnswers,
+    person_id: String,
+}
+
+impl Drop for FakeOpenPersonPage {
+    fn drop(&mut self) {
+        self.line.record_release("close_person_page", &self.person_id);
+    }
+}
+
 impl PersonReads for FakePeople {
+    fn open_person_page(&self, id: String) -> Box<dyn Send> {
+        self.line.record_infallible_with("open_person_page", &id);
+        Box::new(FakeOpenPersonPage { line: self.line.clone(), person_id: id })
+    }
+
     fn person_head(
         &self,
         id: String,

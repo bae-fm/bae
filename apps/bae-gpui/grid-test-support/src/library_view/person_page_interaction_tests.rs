@@ -1,8 +1,11 @@
 //! A person's page opened in place in the Library or picked beside a list of people, and Back
 //! from it.
 
-use bae_gpui_app_host::people_fixtures::{add_person, section, section_key, works, PERSON};
-use bae_gpui_bae_kit::{BridgePeopleListRows, BridgePersonSection, BridgePersonSectionKind};
+use bae_gpui_app_host::people_fixtures::{add_person, head, section, section_key, works, PERSON};
+use bae_gpui_bae_kit::{
+    BridgeMembershipDiscogsPages, BridgeOtherName, BridgePeopleListRows, BridgePersonHead,
+    BridgePersonMember, BridgePersonSection, BridgePersonSectionKind,
+};
 use bae_gpui_fake_core::FakePeopleFixtures;
 use bae_gpui_services::ui_store::LibraryBrowserMode;
 use bae_gpui_work_budgets::library_press;
@@ -107,5 +110,48 @@ async fn album_of_the_section_opens(cx: &mut TestAppContext) {
     let ui = stage.browse.ui.clone();
     let mode = stage.window.visual.update(|_, cx| ui.read(cx).library_browser_mode());
     assert_eq!(mode, LibraryBrowserMode::Albums);
+    stage.close();
+}
+
+/// A member whom the library holds by name alone: core hears that their page is open while it
+/// shows, and the page shows what core saves meanwhile.
+#[gpui::test]
+async fn a_members_page_shows_what_downloads_while_open(cx: &mut TestAppContext) {
+    let member = BridgePersonMember {
+        person_id: "person-2".into(),
+        name: "Second Name".into(),
+        picture: None,
+        instruments: Vec::new(),
+    };
+    let rows = BridgePeopleListRows::PersonMembers {
+        rows: vec![member],
+        count: 1,
+        discogs_pages: BridgeMembershipDiscogsPages { person_page: None, see_all: None },
+    };
+    let members = section(BridgePersonSectionKind::Members, 1, 1);
+    let mut people = people_with(PERSON, "Person Name", members, rows);
+    add_person(&mut people, "person-2", "Second Name", Vec::new(), Vec::new());
+    let mut stage = LibraryStage::open(Fixture { people, ..Fixture::default() }, cx).await;
+    let ui = stage.browse.ui.clone();
+    stage.update(|cx| ui.update(cx, |ui, cx| ui.open_person(PERSON.into(), cx)));
+    assert_eq!(stage.calls("open_person_page"), [PERSON]);
+
+    stage.click_named("Second Name");
+
+    assert_eq!(stage.calls("open_person_page"), [PERSON, "person-2"]);
+    assert_eq!(stage.calls("close_person_page"), [PERSON]);
+    let shows_the_name = |stage: &mut LibraryStage| {
+        stage.words().iter().any(|words| words.contains("Downloaded Name"))
+    };
+    assert!(!shows_the_name(&mut stage), "{:?}", stage.words());
+    let other = BridgeOtherName { key: "downloaded name".into(), name: "Downloaded Name".into() };
+    let downloaded =
+        BridgePersonHead { also_known_as: Some(vec![other]), ..head("person-2", "Second Name") };
+    stage.people.answer_head(downloaded);
+    stage.settle();
+    assert!(shows_the_name(&mut stage), "{:?}", stage.words());
+
+    stage.click("library-back");
+    assert_eq!(stage.calls("close_person_page"), [PERSON, "person-2"]);
     stage.close();
 }

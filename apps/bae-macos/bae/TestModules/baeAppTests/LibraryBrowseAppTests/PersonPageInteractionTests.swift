@@ -189,4 +189,79 @@ struct PersonPageInteractionTests {
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
+
+    @Test("A member's page shows what downloads while it is open")
+    func aMembersPageShowsWhatDownloadsWhileOpen() async throws {
+        let artist = FakePeopleState.personId("Artist")
+        let member = FakePeopleState.personId("Composer 01")
+        let handle = PeopleWindow.handle { people in
+            people.persons[0].sections = [
+                BridgePersonSection(
+                    kind: .memberOf,
+                    count: 1,
+                    shown: 1,
+                    most: 5,
+                    showsSeeAll: false
+                )
+            ]
+            people.persons[0].members = [
+                .memberOf: [
+                    BridgePersonMember(
+                        personId: member,
+                        name: "Composer 01",
+                        picture: nil,
+                        instruments: []
+                    )
+                ]
+            ]
+        }
+        try await PeopleWindow.open(.artists, handle: handle) { run in
+            try await run.pickPerson("Artist", showing: "Member of")
+            let uiStore = run.target.uiStore
+            #expect(Self.arguments(of: "openPersonPage", handle) == [artist])
+
+            try run.pressElement { $0.hasPrefix("Composer 01") }
+            try await run.settled("the member's page to open") {
+                uiStore.libraryPages.last == .person(member)
+            }
+            #expect(
+                Self.arguments(of: "openPersonPage", handle) == [
+                    artist, member,
+                ]
+            )
+
+            handle.fakePeople.publishHead(
+                BridgePersonHead(
+                    personId: member,
+                    name: "Composer 01",
+                    picture: nil,
+                    alsoKnownAs: [
+                        BridgeOtherName(
+                            key: "downloaded name",
+                            name: "Downloaded Name"
+                        )
+                    ],
+                    linked: [],
+                    unlinked: []
+                ),
+                for: member
+            )
+            try await run.settled("the downloaded name to show") {
+                run.shownWords().contains("Downloaded Name")
+            }
+
+            try run.pressBack()
+            try await run.settled("the member's page to close") {
+                Self.arguments(of: "closePersonPage", handle).contains(member)
+            }
+        }
+    }
+
+    /// The arguments of each call of `name` that the fake core recorded.
+    private static func arguments(
+        of name: String,
+        _ handle: FakeAppHandle
+    ) -> [String] {
+        handle.line.calls.all.filter { $0.name == name }.map(\.arguments)
+    }
 }
