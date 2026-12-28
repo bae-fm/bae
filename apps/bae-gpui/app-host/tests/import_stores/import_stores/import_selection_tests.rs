@@ -1,9 +1,10 @@
-use std::{cell::RefCell, collections::BTreeSet, rc::Rc};
+use std::{cell::RefCell, collections::BTreeSet, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayError, BridgeCandidateAction, BridgeCandidateActionGroup, BridgeError,
-    BridgeImportFastValue, BridgeImportFastValueChange, BridgeSelectionActionFailure,
-    BridgeSelectionActionProgress, BridgeSelectionOffer, BridgeSelectionSummary,
+    bridge_words::DisplayError, diagnostics::BugReports, BridgeCandidateAction,
+    BridgeCandidateActionGroup, BridgeError, BridgeImportFastValue, BridgeImportFastValueChange,
+    BridgeSelectionActionFailure, BridgeSelectionActionProgress, BridgeSelectionOffer,
+    BridgeSelectionSummary, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -63,13 +64,13 @@ impl Test {
         let fake = FakeImportList::new(line.clone(), fixtures);
         let selection = cx.new(|_| {
             ImportSelection::new(
-                Rc::new(fake.handle()),
+                fake.calls(),
                 count.clone(),
                 Rc::new(move |error, _| report.borrow_mut().push(error)),
                 strings,
                 Rc::new(move |error, _| shown.borrow_mut().push(error)),
                 |error| panic!("{error}"),
-                |detail| panic!("{detail}"),
+                BugReports::new(Arc::new(RecordingBugReporter::default())),
             )
         });
         Self { line, count, settled, work, fake, selection, errors, alerts }

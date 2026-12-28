@@ -12,14 +12,15 @@ use bae_gpui_bae_kit::{
     BridgeImportListRelease, BridgeImportListRequest, BridgeImportListReveal, BridgeImportListView,
     BridgeImportListViewChange, BridgeImportQueueSummary, BridgePendingFilter,
     BridgePendingFilterEntry, BridgeSelectionActionFailure, BridgeSelectionActionProgress,
-    BridgeSelectionSummary, BridgeTriageTab, BridgeTriageTabCounts, RecordingBugReporter,
+    BridgeSelectionSummary, BridgeTriageTab, BridgeTriageTabCounts,
 };
 use bae_gpui_bae_kit_services::{
-    BesideRows, ImportAnswer, ImportKeys, ImportListHandle, ImportListQueries,
-    ImportSelectionQuery, LibraryListCount,
+    ActionFeed, BesideRows, ImportAnswer, ImportErrorReporter, ImportKeys, ImportListCalls,
+    ImportListQueries, ImportSelectionQuery, LibraryListCount,
 };
 use bae_gpui_bae_kit_store::{LatestStream, PulledValues};
 use bae_gpui_services::import_list_slot::candidate_key;
+use gpui::App;
 
 use crate::{
     beside::{extend_beside, release_beside},
@@ -132,19 +133,6 @@ fn window(page: FakeImportListPage) -> Window {
     (page.rows.into(), count)
 }
 
-/// A closure that makes `$fake`'s command `$name` through `$send`, `call` for a read and `save`
-/// for a save.
-macro_rules! command {
-    ($fake:ident.$send:ident, $field:ident, $name:literal, $arg:pat => $key:expr) => {{
-        let fake = $fake.clone();
-        Box::new(move |$arg| fake.$send($name, &$key, &fake.fixtures.$field))
-    }};
-    ($fake:ident.$send:ident, $field:ident, $name:literal, ($($args:ident),+)) => {{
-        let fake = $fake.clone();
-        Box::new(move |$($args),+| fake.$send($name, &($($args),+), &fake.fixtures.$field))
-    }};
-}
-
 impl FakeImportList {
     pub fn new(line: OwedAnswers, fixtures: FakeImportListFixtures) -> Rc<Self> {
         Rc::new(Self {
@@ -178,83 +166,8 @@ impl FakeImportList {
         self.changes.changed();
     }
 
-    pub fn handle(self: &Rc<Self>) -> ImportListHandle {
-        let list = self.clone();
-        let summary = self.clone();
-        let filters = self.clone();
-        let selection = self.clone();
-        let progress = self.clone();
-        let changes = self.clone();
-        let releases = self.clone();
-        let extensions = self.clone();
-        ImportListHandle {
-            queries: Box::new(move |request| list.queries(request)),
-            summary: Box::new(move || {
-                let source = PullQueue::new(&summary.line, "subscribe_summary");
-                source.owe(summary.fixtures.summary.clone().ok_or_else(|| {
-                    BridgeError::internal("The fixture has no import list summary")
-                }));
-                PulledValues::map(source, std::convert::identity)
-            }),
-            filter_entries: Box::new(move || {
-                let source = PullQueue::new(&filters.line, "subscribe_filter_entries");
-                source.owe(filters.fixtures.filters.clone().ok_or_else(|| {
-                    BridgeError::internal("The fixture has no import filter entries")
-                }));
-                PulledValues::map(source, std::convert::identity)
-            }),
-            selection: Box::new(move || selection.selection()),
-            view_change: Box::new(move |before, after, keys, top| {
-                changes.view_change(before, after, keys, top)
-            }),
-            reveal_candidate: command!(self.call, reveal, "reveal_candidate", (request, key)),
-            release_beside: Box::new(move |request, keys, top, upward| {
-                releases.release_beside(request, keys, top, upward)
-            }),
-            extend_beside: Box::new(move |request, keys, anchor, top, upward| {
-                extensions.extend_beside(request, keys, anchor, top, upward)
-            }),
-            first_identifying_candidate: command!(
-                self.call, identifying, "first_identifying_candidate", order => order
-            ),
-            keys: command!(self.call, keys, "keys", request => request),
-            keys_between: command!(self.call, range, "keys_between", (request, from, to)),
-            selection_source_folders: command!(
-                self.call,
-                folders,
-                "selection_source_folders",
-                (request, keys)
-            ),
-            combine_selection: command!(self.save, combine, "combine_selection", (request, keys)),
-            separate_selection: command!(
-                self.save,
-                separate,
-                "separate_selection",
-                (request, keys)
-            ),
-            selection_action_progress: Box::new(move |report, cx| {
-                let source = FakeStream::new(&progress.line, "selection_action_progress");
-                progress.progress.replace(Arc::downgrade(&source));
-                if let Some(progress) = progress.fixtures.bulk_progress {
-                    source.owe(Ok(vec![BridgeImportFastValueChange {
-                        key: Vec::new(),
-                        value: Some(BridgeImportFastValue::SelectionActionProgress { progress }),
-                    }]));
-                }
-                LatestStream::bulk_action_progress(
-                    source,
-                    BugReports::new(Arc::new(RecordingBugReporter::default())),
-                    move |error, cx| report(error, cx),
-                    cx,
-                )
-            }),
-            run_selection_action: command!(
-                self.save,
-                action,
-                "run_selection_action",
-                (request, action, keys)
-            ),
-        }
+    pub fn calls(self: &Rc<Self>) -> Rc<dyn ImportListCalls> {
+        Rc::new(FakeImportCalls(self.clone()))
     }
 
     pub fn progress(&self) -> Option<Arc<FakeStream<BridgeImportFastValueChange>>> {
@@ -291,11 +204,71 @@ impl FakeImportList {
         (self.line.clone(), format!("{key:?}"), answers.first(name, key))
     }
 
-    fn selection(self: &Rc<Self>) -> ImportSelectionQuery {
-        let source = PullQueue::new(&self.line, "subscribe_selection");
-        self.selection.replace(Arc::downgrade(&source));
+    /// What the list under `request` answers from, as it is when asked.
+    fn page(
+        &self,
+        request: &BridgeImportListRequest,
+    ) -> impl Fn() -> Result<Window, BridgeError> + Clone {
+        let fixture = self.fixtures.pages.first("subscribe_list_view", request).map(window);
+        let (delivered, asked) = (self.delivered.clone(), format!("{request:?}"));
+        move || match delivered.lock().unwrap().get(&asked) {
+            Some(answer) => answer.clone(),
+            None => fixture.clone(),
+        }
+    }
+}
+
+/// The calls on a fake import list, which the test keeps to drive it.
+struct FakeImportCalls(Rc<FakeImportList>);
+
+impl ImportListCalls for FakeImportCalls {
+    fn queries(&self, request: BridgeImportListRequest) -> ImportListQueries {
+        let key = format!("{request:?}");
+        let current = self.0.page(&request);
+        let counted = current.clone();
+        live_list_reads(
+            &self.0.line,
+            &self.0.changes,
+            "import_list_view",
+            key,
+            move || current().map(|(rows, _)| rows),
+            |_, _, _: &[()]| BesideRows::Nothing,
+            move || counted().map(|(_, count)| count),
+            None,
+            None,
+            Some(|a, b| candidate_key(a) == candidate_key(b)),
+        )
+    }
+
+    fn summary(&self) -> Arc<PulledValues<BridgeImportQueueSummary>> {
+        let source = PullQueue::new(&self.0.line, "subscribe_summary");
+        source.owe(
+            self.0
+                .fixtures
+                .summary
+                .clone()
+                .ok_or_else(|| BridgeError::internal("The fixture has no import list summary")),
+        );
+        PulledValues::map(source, std::convert::identity)
+    }
+
+    fn filter_entries(&self) -> Arc<PulledValues<Vec<BridgePendingFilterEntry>>> {
+        let source = PullQueue::new(&self.0.line, "subscribe_filter_entries");
+        source.owe(
+            self.0
+                .fixtures
+                .filters
+                .clone()
+                .ok_or_else(|| BridgeError::internal("The fixture has no import filter entries")),
+        );
+        PulledValues::map(source, std::convert::identity)
+    }
+
+    fn selection(&self) -> ImportSelectionQuery {
+        let source = PullQueue::new(&self.0.line, "subscribe_selection");
+        self.0.selection.replace(Arc::downgrade(&source));
         let answer = source.clone();
-        let fake = self.clone();
+        let fake = self.0.clone();
         ImportSelectionQuery {
             set_selected: Box::new(move |selected| {
                 fake.line.record(&RecordedCall::new(
@@ -319,11 +292,11 @@ impl FakeImportList {
         keys: Vec<Vec<u8>>,
         top: Option<Vec<u8>>,
     ) -> ImportAnswer<BridgeImportListViewChange> {
-        let page = self.page(&after);
-        self.line.record_infallible_with("view_change.top", &format!("{top:?}"));
+        let page = self.0.page(&after);
+        self.0.line.record_infallible_with("view_change.top", &format!("{top:?}"));
         let asked = (before, after, keys);
         let (line, arguments, answer) =
-            self.command_parts("view_change", &asked, &self.fixtures.change);
+            self.0.command_parts("view_change", &asked, &self.0.fixtures.change);
         Box::pin(async move {
             let answer = answer.and_then(|mut change| {
                 if let BridgeImportListOpening::InPlace { position } = &mut change.opening {
@@ -347,9 +320,9 @@ impl FakeImportList {
         top: u64,
         upward: bool,
     ) -> ImportAnswer<Option<BridgeImportListRelease>> {
-        let page = self.page(&request);
+        let page = self.0.page(&request);
         let (line, arguments) =
-            (self.line.clone(), format!("{:?}", (&request, &keys, top, upward)));
+            (self.0.line.clone(), format!("{:?}", (&request, &keys, top, upward)));
         Box::pin(async move {
             let answer = page().map(|(rows, _)| {
                 release_beside(
@@ -374,9 +347,9 @@ impl FakeImportList {
         top: u64,
         upward: bool,
     ) -> ImportAnswer<Option<BridgeImportListExtension>> {
-        let page = self.page(&request);
+        let page = self.0.page(&request);
         let (line, arguments) =
-            (self.line.clone(), format!("{:?}", (&request, &keys, &anchor, top, upward)));
+            (self.0.line.clone(), format!("{:?}", (&request, &keys, &anchor, top, upward)));
         Box::pin(async move {
             let answer = page().map(|(rows, _)| {
                 extend_beside(
@@ -398,34 +371,81 @@ impl FakeImportList {
         })
     }
 
-    /// What the list under `request` answers from, as it is when asked.
-    fn page(
+    fn selection_action_progress(
         &self,
-        request: &BridgeImportListRequest,
-    ) -> impl Fn() -> Result<Window, BridgeError> + Clone {
-        let fixture = self.fixtures.pages.first("subscribe_list_view", request).map(window);
-        let (delivered, asked) = (self.delivered.clone(), format!("{request:?}"));
-        move || match delivered.lock().unwrap().get(&asked) {
-            Some(answer) => answer.clone(),
-            None => fixture.clone(),
+        bugs: BugReports,
+        report: ImportErrorReporter,
+        cx: &App,
+    ) -> ActionFeed {
+        let source = FakeStream::new(&self.0.line, "selection_action_progress");
+        self.0.progress.replace(Arc::downgrade(&source));
+        if let Some(progress) = self.0.fixtures.bulk_progress {
+            source.owe(Ok(vec![BridgeImportFastValueChange {
+                key: Vec::new(),
+                value: Some(BridgeImportFastValue::SelectionActionProgress { progress }),
+            }]));
         }
+        LatestStream::bulk_action_progress(source, bugs, move |error, cx| report(error, cx), cx)
     }
 
-    fn queries(&self, request: BridgeImportListRequest) -> ImportListQueries {
-        let key = format!("{request:?}");
-        let current = self.page(&request);
-        let counted = current.clone();
-        live_list_reads(
-            &self.line,
-            &self.changes,
-            "import_list_view",
-            key,
-            move || current().map(|(rows, _)| rows),
-            |_, _, _: &[()]| BesideRows::Nothing,
-            move || counted().map(|(_, count)| count),
-            None,
-            None,
-            Some(|a, b| candidate_key(a) == candidate_key(b)),
-        )
+    fn reveal_candidate(
+        &self,
+        request: BridgeImportListRequest,
+        key: Vec<u8>,
+    ) -> ImportAnswer<Option<BridgeImportListReveal>> {
+        self.0.call("reveal_candidate", &(request, key), &self.0.fixtures.reveal)
+    }
+
+    fn first_identifying_candidate(
+        &self,
+        order: BridgeImportListOrder,
+    ) -> ImportAnswer<Option<Vec<u8>>> {
+        self.0.call("first_identifying_candidate", &order, &self.0.fixtures.identifying)
+    }
+
+    fn keys(&self, request: BridgeImportListRequest) -> ImportAnswer<ImportKeys> {
+        self.0.call("keys", &request, &self.0.fixtures.keys)
+    }
+
+    fn keys_between(
+        &self,
+        request: BridgeImportListRequest,
+        from: Vec<u8>,
+        to: Vec<u8>,
+    ) -> ImportAnswer<ImportKeys> {
+        self.0.call("keys_between", &(request, from, to), &self.0.fixtures.range)
+    }
+
+    fn selection_source_folders(
+        &self,
+        request: BridgeImportListRequest,
+        keys: ImportKeys,
+    ) -> ImportAnswer<ImportKeys> {
+        self.0.call("selection_source_folders", &(request, keys), &self.0.fixtures.folders)
+    }
+
+    fn combine_selection(
+        &self,
+        request: BridgeImportListRequest,
+        keys: ImportKeys,
+    ) -> ImportAnswer<Vec<u8>> {
+        self.0.save("combine_selection", &(request, keys), &self.0.fixtures.combine)
+    }
+
+    fn separate_selection(
+        &self,
+        request: BridgeImportListRequest,
+        keys: ImportKeys,
+    ) -> ImportAnswer<ImportKeys> {
+        self.0.save("separate_selection", &(request, keys), &self.0.fixtures.separate)
+    }
+
+    fn run_selection_action(
+        &self,
+        request: BridgeImportListRequest,
+        action: BridgeCandidateAction,
+        keys: ImportKeys,
+    ) -> ImportAnswer<Vec<BridgeSelectionActionFailure>> {
+        self.0.save("run_selection_action", &(request, action, keys), &self.0.fixtures.action)
     }
 }

@@ -6,7 +6,10 @@ use std::{
     sync::Arc,
 };
 
-use bae_gpui_bae_kit::{BridgeCandidateAction, BridgeCandidateActionGroup};
+use bae_gpui_bae_kit::{
+    diagnostics::BugReports, BridgeCandidateAction, BridgeCandidateActionGroup,
+    RecordingBugReporter,
+};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakeImportList, FakeImportListFixtures, FakeImporter, OwedAnswers};
 use bae_gpui_import_window::ImportCandidateCommands;
@@ -58,13 +61,13 @@ impl Screen {
         let strings = cx.update(|cx| english().into_entity(cx));
         let selection = cx.new(|_| {
             ImportSelection::new(
-                Rc::new(fake.handle()),
+                fake.calls(),
                 count.clone(),
                 Rc::new(|error, _| panic!("{error}")),
                 strings.clone(),
                 Rc::new(|error, _| panic!("{error:?}")),
                 |error| panic!("{error}"),
-                |detail| panic!("{detail}"),
+                BugReports::new(Arc::new(RecordingBugReporter::default())),
             )
         });
         selection.update(cx, |selection, _| selection.show_request(request()));

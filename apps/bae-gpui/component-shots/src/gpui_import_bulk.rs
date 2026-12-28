@@ -1,14 +1,14 @@
 //! The pane for several folders over a fake import list.
 
-use std::{io, rc::Rc};
+use std::{io, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeCandidateAction, BridgeCandidateActionGroup,
-    BridgeDropboxLocation, BridgeImportDestination, BridgeImportFastValue,
-    BridgeImportFastValueChange, BridgeImportListFolds, BridgeImportListOrder,
-    BridgeImportListRequest, BridgeImportListView, BridgePendingFilter, BridgeRecordedStorage,
-    BridgeSelectionActionProgress, BridgeSelectionOffer, BridgeSelectionSummary,
-    BridgeStorageLocation, BridgeTriageTab,
+    diagnostics::BugReports, theme::GpuiWindowTheme, BridgeCandidateAction,
+    BridgeCandidateActionGroup, BridgeDropboxLocation, BridgeImportDestination,
+    BridgeImportFastValue, BridgeImportFastValueChange, BridgeImportListFolds,
+    BridgeImportListOrder, BridgeImportListRequest, BridgeImportListView, BridgePendingFilter,
+    BridgeRecordedStorage, BridgeSelectionActionProgress, BridgeSelectionOffer,
+    BridgeSelectionSummary, BridgeStorageLocation, BridgeTriageTab, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::ConfigStore;
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -160,13 +160,13 @@ fn pane(shown: Shown, window: &mut Window, cx: &mut App) -> AnyElement {
             let strings = cx.new(|_| look.strings());
             let selection = cx.new(|_| {
                 ImportSelection::new(
-                    Rc::new(fake.handle()),
+                    fake.calls(),
                     UnansweredCount::default(),
                     Rc::new(|error, _| panic!("{error}")),
                     strings.clone(),
                     Rc::new(|error, _| panic!("{error:?}")),
                     |error| panic!("{error}"),
-                    |detail| panic!("{detail}"),
+                    BugReports::new(Arc::new(RecordingBugReporter::default())),
                 )
             });
             selection.update(cx, |selection, cx| {

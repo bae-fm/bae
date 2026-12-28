@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     AlbumSearchOpener, CandidateIdentifyReads, ImageCore, ImportAnswer, ImportCandidateQueries,
-    ImportListHandle, ImportPictureReads, InvalidCandidateQueries, LibrarySessionHandle,
+    ImportListCalls, ImportPictureReads, InvalidCandidateQueries, LibrarySessionHandle,
     ReleaseEditing, ReleaseEditor, StorageManagerReads, StorageReads, Sync,
 };
 use bae_gpui_bae_kit_store::{pulled, FastStream};
@@ -46,7 +46,7 @@ pub trait DesktopServices: LibrarySessionHandle + ImageCore {
 
     /// What [`DesktopSubscriptions`](crate::desktop_subscriptions::DesktopSubscriptions) reads.
     fn desktop_sources(&self) -> DesktopSources<Self::Transfers, Self::ImportPercents>;
-    fn import_list(&self, reporter: BugReports) -> ImportListHandle;
+    fn import_list(&self) -> Rc<dyn ImportListCalls>;
     fn candidate_queries(&self) -> Arc<dyn ImportCandidateQueries>;
     fn invalid_candidate_queries(&self) -> Arc<dyn InvalidCandidateQueries>;
     /// The Storage Manager inspector's and the Storage sheet's reads of a release's files.
@@ -110,8 +110,8 @@ impl DesktopServices for AppHandle {
         }
     }
 
-    fn import_list(&self, reporter: BugReports) -> ImportListHandle {
-        ImportListHandle::bridge(self.import().import_list(), reporter)
+    fn import_list(&self) -> Rc<dyn ImportListCalls> {
+        Rc::new(self.import().import_list())
     }
 
     fn candidate_queries(&self) -> Arc<dyn ImportCandidateQueries> {

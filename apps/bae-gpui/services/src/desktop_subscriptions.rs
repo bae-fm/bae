@@ -505,7 +505,7 @@ impl<H: DesktopServices> DesktopSubscriptions<H> {
             report("Read the import sort", &error, cx);
             BridgeImportListOrder::NewestFirst
         });
-        let list = Rc::new(handle.import_list(bug_reporter.clone()));
+        let list = handle.import_list();
         let selection_bugs = bug_reporter.clone();
         let import_selection = cx.new(|_| {
             ImportSelection::new(
@@ -515,7 +515,7 @@ impl<H: DesktopServices> DesktopSubscriptions<H> {
                 strings,
                 alert,
                 logging("Cancel an import selection read"),
-                move |detail| selection_bugs.report("Read the import selection", detail),
+                selection_bugs,
             )
         });
         let (import_list, import_rows) = ImportListSlot::new(

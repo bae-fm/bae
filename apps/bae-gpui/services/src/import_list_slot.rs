@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     answer_while_current, counted_find, ImportAnswer, ImportErrorReporter, ImportKeys,
-    ImportListHandle, ListAnchor, ListReadFailed, PaginatedList,
+    ImportListCalls, ListAnchor, ListReadFailed, PaginatedList,
 };
 use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription, SubscriptionEnd, UnansweredCount};
 use gpui::{App, AppContext, Context, Entity, EventEmitter, Pixels, Task};
@@ -114,7 +114,7 @@ struct ViewChange {
 }
 
 impl ViewChange {
-    async fn opening(self, list: &ImportListHandle) -> Result<Option<Opening>, BridgeError> {
+    async fn opening(self, list: &dyn ImportListCalls) -> Result<Option<Opening>, BridgeError> {
         let from = self.place.clone();
         let mut leave = Vec::new();
         let mut request = self.after;
@@ -124,14 +124,14 @@ impl ViewChange {
             let key = match reveal {
                 Reveal::Candidate(key) => Some(key),
                 Reveal::FirstIdentifying => {
-                    (list.first_identifying_candidate)(request.view.order).await?
+                    list.first_identifying_candidate(request.view.order).await?
                 }
             };
             let Some(key) = key else {
                 diagnostics::debug_nothing_to_reveal();
                 return Ok(None);
             };
-            let Some(answer) = (list.reveal_candidate)(request, key.clone()).await? else {
+            let Some(answer) = list.reveal_candidate(request, key.clone()).await? else {
                 // The release left the list after it was asked for, so there is no row to
                 // scroll to.
                 diagnostics::warn_reveal_missing(&key);
@@ -148,7 +148,7 @@ impl ViewChange {
             // A second read of the same list asks core too: rows can have come or gone since
             // the list's reads stopped.
             let top = from.candidate_key.clone();
-            let change = (list.view_change)(before, request.clone(), self.selected, top).await?;
+            let change = list.view_change(before, request.clone(), self.selected, top).await?;
             leave = change.left;
             match change.opening {
                 BridgeImportListOpening::Top => Opens::At(at(0)),
@@ -182,7 +182,7 @@ fn at(position: usize) -> ImportListPlace {
 }
 
 pub struct ImportListSlot {
-    handle: Rc<ImportListHandle>,
+    handle: Rc<dyn ImportListCalls>,
     import_store: Entity<ImportStore>,
     ui: Entity<UiStore>,
     selection: Entity<ImportSelection>,
@@ -232,7 +232,7 @@ impl EventEmitter<ImportListScroll> for ImportListSlot {}
 
 impl ImportListSlot {
     pub fn new(
-        handle: Rc<ImportListHandle>,
+        handle: Rc<dyn ImportListCalls>,
         import_store: Entity<ImportStore>,
         ui: Entity<UiStore>,
         selection: Entity<ImportSelection>,
@@ -245,7 +245,7 @@ impl ImportListSlot {
     ) -> (Entity<Self>, Entity<ImportRows>) {
         let on_cancel_error: Rc<dyn Fn(BridgeError)> = Rc::new(on_cancel_error);
         let folds = BridgeImportListFolds::Only { groups: Vec::new() };
-        let queries = (handle.queries)(request(ui.read(cx).import_filters(), order, &folds));
+        let queries = handle.queries(request(ui.read(cx).import_filters(), order, &folds));
         let report_cancel = on_cancel_error.clone();
         let rows = cx
             .new(|_| PaginatedList::new(queries, count.clone(), move |error| report_cancel(error)));
@@ -319,7 +319,7 @@ impl ImportListSlot {
         let request = self.answered_request(cx)?;
         let keys = self.selection.read(cx).keys_to_move_from();
         let top = u64::try_from(top).expect("a position of the list fits in 64 bits");
-        let read = (self.handle.release_beside)(request, keys, top, upward);
+        let read = self.handle.release_beside(request, keys, top, upward);
         Some(self.arrow_read(read, listed_release, cx))
     }
 
@@ -338,7 +338,7 @@ impl ImportListSlot {
         let keys = selection.keys_to_move_from();
         let anchor = selection.anchor().map(<[u8]>::to_vec);
         let top = u64::try_from(top).expect("a position of the list fits in 64 bits");
-        let read = (self.handle.extend_beside)(request, keys, anchor, top, upward);
+        let read = self.handle.extend_beside(request, keys, anchor, top, upward);
         Some(self.arrow_read(
             read,
             |found| {
@@ -609,7 +609,7 @@ impl ImportListSlot {
         let handle = self.handle.clone();
         let mut command = self.count.command();
         let read = cx.spawn(async move |slot, cx| {
-            let planned = command.run(change.opening(&handle)).await;
+            let planned = command.run(change.opening(&*handle)).await;
             let opening = match planned {
                 Ok(Some(opening)) => opening,
                 Ok(None) => {
@@ -655,7 +655,7 @@ impl ImportListSlot {
         opening: &Opening,
         cx: &mut Context<Self>,
     ) -> impl Future<Output = ()> + use<> {
-        let queries = (self.handle.queries)(opening.request.clone());
+        let queries = self.handle.queries(opening.request.clone());
         let open = self.open.as_mut().expect(OPEN);
         open.reading = Some(opening.request.clone());
         let (position, keeps) = match &opening.opens {
@@ -772,7 +772,7 @@ impl ImportListSlot {
         let open = self.open.as_mut().expect(OPEN);
         let on_cancel_error = self.on_cancel_error.clone();
         open.summary_read.start_with_context(
-            (self.handle.summary)(),
+            self.handle.summary(),
             &self.count,
             cx,
             |slot, answer, cx| match answer {
@@ -791,7 +791,7 @@ impl ImportListSlot {
         );
         let on_cancel_error = self.on_cancel_error.clone();
         open.filters_read.start_with_context(
-            (self.handle.filter_entries)(),
+            self.handle.filter_entries(),
             &self.count,
             cx,
             |slot, answer, cx| match answer {

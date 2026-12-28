@@ -27,7 +27,7 @@ mod host_wiring;
 mod image_content;
 mod image_core;
 mod image_store;
-mod import_list_handle;
+mod import_list_calls;
 mod import_reads;
 mod keyed_read;
 mod launch_problems;
@@ -113,8 +113,8 @@ pub use host_wiring::{BaeHost, HostStartError, HostWiring};
 pub use image_content::ImageContent;
 pub use image_core::ImageCore;
 pub use image_store::{ImageFailure, ImageRequest, ImageResult, ImageStore};
-pub use import_list_handle::{
-    ImportAnswer, ImportErrorReporter, ImportKeys, ImportListHandle, ImportListQueries,
+pub use import_list_calls::{
+    ActionFeed, ImportAnswer, ImportErrorReporter, ImportKeys, ImportListCalls, ImportListQueries,
     ImportSelectionQuery,
 };
 pub use import_reads::{

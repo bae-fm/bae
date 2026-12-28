@@ -3,13 +3,13 @@ use std::{collections::BTreeSet, rc::Rc};
 use bae_gpui_bae_kit::{
     bridge_candidate_key_text,
     bridge_words::{DisplayError, LocalizedFailure},
-    diagnostics::AppBug,
+    diagnostics::BugReports,
     strings::Strings,
     BridgeCandidateAction, BridgeError, BridgeImportListRequest, BridgeSelectionActionFailure,
     BridgeSelectionActionProgress, BridgeSelectionSummary,
 };
 use bae_gpui_bae_kit_services::{
-    answer_command, ImportAnswer, ImportErrorReporter, ImportKeys, ImportListHandle,
+    answer_command, ImportAnswer, ImportErrorReporter, ImportKeys, ImportListCalls,
     ImportSelectionQuery,
 };
 use bae_gpui_bae_kit_store::{
@@ -102,14 +102,14 @@ struct Command {
 
 /// The keys the person keeps selected, including rows that move out of the list.
 pub struct ImportSelection {
-    list: Rc<ImportListHandle>,
+    list: Rc<dyn ImportListCalls>,
     count: UnansweredCount,
     report: ImportErrorReporter,
     strings: Entity<Strings>,
     /// Shows an error that the selection words itself.
     alert: ShowWordedError,
     on_cancel_error: Rc<dyn Fn(BridgeError)>,
-    report_bug: Box<dyn Fn(AppBug)>,
+    bugs: BugReports,
     /// None until the import list shows and after it suspends.
     open: Option<OpenSelection>,
     keys: BTreeSet<Vec<u8>>,
@@ -137,13 +137,13 @@ struct OpenSelection {
 
 impl ImportSelection {
     pub fn new(
-        list: Rc<ImportListHandle>,
+        list: Rc<dyn ImportListCalls>,
         count: UnansweredCount,
         report: ImportErrorReporter,
         strings: Entity<Strings>,
         alert: ShowWordedError,
         on_cancel_error: impl Fn(BridgeError) + 'static,
-        report_bug: impl Fn(AppBug) + 'static,
+        bugs: BugReports,
     ) -> Self {
         Self {
             list,
@@ -152,7 +152,7 @@ impl ImportSelection {
             strings,
             alert,
             on_cancel_error: Rc::new(on_cancel_error),
-            report_bug: Box::new(report_bug),
+            bugs,
             open: None,
             keys: BTreeSet::new(),
             picked: None,
@@ -203,7 +203,7 @@ impl ImportSelection {
         if open.read.is_running() {
             return Ok(());
         }
-        let query = (self.list.selection)();
+        let query = self.list.selection();
         (query.set_selected)(keys)?;
         let on_cancel_error = self.on_cancel_error.clone();
         open.read.start_with_context(
@@ -327,14 +327,14 @@ impl ImportSelection {
         end: Vec<u8>,
         cx: &mut Context<Self>,
     ) {
-        let answer = (self.list.keys_between)(request.clone(), anchor, end.clone());
+        let answer = self.list.keys_between(request.clone(), anchor, end.clone());
         self.read_keys(KeysSelected::Range, answer, cx, move |selection, range, cx| {
             if let Some(range) = range {
                 selection.take_range(range, cx);
             }
             let Some(Picked { cursor, shift: Some(shift) }) = &selection.picked else {
                 const DETAIL: &str = "A Shift range was read with no Shift gesture picked";
-                (selection.report_bug)(DETAIL.into());
+                selection.bugs.report("Read the import selection", DETAIL);
                 (selection.report)(BridgeError::internal(DETAIL), cx);
                 return;
             };
@@ -362,7 +362,7 @@ impl ImportSelection {
     pub fn select_all(&mut self, cx: &mut Context<Self>) {
         match self.request() {
             Ok(request) => {
-                let answer = (self.list.keys)(request);
+                let answer = self.list.keys(request);
                 self.read_keys(KeysSelected::All, answer, cx, |selection, keys, cx| {
                     if let Some(keys) = keys {
                         selection.replace(keys.into_iter().collect(), None, cx);
@@ -392,7 +392,7 @@ impl ImportSelection {
     }
 
     pub fn source_folders(&self) -> Result<ImportAnswer<ImportKeys>, BridgeError> {
-        Ok((self.list.selection_source_folders)(self.request()?, self.byte_ordered_keys()))
+        Ok(self.list.selection_source_folders(self.request()?, self.byte_ordered_keys()))
     }
 
     /// Reads the selected folders as one release once `before` stores the field, selects it, and hands its
@@ -411,7 +411,7 @@ impl ImportSelection {
             }
         };
         self.start(None, keys, before, take, cx, |list, request, keys| {
-            (list.combine_selection)(request, keys)
+            list.combine_selection(request, keys)
         });
     }
 
@@ -434,7 +434,7 @@ impl ImportSelection {
             }
         };
         self.start(None, vec![key], before, take, cx, |list, request, keys| {
-            (list.separate_selection)(request, keys)
+            list.separate_selection(request, keys)
         });
     }
 
@@ -498,7 +498,7 @@ impl ImportSelection {
             then(failures);
         };
         self.start(Some(action), keys, before, take, cx, move |list, request, keys| {
-            (list.run_selection_action)(request, action, keys)
+            list.run_selection_action(request, action, keys)
         });
     }
 
@@ -600,7 +600,7 @@ impl ImportSelection {
         before: Task<Result<(), FieldNotStored>>,
         take: impl FnOnce(&mut Self, Option<T>, &mut Context<Self>) + 'static,
         cx: &mut Context<Self>,
-        run: impl FnOnce(&ImportListHandle, BridgeImportListRequest, ImportKeys) -> ImportAnswer<T>,
+        run: impl FnOnce(&dyn ImportListCalls, BridgeImportListRequest, ImportKeys) -> ImportAnswer<T>,
     ) {
         if self.command.is_some() {
             take(self, None, cx);
@@ -615,10 +615,11 @@ impl ImportSelection {
             }
         };
         let action = action.map(|action| {
-            let (progress, feed) = (self.list.selection_action_progress)(self.report.clone(), cx);
+            let (progress, feed) =
+                self.list.selection_action_progress(self.bugs.clone(), self.report.clone(), cx);
             RunningSelectionAction { action, progress, _feed: feed }
         });
-        let command = run(&self.list, request, keys);
+        let command = run(&*self.list, request, keys);
         let task = answer_command(
             &self.count,
             async move {

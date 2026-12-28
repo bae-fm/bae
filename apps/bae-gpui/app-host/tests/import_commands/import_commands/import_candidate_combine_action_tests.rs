@@ -1,6 +1,6 @@
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::BridgeError;
+use bae_gpui_bae_kit::{diagnostics::BugReports, BridgeError, RecordingBugReporter};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakeImportList, FakeImportListFixtures, OwedAnswers};
 use bae_gpui_services::{
@@ -45,13 +45,13 @@ impl Combine {
         let strings = cx.update(|cx| english().into_entity(cx));
         let selection = cx.new(|_| {
             ImportSelection::new(
-                Rc::new(fake.handle()),
+                fake.calls(),
                 count.clone(),
                 Rc::new(move |error, _| report.borrow_mut().push(error)),
                 strings,
                 Rc::new(|error, _| panic!("{error:?}")),
                 |error| panic!("{error}"),
-                |detail| panic!("{detail}"),
+                BugReports::new(Arc::new(RecordingBugReporter::default())),
             )
         });
         selection.update(cx, |selection, cx| {

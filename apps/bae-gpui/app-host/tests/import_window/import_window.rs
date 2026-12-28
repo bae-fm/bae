@@ -10,13 +10,14 @@ mod import_window_leaving_tests;
 mod modal_focus_tests;
 mod section_stage;
 
-use std::{cell::RefCell, rc::Rc, time::Duration};
+use std::{cell::RefCell, rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeCandidateAction, BridgeCandidateActionGroup,
-    BridgeDropboxLocation, BridgeImportDestination, BridgeRecordedStorage, BridgeSelectionOffer,
-    BridgeSelectionSummary, BridgeStorageLocation,
+    diagnostics::BugReports, theme::GpuiWindowTheme, BridgeCandidateAction,
+    BridgeCandidateActionGroup, BridgeDropboxLocation, BridgeImportDestination,
+    BridgeRecordedStorage, BridgeSelectionOffer, BridgeSelectionSummary, BridgeStorageLocation,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::ConfigStore;
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -108,13 +109,13 @@ impl Bulk {
         let strings = cx.update(|cx| english().into_entity(cx));
         let selection = cx.new(|_| {
             ImportSelection::new(
-                Rc::new(fake.handle()),
+                fake.calls(),
                 count.clone(),
                 Rc::new(|error, _| panic!("{error}")),
                 strings,
                 Rc::new(|error, _| panic!("{error:?}")),
                 |error| panic!("{error}"),
-                |detail| panic!("{detail}"),
+                BugReports::new(Arc::new(RecordingBugReporter::default())),
             )
         });
         selection.update(cx, |selection, cx| {

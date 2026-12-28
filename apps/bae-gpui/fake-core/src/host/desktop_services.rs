@@ -5,7 +5,7 @@ use std::{rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{diagnostics::BugReports, *};
 use bae_gpui_bae_kit_services::{
     album_search_rows, AlbumSearchOpener, CandidateIdentifyReads, ImportAnswer,
-    ImportCandidateQueries, ImportListHandle, ImportPictureReads, InvalidCandidateQueries,
+    ImportCandidateQueries, ImportListCalls, ImportPictureReads, InvalidCandidateQueries,
     StorageManagerReads, StorageReads,
 };
 use bae_gpui_bae_kit_store::PulledValues;
@@ -35,12 +35,12 @@ impl DesktopServices for FakeAppHandle {
         sources
     }
 
-    fn import_list(&self, _: BugReports) -> ImportListHandle {
+    fn import_list(&self) -> Rc<dyn ImportListCalls> {
         crate::import_list::FakeImportList::new(
             self.settings.line.clone(),
             self.settings.library.import_list.clone(),
         )
-        .handle()
+        .calls()
     }
 
     fn candidate_queries(&self) -> Arc<dyn ImportCandidateQueries> {

@@ -1,13 +1,14 @@
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeFolderReleaseDecisionKey, BridgeImportListCount, BridgeImportListFolds,
-    BridgeImportListItem, BridgeImportListOpening, BridgeImportListOrder, BridgeImportListRequest,
-    BridgeImportListReveal, BridgeImportListViewChange, BridgeImportQueueSummary,
-    BridgeInvalidCandidate, BridgeInvalidReason, BridgeNarrowedCount, BridgePendingFilter,
-    BridgeSelectionSummary, BridgeTriageTab, BridgeTriageTabCounts,
+    diagnostics::BugReports, BridgeError, BridgeFolderReleaseDecisionKey, BridgeImportListCount,
+    BridgeImportListFolds, BridgeImportListItem, BridgeImportListOpening, BridgeImportListOrder,
+    BridgeImportListRequest, BridgeImportListReveal, BridgeImportListViewChange,
+    BridgeImportQueueSummary, BridgeInvalidCandidate, BridgeInvalidReason, BridgeNarrowedCount,
+    BridgePendingFilter, BridgeSelectionSummary, BridgeTriageTab, BridgeTriageTabCounts,
+    RecordingBugReporter,
 };
-use bae_gpui_bae_kit_services::ImportListHandle;
+use bae_gpui_bae_kit_services::ImportListCalls;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{FakeImportList, FakeImportListFixtures, FakeImportListPage, OwedAnswers};
@@ -79,7 +80,7 @@ pub(super) struct Slot {
 
 /// An import list slot over `handle`, in the order that `preferences` hold.
 fn open_slot(
-    handle: &Rc<ImportListHandle>,
+    handle: &Rc<dyn ImportListCalls>,
     preferences: &BrowseSortPreferences,
     count: &UnansweredCount,
     reports: &Reports,
@@ -99,7 +100,7 @@ fn open_slot(
             |error| {
                 panic!("{error}");
             },
-            |detail| panic!("{detail}"),
+            BugReports::new(Arc::new(RecordingBugReporter::default())),
         )
     });
     let store = cx.new(|_| ImportStore::default());
@@ -128,7 +129,7 @@ pub(super) struct Test {
     pub(super) list: Slot,
     preferences: BrowseSortPreferences,
     pub(super) fake: Rc<FakeImportList>,
-    handle: Rc<ImportListHandle>,
+    handle: Rc<dyn ImportListCalls>,
     scrolls: Rc<RefCell<Vec<ImportListScroll>>>,
     reports: Reports,
     _directory: tempfile::TempDir,
@@ -145,7 +146,7 @@ impl Test {
         let (settling, work) =
             cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
         let fake = FakeImportList::new(line.clone(), fixtures);
-        let handle = Rc::new(fake.handle());
+        let handle = fake.calls();
         let directory = tempfile::tempdir().unwrap();
         let preferences = BrowseSortPreferences::new(directory.path());
         let reports = Reports::default();
