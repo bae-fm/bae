@@ -7,6 +7,7 @@
 use super::*;
 use crate::handle::tests::*;
 use crate::identification::tests::*;
+use crate::tables::tests::folder_below;
 use crate::tests::import::TestImport;
 use bae_util::test_files::TestFolder;
 use std::path::Path;
@@ -435,7 +436,7 @@ async fn a_folder_read_from_the_store_is_as_a_scan_reads_it() {
     handle.refresh_watched_folder(root.clone()).await.unwrap();
     let keys: Vec<crate::CandidateKey> = ["Live 2", "Live 10"]
         .iter()
-        .map(|live| crate::CandidateKey::folder(&root.join("Artist/Box").join(live)))
+        .map(|live| crate::CandidateKey::folder(&folder_below(&root, "Artist/Box").join(live)))
         .collect();
     let mut apart = Vec::new();
     for key in &keys {
@@ -544,7 +545,7 @@ async fn a_combined_folder_beside_a_download_takes_no_files_of_the_folder_above(
     let (handle, root, _library) =
         scanned_albums(&tmp, &["Artist/Box/Live A", "Artist/Box/Live B"], &["Artist/New"]).await;
     let keys = ["Live A", "Live B"]
-        .map(|live| crate::CandidateKey::folder(&root.join("Artist/Box").join(live)));
+        .map(|live| crate::CandidateKey::folder(&folder_below(&root, "Artist/Box").join(live)));
 
     let key = handle.combine_candidates(keys.to_vec()).await.unwrap();
     let combined = handle.get_release_candidate(&key).await.unwrap().unwrap();
@@ -581,14 +582,17 @@ async fn combining_work(around: Vec<String>) -> [usize; 4] {
     for album in &around {
         handle
             .set_sheet_place(
-                crate::CandidateKey::folder(&root.join(album)),
+                crate::CandidateKey::folder(&folder_below(&root, album)),
                 "Disc.cue".to_string(),
                 crate::folder_scanner::SheetPlace::Ignored,
             )
             .await
             .unwrap();
     }
-    let keys = boxed.iter().map(|album| crate::CandidateKey::folder(&root.join(album))).collect();
+    let keys = boxed
+        .iter()
+        .map(|album| crate::CandidateKey::folder(&folder_below(&root, album)))
+        .collect();
     let counter = db.track_work_for_test().await.unwrap();
     let key = handle.combine_candidates(keys).await.unwrap();
     let combined = counter.take();
