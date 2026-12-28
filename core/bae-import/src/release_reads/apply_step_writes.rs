@@ -3,6 +3,7 @@
 use super::ReleaseReads;
 use crate::apply_steps::StepsWritten;
 use crate::{CatalogApplyId, CatalogApplyStep, CatalogApplySteps};
+use bae_catalogs::rate_limiter::CallWork;
 use bae_store::DbError;
 #[cfg(any(test, feature = "test-utils"))]
 use std::sync::Arc;
@@ -29,6 +30,43 @@ impl ReleaseReads {
         let done = work.await;
         started.end().await?;
         done
+    }
+
+    /// [`Self::during`] for a read whose catalog calls are part of `work`.
+    /// While MusicBrainz keeps one of them waiting by turning everyone away,
+    /// the apply stands at [`CatalogApplyStep::MusicBrainzBusy`], and at
+    /// `step` again once it answers. A failed write of either gives the read
+    /// up.
+    pub(super) async fn during_read<T, E: From<DbError>>(
+        &self,
+        steps: &CatalogApplySteps,
+        step: CatalogApplyStep,
+        work: CallWork,
+        read: impl std::future::Future<Output = Result<T, E>>,
+    ) -> Result<T, E> {
+        let asking = self.catalogs.saying_musicbrainz_waits(work, read, |busy| {
+            self.stand(steps, if busy { CatalogApplyStep::MusicBrainzBusy } else { step })
+        });
+        let said = async { asking.await.map_err(E::from).and_then(|(read, _)| read) };
+        self.during(steps, step, said).await
+    }
+
+    /// Tell `step` where `steps` go, in place of the step a running work
+    /// stands at.
+    async fn stand(
+        &self,
+        steps: &CatalogApplySteps,
+        step: CatalogApplyStep,
+    ) -> Result<(), DbError> {
+        match &steps.written {
+            StepsWritten::Unread => Ok(()),
+            StepsWritten::Row(apply) => self.tables.start_catalog_apply_step(apply, step).await,
+            #[cfg(any(test, feature = "test-utils"))]
+            StepsWritten::Recorded(record) => {
+                record(Some(step));
+                Ok(())
+            }
+        }
     }
 
     /// Tell `step` where `steps` go, as its work starts.

@@ -112,6 +112,9 @@ impl DesktopServices for FakeAppHandle {
         if let Some(save) = library.release_edit_save.clone() {
             editing.answer_saves(move |form, accepts| save(form, accepts));
         }
+        if let Some(step) = library.release_edit_apply_step {
+            editing.start_applies_at(step);
+        }
         editing
     }
 

@@ -15,6 +15,9 @@ pub enum CatalogApplyStep {
     /// Fetching the cover the release is read with from the catalog that
     /// offers it.
     FetchingCover(Catalog),
+    /// Reading a release while MusicBrainz turns everyone away and keeps one
+    /// of the read's calls waiting.
+    MusicBrainzBusy,
 }
 
 /// The id of one apply of a catalog release that a screen shows: the key of

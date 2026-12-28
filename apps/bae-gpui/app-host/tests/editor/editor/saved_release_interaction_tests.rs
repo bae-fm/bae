@@ -523,6 +523,24 @@ async fn applying_follows_its_steps(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn applying_says_musicbrainz_is_busy(_cx: &mut TestAppContext) {
+    let mut editor = open().await;
+    editor.press_answering("Search", SEARCH, 1);
+    answer_search_reads(&mut editor);
+    editor.window.app.host.line.hold("apply_release_edit_catalog");
+    editor.press_answering("Pick the pressing", ROW, 2);
+
+    editor.editing.publish_apply_step(BridgeCatalogApplyStep::MusicBrainzBusy);
+    editor.window.app.settle().unwrap();
+    assert_eq!(editor.spinners(), 1);
+    assert!(editor.paints("MusicBrainz is busy. Waiting…"));
+
+    editor.window.app.host.line.release("apply_release_edit_catalog");
+    editor.window.app.settle().unwrap();
+    editor.finish();
+}
+
+#[gpui::test]
 async fn saving_shows_no_spinner(_cx: &mut TestAppContext) {
     let mut editor = SavedEditor::open_answering(form(), changed, |editing| {
         editing.answer_saves(|form, _| Ok((ALBUM.into(), form.clone())))

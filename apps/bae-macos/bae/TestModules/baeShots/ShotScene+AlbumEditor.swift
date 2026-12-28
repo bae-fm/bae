@@ -19,9 +19,10 @@ import SwiftUI
 extension ShotScene {
     /// The library's release editor over the album page, as the boards draw
     /// it: on its own, with Change cover over it, with its album pop-up open
-    /// over its row, over a release a CUE sheet carves from one image, and
+    /// over its row, over a release a CUE sheet carves from one image,
     /// saving that release after its sheet's Audio file pop-up picked the
-    /// rip, while the save reads the rip.
+    /// rip, while the save reads the rip, and reading a picked release while
+    /// MusicBrainz is busy.
     static let albumEditorScenes: [ShotScene] = [
         ShotScene(
             id: "mac.album.edit",
@@ -145,6 +146,13 @@ extension ShotScene {
         ) {
             albumEditorStage(stage: .saving, release: cueRelease(.rebound))
         },
+        ShotScene(
+            id: "mac.album.edit.musicbrainz-busy",
+            size: albumEditorSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumEditorStage(stage: .applying, release: filledRelease)
+        },
         // Its board draws the window at the album page boards' height.
         ShotScene(
             id: "mac.album.edit.drop-tracks",
@@ -177,6 +185,9 @@ extension ShotScene {
         case artistPicker(ArtistPickerExample)
         /// The editor's Save runs and never finishes.
         case saving
+        /// An apply of a picked release waits on a busy MusicBrainz and
+        /// never finishes.
+        case applying
         case dropTracksAlert
     }
 
@@ -286,10 +297,7 @@ extension ShotScene {
                 ?? PersonSources()
         )
         let images = coverGalleryImages(of: "Northbound")
-        let session = editorSession(
-            release: release,
-            saving: stage == .saving
-        )
+        let session = editorSession(release: release, stage: stage)
         presentEditor(
             on: uiStore,
             images: images,
@@ -319,6 +327,7 @@ extension ShotScene {
                 (backing.session.albums.list?.positionCount ?? 0) > 0
                     && detailAnswered.answered
                     && (stage != .saving || session.readingLine != nil)
+                    && (stage != .applying || session.catalogApplying != nil)
             },
             isDrawn: { host in artistPicker?.isDrawn(in: host) ?? true }
         )
@@ -326,25 +335,37 @@ extension ShotScene {
             ? shown.awaitingSheetOnSheet() : shown.awaitingSheet()
     }
 
-    /// An editor's session on a library holding `release`; when `saving`,
-    /// the session's Save runs and never finishes.
+    /// An editor's session on a library holding `release`, running the Save
+    /// or the apply that `stage` shows, which never finishes.
     @MainActor
     private static func editorSession(
         release: PreviewReleaseEdit,
-        saving: Bool
+        stage: AlbumEditorStage
     ) -> ReleaseMetadataEditSession {
         let session = PreviewData.releaseEditSession(
             releaseId: editedReleaseId,
             release: release,
             library: PreviewReleaseLibrary(
                 release: release,
-                holdsSaves: saving
+                holdsSaves: stage == .saving,
+                holdsApplies: stage == .applying ? .musicBrainzBusy : nil
             )
         )
-        if saving {
+        if stage == .saving {
             session.save(presence: ScreenPresence(), uiStore: UiStore()) {
                 _ in
             }
+        }
+        if stage == .applying {
+            session.apply(
+                BridgePressingLink(
+                    record: BridgeLookupRef(
+                        catalog: .musicBrainz,
+                        key: "northbound-release"
+                    ),
+                    partners: []
+                )
+            )
         }
         return session
     }

@@ -239,6 +239,9 @@ pub struct FakeLibrary {
     pub release_edit_change: crate::LibraryReleaseEditChange,
     /// What each save of the release editor answers with, for a test that saves.
     pub release_edit_save: Option<crate::LibraryReleaseEditSave>,
+    /// The step that each catalog apply of the release editor stands at as it starts, for a
+    /// picture of a running apply.
+    pub release_edit_apply_step: Option<bae_gpui_bae_kit::BridgeCatalogApplyStep>,
     pub(super) config_refusals: Arc<Mutex<Vec<BridgeError>>>,
     pub(super) download_counts: Mutex<SessionRead<BridgeDownloadCounts>>,
     pub(super) device_storage: Arc<Mutex<SessionRead<BridgeDeviceStorage>>>,
@@ -381,6 +384,7 @@ impl FakeLibrary {
             release_edit: Mutex::default(),
             release_edit_change: Arc::new(|form, _| Ok(form.clone())),
             release_edit_save: None,
+            release_edit_apply_step: None,
             config_refusals: Arc::default(),
             download_counts: Mutex::new(SessionRead::new(Ok(BridgeDownloadCounts {
                 total: BridgeDownloadProgress { queued: 0, active: 0, failed: 0 },

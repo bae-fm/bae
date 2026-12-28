@@ -65,6 +65,12 @@ extension ShotScene {
             height: 76
         ),
         pressingRowScene(
+            "mac.component.pressing-row.musicbrainz-busy",
+            clubCdPressing(chosen: true),
+            loading: .followed(FixedCatalogApply(step: .musicBrainzBusy)),
+            height: 76
+        ),
+        pressingRowScene(
             "mac.component.pressing-row.reading-in-full",
             clubCdPressing(chosen: true),
             loading: .unattended,

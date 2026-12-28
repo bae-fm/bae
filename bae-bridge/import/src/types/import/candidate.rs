@@ -32,7 +32,7 @@ impl BridgePrepareStep {
             Self::Queued => "core.import.prepare.queued",
             Self::ValidatingSourceFiles => "core.import.prepare.validating_source_files",
             Self::LookingUpPeople => "core.import.prepare.looking_up_people",
-            Self::MusicBrainzBusy => "core.import.prepare.musicbrainz_busy",
+            Self::MusicBrainzBusy => bae_bridge_shared::MUSICBRAINZ_BUSY_KEY,
         }
     }
 }

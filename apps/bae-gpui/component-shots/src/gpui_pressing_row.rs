@@ -13,7 +13,7 @@ use crate::{
     scenes::{component, ComponentDraw},
 };
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 9] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 10] = [
     component("gpui.component.pressing-row.plain", |window, cx| draw(club_cd(), window, cx)),
     component("gpui.component.pressing-row.matches", |window, cx| {
         let row = BridgePressing { agreements: Some(pressings::agreements()), ..club_cd() };
@@ -37,12 +37,11 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 9] = [
         draw(BridgePressing { years: Vec::new(), ..club_cd() }, window, cx)
     }),
     component("gpui.component.pressing-row.reading-from-a-catalog", |window, cx| {
-        let row = BridgePressing { chosen: true, ..club_cd() };
         let step = BridgeCatalogApplyStep::ReadingRelease { catalog: BridgeCatalog::Discogs };
-        let release = row.pick.record.clone();
-        let step = step_line(step, window, cx);
-        let loading = RowPick { release: &release, step: &step };
-        draw_read(row, Some(&loading), window, cx)
+        draw_picked(step, window, cx)
+    }),
+    component("gpui.component.pressing-row.musicbrainz-busy", |window, cx| {
+        draw_picked(BridgeCatalogApplyStep::MusicBrainzBusy, window, cx)
     }),
     component("gpui.component.pressing-row.reading-in-full", |window, cx| {
         let row = BridgePressing { chosen: true, pick_being_read: true, ..club_cd() };
@@ -66,6 +65,15 @@ fn differing() -> BridgePressing {
         year(1993, BridgeLookupCatalog::Discogs),
     ];
     BridgePressing { years, ..club_cd() }
+}
+
+/// The club edition picked, with its read at `step`.
+fn draw_picked(step: BridgeCatalogApplyStep, window: &mut Window, cx: &mut App) -> AnyElement {
+    let row = BridgePressing { chosen: true, ..club_cd() };
+    let release = row.pick.record.clone();
+    let step = step_line(step, window, cx);
+    let loading = RowPick { release: &release, step: &step };
+    draw_read(row, Some(&loading), window, cx)
 }
 
 /// The line of a pick whose read is at `step`.

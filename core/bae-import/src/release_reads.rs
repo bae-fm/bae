@@ -67,7 +67,8 @@ impl ReleaseReads {
         self.prepare(
             release_ref,
             depth,
-            self.fetch(release_ref, depth, class),
+            class,
+            |class| self.fetch(release_ref, depth, class),
             &CatalogApplySteps::unread(),
         )
         .await
@@ -94,8 +95,8 @@ impl ReleaseReads {
         steps: &CatalogApplySteps,
     ) -> Result<PreparedRelease, ImportError> {
         let depth = ReadDepth::Complete;
-        let read = self.fetch(release_ref, depth, CallClass::AWAITED);
-        self.stored_or_fetched(stored, release_ref, depth, read, steps).await
+        let read = |class| self.fetch(release_ref, depth, class);
+        self.stored_or_fetched(stored, release_ref, depth, CallClass::AWAITED, read, steps).await
     }
 
     /// The release `release_ref` names as the library stores it, or `None`
@@ -116,12 +117,15 @@ impl ReleaseReads {
         answered: &DiscIdRelease,
         class: CallClass,
     ) -> Result<PreparedRelease, ImportError> {
-        let read: CatalogRead<'_> = Box::pin(async move {
-            Ok(self.catalogs.session().await?.read_disc_id_release(answered, class).await?)
-        });
+        let read = |class| -> CatalogRead<'_> {
+            Box::pin(async move {
+                Ok(self.catalogs.session().await?.read_disc_id_release(answered, class).await?)
+            })
+        };
         self.prepare(
             answered.release(),
             ReadDepth::Identification,
+            class,
             read,
             &CatalogApplySteps::unread(),
         )
@@ -151,9 +155,8 @@ impl ReleaseReads {
             }
             claimed.push(partner.catalog());
             let depth = ReadDepth::Complete;
-            prepared.push(
-                self.prepare(partner, depth, self.fetch(partner, depth, class), steps).await?,
-            );
+            let read = |class| self.fetch(partner, depth, class);
+            prepared.push(self.prepare(partner, depth, class, read, steps).await?);
         }
         Ok(prepared)
     }
@@ -186,26 +189,30 @@ impl ReleaseReads {
 
     /// [`Self::stored_or_fetched`] over `release_ref` as the library stores
     /// it now.
-    async fn prepare(
+    async fn prepare<'a>(
         &self,
         release_ref: &LookupRef,
         depth: ReadDepth,
-        read: CatalogRead<'_>,
+        class: CallClass,
+        read: impl FnOnce(CallClass) -> CatalogRead<'a>,
         steps: &CatalogApplySteps,
     ) -> Result<PreparedRelease, ImportError> {
         let stored = self.stored(release_ref).await?;
-        self.stored_or_fetched(stored, release_ref, depth, read, steps).await
+        self.stored_or_fetched(stored, release_ref, depth, class, read, steps).await
     }
 
     /// `stored`, the release `release_ref` names as the library stores it,
     /// unless reading it again at `depth` could add what its stored read
-    /// missed; otherwise what `read` extracts, told to `steps` while it reads.
-    async fn stored_or_fetched(
+    /// missed; otherwise what `read` extracts, told to `steps` while it
+    /// reads. `read` asks the catalogs in the class it is handed: `class`, as
+    /// part of a piece of work whose wait on MusicBrainz `steps` hear of.
+    async fn stored_or_fetched<'a>(
         &self,
         stored: Option<PreparedRelease>,
         release_ref: &LookupRef,
         depth: ReadDepth,
-        read: CatalogRead<'_>,
+        class: CallClass,
+        read: impl FnOnce(CallClass) -> CatalogRead<'a>,
         steps: &CatalogApplySteps,
     ) -> Result<PreparedRelease, ImportError> {
         if let Some(stored) = stored {
@@ -215,7 +222,8 @@ impl ReleaseReads {
             }
         }
         let step = CatalogApplyStep::ReadingRelease(release_ref.catalog().catalog());
-        let payloads = self.during(steps, step, read).await?;
+        let (class, work) = class.in_work(|| self.catalogs.new_work());
+        let payloads = self.during_read(steps, step, work, read(class)).await?;
         Ok(self.tables.prepared_release(payloads.extract()?).await?)
     }
 }

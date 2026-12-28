@@ -4538,6 +4538,14 @@
    "x": 7580,
    "y": 13720
   },
+  "mac.album.edit.musicbrainz-busy.dc.html": {
+   "h": 1100,
+   "page": "home",
+   "title": "MacOS: Edit\u2026: reading a picked release while MusicBrainz is busy",
+   "w": 1200,
+   "x": 24572,
+   "y": 26560
+  },
   "mac.album.edit.drop-tracks.dc.html": {
    "h": 1020,
    "page": "home",
@@ -9474,6 +9482,14 @@
    "x": 6400,
    "y": 5220
   },
+  "gpui.album.edit.musicbrainz-busy.dc.html": {
+   "h": 1100,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Edit\u2026: reading a picked release while MusicBrainz is busy",
+   "w": 1200,
+   "x": 8960,
+   "y": 5220
+  },
   "gpui.album.edit.drop-tracks.dc.html": {
    "h": 1020,
    "page": "gpui-album",
@@ -13982,6 +13998,7 @@
   "mac.album.edit.cue-image.dc.html",
   "mac.album.edit.reading-file.dc.html",
   "mac.album.edit.drop-tracks.dc.html",
+  "mac.album.edit.musicbrainz-busy.dc.html",
   "mac.album.edit.country.dc.html",
   "mac.album.edit.artist.dc.html",
   "mac.album.edit.artist-search.dc.html",
@@ -14594,6 +14611,7 @@
   "gpui.album.edit.cue-image.dc.html",
   "gpui.album.edit.reading-file.dc.html",
   "gpui.album.edit.drop-tracks.dc.html",
+  "gpui.album.edit.musicbrainz-busy.dc.html",
   "gpui.album.edit.artist.dc.html",
   "gpui.album.edit.artist-searching.dc.html",
   "gpui.album.edit.artist-search.dc.html",

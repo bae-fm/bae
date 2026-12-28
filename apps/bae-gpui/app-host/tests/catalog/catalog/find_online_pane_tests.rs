@@ -143,6 +143,31 @@ async fn a_step_arriving_changes_its_rows_cells_alone(_cx: &mut TestAppContext) 
     stage.window.finish();
 }
 
+#[gpui::test]
+async fn a_pick_says_musicbrainz_is_busy(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(two_pressings()).await;
+    stage.window.app.host.line.hold(SELECT);
+    stage.window.input("Press a row", |input| input.click(FIRST));
+    let importer = stage.importer.clone();
+    stage.window.app.counted(pressing_answer("The read finds MusicBrainz busy"), |_| {
+        importer.owe_step(Some(BridgeCatalogApplyStep::MusicBrainzBusy))
+    });
+
+    let busy = "MusicBrainz is busy. Waiting…";
+    assert_eq!(stage.times_painted(busy), 1);
+
+    let step = BridgeCatalogApplyStep::ReadingRelease { catalog: BridgeCatalog::MusicBrainz };
+    stage
+        .window
+        .app
+        .counted(pressing_answer("A step of the read arrives"), |_| importer.owe_step(Some(step)));
+    assert_eq!(stage.times_painted(busy), 0);
+    assert_eq!(stage.times_painted("Reading the release from MusicBrainz…"), 1);
+    stage.window.app.host.line.release(SELECT);
+    stage.window.app.settle().unwrap();
+    stage.window.finish();
+}
+
 /// Move the focus one tab stop on, press it with Space and hand on the answer of its read.
 fn tab_and_press(stage: &mut Stage) {
     stage.window.input("Tab to the next row", |input| input.shortcut("tab"));

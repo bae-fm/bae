@@ -302,17 +302,26 @@ public struct PreviewReleaseEdit: Sendable {
 
 /// A release's library as an editor's form commands meet it: opening reads
 /// what it holds, and a save becomes that, or never finishes in a library
-/// that holds its saves.
+/// that holds its saves. An apply of a catalog release changes nothing, or
+/// never finishes in a library that holds its applies.
 public actor PreviewReleaseLibrary {
     /// What the library held before anything was saved to it.
     nonisolated let opening: PreviewReleaseEdit
     /// Whether a save never finishes, so an editor stays on its wait.
     nonisolated let holdsSaves: Bool
+    /// The read an apply waits on for good; `nil` where an apply ends at
+    /// once.
+    nonisolated let holdsApplies: BridgeCatalogApplyStep?
     private var saved: PreviewReleaseEdit
 
-    init(release: PreviewReleaseEdit, holdsSaves: Bool = false) {
+    init(
+        release: PreviewReleaseEdit,
+        holdsSaves: Bool = false,
+        holdsApplies: BridgeCatalogApplyStep? = nil
+    ) {
         opening = release
         self.holdsSaves = holdsSaves
+        self.holdsApplies = holdsApplies
         saved = release
     }
 
@@ -360,7 +369,9 @@ public actor PreviewReleaseLibrary {
                 )
             },
             albumSearch: { _ in .fixed([]) },
-            catalogApply: { nil }
+            catalogApply: {
+                self.holdsApplies.map { FixedCatalogApply(step: $0) }
+            }
         )
     }
 
@@ -460,7 +471,10 @@ public actor PreviewReleaseLibrary {
                     }
                 }
             },
-            apply: { _, _ in await session.change { _ in } },
+            apply: { _, _ in
+                if self.holdsApplies != nil { try await Task.neverAnswers() }
+                return await session.change { _ in }
+            },
             applyFileTags: { await session.change { _ in } },
             clear: { await session.change { Self.clear(&$0) } },
             unlink: { _ = await session.change { Self.unlink(&$0) } },

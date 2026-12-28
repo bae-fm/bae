@@ -68,15 +68,15 @@
     function FormHeading(props) { return h('div', { className: 'bae-m-formhead' }, props.children); }
     // The release editor's top row: Identify with Automatic, Search and the Metadata menu, whose label is the ellipsis symbol in the button's body text, regular, framed to the button's height, then the action row: for `actions` `import`, how many rows nobody has named (`untitled`, in the warning colour, left out at none), where the import goes (`cloud`, `to`) and Import, or Retry import (`retry`), or neither (`blank`); for `save`, Cancel (disabled until `changed`) and Save.
     function IdentifyBar(props) {
-      var save = props.actions === 'save';
+      var save = props.actions === 'save', off = !!(props.reading || props.applying);
       return h('div', { className: 'bae-m-idraft-actions' },
-        h('span', { className: 'bae-strong bae-muted' }, 'Identify'), h(P.Button, { off: !!props.reading }, 'Automatic'), h(P.Button, { off: !!props.reading }, 'Search'), h(P.Button, { menu: true, label: 'Metadata', off: !!props.reading }, h(Glyph, { set: P.glyphs, name: 'ellipsis', weight: 'regular', size: tokenPoints('type-body-size'), frame: [null, tokenPoints('size-control')] })),
+        h('span', { className: 'bae-strong bae-muted' }, 'Identify'), h(P.Button, { off: off }, 'Automatic'), h(P.Button, { off: off }, 'Search'), h(P.Button, { menu: true, label: 'Metadata', off: off }, h(Glyph, { set: P.glyphs, name: 'ellipsis', weight: 'regular', size: tokenPoints('type-body-size'), frame: [null, tokenPoints('size-control')] })),
         h('span', { className: 'bae-m-idraft-trail' },
         props.untitled && !save ? h('span', { className: 'bae-m-idraft-untitled' }, props.untitled === 1 ? '1 row still has no name' : props.untitled + ' rows still have no name') : null,
-        props.cloud && !save ? h(P.ImportDestination, { to: props.to, off: !!props.reading }) : null,
+        props.cloud && !save ? h(P.ImportDestination, { to: props.to, off: off }) : null,
         // `reading`: the line a save or an import shows while it reads a file on this device before it writes (the audio file a CUE sheet is newly bound to), before the buttons, which are off until the read ends, as the Metadata menu is.
         props.reading ? h('span', { key: 'r', className: 'bae-m-idraft-reading bae-muted' }, h(P.Spinner, { size: 14, label: props.reading })) : null,
-        save ? [h(P.Button, { key: 'c', off: !props.changed || !!props.reading }, 'Cancel'), h(P.Button, { key: 's', kind: 'primary', off: !!props.reading }, 'Save')] : props.blank ? null : h(P.Button, { kind: 'primary', off: !!props.reading }, props.retry ? 'Retry import' : 'Import')));
+        save ? [h(P.Button, { key: 'c', off: !props.changed || off }, 'Cancel'), h(P.Button, { key: 's', kind: 'primary', off: off }, 'Save')] : props.blank ? null : h(P.Button, { kind: 'primary', off: off }, props.retry ? 'Retry import' : 'Import')));
     }
     // The artist picker's people: `credits` are the field's credits, each a person row ending in ✕, with the chip a credit that adds a person carries (`Juno Vale:New`; that person has no picture yet); `suggested` are library people who share a New credit's name; `query` is what the person typed; `found` are the library people it finds, separated by semicolons, each with the other name it matched after a colon (`Mara Quill:Mara Quil`, shown as Also known as) or what their catalog record says of them after a bar (`Mara Quill Quartet|jazz quartet, NO`); `catalog` are the people MusicBrainz and Discogs find that the library doesn't hold, the same way, after the library's and drawn as the same rows. `discogsNotice`: Discogs found one of the catalog people, so Discogs' data notice, a link and no choice of the list, is the last line of their part. `catalogs` says where the catalogs' answer stands: `searching` draws a loading row in the catalog people's place, `unreachable` names the catalogs bae cannot reach, in one line there, and `failed` draws there why the read failed, with Details. A name ending in ! has no picture. Found, catalog and suggested rows end in › and pick the person; the dropdown never opens a person's page. The Add row names the typed words.
     function PeoplePicker(props) {
@@ -174,27 +174,31 @@
     // The release's identity and its fields, as both cards draw them under their lead: the cover and identity with the audio line and the album picker, then the Release grid.
     function releaseHeader(props) {
       return [
-        h(P.ReleaseIdentity, { key: 'id', cover: props.cover, coverOff: !!props.reading, title: props.title, artist: props.artist, artistChip: props.artistChip, artistPicker: props.artistPicker, year: props.year },
+        h(P.ReleaseIdentity, { key: 'id', cover: props.cover, coverOff: !!(props.reading || props.applying), title: props.title, artist: props.artist, artistChip: props.artistChip, artistPicker: props.artistPicker, year: props.year },
           audioLine(props.audio),
-          props.album ? h(P.AlbumPicker, { key: 'album', album: props.album, inLibrary: props.albumInLibrary, picked: props.albumPicked, open: props.albumOpen, off: !!props.reading }) : null),
-        h(P.ReleaseFields, { key: 'fields', year: props.pressingYear, media: props.media, labels: props.labels, country: props.country, countryOpen: props.countryOpen, barcodes: props.barcodes, status: props.status, packaging: props.packaging, details: props.details, off: !!props.reading })];
+          props.album ? h(P.AlbumPicker, { key: 'album', album: props.album, inLibrary: props.albumInLibrary, picked: props.albumPicked, open: props.albumOpen, off: !!(props.reading || props.applying) }) : null),
+        h(P.ReleaseFields, { key: 'fields', year: props.pressingYear, media: props.media, labels: props.labels, country: props.country, countryOpen: props.countryOpen, barcodes: props.barcodes, status: props.status, packaging: props.packaging, details: props.details, off: !!(props.reading || props.applying) })];
     }
-    // The release editor, one component in the import pane and in the album's Edit release sheet; its `actions` row is the only difference. `actions` `import`: where the import goes (`cloud`, `to`) and Import, or Retry import (`retry`), or neither while the folder has nothing to import (`blank`), with the folder's `check` and the audio a picked release leaves out (`leftOut`) in warning notices under that row. `actions` `save`: Cancel once something changed (`changed`), and Save. `reading`: the file a save or an import reads before it writes, while the cover, Unlink, the Metadata menu and the album pop-up are off, since a click on any of them would cancel the save, and the identity, the fields, the track table and the Files list are off too. Everything off is dimmed but the cover. Then, in both: the release's identity and fields; the records under a rule, with Unlink, and under them the Discogs data notice (`discogsNotice`); the folder's or release's images (`images`); the track table, the children (side headings, CUE captions and track rows); the Files list (`files`). `searching`: the first child, identification's results (MacFindOnline), stands in place of the card until a pick or Back, and the images, the track table and the Files list stay under it.
+    // The release editor, one component in the import pane and in the album's Edit release sheet; its `actions` row is the only difference. `actions` `import`: where the import goes (`cloud`, `to`) and Import, or Retry import (`retry`), or neither while the folder has nothing to import (`blank`), with the folder's `check` and the audio a picked release leaves out (`leftOut`) in warning notices under that row. `actions` `save`: Cancel once something changed (`changed`), and Save. `reading`: the file a save or an import reads before it writes, while the cover, Unlink, the Metadata menu and the album pop-up are off, since a click on any of them would cancel the save, and the identity, the fields, the track table and the Files list are off too. `applying`: the line that names the read of a picked release before the editor applies it, under the action row, with the editor off as while it reads a file. Everything off is dimmed but the cover. Then, in both: the release's identity and fields; the records under a rule, with Unlink, and under them the Discogs data notice (`discogsNotice`); the folder's or release's images (`images`); the track table, the children (side headings, CUE captions and track rows); the Files list (`files`). `searching`: the first child, identification's results (MacFindOnline), stands in place of the card until a pick or Back, and the images, the track table and the Files list stay under it.
     function ReleaseEditor(props) {
       var k = kids(props.children), leftOut = list(props.leftOut);
       var tracks = props.searching ? k.slice(1) : k;
+      // A read of the file before a save, or of a release before it applies, turns the editor off.
+      var off = !!(props.reading || props.applying);
       function editable(children) {
-        return props.reading ? h('fieldset', { disabled: true, 'aria-disabled': true, style: { display: 'contents' } }, children) : children;
+        return off ? h('fieldset', { disabled: true, 'aria-disabled': true, style: { display: 'contents' } }, children) : children;
       }
       return h('div', { className: 'bae-m-reditor' },
         props.searching ? k[0] : h('div', { className: 'bae-m-card bae-m-idraft' },
-          h(P.IdentifyBar, { actions: props.actions, blank: props.blank, retry: props.retry, cloud: props.cloud, to: props.to, changed: props.changed, reading: props.reading }),
+          h(P.IdentifyBar, { actions: props.actions, blank: props.blank, retry: props.retry, cloud: props.cloud, to: props.to, changed: props.changed, reading: props.reading, applying: props.applying }),
+          // `applying`: the line a library release's editor shows while it reads a picked release before it applies it.
+          props.applying && props.actions === 'save' ? h(P.Progress, { label: props.applying }) : null,
           props.check && props.actions !== 'save' ? h(P.Notice, { tone: 'warning', title: props.check }) : null,
           // `leftOut`: the folder's audio files that no track of the picked release matches, comma-separated, which the import leaves out. A warning notice says so, names each file, and offers Pick another release…, which opens Search.
           leftOut.length > 0 && props.actions !== 'save' ? h(P.Notice, { tone: 'warning', title: 'Audio left out', subtitle: omittedAudioAdvice(leftOut.length), action: 'Pick another release…' }, leftOut.map(function (f) { return h(OmittedFileName, { key: f, name: f }); })) : null,
           editable(releaseHeader(props)),
           props.records || props.discogsNotice ? h('div', { className: 'bae-m-idraft-records' },
-            props.records ? h(React.Fragment, null, h(P.RecordLinks, { records: props.records }), h('span', { style: { flex: 1 } }), h('button', { type: 'button', className: 'bae-plainbtn bae-accent', disabled: !!props.reading }, 'Unlink')) : null,
+            props.records ? h(React.Fragment, null, h(P.RecordLinks, { records: props.records }), h('span', { style: { flex: 1 } }), h('button', { type: 'button', className: 'bae-plainbtn bae-accent', disabled: off }, 'Unlink')) : null,
             // `discogsNotice`: the release shows values or a cover from Discogs, so the Discogs data notice goes under the records, or alone under the rule where the release has none.
             props.discogsNotice ? h('div', { className: 'bae-m-idraft-notice' }, h(P.DiscogsDataNotice)) : null) : null),
         props.images ? h(P.ImportImages, { images: props.images }) : null,

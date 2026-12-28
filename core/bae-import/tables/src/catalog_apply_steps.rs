@@ -15,6 +15,7 @@ pub fn step_columns(step: CatalogApplyStep) -> (&'static str, Catalog) {
     match step {
         CatalogApplyStep::ReadingRelease(catalog) => ("reading_release", catalog),
         CatalogApplyStep::FetchingCover(catalog) => ("fetching_cover", catalog),
+        CatalogApplyStep::MusicBrainzBusy => ("musicbrainz_busy", Catalog::MusicBrainz),
     }
 }
 
@@ -44,6 +45,7 @@ pub fn step_of(
     match step.as_str() {
         "reading_release" => Ok(Some(CatalogApplyStep::ReadingRelease(catalog))),
         "fetching_cover" => Ok(Some(CatalogApplyStep::FetchingCover(catalog))),
+        "musicbrainz_busy" => Ok(Some(CatalogApplyStep::MusicBrainzBusy)),
         other => Err(broken(other)),
     }
 }

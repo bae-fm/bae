@@ -4,17 +4,17 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     diagnostics::BugReports, text, theme::GpuiWindowTheme, BridgeAlbumLine, BridgeBarcodeRow,
-    BridgeCatalog, BridgeCoverImageSource, BridgeCreditLine, BridgeCreditedName, BridgeDraftAlbum,
-    BridgeDurationClock, BridgeFileAudition, BridgeFileVersion, BridgeFolderCheck, BridgeImageRef,
-    BridgeImportDestination, BridgeLabelRow, BridgeLeftOutAudio, BridgeLibraryImageType,
-    BridgeListPlace, BridgeListRows, BridgeMappingFile, BridgeMappingFileRow, BridgeMappingImage,
-    BridgeMappingRole, BridgeMediaCount, BridgeMedium, BridgePictureFit, BridgePressingFacts,
-    BridgePressingOffers, BridgePreviewTarget, BridgeRawLabelEdit, BridgeRawPressingEdit,
-    BridgeRawReleaseEdit, BridgeRawTrackEdit, BridgeReleaseArea, BridgeReleaseRecord,
-    BridgeReleaseStatus, BridgeSourceAudioDescriptor, BridgeSourceAudioLayout,
-    BridgeSourceAudioSummary, BridgeTrackArtistDisplay, BridgeTrackAudition, BridgeTrackSide,
-    BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
-    RecordingBugReporter,
+    BridgeCatalog, BridgeCatalogApplyStep, BridgeCoverImageSource, BridgeCreditLine,
+    BridgeCreditedName, BridgeDraftAlbum, BridgeDurationClock, BridgeFileAudition,
+    BridgeFileVersion, BridgeFolderCheck, BridgeImageRef, BridgeImportDestination, BridgeLabelRow,
+    BridgeLeftOutAudio, BridgeLibraryImageType, BridgeListPlace, BridgeListRows, BridgeMappingFile,
+    BridgeMappingFileRow, BridgeMappingImage, BridgeMappingRole, BridgeMediaCount, BridgeMedium,
+    BridgePictureFit, BridgePressingFacts, BridgePressingOffers, BridgePreviewTarget,
+    BridgeRawLabelEdit, BridgeRawPressingEdit, BridgeRawReleaseEdit, BridgeRawTrackEdit,
+    BridgeReleaseArea, BridgeReleaseRecord, BridgeReleaseStatus, BridgeSourceAudioDescriptor,
+    BridgeSourceAudioLayout, BridgeSourceAudioSummary, BridgeTrackArtistDisplay,
+    BridgeTrackAudition, BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow,
+    BridgeTrackTableRun, BridgeTrackTableSide, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{album_search_rows, ImageContent, ImageStore};
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
@@ -64,6 +64,8 @@ struct Row {
     from_discogs: bool,
     changed: bool,
     reading: bool,
+    /// A picked release is being read while MusicBrainz is busy.
+    applying: bool,
 }
 
 const IMPORT: Row = Row {
@@ -79,11 +81,12 @@ const IMPORT: Row = Row {
     searching: false,
     changed: false,
     reading: false,
+    applying: false,
 };
 
 const SAVE: Row = Row { saves: true, ..IMPORT };
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 14] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 15] = [
     component("gpui.component.release-editor.import", |w, cx| draw(IMPORT, w, cx)),
     component("gpui.component.release-editor.two-labels", |w, cx| {
         draw(Row { two_labels: true, ..IMPORT }, w, cx)
@@ -115,6 +118,9 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 14] = [
     }),
     component("gpui.component.release-editor.save-reading-a-file", |w, cx| {
         draw(Row { changed: true, reading: true, ..SAVE }, w, cx)
+    }),
+    component("gpui.component.release-editor.save-musicbrainz-busy", |w, cx| {
+        draw(Row { applying: true, ..SAVE }, w, cx)
     }),
     component("gpui.component.release-editor.save-album-picker-open", |w, cx| draw(SAVE, w, cx)),
     component("gpui.component.release-editor.save-data-from-discogs", |w, cx| {
@@ -328,6 +334,9 @@ fn actions(row: Row) -> ReleaseEditorActionRow {
                 save: Rc::new(|_, _| {}),
             },
             command: match reading {
+                None if row.applying => {
+                    ReleaseFormCommand::Applying(BridgeCatalogApplyStep::MusicBrainzBusy)
+                }
                 None => ReleaseFormCommand::Idle,
                 reading => ReleaseFormCommand::Running { reading },
             },
@@ -469,7 +478,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
         let content = content(row);
         let mut editor = GpuiReleaseEditor::new(setup, commands(), content, window, cx);
         editor.set_search(search, cx);
-        if row.reading {
+        if row.reading || row.applying {
             editor.set_editable(false, window, cx);
         }
         editor

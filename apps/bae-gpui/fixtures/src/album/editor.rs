@@ -4,23 +4,23 @@
 use std::{ops::RangeInclusive, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumLine, BridgeArtistField, BridgeBarcodeRow, BridgeCatalog, BridgeCoverChoice,
-    BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverKey, BridgeCoverLabel,
-    BridgeCoverSelection, BridgeCredited, BridgeDiscogsDetail, BridgeDraftAlbum,
-    BridgeDurationClock, BridgeExistingPerson, BridgeFileAudition, BridgeGalleryGroupKind,
-    BridgeGallerySource, BridgeLabelRow, BridgeListPlace, BridgeMappingContainer,
-    BridgeMappingFile, BridgeMappingFileRow, BridgeMappingRole, BridgeMediaCount, BridgeMedium,
-    BridgeMediumSide, BridgePeopleStanding, BridgePersonAssignment, BridgePersonStanding,
-    BridgePictureFit, BridgePictureName, BridgePressingFacts, BridgePressingOffers,
-    BridgePreviewTarget, BridgeRawBarcodeEdit, BridgeRawLabelEdit, BridgeRawPressingEdit,
-    BridgeRawReleaseEdit, BridgeRawTrackEdit, BridgeReleaseArea, BridgeReleaseEditHead,
-    BridgeReleaseGallery, BridgeReleaseImage, BridgeReleasePicture, BridgeReleasePictureGroup,
-    BridgeReleaseRecord, BridgeReleaseStatus, BridgeRemoteCoverSelection, BridgeRemoteImageSet,
-    BridgeSheetBound, BridgeSheetGroup, BridgeSheetLine, BridgeSheetLineChoices, BridgeSheetLines,
-    BridgeSheetSideChoice, BridgeSourceAudioDescriptor, BridgeSourceAudioLayout,
-    BridgeSourceAudioSummary, BridgeStandingCredit, BridgeTrackArtistDisplay, BridgeTrackAudition,
-    BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun,
-    BridgeTrackTableSide,
+    bridge_reidentify_key, BridgeAlbumLine, BridgeArtistField, BridgeBarcodeRow, BridgeCatalog,
+    BridgeCatalogApplyStep, BridgeCoverChoice, BridgeCoverImageSource, BridgeCoverImageType,
+    BridgeCoverKey, BridgeCoverLabel, BridgeCoverSelection, BridgeCredited, BridgeDiscogsDetail,
+    BridgeDraftAlbum, BridgeDurationClock, BridgeExistingPerson, BridgeFileAudition,
+    BridgeGalleryGroupKind, BridgeGallerySource, BridgeLabelRow, BridgeListPlace,
+    BridgeMappingContainer, BridgeMappingFile, BridgeMappingFileRow, BridgeMappingRole,
+    BridgeMediaCount, BridgeMedium, BridgeMediumSide, BridgePeopleStanding, BridgePersonAssignment,
+    BridgePersonStanding, BridgePictureFit, BridgePictureName, BridgePressingFacts,
+    BridgePressingOffers, BridgePreviewTarget, BridgeRawBarcodeEdit, BridgeRawLabelEdit,
+    BridgeRawPressingEdit, BridgeRawReleaseEdit, BridgeRawTrackEdit, BridgeReleaseArea,
+    BridgeReleaseEditHead, BridgeReleaseGallery, BridgeReleaseImage, BridgeReleasePicture,
+    BridgeReleasePictureGroup, BridgeReleaseRecord, BridgeReleaseStatus,
+    BridgeRemoteCoverSelection, BridgeRemoteImageSet, BridgeSheetBound, BridgeSheetGroup,
+    BridgeSheetLine, BridgeSheetLineChoices, BridgeSheetLines, BridgeSheetSideChoice,
+    BridgeSourceAudioDescriptor, BridgeSourceAudioLayout, BridgeSourceAudioSummary,
+    BridgeStandingCredit, BridgeTrackArtistDisplay, BridgeTrackAudition, BridgeTrackSide,
+    BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeImages, FakeLibrary, FakeReleaseEditSnapshot};
@@ -28,6 +28,7 @@ use bae_gpui_fake_core::{FakeBridgeHost, FakeImages, FakeLibrary, FakeReleaseEdi
 use super::{answer_gallery, page_of};
 use crate::{
     board_picture_bytes, cd_flac,
+    import::{answer_catalog_cover, low_tide_hours_matches, Matches},
     main_window::{self, GridAlbum},
     release_gallery::show,
 };
@@ -111,6 +112,19 @@ pub fn cue_image() -> FakeBridgeHost {
         file("Northbound.log", 4_000, BridgeMappingRole::Document),
     ]);
     FakeBridgeHost::with_library(editing(snapshot))
+}
+
+/// [`library`] where the editor's identification of the release lists releases, and an apply of
+/// one waits on a MusicBrainz that turns everyone away.
+pub fn applying_while_busy() -> FakeBridgeHost {
+    let mut library = northbound();
+    let mut found = low_tide_hours_matches(Matches::Plain);
+    found.head.candidate.candidate_key = bridge_reidentify_key(ALBUM.release_id.into());
+    let candidates = Arc::get_mut(&mut library.candidates).expect("the new library's folders");
+    candidates.found.push(found);
+    library.release_edit_apply_step = Some(BridgeCatalogApplyStep::MusicBrainzBusy);
+    answer_catalog_cover(&mut library, "Low Tide Hours");
+    FakeBridgeHost::with_library(library)
 }
 
 /// The library of the editor boards, with [`ALBUM`]'s page and an editor that opens on

@@ -96,10 +96,16 @@ fn library() -> FakeLibrary {
         library.images.answer_picture_at_every_size(&source, Ok(Some(board_picture_bytes(art))));
     }
     for art in ["Low Tide Hours", "Copper Sky"] {
-        let source = panes::catalog_cover(art);
-        library.images.answer_picture_at_every_size(&source, Ok(Some(board_picture_bytes(art))));
+        answer_catalog_cover(&mut library, art);
     }
     library
+}
+
+/// Answer the cover that a catalog serves for the release group of `art`, as Find online draws
+/// it.
+pub(crate) fn answer_catalog_cover(library: &mut FakeLibrary, art: &str) {
+    let source = panes::catalog_cover(art);
+    library.images.answer_picture_at_every_size(&source, Ok(Some(board_picture_bytes(art))));
 }
 
 /// The library of `library` that watches a folder, whose tabs list `found`, `imported` and

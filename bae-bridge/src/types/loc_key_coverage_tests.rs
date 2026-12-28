@@ -664,6 +664,7 @@ fn catalog_apply_step_lines() -> Vec<BridgeMessage> {
     [
         BridgeCatalogApplyStep::ReadingRelease { catalog },
         BridgeCatalogApplyStep::FetchingCover { catalog },
+        BridgeCatalogApplyStep::MusicBrainzBusy,
     ]
     .into_iter()
     .map(bridge_catalog_apply_step_line)

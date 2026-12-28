@@ -174,6 +174,8 @@ pub struct FakeReleaseEditing {
     heads: RefCell<Vec<Weak<PullQueue<Option<BridgeReleaseEditHead>>>>>,
     /// The read of the running catalog apply's step.
     steps: RefCell<Weak<PullQueue<Option<BridgeCatalogApplyStep>>>>,
+    /// The step that each catalog apply stands at as it starts.
+    first_step: Cell<Option<BridgeCatalogApplyStep>>,
 }
 
 impl FakeReleaseEditing {
@@ -209,6 +211,7 @@ impl FakeReleaseEditing {
             file_tags_failure: RefCell::default(),
             heads: RefCell::default(),
             steps: RefCell::default(),
+            first_step: Cell::default(),
         })
     }
 
@@ -222,6 +225,11 @@ impl FakeReleaseEditing {
             + 'static,
     ) {
         self.save.replace(Some(Rc::new(save)));
+    }
+
+    /// Start each later catalog apply at `step`.
+    pub fn start_applies_at(&self, step: BridgeCatalogApplyStep) {
+        self.first_step.set(Some(step));
     }
 
     /// Name the step that the running catalog apply is at.
@@ -319,6 +327,9 @@ impl ReleaseEditing for FakeReleaseEditing {
         let source = PullQueue::new(&self.line, "subscribe_catalog_apply_step");
         source.owe(Ok(None));
         self.steps.replace(Arc::downgrade(&source));
+        if let Some(step) = self.first_step.get() {
+            source.owe(Ok(Some(step)));
+        }
         CatalogApply { apply: None, steps: PulledValues::map(source, std::convert::identity) }
     }
 

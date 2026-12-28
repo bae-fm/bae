@@ -145,4 +145,8 @@ async fn a_step_replaces_the_step_its_row_holds() {
 
     let mut query = tables.subscribe_catalog_apply_step(&apply);
     step_until(&mut query, Some(cover)).await;
+
+    let busy = CatalogApplyStep::MusicBrainzBusy;
+    tables.start_catalog_apply_step(&apply, busy).await.unwrap();
+    step_until(&mut query, Some(busy)).await;
 }

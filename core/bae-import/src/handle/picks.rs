@@ -415,6 +415,10 @@ pub(crate) fn external_metadata_with_cover(
 }
 
 #[cfg(test)]
+#[path = "picks_busy_tests.rs"]
+mod busy_tests;
+
+#[cfg(test)]
 #[path = "picks_row_ids_tests.rs"]
 mod row_ids_tests;
 #[cfg(test)]

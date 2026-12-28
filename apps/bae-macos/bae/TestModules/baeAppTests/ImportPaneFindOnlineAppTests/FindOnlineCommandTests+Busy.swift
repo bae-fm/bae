@@ -53,6 +53,44 @@ extension FindOnlineCommandTests {
         }
     }
 
+    @Test("A pick says MusicBrainz is busy while its read waits")
+    func aPickSaysMusicBrainzIsBusy() async throws {
+        let busy = "MusicBrainz is busy. Waiting…"
+        let reading = "Reading the release from MusicBrainz…"
+        try await ImportPaneFixture.openInMainWindow(
+            candidate: Self.onFindOnline()
+        ) { fake in
+            Self.answerPicks(on: fake)
+        } _: { run in
+            try await run.withKeyFocus {
+                try await Self.showMatches(in: run)
+                run.app.line.hold(call: Self.selectCall)
+                try ImportPaneFixture.pick(Self.firstPressing, in: run)
+                try await run.settled("the pick to be sent") {
+                    run.calls(Self.selectCall).count == 1
+                }
+
+                let over = try await run.overBudget(
+                    .importPane(.showPickStep),
+                    settling: "the busy line to show",
+                    until: { try run.lists(busy) }
+                ) {
+                    run.app.handle.fakeImport.owe(applyStep: .musicBrainzBusy)
+                }
+                #expect(try run.texts().filter { $0.text == busy }.count == 1)
+
+                run.app.handle.fakeImport.owe(
+                    applyStep: .readingRelease(catalog: .musicBrainz)
+                )
+                try await run.settled("the read to be named again") {
+                    try run.lists(reading) && !run.lists(busy)
+                }
+                #expect(run.app.line.handOnHeld(call: Self.selectCall))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     @Test("A busy MusicBrainz shows over a typed search still out")
     func aBusyMusicBrainzShowsOverATypedSearchStillOut() async throws {
         let line = "MusicBrainz is busy. Waiting…"
