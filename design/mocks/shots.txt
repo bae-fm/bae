@@ -367,6 +367,7 @@ gpui.settings.playback.receiver-details
 gpui.settings.playback.receiver-menu
 gpui.settings.playback.receivers-found
 gpui.settings.playback.receivers-looking
+gpui.settings.playback.receivers-owner-deciding
 gpui.settings.save-as
 gpui.settings.save-as.bit-depth-menu
 gpui.settings.save-as.bitrate-menu

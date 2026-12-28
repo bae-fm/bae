@@ -8,10 +8,11 @@ use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 use super::{window, Draw};
 use crate::shot;
 
-pub(super) const SCENES: [Scene<Draw>; 5] = [
+pub(super) const SCENES: [Scene<Draw>; 6] = [
     shot("gpui.settings.playback", this_computer),
     shot("gpui.settings.playback.receivers-looking", looking),
     shot("gpui.settings.playback.receivers-found", found),
+    shot("gpui.settings.playback.receivers-owner-deciding", owner_deciding),
     shot("gpui.settings.playback.receiver-menu", menu),
     shot("gpui.settings.playback.receiver-details", details),
 ];
@@ -50,6 +51,17 @@ fn looking(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Resul
 
 fn found(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
     pane(renderer, name, board, fixture::found(), &[])
+}
+
+fn owner_deciding(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let host = FakeBridgeHost::with_library(fixture::owner_deciding());
+    host.line.hold("receiver_decision");
+    let steps = [PLAYBACK, RESTORE, WindowStep::Click("Kitchen")];
+    window(renderer, name, board, host, &steps)
 }
 
 fn menu(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
