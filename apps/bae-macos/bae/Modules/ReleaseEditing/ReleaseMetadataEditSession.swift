@@ -475,7 +475,7 @@ extension ReleaseMetadataEditSession {
     /// and which Cancel can end.
     var saveWaits: Bool {
         guard case .saving(let save) = operation else { return false }
-        return save?.waits == true
+        return save?.wait.waits == true
     }
 
     /// Stop the save that waits on a busy MusicBrainz: it writes nothing,

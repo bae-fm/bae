@@ -87,9 +87,8 @@ pub(crate) async fn ask_catalog_artists(
     catalog: LookupCatalog,
     name: &str,
     states: &watch::Sender<CatalogSearchState>,
-    class: CallClass,
 ) {
-    let (class, work) = class.in_work(|| providers.new_work());
+    let (class, work) = CallClass::REQUESTED.in_work(|| providers.new_work());
     let say = |musicbrainz_busy| {
         states.send_replace(CatalogSearchState::Searching { musicbrainz_busy });
         std::future::ready(Ok::<(), Infallible>(()))

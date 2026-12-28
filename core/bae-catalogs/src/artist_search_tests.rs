@@ -269,14 +269,8 @@ async fn a_search_says_musicbrainz_is_busy_until_it_answers() {
     let providers = FakeCatalogs::over(http_over(host.base_url())).providers();
     let searching = CatalogSearchState::Searching { musicbrainz_busy: false };
     let (states, mut watch) = watch::channel(searching);
-    let asking = ask_catalog_artists(
-        &providers,
-        None,
-        LookupCatalog::MusicBrainz,
-        "Test Artist",
-        &states,
-        CallClass::REQUESTED,
-    );
+    let asking =
+        ask_catalog_artists(&providers, None, LookupCatalog::MusicBrainz, "Test Artist", &states);
     let answering = async {
         // The first refusal begins the row, and the second goes on with it.
         host.wait_for_request(SEARCH, 1).await;

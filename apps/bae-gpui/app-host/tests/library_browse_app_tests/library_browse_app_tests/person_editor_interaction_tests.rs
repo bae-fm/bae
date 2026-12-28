@@ -439,7 +439,10 @@ fn return_in_the_name_field_searches_again(cx: &mut TestAppContext) {
 fn the_link_sheet_says_music_brainz_is_busy(cx: &mut TestAppContext) {
     let searching = |musicbrainz_busy| BridgeCatalogSearchState::Searching { musicbrainz_busy };
     let name = "Person Name";
-    let mut stage = PersonStage::open(editor_fixtures(), cx);
+    let mut fixtures = editor_fixtures();
+    let search = (BridgeLookupCatalog::MusicBrainz, name.to_owned());
+    fixtures.editor.catalog_search.set(search, vec![Ok(searching(false))]);
+    let mut stage = PersonStage::open(fixtures, cx);
     open_editor(&mut stage, cx);
     open_link(&mut stage, cx);
 
@@ -476,6 +479,13 @@ fn the_link_sheet_says_music_brainz_is_busy_as_it_links(cx: &mut TestAppContext)
     stage.settle(cx);
     person_sources_answer("person-link-busy").check(&stage.work.take()).unwrap();
     assert!(shows(&mut stage, BUSY), "{:?}", stage.words());
+
+    // Return starts no search beside the running link.
+    let searches = stage.calls("subscribe_catalog_artist_search").len();
+    stage.window.click("person-link-name");
+    stage.window.shortcut("enter");
+    stage.settle(cx);
+    assert_eq!(stage.calls("subscribe_catalog_artist_search").len(), searches);
 
     stage.work.take();
     stage.people.answer_link_wait(false);

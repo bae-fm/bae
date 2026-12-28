@@ -214,3 +214,44 @@ async fn a_link_whose_source_is_unreachable_fails_naming_the_person() {
         library.records().find_person_by_id(&person.id).await.unwrap().expect("the person stays");
     assert_eq!(kept.discogs_artist_id, None, "the failed link linked nothing");
 }
+
+/// While MusicBrainz turns everyone away, the link says it waits, and then
+/// links the person as MusicBrainz answers.
+#[tokio::test]
+async fn a_link_says_musicbrainz_is_busy_until_it_answers() {
+    const LOOKUP: &str = "/ws/2/artist/mb-1";
+    let host = bae_util::test_host::FakeHost::start().await;
+    host.reroute_with_headers(LOOKUP, 503, "x-ratelimit-zone: global\r\nretry-after: 1\r\n");
+    host.hold(LOOKUP);
+    let catalogs = bae_catalogs::fake_catalogs::FakeCatalogs::over(
+        bae_util::http::Http::for_test().serve_every_host(host.base_url().parse().unwrap()),
+    );
+    let (services, artist, _temp_dir) = people_asking(catalogs).await;
+    let link = crate::BridgePersonRecordLink::new();
+    let waits = link.watch();
+    assert!(!waits.next().await.unwrap());
+
+    let linking = services.link_person_catalog_record(
+        &artist,
+        LookupCatalog::MusicBrainz,
+        "mb-1",
+        Some(&link),
+    );
+    let answering = async {
+        // The first refusal begins the row, and the second goes on with it.
+        host.wait_for_request(LOOKUP, 1).await;
+        host.let_one_through();
+        host.wait_for_request(LOOKUP, 2).await;
+        assert!(waits.next().await.unwrap(), "the link says it waits");
+        host.reroute(LOOKUP, 200, r#"{"id":"mb-1","name":"Test Artist"}"#);
+        host.release();
+    };
+    let (linked, ()) = tokio::time::timeout(HANG_GUARD, async { tokio::join!(linking, answering) })
+        .await
+        .expect("the link finishes");
+    linked.expect("the person links the record");
+
+    assert!(!waits.next().await.unwrap(), "the link no longer waits");
+    let person = services.library.records().find_person_by_id(&artist).await.unwrap().unwrap();
+    assert_eq!(person.musicbrainz_artist_id.as_deref(), Some("mb-1"));
+}

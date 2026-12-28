@@ -61,6 +61,32 @@ impl<S, L: Clone + PartialEq + Send + 'static> LibraryRead<S, L> for LiveValues<
     }
 }
 
+/// No read of the library: a watch of it answers with its outside answer
+/// alone.
+#[derive(Default)]
+pub(super) struct NoLibraryRead {
+    answered: bool,
+}
+
+impl<S> LibraryRead<S, ()> for NoLibraryRead {
+    fn next(
+        &mut self,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), LiveQueryError>> + Send + '_>>
+    {
+        Box::pin(async move {
+            if std::mem::replace(&mut self.answered, true) {
+                std::future::pending().await
+            } else {
+                Ok(())
+            }
+        })
+    }
+
+    fn delivery(&self) -> Option<&ReadDelivery> {
+        None
+    }
+}
+
 /// A live read of the library asked about what the outside answer says: it
 /// moves to the request `request_of` makes of each new answer, and gives no
 /// value it read for a request the answer has since replaced.

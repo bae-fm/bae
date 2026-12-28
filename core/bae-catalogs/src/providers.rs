@@ -310,19 +310,18 @@ impl CatalogSession {
     }
 
     /// The artists `catalog` lists under `name`; Discogs is refused without a
-    /// key. Each call is admitted as `class`.
+    /// key.
     pub async fn search_artists(
         &self,
         catalog: LookupCatalog,
         name: &str,
-        class: CallClass,
     ) -> Result<Vec<crate::artist_search::CatalogArtistMatch>, CatalogError> {
         crate::artist_search::search_catalog_artists(
             &self.providers,
             self.client.as_deref(),
             catalog,
             name,
-            class,
+            CallClass::REQUESTED,
         )
         .await
     }
@@ -335,7 +334,6 @@ impl CatalogSession {
         catalog: LookupCatalog,
         name: &str,
         states: &tokio::sync::watch::Sender<crate::artist_search::CatalogSearchState>,
-        class: CallClass,
     ) {
         crate::artist_search::ask_catalog_artists(
             &self.providers,
@@ -343,7 +341,6 @@ impl CatalogSession {
             catalog,
             name,
             states,
-            class,
         )
         .await;
     }

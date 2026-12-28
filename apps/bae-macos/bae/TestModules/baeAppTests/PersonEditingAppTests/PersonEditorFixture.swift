@@ -36,8 +36,9 @@ enum PersonEditorFixture {
     /// `body` with the test's window and the editor's sheet. `pictures` are
     /// the pictures the artist keeps, `menus` gives what the sources offer for
     /// a language, which is nil until the person picks one, `text` is what the
-    /// fields show, and `searchPage` is the Discogs page the Link sheet's
-    /// search answers with.
+    /// fields show, `searchPage` is the Discogs page the Link sheet's search
+    /// answers with, and `search` is where that search stands in place of the
+    /// artists it finds.
     static func open(
         pictures: [BridgePersonPicture] = [mainPicture],
         menus: @escaping @Sendable (String?) -> BridgePersonSourceMenus = {
@@ -45,13 +46,18 @@ enum PersonEditorFixture {
         },
         text: FieldsText = FieldsText(),
         searchPage: URL? = nil,
+        search: BridgeCatalogSearchState? = nil,
         _ body: (HarnessWindow, NSWindow) async throws -> Void
     ) async throws {
         try await PeopleWindow.open(
             .artists,
             listing: "Artist",
             artistPictures: pictures,
-            editor: editor(menus: menus, text: text, searchPage: searchPage),
+            editor: editor(
+                menus: menus,
+                text: text,
+                search: search ?? foundArtists(discogsPage: searchPage)
+            ),
             change: giveHead
         ) { run in
             try await run.pickPerson("Artist", showing: "Albums")
@@ -121,13 +127,13 @@ enum PersonEditorFixture {
     private static func editor(
         menus: @escaping @Sendable (String?) -> BridgePersonSourceMenus,
         text: FieldsText,
-        searchPage: URL?
+        search: BridgeCatalogSearchState
     ) -> FakePersonEditor {
         FakePersonEditor(
             text: { editText($0 ?? "en", text) },
             sourceMenus: menus,
             sourceImage: Data(),
-            catalog: ["Artist": foundArtists(discogsPage: searchPage)],
+            catalog: ["Artist": search],
             editedHead: head(),
             linkedHead: head(unlinked: []),
             mergedHead: head()

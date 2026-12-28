@@ -12,7 +12,7 @@ use bae_catalogs::providers::CatalogSession;
 use bae_catalogs::rate_limiter::CallClass;
 use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 
-use super::answer_watch::{ask_panics, AnswerWatch, AskedRead, LibraryRead};
+use super::answer_watch::{ask_panics, AnswerWatch, AskedRead, LibraryRead, NoLibraryRead};
 
 /// Why a person's page could not ask the catalogs.
 #[derive(Debug, thiserror::Error)]
@@ -84,8 +84,7 @@ pub(crate) type PersonSourcePicturesWatch = SourcesWatch<KeptFlags, SourcePictur
 pub(super) type KeptFlags = Vec<(String, bool)>;
 
 /// Where a search of a catalog's artists stands, pulled as it changes.
-pub(crate) type CatalogSearchWatch =
-    bae_bridge_shared::WatchedValues<CatalogSearchState, CatalogSearchState>;
+pub(crate) type CatalogSearchWatch = AnswerWatch<CatalogSearchState, (), CatalogSearchState>;
 
 impl PersonCatalogError {
     pub(crate) fn category(&self) -> bae_diagnostics::UiErrorCategory {
@@ -228,7 +227,8 @@ impl PeopleServices {
     }
 
     /// Search `catalog` for the artists listed under `name`, which the
-    /// watch follows from searching to the answer.
+    /// watch follows from searching to the answer. A search that panics is
+    /// reported as a bug and ends the watch with it.
     pub(crate) async fn subscribe_catalog_artist_search(
         &self,
         catalog: LookupCatalog,
@@ -239,15 +239,15 @@ impl PeopleServices {
         let searching = CatalogSearchState::Searching { musicbrainz_busy: false };
         let (sender, states) = tokio::sync::watch::channel(searching);
         let stop = bae_app_base::CancellationToken::new();
+        let (on_panic, panics) = ask_panics();
         self.library.manager().spawn_stoppable_task(
             "search a catalog for a person",
             stop.clone(),
-            async move {
-                session.ask_artist_search(catalog, &name, &sender, CallClass::REQUESTED).await;
-            },
-            |_| {},
+            async move { session.ask_artist_search(catalog, &name, &sender).await },
+            on_panic,
         )?;
-        Ok(bae_bridge_shared::WatchedValues::new(states, stop, |state| Some(state.clone())))
+        let shown = |state: &CatalogSearchState, (): &()| Some(state.clone());
+        Ok(AnswerWatch::new(states, stop, panics, NoLibraryRead::default(), shown))
     }
 
     /// Link the person `person_id` to the record `record_id` in `catalog`. A

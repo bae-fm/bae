@@ -113,8 +113,16 @@ extension PersonEditorInteractionTests {
 
     @Test("The Link sheet says MusicBrainz is busy while its search waits")
     func theLinkSheetSaysMusicBrainzIsBusy() async throws {
-        try await PersonEditorFixture.open { run, editor in
-            let sheet = try await run.openLinkSheet(over: editor)
+        try await PersonEditorFixture.open(
+            search: .searching(musicbrainzBusy: false)
+        ) { run, editor in
+            let sheet = try await run.openLinkSheet(
+                over: editor,
+                listing: false
+            )
+            try await run.settled("the catalog to be searched") {
+                !run.calls("subscribeCatalogArtistSearch").isEmpty
+            }
 
             var over = try await run.overBudget(
                 .personEditor(.showLinkSearchBusy)
@@ -158,6 +166,10 @@ extension PersonEditorInteractionTests {
             #expect(words.contains(Self.busy), "the sheet shows \(words)")
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
 
+            // Return starts no search beside the running link.
+            try await run.focusField(of: sheet, named: "Name")
+            try run.key(.return)
+
             over = try await run.overBudget(.personEditor(.hideLinkBusy)) {
                 run.handle.fakePeople.publishLinkWait(false)
             }
@@ -169,6 +181,10 @@ extension PersonEditorInteractionTests {
             try await run.settled("the sheet to close") {
                 editor.attachedSheet == nil
             }
+            #expect(
+                run.calls("subscribeCatalogArtistSearch")
+                    == ["musicBrainz, Artist"]
+            )
         }
     }
 

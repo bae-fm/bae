@@ -80,8 +80,12 @@ extension HarnessWindow {
     }
 
     /// The Link MusicBrainz… sheet, opened as setup from `editor`, once it
-    /// lists the artists the catalog found.
-    func openLinkSheet(over editor: NSWindow) async throws -> NSWindow {
+    /// lists the artists the catalog found, or at once where the test's
+    /// search finds none yet and `listing` is false.
+    func openLinkSheet(
+        over editor: NSWindow,
+        listing: Bool = true
+    ) async throws -> NSWindow {
         try press(
             try await layerControl(
                 containing: "Link MusicBrainz",
@@ -89,9 +93,11 @@ extension HarnessWindow {
             )
         )
         let sheet = try await openSheet(over: editor)
-        try await settled("the sheet to list the found artists") {
-            try layerWords(in: sheet)
-                .contains { $0.contains("the test group") }
+        if listing {
+            try await settled("the sheet to list the found artists") {
+                try layerWords(in: sheet)
+                    .contains { $0.contains("the test group") }
+            }
         }
         return sheet
     }

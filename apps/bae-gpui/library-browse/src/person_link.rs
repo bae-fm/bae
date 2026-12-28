@@ -114,7 +114,9 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> GpuiLibraryPersonLink<S, H> 
             name.set_escape_handler();
         });
         let events = cx.subscribe_in(&name, window, |sheet, _, event, window, cx| match event {
-            EditorEvent::Submitted => sheet.start_search(cx),
+            // A search beside a running link would wait as it does and say so again.
+            EditorEvent::Submitted if !sheet.linking => sheet.start_search(cx),
+            EditorEvent::Submitted => {}
             EditorEvent::Escaped => sheet.close(window, cx),
             EditorEvent::Edited { .. } | EditorEvent::Blurred => {}
         });

@@ -79,7 +79,11 @@ struct MacLibraryPersonLink: View {
                 FieldColumn {
                     MacTextField("Name", labelHidden: true) {
                         BoxedField(placeholder: "Name", text: $name)
-                            .onFieldSubmit(startSearch)
+                            .onFieldSubmit {
+                                // A search beside a running link would
+                                // wait as it does and say so again.
+                                if linking == nil { startSearch() }
+                            }
                     }
                 }
                 ScrollView {
@@ -190,7 +194,7 @@ private struct PersonLinkWaitLine: View {
 
     var body: some View {
         Group {
-            if linking?.waits == true {
+            if linking?.wait.waits == true {
                 MusicBrainzBusyLine()
             }
         }
@@ -235,12 +239,14 @@ private struct PersonLinkSubmit: View {
         guard let recordId = pickedId ?? preselectedId else { return }
         let (writes, personId, catalog) = (writes, personId, catalog)
         let (uiStore, presentation, linking) = (uiStore, presentation, $linking)
-        let running = RunningPersonLink()
-        self.linking = running
+        let wait = MusicBrainzWait()
         let watch = writes.watchLink()
-        running.follow(watch.waits) { uiStore.showError($0) }
-        running.run(
-            UnansweredCommand.task(counting: commandCount) {
+        wait.follow(watch.waits) { uiStore.showError($0) }
+        // The task starts after this assigns it, so a failure that drops the
+        // link drops this one.
+        self.linking = RunningPersonLink(
+            wait: wait,
+            task: UnansweredCommand.task(counting: commandCount) {
                 do {
                     try await writes.linkRecord(
                         personId,

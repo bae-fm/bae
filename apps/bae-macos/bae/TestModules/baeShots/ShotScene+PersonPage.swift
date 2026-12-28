@@ -814,7 +814,10 @@ extension ShotScene {
                     catalog: .musicBrainz,
                     presentation: PersonLinkPresentation(),
                     linking: shot == .linkBusy
-                        ? RunningPersonLink(waits: true) : nil
+                        ? RunningPersonLink(
+                            wait: MusicBrainzWait(waits: true),
+                            task: nil
+                        ) : nil
                 )
             }
         }
