@@ -255,13 +255,14 @@ async fn the_dropdown_says_music_brainz_is_busy(_cx: &mut TestAppContext) {
     picker.pause(500);
     assert_eq!(picker.loading_rows(), 1);
 
-    picker.people.answer_catalog_people("Mara", searching(true));
-    picker.window.app.settle().unwrap();
+    let people = picker.people.clone();
+    let budget = WorkBudget::discrete("The catalogs' search finds MusicBrainz busy");
+    picker.window.app.counted(budget, |_| people.answer_catalog_people("Mara", searching(true)));
     assert!(picker.shows("MusicBrainz is busy. Waiting…"));
     assert_eq!(picker.loading_rows(), 0);
 
-    picker.people.answer_catalog_people("Mara", searching(false));
-    picker.window.app.settle().unwrap();
+    let budget = WorkBudget::discrete("MusicBrainz answers the catalogs' search again");
+    picker.window.app.counted(budget, |_| people.answer_catalog_people("Mara", searching(false)));
     assert!(!picker.shows("MusicBrainz is busy. Waiting…"));
     assert_eq!(picker.loading_rows(), 1);
     picker.finish();

@@ -34,8 +34,9 @@ use bae_gpui_library_kit::{
 };
 use bae_gpui_picture_gallery::{PictureServices, RemotePicture};
 use gpui::{
-    div, AnyElement, App, AppContext, Context, ElementId, Entity, Focusable, IntoElement,
-    ParentElement, Render, SharedString, Styled, Subscription, Task, WeakEntity, Window,
+    div, AnyElement, AnyView, App, AppContext, Context, ElementId, Entity, Focusable, IntoElement,
+    ParentElement, Render, SharedString, StyleRefinement, Styled, Subscription, Task, WeakEntity,
+    Window,
 };
 
 /// How long typing pauses before the catalogs are asked: each ask is a request to a service that
@@ -499,7 +500,12 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
                 div().p(ThemeSpace::RELATED).child(notice).into_any_element()
             }
             Some(Ok(BridgeCatalogPeopleState::Searching { musicbrainz_busy: true })) => {
-                div().p(ThemeSpace::RELATED).child(self.busy.clone()).into_any_element()
+                // The list lays a row out to size itself and again to draw it: a cached view
+                // renders for the second alone.
+                let room =
+                    StyleRefinement::default().w_full().h(GpuiProgressContainer::line_height());
+                let line = AnyView::from(self.busy.clone()).cached(room);
+                div().p(ThemeSpace::RELATED).child(line).into_any_element()
             }
             Some(Ok(BridgeCatalogPeopleState::Searching { musicbrainz_busy: false })) | None => {
                 self.row("people-catalogs-loading".into(), LibraryRowFace::Loading, window, cx)

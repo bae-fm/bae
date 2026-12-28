@@ -309,9 +309,10 @@ impl CatalogSession {
         crate::person_fill::PersonFill::of(&answered, &languages, reach)
     }
 
-    /// Search the catalogs a person's page asks for `name`, publishing on
-    /// `states`, which starts searching, whether a busy MusicBrainz keeps the
-    /// search waiting and then the people they found.
+    /// Search each catalog this session can ask for `name`, typed into an
+    /// artist picker, publishing on `states`, which starts searching, whether
+    /// a busy MusicBrainz keeps the search waiting and then the people the
+    /// catalogs found.
     pub async fn ask_people_search(
         &self,
         name: &str,

@@ -1145,7 +1145,6 @@ dependencies = [
  "bae-util",
  "bae-views",
  "coven",
- "futures-util",
  "serde_json",
  "thiserror 2.0.21",
  "time",
