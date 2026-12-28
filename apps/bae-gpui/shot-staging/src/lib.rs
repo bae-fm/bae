@@ -1,4 +1,4 @@
-//! Windows, boxes and screens for screenshot scenes.
+//! The windows that screenshot scenes draw: a component's window and the main window.
 
 #[cfg(all(debug_assertions, target_os = "linux"))]
 mod main_window;
