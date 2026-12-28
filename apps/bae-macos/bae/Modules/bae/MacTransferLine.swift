@@ -29,6 +29,9 @@ struct MacTransferLine: View {
         /// The share of a queue's batch of bytes, which the source gives now
         /// and after each change.
         case followed(LatestSource<Double>)
+        /// The share the source gives, and the moving bar while it gives
+        /// none.
+        case followedOrMoving(LatestSource<Double>)
         /// A share that changes only as the line's count does.
         case share(Double)
         /// The moving bar, of a line with no share to show.
@@ -63,6 +66,9 @@ struct MacTransferLine: View {
             switch bar {
             case .followed(let source):
                 ShareBar(share: source)
+                    .accessibilityLabel(title)
+            case .followedOrMoving(let source):
+                ShareBar(share: source, movesWithoutShare: true)
                     .accessibilityLabel(title)
             case .share(let share):
                 ProgressTrackBar(progress: share)

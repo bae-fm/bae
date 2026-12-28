@@ -112,7 +112,7 @@ internal fun ActivityContent(
     AndroidActivity(
         problems = activityProblems(app, activity?.indicator, error, emptySet()),
         app = app,
-        lines = activity?.lines ?: TransferLines(syncing = false, uploads = null, pins = null, metadata = null),
+        lines = activity?.lines ?: TransferLines(syncing = false, syncingBarFailed = false, uploads = null, pins = null, metadata = null),
         words = words,
         error = error,
         bar = store::bar,

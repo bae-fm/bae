@@ -23,7 +23,8 @@ pub mod sync;
 #[cfg(all(desktop, any(test, feature = "test-utils")))]
 pub mod test_libraries;
 pub use activity_bars::{
-    ActivityBarChange, ActivityBarsWatch, ActivityLine, DownloadBarWatch, UploadBarWatch,
+    ActivityBarChange, ActivityBarsWatch, ActivityLine, DownloadBarWatch, SyncingBarWatch,
+    UploadBarWatch,
 };
 #[cfg(any(test, feature = "test-utils"))]
 pub use assembly::ServicesStartError;

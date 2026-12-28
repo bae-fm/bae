@@ -104,6 +104,7 @@ fn number(line: BridgeActivityLine) -> &'static [u8] {
         BridgeActivityLine::Uploads => b"0",
         BridgeActivityLine::Pins => b"1",
         BridgeActivityLine::MovingToThisDevice => b"2",
+        BridgeActivityLine::SyncingChanges => b"3",
     }
 }
 

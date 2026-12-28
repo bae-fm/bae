@@ -83,6 +83,7 @@ impl BridgeText for BridgeActivityLine {
             Self::Uploads => "core.activity.uploading",
             Self::Pins => "core.activity.pinning",
             Self::MovingToThisDevice => "core.activity.moving_to_this_device",
+            Self::SyncingChanges => "core.activity.syncing",
         };
         match key {
             "core.activity.moving_to_this_device" => {

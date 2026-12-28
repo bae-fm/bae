@@ -25,31 +25,51 @@ use gpui::{
 /// Which of the panel's lines a [`GpuiTransferLine`] is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TransferLineKind {
+    /// Syncing changes, with a bar of what sync has moved, which moves while nothing counts it.
     Syncing,
     /// A queue's line, with a bar of its batch's bytes and the button that pauses the queue.
-    Queue(BridgeActivityLine),
+    Queue(TransferQueueLine),
     /// Downloading metadata, with a bar of its batch's people.
     Metadata,
+}
+
+/// A line of the panel that has a queue.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TransferQueueLine {
+    Uploads,
+    Pins,
+    MovingToThisDevice,
+}
+
+impl TransferQueueLine {
+    /// The line as the stream of the Activity bars keys it.
+    pub fn line(self) -> BridgeActivityLine {
+        match self {
+            Self::Uploads => BridgeActivityLine::Uploads,
+            Self::Pins => BridgeActivityLine::Pins,
+            Self::MovingToThisDevice => BridgeActivityLine::MovingToThisDevice,
+        }
+    }
 }
 
 impl TransferLineKind {
     /// The lines in the order the panel lists them.
     pub(crate) const ALL: [Self; 5] = [
         Self::Syncing,
-        Self::Queue(BridgeActivityLine::Uploads),
-        Self::Queue(BridgeActivityLine::Pins),
-        Self::Queue(BridgeActivityLine::MovingToThisDevice),
+        Self::Queue(TransferQueueLine::Uploads),
+        Self::Queue(TransferQueueLine::Pins),
+        Self::Queue(TransferQueueLine::MovingToThisDevice),
         Self::Metadata,
     ];
 
-    /// Whether the line has something to show: a sync pass running, a batch with a release, or
+    /// Whether the line has something to show: sync moving, a batch with a release, or
     /// people left to download.
     pub(crate) fn shows(self, activity: &SyncActivityStore, cx: &App) -> bool {
         match self {
             Self::Syncing => *activity.syncing().read(cx),
-            Self::Queue(BridgeActivityLine::Uploads) => activity.uploads().read(cx).is_some(),
-            Self::Queue(BridgeActivityLine::Pins) => activity.pins().read(cx).is_some(),
-            Self::Queue(BridgeActivityLine::MovingToThisDevice) => {
+            Self::Queue(TransferQueueLine::Uploads) => activity.uploads().read(cx).is_some(),
+            Self::Queue(TransferQueueLine::Pins) => activity.pins().read(cx).is_some(),
+            Self::Queue(TransferQueueLine::MovingToThisDevice) => {
                 activity.moving_to_this_device().read(cx).is_some()
             }
             Self::Metadata => activity.metadata().read(cx).is_some(),
@@ -59,7 +79,7 @@ impl TransferLineKind {
     fn title(self, strings: &Strings) -> SharedString {
         match self {
             Self::Syncing => text!(strings, Core, "core.activity.syncing").into_owned().into(),
-            Self::Queue(line) => line.text(strings).into(),
+            Self::Queue(queue) => queue.line().text(strings).into(),
             Self::Metadata => {
                 text!(strings, Core, "core.activity.downloading_metadata").into_owned().into()
             }
@@ -69,12 +89,15 @@ impl TransferLineKind {
 
 /// What each kind of line has of its own.
 enum LineParts {
-    /// A sync pass has no bytes to count and no queue to pause.
-    Syncing,
+    /// Syncing changes counts nothing done and has no queue to pause.
+    Syncing {
+        /// Fills the bar with each share the stream pushes for the line.
+        following: ValueFollowing<f64>,
+    },
     /// Downloading metadata counts people and has no queue to pause.
     Metadata,
     Queue {
-        line: BridgeActivityLine,
+        queue: TransferQueueLine,
         button: Entity<QueuePauseButton>,
         /// Fills the bar with each share the stream pushes for the line.
         following: ValueFollowing<f64>,
@@ -121,25 +144,26 @@ impl GpuiTransferLine {
         let title = kind.title(look.strings.read(cx));
         let parts = match kind {
             TransferLineKind::Syncing => {
-                show_syncing(&bar, title, cx);
-                LineParts::Syncing
+                // A failed read of the line's bar empties it.
+                cx.observe(activity.failures(), |line, _, cx| line.follow(cx)).detach();
+                LineParts::Syncing { following: follow_syncing(&activity, &bar, title, cx) }
             }
             TransferLineKind::Metadata => {
                 cx.observe(activity.metadata(), |line, _, cx| line.show_value(cx)).detach();
                 LineParts::Metadata
             }
-            TransferLineKind::Queue(line) => {
-                let queue = match line {
-                    BridgeActivityLine::Uploads => {
+            TransferLineKind::Queue(queue) => {
+                let paused_queue = match queue {
+                    TransferQueueLine::Uploads => {
                         cx.observe(activity.uploads(), |line, _, cx| line.show_value(cx)).detach();
                         StorageQueueKind::Uploads
                     }
-                    BridgeActivityLine::Pins => {
+                    TransferQueueLine::Pins => {
                         cx.observe(activity.pins(), |line, _, cx| line.show_value(cx)).detach();
                         StorageQueueKind::Downloads
                     }
                     // Pinning and moving to this computer are one queue.
-                    BridgeActivityLine::MovingToThisDevice => {
+                    TransferQueueLine::MovingToThisDevice => {
                         cx.observe(activity.moving_to_this_device(), |line, _, cx| {
                             line.show_value(cx)
                         })
@@ -149,7 +173,7 @@ impl GpuiTransferLine {
                 };
                 let button = cx.new(|cx| {
                     QueuePauseButton::new(
-                        queue,
+                        paused_queue,
                         false,
                         QueuePausePlacement::Activity,
                         pauses,
@@ -157,8 +181,8 @@ impl GpuiTransferLine {
                         cx,
                     )
                 });
-                let following = follow_bar(&activity, line, &bar, title, cx);
-                LineParts::Queue { line, button, following }
+                let following = follow_bar(&activity, queue.line(), &bar, title, cx);
+                LineParts::Queue { queue, button, following }
             }
         };
         let mut line = Self { activity, look, time_zone, bar, parts };
@@ -168,9 +192,9 @@ impl GpuiTransferLine {
 
     fn kind(&self) -> TransferLineKind {
         match self.parts {
-            LineParts::Syncing => TransferLineKind::Syncing,
+            LineParts::Syncing { .. } => TransferLineKind::Syncing,
             LineParts::Metadata => TransferLineKind::Metadata,
-            LineParts::Queue { line, .. } => TransferLineKind::Queue(line),
+            LineParts::Queue { queue, .. } => TransferLineKind::Queue(queue),
         }
     }
 
@@ -178,32 +202,34 @@ impl GpuiTransferLine {
     fn follow(&mut self, cx: &mut Context<Self>) {
         let title = self.kind().title(self.look.strings.read(cx));
         match &mut self.parts {
-            LineParts::Syncing => show_syncing(&self.bar, title, cx),
+            LineParts::Syncing { following } => {
+                *following = follow_syncing(&self.activity, &self.bar, title, cx);
+            }
             LineParts::Metadata => self.show_value(cx),
-            LineParts::Queue { line, following, .. } => {
-                *following = follow_bar(&self.activity, *line, &self.bar, title, cx);
+            LineParts::Queue { queue, following, .. } => {
+                *following = follow_bar(&self.activity, queue.line(), &self.bar, title, cx);
             }
         }
     }
 
     /// Show the line's value as core last said it.
     fn show_value(&mut self, cx: &mut Context<Self>) {
-        let (line, button) = match &self.parts {
-            LineParts::Syncing => return,
+        let (queue, button) = match &self.parts {
+            LineParts::Syncing { .. } => return,
             LineParts::Metadata => {
                 self.show_share(cx);
                 return;
             }
-            LineParts::Queue { line, button, .. } => (line, button),
+            LineParts::Queue { queue, button, .. } => (queue, button),
         };
-        let paused = match line {
-            BridgeActivityLine::Uploads => {
+        let paused = match queue {
+            TransferQueueLine::Uploads => {
                 self.activity.uploads().read(cx).as_ref().is_some_and(|uploads| uploads.paused)
             }
-            BridgeActivityLine::Pins => {
+            TransferQueueLine::Pins => {
                 self.activity.pins().read(cx).as_ref().is_some_and(|pins| pins.paused)
             }
-            BridgeActivityLine::MovingToThisDevice => self
+            TransferQueueLine::MovingToThisDevice => self
                 .activity
                 .moving_to_this_device()
                 .read(cx)
@@ -230,17 +256,17 @@ impl GpuiTransferLine {
     /// What the line waits on, or else how many of its releases or people are done.
     fn count(&self, cx: &App) -> Option<SharedString> {
         let strings = self.look.strings.read(cx);
-        let line = match self.parts {
-            LineParts::Syncing => return None,
+        let queue = match self.parts {
+            LineParts::Syncing { .. } => return None,
             LineParts::Metadata => {
                 let metadata = self.activity.metadata().read(cx).as_ref()?;
                 let zone = self.time_zone.read(cx).snapshot();
                 return Some(metadata.count_text(strings, zone.as_ref()).into());
             }
-            LineParts::Queue { line, .. } => line,
+            LineParts::Queue { queue, .. } => queue,
         };
-        let count = match line {
-            BridgeActivityLine::Uploads => {
+        let count = match queue {
+            TransferQueueLine::Uploads => {
                 let uploads = self.activity.uploads().read(cx).as_ref()?;
                 match &uploads.wait {
                     Some(wait) => {
@@ -250,11 +276,11 @@ impl GpuiTransferLine {
                     None => uploads.batch.text(strings),
                 }
             }
-            BridgeActivityLine::Pins => {
+            TransferQueueLine::Pins => {
                 let pins = self.activity.pins().read(cx).as_ref()?;
                 pins.wait.map_or_else(|| pins.batch.text(strings), |wait| wait.text(strings))
             }
-            BridgeActivityLine::MovingToThisDevice => {
+            TransferQueueLine::MovingToThisDevice => {
                 let moving = self.activity.moving_to_this_device().read(cx).as_ref()?;
                 moving.wait.map_or_else(|| moving.batch.text(strings), |wait| wait.text(strings))
             }
@@ -263,14 +289,25 @@ impl GpuiTransferLine {
     }
 }
 
-/// Name `bar` with the line's words, and have it run without end.
-fn show_syncing(bar: &Entity<GpuiProgressTrack>, title: SharedString, cx: &mut App) {
-    bar.update(cx, |bar, cx| {
-        bar.show(title, ProgressFill::Indeterminate, FastValueArrival::Current, cx)
-    });
+/// Fill `bar`, named `title`, with what the stream holds for Syncing changes and then each share
+/// it pushes. With no share the bar moves, as nothing counts what sync moves, unless its read
+/// failed: then it is empty, as a queue's bar is.
+fn follow_syncing(
+    activity: &SyncActivityStore,
+    bar: &Entity<GpuiProgressTrack>,
+    title: SharedString,
+    cx: &mut App,
+) -> ValueFollowing<f64> {
+    let store = activity.clone();
+    let syncing_fill = move |share: Option<f64>, cx: &App| match share {
+        None if !store.syncing_bar_failed(cx) => ProgressFill::Indeterminate,
+        share => fill(share),
+    };
+    follow_filled(activity, BridgeActivityLine::SyncingChanges, bar, title, syncing_fill, cx)
 }
 
-/// Fill `bar`, named `title`, with what the stream holds for `line` and then each share it pushes.
+/// Fill `bar`, named `title`, with what the stream holds for a queue's `line` and then each share
+/// it pushes.
 fn follow_bar(
     activity: &SyncActivityStore,
     line: BridgeActivityLine,
@@ -278,16 +315,31 @@ fn follow_bar(
     title: SharedString,
     cx: &mut App,
 ) -> ValueFollowing<f64> {
+    follow_filled(activity, line, bar, title, |share, _| fill(share), cx)
+}
+
+/// Fill `bar`, named `title`, as `fill` shows what the stream holds for `line` and then each value
+/// it pushes.
+fn follow_filled(
+    activity: &SyncActivityStore,
+    line: BridgeActivityLine,
+    bar: &Entity<GpuiProgressTrack>,
+    title: SharedString,
+    fill: impl Fn(Option<f64>, &App) -> ProgressFill + Clone + 'static,
+    cx: &mut App,
+) -> ValueFollowing<f64> {
     let weak = bar.downgrade();
     let pushed = title.clone();
+    let pushed_fill = fill.clone();
     let (current, following) = activity.bar(line).follow(move |share, cx| {
-        let fill = fill(share.copied());
+        let fill = pushed_fill(share.copied(), cx);
         // A released line's bar is no longer on screen.
         weak.update_unless_released(cx, |bar, cx| {
             bar.show(pushed.clone(), fill, FastValueArrival::Pushed, cx)
         });
     });
-    bar.update(cx, |bar, cx| bar.show(title, fill(current), FastValueArrival::Current, cx));
+    let current = fill(current, cx);
+    bar.update(cx, |bar, cx| bar.show(title, current, FastValueArrival::Current, cx));
     following
 }
 
@@ -306,7 +358,7 @@ impl Render for GpuiTransferLine {
             .count(cx)
             .map(|count| div().font(figures).text_color(secondary).child(shown_text(count, cx)));
         let button = match &self.parts {
-            LineParts::Syncing | LineParts::Metadata => None,
+            LineParts::Syncing { .. } | LineParts::Metadata => None,
             LineParts::Queue { button, .. } => {
                 let style = StyleRefinement::default().flex_none().size(ButtonSize::Small.height());
                 Some(AnyView::from(button.clone()).cached(style))

@@ -7,10 +7,17 @@ import SwiftUI
 @testable import ShotsHarness
 
 extension ShotScene {
-    /// `IosTransferLine` of a counted batch 30% along, plain, with a bar
+    /// `IosTransferLine` of Syncing changes 60% along, then of a counted batch
+    /// 30% along, plain, with a bar
     /// that moves, with Pause, paused with Resume, one that opens a
     /// screen, and one that opens a screen and pauses.
     static let iosTransferLineScenes: [ShotScene] = [
+        component("ios.component.transfer-line.syncing-counted") {
+            IosTransferLine(
+                label: localizedCoreString("core.activity.syncing"),
+                progress: .followed(bar: transferBar(0.6))
+            )
+        },
         component("ios.component.transfer-line.default") {
             pinningLine(share: 0.3)
         },

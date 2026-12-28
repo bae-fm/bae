@@ -98,6 +98,41 @@ impl Records {
         self.write_cover_after_planning(cover, after_planning).await
     }
 
+    /// Write `cover` and insert the release file `file`, bound for the cloud
+    /// from `original`, in one write, as an import into the cloud does: coven
+    /// uploads the cover's files and the release's as one move.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub async fn write_cover_with_file_for_test(
+        &self,
+        cover: NewCover,
+        file: NewReleaseFile,
+        original: std::path::PathBuf,
+    ) -> Result<(), IdentityWriteError> {
+        let lease = bae_store::lease_one(self.store.test_sources().files()).await;
+        let prepared =
+            coven::prepare_user_file(&original, &lease, |_| ()).await.map_err(DbError::from)?;
+        self.store
+            .write_staged(
+                {
+                    let cover = cover.clone();
+                    move |w| Ok(stage_cover(w, &cover))
+                },
+                move |sql, staged| {
+                    let id = sql
+                        .put_user_file(
+                            crate::synced::RELEASE_FILES_NAMESPACE,
+                            prepared,
+                            coven::Place::Cloud,
+                        )
+                        .map_err(DbError::from)?;
+                    insert_release_file_row(&sql, &file, id)?;
+                    upsert_cover_row(&sql, &cover, &staged)?;
+                    Ok(())
+                },
+            )
+            .await
+    }
+
     async fn write_cover_after_planning<F, Fut>(
         &self,
         cover: NewCover,

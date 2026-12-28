@@ -104,6 +104,10 @@ fun ringShare(
                 BridgeRingLine.DOWNLOADING_METADATA -> {
                     metadata?.let { RingShare.Fixed(it.share) } ?: RingShare.Turning
                 }
+
+                BridgeRingLine.SYNCING_CHANGES -> {
+                    followed(BridgeActivityLine.SYNCING_CHANGES)
+                }
             }
         }
     }
@@ -268,6 +272,7 @@ private fun AndroidActivitySheet(
     val error by store.error.collectAsState()
     val problems = activityProblems(app, indicator, error, dismissed)
     val syncing by store.syncing.collectAsState()
+    val syncingBarFailed by store.syncingBarFailed.collectAsState()
     val uploads by store.uploads.collectAsState()
     val pins by store.pins.collectAsState()
     val metadata by store.metadata.collectAsState()
@@ -275,7 +280,7 @@ private fun AndroidActivitySheet(
         AndroidActivity(
             problems = problems,
             app = app,
-            lines = TransferLines(syncing, uploads, pins, metadata),
+            lines = TransferLines(syncing, syncingBarFailed, uploads, pins, metadata),
             words = activityWords(LocalContext.current, indicator, uploads, pins, metadata),
             error = error,
             bar = store::bar,

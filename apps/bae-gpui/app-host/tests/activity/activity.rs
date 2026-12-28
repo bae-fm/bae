@@ -250,6 +250,7 @@ fn share(line: BridgeActivityLine, fraction: f64) -> BridgeFastValueChange {
         BridgeActivityLine::Uploads => 0,
         BridgeActivityLine::Pins => 1,
         BridgeActivityLine::MovingToThisDevice => 2,
+        BridgeActivityLine::SyncingChanges => 3,
     };
     BridgeFastValueChange {
         key: number.to_string().into_bytes(),

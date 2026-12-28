@@ -5,7 +5,6 @@ import androidx.compose.runtime.remember
 import fm.bae.app.data.SyncActivityStore
 import fm.bae.app.ui.activity.AndroidTransferLine
 import fm.bae.app.ui.activity.PausePinning
-import fm.bae.app.ui.activity.TransferBatch
 import fm.bae.app.ui.activity.TransferShare
 import fm.bae.fastvalues.LatestStream
 import org.junit.Test
@@ -15,7 +14,20 @@ import uniffi.bae_bridge.BridgeActivityLine
 class AndroidTransferLineShots : BaeBoardShot() {
     @Test
     fun androidComponentTransferLineSyncing() =
-        component("android.component.transfer-line.syncing") { AndroidTransferLine("Syncing changes", batch = null) }
+        component("android.component.transfer-line.syncing") {
+            val store = remember { SyncActivityStore(LatestStream.activityBars(emptyMap())) }
+            AndroidTransferLine(
+                title = "Syncing changes",
+                count = null,
+                share = TransferShare.FollowedOrMoving(store.bar(BridgeActivityLine.SYNCING_CHANGES)),
+            )
+        }
+
+    @Test
+    fun androidComponentTransferLineSyncingCounted() =
+        component("android.component.transfer-line.syncing-counted") {
+            Line("Syncing changes", count = null, BridgeActivityLine.SYNCING_CHANGES, SYNC_SHARE)
+        }
 
     @Test
     fun androidComponentTransferLineUploading() =
@@ -46,11 +58,13 @@ private const val BAR_SHARE = 0.43
 
 private const val PIN_SHARE = 0.3
 
+private const val SYNC_SHARE = 0.6
+
 /** A transfer line whose bar holds [share] of [line]; [paused] gives it the Pause or Resume button, null leaves it out. */
 @Composable
 private fun Line(
     title: String,
-    count: String,
+    count: String?,
     line: BridgeActivityLine,
     share: Double,
     paused: Boolean? = null,
@@ -58,7 +72,8 @@ private fun Line(
     val store = remember { SyncActivityStore(LatestStream.activityBars(mapOf(line to share))) }
     AndroidTransferLine(
         title = title,
-        batch = TransferBatch(count, TransferShare.Followed(store.bar(line))),
+        count = count,
+        share = TransferShare.Followed(store.bar(line)),
         end = paused?.let { { PausePinning(paused = it, onClick = {}) } },
     )
 }

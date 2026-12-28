@@ -257,12 +257,28 @@ impl LibraryManager {
         self.store.results(bae_sync_status::subscribe_sync_status(&self.store))
     }
 
-    /// A watch of every Activity transfer line's bar, each from its own watch.
+    /// A watch of every Activity line's bar, each from its own watch.
     pub fn watch_activity_bars(&self) -> crate::ActivityBarsWatch {
         crate::ActivityBarsWatch::of(
             self.watch_upload_bar(),
             self.watch_download_bar(bae_transfers::DownloadKind::Pin),
             self.watch_download_bar(bae_transfers::DownloadKind::MoveToThisDevice),
+            self.watch_syncing_bar(),
+        )
+    }
+
+    /// A watch that computes the Syncing changes line's bar again whenever its
+    /// picture batch's live query reruns, or a file's upload or the pass's
+    /// progress moves it.
+    pub fn watch_syncing_bar(&self) -> crate::SyncingBarWatch {
+        crate::SyncingBarWatch::of(
+            bae_store::live_results::LiveResults::new(
+                bae_views::subscribe_picture_bar(&self.store),
+                self.bugs(),
+                self.store.undelivered_changes(),
+            ),
+            self.store.subscribe_upload_transfers(),
+            self.store.subscribe_pass_progress(),
         )
     }
 

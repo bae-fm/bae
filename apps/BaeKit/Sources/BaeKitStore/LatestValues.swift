@@ -98,21 +98,27 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
     private let read: @Sendable (any Sendable) -> Value?
     /// The failed read a fed value tells for its key, in place of a value.
     private let failure: @Sendable (any Sendable) -> (any Error)?
+    /// Whether a fed value tells that its key has no value, though its read
+    /// answered.
+    private let absent: @Sendable (any Sendable) -> Bool
     private let held: OSAllocatedUnfairLock<Held>
 
     /// `read` answers the value a stream of this kind holds, out of the
-    /// component's values it is fed, and `failure` the failed read such a
-    /// value tells instead, for a stream whose values can.
+    /// component's values it is fed, `failure` the failed read such a value
+    /// tells instead and `absent` whether it tells that its key has none,
+    /// for a stream whose values can.
     private init<Fast: Sendable>(
         holding values: [Data: Value],
         written: Bool = false,
         failure: @escaping @Sendable (Fast) -> (any Error)? = {
             (_: Fast) in nil
         },
+        absent: @escaping @Sendable (Fast) -> Bool = { (_: Fast) in false },
         read: @escaping @Sendable (Fast) -> Value?
     ) {
         self.read = { ($0 as? Fast).flatMap(read) }
         self.failure = { ($0 as? Fast).flatMap(failure) }
+        self.absent = { ($0 as? Fast).map(absent) ?? false }
         held = OSAllocatedUnfairLock(
             uncheckedState: Held(
                 backing: values.isEmpty && !written ? .unfed : .fixed,
@@ -145,8 +151,9 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
 
     /// Take the changes a pull answers: keep each key's latest value and
     /// hand it to the views following the key. A key whose value tells a
-    /// failed read holds nothing. `reads` answers each key that got a value
-    /// of the stream's kind or a failed read, with the failure or none, and
+    /// failed read, or that it has no value, holds nothing. `reads` answers
+    /// each key that got a value of the stream's kind, among them one that
+    /// tells it has none, or a failed read, with the failure or none, and
     /// no key that went away. A value of another kind is a bug in the
     /// bridge: its key holds nothing, and the feed's first one is answered,
     /// for the caller to report.
@@ -162,6 +169,10 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
                 value: change.value.flatMap { value -> Value? in
                     if let error = failure(value) {
                         reads.append((change.key, error))
+                        return nil
+                    }
+                    if absent(value) {
+                        reads.append((change.key, nil))
                         return nil
                     }
                     guard let kind = read(value) else {
@@ -478,9 +489,9 @@ extension LatestStream where Value == Double {
         }
     }
 
-    /// The share of each Activity line's batch bytes done, under the line's
-    /// `streamKey()`, none for a line whose latest read failed; a preview's
-    /// holds `values` and nothing feeds it.
+    /// The share of each Activity line's work done, under the line's
+    /// `streamKey()`, none for a line with nothing counted or whose latest
+    /// read failed; a preview's holds `values` and nothing feeds it.
     public static func activityBars(
         holding values: [BridgeActivityLine: Value] = [:]
     ) -> LatestStream {
@@ -498,6 +509,14 @@ extension LatestStream where Value == Double {
                     nil
                 }
             },
+            absent: { (value: BridgeFastValue) in
+                if case .activityBar(.uncounted) = value {
+                    true
+                }
+                else {
+                    false
+                }
+            },
             read: { (value: BridgeFastValue) in
                 if case .activityBar(.share(let fraction)) = value {
                     fraction
@@ -509,8 +528,9 @@ extension LatestStream where Value == Double {
         )
     }
 
-    /// Fill with the Activity lines' batches, telling `onBar` each line that
-    /// gets a bar: why the line's latest read failed, or none for a share.
+    /// Fill with the Activity lines' bars, telling `onBar` each line that
+    /// gets one: why the line's latest read failed, or none for a read that
+    /// answered.
     public func feedBars(
         from appHandle: AppHandle,
         bugReporter: BugReports,

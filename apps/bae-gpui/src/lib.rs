@@ -64,7 +64,7 @@ pub use menu_handlers::MenuHandlers;
 pub use search_card::{search_card_face, search_card_no_matches, search_card_results};
 pub use section_tabs::GpuiSectionTabs;
 pub use title_bar::{GpuiTitleBar, TitleBarParts};
-pub use transfer_line::{GpuiTransferLine, TransferLineKind};
+pub use transfer_line::{GpuiTransferLine, TransferLineKind, TransferQueueLine};
 pub use window_frame::{
     CompanionPlacement, CompanionWindow, WindowFrameAutosave, WindowPlacementError,
 };

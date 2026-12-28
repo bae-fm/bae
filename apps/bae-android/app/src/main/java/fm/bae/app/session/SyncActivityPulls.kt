@@ -85,6 +85,10 @@ internal class SyncActivityPulls(
                     "Pinning bar" to SyncActivityStore.Read.PINS_BAR
                 }
 
+                BridgeActivityLine.SYNCING_CHANGES -> {
+                    "Syncing changes bar" to SyncActivityStore.Read.SYNCING_BAR
+                }
+
                 // A phone has no Moving to this device line, so the sheet lists nothing of it.
                 BridgeActivityLine.MOVING_TO_THIS_DEVICE -> {
                     failure?.let { subscriptionFailed("Moving to this device bar", it) }

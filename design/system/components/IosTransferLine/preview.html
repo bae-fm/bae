@@ -1,4 +1,4 @@
-<!-- @dsCard section="iOS" group="Waits, notices and errors" height=420 -->
+<!-- @dsCard section="iOS" group="Waits, notices and errors" height=500 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>IosTransferLine</title></head>
@@ -12,6 +12,7 @@
   var track = { trackTitle: 'Low Tide Hours', trackArtist: 'Mara Quill', trackAlbum: 'Low Tide Hours', playing: true, elapsed: '1:42', duration: '5:03' };
   function screen(extra) { return Object.assign({ height: 520 }, track, extra); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Syncing counted', h('div', { style: { width: 340 } }, h(B.IosTransferLine, { label: 'Syncing changes', progress: 0.6 }))),
     W('Default', h('div', { style: { width: 340 } }, h(B.IosTransferLine, { label: 'Pinning', count: '2 of 5 releases', progress: 0.3 }))),
     W('Moving', h('div', { style: { width: 340 } }, h(B.IosTransferLine, { label: 'Pinning', count: '2 of 5 releases' }))),
     W('Pausable', h('div', { style: { width: 340 } }, h(B.IosTransferLine, { label: 'Pinning', count: '2 of 5 releases', progress: 0.3, pausable: true }))),

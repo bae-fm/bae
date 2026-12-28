@@ -18,6 +18,13 @@ extension ShotScene {
             share: nil
         ),
         transferLine(
+            "mac.component.transfer-line.syncing-counted",
+            title: "Syncing changes",
+            count: nil,
+            queue: nil,
+            share: 0.6
+        ),
+        transferLine(
             "mac.component.transfer-line.uploading",
             title: "Uploading",
             count: "1 of 3 releases",

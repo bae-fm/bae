@@ -5,12 +5,16 @@ import SwiftUI
 
 /// The design system's progress track for a share of bytes. The stream hands
 /// the bar each new share of its key, up to four a second, and the bar glides
-/// to it with no SwiftUI update. Before the stream holds the key, the bar is
-/// empty.
+/// to it with no SwiftUI update. While the stream holds no share for the key,
+/// the bar is empty, or moves back and forth when `movesWithoutShare`.
 public final class ShareBarNSView: ProgressTrackNSView {
+    /// Set before the view follows a share.
+    var movesWithoutShare = false
+
     private lazy var following = ValueFollowing<Double> {
         [weak self] share, arrival in
-        self?.show(share ?? 0, arrival: arrival)
+        guard let self else { return }
+        show(share ?? (movesWithoutShare ? nil : 0), arrival: arrival)
     }
 
     func follow(_ share: LatestSource<Double>) {
@@ -29,22 +33,30 @@ public struct ShareBar: NSViewRepresentable {
     private var accent
     @Environment(\.colorScheme)
     private var colorScheme
+    @Environment(\.clockNow)
+    private var clockNow
     let share: LatestSource<Double>
+    let movesWithoutShare: Bool
 
     public init(
-        share: LatestSource<Double>
+        share: LatestSource<Double>,
+        movesWithoutShare: Bool = false
     ) {
         self.share = share
+        self.movesWithoutShare = movesWithoutShare
     }
 
     public func makeNSView(context _: Context) -> ShareBarNSView {
         let view = ShareBarNSView(progress: 0, accent: fill)
+        view.holdsStill = clockNow != nil
+        view.movesWithoutShare = movesWithoutShare
         view.follow(share)
         return view
     }
 
     public func updateNSView(_ view: ShareBarNSView, context _: Context) {
         view.accent = fill
+        view.holdsStill = clockNow != nil
         view.follow(share)
     }
 

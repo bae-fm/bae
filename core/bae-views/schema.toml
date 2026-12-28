@@ -9,12 +9,14 @@ sql = [
     "src/storage.sql",
     "src/storage_totals.sql",
     "src/upload_batch.sql",
+    "src/picture_batch.sql",
     "src/search.sql",
     "src/artist_list_titles.sql",
     "src/name_keys.sql",
 ]
 functions = ["bae_store::FOLD_CASE", "bae_store::NAME_KEY", "bae_store::NAME_LIST_KEY"]
 collations = ["bae_store::DESCENDING"]
+before_commit = { function = "crate::picture_batch::empty_stored_picture_batch", tables = ["picture_batch"] }
 
 # What the tests of the listing's triggers read: which table a release's
 # arrival writes first, and how often the listing's refresh view is asked to

@@ -1504,6 +1504,8 @@ task_types = [
     "bae_app_base::activity_bars::UploadBarWatch",
     # One subscriber's watch on the bar of one download line.
     "bae_app_base::activity_bars::DownloadBarWatch",
+    # One subscriber's watch on the Syncing changes line's bar.
+    "bae_app_base::activity_bars::SyncingBarWatch",
     # The bridge's object a release editor's form is in, which the app holds.
     "bae_bridge_editing::form::BridgeReleaseEditForm",
     # The step one apply of a catalog release started, and the row of a step,
@@ -3464,6 +3466,7 @@ tables = [
     "watched_insert",
     "release_listing_refresh_counted",
     "upload_batch",
+    "picture_batch",
     "composer_work",
     "composer_release",
     "composer_unlinked_credit",
@@ -3507,7 +3510,7 @@ live_query_types = ["coven::LiveQuery", "coven::ReconfigurableLiveQuery", "bae_s
 statement_rows = ["coven::Row"]
 column_values = ["coven::types::FromSql"]
 request_query_types = ["coven::ReconfigurableLiveQuery", "bae_store::live_query::CancellableLiveQuery", "bae_store::live_query::read::LiveRead"]
-value_stream_types = ["coven::TransferWatch", "bae_transfers::release_transfers::ReleaseTransfersWatch", "bae_bridge::screens::streams::FastValueStream", "bae_bridge_import::screens::streams::ImportFastValueStream", "bae_bridge_transfers::screens::streams::TransfersFastValueStream", "bae_bridge_playback::screens::TrackBufferedStream", "bae_bridge_sync::screens::BridgeStorageSetupStream", "bae_bridge_editing::feeds::ReleaseSaveShareStream"]
+value_stream_types = ["coven::TransferWatch", "coven::PassProgressWatch", "bae_transfers::release_transfers::ReleaseTransfersWatch", "bae_bridge::screens::streams::FastValueStream", "bae_bridge_import::screens::streams::ImportFastValueStream", "bae_bridge_transfers::screens::streams::TransfersFastValueStream", "bae_bridge_playback::screens::TrackBufferedStream", "bae_bridge_sync::screens::BridgeStorageSetupStream", "bae_bridge_editing::feeds::ReleaseSaveShareStream"]
 kept_state_types = ["std::sync::Mutex", "tokio::sync::Mutex", "std::cell::RefCell", "std::cell::Cell", "std::sync::OnceLock", "std::cell::OnceCell", "std::sync::atomic::AtomicBool", "std::sync::atomic::AtomicU8", "std::sync::atomic::AtomicU32", "std::sync::atomic::AtomicU64"]
 plumbing = [
     "core/bae-store/src/live_query.rs",

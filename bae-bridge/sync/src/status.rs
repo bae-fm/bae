@@ -24,7 +24,7 @@ impl BridgeSync {
         screens::sync_indicator(self.values(query), self.runtime.clone())
     }
 
-    /// Whether coven's sync state is syncing, now and each time that changes.
+    /// Whether the Syncing changes line shows, now and each time that changes.
     pub fn subscribe_syncing(&self) -> Arc<crate::SyncingSubscription> {
         let query = reads::sync_activity::subscribe_syncing(self.library.store());
         screens::syncing(self.values(query), self.runtime.clone())

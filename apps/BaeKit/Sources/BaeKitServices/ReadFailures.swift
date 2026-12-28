@@ -19,6 +19,11 @@ final class ReadFailures<Read: CaseIterable & Hashable> {
         Read.allCases.lazy.compactMap { self.errors[$0] }.first
     }
 
+    /// Whether `read` failed and has not answered since.
+    func failed(_ read: Read) -> Bool {
+        errors[read] != nil
+    }
+
     func fail(_ error: any Error, in read: Read) {
         errors[read] = logger.failure(
             "\(String(describing: read)) read failed",

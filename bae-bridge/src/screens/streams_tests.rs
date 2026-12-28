@@ -7,7 +7,7 @@ use bae_bridge_shared::fast_value_stream::{StreamPulls, StreamValues};
 fn write_line(
     writer: &StreamWriter<BridgeFastValue>,
     line: bae_app_base::ActivityLine,
-    bar: Result<f64, bae_store::DbError>,
+    bar: Result<Option<f64>, bae_store::DbError>,
 ) {
     write_activity_bar(
         writer,
@@ -39,9 +39,14 @@ fn failed(why: &str) -> Option<BridgeFastValue> {
 fn each_activity_line_writes_its_bar_under_its_number() {
     let values = StreamValues::new();
     let writer = StreamWriter::new(values.clone());
-    write_line(&writer, ActivityLine::Uploads, Ok(0.25));
-    write_line(&writer, ActivityLine::Pins, Ok(0.625));
-    write_line(&writer, ActivityLine::MovingToThisDevice, Ok(0.0));
+    write_line(&writer, ActivityLine::Uploads, Ok(Some(0.25)));
+    write_line(&writer, ActivityLine::Pins, Ok(Some(0.625)));
+    write_line(&writer, ActivityLine::MovingToThisDevice, Ok(Some(0.0)));
+    write_line(&writer, ActivityLine::SyncingChanges, Ok(None));
+    assert_eq!(
+        values.latest(b"3"),
+        Some(BridgeFastValue::ActivityBar { bar: BridgeActivityBar::Uncounted })
+    );
     assert_eq!(values.latest(b"0"), share(0.25));
     assert_eq!(values.latest(b"1"), share(0.625));
     assert_eq!(values.latest(b"2"), share(0.0));
@@ -75,6 +80,6 @@ async fn a_line_read_again_before_the_pull_sends_its_bar_alone() {
         ),
     );
     write_line(&writer, ActivityLine::Pins, Err(read_failure("the pins")));
-    write_line(&writer, ActivityLine::Pins, Ok(0.5));
+    write_line(&writer, ActivityLine::Pins, Ok(Some(0.5)));
     assert_eq!(stream.pull("pull the bars").await, Ok(vec![(b"1".to_vec(), share(0.5))]));
 }

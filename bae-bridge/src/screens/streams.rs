@@ -44,9 +44,11 @@ fn write_activity_bar(
         bae_app_base::ActivityLine::Uploads => BridgeActivityLine::Uploads,
         bae_app_base::ActivityLine::Pins => BridgeActivityLine::Pins,
         bae_app_base::ActivityLine::MovingToThisDevice => BridgeActivityLine::MovingToThisDevice,
+        bae_app_base::ActivityLine::SyncingChanges => BridgeActivityLine::SyncingChanges,
     };
     let bar = match change.bar {
-        Ok(fraction) => BridgeActivityBar::Share { fraction },
+        Ok(Some(fraction)) => BridgeActivityBar::Share { fraction },
+        Ok(None) => BridgeActivityBar::Uncounted,
         Err(error) => BridgeActivityBar::Failed { error: BridgeError::database_query(error) },
     };
     writer.deliver(count.as_ref(), |writes| {

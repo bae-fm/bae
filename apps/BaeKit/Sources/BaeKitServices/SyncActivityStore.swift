@@ -16,8 +16,8 @@ public final class SyncActivityStore {
     /// What the indicator shows: sync's failure, its ring, whether it shows
     /// the pause symbol and whether metadata only waits.
     public private(set) var indicator: BridgeSyncIndicator?
-    /// Whether coven's sync state is syncing: the panel's Syncing changes
-    /// line shows while it is.
+    /// Whether the panel's Syncing changes line shows: coven's sync state is
+    /// syncing, or bae sends a picture.
     public private(set) var syncing: Bool
     /// The Uploading line, while its batch holds a release.
     public private(set) var uploads: BridgeUploadQueueActivity?
@@ -27,7 +27,8 @@ public final class SyncActivityStore {
     public private(set) var movingToThisDevice: BridgeDownloadQueueActivity?
     /// The Downloading metadata line, while anyone is left to download.
     public private(set) var metadata: BridgeMetadataActivity?
-    /// The share of each transfer line's batch bytes done, by line.
+    /// The share of each line's work done, by line; none for a Syncing
+    /// changes line with nothing counted.
     public nonisolated let bars: LatestStream<Double>
 
     /// The reads that can fail, each until it is read again.
@@ -41,6 +42,7 @@ public final class SyncActivityStore {
         case uploadsBar
         case pinsBar
         case movingToThisDeviceBar
+        case syncingBar
     }
 
     private let failures = ReadFailures<Read>(logger: logger)
@@ -48,7 +50,11 @@ public final class SyncActivityStore {
     /// Why a read couldn't be read, until it is read again.
     public var error: DisplayError? { failures.first }
 
-    /// `bars` holds the share of each line's batch a preview shows.
+    /// Whether the Syncing changes line's bar failed to read, until it is
+    /// read again: the line draws no share and no moving bar meanwhile.
+    public var syncingBarFailed: Bool { failures.failed(.syncingBar) }
+
+    /// `bars` holds the share of each line's bar a preview shows.
     public init(
         indicator: BridgeSyncIndicator? = nil,
         syncing: Bool = false,
@@ -67,8 +73,8 @@ public final class SyncActivityStore {
         self.bars = bars
     }
 
-    /// The share of a transfer line's batch bytes done, which the stream hands
-    /// the native bar.
+    /// The share of a line's work done, which the stream hands the native
+    /// bar.
     public nonisolated func bar(_ line: BridgeActivityLine)
         -> LatestSource<Double>
     {
@@ -97,6 +103,8 @@ public final class SyncActivityStore {
             )
         case .downloadingMetadata:
             return metadata.map { .fixed($0.share) } ?? .turning
+        case .syncingChanges:
+            return .followed(bar(.syncingChanges), turnsWithoutShare: true)
         }
     }
 
@@ -159,13 +167,14 @@ public final class SyncActivityStore {
         case .uploads: .uploadsBar
         case .pins: .pinsBar
         case .movingToThisDevice: .movingToThisDeviceBar
+        case .syncingChanges: .syncingBar
         }
     }
 }
 
 extension SyncActivityStore {
-    /// Fill the transfer lines' bars, showing a line's failed read as the
-    /// panel's failure to read sync's state until the line is read again.
+    /// Fill the lines' bars, showing a line's failed read as the panel's
+    /// failure to read sync's state until the line is read again.
     public nonisolated func feedBars(
         from appHandle: AppHandle,
         bugReporter: BugReports

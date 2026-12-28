@@ -1,4 +1,4 @@
-<!-- @dsCard section="Android" group="Waits, notices and errors" height=420 -->
+<!-- @dsCard section="Android" group="Waits, notices and errors" height=500 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>AndroidTransferLine</title></head>
@@ -11,6 +11,7 @@
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Syncing', h(B.AndroidTransferLine, { label: 'Syncing changes' })),
+    W('Syncing counted', h(B.AndroidTransferLine, { label: 'Syncing changes', progress: 0.6 })),
     W('Uploading', h(B.AndroidTransferLine, { label: 'Uploading', count: '1 of 2 releases', progress: 0.43 })),
     W('Pinning', h(B.AndroidTransferLine, { label: 'Pinning', count: '1 of 3 releases', progress: 0.3, pausable: true, opens: true })),
     W('Waiting', h(B.AndroidTransferLine, { label: 'Pinning', count: 'Waiting for network', progress: 0.3, pausable: true, opens: true })),

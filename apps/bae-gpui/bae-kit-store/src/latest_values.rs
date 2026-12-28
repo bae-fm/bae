@@ -448,10 +448,10 @@ impl LatestStream<f64> {
         )
     }
 
-    /// Fill with the share of each Activity line's batch bytes done. `on_line` hears, for each
-    /// changed line, why its latest read failed, or nothing when it read; a line whose read
-    /// failed holds no share. A pulled failure of the stream is the bridge's bug, which goes to
-    /// `reporter`.
+    /// Fill with the share of each Activity line's work done. `on_line` hears, for each changed
+    /// line, why its latest read failed, or nothing when it read; a line whose read failed, or
+    /// that has nothing counted, holds no share. A pulled failure of the stream is the bridge's
+    /// bug, which goes to `reporter`.
     pub fn feed_bars(
         &self,
         source: Arc<impl FastStream<Change = BridgeFastValueChange>>,
@@ -470,6 +470,7 @@ impl LatestStream<f64> {
                     BridgeActivityLine::Uploads,
                     BridgeActivityLine::Pins,
                     BridgeActivityLine::MovingToThisDevice,
+                    BridgeActivityLine::SyncingChanges,
                 ];
                 let Some(line) = lines.into_iter().find(|line| line.stream_key() == key) else {
                     return Err((key, value));
@@ -479,6 +480,10 @@ impl LatestStream<f64> {
                         on_line(line, None, cx);
                         Ok(Some(fraction))
                     }
+                    BridgeFastValue::ActivityBar { bar: BridgeActivityBar::Uncounted } => {
+                        on_line(line, None, cx);
+                        Ok(None)
+                    }
                     BridgeFastValue::ActivityBar { bar: BridgeActivityBar::Failed { error } } => {
                         on_line(line, Some(error), cx);
                         Ok(None)
@@ -487,7 +492,7 @@ impl LatestStream<f64> {
                 }
             },
             "Activity bar",
-            "Read the transfer lines' bars",
+            "Read the Activity lines' bars",
             reporter,
             cx,
         )

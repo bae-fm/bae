@@ -61,6 +61,8 @@ class LatestStream<V : Any> private constructor(
     values: Map<String, V>?,
     /** The failed read a fed value tells for its key, in place of a value. */
     private val failure: (Any) -> BridgeException? = { null },
+    /** Whether a fed value tells that its key has no value, though its read answered. */
+    private val absent: (Any) -> Boolean = { false },
     private val read: (Any) -> V?,
 ) {
     /** Whether the stream holds a shot's or a test's values, which nothing feeds. */
@@ -95,7 +97,7 @@ class LatestStream<V : Any> private constructor(
 
     /**
      * Take the changes a pull answers: keep each key's latest value and hand it to the Views following the key.
-     * A key whose value tells a failed read holds nothing. [onKey] hears each changed key, with the failed read
+     * A key whose value tells a failed read, or that it has no value, holds nothing. [onKey] hears each changed key, with the failed read
      * its value tells, or null.
      */
     private fun take(
@@ -106,7 +108,11 @@ class LatestStream<V : Any> private constructor(
             val key = bytes.decodeToString()
             val failed = pulled?.let(failure)
             val value =
-                if (failed == null) pulled?.let { checkNotNull(read(it)) { "a stream was fed $it" } } else null
+                if (failed == null) {
+                    pulled?.takeUnless(absent)?.let { checkNotNull(read(it)) { "a stream was fed $it" } }
+                } else {
+                    null
+                }
             if (value == null) values.remove(key) else values[key] = value
             routes.hand(key, value)
             onKey(key, failed)
@@ -151,14 +157,15 @@ class LatestStream<V : Any> private constructor(
             LatestStream(values) { (it as? BridgeTransfersFastValue.Download)?.progress }
 
         /**
-         * The share of each Activity transfer line's batch bytes done, from 0 to 1, by the line's
-         * [streamKey], none for a line whose latest read failed; a shot's stream holds [values] and
-         * nothing feeds it.
+         * The share of each Activity line's work done, from 0 to 1, by the line's [streamKey], none
+         * for a line with nothing counted or whose latest read failed; a shot's stream holds [values]
+         * and nothing feeds it.
          */
         fun activityBars(values: Map<BridgeActivityLine, Double>? = null): LatestStream<Double> =
             LatestStream(
                 values?.mapKeys { it.key.streamKey },
                 failure = { ((it as? BridgeFastValue.ActivityBar)?.bar as? BridgeActivityBar.Failed)?.error },
+                absent = { (it as? BridgeFastValue.ActivityBar)?.bar is BridgeActivityBar.Uncounted },
             ) { ((it as? BridgeFastValue.ActivityBar)?.bar as? BridgeActivityBar.Share)?.fraction }
 
         /**
@@ -223,7 +230,7 @@ fun LatestStream<BridgeDownloadTransferProgress>.feed(
 
 /**
  * Fill from core. [onLineRead] hears each line core read, on the main thread, with why the read failed, or null
- * where the line has a share.
+ * where it answered.
  */
 @JvmName("feedActivityBars")
 fun LatestStream<Double>.feed(

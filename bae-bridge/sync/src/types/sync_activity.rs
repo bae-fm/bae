@@ -46,14 +46,16 @@ pub struct BridgeDownloadQueueActivity {
     pub paused: bool,
 }
 
-/// A transfer line of the Activity panel whose share the Activity button's ring
-/// can show, in the panel's order.
+/// A line of the Activity panel whose share the Activity button's ring can
+/// show: the transfer lines in the panel's order, then Syncing changes, which
+/// the ring shows only while no other of them moves.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeRingLine {
     Uploading,
     Pinning,
     MovingToThisDevice,
     DownloadingMetadata,
+    SyncingChanges,
 }
 
 /// The ring the Activity button shows while files move or metadata downloads.
@@ -62,8 +64,7 @@ pub enum BridgeActivityRing {
     /// It fills as far as `line`'s bar in the Activity panel, the first line
     /// that moves.
     Fills { line: BridgeRingLine },
-    /// Its arc turns: what moves counts in no line, as a cover being uploaded
-    /// does.
+    /// Its arc turns: what moves counts in no line.
     Turns,
 }
 

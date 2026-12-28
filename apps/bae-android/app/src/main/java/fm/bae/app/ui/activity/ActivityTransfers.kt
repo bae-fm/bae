@@ -34,11 +34,13 @@ import uniffi.bae_bridge_sync.BridgeUploadQueueActivity
 /** What the Transfers section lists: each line is its own read, and a line shows while its read has a row. */
 data class TransferLines(
     val syncing: Boolean,
+    /** The Syncing changes line's bar couldn't be read: the line draws none. */
+    val syncingBarFailed: Boolean,
     val uploads: BridgeUploadQueueActivity?,
     val pins: BridgeDownloadQueueActivity?,
     val metadata: BridgeMetadataActivity?,
 ) {
-    /** The section shows: a pass is moving, a queue's batch holds a release, or anyone is left to download. */
+    /** The section shows: sync is moving, a queue's batch holds a release, or anyone is left to download. */
     val shown: Boolean get() = syncing || uploads != null || pins != null || metadata != null
 }
 
@@ -53,9 +55,17 @@ internal fun LazyListScope.transferRows(
     item { AndroidEyebrow(LocalContext.current.coreString("core.activity.transfers")) }
     if (lines.syncing) {
         item {
+            val source = bar(BridgeActivityLine.SYNCING_CHANGES)
             AndroidTransferLine(
                 title = LocalContext.current.coreString("core.activity.syncing"),
-                batch = null,
+                count = null,
+                // A source whose read failed holds no share, and a followed bar with none is gone.
+                share =
+                    if (lines.syncingBarFailed) {
+                        TransferShare.Followed(source)
+                    } else {
+                        TransferShare.FollowedOrMoving(source)
+                    },
             )
         }
     }
@@ -64,11 +74,8 @@ internal fun LazyListScope.transferRows(
             val context = LocalContext.current
             AndroidTransferLine(
                 title = context.coreString("core.activity.uploading"),
-                batch =
-                    TransferBatch(
-                        count = words.uploadsWait ?: context.releasesDoneText(uploads.batch),
-                        share = TransferShare.Followed(bar(BridgeActivityLine.UPLOADS)),
-                    ),
+                count = words.uploadsWait ?: context.releasesDoneText(uploads.batch),
+                share = TransferShare.Followed(bar(BridgeActivityLine.UPLOADS)),
             )
         }
     }
@@ -78,11 +85,8 @@ internal fun LazyListScope.transferRows(
             val paused = pins.paused
             AndroidTransferLine(
                 title = context.coreString("core.activity.pinning"),
-                batch =
-                    TransferBatch(
-                        count = words.pinsWait ?: context.releasesDoneText(pins.batch),
-                        share = TransferShare.Followed(bar(BridgeActivityLine.PINS)),
-                    ),
+                count = words.pinsWait ?: context.releasesDoneText(pins.batch),
+                share = TransferShare.Followed(bar(BridgeActivityLine.PINS)),
                 modifier = Modifier.clickable(onClick = onOpenDownloads),
                 end = { PausePinning(paused = paused, onClick = { onSetDownloadsPaused(!paused) }) },
             )
@@ -93,28 +97,25 @@ internal fun LazyListScope.transferRows(
             val context = LocalContext.current
             AndroidTransferLine(
                 title = context.coreString("core.activity.downloading_metadata"),
-                batch =
-                    TransferBatch(
-                        count = words.metadataWait ?: context.peopleDoneText(metadata.batch),
-                        share = TransferShare.Fixed(metadata.share),
-                    ),
+                count = words.metadataWait ?: context.peopleDoneText(metadata.batch),
+                share = TransferShare.Fixed(metadata.share),
             )
         }
     }
 }
 
-/**
- * A transfer with a batch: how much of it is done, or what it waits for, and the [share] its bar shows.
- */
-class TransferBatch(
-    val count: String,
-    val share: TransferShare,
-)
-
 /** What fills a transfer line's bar. */
 sealed interface TransferShare {
     /** The share of a queue's batch of bytes done, which [source], core's stream, fills. */
     data class Followed(
+        val source: LatestSource<Double>,
+    ) : TransferShare
+
+    /**
+     * The share [source], core's stream, fills, and a moving bar while it holds none, as for syncing while
+     * nothing counts it.
+     */
+    data class FollowedOrMoving(
         val source: LatestSource<Double>,
     ) : TransferShare
 
@@ -125,13 +126,14 @@ sealed interface TransferShare {
 }
 
 /**
- * A transfer's line: its words, and at the end its [batch]'s count, then [end], and under them a bar of
- * the batch's share, or a moving bar for a transfer with no batch, such as syncing changes.
+ * A transfer's line: its words, and at the end its [count] of what is done, or what it waits for, none for
+ * a transfer that counts nothing, then [end], and under them the bar of its [share].
  */
 @Composable
 fun AndroidTransferLine(
     title: String,
-    batch: TransferBatch?,
+    count: String?,
+    share: TransferShare,
     modifier: Modifier = Modifier,
     end: (@Composable () -> Unit)? = null,
 ) {
@@ -145,12 +147,12 @@ fun AndroidTransferLine(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(text = title, style = ThemeText.body.style, modifier = Modifier.weight(1f))
-            batch?.let {
-                Text(text = it.count, style = ThemeText.body.style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            count?.let {
+                Text(text = it, style = ThemeText.body.style, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             end?.invoke()
         }
-        ShareBar(batch?.share, description = title)
+        ShareBar(share, description = title)
     }
 }
 

@@ -36,6 +36,7 @@ mod models;
 mod name_keys;
 pub mod person_page;
 pub mod person_pages;
+pub mod picture_batch;
 mod search;
 pub mod storage;
 #[cfg(desktop)]
@@ -48,8 +49,10 @@ pub mod upload_batch;
 #[cfg(any(test, feature = "test-utils"))]
 pub mod test_fixtures;
 #[cfg(any(test, feature = "test-utils"))]
-pub use activity_bars::{download_bar_on, upload_bar_on};
-pub use activity_bars::{subscribe_download_bar, subscribe_upload_bar, BatchBar, MovingShare};
+pub use activity_bars::{download_bar_on, picture_bar_on, upload_bar_on};
+pub use activity_bars::{
+    subscribe_download_bar, subscribe_picture_bar, subscribe_upload_bar, BatchBar, MovingShare,
+};
 #[cfg(any(test, feature = "test-utils"))]
 pub use download_batches::download_batch_on;
 pub use search::{LibrarySearchQuery, SEARCH_RESULT_LIMIT};

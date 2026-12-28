@@ -133,6 +133,15 @@ class SyncPullsTest {
         pull(BridgeActivityLine.PINS, share)
         assertEquals(null, store.error.value)
 
+        pull(BridgeActivityLine.SYNCING_CHANGES, failed)
+        assertEquals(true, store.syncingBarFailed.value)
+        assertEquals(NoErrorDisplays.display(failure), store.error.value)
+
+        // A bar with nothing to count is read all the same.
+        pull(BridgeActivityLine.SYNCING_CHANGES, BridgeActivityBar.Uncounted)
+        assertEquals(false, store.syncingBarFailed.value)
+        assertEquals(null, store.error.value)
+
         session.disposeOnMain(scope)
         scope.cancel()
     }

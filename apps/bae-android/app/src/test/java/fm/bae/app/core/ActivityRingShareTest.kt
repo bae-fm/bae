@@ -40,6 +40,7 @@ class ActivityRingShareTest {
             BridgeRingLine.UPLOADING to BridgeActivityLine.UPLOADS,
             BridgeRingLine.PINNING to BridgeActivityLine.PINS,
             BridgeRingLine.MOVING_TO_THIS_DEVICE to BridgeActivityLine.MOVING_TO_THIS_DEVICE,
+            BridgeRingLine.SYNCING_CHANGES to BridgeActivityLine.SYNCING_CHANGES,
         )) {
             assertEquals(RingShare.Followed(store.bar(bar), turnsWithoutShare = true), share(line))
         }

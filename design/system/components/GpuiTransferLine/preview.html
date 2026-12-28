@@ -1,4 +1,4 @@
-<!-- @dsCard section="Windows and Linux" group="Waits, notices and errors" height=420 -->
+<!-- @dsCard section="Windows and Linux" group="Waits, notices and errors" height=500 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>GpuiTransferLine</title></head>
@@ -9,6 +9,7 @@
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Syncing', h(B.GpuiTransferLine, { label: 'Syncing changes' })),
+    W('Syncing counted', h(B.GpuiTransferLine, { label: 'Syncing changes', progress: 0.6 })),
     W('Uploading', h(B.GpuiTransferLine, { label: 'Uploading', count: '1 of 3 releases', progress: 0.4, pausable: true })),
     W('Waiting', h(B.GpuiTransferLine, { label: 'Uploading', count: 'Waiting for Wi-Fi', progress: 0.4, pausable: true })),
     W('Paused', h(B.GpuiTransferLine, { label: 'Pinning', count: 'Paused', progress: 0.3, pausable: true, paused: true })),

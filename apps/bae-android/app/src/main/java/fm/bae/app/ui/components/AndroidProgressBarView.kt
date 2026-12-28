@@ -63,7 +63,18 @@ class AndroidProgressBarView(
 
     private val following =
         ValueFollowing<Double> { share, arrival ->
-            if (share == null) clearProgress() else showFraction(share.toFloat(), arrival)
+            if (share == null) showNoShare() else showFraction(share.toFloat(), arrival)
+        }
+
+    /**
+     * Whether a followed bar with no share moves, as for work that nothing counts yet, or is gone, as for one
+     * whose byte measurement is absent.
+     */
+    var movesWithoutShare = false
+        set(value) {
+            if (field == value) return
+            field = value
+            if (showing !== counted) showNoShare()
         }
 
     /** The filled part's end, in pixels from the track's start, which a pushed fraction glides. */
@@ -141,6 +152,10 @@ class AndroidProgressBarView(
     /** Hides the bar while the byte measurement it needs is absent. */
     fun clearProgress() {
         show(Showing.Nothing)
+    }
+
+    private fun showNoShare() {
+        if (movesWithoutShare) showMoving() else clearProgress()
     }
 
     /** Shows a piece crossing the track, while a step counts nothing. */

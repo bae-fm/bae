@@ -12191,7 +12191,7 @@
    "w": 520,
    "x": 6400,
    "y": 2520,
-   "text": "How a transfer line counts (macOS and Android):\n- The count is releases done of the batch: \u201c1 of 3 releases\u201d. A release counts as done once all its files are.\n- The bar is bytes, not releases: the bytes done of the whole batch\u2019s bytes. It moves while a release\u2019s files transfer, even while the count stays put.\n- Uploads count the bytes the provider confirmed (coven\u2019s upload progress); pins and moves to This Mac count the bytes downloaded and verified.\n- A batch is everything the queue has held since it was last empty, so both the count\u2019s total and the bar\u2019s total only grow, and start over once the queue empties.\n- Syncing changes has no count, so its bar moves."
+   "text": "How a transfer line counts (macOS and Android):\n- The count is releases done of the batch: \u201c1 of 3 releases\u201d. A release counts as done once all its files are.\n- The bar is bytes, not releases: the bytes done of the whole batch\u2019s bytes. It moves while a release\u2019s files transfer, even while the count stays put.\n- Uploads count the bytes the provider confirmed (coven\u2019s upload progress); pins and moves to This Mac count the bytes downloaded and verified.\n- A batch is everything the queue has held since it was last empty, so both the count\u2019s total and the bar\u2019s total only grow, and start over once the queue empties.\n- Syncing changes has no count. Its bar fills by the first of: the bytes of the pictures being uploaded; the bytes of the changes the pass sends; in a long pass, the changes read and applied. Otherwise it moves."
   },
   "set-import-discogs-tip": {
    "page": "settings",

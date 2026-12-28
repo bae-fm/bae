@@ -184,7 +184,8 @@ extension SyncActivityStore {
     }
 }
 
-/// A pass running, then the Uploading, Pinning and Moving to This Mac lines, each
+/// Syncing changes, with a bar of what sync has moved, or the moving bar while
+/// nothing counts it, then the Uploading, Pinning and Moving to This Mac lines, each
 /// while its batch holds a release, counting its releases done or showing
 /// what holds its queue back in the count's place, with a bar of its batch's
 /// bytes. Each queue's line ends in the button that pauses it. Last, the
@@ -205,7 +206,11 @@ private struct TransferRows: View {
                     title: localizedCoreString("core.activity.syncing"),
                     count: nil,
                     queue: nil,
-                    bar: .moving
+                    // A failed read of the bar leaves the track empty, as it
+                    // does a queue's line.
+                    bar: store.syncingBarFailed
+                        ? .share(0)
+                        : .followedOrMoving(store.bar(.syncingChanges))
                 )
             }
             if let uploads = store.uploads {

@@ -22,6 +22,7 @@ pub enum SyncActivityRead {
     UploadsBar,
     PinsBar,
     MovingToThisDeviceBar,
+    SyncingBar,
 }
 
 type Failures = Entity<BTreeMap<SyncActivityRead, BridgeError>>;
@@ -61,7 +62,8 @@ impl SyncActivityStore {
         &self.indicator
     }
 
-    /// Whether coven's sync state is syncing: the panel's Syncing changes line shows while it is.
+    /// Whether the panel's Syncing changes line shows: coven's sync state is syncing, or bae
+    /// sends a picture.
     pub fn syncing(&self) -> &Entity<bool> {
         &self.syncing
     }
@@ -96,8 +98,7 @@ impl SyncActivityStore {
         &self.failures
     }
 
-    /// The share of a transfer line's batch bytes done, which the stream hands the view that draws
-    /// its bar.
+    /// The share of a line's work done, which the stream hands the view that draws its bar.
     pub fn bar(&self, line: BridgeActivityLine) -> LatestSource<f64> {
         self.bars.bar(line)
     }
@@ -113,6 +114,7 @@ impl SyncActivityStore {
             BridgeRingLine::Uploading => BridgeActivityLine::Uploads,
             BridgeRingLine::Pinning => BridgeActivityLine::Pins,
             BridgeRingLine::MovingToThisDevice => BridgeActivityLine::MovingToThisDevice,
+            BridgeRingLine::SyncingChanges => BridgeActivityLine::SyncingChanges,
             BridgeRingLine::DownloadingMetadata => {
                 return self
                     .metadata
@@ -122,6 +124,11 @@ impl SyncActivityStore {
             }
         };
         RingShare::Followed { source: self.bar(line), turns_without_share: true }
+    }
+
+    /// Whether the Syncing changes line's bar failed to read, until it is read again.
+    pub fn syncing_bar_failed(&self, cx: &App) -> bool {
+        self.failures.read(cx).contains_key(&SyncActivityRead::SyncingBar)
     }
 
     pub fn apply_indicator(&self, indicator: BridgeSyncIndicator, cx: &mut App) {
@@ -162,7 +169,7 @@ impl SyncActivityStore {
         record(&self.failures, error, read, cx);
     }
 
-    /// Fill the transfer lines' bars, keeping each line's failed read until that line is read
+    /// Fill the lines' bars, keeping each line's failed read until that line is read
     /// again. `log` hears each failed read.
     pub fn feed_bars(
         &self,
@@ -182,6 +189,7 @@ impl SyncActivityStore {
                     BridgeActivityLine::MovingToThisDevice => {
                         SyncActivityRead::MovingToThisDeviceBar
                     }
+                    BridgeActivityLine::SyncingChanges => SyncActivityRead::SyncingBar,
                 };
                 match failure {
                     Some(error) => {

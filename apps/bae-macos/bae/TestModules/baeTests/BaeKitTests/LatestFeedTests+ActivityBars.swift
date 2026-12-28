@@ -121,6 +121,11 @@ extension LatestFeedTests {
                 bar: .movingToThisDevice,
                 share: 0.3
             ),
+            RingLine(
+                filled: .syncingChanges,
+                bar: .syncingChanges,
+                share: 0.4
+            ),
         ]
         for line in lines {
             try await read(line.bar, line.share, from: handle, into: store)
@@ -185,6 +190,34 @@ extension LatestFeedTests {
         try await Wait.until { store.error != nil }
         #expect(stroke.animationKeys()?.contains("turn") == true)
         #expect(stroke.strokeEnd == 0.25)
+    }
+
+    @Test("a Syncing changes bar with nothing counted is read and holds none")
+    func anUncountedBarIsReadAndHoldsNoShare() async throws {
+        let handle = ActivityBarsHandle()
+        let store = SyncActivityStore()
+        let feed = store.feedBars(from: handle, bugReporter: .recording())
+        defer { feed.cancel() }
+        let shown = ShownShare()
+        let following = ValueFollowing<Double> { value, _ in shown.last = value
+        }
+        defer { following.stop() }
+        following.follow(store.bar(.syncingChanges))
+        try await read(.syncingChanges, 0.3, from: handle, into: store)
+
+        deliver(
+            .syncingChanges,
+            .failed(
+                error: .Diagnostic(category: .database, detail: "no bar")
+            ),
+            from: handle
+        )
+        try await Wait.until { store.syncingBarFailed }
+
+        deliver(.syncingChanges, .uncounted, from: handle)
+        try await Wait.until { !store.syncingBarFailed }
+        #expect(shown.last == nil)
+        #expect(store.error == nil)
     }
 
     /// What `source` holds now.

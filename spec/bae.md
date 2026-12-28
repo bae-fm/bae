@@ -8155,16 +8155,17 @@ bae downloads about people (§2.3, *A person's data*). It also indicates any
 problem the person has not dismissed from the Activity panel, even when files
 are moving. Dismissing every problem clears that indication. The button shows a
 progress ring while files move or bae downloads metadata, whatever holds the
-queues. The ring fills as far as the first transfer line that moves, in the
-panel's order: *Uploading*, while a file of a release is being sent and nothing
-holds the upload queue; *Pinning* or *Moving to This Mac*, while the release the
-download queue downloads is of that kind and nothing holds that queue; and
-*Downloading metadata*, while people's data downloads. For the three transfer
-lines the ring follows the source of the line's bar, and for *Downloading
-metadata* it shows the share of the line's query. While files move and no line
-does, as while a cover is being uploaded, and while the named line has no share
-yet or its bar's read failed, a quarter arc turns in the ring in place of a
-share. The ring is drawing only: a screen reader reads the button by its name.
+queues. The ring fills as far as the first of these lines that moves:
+*Uploading*, while a file of a release is being sent and nothing holds the
+upload queue; *Pinning* or *Moving to This Mac*, while the release the download
+queue downloads is of that kind and nothing holds that queue; *Downloading
+metadata*, while people's data downloads; and *Syncing changes*, while a file is
+being sent, such as a cover. For the transfer lines and *Syncing changes* the
+ring follows the source of the line's bar, and for *Downloading metadata* it
+shows the share of the line's query. While files move and no line does, as
+while a release downloads and the download queue is held, and while the named
+line has no share or its bar's read failed, a quarter arc turns in the ring in
+place of a share. The ring is drawing only: a screen reader reads the button by its name.
 When the button shows no ring, it shows a pause symbol while the upload or download
 queue is held with at least one waiting release. A queue is held while the
 Activity panel shows *Paused*, *Waiting for network*, *Waiting for Wi-Fi* or
@@ -8186,8 +8187,8 @@ whether metadata waits. There is a ring while a file is being sent, the download
 queue downloads a release, or people are left to download and nothing makes the
 downloads wait, and the query names the line it fills by, or none, when the arc
 turns. The panel lists sync's failure and the full disk under *Needs
-attention* from that query. A second query returns whether coven's sync state
-says Syncing, which the Syncing changes line shows. The Uploading, Pinning and
+attention* from that query. A second query returns whether the Syncing changes
+line shows: coven's sync state says Syncing, or bae is sending a picture. The Uploading, Pinning and
 Moving to This Mac lines each have a query that returns a row only while the
 line's batch holds a release: the batch's done and total counts and what holds
 the line's queue. The Downloading metadata line's query returns a row only
@@ -8209,10 +8210,11 @@ first such write and adds no entry for later ones, and the entry stays until
 the person dismisses it or the library closes. While sync's own failure is a
 full disk, sync's entry stands for both. A failure to read the sync state stays
 listed until that read answers again. On the Mac, iPhone, Windows and Linux
-apps a failed read of a transfer line's bar stays listed until bae reads that
-line's bar again, whatever the other lines' bars do. Android does the same for
-the Uploading and Pinning lines, and lists no failed read for Moving to This
-Mac, a line a phone does not have. bae draws no bar for a line whose last read
+apps a failed read of the bar of a transfer line or of Syncing changes stays
+listed until bae reads that line's bar again, whatever the other lines' bars
+do. Android does the same for the Uploading, Pinning and Syncing changes lines,
+and lists no failed read for Moving to This Mac, a line a phone does not
+have. bae draws no bar for a line whose last read
 failed, even while the line's transfers progress, until it reads that line
 again (§9.2). A file that can't move shows where the person can retry or cancel
 it, on its release in Storage Manager, and a change that can't go out shows in
@@ -8224,9 +8226,33 @@ words and causes, and on iOS an alert. Each problem offers dismissal without
 fixing it. The problem still shows where the person can fix it, and a problem
 that leaves the list and comes back shows again. While a library is open these
 problems show only there. Then *Transfers* lists each operation and its
-progress. Syncing changes shows without a count while coven's sync state says
-Syncing (a pass receiving or sending, a file a write waits for uploading, or
-the next pass's turn with nothing holding it). Uploading ("1 of 2 releases")
+progress.
+
+*Syncing changes* shows while coven's sync state says Syncing (a pass receiving
+or sending, a file a write waits for uploading, or the next pass's turn with
+nothing holding it), and while bae sends a picture. A picture here is a queued
+file that no release file names: a cover's files, a file preview, an embedded
+picture, a person's image, an avatar or a catalog cover. The line has no count.
+Its bar shows the first of these that holds:
+
+- While a picture is being sent, the share of the picture batch's bytes: the
+  bytes of its stored pictures, plus each picture being sent times how much of
+  its object coven has sent, over the batch's bytes. The batch is the pictures
+  queued since none was left to store (`picture_batch`). It empties once
+  storage has the bytes of each, also while a picture's upload still waits for
+  the release files that coven uploads with it, and a picture that leaves the
+  queue without being stored, as when its cover is replaced, leaves the batch.
+- While the pass sends changes, the share of the slot it claimed that it has
+  sent.
+- While a long pass reads changes, once it has looked for the last slot, which
+  it does after reading 32: the slots read plus the slots applied, over twice
+  the slots it reads.
+- Otherwise, as in a short pass, the bar moves back and forth.
+
+A pass that only polls writes nothing and shows nothing, and bae makes no
+storage request to learn a total.
+
+Uploading ("1 of 2 releases")
 comes next, then Pinning ("1 of 3 releases"), which opens the Pinning screen on
 phones. The desktop also shows *Moving to This Mac* on macOS or *Moving to This
 computer* on Windows and Linux ("0 of 1 release"). A move to this device
@@ -8249,7 +8275,8 @@ since it was last empty, so a count only grows, and it starts over once the
 queue empties. Pinning and Moving to This Mac share the download queue but each
 counts its own batch: the releases queued to pin, or to make local, since none
 of that kind waited or downloaded. Uploading counts the releases with files
-queued to upload; a cover or picture on its way counts in no line. A release
+queued to upload; a cover or picture on its way adds nothing to that count, and
+shows under Syncing changes. A release
 that leaves its batch without finishing, cancelled, failed or removed from the
 library, stays in the count and never counts as done. A queue's hold (Paused,
 Waiting for network, and for uploads Waiting for Wi-Fi or Retrying at its time)
@@ -13185,6 +13212,7 @@ What the library lists, bae-views' part, kept by its triggers:
 | `release_listing` | release, keyed by the release: what the Storage manager (§4.2) sorts and filters it by — its album's title key and credit key, its media, when it was added, the year it shows (its own, else its album's), and from its `release_storage` row its files' count and size, whether they are uploaded and how many are pinned and queued — whether the download queue holds it waiting or downloading, and whether it holds it failed; whether a move of it failed; and where it sorts by storage, worked out from those: a failed download or move, uploading, pinning (a download in the queue), local, pinned, in storage only. Each way of each of the list's sorts is a column that sorts ascending and is never NULL, stored or generated from those, a descending text one in the `descending` collation, with an index that leads with it, alone and under the uploaded filter. A window of the list is a statement for its sort and filter, which reads from a row's key in that sort's index, and a window from the list's top is another, which reads from that index's first row; a searched list's window is a statement for its sort that sorts the releases the search finds and reads from a row's key, or from the first of them for a window from the top. A window from a row's key also counts the rows before the key, in a second statement of the same live query, so a write to `release_listing` reruns a full window, searched or not, only when the written row's value in the column the window sorts by first, before the write or after it, sorts at or before the last row's (coven's spec). The phones' Releases page (§4.2) reads these rows sorted by the album title's key, then when the release was added, then id: its windows from the title index, and those filtered by whether the row's files are all pinned here from an index that leads with that. The Subsonic server (§8.1) lists releases by title from the title index, and has an index for the latest added first and one for each way of the year, each going on with when the release was added and its id |
 | `storage_totals` | value of a release's `release_storage` uploaded flag (local, uploaded), keyed by it: how many releases hold it and their files' total size, which the Storage manager (§4.2) reads as its count and total size under the Local and Uploaded filters, and adds up under All, when no search narrows the list |
 | `upload_batch` | release with files queued to upload since none had any, which the Activity panel's Uploading line counts (§6.4) |
+| `picture_batch` | picture queued to upload since none was left to store, with its size and whether storage has its bytes, which the Activity panel's Syncing changes bar counts (§6.4). Triggers on coven's upload queue keep it, and a function that runs before a write or another device's changes commit empties it once no picture is left to store |
 | `album_search`, `track_search`, `work_search`, `artist_search`, `artist_other_name_search` | album title, track title, work title, artist name and sort name, or other name, lowercased, in an FTS5 trigram index library search (§2.3) matches against, beside the searched row's key |
 | `album_search_entry`, `track_search_entry`, `work_search_entry`, `artist_search_entry`, `artist_other_name_search_entry` | searched row, keyed by its own key: the integer its search row is found by; a track's and a work's entry also holds its title's sort key, which bae writes with the title and again when the device's language changes, and an index in title order that library search reads its first tracks and works from, stopping at its limit |
 

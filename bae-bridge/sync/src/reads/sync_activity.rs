@@ -13,17 +13,19 @@ use bae_store::{at_most_one, DbError, Store};
 use bae_sync_status::full_disk::FullDiskCauses;
 use bae_sync_status::sync_status::fragments::CurrentSyncStatus;
 use bae_transfers::DownloadKind;
+use bae_views::picture_batch::PictureSending;
 
-// Whether anything moves, the first transfer line that does, whether a queue is
+// Whether anything moves, the first line that does, whether a queue is
 // held with its line showing, and whether metadata only waits: one row.
 // Something moves while this process sends a file, the download queue downloads
 // a release or people's data downloads, which it does while anyone is left to
-// download and nothing makes the downloads wait. `moving_line` names the first
-// line that moves in the panel's order, NULL while what moves counts in no
-// line: Uploading while a release's file is being sent and nothing holds the
+// download and nothing makes the downloads wait. `moving_line` names the line
+// the ring follows, NULL while what moves counts in no line: the first that
+// holds of Uploading while a release's file is being sent and nothing holds the
 // upload queue; Pinning or Moving to this device while the release downloading
 // is of that kind and nothing holds the download queue; Downloading metadata
-// while people's data downloads. A queue is held while it has a wait, a line of
+// while people's data downloads; and Syncing changes while a file is being
+// sent. A queue is held while it has a wait, a line of
 // its own shows (the upload batch or a download batch holds a release) and
 // nothing moves.
 coven::fragment!(
@@ -46,6 +48,7 @@ coven::fragment!(
                    THEN 'moving_to_this_device'
                WHEN people.metadata_queued AND people.metadata_wait IS NULL
                    THEN 'downloading_metadata'
+               WHEN sending.upload_sending THEN 'syncing_changes'
            END AS moving_line,
            NOT (sending.upload_sending OR downloads.download_active_kind IS NOT NULL
                 OR (people.metadata_queued AND people.metadata_wait IS NULL))
@@ -94,16 +97,18 @@ coven::read!(
 "#
 );
 
-// Whether coven's sync state is syncing, which the panel's Syncing changes
-// line shows: a pass is moving, or a file is being sent or downloaded.
+// Whether the panel shows its Syncing changes line: coven's sync state is
+// syncing, as a pass moves or a file is sent or downloaded, or bae sends a
+// picture, such as a cover's original, that coven's state leaves out.
 coven::read!(
     SyncingShown
     record Option<BridgeSyncing> {
-        syncing: bool = crate::reads::sync_activity::syncing(current)?,
+        syncing: bool = crate::reads::sync_activity::syncing(current, pictures)?,
     },
     r#"
-    SELECT current.*
+    SELECT current.*, pictures.*
     FROM @bae_sync_status::sync_status::fragments::CurrentSyncStatus AS current
+    JOIN @bae_views::picture_batch::PictureSending AS pictures ON 1
 "#
 );
 
@@ -207,6 +212,7 @@ pub(crate) fn ring(
             "pinning" => Ok(BridgeRingLine::Pinning),
             "moving_to_this_device" => Ok(BridgeRingLine::MovingToThisDevice),
             "downloading_metadata" => Ok(BridgeRingLine::DownloadingMetadata),
+            "syncing_changes" => Ok(BridgeRingLine::SyncingChanges),
             _ => Err(DbError::unreadable("the activity ring's line", &name)),
         })
         .transpose()?;
@@ -231,8 +237,13 @@ pub(crate) fn full_disk(
     Ok(stopped.listed_beside(current)?.map(BridgeError::from_core))
 }
 
-pub(crate) fn syncing(current: CurrentSyncStatus) -> Result<bool, DbError> {
-    Ok(current.into_snapshot()?.syncing())
+/// Whether the Syncing changes line shows: sync is syncing, or bae sends a
+/// picture.
+pub(crate) fn syncing(
+    current: CurrentSyncStatus,
+    pictures: PictureSending,
+) -> Result<bool, DbError> {
+    Ok(current.into_snapshot()?.syncing() || pictures.sending())
 }
 
 pub(crate) fn upload_wait(held: UploadQueueHeld) -> Result<Option<BridgeUploadQueueWait>, DbError> {
@@ -256,7 +267,7 @@ pub(crate) fn subscribe_sync_indicator(
     })
 }
 
-/// Follow whether sync is syncing.
+/// Follow whether the Syncing changes line shows.
 pub(crate) fn subscribe_syncing(store: &Store) -> coven::LiveQuery<BridgeSyncing, DbError> {
     store.subscribe(SyncingShownParams {}).process(|rows| {
         SyncingShownRow::records(rows)?

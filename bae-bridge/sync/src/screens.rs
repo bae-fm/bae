@@ -34,8 +34,7 @@ pulled_read! {
 }
 
 pulled_read! {
-    /// Whether coven's sync state is syncing, which the Activity panel's
-    /// Syncing changes line shows.
+    /// Whether the Activity panel's Syncing changes line shows.
     SyncingSubscription:
         LiveValues<BridgeSyncing> => BridgeSyncing,
     converted by std::convert::identity,

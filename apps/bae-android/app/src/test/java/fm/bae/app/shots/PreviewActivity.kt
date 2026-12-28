@@ -24,7 +24,7 @@ internal data class PreviewActivity(
 internal val idleActivity =
     PreviewActivity(
         indicator = BridgeSyncIndicator(ring = null, held = false, metadataWaiting = false, failure = null, fullDisk = null),
-        lines = TransferLines(syncing = false, uploads = null, pins = null, metadata = null),
+        lines = TransferLines(syncing = false, syncingBarFailed = false, uploads = null, pins = null, metadata = null),
     )
 
 /** A library mid-sync: releases uploading and pinning and, when [needsAttention], sync failing until the person
@@ -50,6 +50,7 @@ internal fun PreviewData.syncActivity(needsAttention: Boolean): PreviewActivity 
         lines =
             TransferLines(
                 syncing = true,
+                syncingBarFailed = false,
                 uploads =
                     BridgeUploadQueueActivity(
                         batch = BridgeTransferBatch(done = 1u, total = 2u),

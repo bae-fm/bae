@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Waits, notices and errors" height=420 -->
+<!-- @dsCard section="macOS" group="Waits, notices and errors" height=500 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacTransferLine</title></head>
@@ -11,6 +11,7 @@
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Syncing', h(B.MacTransferLine, { label: 'Syncing changes' })),
+    W('Syncing counted', h(B.MacTransferLine, { label: 'Syncing changes', progress: 0.6 })),
     W('Uploading', h(B.MacTransferLine, { label: 'Uploading', count: '1 of 3 releases', progress: 0.4, pausable: true })),
     W('Waiting', h(B.MacTransferLine, { label: 'Uploading', count: 'Waiting for Wi-Fi', progress: 0.4, pausable: true })),
     W('Paused', h(B.MacTransferLine, { label: 'Pinning', count: 'Paused', progress: 0.3, pausable: true, paused: true })),

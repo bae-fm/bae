@@ -246,6 +246,12 @@ fn the_ring_shows_the_share_of_the_line_it_fills_by(cx: &mut TestAppContext) {
     assert!(turns(cx));
     assert_eq!(test.failures.take(), [error]);
 
+    let syncing = fills(BridgeRingLine::SyncingChanges);
+    let RingShare::Followed { source, turns_without_share: true } = share_of(cx, syncing) else {
+        panic!("the ring follows the Syncing changes bar, and turns while it has no share")
+    };
+    assert!(source.is_same(&test.activity.bar(BridgeActivityLine::SyncingChanges)));
+
     drop(ring);
     test.finish("Show the ring's share", cx);
 }
@@ -263,6 +269,26 @@ fn bar_change(key: &[u8], value: BridgeFastValue) -> BridgeFastValueChange {
 /// A line's bar whose latest read failed with `error`.
 fn failed(error: &BridgeError) -> BridgeFastValue {
     BridgeFastValue::ActivityBar { bar: BridgeActivityBar::Failed { error: error.clone() } }
+}
+
+#[gpui::test]
+fn a_syncing_bar_with_nothing_counted_is_read(cx: &mut TestAppContext) {
+    let test = ActivityTest::new(cx);
+    let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "the read failed");
+    let push = |value| test.fake.bars.owe(Ok(vec![bar_change(b"3", value)]));
+    let failed_read = |cx: &TestAppContext| cx.read(|cx| test.activity.syncing_bar_failed(cx));
+
+    push(failed(&error));
+    test.settle(cx);
+    assert!(failed_read(cx));
+    assert_eq!(test.failures.take(), [error]);
+
+    push(BridgeFastValue::ActivityBar { bar: BridgeActivityBar::Uncounted });
+    test.settle(cx);
+    assert!(!failed_read(cx));
+    assert_eq!(cx.read(|cx| test.activity.error(cx).cloned()), None);
+
+    test.finish("Read a Syncing changes bar with nothing counted", cx);
 }
 
 #[gpui::test]

@@ -26,12 +26,15 @@ pub enum BridgeArtworkUnreadable {
 
 bae_diagnostics::kind_only_error!(name BridgeArtworkUnreadable);
 
-/// A transfer line's bar, as the line's latest read left it.
+/// An Activity line's bar, as the line's latest read left it.
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeActivityBar {
-    /// The share of the line's batch bytes done, from 0 to 1.
+    /// The share of the line's work done, from 0 to 1.
     Share { fraction: f64 },
-    /// Why the line's latest read failed. The line has no share until it is
+    /// Nothing counts what the line waits for, as in a short sync pass: its
+    /// bar moves back and forth. The Syncing changes line alone says so.
+    Uncounted,
+    /// Why the line's latest read failed. The line has no bar until it is
     /// read again.
     Failed { error: bae_bridge_shared::BridgeError },
 }
@@ -40,7 +43,7 @@ pub enum BridgeActivityBar {
 /// `FastValueStream` holds it. A stream holds one variant for every key.
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeFastValue {
-    /// A transfer line's bar; keyed by the Activity line, under the key
+    /// An Activity line's bar; keyed by the Activity line, under the key
     /// `BridgeActivityLine` gives it.
     ActivityBar { bar: BridgeActivityBar },
     /// How far an open of a library has come; a stream's one key, `""`,
@@ -60,7 +63,7 @@ pub enum BridgeFastValue {
     ClosingStep { progress: super::BridgeClosingProgress },
 }
 
-/// A transfer line of the Activity panel, as the stream of the Activity bars
+/// A line of the Activity panel with a bar, as the stream of the Activity bars
 /// keys its bar. Each app asks `stream_key` for a line's key, and finds the
 /// line a reported key names among the lines' keys.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -68,6 +71,7 @@ pub enum BridgeActivityLine {
     Uploads,
     Pins,
     MovingToThisDevice,
+    SyncingChanges,
 }
 
 #[uniffi::export]

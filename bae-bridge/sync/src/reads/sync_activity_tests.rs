@@ -402,10 +402,10 @@ async fn the_ring_fills_by_the_first_line_that_moves() {
     assert_eq!(uploaded.unwrap(), 1);
 }
 
-/// A cover being uploaded while a release's files wait for a retry counts in
-/// no line, so the ring's arc turns.
+/// While a cover is uploaded and a release's files wait for a retry, the
+/// Syncing changes line shows and the ring fills as far as its bar.
 #[test]
-fn a_cover_being_uploaded_while_a_releases_files_wait_turns_the_arc() {
+fn a_cover_being_uploaded_while_a_releases_files_wait_fills_by_syncing_changes() {
     // Stopped, so the file's retry never comes.
     let clock: coven::ClockRef = std::sync::Arc::new(coven::FixedClock::new(std::time::UNIX_EPOCH));
     run_on_library_with_storage_on(
@@ -445,9 +445,11 @@ fn a_cover_being_uploaded_while_a_releases_files_wait_turns_the_arc() {
             created.await.unwrap();
             let mut indicator = store.results(subscribe_sync_indicator(store));
             bae_app_base::followed::value_matching(&mut indicator, |next| {
-                next.ring == Some(BridgeActivityRing::Turns)
+                next.ring == fills(BridgeRingLine::SyncingChanges)
             })
             .await;
+            let mut syncing = store.results(subscribe_syncing(store));
+            bae_app_base::followed::value_matching(&mut syncing, |next| next.syncing).await;
             resume.send(()).unwrap();
         },
     );

@@ -186,7 +186,8 @@ private struct IosActivitySheet: View {
         if store.syncing {
             IosTransferLine(
                 label: localizedCoreString("core.activity.syncing"),
-                progress: .indeterminate
+                progress: store.syncingBarFailed
+                    ? .unread : .followed(bar: store.bar(.syncingChanges))
             )
         }
         if let uploads = store.uploads {
