@@ -49,6 +49,9 @@ pub(super) struct ActiveRoots {
     /// What the last write that succeeded stored there, so a change that
     /// leaves it as it was writes nothing.
     written: crate::folder_scan_status::HeldRootScans,
+    /// Told which roots are running after each write, for the count of how far
+    /// their scans have got.
+    scan_counter: crate::scan_counts::ScanCounter,
 }
 
 /// What one root has going.
@@ -217,6 +220,7 @@ impl ActiveRoots {
         scan_completions: mpsc::UnboundedSender<RootScanCompletion>,
         removal_completions: mpsc::UnboundedSender<RootRemovalCompletion>,
         tables: crate::tables::ImportTables,
+        scan_counter: crate::scan_counts::ScanCounter,
     ) -> Self {
         Self {
             roots: HashMap::new(),
@@ -234,6 +238,7 @@ impl ActiveRoots {
             unstored_failures: HashMap::new(),
             tables,
             written: crate::folder_scan_status::HeldRootScans::new(),
+            scan_counter,
         }
     }
 
@@ -273,6 +278,12 @@ impl ActiveRoots {
             return Ok(());
         }
         self.tables.hold_root_scans(held.clone()).await?;
+        let running = held
+            .iter()
+            .filter(|(_, scan)| matches!(scan, crate::folder_scan_status::HeldRootScan::Running))
+            .map(|(path, _)| path.clone())
+            .collect();
+        self.scan_counter.scanning(running);
         self.written = held;
         Ok(())
     }

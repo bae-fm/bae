@@ -74,6 +74,9 @@ fn picked(
             let mut sides = one_side(vec![audio]);
             sides[0].runs.insert(0, BridgeTrackTableRun::Sheet { sheet, rows: Vec::new() });
             after.tracks = Some(sides);
+            // The save measures the release's audio and reads no other file.
+            after.files_to_read = Some(Vec::new());
+            after.changed_parts.insert(ReleaseEditPart::FilesToRead);
         }
         ReleaseFormChange::SheetFile { audio_file_id: Some(file), .. } => {
             assert_eq!(file, REPLACEMENT.0);
@@ -197,9 +200,8 @@ async fn file_picked_for_a_sheet_shows_in_the_draft(_cx: &mut TestAppContext) {
 /// shows its ring and no line.
 #[gpui::test]
 async fn a_save_that_reads_no_file_shows_its_ring(_cx: &mut TestAppContext) {
-    let mut opening = saved(sides());
-    opening.files_to_read = Some(Vec::new());
-    let mut editor = SavedEditor::open(opening, picked).await;
+    let mut editor = open().await;
+    editor.pick_line("sheet-place-disc.cue", IGNORED, 2);
     assert_eq!(editor.spinners(), 0);
     editor.window.app.host.line.hold("save_release_edit");
     editor.press_answering("Save", SAVE, 1);

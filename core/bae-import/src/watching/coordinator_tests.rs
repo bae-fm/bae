@@ -247,6 +247,7 @@ async fn a_network_folder_found_unchanged_is_checked_again() {
         scan_completions,
         removal_completions,
         tables.clone(),
+        crate::scan_counts::ScanCounter::new(),
     );
     let (checked_tx, mut checks) = tokio::sync::mpsc::unbounded_channel();
     let mut coordinator = crate::watching::coordinator::Coordinator::new(

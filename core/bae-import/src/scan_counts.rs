@@ -3,12 +3,14 @@
 //! moves many times a second, so no table stores it, and the apps follow it on
 //! a stream.
 //!
-//! The sum covers the roots that have scanned since none was scanning. A root
-//! whose pass read it stays in the sum until then, so the sum does not fall as
-//! one of its roots ends. A pass that ends any other way takes its root's
-//! count out, and a root's next pass counts it from the beginning.
+//! The coordinator says which roots it holds as scanning, from a pass being
+//! owed to the last one ending, and the sum covers the roots that have scanned
+//! since it held none. A root whose pass read it stays in the sum until then,
+//! so the sum does not fall as one of its roots ends. A pass that ends any
+//! other way takes its root's count out, and so does holding the root as
+//! scanning again, whose next pass counts it from the beginning.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio::sync::watch;
@@ -38,49 +40,60 @@ pub struct ScanCounts {
     pub total: Option<FolderCount>,
 }
 
-/// One root in the sum.
-struct CountedRoot {
-    /// `None` until the pass lists the root.
-    folders: Option<FolderCount>,
-    /// Whether the root's pass is still reading it.
-    reading: bool,
+#[derive(Default)]
+struct Counted {
+    /// The roots the coordinator holds as scanning.
+    scanning: HashSet<PathBuf>,
+    /// Each root in the sum; `None` until its pass lists it.
+    roots: HashMap<PathBuf, Option<FolderCount>>,
 }
-
-type CountedRoots = HashMap<PathBuf, CountedRoot>;
 
 /// Keeps the count of each whole-folder pass.
 #[derive(Clone)]
 pub(crate) struct ScanCounter {
-    roots: Arc<watch::Sender<CountedRoots>>,
+    counted: Arc<watch::Sender<Counted>>,
 }
 
 impl ScanCounter {
     pub(crate) fn new() -> Self {
-        Self { roots: Arc::new(watch::Sender::new(HashMap::new())) }
+        Self { counted: Arc::new(watch::Sender::new(Counted::default())) }
     }
 
-    /// Count a pass over `root` from now on. When no pass is reading, the sum
-    /// starts again with this root.
-    pub(crate) fn begin(&self, root: &Path) -> PassCount {
-        self.roots.send_modify(|roots| {
-            if !roots.values().any(|counted| counted.reading) {
-                roots.clear();
+    /// The coordinator holds `roots`, and no other root, as scanning. A root it
+    /// did not hold before leaves the sum, to be counted again, and the first
+    /// root after it held none starts the sum again.
+    pub(crate) fn scanning(&self, roots: HashSet<PathBuf>) {
+        self.counted.send_if_modified(|counted| {
+            let before = counted.roots.len();
+            if counted.scanning.is_empty() && !roots.is_empty() {
+                counted.roots.clear();
             }
-            roots.insert(root.to_path_buf(), CountedRoot { folders: None, reading: true });
+            for root in roots.difference(&counted.scanning) {
+                counted.roots.remove(root);
+            }
+            counted.scanning = roots;
+            counted.roots.len() != before
         });
-        PassCount { roots: self.roots.clone(), root: root.to_path_buf(), read_the_root: false }
+    }
+
+    /// Count a pass over `root` from now on.
+    pub(crate) fn begin(&self, root: &Path) -> PassCount {
+        self.counted.send_modify(|counted| {
+            counted.roots.insert(root.to_path_buf(), None);
+        });
+        PassCount { counted: self.counted.clone(), root: root.to_path_buf(), read_the_root: false }
     }
 
     /// The counts, now and as they move.
     pub(crate) fn watch(&self) -> ScanCountsWatch {
-        ScanCountsWatch(self.roots.subscribe())
+        ScanCountsWatch(self.counted.subscribe())
     }
 }
 
 /// One pass's count of its root. Dropped before [`Self::finished`], as when the
 /// pass fails or is cancelled, it takes the root's count out of the sum.
 pub(crate) struct PassCount {
-    roots: Arc<watch::Sender<CountedRoots>>,
+    counted: Arc<watch::Sender<Counted>>,
     root: PathBuf,
     read_the_root: bool,
 }
@@ -89,7 +102,7 @@ impl PassCount {
     /// The pass listed its root, which has `folders` folders directly under it.
     pub(crate) fn listed(&self, folders: usize) {
         let listed = u32::try_from(folders).expect("a root's folder count fits u32");
-        self.change(|counted| counted.folders = Some(FolderCount { read: 0, listed }));
+        self.change(|folders| *folders = Some(FolderCount { read: 0, listed }));
     }
 
     /// The pass read `folders` more of the folders it listed.
@@ -97,22 +110,22 @@ impl PassCount {
         if folders == 0 {
             return;
         }
-        self.change(|counted| {
-            let count = counted.folders.as_mut().expect("a pass lists its root before it reads it");
+        self.change(|count| {
+            let count = count.as_mut().expect("a pass lists its root before it reads it");
             count.read += folders;
         });
     }
 
-    /// The pass read its root, whose count stays in the sum until no pass is
-    /// reading.
+    /// The pass read its root, whose count stays in the sum.
     pub(crate) fn finished(mut self) {
-        self.change(|counted| counted.reading = false);
         self.read_the_root = true;
     }
 
-    fn change(&self, change: impl FnOnce(&mut CountedRoot)) {
-        self.roots.send_modify(|roots| {
-            change(roots.get_mut(&self.root).expect("a root's count is its running pass's"));
+    fn change(&self, change: impl FnOnce(&mut Option<FolderCount>)) {
+        self.counted.send_modify(|counted| {
+            change(
+                counted.roots.get_mut(&self.root).expect("a root's count is its running pass's"),
+            );
         });
     }
 }
@@ -120,15 +133,13 @@ impl PassCount {
 impl Drop for PassCount {
     fn drop(&mut self) {
         if !self.read_the_root {
-            self.roots.send_modify(|roots| {
-                roots.remove(&self.root);
-            });
+            self.counted.send_if_modified(|counted| counted.roots.remove(&self.root).is_some());
         }
     }
 }
 
 /// The counts, now and as they move, from the counter that made it.
-pub struct ScanCountsWatch(watch::Receiver<CountedRoots>);
+pub struct ScanCountsWatch(watch::Receiver<Counted>);
 
 impl ScanCountsWatch {
     /// The counts now; the value seen from here on.
@@ -136,8 +147,8 @@ impl ScanCountsWatch {
         let counted = self.0.borrow_and_update();
         let mut counts = ScanCounts::default();
         let mut total = FolderCount { read: 0, listed: 0 };
-        for (root, counted) in counted.iter() {
-            let Some(folders) = counted.folders else {
+        for (root, folders) in &counted.roots {
+            let Some(folders) = *folders else {
                 continue;
             };
             if folders.listed == 0 {

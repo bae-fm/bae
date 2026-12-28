@@ -1,9 +1,9 @@
-//! Loudness measurement for an import's tracks.
+//! Loudness measurement for the tracks of an import or of a release save.
 //!
 //! Decodes each track's sample window on a blocking thread, streams it through
 //! an EBU R128 meter, and reports the per-track loudness/true-peak plus the
-//! album aggregate. Progress ticks ride the import event channel passed in by
-//! the service, so the analyzer needs no reference back to it.
+//! album aggregate. Progress goes to what runs the pass: an import's percent
+//! over the import event channel, a release save's share to its measurement.
 
 pub mod meter;
 
@@ -53,16 +53,16 @@ enum TrackOutcome {
     ReadPanicked(bae_util::task_failure::Bug),
 }
 
-/// Where one loudness pass reports its scan: the candidate row's phase percent,
-/// like every other running phase. Tracks measured at once all advance one
-/// shared frame count. The decode calls in every ~0.1s of audio, but the
-/// percent is only sent when its whole number rises, so the row's retained
-/// snapshot rebuilds at most a hundred times over the pass instead of once per
-/// call, and never moves backward when tracks finish out of order.
+/// Where one loudness pass reports its scan: an import's candidate row, as its
+/// phase percent like every other running phase, or a release save's ring.
+/// Tracks measured at once all advance one shared frame count. The decode calls
+/// in every ~0.1s of audio, but the percent is only sent when its whole number
+/// rises, so what hears it changes at most a hundred times over the pass instead
+/// of once per call, and never moves backward when tracks finish out of order.
 #[derive(Clone)]
 struct LoudnessProgress {
-    /// Who hears the pass's percent; `None` for a pass nothing shows.
-    report: Option<ProgressReport>,
+    /// Who hears the pass's percent.
+    report: ProgressReport,
     /// Expected frames across the whole candidate, absent when any track's
     /// frame count cannot be established; the bar is then indeterminate.
     scan_total_frames: Option<u64>,
@@ -102,22 +102,19 @@ impl LoudnessProgress {
             release_id: release_id.to_string(),
             import_id: import_id.to_string(),
         };
-        Self { report: Some(report), ..Self::unreported(scan_total_frames) }
+        Self::reporting(report, scan_total_frames)
     }
 
     /// The progress of a release save's pass, whose share `measurement` is
     /// told.
     fn of_save(measurement: Arc<SaveMeasurement>, scan_total_frames: Option<u64>) -> Self {
-        Self {
-            report: Some(ProgressReport::Save(measurement)),
-            ..Self::unreported(scan_total_frames)
-        }
+        Self::reporting(ProgressReport::Save(measurement), scan_total_frames)
     }
 
-    /// The progress of a pass nothing shows.
-    fn unreported(scan_total_frames: Option<u64>) -> Self {
+    /// The progress of a pass that has measured nothing yet.
+    fn reporting(report: ProgressReport, scan_total_frames: Option<u64>) -> Self {
         Self {
-            report: None,
+            report,
             scan_total_frames,
             frames_done: Arc::new(AtomicU64::new(0)),
             last_percent: Arc::new(std::sync::Mutex::new(0)),
@@ -149,8 +146,7 @@ impl LoudnessProgress {
 
     fn send(&self, percent: Option<u8>) {
         match &self.report {
-            None => {}
-            Some(ProgressReport::Import { event_tx, candidate_key, release_id, import_id }) => {
+            ProgressReport::Import { event_tx, candidate_key, release_id, import_id } => {
                 event_tx.send(crate::ImportEvent::ImportProgress {
                     candidate_key: candidate_key.clone(),
                     progress: crate::types::ImportProgress::Progress {
@@ -161,7 +157,7 @@ impl LoudnessProgress {
                     },
                 });
             }
-            Some(ProgressReport::Save(measurement)) => {
+            ProgressReport::Save(measurement) => {
                 if let Some(percent) = percent {
                     measurement.measured(f64::from(percent) / 100.0);
                 }

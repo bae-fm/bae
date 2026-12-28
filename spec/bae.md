@@ -5391,7 +5391,9 @@ its form, so a write reruns only the reads of what it changes:
 - The files a save reads first return one row for each audio file the form
   moves a CUE sheet's `FILE` line onto, in name order, which the editor names
   in its *Reading …* line while a save runs. The read answers nothing while the
-  form makes no choice about a CUE sheet, when a save measures no audio.
+  form moves no `FILE` line and ignores no sheet, when a save measures no audio,
+  and an empty list when a save measures audio and reads no new file, as when
+  the form ignores a sheet.
 
 Whether anything changed, why the form can't be saved, and the media and
 Discogs details the pressing's Add menus offer are values of the form alone,

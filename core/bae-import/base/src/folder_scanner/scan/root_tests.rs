@@ -12,6 +12,8 @@ use std::sync::Arc;
 struct SaidByPass {
     directories: Vec<PathBuf>,
     items: Vec<WalkItem>,
+    /// What it said of the folders directly under the root.
+    walked: Vec<FoldersWalked>,
 }
 
 /// One grouping key for every grouping a pass proposes, so two passes over
@@ -26,7 +28,7 @@ fn pass_over_root<R: DirectoryReader>(
     root: &Path,
     cancellation: &ScanCancellation,
 ) -> (Result<(), FolderScanError>, SaidByPass) {
-    let mut said = SaidByPass { directories: Vec::new(), items: Vec::new() };
+    let mut said = SaidByPass { directories: Vec::new(), items: Vec::new(), walked: Vec::new() };
     let result = scan_for_candidates_with_reader_cancellable_and_directories(
         reader,
         root.to_path_buf(),
@@ -42,14 +44,14 @@ fn pass_over_root<R: DirectoryReader>(
         cancellation,
         |directory| said.directories.push(directory),
         |item| said.items.push(item),
-        |_| {},
+        |walked| said.walked.push(walked),
     );
     (result, said)
 }
 
 /// What reading `folder` under `root` on its own says.
 fn reading_of_one_folder(root: &Path, folder: &str) -> SaidByPass {
-    let mut said = SaidByPass { directories: Vec::new(), items: Vec::new() };
+    let mut said = SaidByPass { directories: Vec::new(), items: Vec::new(), walked: Vec::new() };
     scan_top_level_folder_with_reader(
         &OsDirectoryReader,
         root,
@@ -190,6 +192,13 @@ fn a_pass_reads_folders_at_once_and_says_what_each_says_on_its_own() {
     };
     let (result, said) = pass_over_root(&reader, &root, &ScanCancellation::new());
     result.unwrap();
+
+    // The pass counts the folders directly under the root, at whatever depth
+    // the folders it lists within them lie.
+    let mut counted = vec![FoldersWalked::Listed(folders.len())];
+    counted.resize(folders.len() + 1, FoldersWalked::Read);
+    assert_eq!(said.walked, counted);
+    assert!(said.directories.len() > folders.len() + 1, "{:?}", said.directories);
 
     let position = |directory: &str| {
         said.directories

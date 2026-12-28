@@ -181,6 +181,7 @@ extension WorkBudgets {
         openImageInEditorTurns,
         clearReleaseMetadataTurns,
         resetReleaseToFileMetadataTurns,
+        askToDropReleaseTrackDataTurns,
         changeCoverInEditorTurns,
         closeCoverPickerWhileSavingTurns,
         rebindReleaseCueFileTurns,

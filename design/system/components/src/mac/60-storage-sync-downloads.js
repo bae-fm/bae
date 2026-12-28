@@ -296,7 +296,7 @@
         h('div', { className: 'bae-m-filedet-head' }, h('span', { className: 'bae-ellipsis' }, props.name), h(Glyph, { set: P.glyphs, name: 'xcircle', size: 'medium', className: 'bae-muted', button: 'Close file details' })),
         h(P.FactsGrid, { facts: [['Folder', props.folder], ['Kind', props.kind], ['Format', props.format], ['Size', props.size]], numeric: 'Size' }));
     }
-    // The progress ring: a file's transfer in the Storage Manager's inspector, the title bar's Activity button and the import list's identifying button. `value` from 0 to 1 fills it clockwise from the top in the accent over a hairline; `turns` turns a quarter arc in place of a share; with neither, the track alone shows. `label` names the ring for VoiceOver; without one, what surrounds it names it.
+    // The progress ring: a file's transfer in the Storage Manager's inspector, the title bar's Activity button and the import list's identifying button. `value` from 0 to 1 fills it clockwise from the top in the accent over a hairline; `turns` turns a quarter arc in place of a share; with neither, the track alone shows. `label` makes the ring a progress bar that VoiceOver calls so; without one, what surrounds it names it.
     function ProgressRing(props) {
       return progressRing(16, props);
     }

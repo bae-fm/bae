@@ -131,8 +131,10 @@ release_edit_part! {
 
 release_edit_part! {
     /// The names of the audio files a release editor's save reads before it
-    /// writes, in name order, for the form it set last; `None` when it reads
-    /// none.
+    /// writes, in name order, for the form it set last; `None` while a save
+    /// measures no audio (the form moves no `FILE` line onto another file and
+    /// ignores no sheet); an empty list when the save measures audio and reads
+    /// no new file, as when it ignores a sheet.
     ReleaseEditFilesToReadSubscription:
         Option<Vec<String>> => Option<Vec<String>>,
     converted by |names: Option<Vec<String>>| names,

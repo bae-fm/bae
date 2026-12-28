@@ -2583,7 +2583,7 @@ task_types = [
 "core/bae-import/src/loudness.rs" = [
     "LoudnessProgress::new",
     "LoudnessProgress::of_save",
-    "LoudnessProgress::unreported",
+    "LoudnessProgress::reporting",
     "LoudnessProgressSink::new",
 ]
 "core/bae-import/src/release_reads.rs" = ["ReleaseReads::new"]

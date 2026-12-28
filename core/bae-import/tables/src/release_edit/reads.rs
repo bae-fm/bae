@@ -346,7 +346,9 @@ impl ImportTables {
     }
 
     /// The names of the audio files a save reads before it writes, in name
-    /// order; `None` when it reads none.
+    /// order; `None` while a save measures no audio (the form moves no `FILE`
+    /// line onto another file and ignores no sheet); an empty list when the
+    /// save measures audio and reads no new file, as when it ignores a sheet.
     pub fn subscribe_release_edit_files_to_read(&self) -> EditorPartRead<Option<Vec<String>>> {
         follow(&self.store, files_to_read_read, files_to_read_of)
     }

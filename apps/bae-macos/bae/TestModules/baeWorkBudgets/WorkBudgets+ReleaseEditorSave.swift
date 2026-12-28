@@ -106,17 +106,24 @@ extension WorkBudgets {
         of: .releaseEditor(.acceptDropReleaseTrackData),
         [
             (
-                "The editor disables the fields while it saves. The controls and notices update when Save starts, when the form answers and when Save finishes before the sheet closes.",
+                "The editor disables the fields while it saves, and the save of a form that ignores a sheet shows its ring, which the identify bar measures in both of its arrangements. The controls and notices update when Save starts, when the form answers and when Save finishes before the sheet closes.",
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "MacButton": [.body: 6],
+                    "MacButton": [.body: 21],
                     "MacInlineField": [.body: 18],
-                    "ReleaseEditControls": [.body: 6],
-                    "SaveRowControls": [.body: 6],
+                    "ReleaseEditControls": [.body: 9],
+                    "SaveRowControls": [.body: 9],
                     "SaveRowNotices": [.body: 3],
                 ]
             )
         ]
+    )
+
+    static let askToDropReleaseTrackDataTurns = TurnException(
+        interaction: .releaseEditor(.askToDropReleaseTrackData),
+        turns: 3,
+        reason:
+            "The window lays out the save's ring as Save starts, then the row without it as core refuses, and the warning."
     )
 
     static let resetReleaseToFileMetadataTurns = TurnException(
@@ -321,13 +328,13 @@ extension WorkBudgets {
         of: .releaseEditor(.askToDropReleaseTrackData),
         [
             (
-                "Saving disables the form, including the CUE caption in Files. The refusal enables the controls and presents the warning.",
+                "Saving disables the form, including the CUE caption in Files, and the save of a form that ignores a sheet shows its ring, which the identify bar measures in both of its arrangements. The refusal takes the ring away, enables the controls and presents the warning. Repeats count 17 or 18 MacButton bodies.",
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "MacButton": [.body: 12],
+                    "MacButton": [.body: 18],
                     "MacInlineField": [.body: 18],
-                    "ReleaseEditControls": [.body: 4],
-                    "SaveRowControls": [.body: 4],
+                    "ReleaseEditControls": [.body: 7],
+                    "SaveRowControls": [.body: 7],
                     "SaveRowNotices": [.body: 2],
                 ]
             )

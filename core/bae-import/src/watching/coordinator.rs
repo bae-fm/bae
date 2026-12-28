@@ -86,6 +86,7 @@ pub(super) fn run_watcher_with_starter(
         folder_state_commit,
         diagnostics,
         clock,
+        scan_counter,
         ..
     } = services;
     let runtime = tokio::runtime::Builder::new_current_thread()
@@ -106,6 +107,7 @@ pub(super) fn run_watcher_with_starter(
             scan_completions,
             removal_completions,
             tables.clone(),
+            scan_counter,
         );
         let mut coordinator = Coordinator::new(
             runtime_handle,

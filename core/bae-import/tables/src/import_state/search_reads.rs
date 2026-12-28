@@ -163,17 +163,24 @@ pub fn search_head_of(facts: SearchHeadFacts) -> Result<SearchHead, DbError> {
             ))
         }
     };
-    let artwork_image = match (facts.artwork_position, facts.artwork_total) {
-        (Some(position), Some(total)) => Some(ArtworkImageNumber { position, total }),
-        (None, None) => None,
-        (position, total) => {
-            return Err(DbError::unreadable(
-                "import_candidate_verdict.artwork_position and artwork_total",
-                format!("{position:?} with {total:?}"),
-            ))
-        }
-    };
+    let artwork_image = artwork_image_of(facts.artwork_position, facts.artwork_total)?;
     Ok(SearchHead { typed, signals, artwork_image })
+}
+
+/// The image a run reads, from the two columns that store its position among the folder's images
+/// and how many there are, which are set together.
+pub(super) fn artwork_image_of(
+    position: Option<u32>,
+    total: Option<u32>,
+) -> Result<Option<ArtworkImageNumber>, DbError> {
+    match (position, total) {
+        (Some(position), Some(total)) => Ok(Some(ArtworkImageNumber { position, total })),
+        (None, None) => Ok(None),
+        (position, total) => Err(DbError::unreadable(
+            "import_candidate_verdict.artwork_position and artwork_total",
+            format!("{position:?} with {total:?}"),
+        )),
+    }
 }
 
 /// One source's part as [`SearchSourceParts`] states it, with the catalog it is

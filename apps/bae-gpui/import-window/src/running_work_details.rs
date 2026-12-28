@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
     unless_released::UpdateUnlessReleased,
     BridgeFolderScanCount, BridgeImportCounts, BridgeScanningFolder,
 };
-use bae_gpui_bae_kit_store::{LatestStream, ValueFollowing};
+use bae_gpui_bae_kit_store::{LatestSource, LatestStream, ValueFollowing};
 use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
     shot_elements::{shown_painted_text, shown_text},
@@ -22,9 +22,9 @@ use bae_gpui_components::{
     GpuiProgress, GpuiProgressLine, LineCut, ProgressFill, ProgressLineForm,
 };
 use gpui::{
-    div, AnyElement, App, AppContext, Context, Entity, FocusHandle, Font, Hsla, InteractiveElement,
-    IntoElement, ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Styled,
-    TextAlign, Window,
+    div, AnyElement, App, AppContext, Context, Empty, Entity, FocusHandle, Font, Hsla,
+    InteractiveElement, IntoElement, ParentElement, Render, Role, SharedString,
+    StatefulInteractiveElement, Styled, TextAlign, Window,
 };
 
 use crate::import_list_controls::{ImportListControls, ReportBug, Work, DETAILS_WIDTH};
@@ -48,20 +48,85 @@ pub(crate) struct RunningWorkDetails {
     line: FocusHandle,
     cancel: FocusHandle,
     /// The count beside each folder being scanned, under the folder's path.
-    scanned: BTreeMap<Vec<u8>, ScanCount>,
+    scanned: BTreeMap<Vec<u8>, Entity<ScanCountLabel>>,
     /// How many of the batch's candidates are identified, in the identification's popover.
     identified: Option<Entity<TickingLabel>>,
 }
 
-/// A scanning folder's count: the label that paints it, and what it follows.
-struct ScanCount {
+/// A scanning folder's count, which its stream hands this view alone.
+struct ScanCountLabel {
     label: Entity<TickingLabel>,
+    look: CountLook,
+    strings: Entity<Strings>,
+    count: Option<BridgeFolderScanCount>,
     /// The label's words; empty while the scan has not listed the folder, or the folder has no
     /// folder in it.
     words: SharedString,
-    look: CountLook,
-    strings: Entity<Strings>,
     _following: ValueFollowing<BridgeFolderScanCount>,
+}
+
+impl ScanCountLabel {
+    fn new(
+        source: &LatestSource<BridgeFolderScanCount>,
+        look: CountLook,
+        strings: Entity<Strings>,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let view = cx.weak_entity();
+        let (count, following) = source.follow(move |count, cx| {
+            // A released count is no longer on screen.
+            view.update_unless_released(cx, |view, cx| view.show(count.copied(), cx));
+        });
+        let label = look.label(SharedString::default(), cx);
+        let mut view = Self {
+            label,
+            look,
+            strings,
+            count,
+            words: SharedString::default(),
+            _following: following,
+        };
+        view.word(cx);
+        view
+    }
+
+    fn show(&mut self, count: Option<BridgeFolderScanCount>, cx: &mut Context<Self>) {
+        self.count = count;
+        self.word(cx);
+    }
+
+    /// Puts the count's words in the label, sized for the widest words of the folders its scan
+    /// listed.
+    fn word(&mut self, cx: &mut Context<Self>) {
+        let strings = self.strings.read(cx);
+        let folders = |read: u32, listed: u32| {
+            SharedString::from(
+                text!(strings, Core, "ui.import.scan.folders", read, listed).into_owned(),
+            )
+        };
+        let (words, widest) = match self.count {
+            Some(count) => (folders(count.read, count.listed), folders(count.listed, count.listed)),
+            None => Default::default(),
+        };
+        if self.words != words {
+            self.words = words.clone();
+            cx.notify();
+        }
+        self.look.show(&self.label, words, widest, cx);
+    }
+}
+
+impl Render for ScanCountLabel {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        if self.words.is_empty() {
+            return Empty.into_any_element();
+        }
+        div()
+            .flex_none()
+            .child(shown_painted_text(self.label.clone(), self.words.clone(), cx))
+            .into_any_element()
+    }
 }
 
 /// What a popover's count is drawn with.
@@ -201,61 +266,19 @@ impl RunningWorkDetails {
         look.show(label, shown, widest, cx);
     }
 
-    /// Follow each scanning folder's count, which its label shows.
+    /// Give each scanning folder a count, which follows the folder's stream.
     fn count_scans(&mut self, counts: PopoverCounts, cx: &mut Context<Self>) {
         let PopoverCounts { folders, folder_counts, theme, strings, report_bug, .. } = counts;
         self.scanned.retain(|path, _| folders.iter().any(|scan| scan.folder.path == *path));
         let look = CountLook::new(&theme, strings.read(cx), report_bug, cx);
         for scan in folders {
             let path = scan.folder.path;
-            if self.scanned.contains_key(&path) {
-                continue;
-            }
-            let (details, key) = (cx.weak_entity(), path.clone());
-            let (current, following) =
-                folder_counts.source(path.clone()).follow(move |count, cx| {
-                    // A released popover is no longer on screen.
-                    details.update_unless_released(cx, |details, cx| {
-                        details.show_scan_count(&key, count.copied(), cx)
-                    });
-                });
-            let line = ScanCount {
-                label: look.label(SharedString::default(), cx),
-                words: SharedString::default(),
-                look: look.clone(),
-                strings: strings.clone(),
-                _following: following,
-            };
-            self.scanned.insert(path.clone(), line);
-            self.show_scan_count(&path, current, cx);
+            self.scanned.entry(path.clone()).or_insert_with(|| {
+                let source = folder_counts.source(path);
+                let (look, strings) = (look.clone(), strings.clone());
+                cx.new(|cx| ScanCountLabel::new(&source, look, strings, cx))
+            });
         }
-    }
-
-    /// Show `count` beside the folder at `path`, in a label sized for the widest words of the
-    /// folders its scan listed.
-    fn show_scan_count(
-        &mut self,
-        path: &[u8],
-        count: Option<BridgeFolderScanCount>,
-        cx: &mut Context<Self>,
-    ) {
-        // A folder that stopped scanning has no line.
-        let Some(line) = self.scanned.get_mut(path) else {
-            return;
-        };
-        let words = line.strings.read(cx);
-        let folders = |read: u32, listed: u32| {
-            SharedString::from(
-                text!(words, Core, "ui.import.scan.folders", read, listed).into_owned(),
-            )
-        };
-        let (shown, widest) = match count {
-            Some(count) => (folders(count.read, count.listed), folders(count.listed, count.listed)),
-            None => Default::default(),
-        };
-        line.words = shown.clone();
-        line.look.show(&line.label, shown, widest, cx);
-        cx.notify();
     }
 
     /// The button that stops the work, which closes the popover as it does.
@@ -371,15 +394,8 @@ impl RunningWorkDetails {
     fn scans(&self, cx: &App) -> AnyElement {
         let controls = self.controls.read(cx);
         let folders = controls.state().scanning_folders.iter().map(|scan| {
-            let line =
+            let count =
                 self.scanned.get(&scan.folder.path).expect("a scanning folder has its count");
-            let count = (!line.words.is_empty()).then(|| {
-                div().flex_none().child(shown_painted_text(
-                    line.label.clone(),
-                    line.words.clone(),
-                    cx,
-                ))
-            });
             div()
                 .flex()
                 .justify_between()
@@ -392,7 +408,7 @@ impl RunningWorkDetails {
                         .text_overflow(LineCut::FileName.overflow())
                         .child(shown_text(SharedString::from(scan.folder.name.clone()), cx)),
                 )
-                .children(count)
+                .child(count.clone())
         });
         div().flex().flex_col().gap(ThemeSpace::RELATED).children(folders).into_any_element()
     }

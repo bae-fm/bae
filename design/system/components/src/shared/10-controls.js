@@ -54,7 +54,7 @@
     var C = 2 * Math.PI * 6.25;
     var share = props.turns ? 0.25 : Number(props.value || 0);
     var stroke = { cx: 8, cy: 8, r: 6.25, fill: 'none', strokeWidth: 1.75 };
-    return h('svg', { width: side, height: side, viewBox: '0 0 16 16', className: cx('bae-accent', props.turns && 'bae-ringturn'), role: props.label ? 'img' : null, 'aria-label': props.label || null, 'aria-hidden': props.label ? null : true },
+    return h('svg', { width: side, height: side, viewBox: '0 0 16 16', className: cx('bae-accent', props.turns && 'bae-ringturn'), role: props.label ? 'progressbar' : null, 'aria-label': props.label || null, 'aria-hidden': props.label ? null : true },
       h('circle', Object.assign({}, stroke, { stroke: 'var(--hairline)' })),
       share > 0 ? h('circle', Object.assign({}, stroke, { stroke: 'currentColor', strokeLinecap: 'round', strokeDasharray: (C * share) + ' ' + C, transform: 'rotate(-90 8 8)' })) : null);
   }

@@ -4,6 +4,7 @@ import FakeCore
 import Testing
 
 @testable import Fixtures
+@testable import MacComponents
 @testable import MacServices
 @testable import ShotsHarness
 @testable import baeAppHost
@@ -207,6 +208,35 @@ extension ReleaseEditorInteractionTests {
         }
     }
 
+    @Test("Saving an ignored CUE sheet shows its ring with no Reading line")
+    func savingAnIgnoredSheetShowsItsRing() async throws {
+        let handle = try EditorCue.handle(save: { _, snapshot, _ in
+            (EditorFixture.album.album.id, snapshot)
+        })
+        try await EditorFixture.open(handle: handle) { run in
+            let sheet = try await openWithIgnoredCue(in: run)
+            let save = try await run.layerControl(
+                named: "Save",
+                "the editor to offer to save"
+            )
+            handle.line.hold(call: "saveReleaseEdit")
+            try run.press(save)
+            try await run.settled("Save to reach core") {
+                !run.calls("saveReleaseEdit").isEmpty
+            }
+            #expect(
+                sheet.contentView?
+                    .firstDescendant(ofType: ProgressRingNSView.self) != nil
+            )
+            let words = try run.layerWords(in: sheet)
+            #expect(!words.contains { $0.hasPrefix("Reading") }, "\(words)")
+            handle.line.release(call: "saveReleaseEdit")
+            try await run.settled("the editor to close") {
+                run.window.attachedSheet == nil
+            }
+        }
+    }
+
     func openWithIgnoredCue(in run: HarnessWindow) async throws -> NSWindow {
         try await EditorFixture.openEditor(in: run)
         let (sheet, option) = try await cueIgnoreOption(in: run)
@@ -335,6 +365,9 @@ enum EditorCue {
         case .sheetPlace(.ignored):
             caption.assigned = nil
             try useWholeAudioFile(in: &answer, withIgnoredSheet: caption)
+            // The save measures the release's audio and reads no other file.
+            answer.filesToRead = []
+            answer.changedParts.insert(.filesToRead)
         case .sheetPlace:
             caption.assigned = .disc(2)
             answer.tracks = [

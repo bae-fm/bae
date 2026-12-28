@@ -43,7 +43,8 @@ extension ShotScene {
             row: .saving(
                 saveRow(
                     changed: true,
-                    reading: "Reading Low Tide Hours (2019 rip).flac…"
+                    reading: "Reading Low Tide Hours (2019 rip).flac…",
+                    measured: 0.4
                 )
             )
         ),

@@ -55,8 +55,10 @@ extension WorkBudgets {
         // In the active app, SwiftUI lays the closing sheet's views out once
         // more as the sheet detaches, and no view runs its body.
         .releaseEditor(.saveLibraryReleaseEdit): 11,
-        .releaseEditor(.askToDropReleaseTrackData): 0,
-        .releaseEditor(.acceptDropReleaseTrackData): 0,
+        // The save of a form that ignores a sheet shows its ring, which
+        // widens the row, so the window lays the editor out again.
+        .releaseEditor(.askToDropReleaseTrackData): 415,
+        .releaseEditor(.acceptDropReleaseTrackData): 357,
         .releaseEditor(.cancelDropReleaseTrackData): 0,
         .releaseEditor(.refuseToSaveClearedRelease): 0,
         // Repeats give this count with and without the editor's view fixes.

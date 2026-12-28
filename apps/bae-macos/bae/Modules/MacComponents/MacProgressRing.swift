@@ -5,7 +5,9 @@ import SwiftUI
 /// The progress ring: it fills as far as a stream of shares has come or as a
 /// plain share says, or turns its arc, in the window's accent unless a `tint`
 /// is given, as on a highlighted menu line. SwiftUI hands the ring what it
-/// shows and its colour, never a stream's value.
+/// shows and its colour, never a stream's value. A ring with a `name` is a
+/// progress indicator that VoiceOver calls so; what surrounds a ring without
+/// one names it.
 public struct MacProgressRing: NSViewRepresentable {
     @Environment(\.accentChoice)
     private var accent
@@ -15,15 +17,22 @@ public struct MacProgressRing: NSViewRepresentable {
     private var reducesMotion
     private let content: RingShare
     private let tint: Color?
+    private let name: String?
 
-    public init(_ content: RingShare, tint: Color? = nil) {
+    public init(
+        _ content: RingShare,
+        tint: Color? = nil,
+        name: String? = nil
+    ) {
         self.content = content
         self.tint = tint
+        self.name = name
     }
 
     public func makeNSView(context _: Context) -> ProgressRingNSView {
         let view = ProgressRingNSView(color: color)
         view.reducesMotion = reducesMotion
+        view.name = name
         view.show(content)
         return view
     }
@@ -31,6 +40,7 @@ public struct MacProgressRing: NSViewRepresentable {
     public func updateNSView(_ view: ProgressRingNSView, context _: Context) {
         view.color = color
         view.reducesMotion = reducesMotion
+        view.name = name
         view.show(content)
     }
 

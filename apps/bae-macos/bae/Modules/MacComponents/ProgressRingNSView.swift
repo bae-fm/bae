@@ -27,6 +27,18 @@ public final class ProgressRingNSView: NSView, SpinningView {
         fatalError()
     }
 
+    /// What VoiceOver calls the ring, which makes it an element of its own.
+    var name: String? {
+        didSet {
+            setAccessibilityElement(name != nil)
+            setAccessibilityLabel(name)
+        }
+    }
+
+    public override func accessibilityRole() -> NSAccessibility.Role? {
+        .progressIndicator
+    }
+
     public override var wantsUpdateLayer: Bool { true }
 
     public override func updateLayer() {

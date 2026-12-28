@@ -27,12 +27,8 @@ struct ReleaseEditControls: View {
                     // The arc turns until the save has read its sheets and
                     // starts measuring.
                     MacProgressRing(
-                        .followed(measuring, turnsWithoutShare: true)
-                    )
-                    .accessibilityElement()
-                    .accessibilityAddTraits(.updatesFrequently)
-                    .accessibilityLabel(
-                        reading.map { Text(verbatim: $0) } ?? Text("Saving")
+                        .followed(measuring, turnsWithoutShare: true),
+                        name: reading ?? String(localized: "Saving")
                     )
                     if let reading {
                         Text(verbatim: reading)

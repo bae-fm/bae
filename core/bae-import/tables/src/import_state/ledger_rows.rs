@@ -15,12 +15,12 @@ use super::cards_read::{groups_from, StoredCard};
 use super::layout::{store_list_text, ListLayout, ListOwner, OwnersList};
 use super::lookup_failure_columns::{failure_columns, failure_of};
 use super::match_rows::MatchOwner;
+use super::search_reads::artwork_image_of;
 use super::verdict_rows::{Owner, VerdictId};
 use super::*;
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::search::MetadataResult;
 use bae_identify::release_group::{group_results, unranked, ReleaseGroup};
-use bae_identify::signals::ArtworkImageNumber;
 use bae_identify::view::{CellCards, NoCards};
 use bae_identify::{
     BarcodeStepView, CatalogCandidateView, CatalogStepView, DiscIdRow, DiscIdStepView,
@@ -833,16 +833,7 @@ impl StoredLedger {
             catalog,
             isrc,
             search,
-            artwork_image: match (artwork_position, artwork_total) {
-                (Some(position), Some(total)) => Some(ArtworkImageNumber { position, total }),
-                (None, None) => None,
-                (position, total) => {
-                    return Err(DbError::unreadable(
-                        "import_candidate_verdict.artwork_position and artwork_total",
-                        (position, total),
-                    ))
-                }
-            },
+            artwork_image: artwork_image_of(artwork_position, artwork_total)?,
         };
         Ok(Some(ledger))
     }
