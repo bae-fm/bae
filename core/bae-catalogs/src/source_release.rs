@@ -9,6 +9,7 @@
 //! heading rows are laid out against it, are chosen when the release is read
 //! against the audio (see `reading`).
 
+use crate::album_links::AlbumLinks;
 use crate::catalog::{Catalog, LookupCatalog};
 use crate::credits::ArtistCredit;
 use crate::medium_coverage::MediumCoverage;
@@ -78,22 +79,6 @@ pub struct PreparedRelease {
     /// `stored` with the albums kept album statements join to it (see
     /// [`crate::album_links`]), which is what every surface reads.
     pub release: SourceRelease,
-    /// What the read of it just now failed to get; nothing where it was
-    /// read from storage with no request.
-    pub failures: ReadFailures,
-}
-
-/// How the pages one read of a release failed to get failed, as far as an
-/// identify run decides by it. It is not stored: a later read asks again.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct ReadFailures {
-    /// How the first MusicBrainz page the read asked for and did not get
-    /// failed: a lookup by address, a release or a release group.
-    pub musicbrainz: Option<LookupFailure>,
-    /// The page that left the release's album unknown: the first its album
-    /// statements read that failed, where they name no album without it (see
-    /// [`crate::album_links::AlbumLinks::Unread`]).
-    pub album: Option<SourceFailure>,
 }
 
 /// One document a fetch followed a link to, or started from an answer in
@@ -106,10 +91,10 @@ pub struct UnfetchedDocument {
 }
 
 /// Why a linked document is missing from a fetched release.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UnfetchedReason {
-    /// Its source was asked and failed.
-    Failed,
+    /// Its source was asked and failed, this way.
+    Failed(LookupFailure),
     /// Its catalog was not one the read asked: the person switched it off, or
     /// it is Discogs and the library held no key to ask with. A read always
     /// asks its release's own catalog.
@@ -134,12 +119,12 @@ pub struct Shortfall {
 
 impl Shortfall {
     /// The shortfall of a reading that went without pages for these reasons.
-    pub fn of(missing: impl IntoIterator<Item = UnfetchedReason>) -> Self {
+    pub fn of<'a>(missing: impl IntoIterator<Item = &'a UnfetchedReason>) -> Self {
         let mut shortfall = Self { stopped_short: false, failed: 0, not_asked: 0 };
         for reason in missing {
             match reason {
                 UnfetchedReason::StoppedShort => shortfall.stopped_short = true,
-                UnfetchedReason::Failed => shortfall.failed += 1,
+                UnfetchedReason::Failed(_) => shortfall.failed += 1,
                 UnfetchedReason::NotAsked => shortfall.not_asked += 1,
             }
         }
@@ -408,7 +393,7 @@ impl SourceRelease {
 
     /// What this reading went without.
     pub fn shortfall(&self) -> Shortfall {
-        Shortfall::of(self.unfetched.iter().map(|document| document.reason))
+        Shortfall::of(self.unfetched.iter().map(|document| &document.reason))
     }
 
     /// The depth this release was read to: complete where the read stopped
@@ -419,6 +404,34 @@ impl SourceRelease {
         } else {
             crate::payloads::ReadDepth::Complete
         }
+    }
+
+    /// How the first MusicBrainz page this reading asked for and did not get
+    /// failed: a lookup by address, a release or a release group.
+    pub fn musicbrainz_failure(&self) -> Option<LookupFailure> {
+        self.failed_pages()
+            .find(|failed| failed.source == Catalog::MusicBrainz)
+            .map(|failed| failed.failure)
+    }
+
+    /// The failure that left this release's album unknown: that of a page
+    /// this reading asked for and did not get, where its documents name no
+    /// album without it (see [`crate::album_links::AlbumLinks::Unread`]).
+    pub fn album_failure(&self) -> Option<SourceFailure> {
+        match self.album_links() {
+            AlbumLinks::Unread => self.failed_pages().next(),
+            AlbumLinks::NotAsked | AlbumLinks::Read(_) => None,
+        }
+    }
+
+    /// Each page this reading asked for whose source failed, with how.
+    fn failed_pages(&self) -> impl Iterator<Item = SourceFailure> + '_ {
+        self.unfetched.iter().filter_map(|missing| match &missing.reason {
+            UnfetchedReason::Failed(failure) => {
+                Some(SourceFailure { source: missing.document.catalog(), failure: failure.clone() })
+            }
+            UnfetchedReason::NotAsked | UnfetchedReason::StoppedShort => None,
+        })
     }
 
     /// Whether reading this release again at `depth`, asking the catalogs
@@ -433,7 +446,7 @@ impl SourceRelease {
         asked: &[LookupCatalog],
     ) -> bool {
         self.unfetched.iter().any(|document| match document.reason {
-            UnfetchedReason::Failed => true,
+            UnfetchedReason::Failed(_) => true,
             UnfetchedReason::NotAsked => {
                 document.document.asked_catalog().is_some_and(|catalog| asked.contains(&catalog))
             }

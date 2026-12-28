@@ -123,7 +123,7 @@ fn linked_releases_name_one_master_only_when_every_one_was_read() {
     payloads.unfetched.push(UnfetchedDocument {
         document: PayloadSource::Discogs,
         key: "12".to_string(),
-        reason: UnfetchedReason::Failed,
+        reason: UnfetchedReason::Failed(crate::LookupFailure::Timeout),
     });
     assert_eq!(payloads.album_statements().unwrap(), AlbumLinks::Unread);
 

@@ -210,7 +210,7 @@ pub(super) fn dispatch_effect(
                     .await;
                 let outcome = match read {
                     Ok(prepared) => {
-                        let musicbrainz_failure = prepared.failures.musicbrainz.clone();
+                        let musicbrainz_failure = prepared.stored.musicbrainz_failure();
                         Ok(Box::new(bae_identify::documents::FullReading {
                             document: bae_identify::documents::ReleaseDocument::of(
                                 prepared, &audio,

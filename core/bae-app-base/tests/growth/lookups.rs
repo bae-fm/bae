@@ -72,7 +72,7 @@ pub(crate) fn unfetched(group: &str) -> UnfetchedDocument {
     UnfetchedDocument {
         document: PayloadSource::MusicBrainzReleaseGroup,
         key: group.to_string(),
-        reason: UnfetchedReason::Failed,
+        reason: UnfetchedReason::Failed(bae_catalogs::LookupFailure::Timeout),
     }
 }
 

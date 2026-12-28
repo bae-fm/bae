@@ -1,6 +1,5 @@
 use super::*;
 use crate::album_links::{names_other_album, AlbumLinks, Found};
-use crate::search::SourceFailure;
 use std::collections::{HashMap, HashSet};
 
 /// The strongest album claims encountered while following this release's links.
@@ -100,38 +99,8 @@ impl ReleasePayloads {
     /// was not fetched. Only called down the MusicBrainz arm of a
     /// `self.release.catalog` match.
     pub(crate) fn album_statements(&self) -> Result<AlbumLinks, CatalogError> {
-        Ok(self.read_statements()?.0)
-    }
-
-    /// The failure that left this release's album unknown: that of the first
-    /// document [`Self::album_statements`] missed because its source failed,
-    /// where they are `Unread`. A Discogs release's documents state no album,
-    /// so nothing leaves it unknown.
-    pub(super) fn album_failure(&self) -> Result<Option<SourceFailure>, CatalogError> {
-        if self.release.catalog() != LookupCatalog::MusicBrainz {
-            return Ok(None);
-        }
-        let (links, missed) = self.read_statements()?;
-        if links != AlbumLinks::Unread {
-            return Ok(None);
-        }
-        Ok(missed.iter().find_map(|(document, key)| {
-            self.failures
-                .iter()
-                .find(|failed| failed.document == *document && failed.key == *key)
-                .map(|failed| SourceFailure {
-                    source: document.catalog(),
-                    failure: failed.failure.clone(),
-                })
-        }))
-    }
-
-    /// [`Self::album_statements`], with the documents the statements read that
-    /// the walk named without getting.
-    fn read_statements(&self) -> Result<(AlbumLinks, Vec<(PayloadSource, String)>), CatalogError> {
         let anchor = self.musicbrainz_anchor()?;
         let mut found = Found::default();
-        let mut missed = Vec::new();
 
         let mut pages: Vec<CatalogPage> = crate::musicbrainz::relation_urls(&anchor.relations)
             .filter_map(parse_catalog_url)
@@ -152,11 +121,8 @@ impl ReleasePayloads {
                     );
                 }
                 None if group.relations.is_none() => {
-                    self.note_unfetched(
-                        &mut missed,
-                        PayloadSource::MusicBrainzReleaseGroup,
-                        &group.id,
-                    );
+                    found.unread |=
+                        self.was_unfetched(PayloadSource::MusicBrainzReleaseGroup, &group.id);
                 }
                 None => {}
             }
@@ -169,7 +135,7 @@ impl ReleasePayloads {
             }
         }
         if !found.albums.is_empty() {
-            return Ok((found.settle(), missed));
+            return Ok(found.settle());
         }
 
         let mut items: Vec<&str> = Vec::new();
@@ -182,7 +148,7 @@ impl ReleasePayloads {
         }
         for item in items {
             let Some(json) = self.document(PayloadSource::Wikidata, item) else {
-                self.note_unfetched(&mut missed, PayloadSource::Wikidata, item);
+                found.unread |= self.was_unfetched(PayloadSource::Wikidata, item);
                 continue;
             };
             let entity = crate::wikidata::parse_entity(json)
@@ -196,14 +162,14 @@ impl ReleasePayloads {
             }
         }
         if !found.albums.is_empty() {
-            return Ok((found.settle(), missed));
+            return Ok(found.settle());
         }
 
         let mut filed: Vec<String> = Vec::new();
         let mut incomplete = false;
         for key in self.discogs_counterpart_keys()? {
             let Some(json) = self.document(PayloadSource::Discogs, &key) else {
-                self.note_unfetched(&mut missed, PayloadSource::Discogs, &key);
+                found.unread |= self.was_unfetched(PayloadSource::Discogs, &key);
                 incomplete = true;
                 continue;
             };
@@ -218,23 +184,14 @@ impl ReleasePayloads {
                 found.push(MetadataRef::of_lookup(LookupCatalog::Discogs, master.clone()));
             }
         }
-        found.unread = !missed.is_empty();
-        Ok((found.settle(), missed))
+        Ok(found.settle())
     }
 
-    /// Add this document to `missed` where the walk named it and could not get
-    /// it.
-    fn note_unfetched(
-        &self,
-        missed: &mut Vec<(PayloadSource, String)>,
-        document: PayloadSource,
-        key: &str,
-    ) {
-        let unfetched =
-            self.unfetched.iter().any(|named| named.document == document && named.key == key);
-        if unfetched {
-            missed.push((document, key.to_string()));
-        }
+    /// Whether the walk named this document and could not get it.
+    fn was_unfetched(&self, document: PayloadSource, key: &str) -> bool {
+        self.unfetched
+            .iter()
+            .any(|unfetched| unfetched.document == document && unfetched.key == key)
     }
 
     /// Resolve whole groups of equally strong claims before following their

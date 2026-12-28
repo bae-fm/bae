@@ -1,8 +1,13 @@
 use super::*;
-use bae_catalogs::catalog::LookupCatalog;
+use bae_catalogs::album_links::AlbumLinks;
+use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::records::PayloadSource;
-use bae_catalogs::source_release::{SourceRelease, UnfetchedDocument, UnfetchedReason};
+use bae_catalogs::search::SourceFailure;
+use bae_catalogs::source_release::{
+    CatalogFacts, SourceRelease, UnfetchedDocument, UnfetchedReason,
+};
 use bae_catalogs::test_releases::mb_release_json;
+use bae_catalogs::LookupFailure;
 use bae_util::test_host::FakeHost;
 
 /// A MusicBrainz release is read with the library's catalog session, so a
@@ -77,8 +82,11 @@ async fn reads_of_a_stored_release(
     stored.unfetched = vec![UnfetchedDocument {
         document: PayloadSource::MusicBrainzReleaseGroup,
         key: "missing".to_string(),
-        reason: UnfetchedReason::Failed,
+        reason: UnfetchedReason::Failed(bae_catalogs::LookupFailure::Timeout),
     }];
+    if let CatalogFacts::MusicBrainz { album_links, .. } = &mut stored.catalog {
+        *album_links = AlbumLinks::Unread;
+    }
     tables.save_source_release(&stored).await.unwrap();
     let reads = ReleaseReads::new(
         tables,
@@ -124,7 +132,8 @@ async fn a_disc_id_release_stored_complete_is_read_with_a_release_lookup() {
 }
 
 /// Where the new reading is no fuller than the stored one, the stored one is
-/// the answer.
+/// the answer, and a run judges it by its own failed page, not by the page the
+/// new reading failed to get.
 #[tokio::test]
 async fn a_reading_no_fuller_than_the_stored_one_gives_way_to_it() {
     let host = FakeHost::start().await;
@@ -138,4 +147,9 @@ async fn a_reading_no_fuller_than_the_stored_one_gives_way_to_it() {
 
     assert_eq!(host.count_containing("/release-group/rg-2?"), 1);
     assert_eq!(read.stored, stored);
+    assert_eq!(read.stored.musicbrainz_failure(), Some(LookupFailure::Timeout));
+    assert_eq!(
+        read.stored.album_failure(),
+        Some(SourceFailure { source: Catalog::MusicBrainz, failure: LookupFailure::Timeout })
+    );
 }

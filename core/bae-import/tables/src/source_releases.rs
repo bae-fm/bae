@@ -13,6 +13,7 @@
 //! Their tables are `source_releases.sql`, `source_releases/tracklist.sql` and
 //! `album_link_rows.sql`.
 
+use super::import_state::lookup_failure_columns::failure_of;
 use super::*;
 use bae_catalogs::album_links::GroupAlbum;
 use bae_catalogs::catalog::LookupCatalog;
@@ -21,8 +22,8 @@ use bae_catalogs::release_metadata::{AlbumMetadata, ReleaseMetadata};
 use bae_catalogs::remote_image::{CoverService, CoverStanding, RemoteCover, RemoteImageSet};
 use bae_catalogs::source_release::{
     ArchiveRelease, CatalogFacts, DisplayCredit, EntryKind, PartDirection, PerformedWork,
-    PreparedRelease, ReadFailures, ReleaseCovers, RoleCredit, Shortfall, SourceMedium,
-    SourceRelease, SourceWork, SourceWorkEvent, TracklistEntry, UnfetchedDocument, UnfetchedReason,
+    PreparedRelease, ReleaseCovers, RoleCredit, Shortfall, SourceMedium, SourceRelease, SourceWork,
+    SourceWorkEvent, TracklistEntry, UnfetchedDocument, UnfetchedReason,
 };
 use bae_store::statement_rows;
 use bae_types::pressing::{Pressing, ReleaseLabel, StatedFormat, StatedMedia};
@@ -225,7 +226,7 @@ fn stored_release_of(
         .into_iter()
         .map(|missing| {
             Ok(UnfetchedDocument {
-                reason: unfetched_reason(&missing.reason)?,
+                reason: unfetched_reason(&missing.reason, missing.failure, missing.failure_status)?,
                 document: bae_catalogs::records::PayloadSource::from_str(&missing.document)
                     .map_err(|error| {
                         DbError::unreadable(
@@ -265,9 +266,17 @@ fn stored_release_of(
     })
 }
 
-fn unfetched_reason(column: &str) -> Result<UnfetchedReason, DbError> {
-    match column {
-        "failed" => Ok(UnfetchedReason::Failed),
+fn unfetched_reason(
+    reason: &str,
+    failure: Option<String>,
+    failure_status: Option<i64>,
+) -> Result<UnfetchedReason, DbError> {
+    match reason {
+        "failed" => {
+            failure_of(failure, failure_status)?.map(UnfetchedReason::Failed).ok_or_else(|| {
+                DbError::unreadable("source_release_unfetched.failure", "none for a failed page")
+            })
+        }
         "not_asked" => Ok(UnfetchedReason::NotAsked),
         "stopped_short" => Ok(UnfetchedReason::StoppedShort),
         other => Err(DbError::unreadable("source_release_unfetched.reason", other)),
@@ -324,7 +333,7 @@ fn prepared(stored: SourceRelease, kept: Vec<GroupAlbum>) -> PreparedRelease {
             release.archive_groups.push(group.key().to_string());
         }
     }
-    PreparedRelease { stored, release, failures: ReadFailures::default() }
+    PreparedRelease { stored, release }
 }
 
 /// The stored release each of `releases` names, as its rows hold it beside
@@ -411,7 +420,7 @@ coven::read!(
 coven::read!(
     StoredUnfetched(catalog: String, release_id: String),
     r#"
-    SELECT unfetched.reason
+    SELECT unfetched.reason, unfetched.failure, unfetched.failure_status
     FROM source_release_unfetched AS unfetched
     WHERE unfetched.catalog = :catalog AND unfetched.release_id = :release_id
 "#
@@ -448,9 +457,11 @@ pub(crate) fn store_named_releases_on(
                 &StoredUnfetchedParams { catalog: catalog.to_owned(), release_id: key.to_owned() },
             )?
             .into_iter()
-            .map(|unfetched| unfetched_reason(&unfetched.reason))
+            .map(|unfetched| {
+                unfetched_reason(&unfetched.reason, unfetched.failure, unfetched.failure_status)
+            })
             .collect::<Result<Vec<_>, DbError>>()?;
-            Ok(release.shortfall().replaces(Shortfall::of(stored_missing)))
+            Ok(release.shortfall().replaces(Shortfall::of(&stored_missing)))
         };
         if !stored || fuller()? {
             replace_source_release_on(sql, release)?;

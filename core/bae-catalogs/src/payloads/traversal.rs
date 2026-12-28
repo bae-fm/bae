@@ -1,7 +1,8 @@
 use super::*;
 use crate::musicbrainz::DiscogsPage;
-use crate::search::provider_failure;
 use crate::source_release::UnfetchedReason;
+use crate::LookupFailure;
+use bae_diagnostics::UiErrorCategory;
 use std::collections::{HashMap, HashSet, VecDeque};
 
 pub(super) type DocumentKey = (PayloadSource, String);
@@ -165,7 +166,6 @@ impl DocumentTraversal {
             anchor,
             supporting: Vec::new(),
             unfetched: Vec::new(),
-            failures: Vec::new(),
         };
         // The release's own album page is on its own catalog.
         let album_page = match release.catalog() {
@@ -253,13 +253,14 @@ impl DocumentTraversal {
         None
     }
 
-    /// Take what asking for one document came to.
+    /// Take what asking for one document came to. A failure of bae's own
+    /// fails the read.
     fn record(
         &mut self,
         source: PayloadSource,
         key: String,
         fetched: Result<Fetched, CatalogError>,
-    ) {
+    ) -> Result<(), CatalogError> {
         match fetched {
             Ok(Fetched::Document(json)) => self.accept(SourcePayload::new(source, key, json)),
             Ok(Fetched::Absent) => {
@@ -283,13 +284,17 @@ impl DocumentTraversal {
                     entity = key,
                     "Supporting metadata document failed under another key"
                 );
-                self.failed(source, key, failure);
+                self.missing(source, key, UnfetchedReason::Failed(failure));
             }
             Err(error) => {
+                let Some(failure) = page_failure(&error) else {
+                    return Err(error);
+                };
                 warn!(?source, entity = key, %error, "Supporting metadata could not be fetched");
-                self.failed(source, key, page_failure(&error));
+                self.missing(source, key, UnfetchedReason::Failed(failure));
             }
         }
+        Ok(())
     }
 
     fn accept(&mut self, document: SourcePayload) {
@@ -304,12 +309,6 @@ impl DocumentTraversal {
 
     fn missing(&mut self, source: PayloadSource, key: String, reason: UnfetchedReason) {
         self.payloads.unfetched.push(UnfetchedDocument { document: source, key, reason });
-    }
-
-    /// Name a document whose source failed, with how.
-    fn failed(&mut self, source: PayloadSource, key: String, failure: LookupFailure) {
-        self.payloads.failures.push(FailedDocument { document: source, key: key.clone(), failure });
-        self.missing(source, key, UnfetchedReason::Failed);
     }
 
     /// The documents the walk read, naming each one it set aside and never
@@ -364,13 +363,17 @@ enum Fetched {
     FailedEarlier(LookupFailure),
 }
 
-/// How a document's source failed to give it. A document bae could not read
-/// is its catalog's error too: the walk goes on without it, and a later read
+/// How a document's source failed to give it, or `None` for a failure of
+/// bae's own, such as a request it could not build. A document bae could not
+/// read is its catalog's error: the walk goes on without it, and a later read
 /// asks again.
-fn page_failure(error: &CatalogError) -> LookupFailure {
-    match provider_failure(error) {
-        Some(failure) => failure,
-        None => LookupFailure::Provider { status: None },
+fn page_failure(error: &CatalogError) -> Option<LookupFailure> {
+    match error.category() {
+        UiErrorCategory::CatalogLookupFailed { failure, .. } => Some(failure),
+        UiErrorCategory::CatalogAnswerUnreadable { .. } => {
+            Some(LookupFailure::Provider { status: None })
+        }
+        _ => None,
     }
 }
 
@@ -439,10 +442,12 @@ impl FetchDocuments<'_> {
             Err(error) => Err(error),
         };
         let again = match &fetched {
-            Ok(fetched) => fetched.clone(),
-            Err(error) => Fetched::FailedEarlier(page_failure(error)),
+            Ok(fetched) => Some(fetched.clone()),
+            Err(error) => page_failure(error).map(Fetched::FailedEarlier),
         };
-        self.answers.insert(key, again);
+        if let Some(again) = again {
+            self.answers.insert(key, again);
+        }
         fetched
     }
 
@@ -532,7 +537,7 @@ pub(crate) async fn fetch_documents(
     };
     fetcher.answers.insert((source, release.key().to_string()), Fetched::Document(anchor.clone()));
     let traversal = DocumentTraversal::new(release, anchor, depth)?;
-    Ok(walk(fetcher, traversal).await)
+    walk(fetcher, traversal).await
 }
 
 /// An identification read of a release a Disc ID lookup returned, starting
@@ -559,39 +564,41 @@ pub(crate) async fn read_disc_id_release(
     );
     let fetcher =
         FetchDocuments::new(musicbrainz, wikidata, discogs, release.catalog(), asked, class);
-    Ok(walk(fetcher, traversal).await)
+    walk(fetcher, traversal).await
 }
 
 /// Ask for every document `traversal` follows, and finish it.
 async fn walk(
     mut fetcher: FetchDocuments<'_>,
     mut traversal: DocumentTraversal,
-) -> ReleasePayloads {
+) -> Result<ReleasePayloads, CatalogError> {
     while let Some(step) = traversal.next() {
         match step {
             Step::Document((source, key)) => {
                 let fetched = fetcher.document(source, &key).await;
-                traversal.record(source, key, fetched);
+                traversal.record(source, key, fetched)?;
             }
             Step::DiscogsPages(pages) => match fetcher.discogs_pages(&pages).await {
                 Ok(answers) => {
                     for (page, fetched) in answers {
                         let (source, key) = page_key(page);
-                        traversal.record(source, key, fetched);
+                        traversal.record(source, key, fetched)?;
                     }
                 }
                 Err(error) => {
+                    let Some(failure) = page_failure(&error) else {
+                        return Err(error);
+                    };
                     warn!(?pages, %error, "MusicBrainz lookup by Discogs addresses failed");
-                    let failure = page_failure(&error);
                     for page in pages {
                         let (source, key) = page_key(page);
-                        traversal.failed(source, key, failure.clone());
+                        traversal.missing(source, key, UnfetchedReason::Failed(failure.clone()));
                     }
                 }
             },
         }
     }
-    traversal.finish()
+    Ok(traversal.finish())
 }
 
 #[cfg(test)]

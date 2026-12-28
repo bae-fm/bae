@@ -5,7 +5,7 @@ use super::*;
 use crate::discogs::client::DiscogsError;
 use crate::musicbrainz::MusicBrainzError;
 use crate::search::SourceFailure;
-use crate::source_release::ReadFailures;
+use crate::source_release::SourceRelease;
 use crate::LookupFailure;
 
 /// What a fetch followed a link to and did not get is named with the
@@ -53,7 +53,9 @@ async fn documents_a_fetch_could_not_get_are_named() {
             UnfetchedDocument {
                 document: PayloadSource::MusicBrainzReleaseGroup,
                 key: "missing-parts-group".into(),
-                reason: UnfetchedReason::Failed,
+                reason: UnfetchedReason::Failed(crate::LookupFailure::Provider {
+                    status: Some(400)
+                }),
             },
         ]
     );
@@ -341,55 +343,81 @@ async fn a_release_discogs_does_not_have_fails_the_read() {
     assert!(matches!(error, CatalogError::Discogs(DiscogsError::NotFound)), "{error:?}");
 }
 
-/// A read tells how MusicBrainz failed it, and which failure left a release's
-/// album unknown. A catalog the read did not ask failed nothing.
+/// The MusicBrainz release `id`, read in full from a server answering
+/// `answers`.
+async fn musicbrainz_read_in_full(
+    id: &str,
+    answers: HashMap<String, (u16, String)>,
+) -> SourceRelease {
+    let server = ProviderServer::start(answers).await;
+    server
+        .providers
+        .fetch_payloads(
+            None,
+            &LookupCatalog::ALL,
+            &LookupRef::new(LookupCatalog::MusicBrainz, id),
+            ReadDepth::Complete,
+            CallClass::REQUESTED,
+        )
+        .await
+        .unwrap()
+        .extract()
+        .unwrap()
+}
+
+/// A failed page says how it failed, for the lookup of MusicBrainz and for
+/// the album it left unknown.
 #[tokio::test]
-async fn a_read_tells_the_failures_a_run_decides_by() {
+async fn a_failed_page_says_how_it_failed() {
     // The group's page fails, so nothing names the release's album.
-    let server = ProviderServer::start(HashMap::from([
-        (
-            "/ws/2/release/unread-release".into(),
-            (200, release_json("unread-release", Some("failing-group"), &[])),
-        ),
-        ("/ws/2/release-group/failing-group".into(), (400, "Rejected group request".into())),
-        (
+    let release = musicbrainz_read_in_full(
+        "unread-release",
+        HashMap::from([
+            (
+                "/ws/2/release/unread-release".into(),
+                (200, release_json("unread-release", Some("failing-group"), &[])),
+            ),
+            ("/ws/2/release-group/failing-group".into(), (400, "Rejected group request".into())),
+        ]),
+    )
+    .await;
+
+    let refused = LookupFailure::Provider { status: Some(400) };
+    assert_eq!(release.musicbrainz_failure(), Some(refused.clone()));
+    assert_eq!(
+        release.album_failure(),
+        Some(SourceFailure { source: Catalog::MusicBrainz, failure: refused })
+    );
+}
+
+/// A page on a catalog the read did not ask failed nothing, though it leaves
+/// the album unknown.
+#[tokio::test]
+async fn a_catalog_a_read_did_not_ask_failed_nothing() {
+    let release = musicbrainz_read_in_full(
+        "unasked-release",
+        HashMap::from([(
             "/ws/2/release/unasked-release".into(),
             (
                 200,
                 release_json("unasked-release", None, &["https://www.discogs.com/release/950001"]),
             ),
-        ),
-    ]))
+        )]),
+    )
     .await;
-    let read = |id: &str| {
-        let release = LookupRef::new(LookupCatalog::MusicBrainz, id);
-        let providers = server.providers.clone();
-        async move {
-            providers
-                .fetch_payloads(
-                    None,
-                    &LookupCatalog::ALL,
-                    &release,
-                    ReadDepth::Complete,
-                    CallClass::REQUESTED,
-                )
-                .await
-                .unwrap()
-        }
-    };
 
-    let failed = read("unread-release").await;
-    assert_eq!(failed.extract().unwrap().album_links(), crate::album_links::AlbumLinks::Unread);
-    let refused = LookupFailure::Provider { status: Some(400) };
-    assert_eq!(
-        failed.read_failures().unwrap(),
-        ReadFailures {
-            musicbrainz: Some(refused.clone()),
-            album: Some(SourceFailure { source: Catalog::MusicBrainz, failure: refused }),
-        }
-    );
+    assert_eq!(release.album_links(), crate::album_links::AlbumLinks::Unread);
+    assert_eq!(release.musicbrainz_failure(), None);
+    assert_eq!(release.album_failure(), None);
+}
 
-    let unasked = read("unasked-release").await;
-    assert_eq!(unasked.extract().unwrap().album_links(), crate::album_links::AlbumLinks::Unread);
-    assert_eq!(unasked.read_failures().unwrap(), ReadFailures::default());
+/// A request bae could not make is bae's failure, not a page its catalog
+/// failed to give; an answer it cannot read is the catalog's.
+#[test]
+fn a_failure_of_bae_s_own_is_not_a_page_s() {
+    let own = CatalogError::MusicBrainz(MusicBrainzError::NothingAsked("nothing to search by"));
+    assert_eq!(page_failure(&own), None);
+    let unreadable =
+        CatalogError::SourceData { catalog: Catalog::Wikidata, detail: "not an item".into() };
+    assert_eq!(page_failure(&unreadable), Some(LookupFailure::Provider { status: None }));
 }

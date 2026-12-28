@@ -18,11 +18,7 @@ fn a_document_lists_its_tracks_titles() {
     );
     let release = payloads.extract().unwrap();
     let document = ReleaseDocument::of(
-        bae_catalogs::source_release::PreparedRelease {
-            stored: release.clone(),
-            release,
-            failures: Default::default(),
-        },
+        bae_catalogs::source_release::PreparedRelease { stored: release.clone(), release },
         &bae_catalogs::reading::ReadAudio::of_lengths(&[200_000, 100_000, 300_000]),
     );
     assert_eq!(document.source_tracks, SourceTracks::Listed { count: 3 });

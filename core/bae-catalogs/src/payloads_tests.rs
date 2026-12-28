@@ -614,7 +614,7 @@ async fn an_item_that_will_not_fetch_leaves_the_other_records_standing() {
         vec![UnfetchedDocument {
             document: PayloadSource::Wikidata,
             key: "Q909090".to_string(),
-            reason: UnfetchedReason::Failed,
+            reason: UnfetchedReason::Failed(crate::LookupFailure::Provider { status: None }),
         }]
     );
     let catalogs: Vec<Catalog> = payloads

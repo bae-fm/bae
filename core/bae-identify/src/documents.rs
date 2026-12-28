@@ -108,7 +108,9 @@ pub struct ReleaseDocument {
     pub track_titles: Vec<String>,
     /// What it writes about which pressing it is, in free text.
     pub notes: Vec<String>,
-    /// The releases on other catalogs it names as the same release.
+    /// The releases on other catalogs linked to it as the same release: those
+    /// a MusicBrainz release names, and for a Discogs release read in full,
+    /// the MusicBrainz release linking its page.
     pub links: Vec<MetadataRef>,
     /// What its documents state its album is on the other lookup catalog;
     /// `NotAsked` for a Discogs release, whose documents state none.
@@ -141,7 +143,7 @@ impl ReleaseDocument {
             notes: release.notes.clone(),
             links: release.links(),
             album_links: release.album_links(),
-            album_links_failure: prepared.failures.album,
+            album_links_failure: prepared.stored.album_failure(),
             stored: std::sync::Arc::new(prepared.stored),
         }
     }

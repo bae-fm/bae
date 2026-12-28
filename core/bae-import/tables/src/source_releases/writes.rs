@@ -3,6 +3,7 @@
 
 use super::check_derived_facts;
 use super::tracklist::{insert_entry, insert_release_role, Numbering};
+use crate::import_state::lookup_failure_columns::failure_columns;
 use bae_catalogs::album_links::AlbumLinks;
 use bae_catalogs::records::ReleaseRecord;
 use bae_catalogs::source_release::{CatalogFacts, SourceRelease, UnfetchedReason};
@@ -194,16 +195,20 @@ pub(super) fn replace_source_release_on(
         })?;
     }
     for unfetched in &release.unfetched {
+        let (reason, failure) = match &unfetched.reason {
+            UnfetchedReason::Failed(failure) => ("failed", Some(failure)),
+            UnfetchedReason::NotAsked => ("not_asked", None),
+            UnfetchedReason::StoppedShort => ("stopped_short", None),
+        };
+        let failure = failure_columns(failure);
         sql.run(&InsertSourceReleaseUnfetchedParams {
             catalog,
             key,
             document: unfetched.document.as_str(),
             document_key: &unfetched.key,
-            reason: match unfetched.reason {
-                UnfetchedReason::Failed => "failed",
-                UnfetchedReason::NotAsked => "not_asked",
-                UnfetchedReason::StoppedShort => "stopped_short",
-            },
+            reason,
+            failure: failure.kind,
+            failure_status: failure.status,
         })?;
     }
     let mut numbering = Numbering::default();
@@ -534,12 +539,14 @@ coven::write!(
         document: &'static str,
         document_key: &'p str,
         reason: &'static str,
+        failure: Option<&'static str>,
+        failure_status: Option<i64>,
     ),
     r#"
     INSERT INTO source_release_unfetched (
-        catalog, release_id, document, key, reason)
+        catalog, release_id, document, key, reason, failure, failure_status)
     VALUES (
-        :catalog, :key, :document, :document_key, :reason)
+        :catalog, :key, :document, :document_key, :reason, :failure, :failure_status)
 "#
 );
 

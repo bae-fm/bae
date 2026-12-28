@@ -5,12 +5,12 @@ use super::*;
 use bae_catalogs::LookupFailure;
 
 /// One failure as its two columns.
-pub(super) struct FailureColumns {
-    pub(super) kind: Option<&'static str>,
-    pub(super) status: Option<i64>,
+pub(crate) struct FailureColumns {
+    pub(crate) kind: Option<&'static str>,
+    pub(crate) status: Option<i64>,
 }
 
-pub(super) fn failure_columns(failure: Option<&LookupFailure>) -> FailureColumns {
+pub(crate) fn failure_columns(failure: Option<&LookupFailure>) -> FailureColumns {
     match failure.map(failure_stated) {
         None => FailureColumns { kind: None, status: None },
         Some((kind, status)) => FailureColumns { kind: Some(kind), status },
@@ -27,7 +27,7 @@ pub(super) fn failure_stated(failure: &LookupFailure) -> (&'static str, Option<i
     }
 }
 
-pub(super) fn failure_of(
+pub(crate) fn failure_of(
     kind: Option<String>,
     status: Option<i64>,
 ) -> Result<Option<LookupFailure>, DbError> {

@@ -284,12 +284,19 @@ coven::fragment!(
 
 coven::fragment!(
     Unfetched on source_release {
-        struct StoredUnfetched { document: String, key: String, reason: String }
+        struct StoredUnfetched {
+            document: String,
+            key: String,
+            reason: String,
+            failure: Option<String>,
+            failure_status: Option<i64>,
+        }
         unfetched: json<Vec<StoredUnfetched>>
     },
     r#"
     SELECT json_group_array(json_object('document', missing.document, 'key', missing.key,
-               'reason', missing.reason)
+               'reason', missing.reason, 'failure', missing.failure,
+               'failure_status', missing.failure_status)
                ORDER BY missing.document, missing.key) AS unfetched
     FROM source_release_unfetched AS missing
     WHERE missing.catalog = @parent.catalog AND missing.release_id = @parent.release_id

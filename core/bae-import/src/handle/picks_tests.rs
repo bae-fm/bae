@@ -824,7 +824,9 @@ impl Fixture {
         release.unfetched.push(bae_catalogs::source_release::UnfetchedDocument {
             document: bae_catalogs::records::PayloadSource::MusicBrainzReleaseGroup,
             key: group_id.to_string(),
-            reason: bae_catalogs::source_release::UnfetchedReason::Failed,
+            reason: bae_catalogs::source_release::UnfetchedReason::Failed(
+                bae_catalogs::LookupFailure::Timeout,
+            ),
         });
         self.tables().save_source_release(&release).await.unwrap();
     }

@@ -112,15 +112,16 @@ async fn a_discogs_primarys_own_images_come_before_its_archive_gallery() {
 /// not asked for; on a tie the stored one stays.
 #[test]
 fn the_fuller_reading_is_kept() {
-    use UnfetchedReason::{Failed, NotAsked, StoppedShort};
+    use UnfetchedReason::{NotAsked, StoppedShort};
+    const FAILED: UnfetchedReason = UnfetchedReason::Failed(crate::LookupFailure::Timeout);
     let kept = |new: &[UnfetchedReason], stored: &[UnfetchedReason]| {
-        Shortfall::of(new.iter().copied()).replaces(Shortfall::of(stored.iter().copied()))
+        Shortfall::of(new).replaces(Shortfall::of(stored))
     };
-    assert!(kept(&[Failed, Failed, NotAsked], &[StoppedShort]));
-    assert!(!kept(&[StoppedShort], &[Failed, Failed, NotAsked]));
-    assert!(kept(&[NotAsked, NotAsked], &[Failed]));
-    assert!(kept(&[Failed], &[Failed, Failed]));
+    assert!(kept(&[FAILED, FAILED, NotAsked], &[StoppedShort]));
+    assert!(!kept(&[StoppedShort], &[FAILED, FAILED, NotAsked]));
+    assert!(kept(&[NotAsked, NotAsked], &[FAILED]));
+    assert!(kept(&[FAILED], &[FAILED, FAILED]));
     assert!(kept(&[], &[NotAsked]));
-    assert!(!kept(&[Failed, NotAsked], &[Failed, NotAsked]), "a tie keeps the stored one");
+    assert!(!kept(&[FAILED, NotAsked], &[FAILED, NotAsked]), "a tie keeps the stored one");
     assert!(!kept(&[StoppedShort], &[StoppedShort, StoppedShort]));
 }

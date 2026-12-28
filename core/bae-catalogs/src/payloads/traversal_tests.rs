@@ -287,40 +287,49 @@ fn stored_keys(payloads: &ReleasePayloads) -> Vec<DocumentKey> {
     keys
 }
 
+/// Discogs release 920001, read in full from a server answering `answers`.
+async fn discogs_920001_read_in_full(answers: HashMap<String, (u16, String)>) -> SourceRelease {
+    let server = ProviderServer::start(answers).await;
+    let discogs = server.fakes.discogs_client("fixture-token");
+    server
+        .providers
+        .fetch_payloads(
+            Some(&discogs),
+            &LookupCatalog::ALL,
+            &LookupRef::new(LookupCatalog::Discogs, "920001"),
+            ReadDepth::Complete,
+            CallClass::REQUESTED,
+        )
+        .await
+        .unwrap()
+        .extract()
+        .unwrap()
+}
+
 /// A Discogs release states a link to the MusicBrainz release linking its
-/// page. Where none does and its master's page is linked, it states no link
-/// and keeps the release group and what the group's Wikidata item names.
+/// page.
 #[tokio::test]
 async fn a_discogs_release_states_the_release_linking_its_page() {
-    let read = |answers| async move {
-        let server = ProviderServer::start(answers).await;
-        let discogs = server.fakes.discogs_client("fixture-token");
-        server
-            .providers
-            .fetch_payloads(
-                Some(&discogs),
-                &LookupCatalog::ALL,
-                &LookupRef::new(LookupCatalog::Discogs, "920001"),
-                ReadDepth::Complete,
-                CallClass::REQUESTED,
-            )
-            .await
-            .unwrap()
-            .extract()
-            .unwrap()
-    };
+    let linked = discogs_920001_read_in_full(linked_pair_answers()).await;
 
-    let linked = read(linked_pair_answers()).await;
     assert_eq!(
         linked.links(),
         vec![MetadataRef::new(Catalog::MusicBrainz, "cycle-release").unwrap()]
     );
+}
 
+/// Where no release links a Discogs release's page and its master's page is
+/// linked, it states no link and keeps the release group and what the group's
+/// Wikidata item names.
+#[tokio::test]
+async fn a_discogs_release_whose_master_alone_is_linked_keeps_the_group() {
     let mut answers = statement_answers();
     answers.insert("url:https://www.discogs.com/release/920001".into(), (404, String::new()));
-    let master_alone = read(answers).await;
-    assert_eq!(master_alone.links(), Vec::new());
-    let albums: Vec<(Catalog, String)> = master_alone
+
+    let release = discogs_920001_read_in_full(answers).await;
+
+    assert_eq!(release.links(), Vec::new());
+    let albums: Vec<(Catalog, String)> = release
         .records()
         .iter()
         .filter(|record| record.release_ref().is_none())
@@ -529,12 +538,16 @@ async fn a_failed_lookup_by_both_addresses_fails_both() {
             UnfetchedDocument {
                 document: PayloadSource::MusicBrainzDiscogsMasterXref,
                 key: "920002".into(),
-                reason: UnfetchedReason::Failed,
+                reason: UnfetchedReason::Failed(crate::LookupFailure::Provider {
+                    status: Some(400)
+                }),
             },
             UnfetchedDocument {
                 document: PayloadSource::MusicBrainzDiscogsXref,
                 key: "920001".into(),
-                reason: UnfetchedReason::Failed,
+                reason: UnfetchedReason::Failed(crate::LookupFailure::Provider {
+                    status: Some(400)
+                }),
             },
         ]
     );
@@ -836,7 +849,7 @@ async fn a_malformed_optional_group_is_skipped() {
         vec![UnfetchedDocument {
             document: PayloadSource::MusicBrainzReleaseGroup,
             key: "optional-shape-group".into(),
-            reason: UnfetchedReason::Failed,
+            reason: UnfetchedReason::Failed(crate::LookupFailure::Provider { status: None }),
         }],
         "a group that does not read is a failed answer, asked again next time"
     );

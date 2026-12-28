@@ -3786,10 +3786,11 @@ number is now worth asking Discogs about. A run therefore goes in rounds:
    but not its annotation: until a pick reads it, its notes are its
    disambiguation alone. The release is read naming every other document
    its pages link as one the read stopped short of, and its own page too
-   where the read took it from a Disc ID answer. There is one exception: a run
-   reads a release already stored from a complete read completely again, where
-   asking a catalog again could add a page (below), so that the new reading
-   can replace the stored one. A person's pick reads the
+   where the read took it from a Disc ID answer. A run reads a release
+   completely in two cases. It reads a release already stored from a complete
+   read completely again, where asking a catalog again could add a page
+   (below), so that the new reading can replace the stored one. And it reads in
+   full the Discogs release that step 3 names. A person's pick reads the
    rest, that page included, before it applies anything. An unattended pick
    reads nothing more: its draft is read from what its run read, and the
    import reads every release the candidate is linked to in full before it
@@ -3798,7 +3799,7 @@ number is now worth asking Discogs about. A run therefore goes in rounds:
    link claims (§3.5). The Disc ID lookup
    asks for the release's artist relations, so the release read from its
    answer states the artists it credits as roles. Runs go four at a time.
-   That complete read of a Discogs release asks MusicBrainz in one request
+   A complete read of a Discogs release asks MusicBrainz in one request
    which of its releases links the release's page and which of its release
    groups links the master's, since the release's page names its master; a
    page MusicBrainz knows nothing of is linked from none. A complete read of
@@ -3806,7 +3807,9 @@ number is now worth asking Discogs about. A run therefore goes in rounds:
    Discogs release it links: its own pages state its links.
 3. Ask what came into effect. An offered release with a record on Discogs and
    none on MusicBrainz, in a run that asks MusicBrainz, has its Discogs
-   release read in full first, once. That read asks MusicBrainz which release
+   release read in full first, once. A release that the run's first read could
+   not get is not read in full, and bae looks its pressing up by barcode and
+   catalog number as below. The read in full asks MusicBrainz which release
    links the release's page, and reads what the answer leads to, and its
    reading replaces the run's first one. Where MusicBrainz names one release,
    the Discogs release is linked to it, in the run and in what bae stores of
@@ -4027,7 +4030,9 @@ else the one with fewer pages on catalogs it did not ask, and on a tie the
 stored one. So a write that names a release already stored never puts a
 shallower reading over a full one. A read of a stored release that asks a
 catalog again reads at least as deep as the stored reading, and answers with
-the stored one unless the new one is fuller.
+the stored one unless the new one is fuller. bae stores with each failed page
+how it failed, and a run judges the reading bae keeps by that reading's failed
+pages.
 
 bae keeps the run as the pane lays it out too: how each
 clue stood, its rows, and each catalog's answer to each row — the releases it
@@ -4054,12 +4059,13 @@ A run *picks unattended* only when all of these hold:
 - it found exactly one pressing, two catalogs' records of it counting once;
 - the run read every record of that pressing;
 - its tracklist lists as many tracks as the folder holds;
-- no page that says which album one of its records is failed to come (§3.4,
-  *Pressings and albums*).
+- no record of it has an unknown album because a catalog failed to give bae a
+  page (§3.4, *Pressings and albums*).
 
-An import joins an album of the library by the links the run stored, so where
-such a page failed, the run fails as it does for a failed lookup, names the
-catalog asked for the page, and picks nothing. A page bae did not ask for,
+An import joins an album of the library by the links the run stored. So where
+a catalog failed to give bae a page, and no other page says which album the
+record is, the run fails as it does for a failed lookup, names the catalog
+that bae asked for the page, and picks nothing. A page bae did not ask for,
 because its catalog is switched off or has no key, is no failure, and the
 person can still pick the release.
 
@@ -13241,7 +13247,7 @@ commits, so the release and the row naming it land in either order.
 | `source_release_work`, `source_release_work_credit` | its MusicBrainz works, each credit with its role and the name MusicBrainz printed |
 | `source_release_link`, `source_release_album_link`, `source_release_record`, `release_group_album_link` | what it says it is on other catalogs. The generated column `own_album_key` of `source_release_record` is the album that the row names there, and an index by it finds the releases of an album |
 | `source_release_cover`, `source_release_cover_copy`, `source_release_archive_group` | the images it offers a picker, a Discogs image with the page of the release or master whose document lists it |
-| `source_release_unfetched` | linked documents the fetch didn't get, and why: the source failed, its catalog was not asked (switched off, or Discogs had no key), or a run's read stopped short of it (the release's own page, where the run read it from a Disc ID answer). When a catalog answers 404 for a linked page, bae stores no row for that page |
+| `source_release_unfetched` | linked documents the fetch didn't get, and why: the source failed (with how: no connection, a timeout, or an error and its HTTP status), its catalog was not asked (switched off, or Discogs had no key), or a run's read stopped short of it (the release's own page, where the run read it from a Disc ID answer). When a catalog answers 404 for a linked page, bae stores no row for that page |
 | `release_cover_fetch` | the library release a gallery fetched covers for, whether it names a catalog release, and the number of its latest opening (the greatest is the release opened last), for at most the 100 releases opened last: a fetch that stores a list deletes the rows of the others, and their entries; deleting a release deletes its rows |
 | `release_cover_entry` | the covers a fetch found for a release, in the order offered, each as a stored cover with its catalog beside it, for the gallery's group of that catalog; deleting the release's fetch row deletes them |
 

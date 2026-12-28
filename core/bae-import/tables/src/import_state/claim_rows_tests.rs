@@ -186,7 +186,7 @@ async fn a_claimed_release_stored_again_stores_the_records_again() {
     partial.unfetched.push(UnfetchedDocument {
         document: PayloadSource::MusicBrainzDiscogsXref,
         key: "2222".to_owned(),
-        reason: UnfetchedReason::Failed,
+        reason: UnfetchedReason::Failed(bae_catalogs::LookupFailure::Timeout),
     });
     let hash = linked(&db, &root, link.clone(), &[partial]).await.files.content_hash();
     let cross_linked =

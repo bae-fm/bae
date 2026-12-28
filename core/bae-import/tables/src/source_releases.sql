@@ -293,7 +293,8 @@ CREATE TABLE IF NOT EXISTS source_release_medium_disc (
 ) STRICT;
 
 -- The linked documents a fetch did not get, whose facts the release's rows
--- lack: 'failed' when the source was asked and failed,
+-- lack: 'failed' when the source was asked and failed, with how in `failure`
+-- and `failure_status`, as a ledger lookup stores it,
 -- 'not_asked' for one on a catalog the read did not ask (switched off, or
 -- Discogs with no key to ask with),
 -- 'stopped_short' for one an identification read does not follow, or the
@@ -305,9 +306,13 @@ CREATE TABLE IF NOT EXISTS source_release_unfetched (
     document   TEXT NOT NULL,
     key        TEXT NOT NULL CHECK (key <> ''),
     reason     TEXT NOT NULL CHECK (reason IN ('failed', 'not_asked', 'stopped_short')),
+    failure    TEXT CHECK (failure IN ('network', 'provider', 'timeout')),
+    failure_status INTEGER,
     PRIMARY KEY (catalog, release_id, document, key),
     FOREIGN KEY (catalog, release_id)
-        REFERENCES source_release (catalog, release_id) ON DELETE CASCADE
+        REFERENCES source_release (catalog, release_id) ON DELETE CASCADE,
+    CHECK ((reason = 'failed') = (failure IS NOT NULL)),
+    CHECK (failure_status IS NULL OR failure = 'provider')
 ) STRICT;
 
 -- A row that stops naming a catalog release, deleted or renamed, deletes the

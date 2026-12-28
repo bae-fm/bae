@@ -37,6 +37,13 @@ async fn a_stored_release_reads_back_as_it_was_extracted() {
         key: "4242".to_string(),
         reason: bae_catalogs::source_release::UnfetchedReason::NotAsked,
     });
+    musicbrainz.unfetched.push(bae_catalogs::source_release::UnfetchedDocument {
+        document: PayloadSource::Wikidata,
+        key: "Q4242".to_string(),
+        reason: bae_catalogs::source_release::UnfetchedReason::Failed(
+            bae_catalogs::LookupFailure::Provider { status: Some(503) },
+        ),
+    });
     let performed = &musicbrainz.mediums[0].entries[0].works[0].work;
     let bae_catalogs::source_release::SourceWorkEvent::Part { work: parent, .. } =
         &performed.events[1]
@@ -817,7 +824,7 @@ async fn a_stored_release_is_replaced_only_by_a_copy_that_read_more() {
     full.unfetched = vec![UnfetchedDocument {
         document: bae_catalogs::records::PayloadSource::Wikidata,
         key: "Q1".to_string(),
-        reason: UnfetchedReason::Failed,
+        reason: UnfetchedReason::Failed(bae_catalogs::LookupFailure::Timeout),
     }];
     let complete = release("rel-1");
     let publish = |copy: SourceRelease| {
