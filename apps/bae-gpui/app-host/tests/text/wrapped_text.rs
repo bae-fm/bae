@@ -129,3 +129,12 @@ fn the_last_two_words_that_fit_one_line_stay_together() {
 fn last_two_words_wider_than_a_line_wrap_at_their_space() {
     check_kept_lines("see identifier failed", "identifier", "see\nidentifier\nfailed");
 }
+
+#[test]
+fn a_no_break_space_before_the_last_word_counts_in_the_width_of_the_pair() {
+    check_kept_lines(
+        "see identifier\u{a0}kHz failed",
+        "identifier\u{a0}kHz",
+        "see\nidentifier\u{a0}kHz\nfailed",
+    );
+}

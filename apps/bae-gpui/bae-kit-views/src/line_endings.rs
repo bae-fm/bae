@@ -28,7 +28,7 @@ fn keep_line_endings_together(
         let end = line.trim_end_matches([' ', '\t']).len();
         let Some(space) = line[..end].rfind(' ') else { return line.to_owned() };
         let head = &line[..space];
-        let Some(before) = head.rsplit(char::is_whitespace).next().filter(|word| !word.is_empty())
+        let Some(before) = head.rsplit([' ', '\t']).next().filter(|word| !word.is_empty())
         else {
             return line.to_owned();
         };
