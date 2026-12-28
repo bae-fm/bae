@@ -50,6 +50,15 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
             "artist_list_items",
             "artist_list_sections",
             "artist_lists_saved",
+            "lacked_albums",
+            "lacked_album_records",
+            "lacked_album_tracks",
+            "lacked_album_credits",
+            "lacked_album_works",
+            "lacked_album_work_people",
+            "lacked_works",
+            "lacked_work_people",
+            "lacked_work_parts",
             "catalog_covers",
         ])
     );
@@ -76,6 +85,15 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
                 | "artist_list_items"
                 | "artist_list_sections"
                 | "artist_lists_saved"
+                | "lacked_albums"
+                | "lacked_album_records"
+                | "lacked_album_tracks"
+                | "lacked_album_credits"
+                | "lacked_album_works"
+                | "lacked_album_work_people"
+                | "lacked_works"
+                | "lacked_work_people"
+                | "lacked_work_parts"
                 | "catalog_covers"
         );
         assert_eq!(
@@ -96,6 +114,14 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
                 &["list_key", "artist_key", "item_key", "section", "role", "role_words"]
             }
             "artist_lists_saved" => &["list_key", "artist_key"],
+            "lacked_albums" => &["item_key"],
+            "lacked_album_records" => &["item_key", "catalog"],
+            "lacked_album_tracks" => &["item_key", "track"],
+            "lacked_album_credits" => &["item_key", "ordinal"],
+            "lacked_album_works" => &["item_key", "track", "position"],
+            "lacked_album_work_people" => &["item_key", "work_key", "position"],
+            "lacked_works" => &["work_key"],
+            "lacked_work_people" | "lacked_work_parts" => &["work_key", "position"],
             "catalog_covers" => &["url"],
             _ => &["id"],
         };
@@ -192,6 +218,11 @@ const DEVICE_LOCAL_TABLES: &[&str] = &[
     "artist_list_queue",
     "artist_list_unresolved",
     "artist_list_seen",
+    // The albums and works the library lacks whose page this device's last
+    // read did not keep, with why and, for an album, the catalog that failed:
+    // the open page on this device says it (spec §2.3).
+    "lacked_album_failures",
+    "lacked_work_failures",
 ];
 
 #[test]
