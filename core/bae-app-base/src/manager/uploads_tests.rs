@@ -792,6 +792,23 @@ async fn retry_outbox_now_surfaces_a_missing_cloud_connection() {
     assert!(matches!(error, bae_transfers::TransferError::Sync(_)), "got {error:?}");
 }
 
+/// With storage set up and sync not running, a retry says that sync is not
+/// running, not that no storage is set up.
+#[tokio::test]
+async fn retry_outbox_now_names_sync_that_is_not_running() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    connect_test_cloud(&test).await;
+    test.library.manager().stop_sync().await.unwrap();
+
+    let error = test.library.transfers().retry_outbox_now().await.unwrap_err();
+
+    assert!(
+        matches!(&error, bae_transfers::TransferError::Storage(message)
+            if message == "upload retry cannot run while cloud sync is not running"),
+        "got {error:?}"
+    );
+}
+
 #[tokio::test]
 async fn upload_pause_survives_retry_and_resuming_allows_progress() {
     let (manager, _temp, _release, _) = queued_upload_fixture("paused").await;

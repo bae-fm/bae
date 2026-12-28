@@ -169,10 +169,15 @@ impl Transfers {
             coven::DrainOutcome::Metered => Err(TransferError::Storage(
                 "cloud uploads wait for an unmetered network".to_string(),
             )),
-            // Stopped sync holds no storage connection, so the retry did not
-            // finish: it needs connected storage, as coven says when no
-            // storage is set up.
-            coven::DrainOutcome::NotSyncing => Err(coven::SyncError::NoStorage.into()),
+            // Sync is not running, so the retry did not finish: because no
+            // storage is set up, or, with storage set up, because a start of
+            // sync failed.
+            coven::DrainOutcome::NotSyncing => Err(match self.store.storage_config().await? {
+                None => coven::SyncError::NoStorage.into(),
+                Some(_) => TransferError::Storage(
+                    "upload retry cannot run while cloud sync is not running".to_string(),
+                ),
+            }),
             coven::DrainOutcome::Drained { .. } | coven::DrainOutcome::QueueEmpty => Ok(()),
         };
         self.store.sync_now();
