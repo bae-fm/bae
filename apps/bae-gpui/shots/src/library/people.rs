@@ -12,8 +12,9 @@ use gpui::px;
 use super::{choose_view, grid, playing, window};
 use crate::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 10] = [
+pub(super) const SCENES: [Scene<Draw>; 11] = [
     shot("gpui.library.artists", artists),
+    shot("gpui.library.artists.reading", artists_reading),
     shot("gpui.library.person.composer", composer),
     shot("gpui.library.person.band", band),
     shot("gpui.library.person.link-ask", link_ask),
@@ -44,6 +45,16 @@ fn page(
 
 fn artists(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
     page(r, name, board, "Artists", person_fixture::juno(), |_| Ok(()))
+}
+
+fn artists_reading(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    let person = person_fixture::juno();
+    let host = FakeBridgeHost::with_library(person_fixture::library(&person));
+    window(r, name, board, host, |hands| {
+        hands.host.line.never_answer("subscribe_person_head");
+        choose_view(hands, "Artists")?;
+        hands.press(person.name)
+    })
 }
 
 fn composer(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {

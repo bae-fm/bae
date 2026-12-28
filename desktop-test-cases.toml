@@ -952,6 +952,7 @@ tests = [
     "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_held_read_is_answered_once_released",
     "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_person_link_answers_after_the_head_read_took_the_linked_head",
     "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_picture_that_never_arrives_leaves_the_app_settled",
+    "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_read_never_answered_lets_the_app_settle",
     "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_read_that_moves_waits_in_the_fake_for_a_first_answer_again",
     "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_read_that_took_its_first_answer_hides_no_read_outside_the_fake",
     "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_value_is_owed_once_a_reader_asks_for_it",

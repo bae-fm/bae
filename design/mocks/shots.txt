@@ -268,6 +268,7 @@ gpui.library.albums.scrolled
 gpui.library.albums.sorted-two-fields
 gpui.library.artists
 gpui.library.artists.empty
+gpui.library.artists.reading
 gpui.library.avatar-menu
 gpui.library.avatar-menu.no-cloud-home-asks
 gpui.library.avatar-menu.no-cloud-home-sheet

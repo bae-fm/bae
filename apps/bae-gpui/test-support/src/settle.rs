@@ -169,7 +169,10 @@ impl Settling {
             }
             let fake = self.line.snapshot();
             let outside_fake = unanswered + pictures
-                > fake.first_answers_awaited + fake.images_owed + fake.images_unanswered
+                > fake.first_answers_awaited
+                    + fake.images_owed
+                    + fake.images_unanswered
+                    + fake.reads_unanswered
                 || (pending.iter().any(|(_, work)| *work == Work::Command)
                     && fake.pending_calls.is_empty()
                     && fake.in_flight == 0

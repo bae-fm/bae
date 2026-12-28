@@ -40,6 +40,8 @@ pub struct FakeSettling {
     pub images_owed: usize,
     /// The pictures asked for that the fake never answers.
     pub images_unanswered: usize,
+    /// The open reads whose first answer the fake never gives.
+    pub reads_unanswered: usize,
     pub owed: usize,
     pub in_flight: usize,
 }
@@ -111,6 +113,8 @@ struct State {
     reads: BTreeMap<usize, Read>,
     calls: BTreeMap<usize, Call>,
     held: BTreeSet<String>,
+    /// The names of the reads that never get a first answer.
+    never_answered: BTreeSet<String>,
     /// The names of the calls that a close of their library leaves running.
     past_close: BTreeSet<String>,
     /// The failure that the next call of each of these names answers.
@@ -148,8 +152,16 @@ impl State {
         self.held.contains(&request.name)
     }
 
+    /// Whether `read` waits for a first answer that it never gets.
+    fn never_answers(&self, read: &Read) -> bool {
+        read.first && self.never_answered.contains(&read.subscription.name)
+    }
+
     fn owes_read(&self, read: &Read) -> bool {
-        read.ready && matches!(read.pull, Pull::Waiting(_)) && !self.holds(&read.subscription)
+        read.ready
+            && matches!(read.pull, Pull::Waiting(_))
+            && !self.holds(&read.subscription)
+            && !self.never_answers(read)
     }
 
     fn owes_call(&self, call: &Call) -> bool {
@@ -171,7 +183,9 @@ impl State {
                 session_id: read.session,
                 awaiting_first_answer,
             });
-            snapshot.first_answers_awaited += usize::from(awaiting_first_answer);
+            let never = awaiting_first_answer && self.never_answers(read);
+            snapshot.first_answers_awaited += usize::from(awaiting_first_answer && !never);
+            snapshot.reads_unanswered += usize::from(never);
             snapshot.owed += usize::from(self.owes_read(read));
             snapshot.in_flight += usize::from(read.in_flight());
         }
@@ -317,6 +331,12 @@ impl OwedAnswers {
         state.past_close.insert(name.into());
     }
 
+    /// Keeps each read named `name` without a first answer, which the app settles around, as
+    /// it does around a picture that never arrives.
+    pub fn never_answer(&self, name: &str) {
+        self.state.lock().unwrap().never_answered.insert(name.into());
+    }
+
     pub fn release(&self, name: &str) {
         self.state.lock().unwrap().held.remove(name);
     }
@@ -365,7 +385,7 @@ impl OwedAnswers {
 
     /// After draining the window, release one turn when the app's first reads
     /// and images have reached the fake. Idle subscriptions can stay open, and so
-    /// can the pictures the fake never answers.
+    /// can the pictures and first reads the fake never answers.
     pub fn settle_step(&self, unanswered: usize) -> Result<SettleStep, String> {
         let next = {
             let mut state = self.state.lock().unwrap();
@@ -374,7 +394,11 @@ impl OwedAnswers {
             }
             let now = state.snapshot();
             if now.in_flight > 0
-                || unanswered > now.first_answers_awaited + now.images_owed + now.images_unanswered
+                || unanswered
+                    > now.first_answers_awaited
+                        + now.images_owed
+                        + now.images_unanswered
+                        + now.reads_unanswered
             {
                 return Ok(SettleStep::Waiting);
             }
@@ -383,10 +407,13 @@ impl OwedAnswers {
         if let Some(waker) = next {
             waker.wake();
             Ok(SettleStep::Delivered)
-        } else if unanswered > self.snapshot().images_unanswered {
-            Ok(SettleStep::Waiting)
         } else {
-            Ok(SettleStep::Settled)
+            let now = self.snapshot();
+            Ok(if unanswered > now.images_unanswered + now.reads_unanswered {
+                SettleStep::Waiting
+            } else {
+                SettleStep::Settled
+            })
         }
     }
 

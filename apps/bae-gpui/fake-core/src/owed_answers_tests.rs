@@ -99,6 +99,22 @@ fn a_held_first_answer_keeps_the_app_unsettled() {
 }
 
 #[test]
+fn a_read_never_answered_lets_the_app_settle() {
+    let line = OwedAnswers::default();
+    let read = PullQueue::new(&line, "read");
+    line.never_answer("read");
+    read.owe(Ok(1));
+    let mut first = Box::pin(read.clone().next());
+    assert!(poll(&mut first).is_pending());
+
+    assert_eq!(line.settle_step(1), Ok(SettleStep::Settled));
+    assert_eq!(line.snapshot().reads_unanswered, 1);
+    assert_eq!(line.snapshot().first_answers_awaited, 0);
+    assert!(!line.hand_on_next());
+    assert!(poll(&mut first).is_pending());
+}
+
+#[test]
 fn a_write_waits_for_no_held_read() {
     let line = OwedAnswers::default();
     let (read, mut next) = answered_read(&line);
