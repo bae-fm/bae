@@ -34,6 +34,15 @@ pub fn over(script: impl FnOnce(&mut FakeSyncReplies)) -> FakeBridgeHost {
     host
 }
 
+/// [`folders`], where Dropbox already has a folder of the name `Music`, so it refuses to make
+/// another.
+pub fn music_name_taken() -> FakeBridgeHost {
+    over(|replies| {
+        let taken = refusal(BridgeStorageFailure::AlreadyExists);
+        replies.make_dropbox_folder.set("Music".into(), vec![Err(taken)]);
+    })
+}
+
 /// What a setup run reports of `step`.
 pub fn progress(step: BridgeStorageSetupStep) -> BridgeStorageSetupProgress {
     let key = match step {

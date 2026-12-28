@@ -390,11 +390,7 @@ async fn a_sign_in_that_answers_after_the_sheet_closed_changes_no_view(_cx: &mut
 
 #[gpui::test]
 async fn a_taken_folder_name_says_so(_cx: &mut TestAppContext) {
-    let host = fixture::over(|replies| {
-        let taken = fixture::refusal(BridgeStorageFailure::AlreadyExists);
-        replies.make_dropbox_folder.set("Music".into(), vec![Err(taken)]);
-    });
-    let mut setup = Setup::over(host).await;
+    let mut setup = Setup::over(fixture::music_name_taken()).await;
     setup.click("sync-setup-continue");
     setup.click("sync-setup-new-folder");
     setup.window.type_text("Music");
@@ -418,11 +414,7 @@ async fn a_taken_folder_name_says_so(_cx: &mut TestAppContext) {
 async fn a_folder_refused_after_cancel_leaves_the_keys_with_the_providers(
     _cx: &mut TestAppContext,
 ) {
-    let host = fixture::over(|replies| {
-        let taken = fixture::refusal(BridgeStorageFailure::AlreadyExists);
-        replies.make_dropbox_folder.set("Music".into(), vec![Err(taken)]);
-    });
-    let mut setup = Setup::over(host).await;
+    let mut setup = Setup::over(fixture::music_name_taken()).await;
     setup.click("sync-setup-continue");
     setup.click("sync-setup-new-folder");
     setup.window.type_text("Music");

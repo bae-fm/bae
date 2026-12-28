@@ -399,6 +399,7 @@ gpui.settings.sync-setup.dropbox-done
 gpui.settings.sync-setup.dropbox-folder-made
 gpui.settings.sync-setup.dropbox-folder-not-empty
 gpui.settings.sync-setup.dropbox-making-folder
+gpui.settings.sync-setup.dropbox-name-taken
 gpui.settings.sync-setup.dropbox-naming-folder
 gpui.settings.sync-setup.dropbox-no-folders
 gpui.settings.sync-setup.dropbox-reading-folders

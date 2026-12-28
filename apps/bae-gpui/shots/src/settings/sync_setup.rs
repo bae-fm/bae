@@ -157,6 +157,16 @@ fn naming_folder(
     on_provider(renderer, name, board, fixture::folders(), provider, &steps)
 }
 
+fn name_taken(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    let steps = [
+        WindowStep::ClickAndLeave("New folder…"),
+        WindowStep::Type("Music"),
+        WindowStep::Key("enter"),
+    ];
+    let host = fixture::music_name_taken();
+    on_provider(renderer, name, board, host, BridgeCloudProvider::Dropbox, &steps)
+}
+
 fn no_folders(
     renderer: &ShotRenderer,
     name: &str,
@@ -347,7 +357,7 @@ fn set_up(
 use BridgeCloudProvider::{Dropbox, OneDrive};
 use BridgeStorageSetupStep::{CheckingLocation, Connecting, CreatingStore, ReadingAccount};
 
-pub(super) const SCENES: [Scene<Draw>; 44] = [
+pub(super) const SCENES: [Scene<Draw>; 45] = [
     shot("gpui.settings.sync-setup.choose-cloud", choose_cloud),
     shot("gpui.settings.sync-setup.dropbox-choose-home", |r, n, b| choose_home(r, n, b, Dropbox)),
     shot("gpui.settings.sync-setup.dropbox-signing-in", |r, n, b| signing_in(r, n, b, Dropbox)),
@@ -360,6 +370,7 @@ pub(super) const SCENES: [Scene<Draw>; 44] = [
     shot("gpui.settings.sync-setup.dropbox-naming-folder", |r, n, b| {
         naming_folder(r, n, b, Dropbox)
     }),
+    shot("gpui.settings.sync-setup.dropbox-name-taken", name_taken),
     shot("gpui.settings.sync-setup.dropbox-no-folders", |r, n, b| no_folders(r, n, b, Dropbox)),
     shot("gpui.settings.sync-setup.dropbox-making-folder", |r, n, b| {
         making_folder(r, n, b, Dropbox)
