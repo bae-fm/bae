@@ -9,6 +9,15 @@ impl ImportServiceHandle {
     /// are of, its pressing unknown, and apply what those pressings agree on
     /// to its draft (see `crate::shared_album`).
     ///
+    /// The pressings are read as far as identification reads them, which
+    /// stored them, so no catalog is asked. One is read from its catalogs now
+    /// when identification could not store it, when a page of it failed then,
+    /// or when the person has since switched on a catalog it left out. The
+    /// other catalogs' pages that identification leaves out can add two
+    /// things: an album year, which the draft then keeps its own of, and an
+    /// album artist's id on that catalog. The Disc IDs and the audio's origin
+    /// are the ones identification stored too, so no file is opened.
+    ///
     /// Dropping the caller does not end the work. The service's stop gives up
     /// a catalog read still under way, and the link then stores nothing and
     /// fails with [`crate::ImportError::Stopped`]. Like a pick, it ends
@@ -63,7 +72,10 @@ impl ImportServiceHandle {
         let shared = shared.ok_or_else(|| crate::ImportError::Internal {
             detail: format!("{candidate_key}'s lookup did not find several pressings of one album"),
         })?;
-        let audio = self.read_candidate_audio(&candidate).await?;
+        let signals = current.signals.as_ref().ok_or_else(|| crate::ImportError::Internal {
+            detail: format!("{candidate_key}'s lookup stored no signals"),
+        })?;
+        let audio = crate::audio_layout::identified_audio(&candidate.files, signals)?;
         // What picking each row would read, top-ranked first. A release that
         // fails to load, or cannot be read onto the folder's audio, fails the
         // whole, leaving the candidate as it was.
@@ -74,7 +86,7 @@ impl ImportServiceHandle {
             let prepared = self
                 .unless_stopped(self.release_reads.release(
                     lead,
-                    bae_catalogs::payloads::ReadDepth::Complete,
+                    bae_catalogs::payloads::ReadDepth::Identification,
                     CallClass::AWAITED,
                 ))
                 .await??;
@@ -91,7 +103,7 @@ impl ImportServiceHandle {
                     .await)
                 }
             };
-            offered.push(crate::shared_album::OfferedReading::of(&values));
+            offered.push(crate::shared_album::OfferedReading::of(release, &values));
             releases.push(prepared.stored);
         }
         let draft = crate::shared_album::shared_draft(

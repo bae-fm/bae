@@ -38,7 +38,7 @@ pub enum ReadDepth {
     Identification,
     /// Every document its links reach: what anything that applies the
     /// release reads — a pick, a pick's partners, an import of a pressing,
-    /// a re-identify, a shared-album offer.
+    /// a re-identify.
     Complete,
 }
 

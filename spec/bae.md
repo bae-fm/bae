@@ -4009,7 +4009,14 @@ picked. The person then:
   Album are both empty, Artist starts with the folder's first text;
 - **links the album** when several pressings of one album are offered and they
   can't tell which is theirs. The link names the album, not a pressing, and the
-  fields every offered pressing agrees on fill the draft;
+  fields every offered pressing agrees on fill the draft. bae reads the
+  pressings as identification stored them, with the Disc IDs and the origin of
+  the audio that it stored, so bae opens no file and asks no catalog. bae asks
+  for a pressing again when identification could not store it or a page of it,
+  or when the person has since switched on a catalog that it left out. The
+  album year fills the draft when each pressing's pages say when the album
+  first came out: the pressings' own year never stands in for it. An album
+  artist gets the ids that the stored pages state;
 - **keeps their own draft**, from the folder's tags or typed by hand.
 
 A pick applies its release to the draft at once (§3.6), one that covers less

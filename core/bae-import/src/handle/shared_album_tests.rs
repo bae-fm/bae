@@ -4,8 +4,12 @@
 use super::*;
 use crate::handle::tests::*;
 use crate::{PendingStanding, ReleaseLink};
+use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::fake_catalogs::FakeCatalogs;
-use bae_catalogs::records::LookupRef;
+use bae_catalogs::payloads::ReleasePayloads;
+use bae_catalogs::records::{LookupRef, PayloadSource};
+use bae_catalogs::source_release::{SourceRelease, UnfetchedDocument, UnfetchedReason};
+use bae_catalogs::test_releases::mb_release_json_with_catalog;
 use bae_util::test_channels::HANG_GUARD;
 
 async fn link(handle: &ImportServiceHandle, hash: &str) -> Option<ReleaseLink> {
@@ -77,6 +81,49 @@ async fn linking_the_album_takes_what_its_pressings_share() {
     shut_down(handle).await;
 }
 
+/// The pressing `release_id` as an identify run stores one that a Disc ID
+/// lookup returned: read from the lookup's answer, short of its own page. It
+/// came out in 2004, and nothing says when its album first did.
+fn read_to_identify(release_id: &str, catalog_number: &str) -> SourceRelease {
+    let json = mb_release_json_with_catalog(release_id, ALBUM, &[1_000, 1_000], catalog_number);
+    let mut json: serde_json::Value = serde_json::from_str(&json).unwrap();
+    json["date"] = "2004".into();
+    let release = LookupRef::new(LookupCatalog::MusicBrainz, release_id);
+    let mut stored =
+        ReleasePayloads::for_test(release, json.to_string(), Vec::new()).extract().unwrap();
+    stored.unfetched.push(UnfetchedDocument {
+        document: PayloadSource::MusicBrainz,
+        key: release_id.to_string(),
+        reason: UnfetchedReason::StoppedShort,
+    });
+    stored
+}
+
+/// The pressings are linked from what identification stored of them, with no
+/// catalog to answer. The year they share is the pressing's, and the draft
+/// keeps its own album year.
+#[tokio::test(flavor = "multi_thread")]
+async fn stored_pressings_link_the_album_with_no_catalog_asked() {
+    let fakes = FakeCatalogs::offline();
+    let (handle, _tmp, key, hash) =
+        pane_fixture_with(fakes.providers(), bae_util::http::Http::for_test()).await;
+    let read = vec![
+        read_to_identify("mb-pressing-1", "CAT-100"),
+        read_to_identify("mb-pressing-2", "CAT-200"),
+    ];
+    store_two_pressings_read_as(&handle, &hash, read).await;
+    let before = pane(&handle, &key).await.draft().unwrap().metadata_draft.clone();
+
+    handle.link_candidate_shared_album(key.clone()).await.unwrap();
+
+    assert_eq!(link(&handle, &hash).await, Some(ReleaseLink::Album(album())));
+    let after = pane(&handle, &key).await.draft().unwrap().metadata_draft.clone();
+    assert_eq!(after.pressing.year, "2004");
+    assert_ne!(after.album_year, "2004");
+    assert_eq!(after.album_year, before.album_year);
+    shut_down(handle).await;
+}
+
 /// Importing a folder linked to an album stores the album's record in each
 /// catalog, and no pressing's.
 #[tokio::test(flavor = "multi_thread")]
@@ -123,10 +170,7 @@ async fn a_pick_replaces_the_album_link() {
     assert_eq!(
         picked.release_link,
         Some(ReleaseLink::Pressing(bae_identify::PressingLink {
-            record: LookupRef::new(
-                bae_catalogs::catalog::LookupCatalog::MusicBrainz,
-                "mb-pressing-2"
-            ),
+            record: LookupRef::new(LookupCatalog::MusicBrainz, "mb-pressing-2"),
             partners: Vec::new(),
         }))
     );

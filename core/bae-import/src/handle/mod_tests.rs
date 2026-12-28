@@ -857,6 +857,17 @@ pub(super) async fn store_two_pressings(
 ) {
     seed_mb_release_with_catalog(fakes, "mb-pressing-1", "CAT-100");
     seed_mb_release_with_catalog(fakes, "mb-pressing-2", "CAT-200");
+    store_two_pressings_read_as(handle, hash, Vec::new()).await;
+}
+
+/// [`store_two_pressings`] with the pressings' releases that identification
+/// read, `releases`, stored beside the verdict, and nothing for a catalog to
+/// answer.
+pub(super) async fn store_two_pressings_read_as(
+    handle: &ImportServiceHandle,
+    hash: &str,
+    releases: Vec<bae_catalogs::source_release::SourceRelease>,
+) {
     let prep = crate::tables::preparations::stored_preparation(&handle.services.tables, hash)
         .await
         .unwrap()
@@ -898,7 +909,7 @@ pub(super) async fn store_two_pressings(
                     text_pool: Vec::new(),
                 },
                 pick: None,
-                releases: Vec::new(),
+                releases,
             },
             &coven::UuidIds,
         )

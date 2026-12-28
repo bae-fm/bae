@@ -25,12 +25,22 @@ pub(crate) struct OfferedReading {
 }
 
 impl OfferedReading {
-    pub(crate) fn of(values: &bae_catalogs::release_values::ReleaseValues) -> Self {
+    /// What `values`, `release` read onto the folder, offer. The album year is
+    /// the year the album first came out, unstated where no read page of
+    /// `release` says: `values` has the pressing's year there, which pressings
+    /// of one year would agree on as the album's.
+    pub(crate) fn of(
+        release: &bae_catalogs::source_release::SourceRelease,
+        values: &bae_catalogs::release_values::ReleaseValues,
+    ) -> Self {
+        let mut edit = RawReleaseEdit::from_user_edit(
+            crate::reading_draft::user_edit(values),
+            crate::pane::CANDIDATE_TRACK_ID_PREFIX,
+        );
+        edit.album_year =
+            release.metadata.album.first_year.map(|year| year.to_string()).unwrap_or_default();
         Self {
-            edit: RawReleaseEdit::from_user_edit(
-                crate::reading_draft::user_edit(values),
-                crate::pane::CANDIDATE_TRACK_ID_PREFIX,
-            ),
+            edit,
             mediums: values.mediums.clone(),
             places: values.tracks.iter().map(|track| track.place).collect(),
         }

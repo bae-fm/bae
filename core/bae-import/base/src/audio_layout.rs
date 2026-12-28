@@ -132,12 +132,35 @@ pub fn read_audio(
     lease: &coven::FileLease,
     inputs: &crate::left_out::FolderInputs,
 ) -> Result<bae_catalogs::reading::ReadAudio, ImportError> {
-    let durations = crate::probe::source_durations(files)?;
-    let lengths = bae_catalogs::reading::MeasuredLengths::new(audio_durations(files, &durations)?)
-        .ok_or_else(|| ImportError::Internal {
-            detail: "a candidate with no audio has nothing to read a release against".to_string(),
-        })?;
+    let lengths = measured_lengths(files)?;
     Ok(crate::rip_reading::read_rip_artifacts(files, lease, inputs).read_audio(lengths))
+}
+
+/// A candidate's audio as [`read_audio`] gives it, with its origin and Disc
+/// IDs from `signals`, which identification stored for these files. It opens
+/// no file.
+pub fn identified_audio(
+    files: &CategorizedFiles,
+    signals: &bae_identify::signals::PaneSignals,
+) -> Result<bae_catalogs::reading::ReadAudio, ImportError> {
+    Ok(bae_catalogs::reading::ReadAudio::new(
+        measured_lengths(files)?,
+        signals.origin.clone(),
+        signals.disc_id.disc_ids(),
+    ))
+}
+
+/// The lengths of the candidate's tracks, from what its scan stored for each
+/// file.
+fn measured_lengths(
+    files: &CategorizedFiles,
+) -> Result<bae_catalogs::reading::MeasuredLengths, ImportError> {
+    let durations = crate::probe::source_durations(files)?;
+    bae_catalogs::reading::MeasuredLengths::new(audio_durations(files, &durations)?).ok_or_else(
+        || ImportError::Internal {
+            detail: "a candidate with no audio has nothing to read a release against".to_string(),
+        },
+    )
 }
 
 /// The candidate's effective audio rows in mapping order, reduced to the
