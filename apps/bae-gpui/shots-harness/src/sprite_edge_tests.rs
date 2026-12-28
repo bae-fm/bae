@@ -10,7 +10,7 @@ use gpui::{
 };
 use image::RgbaImage;
 
-use crate::{component_settle, BaeShotLook, BoardSize, ShotRenderer};
+use crate::{component_settle, BoardSize, ShotRenderer};
 
 /// Draws on a canvas, given the canvas's top left corner.
 type Paint = dyn Fn(Point<Pixels>, &mut Window, &mut App);
