@@ -31,16 +31,14 @@ impl GpuiPictureChoice {
             choices,
             move |index, choice, selected| {
                 let picture = pictures[index].take().expect("the group draws a choice once");
-                let frame = div().relative().child(picture).when(selected, |frame| {
-                    frame.child(
-                        div()
-                            .absolute()
-                            .inset(px(-4.))
-                            .rounded(ThemeRadius::CONTROL + px(3.))
-                            .border(px(2.))
-                            .border_color(theme.accent_colors().fill),
-                    )
-                });
+                let ring = div()
+                    .absolute()
+                    .inset(px(-4.))
+                    .rounded(ThemeRadius::CONTROL + px(3.))
+                    .border(px(2.))
+                    .border_color(theme.accent_colors().fill)
+                    .when(!selected, |ring| ring.invisible());
+                let frame = div().relative().child(picture).child(ring);
                 let name = GpuiThemeTextStyle::BODY
                     .styled_div(true)
                     .flex()

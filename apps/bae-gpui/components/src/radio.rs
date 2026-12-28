@@ -72,6 +72,11 @@ impl GpuiRadio {
 
     pub(crate) fn mark(checked: bool, theme: GpuiTheme) -> Div {
         let accent = theme.accent_colors();
+        let dot = div()
+            .size(px(5.))
+            .rounded_full()
+            .bg(accent.on_fill)
+            .when(!checked, |dot| dot.invisible());
         div()
             .size(px(14.))
             .flex_none()
@@ -79,9 +84,8 @@ impl GpuiRadio {
             .flex()
             .items_center()
             .justify_center()
-            .when(checked, |view| {
-                view.bg(accent.fill).child(div().size(px(5.)).rounded_full().bg(accent.on_fill))
-            })
+            .child(dot)
+            .when(checked, |view| view.bg(accent.fill))
             .when(!checked, |view| {
                 view.border(px(1.5)).border_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))
             })
