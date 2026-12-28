@@ -1,0 +1,49 @@
+diff --git a/rules/android_binary/impl.bzl b/rules/android_binary/impl.bzl
+--- a/rules/android_binary/impl.bzl
++++ b/rules/android_binary/impl.bzl
+@@ -59,6 +59,16 @@
+     if ctx.attr.min_sdk_version != 0 and not acls.in_android_binary_min_sdk_version_attribute_allowlist(str(ctx.label)):
+         fail("Target %s is not allowed to set a min_sdk_version value." % str(ctx.label))
+ 
++    # The dex steps read their version from min_sdk_version.bzl, and the phone
++    # reads the app's from the manifest.
++    manifest_min_sdk = ctx.attr.manifest_values.get("minSdkVersion")
++    if manifest_min_sdk != str(_min_sdk_version.DEX_DESUGAR):
++        fail("%s has the minSdkVersion %s in its manifest_values, and rules_android dexes its code for %s. Write the same version in both: _DEX_DESUGAR is in bae's bazel/patches/rules_android-dex-at-the-apps-min-sdk.patch." % (
++            ctx.label,
++            manifest_min_sdk,
++            _min_sdk_version.DEX_DESUGAR,
++        ))
++
+     # Validates that there are no targets with resources in the srcs
+     for src in ctx.attr.srcs:
+         if StarlarkAndroidResourcesInfo in src:
+diff --git a/rules/min_sdk_version.bzl b/rules/min_sdk_version.bzl
+--- a/rules/min_sdk_version.bzl
++++ b/rules/min_sdk_version.bzl
+@@ -25,7 +25,13 @@
+ 
+ _SETTING = "//rules/flags:min_sdk_version"
+ _DEPOT_FLOOR = 24
+-_DEX_DESUGAR = 23  # Kept at 23 due to b/331852939. See some related discussion at b/319114605
++
++# The oldest Android version of bae's app. The steps that write a development
++# APK's dex files compile for it, and so do those of the Java 8 library, which
++# every APK appends. D8 replaces an instruction that a compile for an older
++# version cannot use, such as invoke-polymorphic below 26, with code that
++# throws. android_binary refuses a manifest with another version.
++_DEX_DESUGAR = 26
+ # _MIN_SDK_LEVELS = sorted([_DEPOT_FLOOR, 24])
+ 
+ _ATTRS = dict(
+@@ -44,7 +50,9 @@
+     #         return clamped
+     #     clamped = m
+     # return clamped
+-    return 0
++    # The libraries' dex files are for this version, and D8 refuses to merge them
++    # at a lower one.
++    return _DEX_DESUGAR
+ 
+ def _get(ctx):  # @unused
+     # This is the case when an android_binary target does not set a value explicitly.

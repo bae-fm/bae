@@ -1507,10 +1507,16 @@ bazel_dep(name = "rules_android", version = "0.8.2")
 #
 # rules_android marks each APK of a development build as debuggable. Android runs
 # such an app slower, and nothing here debugs one, so the patch marks none.
+#
+# rules_android dexes the code of a development APK for Android 6 (API 23),
+# whatever its manifest says, so D8 replaces an instruction that needs a later
+# version with code that throws. The patch has each of those steps use the app's
+# minSdkVersion, and a build of an APK whose manifest has another one fails.
 single_version_override(
     module_name = "rules_android",
     patch_strip = 1,
     patches = [
+        "//bazel/patches:rules_android-dex-at-the-apps-min-sdk.patch",
         "//bazel/patches:rules_android-no-debuggable-apk.patch",
         "//bazel/patches:rules_android-no-unconstrained-toolchains.patch",
         "//bazel/patches:rules_android-one-exec-group.patch",
