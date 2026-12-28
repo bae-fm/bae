@@ -70,7 +70,7 @@ fn a_held_read_is_answered_once_released() {
 
     assert!(!line.hand_on("read"));
     assert!(!line.hand_on_next());
-    assert_eq!(line.settle_step(false, 0), Ok(SettleStep::Settled));
+    assert_eq!(line.settle_step(0), Ok(SettleStep::Settled));
     assert_eq!(line.snapshot().owed, 0);
     assert!(poll(&mut next).is_pending());
 
@@ -89,12 +89,12 @@ fn a_held_first_answer_keeps_the_app_unsettled() {
     let mut first = Box::pin(read.clone().next());
     assert!(poll(&mut first).is_pending());
 
-    assert_eq!(line.settle_step(false, 1), Ok(SettleStep::Waiting));
+    assert_eq!(line.settle_step(1), Ok(SettleStep::Waiting));
     assert_eq!(line.snapshot().first_answers_awaited, 1);
     assert!(poll(&mut first).is_pending());
 
     line.release("read");
-    assert_eq!(line.settle_step(false, 1), Ok(SettleStep::Delivered));
+    assert_eq!(line.settle_step(1), Ok(SettleStep::Delivered));
     assert_eq!(poll(&mut first), Poll::Ready(Ok(1)));
 }
 
@@ -267,11 +267,11 @@ fn a_command_that_runs_keeps_the_app_unsettled_while_a_read_waits(cx: &mut TestA
     let work = cx.executor().timer(Duration::from_millis(1));
     cx.foreground_executor().spawn(async move { command.run(work).await }).detach();
     cx.run_until_parked();
-    assert_eq!(line.settle_step(false, count.value()), Ok(SettleStep::Waiting));
+    assert_eq!(line.settle_step(count.value()), Ok(SettleStep::Waiting));
 
     cx.executor().advance_clock(Duration::from_millis(1));
     cx.run_until_parked();
-    assert_eq!(line.settle_step(false, count.value()), Ok(SettleStep::Delivered));
+    assert_eq!(line.settle_step(count.value()), Ok(SettleStep::Delivered));
 }
 
 #[test]
@@ -279,12 +279,12 @@ fn a_read_that_took_its_first_answer_hides_no_read_outside_the_fake() {
     let line = OwedAnswers::default();
     let count = UnansweredCount::default();
     let (_read, _next) = answered_read(&line);
-    assert_eq!(line.settle_step(false, count.value()), Ok(SettleStep::Settled));
+    assert_eq!(line.settle_step(count.value()), Ok(SettleStep::Settled));
 
     let outside = count.begin();
-    assert_eq!(line.settle_step(false, count.value()), Ok(SettleStep::Waiting));
+    assert_eq!(line.settle_step(count.value()), Ok(SettleStep::Waiting));
     drop(outside);
-    assert_eq!(line.settle_step(false, count.value()), Ok(SettleStep::Settled));
+    assert_eq!(line.settle_step(count.value()), Ok(SettleStep::Settled));
 }
 
 #[test]
@@ -295,7 +295,7 @@ fn a_picture_that_never_arrives_leaves_the_app_settled() {
     let mut picture = Box::pin(line.unanswered_image::<()>("picture", ""));
     assert!(poll(&mut picture).is_pending());
 
-    assert_eq!(line.settle_step(false, count.value()), Ok(SettleStep::Settled));
+    assert_eq!(line.settle_step(count.value()), Ok(SettleStep::Settled));
     assert!(poll(&mut picture).is_pending());
     line.close();
     assert_eq!(poll(&mut picture), Poll::Ready(Err(BridgeError::Cancelled)));
@@ -312,7 +312,7 @@ fn a_read_that_moves_waits_in_the_fake_for_a_first_answer_again() {
     let _moved = count.begin();
     assert_eq!(line.snapshot().first_answers_awaited, 1);
     read.owe(Ok(2));
-    assert_eq!(line.settle_step(false, count.value()), Ok(SettleStep::Delivered));
+    assert_eq!(line.settle_step(count.value()), Ok(SettleStep::Delivered));
     assert_eq!(poll(&mut next), Poll::Ready(Ok(2)));
 }
 

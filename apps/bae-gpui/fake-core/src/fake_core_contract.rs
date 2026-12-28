@@ -393,7 +393,7 @@ fn discovery_progress_seed_and_pending_cancel() {
     let source = settings.members.subscribe_members_view();
     let mut pull = Box::pin(source.clone().next());
     assert!(poll(&mut pull).is_pending());
-    assert_eq!(line.settle_step(false, 1), Ok(SettleStep::Waiting));
+    assert_eq!(line.settle_step(1), Ok(SettleStep::Waiting));
     let mut missing = fake_alone(BridgeMemberRef {
         member: "member".into(),
         name: "First".into(),
@@ -402,13 +402,12 @@ fn discovery_progress_seed_and_pending_cancel() {
     });
     missing.own.as_mut().unwrap().profile = None;
     host.libraries[0].set_members(Ok(missing.clone()));
-    assert_eq!(line.settle_step(true, 1), Ok(SettleStep::Waiting));
-    assert_eq!(line.settle_step(false, 2), Ok(SettleStep::Waiting));
-    assert_eq!(line.settle_step(false, 1), Ok(SettleStep::Delivered));
+    assert_eq!(line.settle_step(2), Ok(SettleStep::Waiting));
+    assert_eq!(line.settle_step(1), Ok(SettleStep::Delivered));
     assert_eq!(poll(&mut pull), Poll::Ready(Ok(missing)));
     let mut pending = Box::pin(source.clone().next());
     assert!(poll(&mut pending).is_pending());
-    assert_eq!(line.settle_step(false, 0), Ok(SettleStep::Settled));
+    assert_eq!(line.settle_step(0), Ok(SettleStep::Settled));
     answer(line, source.cancel()).unwrap();
     assert_eq!(poll(&mut pending), Poll::Ready(Err(BridgeError::Cancelled)));
     let closing = host.clone().closing();

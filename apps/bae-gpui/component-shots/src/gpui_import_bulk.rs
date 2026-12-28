@@ -215,7 +215,7 @@ fn pane(shown: Shown, window: &mut Window, cx: &mut App) -> AnyElement {
 pub(super) fn settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> gpui::Result<()> {
     cx.run_until_parked();
     let line = cx.update(|cx| cx.global::<Line>().0.clone());
-    while line.settle_step(false, 0).map_err(io::Error::other)? == SettleStep::Delivered {
+    while line.settle_step(0).map_err(io::Error::other)? == SettleStep::Delivered {
         cx.run_until_parked();
     }
     component_settle(cx, window)

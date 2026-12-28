@@ -144,12 +144,12 @@ impl Settling {
                 )));
             }
 
-            match self.line.settle_step(false, unanswered + pictures)? {
+            match self.line.settle_step(unanswered + pictures)? {
                 SettleStep::Delivered => continue,
                 SettleStep::Settled if self.work_is_quiet(&pending, until) => {
                     // Test mode flushes its dirty windows at the end of App::update.
                     if !executor.tick()
-                        && self.line.settle_step(false, app(false))? == SettleStep::Settled
+                        && self.line.settle_step(app(false))? == SettleStep::Settled
                         && self.work_is_quiet(&self.pending.pending(), until)
                     {
                         return Ok(());

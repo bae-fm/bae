@@ -115,9 +115,7 @@ impl Gallery {
     pub(super) fn deliver(&self, cx: &mut HeadlessAppContext) -> gpui::Result<()> {
         // A request's task asks the library once it runs.
         cx.run_until_parked();
-        while self.line.settle_step(false, 0).map_err(std::io::Error::other)?
-            == SettleStep::Delivered
-        {
+        while self.line.settle_step(0).map_err(std::io::Error::other)? == SettleStep::Delivered {
             cx.run_until_parked();
         }
         // The pictures decode on worker threads, which the app's executor waits for.

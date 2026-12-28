@@ -366,15 +366,14 @@ impl OwedAnswers {
     /// After draining the window, release one turn when the app's first reads
     /// and images have reached the fake. Idle subscriptions can stay open, and so
     /// can the pictures the fake never answers.
-    pub fn settle_step(&self, window_busy: bool, unanswered: usize) -> Result<SettleStep, String> {
+    pub fn settle_step(&self, unanswered: usize) -> Result<SettleStep, String> {
         let next = {
             let mut state = self.state.lock().unwrap();
             if let Some(failure) = &state.failure {
                 return Err(failure.clone());
             }
             let now = state.snapshot();
-            if window_busy
-                || now.in_flight > 0
+            if now.in_flight > 0
                 || unanswered > now.first_answers_awaited + now.images_owed + now.images_unanswered
             {
                 return Ok(SettleStep::Waiting);

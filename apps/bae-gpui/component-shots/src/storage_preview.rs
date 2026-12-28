@@ -196,7 +196,7 @@ pub(super) fn settle_with_transfers(
     cx.run_until_parked();
     let line = cx.update(|cx| cx.try_global::<Transfers>().map(|transfers| transfers.line.clone()));
     if let Some(line) = line {
-        while line.settle_step(false, 0).map_err(io::Error::other)? == SettleStep::Delivered {
+        while line.settle_step(0).map_err(io::Error::other)? == SettleStep::Delivered {
             cx.run_until_parked();
         }
     }
