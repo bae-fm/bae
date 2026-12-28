@@ -161,20 +161,6 @@ impl LaneOrder {
         };
         Ok(())
     }
-
-    /// Put the order's cursor at `place`; Up Next has no cursor to put.
-    fn move_cursor_on(self, sql: &WriteContext<'_>, place: i64) -> Result<(), DbError> {
-        match self {
-            Self::UpNext => {}
-            Self::Ordered => {
-                sql.run(&SetOrderedCursorParams { place })?;
-            }
-            Self::Shuffled => {
-                sql.run(&SetShuffledCursorParams { place })?;
-            }
-        }
-        Ok(())
-    }
 }
 
 coven::write!(
@@ -241,11 +227,6 @@ coven::write!(
 );
 
 coven::write!(SetOrderedCursor(place: i64), r#"UPDATE playback_queue SET ordered_cursor = :place"#);
-
-coven::write!(
-    SetShuffledCursor(place: i64),
-    r#"UPDATE playback_queue SET shuffled_cursor = :place"#
-);
 
 // The highest place in each order, NULL when its lane is empty.
 coven::read!(
@@ -437,8 +418,10 @@ pub(super) fn reorder_on(
 }
 
 /// Move the entry to just before `before`, or to the end of its lane without
-/// one, in the order `order`. The entry is not the playing one. A context
-/// order's cursor moves so it stays on the same track or between the same two.
+/// one, in the order `order`. The entry is not the playing one. A move in the
+/// order that the screens show stays past that order's cursor. While shuffle is
+/// on they show the shuffled order, and the same move can pass the cursor of the
+/// lane's own order, which then moves so that it stays on the same track.
 fn move_entry_on(
     sql: &WriteContext<'_>,
     order: LaneOrder,
@@ -476,9 +459,11 @@ fn move_entry_on(
             Some((from + 1, to - 1, -1))
         }
     };
-    if let (Some((low, high, delta)), Some(cursor)) = (shifted, order.cursor_on(sql)?) {
+    if let (LaneOrder::Ordered, Some((low, high, delta)), Some(cursor)) =
+        (order, shifted, order.cursor_on(sql)?)
+    {
         if (low..=high).contains(&cursor) {
-            order.move_cursor_on(sql, cursor + delta)?;
+            sql.run(&SetOrderedCursorParams { place: cursor + delta })?;
         }
     }
     Ok(())
