@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports, BridgeCloudProvider, BridgeCodeInfo, BridgeCodeMetadata,
-    BridgeCodeS3Key, BridgeError, BridgeErrorCategory, BridgeInviteInfo, BridgeS3Credentials,
-    BridgeStorageLocation, RecordingBugReporter,
+    code_as_entered, diagnostics::BugReports, BridgeCloudProvider, BridgeCodeInfo,
+    BridgeCodeMetadata, BridgeCodeS3Key, BridgeError, BridgeErrorCategory, BridgeInviteInfo,
+    BridgeS3Credentials, BridgeStorageLocation, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     BootstrapCodeForm, BootstrapOutcome, CodeStep, CodeTarget, LibraryBootstrap, RunningCode,
@@ -227,6 +227,8 @@ fn restore_screen_reads_on_continue(cx: &mut TestAppContext) {
 #[gpui::test]
 fn continuing_with_an_unreadable_code(cx: &mut TestAppContext) {
     let test = CodeTest::restore(cx, false);
+    let refused = BridgeError::config("The fixture cannot read the code");
+    test.host.bootstrap.code(code_as_entered("half a code".into()), Err(refused));
     test.edit(cx, |form, cx| {
         form.edit("half a code".into(), cx);
         assert!(form.error().is_none());

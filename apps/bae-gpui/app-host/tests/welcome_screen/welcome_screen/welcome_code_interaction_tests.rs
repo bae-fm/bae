@@ -3,8 +3,8 @@ use std::sync::Arc;
 use bae_gpui::RootView;
 use bae_gpui_app_host::component_window::enabled;
 use bae_gpui_bae_kit::{
-    BridgeBootstrapState, BridgeBootstrapStatus, BridgeError, BridgeErrorCategory, BridgeMessage,
-    BridgePendingReason, BridgePendingRecord,
+    code_as_entered, BridgeBootstrapState, BridgeBootstrapStatus, BridgeError, BridgeErrorCategory,
+    BridgeMessage, BridgePendingReason, BridgePendingRecord,
 };
 use bae_gpui_bae_kit_services::BootstrapOutcome;
 use bae_gpui_components::GpuiProgressTrack;
@@ -108,7 +108,10 @@ fn code_value(app: &mut FakeApp) -> String {
 
 #[gpui::test]
 async fn typing_code_groups_it_and_turns_on_continue(_cx: &mut TestAppContext) {
-    let mut app = enter_code(new_computer()).await;
+    let host = new_computer();
+    let refused = BridgeError::config("The fixture cannot read the code");
+    host.bootstrap.code(code_as_entered("abcde".into()), Err(refused));
+    let mut app = enter_code(host).await;
     app.window.activate_accessibility();
     app.interaction(
         WorkBudget::discrete("Type a code").allow_draws(10, "Each typed character draws the field"),

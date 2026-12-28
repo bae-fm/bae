@@ -3,6 +3,7 @@ use std::{any::type_name, rc::Rc, sync::Arc};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure,
+    code_as_entered, code_in_groups,
     diagnostics::BugReports,
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeCloudProvider, BridgeCodeInfo, BridgeCodeMetadata, BridgeCodeS3Key, BridgeError,
@@ -305,11 +306,11 @@ async fn a_refused_code_says_why_and_the_camera_reads_on(cx: &mut TestAppContext
         WorkBudget::discrete("Activate the accessibility tree")
             .allow_draws(1, "GPUI draws its active accessibility tree"),
     );
-    let why = bae_gpui_bae_kit_services::decode_app_code(NOT_A_CODE.into())
-        .unwrap_err()
-        .display_error(&english())
-        .unwrap()
-        .line;
+    let refused = BridgeError::config("The fixture cannot read the code");
+    let why = refused.display_error(&english()).unwrap().line;
+    // The field takes a scanned code in groups, and the form decodes what the groups say.
+    let scanned = code_as_entered(code_in_groups(NOT_A_CODE.into()));
+    scanner.host.bootstrap.code(scanned, Err(refused));
 
     assert!(scanner.camera.send(0, Ok(CameraFrame::new(code_picture(NOT_A_CODE)))));
     scanner.check(

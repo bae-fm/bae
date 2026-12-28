@@ -143,13 +143,8 @@ impl LibraryBootstrapHost for FakeBridgeHost {
 
     fn decode(&self, code: String) -> Result<BridgeCodeInfo, BridgeError> {
         self.line.record_infallible("decode_code_info");
-        self.bootstrap
-            .codes
-            .lock()
-            .unwrap()
-            .get(&code)
-            .cloned()
-            .unwrap_or_else(|| bae_gpui_bae_kit_services::decode_app_code(code))
+        let staged = self.bootstrap.codes.lock().unwrap().get(&code).cloned();
+        staged.unwrap_or_else(|| self.line.unexpected(RecordedCall::new("decode_code_info", &code)))
     }
 
     fn join_info(join: &Self::Join) -> BridgeInviteInfo {
