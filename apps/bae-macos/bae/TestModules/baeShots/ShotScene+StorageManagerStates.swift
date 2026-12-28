@@ -28,7 +28,12 @@ extension ShotScene {
             storageManagerStage(
                 width: 1_100,
                 height: 608,
-                rows: boardStorageRows.filter { $0.status != .onOneDevice },
+                rows: boardStorageRows.filter {
+                    switch $0.status {
+                    case .inStorage, .pinned, .pinning: true
+                    default: false
+                    }
+                },
                 filter: .remote
             )
         },

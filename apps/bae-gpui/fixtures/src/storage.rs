@@ -494,6 +494,14 @@ impl StorageBoard {
         board
     }
 
+    /// The component preview's release that the Cloud filter and the search "harbor" keep,
+    /// whose footer shows no rate.
+    pub fn preview_filtered() -> Self {
+        let mut board = Self::of(&[RELEASES[4]]);
+        board.queues = false;
+        board
+    }
+
     /// The component preview of three rows and two that core has yet to answer.
     pub fn preview_loading() -> Self {
         let mut board = Self::preview();

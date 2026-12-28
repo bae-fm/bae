@@ -33,7 +33,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 6] = [
         draw(Some(StorageBoard::preview), w, cx)
     }),
     component("gpui.component.storage-window.filtered", |w, cx| {
-        draw(Some(StorageBoard::preview), w, cx)
+        draw(Some(StorageBoard::preview_filtered), w, cx)
     }),
     component("gpui.component.storage-window.no-matches", |w, cx| {
         draw(Some(StorageBoard::preview_empty), w, cx)

@@ -34,7 +34,7 @@ extension ShotScene {
             frame: .window(title: "Storage Manager", titleBar: .themed)
         ) {
             storageWindow(
-                rows: threeReleases(),
+                rows: [glassHarborRow(3, picture: cover("Glass Harbor"))],
                 filter: .remote,
                 search: "harbor"
             )
