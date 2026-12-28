@@ -476,3 +476,7 @@ pub(super) fn parse_discogs_lookup(
 pub fn relation_urls(relations: &[MbRelation]) -> impl Iterator<Item = &str> {
     relations.iter().filter_map(|r| r.url.as_ref()?.resource.as_deref())
 }
+
+#[cfg(test)]
+#[path = "types_tests.rs"]
+mod tests;
