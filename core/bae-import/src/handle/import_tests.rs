@@ -401,35 +401,56 @@ async fn an_import_of_a_candidate_whose_file_tags_were_not_read_is_refused() {
     shut_down(handle).await;
 }
 
-/// A scan that finds a new text file in a folder of a combined release stores
-/// the release again with the file, and its tags' reading with it, so the
-/// release imports with no pick of its tags in between.
+/// Two folders that the person picked and combined, beside a third: a scan that
+/// finds a new text file in one of them writes the combined release again with
+/// the file, and keeps the reading of its tags, whose audio files did not
+/// change, so the release imports with no second pick of its tags.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_combined_release_imports_after_a_scan_finds_a_new_text_file_in_it() {
     let (parts, db, tmp) = setup_test_import().await;
     let tables = crate::tables::ImportTables::new(db);
     let root = tmp.path().join("music");
     let fixture = bae_import_base::test_fixtures::fixtures_dir().join("flac/01 Test Track 1.flac");
-    let folders = ["Live A", "Live B"].map(|live| root.join("Artist").join(live));
-    for folder in &folders {
-        tmp.create_folder(folder);
-        tmp.copy_fixture(&fixture, folder.join("01.flac"));
+    let folder = |name: &str| root.join("Artist").join(name);
+    for name in ["Live A", "Live B", "Live C"] {
+        tmp.create_folder(&folder(name));
+        tmp.copy_fixture(&fixture, folder(name).join("01.flac"));
     }
-    let root = crate::watched_path::canonical_absolute_root(&root).unwrap();
-    tables.add_watched_import_folder(&root).await.unwrap();
+    let watched = crate::watched_path::canonical_absolute_root(&root).unwrap();
+    tables.add_watched_import_folder(&watched).await.unwrap();
     let handle = parts.start().await.unwrap();
-    handle.refresh_watched_folder(root.clone()).await.unwrap();
-    let keys = ["Live A", "Live B"]
-        .map(|live| crate::CandidateKey::folder(&root.join("Artist").join(live)))
+    handle.refresh_watched_folder(watched.clone()).await.unwrap();
+    let picked = ["Live A", "Live B"]
+        .map(|name| crate::CandidateKey::folder(&watched.join("Artist").join(name)))
         .to_vec();
-    let key = handle.combine_candidates(keys).await.unwrap();
-    let combined = handle.get_release_candidate(&key).await.unwrap().unwrap();
+    let key = handle.combine_candidates(picked).await.unwrap();
+    assert!(matches!(
+        tables.load_grouping(&key).await.unwrap(),
+        Some(crate::tables::GroupingFacts::Picked { .. })
+    ));
+    handle.select_candidate_file_tags(key.clone()).await.unwrap();
+    handle
+        .set_candidate_album_people(
+            &key,
+            vec![crate::Credited::plain(crate::PersonAssignment::named("Typed Artist"))],
+        )
+        .await
+        .unwrap();
+    let stored = async || tables.load_candidate_file_tag_snapshot(&key).await.unwrap().unwrap();
+    let combined = stored().await;
+    assert!(combined.snapshot.is_some(), "the pick stored its reading");
 
-    tmp.write(folders[0].join("notes.txt"), "Notes");
-    handle.refresh_watched_folder(root).await.unwrap();
+    tmp.write(folder("Live A").join("notes.txt"), "Notes");
+    handle.refresh_watched_folder(watched).await.unwrap();
 
-    let rescanned = handle.get_release_candidate(&key).await.unwrap().unwrap();
-    assert_ne!(rescanned.files.content_hash(), combined.files.content_hash(), "it has the file");
+    let rescanned = stored().await;
+    assert_ne!(
+        rescanned.entry.candidate.files.content_hash(),
+        combined.entry.candidate.files.content_hash(),
+        "the release has the new file"
+    );
+    assert_eq!(rescanned.snapshot, combined.snapshot, "its reading stays");
+    // The release's new files start a draft of their own.
     handle
         .set_candidate_album_people(
             &key,
