@@ -218,6 +218,8 @@ extension WorkBudgets {
         // The line lays out and both sections move down under it.
         .importPane(.showMusicBrainzBusy): 36,
         .importPane(.hideMusicBrainzBusy): 0,
+        // The line lays out and the open search moves down under it.
+        .importPane(.showMusicBrainzBusyOverSearch): 43,
         .importPane(.revealFolder): 0,
         // Find online closes, and the draft's editor lays out from nothing.
         .importPane(.cancelIdentification): 549,

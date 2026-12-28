@@ -4682,6 +4682,14 @@
    "x": 9396,
    "y": 4700
   },
+  "mac.import.identify.search-musicbrainz-busy.dc.html": {
+   "h": 900,
+   "page": "import",
+   "title": "MacOS: Identify, Search while MusicBrainz is busy",
+   "w": 1400,
+   "x": 10876,
+   "y": 4700
+  },
   "mac.import.identify.lookup-failed.dc.html": {
    "h": 900,
    "page": "import",
@@ -10466,6 +10474,14 @@
    "x": 9396,
    "y": 4700
   },
+  "gpui.import.identify.search-musicbrainz-busy.dc.html": {
+   "h": 900,
+   "page": "gpui-import",
+   "title": "Windows and Linux: Search while MusicBrainz is busy",
+   "w": 1400,
+   "x": 10876,
+   "y": 4700
+  },
   "gpui.import.identify.lookup-failed.dc.html": {
    "h": 900,
    "page": "gpui-import",
@@ -13979,6 +13995,7 @@
   "mac.import.identify.long-catalog.dc.html",
   "mac.import.identify.searching.dc.html",
   "mac.import.identify.musicbrainz-busy.dc.html",
+  "mac.import.identify.search-musicbrainz-busy.dc.html",
   "mac.import.identify.lookup-failed.dc.html",
   "mac.playback.casting.no-volume.dc.html",
   "android.playback.full-player.no-volume.dc.html",
@@ -14701,6 +14718,7 @@
   "gpui.import.identify.long-catalog.dc.html",
   "gpui.import.identify.searching.dc.html",
   "gpui.import.identify.musicbrainz-busy.dc.html",
+  "gpui.import.identify.search-musicbrainz-busy.dc.html",
   "gpui.import.identify.lookup-failed.dc.html",
   "gpui.import.narrow.folder.dc.html",
   "gpui.import.narrow.several.dc.html",

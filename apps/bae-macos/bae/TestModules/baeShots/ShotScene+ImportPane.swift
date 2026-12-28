@@ -203,6 +203,16 @@ extension ShotScene {
             )
         },
         ShotScene(
+            id: "mac.import.identify.search-musicbrainz-busy",
+            size: CGSize(width: 1_400, height: 900),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            try importPaneStage(
+                .found(northbound: .importing, opening: .copperSkyBusy),
+                size: CGSize(width: 1_400, height: 900)
+            )
+        },
+        ShotScene(
             id: "mac.import.identify.searching",
             size: CGSize(width: 1_400, height: 900),
             frame: .window(title: "bae", titleBar: .hidden)

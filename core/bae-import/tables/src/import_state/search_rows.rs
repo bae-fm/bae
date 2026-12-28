@@ -384,8 +384,17 @@ coven::write!(
     r#"
     UPDATE import_candidate_search_source
     SET state = :state, failure = :failure, failure_status = :failure_status,
-        error_detail = :error_detail
+        error_detail = :error_detail, musicbrainz_busy = 0
     WHERE search_run = :run AND catalog = :catalog AND state = 'searching'
+"#
+);
+
+coven::write!(
+    SetSearchMusicBrainzBusy(run: i64, busy: bool),
+    r#"
+    UPDATE import_candidate_search_source
+    SET musicbrainz_busy = :busy
+    WHERE search_run = :run AND catalog = 'musicbrainz' AND state = 'searching'
 "#
 );
 
@@ -501,7 +510,8 @@ coven::write!(
     SwitchSourceOff(catalog: &'p str),
     r#"
     UPDATE import_candidate_search_source
-    SET state = 'off', failure = NULL, failure_status = NULL, error_detail = NULL
+    SET state = 'off', failure = NULL, failure_status = NULL, error_detail = NULL,
+        musicbrainz_busy = 0
     WHERE catalog = :catalog AND state <> 'off'
 "#
 );
@@ -582,6 +592,22 @@ impl ImportTables {
                     .map(|(_, catalog)| catalog_of(&catalog))
                     .collect::<Result<_, _>>()?;
                 Ok(Some((SearchRun::of(run), query?, catalogs)))
+            })
+            .await
+    }
+
+    /// Write whether MusicBrainz keeps the search `run` waiting. A search
+    /// with no MusicBrainz part still searching waits for nothing, so it
+    /// writes nothing.
+    pub async fn set_candidate_search_musicbrainz_busy(
+        &self,
+        run: SearchRun,
+        busy: bool,
+    ) -> Result<(), DbError> {
+        self.store
+            .call(move |sql| {
+                sql.run(&SetSearchMusicBrainzBusyParams { run: run.number(), busy })?;
+                Ok(())
             })
             .await
     }

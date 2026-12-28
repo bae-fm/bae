@@ -51,6 +51,23 @@ async fn searching_catalog_spins(_cx: &mut TestAppContext) {
     stage.finish();
 }
 
+#[gpui::test]
+async fn a_busy_musicbrainz_shows_over_a_typed_search_still_out(_cx: &mut TestAppContext) {
+    let (state, cards) = found(two_pressings());
+    let mut stage = BrowserStage::open(state.clone(), cards).await;
+    stage.press("Open the search", SEARCH_HEADER);
+    stage.answer_search(
+        asked(BridgeSearchStatus::Searching),
+        vec![musicbrainz(BridgeSourceSearch::Searching)],
+    );
+
+    stage.answer_busy("MusicBrainz starts to keep the search waiting", state, true);
+
+    assert_eq!(stage.times_painted("MusicBrainz is busy. Waiting…"), 1);
+    assert_eq!(stage.times_painted("Searching MusicBrainz…"), 1);
+    stage.finish();
+}
+
 /// A catalog that failed a search says why in the help tag of its name.
 #[gpui::test]
 async fn a_failed_catalog_describes_why(_cx: &mut TestAppContext) {

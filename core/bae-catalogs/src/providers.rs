@@ -8,6 +8,7 @@
 //! with any other test.
 
 use std::collections::BTreeSet;
+use std::future::Future;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
@@ -122,6 +123,34 @@ impl Providers {
     /// everyone away, with `waiting`, or once it no longer does, without.
     pub async fn musicbrainz_held_up(&self, work: CallWork, waiting: bool) {
         self.musicbrainz.held_up(work, waiting).await;
+    }
+
+    /// Run `asking`, whose calls are part of `work`, and `say` each time
+    /// MusicBrainz begins or stops keeping one of them waiting by turning
+    /// everyone away. Answers what `asking` answered, and whether the last
+    /// thing said was that a call waits, which the caller's write of the
+    /// answer ends. Gives `asking` up at the first `say` that fails.
+    pub async fn saying_musicbrainz_waits<T, E, Said>(
+        &self,
+        work: CallWork,
+        asking: impl Future<Output = T>,
+        mut say: impl FnMut(bool) -> Said,
+    ) -> Result<(T, bool), E>
+    where
+        Said: Future<Output = Result<(), E>>,
+    {
+        tokio::pin!(asking);
+        let mut waiting = false;
+        loop {
+            tokio::select! {
+                biased;
+                answered = &mut asking => return Ok((answered, waiting)),
+                () = self.musicbrainz_held_up(work, !waiting) => {
+                    waiting = !waiting;
+                    say(waiting).await?;
+                }
+            }
+        }
     }
 
     /// A client asking Discogs with `api_key`, over this app's Discogs

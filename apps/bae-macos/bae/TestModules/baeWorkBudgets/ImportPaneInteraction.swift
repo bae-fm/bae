@@ -203,6 +203,9 @@ enum ImportPaneInteraction: Hashable {
     /// MusicBrainz starts to keep the run waiting, which a line says above
     /// Find online's sections.
     case showMusicBrainzBusy
+    /// MusicBrainz starts to keep the typed search waiting, which the same
+    /// line says above both sections.
+    case showMusicBrainzBusyOverSearch
     /// MusicBrainz answers the run, and the line goes.
     case hideMusicBrainzBusy
     /// The folder button reveals the folder in Finder.

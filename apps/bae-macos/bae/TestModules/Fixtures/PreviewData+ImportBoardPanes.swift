@@ -734,7 +734,8 @@ extension PreviewData {
     static func notFoundRuntime(
         _ found: NotFoundFolder,
         providers: [BridgeLookupCatalog],
-        search: TypedSearch? = nil
+        search: TypedSearch? = nil,
+        musicbrainzBusy: Bool = false
     ) -> CandidateIdentifyRead {
         CandidateIdentifyRead.delivered(
             runtime: BridgeCandidateRuntimeSnapshot(
@@ -744,7 +745,7 @@ extension PreviewData {
                     )
                 ),
                 hasGroups: false,
-                musicbrainzBusy: false
+                musicbrainzBusy: musicbrainzBusy
             ),
             cards: BridgeCandidateCards(groups: []),
             typed: search
@@ -879,6 +880,27 @@ extension PreviewData {
             ),
             sources: searchSources,
             groups: [try copperSkyGroup()]
+        )
+    }
+
+    /// Copper Sky's typed search while MusicBrainz has yet to answer it.
+    static func copperSkyBusySearch() -> TypedSearch {
+        TypedSearch(
+            head: BridgeTypedSearchHead(
+                query: .general(
+                    artist: copperSky.artist,
+                    album: copperSky.album
+                ),
+                unusableBarcode: nil,
+                status: .searching
+            ),
+            sources: [
+                BridgeSourceSearchEntry(
+                    source: .musicBrainz,
+                    state: .searching
+                )
+            ],
+            groups: []
         )
     }
 

@@ -13,7 +13,7 @@ use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 
 use crate::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 24] = [
+pub(super) const SCENES: [Scene<Draw>; 25] = [
     shot("gpui.import.folder.found", found),
     shot("gpui.import.folder.identified", identified),
     shot("gpui.import.folder.audio-left-out", audio_left_out),
@@ -27,6 +27,7 @@ pub(super) const SCENES: [Scene<Draw>; 24] = [
     shot("gpui.import.several", several),
     shot("gpui.import.several.identifying", several_identifying),
     shot("gpui.import.identify.search", search),
+    shot("gpui.import.identify.search-musicbrainz-busy", search_musicbrainz_busy),
     shot("gpui.import.identify.automatic", automatic),
     shot("gpui.import.identify.musicbrainz-busy", identify_musicbrainz_busy),
     shot("gpui.import.identify.long-catalog", long_catalog),
@@ -316,8 +317,26 @@ fn records_differ(
 }
 
 fn search(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    searched(renderer, name, board, fixture::copper_sky())
+}
+
+fn search_musicbrainz_busy(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    searched(renderer, name, board, fixture::copper_sky_busy())
+}
+
+/// Copper Sky, as `candidate` reads it, after its title was searched for.
+fn searched(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+    candidate: FakeCandidate,
+) -> gpui::Result<CapturedShot> {
     let row = "Copper Sky";
-    let opened = Opened::beside_import(Folder::CopperSky, fixture::copper_sky(), row);
+    let opened = Opened::beside_import(Folder::CopperSky, candidate, row);
     opened.capture(
         renderer,
         name,

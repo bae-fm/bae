@@ -62,6 +62,9 @@ extension PreviewData {
         /// Copper Sky, which no catalog has, on Find online's Search with
         /// its typed search out.
         case copperSky
+        /// Copper Sky on Find online's Search while MusicBrainz keeps its
+        /// typed search waiting.
+        case copperSkyBusy
         /// Winter Kitchen, which no catalog has, on Find online's
         /// Automatic.
         case winterKitchen
@@ -160,7 +163,7 @@ extension PreviewData {
             )
         case .untitled07:
             fixture = untitledCandidate()
-        case .copperSky:
+        case .copperSky, .copperSkyBusy:
             fixture = notFoundCandidate(
                 copperSky,
                 image: images.lookup.copperSky,
@@ -209,6 +212,15 @@ extension PreviewData {
                     copperSky,
                     providers: [.musicBrainz, .discogs],
                     search: try copperSkySearch()
+                )
+            ]
+        case .found(_, .copperSkyBusy?):
+            [
+                BoardFolder.copperSky.key: notFoundRuntime(
+                    copperSky,
+                    providers: [.musicBrainz, .discogs],
+                    search: copperSkyBusySearch(),
+                    musicbrainzBusy: true
                 )
             ]
         case .found(_, .winterKitchen?):

@@ -121,6 +121,7 @@ impl ImportServiceHandle {
             return;
         };
         let catalogs = self.services.catalogs.clone();
+        let (class, work) = CallClass::AWAITED.in_work(|| catalogs.new_work());
         let tables = self.services.tables.clone();
         let diagnostics = self.services.diagnostics.clone();
         let started = self.tasks.spawn_to_end(
@@ -136,13 +137,25 @@ impl ImportServiceHandle {
                             query
                         ))
                     })?;
-                    bae_catalogs::search::search_source(
-                        &session,
-                        source,
-                        &query,
-                        CallClass::AWAITED,
-                    )
-                    .await
+                    let asking =
+                        bae_catalogs::search::search_source(&session, source, &query, class);
+                    // The landing of the answer ends what the last of these
+                    // writes says.
+                    let asked = catalogs
+                        .saying_musicbrainz_waits(work, asking, |busy| {
+                            tables.set_candidate_search_musicbrainz_busy(run, busy)
+                        })
+                        .await;
+                    match asked {
+                        Ok((found, _busy)) => found,
+                        Err(error) => {
+                            let what = "Record a search's wait on MusicBrainz";
+                            diagnostics.report_failure(what, &error);
+                            Err(bae_catalogs::Failure::Internal(bae_catalogs::InternalFailure {
+                                detail: format!("{what}: {error}"),
+                            }))
+                        }
+                    }
                 });
                 let Some(looked_up) = stop.run_until_cancelled(lookup).await else {
                     return;

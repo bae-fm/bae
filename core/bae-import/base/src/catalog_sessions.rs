@@ -145,6 +145,21 @@ impl CatalogSessions {
         self.providers.musicbrainz_held_up(work, waiting).await;
     }
 
+    /// Run `asking` and `say` each time MusicBrainz begins or stops keeping
+    /// one of `work`'s calls waiting
+    /// ([`Providers::saying_musicbrainz_waits`]).
+    pub async fn saying_musicbrainz_waits<T, E, Said>(
+        &self,
+        work: CallWork,
+        asking: impl Future<Output = T>,
+        say: impl FnMut(bool) -> Said,
+    ) -> Result<(T, bool), E>
+    where
+        Said: Future<Output = Result<(), E>>,
+    {
+        self.providers.saying_musicbrainz_waits(work, asking, say).await
+    }
+
     /// The catalogs as this library may ask them right now: those the person
     /// has switched on, and Discogs as the stored key allows. No client while
     /// no key is stored or the stored one was rejected. Otherwise the one

@@ -235,13 +235,17 @@ impl BrowserStage {
         self.answer_runtime(BridgeShownIdentifyState::Queued, cards);
     }
 
-    /// Answer the folder's runtime with its run looking up, and MusicBrainz keeping it waiting
-    /// or not, which `interaction` counts.
-    pub(super) fn answer_running(&mut self, interaction: &'static str, musicbrainz_busy: bool) {
-        let state = BridgeIdentifyState::Triangulating { run: bare_run(), narrowed_out_count: 0 };
+    /// Answer the folder's runtime with its identification at `state`, and MusicBrainz keeping
+    /// the folder waiting or not, which `interaction` counts.
+    pub(super) fn answer_busy(
+        &mut self,
+        interaction: &'static str,
+        state: BridgeIdentifyState,
+        musicbrainz_busy: bool,
+    ) {
         let runtime = BridgeCandidateRuntimeSnapshot {
+            has_groups: matches!(state, BridgeIdentifyState::Found { .. }),
             identify_state: BridgeShownIdentifyState::State { state },
-            has_groups: false,
             musicbrainz_busy,
         };
         let identify = self.identify.clone();

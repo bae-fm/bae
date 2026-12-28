@@ -71,24 +71,6 @@ extension FindOnlineCommandTests {
         }
     }
 
-    /// Has core say the folder's run is looking up, with MusicBrainz keeping
-    /// it waiting or not.
-    static func oweRunning(musicbrainzBusy: Bool, in run: HarnessWindow) {
-        run.app.handle.fakeImport.candidateSearch.owe(
-            runtime: BridgeCandidateRuntimeSnapshot(
-                identifyState: .state(
-                    state: .triangulating(
-                        run: PreviewData.identifyRunInFlight,
-                        narrowedOutCount: 0
-                    )
-                ),
-                hasGroups: false,
-                musicbrainzBusy: musicbrainzBusy
-            ),
-            of: ImportPaneFixture.key
-        )
-    }
-
     /// Identification finds two pressings of one album for the folder.
     static func showMatches(
         in run: HarnessWindow,

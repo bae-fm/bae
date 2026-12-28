@@ -529,6 +529,37 @@ async fn a_landing_for_a_switched_off_source_goes_nowhere() {
     assert!(search.groups.is_empty());
 }
 
+/// A search's wait on MusicBrainz ends in the write of MusicBrainz's answer,
+/// and in switching MusicBrainz off.
+#[tokio::test]
+async fn a_search_s_wait_on_musicbrainz_ends_with_its_part() {
+    let (tables, key, _tmp) = scanned().await;
+    let key = &key;
+    let busy = |tables: ImportTables| async move {
+        tables
+            .subscribe_candidate_runtime(key)
+            .next_inline()
+            .await
+            .unwrap()
+            .unwrap()
+            .musicbrainz_busy
+    };
+    let run = started_search(&tables, key).await;
+    tables.set_candidate_search_musicbrainz_busy(run, true).await.unwrap();
+    assert!(busy(tables.clone()).await);
+
+    assert!(land(&tables, run, LookupCatalog::MusicBrainz, Ok(Vec::new())).await);
+    assert!(!busy(tables.clone()).await);
+    // A part that has its answer waits for nothing.
+    tables.set_candidate_search_musicbrainz_busy(run, true).await.unwrap();
+    assert!(!busy(tables.clone()).await);
+
+    let run = started_search(&tables, key).await;
+    tables.set_candidate_search_musicbrainz_busy(run, true).await.unwrap();
+    tables.switch_search_source_off(LookupCatalog::MusicBrainz).await.unwrap();
+    assert!(!busy(tables.clone()).await);
+}
+
 /// The albums kept for the release group `group`, beyond any list.
 pub(crate) async fn kept_for(
     tables: &ImportTables,

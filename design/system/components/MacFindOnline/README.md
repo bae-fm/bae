@@ -4,7 +4,7 @@ Identify: the Back button and Identify, the Discogs bar, a `MacNotice` with Open
 
 `commandFailure` is why the pane's last command failed: a danger `MacNotice` with Details, under the Discogs bar and above the two sections. The notice has no Retry.
 
-`busy` is MusicBrainz keeping one of the identification run's lookups waiting: a `MacProgress` that says "MusicBrainz is busy. Waiting…", once for the page, under the notices and above the two sections.
+`busy` is MusicBrainz keeping the identification run or the typed search waiting: a `MacProgress` that says "MusicBrainz is busy. Waiting…", once for the page, under the notices and above the two sections.
 
 `runFailure`, `matchesFailure` and `searchFailure` are why a read failed: a danger `MacNotice` with Details and no Retry, in that read's place. `runFailure` fills Automatic, `matchesFailure` stands where the children of a `found` run go, and `searchFailure` follows the children of Search.
 

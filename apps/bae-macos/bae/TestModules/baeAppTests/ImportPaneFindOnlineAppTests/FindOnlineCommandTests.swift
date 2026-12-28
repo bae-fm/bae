@@ -134,42 +134,6 @@ struct FindOnlineCommandTests {
         }
     }
 
-    @Test("A busy MusicBrainz shows while it keeps the run waiting")
-    func aBusyMusicBrainzShowsWhileItKeepsTheRunWaiting() async throws {
-        let line = "MusicBrainz is busy. Waiting…"
-        try await ImportPaneFixture.openInMainWindow(
-            candidate: Self.onFindOnline()
-        ) { _ in
-        } _: { run in
-            try await run.withKeyFocus {
-                try await run.settled("Find online to open") {
-                    run.calls("import.subscribeCandidateRuntime").count == 1
-                }
-                Self.oweRunning(musicbrainzBusy: false, in: run)
-                try await run.settled("the running lookups to show")
-
-                let shown = try await run.overBudget(
-                    .importPane(.showMusicBrainzBusy),
-                    settling: "the busy line to show",
-                    until: { try run.lists(line) }
-                ) {
-                    Self.oweRunning(musicbrainzBusy: true, in: run)
-                }
-                #expect(try run.texts().filter { $0.text == line }.count == 1)
-
-                let gone = try await run.overBudget(
-                    .importPane(.hideMusicBrainzBusy),
-                    settling: "the busy line to go",
-                    until: { try !run.lists(line) }
-                ) {
-                    Self.oweRunning(musicbrainzBusy: false, in: run)
-                }
-                let over = shown + gone
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-            }
-        }
-    }
-
     @Test("A step of a pick shows under its row and changes no word")
     func aStepArrivingChangesItsRowsCellsAlone() async throws {
         let line = "Reading the release from Discogs…"

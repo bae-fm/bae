@@ -346,6 +346,20 @@ pub fn copper_sky() -> FakeCandidate {
     folder
 }
 
+/// Copper Sky with a typed search of its title that MusicBrainz, turning everyone away, has
+/// yet to answer.
+pub fn copper_sky_busy() -> FakeCandidate {
+    let mut folder = copper_sky();
+    let identify = folder.identify.as_mut().expect("Copper Sky states its identification");
+    identify.runtime.musicbrainz_busy = true;
+    identify.sources.sources = vec![BridgeSourceSearchEntry {
+        source: BridgeLookupCatalog::MusicBrainz,
+        state: BridgeSourceSearch::Searching,
+    }];
+    identify.search_cards.groups = Vec::new();
+    folder
+}
+
 /// Winter Kitchen, which no catalog has, in a library that asks MusicBrainz alone.
 pub fn winter_kitchen() -> FakeCandidate {
     let providers = vec![BridgeLookupCatalog::MusicBrainz];

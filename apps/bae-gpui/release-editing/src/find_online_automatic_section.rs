@@ -39,7 +39,8 @@ impl ShownFindOnline {
         Some(&runtime.identify_state)
     }
 
-    /// Whether MusicBrainz keeps one of the identification run's lookups waiting, as core says.
+    /// Whether MusicBrainz keeps the identification run or the typed search waiting, as core
+    /// says.
     pub(crate) fn musicbrainz_busy(&self) -> bool {
         matches!(&self.read, Some(read) if matches!(&read.runtime, Ok(runtime) if runtime.musicbrainz_busy))
     }

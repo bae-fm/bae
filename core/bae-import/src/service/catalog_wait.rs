@@ -45,19 +45,13 @@ impl ImportService {
         work: CallWork,
         asking: impl Future<Output = Result<T, crate::ImportError>>,
     ) -> Result<T, crate::ImportError> {
-        tokio::pin!(asking);
-        let mut busy = false;
-        let answered = loop {
-            tokio::select! {
-                biased;
-                answered = &mut asking => break answered?,
-                () = self.catalogs.musicbrainz_held_up(work, !busy) => {
-                    busy = !busy;
-                    self.prepare_at(run, if busy { PrepareStep::MusicBrainzBusy } else { step })
-                        .await?;
-                }
-            }
-        };
+        let (answered, busy) = self
+            .catalogs
+            .saying_musicbrainz_waits(work, asking, |busy| {
+                self.prepare_at(run, if busy { PrepareStep::MusicBrainzBusy } else { step })
+            })
+            .await?;
+        let answered = answered?;
         if busy {
             self.prepare_at(run, step).await?;
         }

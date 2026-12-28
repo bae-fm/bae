@@ -235,6 +235,7 @@ gpui.import.identify.musicbrainz-busy
 gpui.import.identify.no-discogs-key
 gpui.import.identify.records-differ
 gpui.import.identify.search
+gpui.import.identify.search-musicbrainz-busy
 gpui.import.lightbox
 gpui.import.lightbox.failed
 gpui.import.lightbox.loading
@@ -579,6 +580,7 @@ mac.import.identify.musicbrainz-busy
 mac.import.identify.no-discogs-key
 mac.import.identify.records-differ
 mac.import.identify.search
+mac.import.identify.search-musicbrainz-busy
 mac.import.lightbox
 mac.import.lightbox.failed
 mac.import.lightbox.loading

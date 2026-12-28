@@ -32,6 +32,8 @@ CREATE TABLE IF NOT EXISTS import_candidate_search (
 -- search's match rows; 'failed': it could not answer (`failure`, with the
 -- provider's HTTP status), or bae broke asking it (`error_detail`, the error
 -- chain the person is shown). Only a part still searching takes an answer.
+-- `musicbrainz_busy` is 1 while MusicBrainz keeps the part waiting by turning
+-- everyone away, which the write of the part's answer ends.
 CREATE TABLE IF NOT EXISTS import_candidate_search_source (
     search_run     INTEGER NOT NULL
         REFERENCES import_candidate_search (search_run) ON DELETE CASCADE,
@@ -42,11 +44,13 @@ CREATE TABLE IF NOT EXISTS import_candidate_search_source (
     failure        TEXT CHECK (failure IN ('network', 'provider', 'timeout')),
     failure_status INTEGER,
     error_detail   TEXT CHECK (error_detail <> ''),
+    musicbrainz_busy INTEGER NOT NULL DEFAULT 0 CHECK (musicbrainz_busy IN (0, 1)),
     PRIMARY KEY (search_run, catalog),
     UNIQUE (search_run, position),
     -- Referenced by the releases a part returned, which only a part that
     -- answered has.
     UNIQUE (search_run, catalog, state),
+    CHECK (musicbrainz_busy = 0 OR (state = 'searching' AND catalog = 'musicbrainz')),
     CHECK ((state = 'failed') = (failure IS NOT NULL OR error_detail IS NOT NULL)),
     CHECK (failure IS NULL OR error_detail IS NULL),
     CHECK (failure_status IS NULL OR failure = 'provider')

@@ -191,3 +191,38 @@ async fn a_stop_cancels_lookups_before_it_waits_for_a_scan() {
     tokio::time::timeout(HANG_GUARD, stopped).await.expect("the stop ends").unwrap();
     assert!(scanning.await.unwrap().is_err(), "the scan under way is cancelled");
 }
+
+/// While the servers turn everyone away, the candidate's pane says
+/// MusicBrainz is busy over its typed search, and stops saying it once
+/// MusicBrainz answers.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_typed_search_says_musicbrainz_is_busy_until_it_answers() {
+    /// The request for the releases a typed search asks MusicBrainz for.
+    const SEARCH: &str = "/release?";
+    let fixture = Fixture::new("search-musicbrainz-busy").await;
+    fixture.set_identify_automatically(false).await;
+    let dir = fixture.disc_id_candidate("Album");
+    let key = crate::CandidateKey::folder(&dir);
+    fixture.provider.reroute_with_headers(
+        SEARCH,
+        503,
+        "x-ratelimit-zone: global\r\nretry-after: 1\r\n",
+    );
+    fixture.provider.hold(SEARCH);
+    fixture.scan(1).await;
+    let mut pane = fixture.import.services.tables.subscribe_candidate_runtime(&key);
+    search_for(&fixture, &key, "Album").await;
+
+    // The first refusal begins the row, and the second goes on with it.
+    fixture.provider.wait_for_request(SEARCH, 1).await;
+    fixture.provider.let_one_through();
+    fixture.provider.wait_for_request(SEARCH, 2).await;
+    live_until(&mut pane, |view| view.musicbrainz_busy).await;
+
+    fixture.provider.reroute(SEARCH, 200, r#"{"releases":[]}"#.to_string());
+    fixture.provider.let_one_through();
+    fixture.provider.wait_for_request(SEARCH, 3).await;
+    fixture.provider.release();
+    live_until(&mut pane, |view| !view.musicbrainz_busy).await;
+    assert!(fixture.bugs.reports().is_empty(), "{:?}", fixture.bugs.reports());
+}
