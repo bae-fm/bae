@@ -114,7 +114,7 @@ impl CandidatePaneState {
         }
     }
 
-    /// Move the pane as `paneMove` says. A move that names no section leaves the one last
+    /// Move the pane as `pane_move` says. A move that names no section leaves the one last
     /// opened.
     pub fn move_pane(&mut self, pane_move: PaneMove, cx: &mut Context<Self>) {
         let (presentation, section) = match pane_move {
