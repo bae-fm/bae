@@ -15,6 +15,16 @@ fn row_id(kind: u32, i: u64) -> String {
     format!("{i:08x}-{kind:04x}-4000-8000-{i:012x}")
 }
 
+/// Artist `i`'s id.
+pub fn artist_id(i: u64) -> String {
+    row_id(1, i)
+}
+
+/// Album `i`'s id.
+pub fn album_id(i: u64) -> String {
+    row_id(2, i)
+}
+
 /// Track `i`'s id.
 pub fn track_id(i: u64) -> String {
     row_id(6, i)
@@ -47,7 +57,7 @@ pub fn insert_on(sql: &WriteContext<'_>, start: u64, end: u64) -> Result<(), Ide
     for i in start..end {
         let at = created_at(i);
         let (artist, album, release, track) =
-            (row_id(1, i), row_id(2, i), release_id(i), row_id(6, i));
+            (artist_id(i), album_id(i), release_id(i), track_id(i));
         let musicbrainz_work = row_id(8, i);
         let work = crate::identity::work_id(&musicbrainz_work);
         rows.artists.push(DbPerson {

@@ -1,0 +1,329 @@
+//! What each parameter of the reads binds: the ids of the rows the library
+//! names, and the place in each list that a window of it starts at.
+
+use crate::folders::{
+    grouping, other_folder, COMBINED, FAILED_IMPORT, IDENTIFYING, INVALID, LINKED,
+};
+use crate::library::{
+    arranged_track, band_member, credited_track, credited_work, folder_file, person, GrownLibrary,
+    FOLDER, PARTS,
+};
+use crate::Asked;
+use bae_import::CandidateKey;
+use bae_records::test_fixtures::bulk_library;
+use bae_records::test_fixtures::long_release::{MANY_CREDITS_ALBUM, MANY_CREDITS_RELEASE};
+use bae_types::credit_role::{CreditRoleKind, CreditedAs};
+use coven::growth::{DeclaredParameter, DeclaredRead};
+use coven::types::Value;
+use serde_json::json;
+
+/// How many rows one window of a list reads: the macOS list's page.
+const WINDOW: i64 = 50;
+
+fn text(value: impl Into<String>) -> Value {
+    Value::Text(value.into())
+}
+
+fn list(value: &serde_json::Value) -> Value {
+    Value::Text(value.to_string())
+}
+
+fn yes(value: bool) -> Value {
+    Value::Integer(i64::from(value))
+}
+
+impl GrownLibrary {
+    /// What `parameter` of `read` binds for what the read is `asked`, or none
+    /// for a parameter this test has no value for.
+    pub(crate) fn value(
+        &self,
+        read: &DeclaredRead,
+        parameter: &DeclaredParameter,
+        asked: Asked,
+    ) -> Option<Value> {
+        (asked == Asked::Filtered)
+            .then(|| narrowing(read, parameter))
+            .flatten()
+            .or_else(|| self.value_beside(read, parameter))
+            .or_else(|| self.value_of(read, parameter))
+            .or_else(|| shared(&parameter.name, &parameter.ty))
+    }
+
+    /// What a read binds that has no row for what the others name: a folder at
+    /// the point of an import that the read is about, or an id that names
+    /// nothing, where the read lists those.
+    fn value_beside(&self, read: &DeclaredRead, parameter: &DeclaredParameter) -> Option<Value> {
+        let key = |number| self.import.key(&other_folder(number)).as_bytes().to_vec();
+        let name = read.path.rsplit("::").next()?;
+        Some(match (name, parameter.name.as_str()) {
+            ("InvalidHead" | "InvalidOtherFiles" | "InvalidScan", "key") => {
+                Value::Blob(key(INVALID))
+            }
+            (
+                "GroupingMembers" | "GroupingSeat" | "GroupingWithWatched" | "StoredGroupingBlock",
+                "key",
+            ) => Value::Blob(CandidateKey::grouping(&grouping(0)).as_bytes().to_vec()),
+            ("GroupingsTouched", "touched") => list(&json!([hex::encode_upper(key(COMBINED))])),
+            ("CandidateStanding", "candidate_key") => Value::Blob(key(IDENTIFYING)),
+            ("StoredFailure", "content_hash") => {
+                text(self.import.files(&other_folder(FAILED_IMPORT)).content_hash)
+            }
+            ("StatesOf", "candidate") => text(self.content_hash.clone()),
+            ("WatchedAmong", "folders") => {
+                list(&json!([hex::encode_upper(coven::path_bytes(&self.import.root))]))
+            }
+            ("AnchoredGrouping", "anchor") => {
+                Value::Blob(coven::path_bytes(&self.import.path(&other_folder(COMBINED))))
+            }
+            // The other end of a range of the import list, and of the Storage
+            // Manager's.
+            ("ShownRangeBeside", "anchor") => Value::Blob(key(0)),
+            ("StorageBeside", "anchor") | ("StorageBetween", "from") => {
+                text(bulk_library::release_id(0))
+            }
+            ("PlaceAdminChanges", "place") => text("library"),
+            ("DownloadLineShown", "kind") => text("pin"),
+            ("QueuePaused", "queue") => text("download"),
+            ("QueuedDownloadKind", "release") => text(bulk_library::release_id(0)),
+            ("LibraryStatusOfJson", "checks") => list(&json!([["none", "musicbrainz", null]])),
+            ("MissingTracks", "tracks")
+            | ("MissingReleases", "releases")
+            | ("UnshownAlbums", "requested") => list(&json!(["none"])),
+            _ => return None,
+        })
+    }
+
+    /// What the parameters that name the library's rows bind.
+    fn value_of(&self, read: &DeclaredRead, parameter: &DeclaredParameter) -> Option<Value> {
+        let import = read.path.contains("import");
+        let folder = self.import.path(FOLDER);
+        let hex_of = |path: &std::path::Path| hex::encode_upper(coven::path_bytes(path));
+        let key = self.import.key(FOLDER).as_bytes().to_vec();
+        let content_hash = self.content_hash.clone();
+        let first_track = bulk_library::track_id(0);
+        let last_track = bulk_library::track_id(self.holds.albums as u64 - 1);
+        let halfway = i64::try_from(self.holds.albums / 2).unwrap();
+        let asks = |name: &str| read.parameters.iter().any(|parameter| parameter.name == name);
+        Some(match parameter.name.as_str() {
+            // What the person does with a release.
+            "action" => text("pin"),
+
+            // The named release and what is on it.
+            "release" | "release_id" => text(MANY_CREDITS_RELEASE),
+            "album" | "album_id" | "pick_album" => text(MANY_CREDITS_ALBUM),
+            "track" if read.path.contains("playback") => text(first_track),
+            "track" => text(self.release_tracks[0].clone()),
+            "chosen" => text(MANY_CREDITS_RELEASE),
+            "releases" if import => list(&json!([["musicbrainz", LINKED]])),
+            "releases" | "release_ids" | "selected" => list(&json!([MANY_CREDITS_RELEASE])),
+            "file" => text(self.release_file.clone()),
+            "albums" if import => list(&json!([["musicbrainz", LINKED]])),
+            "requested" | "albums" => list(&json!([MANY_CREDITS_ALBUM])),
+            "cards" if read.path.ends_with("Between") => {
+                let end = |number| {
+                    json!({ "album_id": bulk_library::album_id(number),
+                                           "section_id": bulk_library::artist_id(number) })
+                };
+                list(&json!([end(0), end(self.holds.albums as u64 - 1)]))
+            }
+            "cards" => list(&json!([{ "album_id": MANY_CREDITS_ALBUM, "section_id": null }])),
+
+            // The named person and their works.
+            "shown" if parameter.ty == "i64" => Value::Integer(WINDOW),
+            "artist" | "person" | "band" | "shown" | "id" => text(person()),
+            "first" if read.path.contains("people") => text(person()),
+            "second" if read.path.contains("people") => text(band_member()),
+            "people" if read.path.ends_with("UnheldCatalogPeople") => list(&json!([
+                { "catalog": "MusicBrainz", "found": { "record_id": "none" } }
+            ])),
+            "people" => list(&json!([person()])),
+            "work" => text(credited_work(0)),
+
+            // Two tracks that a selection runs between.
+            "anchor" | "target" if asks("work") => text(credited_track(0)),
+            "anchor" if asks("artist") => text(arranged_track(1)),
+            "target" if asks("artist") => text(arranged_track(PARTS)),
+
+            // The lists of tracks. The queue plays the library's albums, then
+            // lists them again as added by hand, and numbers its entries on.
+            "place" if read.path.contains("playback") => Value::Integer(halfway),
+            "entry" if read.path.contains("UpNext") => Value::Integer(halfway * 2 + 1),
+            "entry" => Value::Integer(1),
+            "playlist" => text(self.playlist.clone()),
+            "member" if read.path.contains("records") => text(person()),
+            "member" => text(self.member.clone()),
+            "anchor" if parameter.ty == "String" => text(first_track),
+            "target" if parameter.ty == "String" => text(last_track),
+            "picked" | "tracks" | "ids" => list(&json!([first_track, last_track])),
+
+            // The named folder to import.
+            "key" | "candidate_key" | "candidate" | "candidate_path" | "path" | "opened" => {
+                Value::Blob(key)
+            }
+            "content_hash" => text(content_hash),
+            "content_hashes" => list(&json!([content_hash])),
+            "root" | "watched_folder_path" => Value::Blob(coven::path_bytes(&self.import.root)),
+            "folder" => Value::Blob(coven::path_bytes(&folder)),
+            "below_first" => {
+                Value::Blob([coven::path_bytes(&self.import.root), b"/".into()].concat())
+            }
+            "below_past" => {
+                Value::Blob([coven::path_bytes(&self.import.root), b"0".into()].concat())
+            }
+            "keys" => list(&json!([hex::encode_upper(&key)])),
+            "folders" | "touched" | "sidecars" => list(&json!([hex_of(&folder)])),
+            "paths" => list(&json!([hex_of(&folder.join(folder_file(0)))])),
+            "file_id" => text(folder_file(0)),
+            "files" if read.path.ends_with("AnsweredOf") => {
+                list(&json!([{ "content_hash": content_hash, "edit_revision": 0 }]))
+            }
+            "files" => list(&json!([content_hash])),
+            "first" | "last" if parameter.ty.contains("CandidateKey") => Value::Blob(key),
+            "past" => Value::Blob([coven::path_bytes(&folder), b"0".into()].concat()),
+            "above" => list(&json!([hex_of(&self.import.root)])),
+            "source_path" => Value::Blob(coven::path_bytes(&folder.join(folder_file(0)))),
+            "to" => text(MANY_CREDITS_RELEASE),
+            "beside" => text(self.entries[0].to_string()),
+            "moved" if parameter.ty == "String" => text(self.entries[0].to_string()),
+            "from" if read.path.contains("identity_merges") => text(person()),
+
+            // A place halfway down a list, and a key past its last row for a
+            // read that counts the rows before one, so the read counts all of
+            // them.
+            "offset" | "position" | "index" => Value::Integer(halfway),
+            name if name.starts_with("key_") && read.path.contains("Before") => {
+                Value::Blob(vec![0xff])
+            }
+            // A key that sorts before each row, in a list sorted from its last
+            // text to its first.
+            "key_0" | "order_key_0" if from_last_text(read) => text("\u{10FFFF}"),
+            "key_1" if from_last_text(read) && read.path.ends_with("ByName") => text("\u{10FFFF}"),
+            // This list's window reads the rows at or below its key.
+            name if name.starts_with("order_key_")
+                && read.path.ends_with("PathDescendingWindow") =>
+            {
+                Value::Blob(vec![0xff])
+            }
+            _ => return None,
+        })
+    }
+}
+
+/// What `parameter` of `read` binds to narrow a list to few of its rows or
+/// none, or none for a parameter that narrows no list.
+pub(crate) fn narrowing(read: &DeclaredRead, parameter: &DeclaredParameter) -> Option<Value> {
+    Some(match parameter.name.as_str() {
+        // The releases that are pinned whole, or uploaded: this library has
+        // none.
+        "pinned" | "stored" => Value::Integer(1),
+        "filter" => text("needs_you"),
+        "filter_text" => text("no such folder"),
+        "role" if read.path.contains("person_albums") => {
+            text(CreditedAs::of(CreditRoleKind::Arranger).columns().role.to_string())
+        }
+        _ => return None,
+    })
+}
+
+/// Whether `read`, which has the statement of one variant of its choice, sorts
+/// its list by a text column first, from the last text to the first. The
+/// variant or the read's own name says so.
+fn from_last_text(read: &DeclaredRead) -> bool {
+    let back =
+        |name: &str| ["TitleBack", "ArtistBack", "AddedBack"].iter().any(|end| name.ends_with(end));
+    back(&read.path)
+        || read
+            .statements
+            .iter()
+            .filter_map(|statement| statement.variant.as_deref())
+            .any(|variant| back(variant) || variant == "Descending")
+}
+
+/// What a parameter that names no row of the library binds.
+fn shared(name: &str, ty: &str) -> Option<Value> {
+    let number = ty.contains("i64") || ty.contains("u64") || ty.contains("u32");
+    Some(match name {
+        // A window at the list's top, of one page.
+        "limit" | "cap" | "count" | "rows" | "works" | "tiles" | "artist_limit" | "album_limit"
+        | "song_limit" | "most" => Value::Integer(WINDOW),
+        "tile_rows" => Value::Integer(2),
+        "place" | "from" | "top" | "artist_offset" | "album_offset" | "song_offset" | "cursor"
+            if number =>
+        {
+            Value::Integer(0)
+        }
+        "max_section" => Value::Integer(2),
+
+        // The key a window starts at, which sorts before each row of the list.
+        name if name.starts_with("key_") || name.starts_with("order_key_") => {
+            if ty.contains("SortValue") {
+                Value::Integer(i64::MIN)
+            } else if number {
+                Value::Integer(0)
+            } else {
+                text("")
+            }
+        }
+        "from_at" => text("9999"),
+        "from_id" | "at" => text(""),
+        "low" => Value::Integer(0),
+        "high" => Value::Integer(3_000),
+
+        // The orders of the lists.
+        "field_2" | "field_3" => text("name"),
+        "first" | "second" => text("artist"),
+        "third" | "fourth" => text("added"),
+        "list_order" => text("newest_first"),
+
+        // What each count is multiplied by in a list's order.
+        "by_albums" | "by_releases" => Value::Integer(1),
+        "by_works" | "then_by_works" | "then_by_releases" => Value::Integer(0),
+
+        // An editor with no edits, of a release that no form filled in.
+        "edits" | "unedited" => text("{}"),
+        "mediums" | "moves" | "carving" | "form_records" | "form_tracks" | "records"
+        | "album_people" | "track_people" | "checks" | "credits" | "wanted" => list(&json!([])),
+        "applied" | "relinked" | "linked" | "names_descend" => yes(false),
+        "pick_kind" => text("album"),
+
+        // What names a row that this library has none of.
+        "run" | "step" | "signals_id" | "operation" | "generation" | "file_edit_revision"
+        | "source_size" | "modified_at_ns" => {
+            if ty.starts_with("Option") {
+                Value::Null
+            } else {
+                Value::Integer(1)
+            }
+        }
+        "sheet" | "line" | "picture" | "invite" | "hash" | "release_group" | "apply" | "record"
+        | "discogs" | "musicbrainz" | "identity" | "name" | "kind" | "queue" | "library"
+        | "directory" | "audio" | "device" => text("none"),
+        "urls" => list(&json!(["https://example.com/picture.jpg"])),
+
+        // The rest of what a screen asks with.
+        "source" | "catalog" => text("musicbrainz"),
+        "language" => text("en"),
+        "catalogs" | "as_band" | "grouping_releases" => yes(true),
+        "places" => list(&json!([0])),
+        "commands" => list(&json!(["can_identify"])),
+        "entries" => list(&json!({ "pending": "pending" })),
+        "all" => text("pending"),
+
+        // The releases whose files are on this device alone and not pinned, as
+        // each one's are.
+        "stored" | "pinned" if ty == "i64" => Value::Integer(0),
+
+        // What narrows a list: nothing.
+        "stored" | "filter" | "filter_text" | "pinned" | "excluding" | "role" | "role_words"
+        | "acting" | "focus" | "besides" => Value::Null,
+        "moved" if ty.starts_with("Option") => Value::Null,
+        "moved" if number => Value::Integer(0),
+        "moved" => text("none"),
+        "folded" | "folded_before" | "closed" => list(&json!([])),
+        "folds_only" | "folds_only_before" | "upward" | "keeps_selected" => yes(false),
+        "tab" => text("pending"),
+        "search" | "pattern" => text("*a*"),
+        "text" | "typed" => text("a"),
+        _ => return None,
+    })
+}

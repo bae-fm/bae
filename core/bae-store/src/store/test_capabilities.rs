@@ -24,6 +24,29 @@ impl Store {
         Ok(counter)
     }
 
+    /// What each statement of `reads` takes and returns on this store, or why
+    /// it did not run: what the test of how a read's work grows measures.
+    /// `value` gives what a read's parameter binds, or none where the test has
+    /// no value for it. A statement stops once it takes `stop_after` steps, and
+    /// says so.
+    pub async fn run_reads_for_test(
+        &self,
+        reads: &[coven::growth::DeclaredRead],
+        stop_after: usize,
+        value: impl Fn(
+            &coven::growth::DeclaredRead,
+            &coven::growth::DeclaredParameter,
+        ) -> Option<coven::types::Value>,
+    ) -> Result<
+        std::collections::BTreeMap<
+            coven::growth::StatementName,
+            Result<coven::growth::Ran, String>,
+        >,
+        DbError,
+    > {
+        coven::run_reads(&self.inner.handle, reads, stop_after, value).await.map_err(DbError::from)
+    }
+
     /// Record the statements this store's reads and live queries run from
     /// here on, in order with their bound values written in, until the log
     /// returned drops. The log does not record writes, nor coven's own reads

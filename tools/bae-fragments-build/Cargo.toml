@@ -22,6 +22,8 @@ bae-schema-manifest = { workspace = true }
 # What the compiler must know of coven, which needs no coven runtime.
 coven-schema = { workspace = true, features = ["compiler"] }
 serde = { workspace = true, features = ["derive"] }
+# Writes the list of a crate's reads.
+serde_json = { workspace = true }
 # The compiler that checks and composes each crate's fragments.
 sqlive-compose = { workspace = true, features = ["compiler"] }
 toml = { workspace = true }

@@ -81,6 +81,10 @@ fn make_folder(path: &Path) -> Result<(), String> {
 /// which the crates that spread them read.
 const FRAGMENTS_MANIFEST: &str = "fragments.json";
 
+/// The file in a build step's output folder that lists the crate's reads, which
+/// the test of what each read costs runs.
+const READS_LIST: &str = "reads.json";
+
 fn environment(name: &str) -> Result<PathBuf, String> {
     std::env::var_os(name).map(PathBuf::from).ok_or_else(|| format!("cargo sets {name}"))
 }
@@ -142,9 +146,8 @@ fn check_crate(
             // The desktop schema checks the calls that desktop builds
             // compile, and the phone schema those that phone builds do.
             cfgs: BTreeMap::from([("desktop".to_owned(), desktop)]),
-            // bae takes no list of its reads from the compiler, so it names
-            // no feature whose reads the list would leave out.
-            test_features: Vec::new(),
+            // A read of a crate's fixtures is no read of the app.
+            test_features: vec!["test-utils".to_owned()],
         });
         let label = if desktop { "desktop" } else { "phone" };
         match compiled {
@@ -244,6 +247,9 @@ fn run() -> Result<(), String> {
     }
     let manifest = out_dir.join(FRAGMENTS_MANIFEST);
     write_file(&manifest, &output.manifest)?;
+    let reads = serde_json::to_string(&output.reads)
+        .map_err(|error| format!("write the crate's reads as JSON: {error}"))?;
+    write_file(&out_dir.join(READS_LIST), &reads)?;
     for path in &output.read {
         println!("cargo::rerun-if-changed={}", crate_dir.join(path).display());
     }

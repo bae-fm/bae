@@ -119,6 +119,10 @@ def rust_test(name, windows_runtime = None, **kwargs):
         ] + ([] if windows_runtime else ["//bazel/deps:ffmpeg_dlls"]),
         "//conditions:default": [],
     })
+    if package == "core/bae-app-base" and name == "test_read_growth":
+        # The reads of every crate, which the test runs.
+        kwargs["data"] = kwargs["data"] + ["//scripts:reads"]
+        kwargs["env"] = dict(kwargs.get("env", {}), BAE_READS = "$(rootpath //scripts:reads)")
     kwargs["rustc_flags"] = _test_rpaths(name, binary) + kwargs.get("rustc_flags", [])
     if name == "test_measure":
         # A measurement program. `bazel build` compiles it and `bazel test`

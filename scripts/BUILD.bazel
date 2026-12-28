@@ -190,6 +190,21 @@ crate_check(
     for step in FRAGMENT_STEPS
 ]
 
+# The reads of every crate, one list for each crate, which the test of what each
+# read costs runs (core/bae-app-base/tests/read_growth).
+genrule(
+    name = "reads",
+    testonly = True,
+    srcs = FRAGMENT_STEPS,
+    outs = ["reads.json"],
+    cmd = "\n".join(
+        ["{", "printf '['"] +
+        ["cat $(execpath %s)/reads.json; printf ','" % step for step in FRAGMENT_STEPS[:-1]] +
+        ["cat $(execpath %s)/reads.json; printf ']'" % FRAGMENT_STEPS[-1], "} > $@"],
+    ),
+    visibility = ["//core/bae-app-base:__pkg__"],
+)
+
 sh_test(
     name = "sql_only_columns",
     srcs = ["run-check.sh"],
