@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitStore
 import Foundation
 import UniformTypeIdentifiers
@@ -26,30 +27,27 @@ extension [NSItemProvider] {
             @escaping @MainActor ([Result<Value, UnreadDroppedItem>]) -> Void
     ) {
         let loads = map { provider in
-            let (load, answer) = AsyncStream.makeStream(
-                of: Result<Value, UnreadDroppedItem>.self
-            )
+            let load = OneAnswer<Result<Value, UnreadDroppedItem>>()
             provider.loadItem(
                 forTypeIdentifier: contentType.identifier,
                 options: nil
             ) { item, error in
                 if let value = item.flatMap(read) {
-                    answer.yield(.success(value))
+                    load.give(.success(value))
                 }
                 else {
                     let reason =
                         error.map { String(reflecting: $0) }
                         ?? "loaded as \(String(describing: item.map { type(of: $0) }))"
-                    answer.yield(.failure(UnreadDroppedItem(reason: reason)))
+                    load.give(.failure(UnreadDroppedItem(reason: reason)))
                 }
-                answer.finish()
             }
             return load
         }
         UnansweredCommand.task(counting: unanswered) {
             var loaded: [Result<Value, UnreadDroppedItem>] = []
             for load in loads {
-                for await result in load { loaded.append(result) }
+                loaded.append(await load.value)
             }
             receive(loaded)
         }
