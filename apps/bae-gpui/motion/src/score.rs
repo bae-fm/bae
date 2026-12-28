@@ -40,21 +40,22 @@ pub struct Summary {
     pub unsubmitted_draws: Vec<u64>,
 }
 
-#[derive(Debug, Default, Serialize)]
+/// The spread of one or more times.
+#[derive(Clone, Copy, Debug, Serialize)]
 pub struct Distribution {
     pub count: usize,
-    pub median_ns: Option<f64>,
-    pub p95_ns: Option<f64>,
-    pub worst_ns: Option<f64>,
+    pub median_ns: f64,
+    pub p95_ns: f64,
+    pub worst_ns: f64,
 }
 
 impl Distribution {
-    fn of(mut values: Vec<f64>) -> Self {
+    fn of(mut values: Vec<f64>) -> Option<Self> {
         values.sort_by(f64::total_cmp);
+        let worst_ns = *values.last()?;
         let count = values.len();
-        let rank =
-            |numerator: usize| (count > 0).then(|| values[(count * numerator).div_ceil(100) - 1]);
-        Self { count, median_ns: rank(50), p95_ns: rank(95), worst_ns: values.last().copied() }
+        let rank = |numerator: usize| values[(count * numerator).div_ceil(100) - 1];
+        Some(Self { count, median_ns: rank(50), p95_ns: rank(95), worst_ns })
     }
 }
 
@@ -62,9 +63,9 @@ impl Distribution {
 pub struct ActionScore {
     pub name: String,
     pub rate: RefreshRate,
-    pub draw: Distribution,
-    pub response: Distribution,
-    pub normalized_gap: Distribution,
+    pub draw: Option<Distribution>,
+    pub response: Option<Distribution>,
+    pub normalized_gap: Option<Distribution>,
     pub first_intervals_ns: Vec<Option<Nanoseconds>>,
     pub worst_first_interval_ns: Option<Nanoseconds>,
     pub missed_intervals: u64,
@@ -193,9 +194,9 @@ fn score_action(
     let mut result = ActionScore {
         name: action.name.clone(),
         rate: action.rate,
-        draw: Distribution::default(),
-        response: Distribution::default(),
-        normalized_gap: Distribution::default(),
+        draw: None,
+        response: None,
+        normalized_gap: None,
         first_intervals_ns: Vec::new(),
         worst_first_interval_ns: None,
         missed_intervals: 0,
@@ -223,9 +224,11 @@ fn score_action(
     let mut previous_slot = 0;
     let mut normalized_gaps = Vec::new();
     for change in &action.changes {
+        let dispatched_ns = change.dispatch.map(|input| input.at_ns);
+        let dispatched_pose = change.dispatch.map(|input| input.pose);
         let mut frame = ChangeScore {
             slot: change.slot,
-            draw: change.draw,
+            draw: change.dispatch.and_then(|input| input.draw),
             expected_intervals: change.slot.saturating_sub(previous_slot),
             ..ChangeScore::default()
         };
@@ -234,14 +237,14 @@ fn score_action(
             result.missing.push(format!("Slot {} is out of order", change.slot));
         }
 
-        if change.dispatched_ns.is_none() {
+        if change.dispatch.is_none() {
             result.missing.push(format!("Slot {} has no stimulus", change.slot));
         }
-        let draw = change.draw.and_then(|id| draws.get(&id).copied());
+        let draw = frame.draw.and_then(|id| draws.get(&id).copied());
         if let Some(draw) = draw {
             frame.draw_ns = draw.end_ns.checked_sub(draw.start_ns);
             match draw.pose {
-                Some(pose) if Some(pose) != previous_pose && Some(pose) == change.pose => {
+                Some(pose) if Some(pose) != previous_pose && Some(pose) == dispatched_pose => {
                     previous_pose = Some(pose);
                 }
                 Some(_) => result
@@ -252,7 +255,7 @@ fn score_action(
         }
 
         let submissions =
-            change.draw.and_then(|id| attempts.get(&id)).map_or(&[][..], Vec::as_slice);
+            frame.draw.and_then(|id| attempts.get(&id)).map_or(&[][..], Vec::as_slice);
         result.retries += submissions.len().saturating_sub(1) as u64;
         result.skips += submissions
             .iter()
@@ -268,7 +271,7 @@ fn score_action(
             frame.attempt = Some(attempt.id);
             frame.submission_ns = attempt.end_ns.checked_sub(attempt.start_ns);
             frame.input_to_submission_ns =
-                change.dispatched_ns.and_then(|at| attempt.start_ns.checked_sub(at));
+                dispatched_ns.and_then(|at| attempt.start_ns.checked_sub(at));
             if let Some(request) = attempt.request {
                 frame.callback_to_return_ns = attempt.end_ns.checked_sub(request.callback_ns);
                 if let Some(signal) = request.signal_ns {
@@ -285,12 +288,13 @@ fn score_action(
         }
 
         let receipt = delivered(submissions);
-        let delivery = receipt
-            .filter(|delivery| verified_output(&trace.modes, action.rate, change.pose, *delivery));
+        let delivery = receipt.filter(|delivery| {
+            verified_output(&trace.modes, action.rate, dispatched_pose, *delivery)
+        });
         if let Some(delivery) = delivery {
             frame.input_to_delivery_ns = delivery
                 .monotonic_ns
-                .zip(change.dispatched_ns)
+                .zip(dispatched_ns)
                 .and_then(|(shown, input)| shown.checked_sub(input));
             frame.delivery_uncertainty_ns = delivery.uncertainty_ns;
             if let Some((gap, sequence_gap)) =
@@ -350,11 +354,11 @@ fn score_action(
     );
     result.normalized_gap = Distribution::of(normalized_gaps);
     for (name, distribution, limit) in [
-        ("Draw", &result.draw, period),
-        ("Signal to return", &result.response, period),
-        ("Delivery gap", &result.normalized_gap, period + TIMESTAMP_TOLERANCE_NS),
+        ("Draw", result.draw, period),
+        ("Signal to return", result.response, period),
+        ("Delivery gap", result.normalized_gap, period + TIMESTAMP_TOLERANCE_NS),
     ] {
-        if distribution.p95_ns.is_some_and(|p95| p95 > limit) {
+        if distribution.is_some_and(|times| times.p95_ns > limit) {
             result.failures.push(format!("{name} p95 exceeds its budget"));
         }
     }

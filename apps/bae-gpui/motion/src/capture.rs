@@ -118,7 +118,8 @@ pub fn trace(scene: Scene, run: SceneResult, capture: &Recording) -> Trace {
         })
         .collect();
     for action in &mut actions {
-        let first_input = action.changes.first().and_then(|change| change.dispatched_ns);
+        let first_input =
+            action.changes.first().and_then(|change| change.dispatch).map(|input| input.at_ns);
         action.baseline_draw = first_input.and_then(|first| {
             draws
                 .iter()
@@ -128,10 +129,11 @@ pub fn trace(scene: Scene, run: SceneResult, capture: &Recording) -> Trace {
                 })
                 .map(|draw| draw.id)
         });
-        for change in &mut action.changes {
-            let Some(request) = change.request else { continue };
-            change.draw =
-                draws.iter().find(|draw| draw.request == Some(request)).map(|draw| draw.id);
+        for dispatch in action.changes.iter_mut().filter_map(|change| change.dispatch.as_mut()) {
+            dispatch.draw = draws
+                .iter()
+                .find(|draw| draw.request == Some(dispatch.request))
+                .map(|draw| draw.id);
         }
     }
     let issues = run.fixture_failure.into_iter().collect();

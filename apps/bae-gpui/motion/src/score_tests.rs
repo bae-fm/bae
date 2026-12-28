@@ -56,11 +56,13 @@ fn trace_with_slots(rate: RefreshRate, slots: &[u32]) -> Trace {
         if i != 0 {
             trace.actions[0].changes.push(Change {
                 slot,
-                pose: Some(pose(id, 1)),
                 due_ns: signal,
-                dispatched_ns: Some(signal + 1_250),
-                request: Some(id),
-                draw: Some(id),
+                dispatch: Some(Dispatch {
+                    at_ns: signal + 1_250,
+                    pose: pose(id, 1),
+                    request: id,
+                    draw: Some(id),
+                }),
             });
         }
     }
@@ -84,8 +86,8 @@ fn score_motion_frames() {
             let action = &summary.actions[0];
             assert_eq!(action.missed_intervals, 0);
             assert_eq!(action.dropped_changes, 0);
-            assert_eq!(action.draw.p95_ns, Some(1_000.0));
-            assert_eq!(action.response.p95_ns, Some(4_000.0));
+            assert_eq!(action.draw.map(|times| times.p95_ns), Some(1_000.0));
+            assert_eq!(action.response.map(|times| times.p95_ns), Some(4_000.0));
             for (frame, intervals) in action.changes.iter().zip(expected) {
                 assert_eq!(frame.expected_intervals, intervals);
                 assert_eq!(
@@ -112,7 +114,7 @@ fn score_motion_frames() {
     }
     let summary = score(&opening_gap);
     let action = &summary.actions[0];
-    assert_eq!(action.normalized_gap.p95_ns, Some(period as f64));
+    assert_eq!(action.normalized_gap.map(|times| times.p95_ns), Some(period as f64));
     assert_eq!(action.first_intervals_ns[0], Some(2 * period));
     assert_eq!(action.worst_first_interval_ns, Some(2 * period));
     assert_eq!(action.missed_intervals, 1);
@@ -167,7 +169,8 @@ fn score_motion_frames() {
         delivery.output = 2;
         delivery.counter = Some(RefreshCounter { epoch: 0, sequence: index as u64 });
         crossing.draws[index].pose = Some(pose(index as u64, 2));
-        crossing.actions[0].changes[index - 1].pose = Some(pose(index as u64, 2));
+        crossing.actions[0].changes[index - 1].dispatch.as_mut().unwrap().pose =
+            pose(index as u64, 2);
     }
     let summary = score(&crossing);
     assert_eq!(summary.verdict, Verdict::Pass);
@@ -181,9 +184,9 @@ fn score_motion_frames() {
     let summary = score(&software);
     assert_eq!(summary.verdict, Verdict::Incomplete);
     assert_eq!(summary.verdict.exit_code(), ExitCode::from(2));
-    assert_eq!(summary.actions[0].draw.count, 2);
-    assert_eq!(summary.actions[0].response.count, 2);
-    assert_eq!(summary.actions[0].normalized_gap.count, 0);
+    assert_eq!(summary.actions[0].draw.map(|times| times.count), Some(2));
+    assert_eq!(summary.actions[0].response.map(|times| times.count), Some(2));
+    assert!(summary.actions[0].normalized_gap.is_none());
 
     let mut stale = trace_with_slots(rate, &[1, 2]);
     stale.draws[1].pose = stale.draws[0].pose;

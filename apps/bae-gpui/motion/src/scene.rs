@@ -13,7 +13,7 @@ use gpui::{
 };
 use serde::Serialize;
 
-use crate::trace::{Action, Change, Pose, RefreshRate};
+use crate::trace::{Action, Change, Dispatch, Pose, RefreshRate};
 
 const SAMPLES: u32 = 120;
 const RECTANGLE_START: f32 = 24.0;
@@ -182,11 +182,17 @@ pub struct SceneRun {
     answers: OwedAnswers,
     events: Option<SyncSender<DriverEvent>>,
     losses: u64,
-    initial: Option<Viewport>,
-    start: Option<Instant>,
+    started: Option<Started>,
     observed_native_change: bool,
     completed: bool,
     ended: bool,
+}
+
+/// The first refresh callback on which the window was active and visible.
+#[derive(Clone, Copy)]
+struct Started {
+    at: Instant,
+    viewport: Viewport,
 }
 
 pub struct SceneResult {
@@ -228,11 +234,8 @@ impl SceneRun {
                 .iter()
                 .map(|step| Change {
                     slot: step.slot,
-                    pose: None,
                     due_ns: (f64::from(step.slot) * rate.period_ns()).round() as u64,
-                    dispatched_ns: None,
-                    request: None,
-                    draw: None,
+                    dispatch: None,
                 })
                 .collect(),
         };
@@ -248,8 +251,7 @@ impl SceneRun {
             answers: fixture.line.clone(),
             events: Some(events),
             losses: 0,
-            initial: None,
-            start: None,
+            started: None,
             observed_native_change: false,
             completed: false,
             ended: false,
@@ -322,9 +324,8 @@ fn arm(window: &Window, handle: gpui::AnyWindowHandle, run: Rc<RefCell<SceneRun>
         if state.ended {
             return;
         }
-        if state.start.is_none() && viewport.active && viewport.visible {
-            state.initial = Some(viewport);
-            state.start = Some(frame_time);
+        if state.started.is_none() && viewport.active && viewport.visible {
+            state.started = Some(Started { at: frame_time, viewport });
             let fixture = state.fixture_name;
             state.emit(DriverEvent::Ready {
                 scene,
@@ -336,9 +337,10 @@ fn arm(window: &Window, handle: gpui::AnyWindowHandle, run: Rc<RefCell<SceneRun>
             state.emit(DriverEvent::Start { scene, at_ns: now });
         }
 
-        if let (Some(start), Some(initial)) = (state.start, state.initial) {
-            state.refresh_callbacks += u32::from(frame_time > start);
-            state.observed_native_change |= (state.observe_native_change)(initial, viewport);
+        if let Some(started) = state.started {
+            state.refresh_callbacks += u32::from(frame_time > started.at);
+            state.observed_native_change |=
+                (state.observe_native_change)(started.viewport, viewport);
             if let Some(step) = state.steps.front() {
                 if state.refresh_callbacks >= step.slot {
                     let step = state.steps.pop_front().expect("ready step");
@@ -347,12 +349,15 @@ fn arm(window: &Window, handle: gpui::AnyWindowHandle, run: Rc<RefCell<SceneRun>
                         window.motion_elapsed(Instant::now()).expect("active capture");
                     let change =
                         &mut state.action.as_mut().expect("active scene action").changes[index];
-                    let due = start + Duration::from_nanos(change.due_ns);
-                    change.pose = Some(viewport.pose(step.revision));
-                    change.dispatched_ns = Some(dispatch_ns);
-                    change.request = Some(
-                        window.motion_request().expect("an input dispatches in a frame request"),
-                    );
+                    let due = started.at + Duration::from_nanos(change.due_ns);
+                    change.dispatch = Some(Dispatch {
+                        at_ns: dispatch_ns,
+                        pose: viewport.pose(step.revision),
+                        request: window
+                            .motion_request()
+                            .expect("an input dispatches in a frame request"),
+                        draw: None,
+                    });
                     change.due_ns =
                         window.motion_elapsed(due).expect("scene start follows capture start");
                     state.next_change += 1;
@@ -368,8 +373,11 @@ fn arm(window: &Window, handle: gpui::AnyWindowHandle, run: Rc<RefCell<SceneRun>
                     return;
                 }
             } else {
-                let completed =
-                    (state.final_condition)(initial, viewport, state.observed_native_change);
+                let completed = (state.final_condition)(
+                    started.viewport,
+                    viewport,
+                    state.observed_native_change,
+                );
                 state.end(completed, cx);
                 return;
             }
@@ -402,7 +410,7 @@ impl Render for Rectangle {
                     .changes
                     .iter()
                     .rev()
-                    .find(|change| change.dispatched_ns.is_some())
+                    .find(|change| change.dispatch.is_some())
                     .map(|change| u64::from(change.slot));
                 if Some(revision) == expected && this.revision != revision {
                     this.revision = revision;

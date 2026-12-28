@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-pub const VERSION: u32 = 1;
+pub const VERSION: u32 = 2;
 pub type Nanoseconds = u64;
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -58,10 +58,19 @@ pub struct Action {
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Change {
     pub slot: u32,
-    pub pose: Option<Pose>,
     pub due_ns: Nanoseconds,
-    pub dispatched_ns: Option<Nanoseconds>,
-    pub request: Option<u64>,
+    pub dispatch: Option<Dispatch>,
+}
+
+/// The input that the recorder sent for a change.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Dispatch {
+    pub at_ns: Nanoseconds,
+    /// The pose that the change's draw should paint.
+    pub pose: Pose,
+    /// The frame request that the input arrived in.
+    pub request: u64,
+    /// The first draw of that frame request.
     pub draw: Option<u64>,
 }
 
