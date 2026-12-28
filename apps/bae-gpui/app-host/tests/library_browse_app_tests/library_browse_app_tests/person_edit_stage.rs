@@ -1,15 +1,17 @@
 //! The editor of a person, opened from their page over a library that answers its reads.
 
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, strings::Strings, BridgeCatalogArtistMatch, BridgeCatalogSays,
-    BridgeCatalogSearchState, BridgeEditLanguage, BridgeError, BridgeLinkedRecord, BridgeLinksMenu,
-    BridgeLookupCatalog, BridgeOtherName, BridgePersonBio, BridgePersonEditText,
-    BridgePersonEditTextRequest, BridgePersonHead, BridgePersonPicture, BridgePersonPictures,
-    BridgePersonSource, BridgePersonSourceMenus, BridgeTextMenu, BridgeTextMenuRow,
-    BridgeTextRowState,
+    bridge_words::LocalizedFailure, strings::Strings, BridgeCatalogSearchState, BridgeError,
+    BridgeLinkedRecord, BridgeLinksMenu, BridgeLookupCatalog, BridgeOtherName,
+    BridgePersonEditTextRequest, BridgePersonHead, BridgePersonPictures, BridgePersonSource,
+    BridgePersonSourceMenus, BridgeTextMenu, BridgeTextMenuRow, BridgeTextRowState,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_fake_core::FakePeopleFixtures;
+pub(super) use bae_gpui_fixtures::person_reads::edit_text as text;
+use bae_gpui_fixtures::person_reads::{
+    catalog_artist, found_artists, kept_list, kept_picture, text_request, EditorReads,
+};
 use bae_gpui_work_budgets::{person_edit_open, person_edit_press, person_edit_read};
 use gpui::{Entity, Modifiers, MouseButton, TestAppContext};
 
@@ -37,47 +39,18 @@ pub(super) fn editor_head() -> BridgePersonHead {
     head
 }
 
-/// MusicBrainz's answer to a search for a name: two artists, of which the first is selected.
-pub(super) fn found_artists() -> BridgeCatalogSearchState {
-    let artist = |record_id: &str, disambiguation: &str| BridgeCatalogArtistMatch {
-        record_id: record_id.into(),
-        name: "Person Name".into(),
-        says: BridgeCatalogSays::MusicBrainz {
-            disambiguation: Some(disambiguation.into()),
-            kind: None,
-            country: None,
-            begin: None,
-            end: None,
-        },
-    };
-    BridgeCatalogSearchState::Found {
-        matches: vec![artist("mb-1", "the test group"), artist("mb-2", "the other one")],
-        selected_record_id: Some("mb-1".into()),
-        discogs_page: None,
-    }
+/// MusicBrainz's answer to a search for the person's name: two artists, of which the first is
+/// selected.
+pub(super) fn person_matches() -> BridgeCatalogSearchState {
+    found_artists(vec![
+        catalog_artist("mb-1", "Person Name", "the test group"),
+        catalog_artist("mb-2", "Person Name", "the other one"),
+    ])
 }
 
 /// The request for the text of [`PERSON`] in `language`.
 pub(super) fn request(language: Option<&str>) -> BridgePersonEditTextRequest {
-    BridgePersonEditTextRequest { person_id: PERSON.into(), language: language.map(Into::into) }
-}
-
-/// The text of the editor's fields in `language`, of a library with English and Svenska.
-pub(super) fn text(language: &str, bio: &str) -> BridgePersonEditText {
-    let edit_language = |tag: &str, name: &str| BridgeEditLanguage {
-        tag: tag.into(),
-        name: name.into(),
-        selected: tag == language,
-    };
-    BridgePersonEditText {
-        name_source: Some(BridgePersonSource::Discogs),
-        links_source: None,
-        language: language.into(),
-        bio: Some(BridgePersonBio { text: bio.into(), source: BridgePersonSource::Wikipedia }),
-        links: Vec::new(),
-        languages: Some(vec![edit_language("en", "English"), edit_language("sv", "Svenska")]),
-        discogs_page: None,
-    }
+    text_request(PERSON, language)
 }
 
 /// Menus whose bio row is what `source` gives, and which name no other source.
@@ -120,28 +93,21 @@ pub(super) fn refusal_line(strings: &Entity<Strings>, cx: &TestAppContext) -> St
 pub(super) fn editor_fixtures() -> FakePeopleFixtures {
     let mut fixtures = FakePeopleFixtures::default();
     add_person(&mut fixtures, PERSON, "Person Name", Vec::new(), Vec::new());
-    fixtures.head.set(PERSON.into(), vec![Ok(Some(editor_head()))]);
-    let pictures = kept_pictures(&[("kept-1", true)]);
-    fixtures.editor.pictures.set(PERSON.into(), vec![Ok(pictures)]);
-    fixtures.editor.text.set(request(None), vec![Ok(Some(text("en", "An English bio.")))]);
-    fixtures.editor.text.set(request(Some("sv")), vec![Ok(Some(text("sv", "En svensk bio.")))]);
-    let search = (BridgeLookupCatalog::MusicBrainz, "Person Name".into());
-    fixtures.editor.catalog_search.set(search, vec![Ok(found_artists())]);
+    let reads = EditorReads {
+        head: editor_head(),
+        pictures: kept_pictures(&[("kept-1", true)]),
+        english: text("en", "An English bio."),
+        swedish: text("sv", "En svensk bio."),
+        search: person_matches(),
+    };
+    reads.set(&mut fixtures);
     fixtures
 }
 
 /// The kept pictures with each id in `pictures`, and whether it is the main one.
 pub(super) fn kept_pictures(pictures: &[(&str, bool)]) -> BridgePersonPictures {
-    let kept = |&(picture_id, is_main): &(&str, bool)| BridgePersonPicture {
-        picture_id: picture_id.into(),
-        image: None,
-        is_main,
-        origin_url: None,
-        discogs_page: None,
-    };
-    let pictures: Vec<_> = pictures.iter().map(kept).collect();
-    let count = u32::try_from(pictures.len()).expect("a few pictures");
-    BridgePersonPictures { pictures, count }
+    let kept = |&(picture_id, is_main): &(&str, bool)| kept_picture(picture_id, is_main);
+    kept_list(pictures.iter().map(kept).collect())
 }
 
 /// Right-clicks the kept picture at `place` in the editor's row, which opens its menu.

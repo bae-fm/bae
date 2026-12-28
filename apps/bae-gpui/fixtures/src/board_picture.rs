@@ -6,8 +6,12 @@ use image::{DynamicImage, ImageFormat, RgbaImage};
 /// The file of the board picture named `name`.
 #[expect(clippy::disallowed_methods, reason = "The shot reads a Bazel fixture outside the library")]
 pub fn board_picture_bytes(name: &str) -> Vec<u8> {
-    let path = std::path::Path::new("design/system/assets/Artwork").join(format!("{name}.jpg"));
-    std::fs::read(path).expect("Bazel stages the board pictures")
+    std::fs::read(board_picture_path(name)).expect("Bazel stages the board pictures")
+}
+
+/// The file of the board picture of `name`.
+pub fn board_picture_path(name: &str) -> std::path::PathBuf {
+    std::path::Path::new("design/system/assets/Artwork").join(format!("{name}.jpg"))
 }
 
 /// The picture the board draws for a name with no picture file: a gradient from its top left

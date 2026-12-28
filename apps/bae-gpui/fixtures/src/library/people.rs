@@ -172,7 +172,7 @@ fn members_section(members: &[(&str, &str)]) -> Section {
 }
 
 /// The page of the Discogs record each person of the boards links.
-const DISCOGS_PAGE: &str = "https://example.com/discogs/284731";
+pub(super) const DISCOGS_PAGE: &str = "https://example.com/discogs/284731";
 
 const JUNO_BIO: &str = "Juno Vale is a singer and pianist who writes slow, close songs for voice \
 and piano. She made her first record in a borrowed church hall and has worked with the same \
@@ -221,6 +221,11 @@ pub fn juno() -> Person {
         ),
         role_section("Piano", 1, &[("Low Tide Hours", "Mara Quill", 1992)]),
     ])
+}
+
+/// Juno's page after the person gave two other names.
+pub fn juno_with_other_names() -> Person {
+    Person { also_known_as: &["J. Vale", "Juno V."], ..juno() }
 }
 
 /// Juno's page with no sections under the bio.
@@ -356,18 +361,29 @@ fn web_link(name: &str) -> BridgeWebLink {
     BridgeWebLink { url, site, opens_at_once }
 }
 
-/// The reads of `person`'s page, which answer any count of tiles.
-fn page(person: &Person) -> FakePeopleFixtures {
-    let mut fixtures = FakePeopleFixtures::default();
+impl Person {
+    /// The bio their page shows.
+    pub(super) fn bio(&self) -> &'static str {
+        self.bio
+    }
+
+    /// The links their page shows.
+    pub(super) fn web_links(&self) -> Vec<BridgeWebLink> {
+        self.links.iter().map(|name| web_link(name)).collect()
+    }
+}
+
+/// The head of `person`'s page.
+pub(super) fn head(person: &Person) -> BridgePersonHead {
     let id = person.name.to_string();
     let other_names: Vec<_> = person
         .also_known_as
         .iter()
         .map(|&name| BridgeOtherName { key: name.into(), name: name.into() })
         .collect();
-    let head = BridgePersonHead {
+    BridgePersonHead {
         person_id: id.clone(),
-        name: id.clone(),
+        name: id,
         picture: Some(cover(person.name)),
         also_known_as: (!other_names.is_empty()).then_some(other_names),
         linked: vec![BridgeLinkedRecord {
@@ -376,11 +392,17 @@ fn page(person: &Person) -> FakePeopleFixtures {
             url: DISCOGS_PAGE.into(),
         }],
         unlinked: vec![BridgeLookupCatalog::MusicBrainz],
-    };
-    fixtures.head.set(id.clone(), vec![Ok(Some(head))]);
+    }
+}
+
+/// The reads of `person`'s page, which answer any count of tiles.
+fn page(person: &Person) -> FakePeopleFixtures {
+    let mut fixtures = FakePeopleFixtures::default();
+    let id = person.name.to_string();
+    fixtures.head.set(id.clone(), vec![Ok(Some(head(person)))]);
     let text = BridgePersonShownText {
         bio: Some(BridgePersonBio { text: person.bio.into(), source: person.bio_source }),
-        links: Some(person.links.iter().map(|name| web_link(name)).collect()),
+        links: Some(person.web_links()),
         discogs_page: (person.bio_source == BridgePersonSource::Discogs)
             .then(|| DISCOGS_PAGE.parse().expect("a valid address")),
     };

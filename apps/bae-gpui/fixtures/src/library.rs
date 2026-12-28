@@ -2,6 +2,7 @@
 //! views and the open albums, over the main window's library.
 
 pub mod people;
+pub mod person_sheets;
 pub mod work;
 
 use std::sync::Arc;

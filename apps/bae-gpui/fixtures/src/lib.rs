@@ -4,7 +4,9 @@
 mod board_picture;
 
 #[cfg(all(debug_assertions, target_os = "linux"))]
-pub use board_picture::{board_picture_bytes, stand_in_picture_bytes};
+pub use board_picture::{board_picture_bytes, board_picture_path, stand_in_picture_bytes};
+#[cfg(all(debug_assertions, target_os = "linux"))]
+mod board_portrait;
 
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 mod real_library;
@@ -33,6 +35,8 @@ pub mod library;
 pub mod main_window;
 #[cfg(all(debug_assertions, target_os = "linux"))]
 pub mod people_picker;
+#[cfg(all(debug_assertions, target_os = "linux"))]
+pub mod person_reads;
 #[cfg(all(debug_assertions, target_os = "linux"))]
 pub mod playback;
 #[cfg(all(debug_assertions, target_os = "linux"))]
