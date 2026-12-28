@@ -2417,7 +2417,11 @@ previous page. The page shows the selected work once its heading, parts,
 releases, recordings and section counts have arrived. On a computer, if a read
 fails before the page shows the work, the page says *Could not load this work*,
 with **Details** and **Retry**, which reads the work again. A later failure keeps
-the work shown, and the window's alert shows the error.
+the work shown, and the window's alert shows the error. A read of the page's
+parts, releases, recordings or section counts that answers no value for a work
+that the library holds is a bug: bae reports it, logs it at error level and
+shows it as a failed read whose reason is *Something went wrong*, with no
+**Retry**.
 
 ### 2.5 Catalog records
 
@@ -6701,8 +6705,8 @@ of a move or of dropped tracks returns, the page takes no other drop, drag of an
 entry or removal. On iOS, bae accepts another move after the current move finishes.
 
 On iOS, an album's page or a work's page whose read fails after it showed the
-page shows the failure with Retry in the page's place. An album's page comes
-back when the failed read answers again.
+page shows the failure in the page's place, with **Retry** when another read
+can help. An album's page comes back when the failed read answers again.
 
 On Android and iOS a track's menu, on an album's page and on a playlist's,
 offers *Add to playlist…* unless the can-create query says the person can make no

@@ -44,7 +44,8 @@ struct WorkPageFailureTests {
             MacLibraryWork(workId: "work-1")
                 .environment(
                     LibraryProjectionStore(
-                        library: Library(workPageReads: reads)
+                        library: Library(workPageReads: reads),
+                        bugReporter: BugReports.recording()
                     )
                 )
                 .environment(UiStore()),

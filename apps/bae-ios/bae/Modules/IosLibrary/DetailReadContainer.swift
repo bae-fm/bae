@@ -21,7 +21,7 @@ enum DetailReadState<Value> {
 extension DetailReadState {
     init(_ projection: LibraryProjectionState<Value>) where Value: Sendable {
         // A failed refresh keeps the last value beside its error, and the
-        // page shows the failure, which offers Retry.
+        // page shows the failure.
         if let error = projection.error {
             self = .failed(error)
         }
@@ -187,7 +187,7 @@ private func detailReader<Value: Sendable, Id: Hashable & Sendable>(
 }
 
 /// A page whose read failed: `title` centred in the page, with Details,
-/// which shows the causes, and Retry.
+/// which shows the causes, and Retry when another read can help.
 struct DetailReadFailure: View {
     @CountsBody(DetailReadFailure.self)
     private var countsBody
@@ -204,7 +204,8 @@ struct DetailReadFailure: View {
             title,
             tone: .danger,
             look: .centered,
-            primary: IosNoticeButton(label: Text("Retry"), action: retry),
+            primary: error.offersRetry
+                ? IosNoticeButton(label: Text("Retry"), action: retry) : nil,
             secondary: IosNoticeButton(label: Text("Details")) {
                 messages.show(error)
             }

@@ -48,7 +48,12 @@ extension ShotScene {
             ) {
                 let playlists = sidePanePlaylists
                 PlaylistList(list: playlists, isEmpty: playlists.isEmpty)
-                    .environment(LibraryProjectionStore(library: Library()))
+                    .environment(
+                        LibraryProjectionStore(
+                            library: Library(),
+                            bugReporter: BugReports(CoreBugReporter())
+                        )
+                    )
             },
             sidePane(
                 "mac.component.side-pane.playlist-open",

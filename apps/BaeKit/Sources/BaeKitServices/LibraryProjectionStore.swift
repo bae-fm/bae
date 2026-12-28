@@ -159,10 +159,14 @@ public final class LibraryProjectionStore {
 
     public init(
         library: Library,
+        bugReporter: BugReports,
         clock: any Clock<Duration> = ContinuousClock()
     ) {
         self.library = library
-        self.workPage = WorkPageReader(library: library)
+        self.workPage = WorkPageReader(
+            library: library,
+            bugReporter: bugReporter
+        )
         self.clock = clock
     }
 

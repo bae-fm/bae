@@ -24,6 +24,15 @@ public struct LibraryBacking {
     var personWrites = PersonWrites()
     var personSources = PersonSources()
     public let session: LibraryBrowseSession
+
+    /// A projection store over `library`, whose bugs go to core's reporter.
+    @MainActor
+    public func projectionStore() -> LibraryProjectionStore {
+        LibraryProjectionStore(
+            library: library,
+            bugReporter: BugReports(CoreBugReporter())
+        )
+    }
 }
 
 extension View {

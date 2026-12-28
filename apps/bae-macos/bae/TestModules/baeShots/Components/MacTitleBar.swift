@@ -81,7 +81,7 @@ extension ShotScene {
             )
             .environment(focus.requests)
             .environment(uiStore)
-            .environment(LibraryProjectionStore(library: backing.library))
+            .environment(backing.projectionStore())
             .environment(activityStore(activity))
             .environment(SubsonicStore())
             .environment(SettingsNavigation())

@@ -35,7 +35,8 @@ public struct WorkPageValue: Equatable, Sendable {
 /// work, its parts, the releases that perform it, its recordings and the
 /// sizes of those sections. Each read answers on its own, and the page's
 /// state is worked out from the five answers each time one arrives. The state
-/// holds a page only while all five answer the work shown now.
+/// holds a page only while all five answer the work shown now, and keeps that
+/// page under the failure of a read that failed or answered no value.
 @MainActor
 @Observable
 public final class WorkPageReader {
@@ -57,8 +58,12 @@ public final class WorkPageReader {
 
     @ObservationIgnored
     private let library: Library
+    /// Where the page reports a bug in its reads' answers.
+    @ObservationIgnored
+    private let bugReporter: BugReports
     /// Each failed read as it happens, one like the last included, which the
-    /// state, unchanged by such a repeat, does not tell apart.
+    /// state, unchanged by such a repeat, does not tell apart, and the bug of
+    /// answers that lack a part.
     public var readFailures: AnyPublisher<DisplayError, Never> {
         failed.eraseToAnyPublisher()
     }
@@ -83,6 +88,10 @@ public final class WorkPageReader {
     /// Why a read failed, until the next `show` or `retry`.
     @ObservationIgnored
     private var failure: DisplayError?
+    /// The bug that was reported for answers that lack a part, while the
+    /// reads' answers lack one.
+    @ObservationIgnored
+    private var missingPart: DisplayError?
     @ObservationIgnored
     private var headReader: DetailReader<BridgeWorkSummary>?
     @ObservationIgnored
@@ -94,8 +103,9 @@ public final class WorkPageReader {
     @ObservationIgnored
     private var sectionsReader: DetailReader<BridgeWorkSections>?
 
-    public init(library: Library) {
+    public init(library: Library, bugReporter: BugReports) {
         self.library = library
+        self.bugReporter = bugReporter
     }
 
     /// Show the work `workId`, opening the reads on first use. Another work
@@ -188,29 +198,33 @@ public final class WorkPageReader {
         )
     }
 
-    /// What the five answers say about the page shown now: `nil` while a read
-    /// has not answered it, a missing page when the head says the work is
-    /// gone, else the page. Every other read answers a work the library holds
-    /// with a value, so one that answers none is a bug.
-    private func answeredPage() -> WorkPageValue?? {
+    /// What the five answers say about the page shown now.
+    private enum Answers {
+        /// A read has not answered the work shown.
+        case waiting
+        /// The page, or `nil` when the head says the work is gone.
+        case page(WorkPageValue?)
+        /// The head gave the work, and another read answered no value for it.
+        /// Core gives a value for each work those reads name, so this is a
+        /// bug.
+        case missingPart
+    }
+
+    private func answers() -> Answers {
         guard let workId,
             let head, head.id == workId,
             let parts, parts.id == workId,
             let releases, releases.id == workId,
             let tracks, tracks.id == workId,
             let sections, sections.id == workId
-        else { return nil }
-        guard let work = head.value else { return .some(nil) }
+        else { return .waiting }
+        guard let work = head.value else { return .page(nil) }
         guard let partsValue = parts.value,
             let releasesValue = releases.value,
             let tracksValue = tracks.value,
             let sectionsValue = sections.value
-        else {
-            preconditionFailure(
-                "a read of the page of the work \(workId) answered no value for a work the library holds"
-            )
-        }
-        return .some(
+        else { return .missingPart }
+        return .page(
             WorkPageValue(
                 work: work,
                 parts: partsValue,
@@ -222,12 +236,40 @@ public final class WorkPageReader {
     }
 
     /// The state the five answers and the failure give, or `nil` while no
-    /// read has failed and a read has not answered the work shown.
+    /// read has failed and a read has not answered the work shown. Answers
+    /// that lack a part are a bug, whose line goes over the page shown, and
+    /// which this reports when the answers start to lack it.
     private func settledState() -> LibraryProjectionState<WorkPageValue>? {
-        LibraryProjectionState.settled(
+        let answered: WorkPageValue??
+        switch answers() {
+        case .missingPart:
+            return LibraryProjectionState(
+                value: projection.value,
+                delivered: projection.delivered,
+                error: missingPart ?? reportMissingPart()
+            )
+        case .waiting: answered = nil
+        case .page(let page): answered = .some(page)
+        }
+        missingPart = nil
+        return LibraryProjectionState.settled(
             failure: failure,
-            answered: answeredPage()
+            answered: answered
         )
+    }
+
+    private func reportMissingPart() -> DisplayError? {
+        let bug = logger.reportBug(
+            operation: "Read a work's page",
+            detail: AppBug(
+                "A dependent read returned no value for a work",
+                localDetail: workId
+            ),
+            to: bugReporter
+        )
+        missingPart = DisplayError(bug)
+        if let missingPart { failed.send(missingPart) }
+        return missingPart
     }
 
     /// Work out the state from the five answers and the failure.

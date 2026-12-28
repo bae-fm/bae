@@ -51,8 +51,7 @@ extension ShotScenes {
         // once: SwiftUI runs the closure below each time it installs the
         // environment, and a store made there would be a new one each time,
         // without the reads its views opened.
-        let projections =
-            projections ?? LibraryProjectionStore(library: backing.library)
+        let projections = projections ?? backing.projectionStore()
         let history =
             history ?? HistoryStore(library: backing.library, onError: { _ in })
         let settingsNavigation = SettingsNavigation()

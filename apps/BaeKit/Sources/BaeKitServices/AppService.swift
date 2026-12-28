@@ -196,6 +196,7 @@ open class AppService: @unchecked Sendable, Observable {
         )
         libraryProjectionStore = LibraryProjectionStore(
             library: components.library,
+            bugReporter: bugReports,
             clock: searchClock
         )
         library = components.library

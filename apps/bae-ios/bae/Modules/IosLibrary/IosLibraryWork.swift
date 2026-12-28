@@ -17,6 +17,8 @@ public struct IosLibraryWork: View, Equatable {
 
     @Environment(Library.self)
     private var library
+    @Environment(BugReports.self)
+    private var bugReports
     /// The page's five reads, which show the work in place.
     @State
     private var reading = DetailReaderBox<WorkPageReader>()
@@ -37,7 +39,9 @@ public struct IosLibraryWork: View, Equatable {
     }
 
     public var body: some View {
-        let reader = reading.reader { WorkPageReader(library: library) }
+        let reader = reading.reader {
+            WorkPageReader(library: library, bugReporter: bugReports)
+        }
         IosDetailScreen(back: back, scroll: scroll) {
             reader.navigationWork.map { work in
                 IosBarSubject(

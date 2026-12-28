@@ -72,7 +72,7 @@ extension ShotScene {
             uiStore: uiStore,
             workPage: boardSuiteDetail
         )
-        let projections = LibraryProjectionStore(library: backing.library)
+        let projections = backing.projectionStore()
         let images = coverStore()
         let window = ShotScenes.libraryWindow(
             uiStore: uiStore,

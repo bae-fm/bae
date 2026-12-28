@@ -179,6 +179,7 @@ struct LibraryProjectionStoreSearchTests {
         let clock = ManualClock()
         let store = LibraryProjectionStore(
             library: Library(librarySearch: { probe.open() }),
+            bugReporter: BugReports.recording(),
             clock: clock
         )
 
@@ -231,6 +232,7 @@ extension LibraryProjectionStoreSearchTests {
         let clock = ManualClock()
         let store = LibraryProjectionStore(
             library: Library(librarySearch: { probe.open() }),
+            bugReporter: BugReports.recording(),
             clock: clock
         )
 
@@ -254,6 +256,7 @@ extension LibraryProjectionStoreSearchTests {
         let clock = ManualClock()
         let store = LibraryProjectionStore(
             library: Library(librarySearch: { probe.open() }),
+            bugReporter: BugReports.recording(),
             clock: clock
         )
 
@@ -279,6 +282,7 @@ extension LibraryProjectionStoreSearchTests {
         let clock = ManualClock()
         let store = LibraryProjectionStore(
             library: Library(librarySearch: { probe.open() }),
+            bugReporter: BugReports.recording(),
             clock: clock
         )
 
@@ -311,6 +315,7 @@ extension LibraryProjectionStoreSearchTests {
         let clock = ManualClock()
         let store = LibraryProjectionStore(
             library: Library(librarySearch: { probe.open() }),
+            bugReporter: BugReports.recording(),
             clock: clock
         )
 
@@ -352,7 +357,8 @@ extension LibraryProjectionStoreDetailTests {
                     playlistHead: { heads.query() },
                     playlistEntries: { entries.query() }
                 )
-            )
+            ),
+            bugReporter: BugReports.recording()
         )
 
         store.activatePlaylists()

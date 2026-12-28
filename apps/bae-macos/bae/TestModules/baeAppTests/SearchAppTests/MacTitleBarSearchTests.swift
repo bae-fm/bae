@@ -42,6 +42,7 @@ struct MacTitleBarSearchTests {
                     unanswered: line.unanswered
                 )
             }),
+            bugReporter: BugReports.recording(),
             clock: clock
         )
         try await AppHostedWindow.with(

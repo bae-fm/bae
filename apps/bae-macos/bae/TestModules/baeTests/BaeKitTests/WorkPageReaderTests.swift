@@ -1,5 +1,7 @@
 import BaeKit
 import BaeKitStore
+import Combine
+import FakeCore
 import Observation
 import Testing
 
@@ -62,7 +64,8 @@ struct WorkPageReaderTests {
     func switchingWorksDropsTheOldPage() async throws {
         let feeds = WorkFeeds()
         let reader = WorkPageReader(
-            library: Library(workPageReads: feeds.reads)
+            library: Library(workPageReads: feeds.reads),
+            bugReporter: BugReports.recording()
         )
 
         reader.show("work-1")
@@ -83,7 +86,8 @@ struct WorkPageReaderTests {
     func aFailureShowsTheAnsweredPage() async throws {
         let feeds = WorkFeeds()
         let reader = WorkPageReader(
-            library: Library(workPageReads: feeds.reads)
+            library: Library(workPageReads: feeds.reads),
+            bugReporter: BugReports.recording()
         )
 
         reader.show("work-1")
@@ -100,13 +104,52 @@ struct WorkPageReaderTests {
     }
 
     @MainActor
+    @Test("a read that answers no value for a work shown is a reported bug")
+    func aDependentReadWithNoValueIsReported() async throws {
+        let feeds = WorkFeeds()
+        let bugs = RecordingBugReporter()
+        let reader = WorkPageReader(
+            library: Library(workPageReads: feeds.reads),
+            bugReporter: BugReports(bugs)
+        )
+        var alerts: [DisplayError] = []
+        let alerted = reader.readFailures.sink { alerts.append($0) }
+        defer { alerted.cancel() }
+        let logged = LogCapture()
+
+        // The reads' tasks start here, so they log to the capture too.
+        LogCapture.$current.withValue(logged) {
+            reader.show("work-1")
+        }
+        feeds.emit(id: "work-1")
+        try await Wait.until { reader.state.value != nil }
+        feeds.tracks.emit(id: "work-1", value: nil)
+        try await Wait.until { reader.state.error != nil }
+
+        #expect(reader.state.value?.work.workId == "work-1")
+        #expect(alerts == [reader.state.error])
+        #expect(
+            logged.lines.contains {
+                $0.hasPrefix("error [WorkPageReader] ")
+                    && $0.contains("dependent read")
+            },
+            "\(logged.lines)"
+        )
+        #expect(bugs.operations == ["Read a work's page"])
+        #expect(
+            bugs.details == ["A dependent read returned no value for a work"]
+        )
+    }
+
+    @MainActor
     @Test(
         "a page shown again after it closed shows its last answers at once"
     )
     func reopeningShowsTheLastAnswers() async throws {
         let feeds = WorkFeeds()
         let reader = WorkPageReader(
-            library: Library(workPageReads: feeds.reads)
+            library: Library(workPageReads: feeds.reads),
+            bugReporter: BugReports.recording()
         )
 
         reader.show("work-1")
@@ -128,7 +171,8 @@ struct WorkPageReaderTests {
     func reopeningForgetsTheFailure() async throws {
         let feeds = WorkFeeds()
         let reader = WorkPageReader(
-            library: Library(workPageReads: feeds.reads)
+            library: Library(workPageReads: feeds.reads),
+            bugReporter: BugReports.recording()
         )
 
         reader.show("work-1")
@@ -149,7 +193,8 @@ struct WorkPageReaderTests {
     func firstShowChangesNothing() {
         let feeds = WorkFeeds()
         let reader = WorkPageReader(
-            library: Library(workPageReads: feeds.reads)
+            library: Library(workPageReads: feeds.reads),
+            bugReporter: BugReports.recording()
         )
         let changed = Changed()
         observeState(of: reader, into: changed)

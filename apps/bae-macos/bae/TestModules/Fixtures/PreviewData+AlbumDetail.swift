@@ -180,7 +180,8 @@ extension View {
             .environment(AlbumDetailsReads())
             .environment(
                 LibraryProjectionStore(
-                    library: PreviewData.albumDetailLibrary()
+                    library: PreviewData.albumDetailLibrary(),
+                    bugReporter: BugReports(CoreBugReporter())
                 )
             )
             .environment(ReleaseEditor.stub())

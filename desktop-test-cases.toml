@@ -5222,5 +5222,4 @@ reason = "One of the two GPUI tests starts the other in a display of its own."
 [[owed]]
 tests = [
     "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_subscription_ownership_tests.rs::a_failure_after_the_field_is_cleared_is_logged",
-    "apps/bae-gpui/app-host/tests/people_works/people_works/work_page_reader_tests.rs::a_dependent_read_with_no_value_is_reported",
 ]
