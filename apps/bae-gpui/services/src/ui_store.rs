@@ -22,16 +22,14 @@ use crate::{
     web_links::{OpenPage, OpenWebPage, WebLinkError},
 };
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MainSection {
-    #[default]
     Library,
     Importing,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LibraryBrowserMode {
-    #[default]
     Albums,
     Artists,
     Composers,
@@ -47,9 +45,8 @@ impl DisplayName for LibraryBrowserMode {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SidePaneTab {
-    #[default]
     Queue,
     Playlists,
     History,
@@ -110,7 +107,6 @@ impl Default for ImportFilters {
     }
 }
 
-#[derive(Default)]
 struct SidePane {
     visible: bool,
     tab: SidePaneTab,
@@ -158,14 +154,20 @@ impl UiStore {
         let picked_tracks = cx.new(|_| PickedTracks::default());
         cx.observe(&picked_tracks, |_, _, cx| cx.notify()).detach();
         Self {
-            section: MainSection::default(),
-            mode: LibraryBrowserMode::default(),
+            section: MainSection::Library,
+            mode: LibraryBrowserMode::Albums,
             pages: Vec::new(),
             album: AlbumSlot::Closed,
             releases: HashMap::new(),
             revealed_tracks: HashMap::new(),
             picked_tracks,
-            side_pane: SidePane::default(),
+            // A library opens with the side pane hidden, on the queue.
+            side_pane: SidePane {
+                visible: false,
+                tab: SidePaneTab::Queue,
+                playlist: None,
+                history_person: None,
+            },
             album_reveals: HeldRequests::default(),
             import_candidate_reveals: HeldRequests::default(),
             import_filters: ImportFilters::default(),

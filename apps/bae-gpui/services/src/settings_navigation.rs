@@ -1,6 +1,5 @@
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SettingsPage {
-    #[default]
     Appearance,
     Library,
     Playback,
@@ -28,9 +27,15 @@ impl SettingsPage {
     ];
 }
 
-#[derive(Default)]
 pub struct SettingsNavigation {
     selected_page: SettingsPage,
+}
+
+/// Settings opens on Appearance.
+impl Default for SettingsNavigation {
+    fn default() -> Self {
+        Self { selected_page: SettingsPage::Appearance }
+    }
 }
 
 impl SettingsNavigation {
