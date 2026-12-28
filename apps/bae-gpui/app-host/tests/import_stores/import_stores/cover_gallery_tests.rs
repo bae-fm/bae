@@ -1,7 +1,7 @@
 //! A candidate's cover picker shows the gallery core's read returns for the picture the person
 //! focused, and says when the lookup of the catalogs' pictures failed.
 
-use std::{cell::RefCell, rc::Rc};
+use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverKey, BridgeError, BridgeErrorCategory,
@@ -13,7 +13,7 @@ use bae_gpui_services::{
     cover_gallery_state::{CoverGalleryOwner, CoverGalleryState},
     importer::Importer,
 };
-use bae_gpui_test_support::Settling;
+use bae_gpui_test_support::{logged, Settling};
 use gpui::{AppContext, TestAppContext};
 
 const KEY: &[u8] = b"candidate";
@@ -54,7 +54,6 @@ fn a_focused_picture_is_read_and_a_failed_lookup_is_stated(cx: &mut TestAppConte
             strings,
             count.clone(),
             |error| panic!("{error}"),
-            |bug| panic!("{bug}"),
             cx,
         )
     });
@@ -80,7 +79,7 @@ fn a_focused_picture_is_read_and_a_failed_lookup_is_stated(cx: &mut TestAppConte
 }
 
 #[gpui::test]
-fn an_internal_error_of_the_read_or_the_lookup_is_reported_as_a_bug(cx: &mut TestAppContext) {
+fn a_failed_read_or_lookup_of_the_gallery_is_logged(cx: &mut TestAppContext) {
     let line = OwedAnswers::default();
     let count = UnansweredCount::default();
     let settling = cx.update(|cx| Settling::install(cx, line.clone()));
@@ -93,26 +92,24 @@ fn an_internal_error_of_the_read_or_the_lookup_is_reported_as_a_bug(cx: &mut Tes
         open: Rc::new(move |request| reads.cover_gallery(request)),
     };
     let strings = cx.update(|cx| crate::test_strings::english().into_entity(cx));
-    let bugs: Rc<RefCell<Vec<String>>> = Rc::default();
-    let reported = bugs.clone();
-    let _state = cx.new(|cx| {
-        CoverGalleryState::new(
-            owner,
-            None,
-            move || Box::pin(importer.clone().refresh_candidate_covers(KEY.to_vec())),
-            strings,
-            count.clone(),
-            |error| panic!("{error}"),
-            move |bug| reported.borrow_mut().push(bug.to_string()),
-            cx,
-        )
+    let (_state, events) = logged(|| {
+        let state = cx.new(|cx| {
+            CoverGalleryState::new(
+                owner,
+                None,
+                move || Box::pin(importer.clone().refresh_candidate_covers(KEY.to_vec())),
+                strings,
+                count.clone(),
+                |error| panic!("{error}"),
+                cx,
+            )
+        });
+        pictures.galleries.fail(BridgeError::internal("the read broke"));
+        settling.wait(cx, |_| count.value()).unwrap();
+        state
     });
-    pictures.galleries.fail(BridgeError::internal("the read broke"));
-    settling.wait(cx, |_| count.value()).unwrap();
 
-    let bugs = bugs.borrow();
-    assert_eq!(bugs.len(), 2, "{bugs:?}");
     for cause in ["the lookup broke", "the read broke"] {
-        assert!(bugs.iter().any(|bug| bug.ends_with(cause)), "{bugs:?}");
+        assert!(events.iter().any(|event| event.contains(cause)), "{events:?}");
     }
 }

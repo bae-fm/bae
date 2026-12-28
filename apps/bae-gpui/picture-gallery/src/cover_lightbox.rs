@@ -66,11 +66,6 @@ impl<H> CoverLightboxParts<H> {
         &self.theme
     }
 
-    /// What takes the bugs found over this lightbox's pictures.
-    pub fn bug_report(&self) -> Rc<dyn Fn(AppBug)> {
-        self.report_bug.clone()
-    }
-
     pub fn open_web_page(&self) -> &OpenWebPage {
         &self.open_web_page
     }

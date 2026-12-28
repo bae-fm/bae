@@ -58,6 +58,7 @@ rust_library(
             "//apps/bae-gpui/components:bae-gpui-components",
             "//apps/bae-gpui/fake-core:bae-gpui-fake-core",
             "@crates//:gpui-0.3.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
@@ -65,6 +66,7 @@ rust_library(
             "//apps/bae-gpui/components:bae-gpui-components",
             "//apps/bae-gpui/fake-core:bae-gpui-fake-core",
             "@crates//:gpui-0.3.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
@@ -72,6 +74,7 @@ rust_library(
             "//apps/bae-gpui/components:bae-gpui-components",
             "//apps/bae-gpui/fake-core:bae-gpui-fake-core",
             "@crates//:gpui-0.3.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
@@ -79,6 +82,7 @@ rust_library(
             "//apps/bae-gpui/components:bae-gpui-components",
             "//apps/bae-gpui/fake-core:bae-gpui-fake-core",
             "@crates//:gpui-0.3.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
@@ -86,6 +90,7 @@ rust_library(
             "//apps/bae-gpui/components:bae-gpui-components",
             "//apps/bae-gpui/fake-core:bae-gpui-fake-core",
             "@crates//:gpui-0.3.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:app_lint": [
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
@@ -93,6 +98,7 @@ rust_library(
             "//apps/bae-gpui/components:bae-gpui-components",
             "//apps/bae-gpui/fake-core:bae-gpui-fake-core",
             "@crates//:gpui-0.3.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),

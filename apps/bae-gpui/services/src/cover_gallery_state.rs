@@ -2,10 +2,10 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     bridge_words::{BridgeErrorDetails, DisplayError, LocalizedFailure},
-    diagnostics::AppBug,
+    diagnostics,
     strings::Strings,
     text, BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverKey, BridgeError,
-    BridgeErrorCategory, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
+    BridgeReleaseGallery, BridgeReleaseGalleryRequest,
 };
 use bae_gpui_bae_kit_services::{ImportAnswer, KeyedDetailQuery, KeyedDetailReader};
 use bae_gpui_bae_kit_store::{Delivery, UnansweredCount};
@@ -66,8 +66,6 @@ pub struct CoverGalleryState {
     strings: Entity<Strings>,
     unanswered: UnansweredCount,
     on_cancel_error: Rc<dyn Fn(BridgeError)>,
-    /// Takes the internal errors of the read and of the lookup, which are bugs in bae.
-    report_bug: Box<dyn Fn(AppBug)>,
 }
 
 impl CoverGalleryState {
@@ -80,7 +78,6 @@ impl CoverGalleryState {
         strings: Entity<Strings>,
         unanswered: UnansweredCount,
         on_cancel_error: impl Fn(BridgeError) + 'static,
-        report_bug: impl Fn(AppBug) + 'static,
         cx: &mut Context<Self>,
     ) -> Self {
         let reading = match owner {
@@ -102,7 +99,6 @@ impl CoverGalleryState {
             strings,
             unanswered,
             on_cancel_error: Rc::new(on_cancel_error),
-            report_bug: Box::new(report_bug),
         };
         state.show(cx);
         state.look_up(cx);
@@ -240,7 +236,7 @@ impl CoverGalleryState {
                 self.content = content;
             }
             Err(error) => {
-                self.record_failure("The cover gallery's read failed", &error);
+                log_failure("Read the cover gallery", &error);
                 self.read_failure = error.display_error(self.strings.read(cx));
             }
         }
@@ -267,7 +263,7 @@ impl CoverGalleryState {
     fn looked_up(&mut self, answer: Result<(), BridgeError>, cx: &mut Context<Self>) {
         self.refreshing = None;
         if let Err(error) = answer {
-            self.record_failure("The cover gallery's lookup failed", &error);
+            log_failure("Look up the catalogs' pictures", &error);
             let strings = self.strings.read(cx);
             self.failure = error.display_error(strings).map(|failure| {
                 failure.rewording(|line| {
@@ -280,17 +276,12 @@ impl CoverGalleryState {
         }
         cx.notify();
     }
+}
 
-    /// Logs `error`, which `failure` names. An internal error is a bug in bae, so it goes to the
-    /// crash reporter too.
-    fn record_failure(&self, failure: &'static str, error: &BridgeError) {
-        if error.is_silent() {
-            return;
-        }
-        if let BridgeError::Diagnostic { category: BridgeErrorCategory::Internal, .. } = error {
-            (self.report_bug)(AppBug::of_error(failure, error));
-        } else {
-            tracing::warn!(%error, "{failure}");
-        }
+/// Logs a failed `operation` of a gallery, which shows why itself. It sends the crash reporter
+/// nothing: core reports the bugs behind the errors it answers.
+fn log_failure(operation: &str, error: &BridgeError) {
+    if !error.is_silent() {
+        diagnostics::error_failed_call(operation, error);
     }
 }

@@ -1486,6 +1486,7 @@ dependencies = [
  "bae-gpui-settings-window",
  "bae-gpui-storage-cells",
  "bae-gpui-storage-manager",
+ "bae-gpui-test-support",
  "bae-gpui-welcome-screen",
  "bae-gpui-work-budgets",
  "coven",
@@ -2205,6 +2206,7 @@ dependencies = [
  "bae-gpui-components",
  "bae-gpui-fake-core",
  "gpui",
+ "tracing",
 ]
 
 [[package]]

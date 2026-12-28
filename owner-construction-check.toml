@@ -106,12 +106,12 @@ crate_order = [
     "bae-gpui-welcome-screen",
     "bae-gpui-library-screen",
     "bae-gpui-fake-core",
+    "bae-gpui-test-support",
     "bae-gpui-shots-harness",
     "bae-gpui-fixtures",
     "bae-gpui-work-budget-table",
     "bae-gpui-work-budgets",
     "bae-gpui",
-    "bae-gpui-test-support",
     "bae-gpui-app-test-support",
     "bae-gpui-app-host",
     "bae-gpui-grid-test-support",
@@ -1181,6 +1181,8 @@ task_types = [
     # What the list and its selection have while the list is open, dropped when it suspends.
     "bae_gpui_services::import_list_slot::OpenList",
     "bae_gpui_services::import_selection::OpenSelection",
+    # What keeps the log lines of one run that a test reads.
+    "bae_gpui_test_support::logged::Events",
     # One candidate's metadata pick, until its command ends or its folder goes.
     "bae_gpui_services::candidate_picks::Pick",
     "bae_gpui_services::candidate_picks::PickState",
