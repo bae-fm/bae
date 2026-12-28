@@ -347,7 +347,7 @@ impl<H: DesktopServices> AppService<H> {
         {
             self.media = root
                 .media
-                .and_then(|open| open(&mut self.shared, root.strings.clone(), root.window, cx));
+                .map(|open| open(&mut self.shared, root.strings.clone(), root.window, cx));
         }
         #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         let _ = (root, cx);

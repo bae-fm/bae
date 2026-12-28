@@ -35,7 +35,7 @@ impl DesktopMedia {
 }
 
 pub(super) type OpenMediaSession<H> =
-    fn(&mut AppService<H>, Entity<Strings>, AnyWindowHandle, &mut App) -> Option<DesktopSession>;
+    fn(&mut AppService<H>, Entity<Strings>, AnyWindowHandle, &mut App) -> DesktopSession;
 
 /// Open the system's media controls for one library's service, which follows what it plays.
 pub(super) fn open(
@@ -43,8 +43,8 @@ pub(super) fn open(
     strings: Entity<Strings>,
     window: AnyWindowHandle,
     cx: &mut App,
-) -> Option<DesktopSession> {
-    let media = cx.try_global::<DesktopMedia>()?;
+) -> DesktopSession {
+    let media = cx.global::<DesktopMedia>();
     let occurrences = media.occurrences.clone();
     let edition = media.edition;
     let (sender, events) = async_channel::unbounded();
@@ -80,7 +80,7 @@ pub(super) fn open(
         },
         cx,
     );
-    Some(desktop)
+    desktop
 }
 
 #[derive(Clone)]
