@@ -64,21 +64,38 @@ jobs:
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "This job's Mac run is $GITHUB_SERVER_URL/$GH_REPO/actions/runs/$run"
 
-      # A job that no Mac picked up ends as cancelled, with the runner id 0. This
-      # job has six hours: three to get a Mac, and three for the Mac's work.
+      # A job that no Mac picked up ends as cancelled, with the runner id 0. Right
+      # after a run ends, GitHub may not say so yet: the loop then reads the run's
+      # jobs again for up to ten minutes. This job has six hours: three to get a
+      # Mac, and three for the Mac's work.
       - name: Wait for its result
         env:
           RUN: ${{ steps.start.outputs.run }}
         run: |
+          unclear_attempt=
           while sleep 60; do
             state="$(gh api "repos/$GH_REPO/actions/runs/$RUN" \
               --jq '"\(.run_attempt) \(.status) \(.conclusion)"')" || continue
             read -r attempt status conclusion <<< "$state"
             [ "$status" = completed ] || continue
             [ "$conclusion" != success ] || exit 0
-            refused="$(gh api "repos/$GH_REPO/actions/runs/$RUN/attempts/$attempt/jobs" \
-              --jq 'any(.jobs[]; .conclusion == "cancelled" and .runner_id == 0)')" || continue
-            if [ "$refused" != true ]; then
+            why="$(gh api "repos/$GH_REPO/actions/runs/$RUN/attempts/$attempt/jobs" \
+              --jq '[.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")]
+                | if any(.conclusion == "cancelled" and .runner_id == 0) then "no Mac"
+                  elif any(.conclusion != null and (.conclusion != "cancelled" or .runner_id != null))
+                  then "failed"
+                  else "unclear" end')" || continue
+            if [ "$why" = unclear ]; then
+              if [ "$unclear_attempt" != "$attempt" ]; then
+                unclear_attempt="$attempt"
+                unclear_since="$SECONDS"
+              fi
+              if [ $((SECONDS - unclear_since)) -le 600 ]; then
+                echo "Attempt $attempt ended with $conclusion, and GitHub does not say why yet."
+                continue
+              fi
+            fi
+            if [ "$why" != "no Mac" ]; then
               echo "::error::The Mac run ended with $conclusion: $GITHUB_SERVER_URL/$GH_REPO/actions/runs/$RUN"
               exit 1
             fi
