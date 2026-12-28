@@ -21,7 +21,7 @@ mod downloads;
 mod drawn_list_place;
 mod elapsed_anchor;
 #[cfg(debug_assertions)]
-mod fixed_queries;
+mod fixed_value;
 mod history_store;
 mod host_wiring;
 mod image_content;
@@ -107,7 +107,7 @@ pub use downloads::{AppHandleDownloads, Downloads};
 pub use drawn_list_place::DrawnListPlace;
 pub use elapsed_anchor::ElapsedAnchor;
 #[cfg(debug_assertions)]
-pub use fixed_queries::fixed_value;
+pub use fixed_value::fixed_value;
 pub use history_store::{HistoryCountExtra, HistoryList, HistoryQueries, HistoryStore};
 pub use host_wiring::{BaeHost, HostStartError, HostWiring};
 pub use image_content::ImageContent;

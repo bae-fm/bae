@@ -1324,8 +1324,6 @@ task_types = [
     # The state and reads of one storage setup attempt.
     "bae_gpui_bae_kit_services::storage_setup::StorageSetupFollowing",
     "bae_gpui_bae_kit_services::storage_setup::Running",
-    # The caller creates a fixed query for a shot or test and drops it when its read ends.
-    "bae_gpui_bae_kit_services::fixed_queries::Requests",
     # One restore, join or reset attempt and what cancels it.
     "bae_gpui_bae_kit_services::library_bootstrap::Running",
     "bae_gpui_bae_kit_services::library_bootstrap::Control",

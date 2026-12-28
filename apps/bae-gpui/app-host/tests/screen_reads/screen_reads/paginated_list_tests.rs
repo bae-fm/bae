@@ -501,15 +501,12 @@ fn reopen_drops_count(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn distinct_item_count(cx: &mut TestAppContext) {
-    let settled = cx.update(|cx| Settling::install(cx, OwedAnswers::default()));
-    let count = UnansweredCount::default();
-    let list = cx.new(|_| {
-        let queries = BridgeListQueries::fixed(vec!["shared", "shared"], 1, (), None);
-        List::new(queries, count.clone(), |error| panic!("{error}"))
-    });
-    list.update(cx, |list, cx| list.open(cx));
-    settled.wait(cx, |_| count.value()).unwrap();
-    list.read_with(cx, |list, _| {
+    let test = TestList::new(cx);
+    test.open(cx);
+    test.show_count(2, 1);
+    test.show_rows(0, vec!["shared", "shared"]);
+    test.settle(cx);
+    test.list.read_with(cx, |list, _| {
         let count = list.count().unwrap();
         assert_eq!((count.rows, count.items), (2, 1));
         assert_eq!(list.row(0), Some(&"shared"));
