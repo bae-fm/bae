@@ -596,6 +596,12 @@ async fn take_watch_report(
             return Ok(());
         }
     };
+    // Before anything is read from the store: a report of nothing but the
+    // folders bae has read costs no read.
+    let events = without_late_records(events, diagnostics).await;
+    if events.is_empty() {
+        return Ok(());
+    }
     // A watch that lost track names where to start: no path,
     // or one holding a root, reads the whole root; one inside
     // a root reads that folder again.

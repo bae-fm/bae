@@ -28,7 +28,7 @@ use folder_watcher::FolderWatchSnapshot;
 pub(crate) use folder_watcher::FolderWatcher;
 use root_change::{
     affected_roots, changed_events_summary, changed_paths, network_changes, root_change_of,
-    roots_for_watch_error, RootChange,
+    roots_for_watch_error, without_late_records, RootChange,
 };
 use root_removal::{
     run_root_removal, RootRemovalBackend, RootRemovalResult, ServiceRootRemovalBackend,

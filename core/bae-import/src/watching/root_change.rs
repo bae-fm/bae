@@ -5,7 +5,7 @@
 use crate::volume::{changed_directories, CutShort};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use tracing::warn;
+use tracing::{debug, warn};
 
 /// The paths in one batch of events that report a change to the watched tree.
 ///
@@ -62,6 +62,46 @@ fn reports_a_change(kind: &notify::EventKind) -> bool {
     }
 }
 
+/// `events` without those in which Windows' watch reports a folder's late
+/// record ([`is_a_folders_late_record`]), on Windows; every event elsewhere.
+///
+/// Each is looked at on a blocking thread, since a network share can be slow to
+/// answer. Should that panic, every event stands.
+pub(super) async fn without_late_records(
+    events: Vec<notify::Event>,
+    diagnostics: &bae_diagnostics::Diagnostics,
+) -> Vec<notify::Event> {
+    if !cfg!(target_os = "windows") {
+        return events;
+    }
+    let judged = events.clone();
+    let kept = diagnostics
+        .blocking("tell which reported folders changed", move || {
+            judged
+                .into_iter()
+                .filter(|event| {
+                    let late = is_a_folders_late_record(event);
+                    if late {
+                        debug!(
+                            "a reading reports this, so it is no change: {:?} {:?}",
+                            event.kind, event.paths
+                        );
+                    }
+                    !late
+                })
+                .collect()
+        })
+        .await;
+    match kept {
+        Ok(kept) => kept,
+        // Reported as it failed.
+        Err(failed) => {
+            debug!("{failed}; taking every event as a change");
+            events
+        }
+    }
+}
+
 /// Whether `event` is `Modify(Any)` on a folder, which Windows' watch of a root
 /// reports when something reads the folder.
 ///
@@ -75,7 +115,7 @@ fn reports_a_change(kind: &notify::EventKind) -> bool {
     clippy::disallowed_methods,
     reason = "file system: watches the person's watched folders, which coven does not own"
 )]
-pub(super) fn is_a_folders_late_record(event: &notify::Event) -> bool {
+fn is_a_folders_late_record(event: &notify::Event) -> bool {
     let notify::EventKind::Modify(notify::event::ModifyKind::Any) = event.kind else {
         return false;
     };
@@ -117,7 +157,7 @@ pub(super) async fn root_change_of(
         Ok(change) => change,
         // Reported as it failed; the whole root is read again.
         Err(failed) => {
-            tracing::debug!("{failed}; reading the whole root again");
+            debug!("{failed}; reading the whole root again");
             RootChange::WholeRoot
         }
     }

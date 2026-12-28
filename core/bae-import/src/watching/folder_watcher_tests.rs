@@ -345,35 +345,36 @@ async fn reading_a_folder_reports_no_change_and_a_track_added_or_removed_does() 
     let root = temp.create_folder("library");
     let other = temp.create_folder(root.join("Other"));
     let album = temp.create_folder(other.join("Album"));
-    let first = temp.write(album.join("01.flac"), b"audio");
+    let kept = temp.write(album.join("00.flac"), b"audio");
+    let removed = temp.write(album.join("01.flac"), b"audio");
     let (fs_tx, mut fs_rx) = mpsc::unbounded_channel();
-    let watcher = FolderWatcher::new(fs_tx, bae_diagnostics::Diagnostics::noop());
+    let diagnostics = bae_diagnostics::Diagnostics::noop();
+    let watcher = FolderWatcher::new(fs_tx, diagnostics.clone());
     for directory in [&root, &other, &album] {
         watcher.install_directory(&root, directory).unwrap();
     }
 
-    // As a scan reads it: each folder listed and each file read.
+    // As a scan reads it: each folder listed, and a file read.
     assert_eq!(temp.entries(&other), ["Album"]);
-    assert_eq!(temp.entries(&album), ["01.flac"]);
-    temp.read(&first);
-    let second = temp.write(album.join("02.flac"), b"audio");
-    temp.remove(&first);
+    assert_eq!(temp.entries(&album), ["00.flac", "01.flac"]);
+    temp.read(&kept);
+    let added = temp.write(album.join("02.flac"), b"audio");
+    temp.remove(&removed);
 
     // The watch reports in order and all of this is under `Other`, so what
     // the reading reported has arrived by the time both changes have.
     let mut changed = HashSet::new();
     let deadline = tokio::time::Instant::now() + bae_util::test_channels::HANG_GUARD;
-    while !(changed.contains(&first) && changed.contains(&second)) {
+    while !(changed.contains(&removed) && changed.contains(&added)) {
         let report = tokio::time::timeout_at(deadline, fs_rx.recv())
             .await
             .expect("both changes were reported")
             .expect("the watch is still sending");
         let events = report.expect("the watch reports no error");
-        changed.extend(
-            super::super::root_change::changed_paths(&events).into_iter().map(Path::to_path_buf),
-        );
+        let events = super::super::without_late_records(events, &diagnostics).await;
+        changed.extend(super::super::changed_paths(&events).into_iter().map(Path::to_path_buf));
     }
-    assert_eq!(changed, HashSet::from([first, second]));
+    assert_eq!(changed, HashSet::from([removed, added]));
 }
 
 /// The system's limit on watched directories is its own cause; any other
