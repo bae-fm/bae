@@ -90,6 +90,29 @@ fn a_change_reads_the_folder_it_is_in_and_the_root_only_where_it_must() {
     );
 }
 
+/// What Windows' watch reports as a folder is read is `Modify(Any)` on the
+/// folder. The same kind on a file, another kind on a folder and a path that
+/// is no longer there are changes.
+#[test]
+fn only_a_folders_modify_any_is_its_late_record() {
+    use notify::event::{CreateKind, ModifyKind, RenameMode};
+    use notify::{Event, EventKind};
+    let temp = TestFolder::new();
+    let folder = temp.create_folder("Album");
+    let file = temp.write(folder.join("01.flac"), b"audio");
+    let late =
+        |kind, path: &Path| is_a_folders_late_record(&Event::new(kind).add_path(path.into()));
+    let modified = EventKind::Modify(ModifyKind::Any);
+
+    assert!(late(modified, &folder));
+    assert!(!late(modified, &file));
+    assert!(!late(modified, &temp.path().join("Gone")));
+    assert!(!late(EventKind::Create(CreateKind::Folder), &folder));
+    assert!(!late(EventKind::Modify(ModifyKind::Name(RenameMode::To)), &folder));
+    // A watch that lost track says so as an event of another kind.
+    assert!(!late(EventKind::Other, &folder));
+}
+
 /// The cheap check of a network folder names what moved: a nested folder
 /// that was written to, and a folder that came directly under the root.
 #[tokio::test]

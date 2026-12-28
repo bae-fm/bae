@@ -19,6 +19,7 @@ use std::sync::{Arc, Mutex};
 use tokio::sync::mpsc;
 use tracing::{debug, error};
 
+use super::root_change::is_a_folders_late_record;
 use super::watch_batches::{RootEvent, WatchReport, WatchedRoot};
 use crate::{ImportError, UnwatchedCause, WatchRefusal};
 use bae_diagnostics::lock_or_crash;
@@ -302,6 +303,11 @@ fn refused(directory: &Path, message: &str) -> WatchRefusal {
 
 /// Start each root's watch as the platform's own, reporting on `events`
 /// with the root it watches.
+///
+/// Windows' watch also reports folders as bae reads them
+/// ([`is_a_folders_late_record`]), which would have each reading ask for
+/// another, so those events stop here. This runs on the watch's own thread,
+/// where a slow network share delays this root's events alone.
 #[expect(
     clippy::disallowed_methods,
     reason = "file system: watches the person's watched folders, which coven does not own"
@@ -314,7 +320,12 @@ fn platform_watch(events: std::sync::mpsc::Sender<RootEvent>) -> OpenWatch {
         );
         let events = events.clone();
         let watcher = RecommendedWatcher::new(
-            move |result| {
+            move |result: notify::Result<notify::Event>| {
+                if cfg!(target_os = "windows")
+                    && result.as_ref().is_ok_and(is_a_folders_late_record)
+                {
+                    return;
+                }
                 if events.send((root.clone(), result)).is_err() {
                     debug!("folder watch event dropped: nothing gathers them any more");
                 }

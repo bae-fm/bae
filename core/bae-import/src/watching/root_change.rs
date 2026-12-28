@@ -62,6 +62,30 @@ fn reports_a_change(kind: &notify::EventKind) -> bool {
     }
 }
 
+/// Whether `event` is `Modify(Any)` on a folder, which Windows' watch of a root
+/// reports when something reads the folder.
+///
+/// NTFS keeps a copy of a folder's write time in its parent's listing, and
+/// brings the copy up to date when something next opens the folder and closes
+/// it. So the first reading of a folder written since it was last open reports
+/// the folder, long after the write. Each file and folder that comes, goes, is
+/// renamed or is written has an event of its own, and so has each file that a
+/// change to a folder's permissions reaches.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "file system: watches the person's watched folders, which coven does not own"
+)]
+pub(super) fn is_a_folders_late_record(event: &notify::Event) -> bool {
+    let notify::EventKind::Modify(notify::event::ModifyKind::Any) = event.kind else {
+        return false;
+    };
+    let [path] = event.paths.as_slice() else {
+        return false;
+    };
+    // A path that can't be looked at may be a change, so it is kept.
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.is_dir())
+}
+
 /// What a set of changed paths under one watched root asks to be read again.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum RootChange {

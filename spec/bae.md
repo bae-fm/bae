@@ -2787,6 +2787,12 @@ folder's name down, such as Downloads/Albums/2024. A folder read again after a
 change reports it the same way. If a watch failure names a directory outside the watched folder,
 bae reports a scan failure that names the inconsistent path.
 
+On Windows the watch also reports a folder as modified when bae reads it, so
+bae doesn't take that report as a change: each file and folder that is added,
+removed, renamed or written has a report of its own. A change to a folder's
+permissions or attributes that changes nothing inside it is read at the next
+refresh or launch.
+
 A watched folder on a network volume is watched like any other, but on macOS
 and Linux a network mount reports only the changes this machine makes (Windows
 does report a server's changes on an SMB share). bae also checks such a folder

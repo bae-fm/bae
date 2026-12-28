@@ -333,6 +333,49 @@ async fn a_written_file_arrives_as_its_folders_batch() {
     }
 }
 
+/// Reading a watched folder is no change to it, and a track then added to it
+/// or taken out of it is one. The folder is written before the watch starts,
+/// so on Windows its first reading is what brings the parent's listing of it
+/// up to date. FSEvents can report writes made just before a watch starts, so
+/// this is checked on the other platforms.
+#[cfg(not(target_os = "macos"))]
+#[tokio::test]
+async fn reading_a_folder_reports_no_change_and_a_track_added_or_removed_does() {
+    let temp = TestFolder::new();
+    let root = temp.create_folder("library");
+    let other = temp.create_folder(root.join("Other"));
+    let album = temp.create_folder(other.join("Album"));
+    let first = temp.write(album.join("01.flac"), b"audio");
+    let (fs_tx, mut fs_rx) = mpsc::unbounded_channel();
+    let watcher = FolderWatcher::new(fs_tx, bae_diagnostics::Diagnostics::noop());
+    for directory in [&root, &other, &album] {
+        watcher.install_directory(&root, directory).unwrap();
+    }
+
+    // As a scan reads it: each folder listed and each file read.
+    assert_eq!(temp.entries(&other), ["Album"]);
+    assert_eq!(temp.entries(&album), ["01.flac"]);
+    temp.read(&first);
+    let second = temp.write(album.join("02.flac"), b"audio");
+    temp.remove(&first);
+
+    // The watch reports in order and all of this is under `Other`, so what
+    // the reading reported has arrived by the time both changes have.
+    let mut changed = HashSet::new();
+    let deadline = tokio::time::Instant::now() + bae_util::test_channels::HANG_GUARD;
+    while !(changed.contains(&first) && changed.contains(&second)) {
+        let report = tokio::time::timeout_at(deadline, fs_rx.recv())
+            .await
+            .expect("both changes were reported")
+            .expect("the watch is still sending");
+        let events = report.expect("the watch reports no error");
+        changed.extend(
+            super::super::root_change::changed_paths(&events).into_iter().map(Path::to_path_buf),
+        );
+    }
+    assert_eq!(changed, HashSet::from([first, second]));
+}
+
 /// The system's limit on watched directories is its own cause; any other
 /// refusal is not.
 #[test]
