@@ -264,7 +264,7 @@ impl ImportService {
         if !new_people.is_empty() {
             self.prepare_at(run, PrepareStep::LookingUpPeople).await?;
         }
-        let looking_up = Box::pin(self.fetch_people_fills(new_people, class));
+        let looking_up = self.fetch_people_fills(new_people, class);
         let fills =
             self.asking_catalogs(run, PrepareStep::LookingUpPeople, work, looking_up).await?;
 

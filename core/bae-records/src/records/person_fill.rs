@@ -24,6 +24,17 @@ use bae_catalogs::person_sources::CatalogMembership;
 use bae_store::WriteStatements as _;
 use bae_util::timestamp::StoredTimestamp as _;
 use std::collections::{BTreeMap, BTreeSet};
+use std::future::Future;
+use std::pin::Pin;
+
+/// [`Records::fetch_people_fills`]'s future, boxed. The future contains every
+/// source's ask, and an import, a release editor's save and a person's link
+/// await it through several async functions. An async function that is handed
+/// a future by value can keep room for it more than once, and a debug build's
+/// poll frames copy it again, so an unboxed fetch overflows a 2 MiB thread's
+/// stack in a save. A boxed fetch is one pointer in each.
+type PeopleFillsFetch<'a> =
+    Pin<Box<dyn Future<Output = Result<PeopleFills, FillFetchError>> + Send + 'a>>;
 
 /// A person's fill, ready for a write: what the sources give, with the ids the
 /// rows it may add take.
@@ -281,36 +292,42 @@ impl Records {
     /// filled with: their texts and picture, and no members or bands. Each
     /// source call is admitted as `class`. A source that can't be reached, or
     /// a picture that can't be fetched, fails the fetch, naming the person.
-    pub async fn fetch_people_fills(
-        &self,
+    pub fn fetch_people_fills<'a>(
+        &'a self,
         session: bae_catalogs::providers::CatalogSession,
         images: std::sync::Arc<dyn bae_catalogs::person_fill::PictureImages>,
-        diagnostics: &bae_diagnostics::Diagnostics,
+        diagnostics: &'a bae_diagnostics::Diagnostics,
         languages: Vec<String>,
         mut targets: Vec<FillTarget>,
         class: bae_catalogs::rate_limiter::CallClass,
-    ) -> Result<PeopleFills, FillFetchError> {
-        let fetcher = &PersonFetcher::new(session, images, diagnostics.clone(), languages, class);
-        let ids: Vec<String> = targets.iter().map(|target| target.person_id.clone()).collect();
-        let keeping = self
-            .store
-            .read_coven(move |sql| {
-                super::image_writes::people_keeping_pictures(&sql, ids.iter().map(String::as_str))
-            })
-            .await?;
-        for target in &mut targets {
-            target.picture &= !keeping.contains(&target.person_id);
-        }
-        let mut people = Vec::with_capacity(targets.len());
-        for target in targets {
-            people.push(fetch_target(fetcher, target, FillReach::WithMemberships).await?);
-        }
-        let new_members = self.new_members_of(&people).await?;
-        let mut members = Vec::with_capacity(new_members.len());
-        for target in new_members {
-            members.push(fetch_target(fetcher, target, FillReach::WithoutMemberships).await?);
-        }
-        Ok(PeopleFills { people, members })
+    ) -> PeopleFillsFetch<'a> {
+        Box::pin(async move {
+            let fetcher =
+                &PersonFetcher::new(session, images, diagnostics.clone(), languages, class);
+            let ids: Vec<String> = targets.iter().map(|target| target.person_id.clone()).collect();
+            let keeping = self
+                .store
+                .read_coven(move |sql| {
+                    super::image_writes::people_keeping_pictures(
+                        &sql,
+                        ids.iter().map(String::as_str),
+                    )
+                })
+                .await?;
+            for target in &mut targets {
+                target.picture &= !keeping.contains(&target.person_id);
+            }
+            let mut people = Vec::with_capacity(targets.len());
+            for target in targets {
+                people.push(fetch_target(fetcher, target, FillReach::WithMemberships).await?);
+            }
+            let new_members = self.new_members_of(&people).await?;
+            let mut members = Vec::with_capacity(new_members.len());
+            for target in new_members {
+                members.push(fetch_target(fetcher, target, FillReach::WithoutMemberships).await?);
+            }
+            Ok(PeopleFills { people, members })
+        })
     }
 
     /// The records of the people the fills of `people` name as members or
