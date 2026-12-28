@@ -85,34 +85,41 @@ pub(super) fn open(
 
 #[derive(Clone)]
 struct DesktopPublication {
-    playback: Option<MediaPlayback>,
-    title: Option<String>,
-    artist: Option<String>,
+    track: Option<DesktopTrack>,
     artwork: Option<Arc<RenderImage>>,
     timeline_changed: bool,
 }
 
+/// What plays, with the words that the system's controls show for it.
+#[derive(Clone)]
+struct DesktopTrack {
+    playback: MediaPlayback,
+    title: String,
+    artist: Option<String>,
+}
+
 impl DesktopPublication {
     fn new(publication: MediaPublication, strings: &Strings) -> Self {
-        let metadata = publication.playback.as_ref().map(|playback| &playback.metadata);
         Self {
-            title: metadata.map(|metadata| match metadata {
-                MediaMetadata::Library { title, .. } => title.clone(),
-                MediaMetadata::Preview { name } => name.clone(),
-                MediaMetadata::Removed => {
-                    text!(strings, Core, "core.playback.removed_track").into_owned()
-                }
-            }),
-            artist: metadata.and_then(|metadata| match metadata {
-                MediaMetadata::Library { artist, .. } => {
-                    artist.as_ref().map(|artist| artist.text(strings))
-                }
-                MediaMetadata::Preview { .. } | MediaMetadata::Removed => None,
-            }),
-            playback: publication.playback,
+            track: publication.playback.map(|playback| DesktopTrack::new(playback, strings)),
             artwork: publication.artwork,
             timeline_changed: publication.timeline_changed,
         }
+    }
+}
+
+impl DesktopTrack {
+    fn new(playback: MediaPlayback, strings: &Strings) -> Self {
+        let (title, artist) = match &playback.metadata {
+            MediaMetadata::Library { title, artist, .. } => {
+                (title.clone(), artist.as_ref().map(|artist| artist.text(strings)))
+            }
+            MediaMetadata::Preview { name } => (name.clone(), None),
+            MediaMetadata::Removed => {
+                (text!(strings, Core, "core.playback.removed_track").into_owned(), None)
+            }
+        };
+        Self { playback, title, artist }
     }
 }
 

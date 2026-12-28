@@ -16,7 +16,7 @@ use mpris_server::{
 use tempfile::NamedTempFile;
 use url::Url;
 
-use super::{encode_cover, report_async, DesktopPublication, Edition};
+use super::{encode_cover, report_async, DesktopPublication, DesktopTrack, Edition};
 
 #[cfg(test)]
 mod tests;
@@ -218,12 +218,12 @@ fn metadata(
     next: &DesktopPublication,
     cover: Option<&Cover>,
 ) -> Result<Metadata, MediaError> {
-    let Some(playback) = &next.playback else { return Ok(Metadata::new()) };
-    let mut metadata = Metadata::builder().trackid(track_id(edition, playback.occurrence)?);
-    if let Some(title) = &next.title {
-        metadata = metadata.title(title.clone());
-    }
-    if let Some(artist) = &next.artist {
+    let Some(DesktopTrack { playback, title, artist }) = &next.track else {
+        return Ok(Metadata::new());
+    };
+    let mut metadata =
+        Metadata::builder().trackid(track_id(edition, playback.occurrence)?).title(title.clone());
+    if let Some(artist) = artist {
         metadata = metadata.artist([artist.clone()]);
     }
     if let Some(album) = playback.metadata.album() {
@@ -246,7 +246,7 @@ impl Player {
         cover: Option<&Cover>,
     ) -> Result<(Vec<Property>, Time), MediaError> {
         let metadata = metadata(self.edition, &next, cover)?;
-        let published = Published { playback: next.playback, metadata };
+        let published = Published { playback: next.track.map(|track| track.playback), metadata };
         let mut state = self.state.write().unwrap();
         let changes = published.changes(&state);
         let position = published.position();

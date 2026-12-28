@@ -8,8 +8,9 @@ use std::{
 };
 
 use bae_gpui_bae_kit::line_clock::line_now_ms;
-use bae_gpui_bae_kit_services::media_session::{
-    MediaCommand, MediaError, MediaEvent, MediaPlayback,
+use bae_gpui_bae_kit_services::{
+    media_session::{MediaCommand, MediaError, MediaEvent, MediaPlayback},
+    ElapsedAnchor,
 };
 use gpui::{AnyWindowHandle, App, Subscription, Task, Window};
 use windows::{
@@ -31,7 +32,7 @@ use windows::{
     },
 };
 
-use super::{encode_cover, report_async, DesktopPublication, Edition};
+use super::{encode_cover, report_async, DesktopPublication, DesktopTrack, Edition};
 use crate::windows_handle;
 
 pub(crate) struct DesktopSession {
@@ -120,8 +121,8 @@ impl State {
     fn publish(state: &Rc<RefCell<Self>>, next: DesktopPublication, cx: &mut App) {
         let mut native = state.borrow_mut();
         let previous = native.current.as_ref();
-        let old_track = previous.and_then(|previous| previous.playback.as_ref());
-        let track = next.playback.as_ref();
+        let old_track = previous.and_then(|previous| previous.track.as_ref());
+        let track = next.track.as_ref();
         let old_image = previous.and_then(|previous| previous.artwork.as_ref());
         let art_changed = match (old_image, next.artwork.as_ref()) {
             (Some(old), Some(next)) => !Arc::ptr_eq(old, next),
@@ -129,16 +130,10 @@ impl State {
             _ => true,
         };
         let metadata_changed = art_changed
-            || previous.is_none_or(|previous| {
-                previous.title != next.title || previous.artist != next.artist
-            })
-            || old_track.map(|playback| (playback.metadata.album(), playback.occurrence))
-                != track.map(|playback| (playback.metadata.album(), playback.occurrence));
-        let timeline_changed = next.timeline_changed
-            || old_track
-                .map(|playback| (playback.position, playback.duration_ms, playback.occurrence))
-                != track
-                    .map(|playback| (playback.position, playback.duration_ms, playback.occurrence));
+            || previous.is_none()
+            || old_track.map(shown_words) != track.map(shown_words);
+        let timeline_changed =
+            next.timeline_changed || old_track.map(shown_line) != track.map(shown_line);
         if art_changed {
             native.artwork_task = None;
             native.thumbnail = None;
@@ -182,6 +177,18 @@ impl State {
         binding.publish(current, self.thumbnail.as_ref(), metadata, timeline)?;
         Ok(())
     }
+}
+
+/// What the system's display says of `track`.
+fn shown_words(track: &DesktopTrack) -> (&str, Option<&str>, Option<&str>, u64) {
+    let playback = &track.playback;
+    (&track.title, track.artist.as_deref(), playback.metadata.album(), playback.occurrence)
+}
+
+/// What the system's timeline says of `track`.
+fn shown_line(track: &DesktopTrack) -> (Option<ElapsedAnchor>, Option<u64>, u64) {
+    let playback = &track.playback;
+    (playback.position, playback.duration_ms, playback.occurrence)
 }
 
 struct Apartment;
@@ -273,15 +280,16 @@ impl Binding {
         metadata: bool,
         timeline: bool,
     ) -> windows::core::Result<()> {
-        let playback = current.playback.as_ref();
+        let track = current.track.as_ref();
+        let playback = track.map(|track| &track.playback);
         if metadata {
             let display = self.controls.DisplayUpdater()?;
             display.ClearAll()?;
-            if let Some(playback) = playback {
+            if let Some(DesktopTrack { playback, title, artist }) = track {
                 display.SetType(MediaPlaybackType::Music)?;
                 let music = display.MusicProperties()?;
-                music.SetTitle(&HSTRING::from(current.title.as_deref().unwrap_or_default()))?;
-                music.SetArtist(&HSTRING::from(current.artist.as_deref().unwrap_or_default()))?;
+                music.SetTitle(&HSTRING::from(title.as_str()))?;
+                music.SetArtist(&HSTRING::from(artist.as_deref().unwrap_or_default()))?;
                 music
                     .SetAlbumTitle(&HSTRING::from(playback.metadata.album().unwrap_or_default()))?;
                 if let Some(thumbnail) = thumbnail {
