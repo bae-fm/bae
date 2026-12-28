@@ -38,6 +38,10 @@ CREATE TABLE IF NOT EXISTS download_queue (
 ) STRICT;
 CREATE UNIQUE INDEX IF NOT EXISTS download_queue_active
     ON download_queue (state) WHERE state = 'active';
+-- The entries of each kind that wait or download, which decide whether the
+-- kind's batch goes on.
+CREATE INDEX IF NOT EXISTS download_queue_waiting
+    ON download_queue (kind) WHERE state IN ('queued', 'active');
 
 -- The releases the download queue has held of each kind since that kind last
 -- had none waiting or downloading: what the Activity panel's Pinning and
@@ -46,7 +50,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS download_queue_active
 CREATE TABLE IF NOT EXISTS download_batch (
     release_id TEXT NOT NULL,
     kind       TEXT NOT NULL CHECK (kind IN ('pin', 'move_to_this_device')),
-    PRIMARY KEY (release_id, kind)
+    PRIMARY KEY (kind, release_id)
 ) STRICT, WITHOUT ROWID;
 
 -- An entry waiting or downloading is in its kind's batch: queued, retried, put
@@ -69,16 +73,17 @@ END;
 -- one finished, was cancelled, failed, or was queued again as the other kind.
 -- The releases that left before then stay in the batch.
 CREATE TRIGGER IF NOT EXISTS download_batch_left AFTER DELETE ON download_queue
+WHEN NOT EXISTS (
+    SELECT 1 FROM download_queue WHERE kind = OLD.kind AND state IN ('queued', 'active'))
 BEGIN
-    DELETE FROM download_batch WHERE kind = OLD.kind AND NOT EXISTS (
-        SELECT 1 FROM download_queue WHERE kind = OLD.kind AND state IN ('queued', 'active'));
+    DELETE FROM download_batch WHERE kind = OLD.kind;
 END;
 
 CREATE TRIGGER IF NOT EXISTS download_batch_stopped AFTER UPDATE OF state, kind ON download_queue
-WHEN NEW.state = 'failed' OR NEW.kind <> OLD.kind
+WHEN (NEW.state = 'failed' OR NEW.kind <> OLD.kind) AND NOT EXISTS (
+    SELECT 1 FROM download_queue WHERE kind = OLD.kind AND state IN ('queued', 'active'))
 BEGIN
-    DELETE FROM download_batch WHERE kind = OLD.kind AND NOT EXISTS (
-        SELECT 1 FROM download_queue WHERE kind = OLD.kind AND state IN ('queued', 'active'));
+    DELETE FROM download_batch WHERE kind = OLD.kind;
 END;
 
 -- A release queued to export or save into a folder, as `download_queue` holds

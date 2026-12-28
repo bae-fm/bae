@@ -13030,8 +13030,8 @@ write commits, so the release and the row naming it land in either order.
 | Table | Holds |
 |---|---|
 | `release_queues` | whether the pin queue and the export and save queue are paused |
-| `download_queue` | release queued to pin or to move to this device, in the order queued: pin or move to this device, with a move-to-this-device's folder, a BLOB of coven's bytes for its path, and the release's file count and total size when it was queued; and queued, downloading, or failed with its category and causes (§4.3, §4.4) |
-| `download_batch` | release and kind the download queue has held since that kind last had none waiting or downloading, which the Activity panel's Pinning and Moving to This Mac lines count (§6.4) |
+| `download_queue` | release queued to pin or to move to this device, in the order queued: pin or move to this device, with a move-to-this-device's folder, a BLOB of coven's bytes for its path, and the release's file count and total size when it was queued; and queued, downloading, or failed with its category and causes, with an index by kind of the entries that wait or download (§4.3, §4.4) |
+| `download_batch` | release and kind the download queue has held since that kind last had none waiting or downloading, keyed by the kind and the release, which the Activity panel's Pinning and Moving to This Mac lines count (§6.4) |
 | `output_queue` | release queued to export or save, in the order queued: its folder, a BLOB of coven's bytes for its path, export or save with its format and save settings captured whole, the release's file count and total size when it was queued, and queued, writing, or failed with its category and causes (§4.6) |
 
 The download queue keeps its entries and its pause across restarts; the export
