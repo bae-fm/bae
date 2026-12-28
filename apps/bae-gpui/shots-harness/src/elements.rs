@@ -57,7 +57,7 @@ impl Frame {
         serde_json::to_vec(&ElementList {
             board,
             platform: "gpui",
-            size: LogicalSize { width: size.width, height: size.height },
+            size,
             scale: BaeShotLook::SCALE,
             elements,
             slots: self.slots.iter().copied().map(Rect::from).collect(),
@@ -69,17 +69,11 @@ impl Frame {
 struct ElementList<'a> {
     board: &'a str,
     platform: &'static str,
-    size: LogicalSize,
+    size: BoardSize,
     scale: f32,
     elements: Vec<Element<'a>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     slots: Vec<Rect>,
-}
-
-#[derive(Serialize)]
-struct LogicalSize {
-    width: f32,
-    height: f32,
 }
 
 #[derive(Serialize)]

@@ -9,7 +9,7 @@ pub struct Scene<C> {
     pub draw: C,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize)]
 pub struct BoardSize {
     pub width: f32,
     pub height: f32,
