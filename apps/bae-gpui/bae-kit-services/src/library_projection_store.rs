@@ -280,6 +280,7 @@ impl LibraryProjectionStore {
                 }
             }
             Err(error) => {
+                tracing::error!(?error, "the library search could not take its text");
                 search.visible = true;
                 search.target = None;
                 search.state = LibraryProjectionState::default();
@@ -294,6 +295,9 @@ impl LibraryProjectionStore {
         &mut self,
         answer: Result<BridgeLibrarySearchSnapshot, BridgeError>,
     ) -> Delivery {
+        if let Err(error) = &answer {
+            tracing::error!(?error, "a library search read failed");
+        }
         let Some(search) = self.search.active.as_mut() else { return Delivery::Stale };
         let result = match (search.target.as_ref(), answer) {
             (Some(target), Ok(snapshot)) => {
@@ -304,11 +308,7 @@ impl LibraryProjectionStore {
                 Ok(Some(SearchResults { query, results: snapshot.results }))
             }
             (Some((Some(_), _)), Err(error)) => Err(error),
-            (_, Err(error)) => {
-                tracing::warn!(?error, "A search read failed while it had no text to search");
-                return Delivery::Unchanged;
-            }
-            (None, Ok(_)) => return Delivery::Unchanged,
+            (_, Err(_)) | (None, Ok(_)) => return Delivery::Unchanged,
         };
         let changed = apply(&mut search.state, result, &self.strings);
         if search.visible {
