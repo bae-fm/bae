@@ -40,7 +40,8 @@ struct StorageContentsInspector: View {
     @State
     private var shown = Shown.nothing
     /// The file selected in the list; `nil` while none is selected, and again
-    /// once the pane leaves its release.
+    /// once the pane leaves its release or core answers that the library holds
+    /// no such release.
     @State
     private var selectedFileId: String?
     /// The read of the selected file, moved as the selection changes.
@@ -167,9 +168,16 @@ struct StorageContentsInspector: View {
             ?? DetailReader(
                 open: storageReads.storageInspector,
                 onValue: { id, value in
-                    if case .release(let shownId, _) = shown,
-                        shownId != id || value == nil
-                    {
+                    // A file goes with its release, when the pane leaves
+                    // that release and when the library no longer holds it.
+                    let leaves =
+                        if case .release(let shownId, _) = shown {
+                            shownId != id
+                        }
+                        else {
+                            false
+                        }
+                    if leaves || value == nil {
                         deselectFile()
                     }
                     shown =

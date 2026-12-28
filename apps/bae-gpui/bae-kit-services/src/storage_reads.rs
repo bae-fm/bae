@@ -253,10 +253,13 @@ impl StorageInspector {
         self.inspect(id, answer.map_or_else(ReleaseRead::Failed, ReleaseRead::Answer));
     }
 
-    /// Put the release `id` on the pane. A file selected in another release goes with it.
+    /// Put the release `id` on the pane. A file selected in another release goes with it, as does
+    /// the file of a release that the library no longer holds.
     fn inspect(&mut self, id: String, read: ReleaseRead) {
         match &mut self.shown {
-            Some(shown) if shown.id == id => shown.read = read,
+            Some(shown) if shown.id == id && !matches!(read, ReleaseRead::Answer(None)) => {
+                shown.read = read
+            }
             _ => {
                 drop(self.file_read.close());
                 self.shown = Some(InspectedRelease { id, read, file: None });

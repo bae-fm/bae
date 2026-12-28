@@ -181,6 +181,86 @@ struct StorageInspectorTests {
         }
     }
 
+    @Test("A release that is gone deselects the file")
+    func aReleaseThatIsGoneDeselectsTheFile() async throws {
+        let release = StorageManagerFixture.local
+        let files = (1...2).map(StorageManagerFixture.file)
+        let listed = StorageManagerFixture.inspector(release, files: files)
+        try await StorageManagerFixture.open(
+            takesKey: false,
+            files: [release.id: files]
+        ) {
+            run,
+            table in
+            try await Self.showFiles(files, in: run, table)
+            try run.click(centerOf: try run.fileRow(files[0].originalFilename))
+            try await run.settled("the file's details") {
+                try run.detailsHeading() == files[0].name
+            }
+            let storage = run.app.handle.fakeTransfers.storage
+
+            storage.deliverInspector(nil, of: release.id)
+            try await run.settled("the inspector to drop the files") {
+                try run.detailsHeading() == nil
+            }
+            // The release listed again shows no file picked.
+            storage.deliverInspector(listed, of: release.id)
+            try await run.settled("the inspector to list the files") {
+                try run.nodes()
+                    .contains {
+                        run.isRow($0, titled: files[0].originalFilename)
+                    }
+            }
+
+            #expect(try run.detailsHeading() == nil)
+            #expect(run.calls("storageFile.setId") == [files[0].id])
+        }
+    }
+
+    @Test("A release that is gone after a failed read deselects the file")
+    func aReleaseThatIsGoneAfterAFailedReadDeselectsTheFile() async throws {
+        let release = StorageManagerFixture.local
+        let files = (1...2).map(StorageManagerFixture.file)
+        let listed = StorageManagerFixture.inspector(release, files: files)
+        try await StorageManagerFixture.open(
+            takesKey: false,
+            files: [release.id: files]
+        ) {
+            run,
+            table in
+            try await Self.showFiles(files, in: run, table)
+            try run.click(centerOf: try run.fileRow(files[0].originalFilename))
+            try await run.settled("the file's details") {
+                try run.detailsHeading() == files[0].name
+            }
+            let storage = run.app.handle.fakeTransfers.storage
+            storage.failInspector(
+                of: release.id,
+                with: StorageManagerFixture.busy
+            )
+            storage.deliverInspector(listed, of: release.id)
+            try await run.settled("the inspector to say why") {
+                try run.lists(StorageManagerFixture.busyWords)
+            }
+
+            storage.failInspector(of: release.id, with: nil)
+            storage.deliverInspector(nil, of: release.id)
+            try await run.settled("the inspector to drop the failure") {
+                try !run.lists(StorageManagerFixture.busyWords)
+            }
+            storage.deliverInspector(listed, of: release.id)
+            try await run.settled("the inspector to list the files") {
+                try run.nodes()
+                    .contains {
+                        run.isRow($0, titled: files[0].originalFilename)
+                    }
+            }
+
+            #expect(try run.detailsHeading() == nil)
+            #expect(run.calls("storageFile.setId") == [files[0].id])
+        }
+    }
+
     /// Selects the first release and returns once its inspector lists `files`.
     static func showFiles(
         _ files: [BridgeFile],

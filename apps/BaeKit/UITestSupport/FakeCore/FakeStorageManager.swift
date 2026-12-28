@@ -51,9 +51,10 @@
         )
         #if os(macOS)
             private let inspectorReads = CallLog<FakeStorageInspectorRead>()
-            /// The inspector values that have changed since the fixture.
+            /// The inspector values that have changed since the fixture; `nil`
+            /// for a release the library no longer holds.
             private let changedInspectors =
-                Recorded<[String: BridgeStorageInspector]>([:])
+                Recorded<[String: BridgeStorageInspector?]>([:])
             /// The reads that fail, by release id and by file id.
             private let inspectorFailures = Recorded<[String: BridgeError]>([:])
             private let fileFailures = Recorded<[String: BridgeError]>([:])
@@ -114,20 +115,24 @@
                     if let failure = self.inspectorFailures.value[id] {
                         throw failure
                     }
-                    return self.changedInspectors.value[id]
-                        ?? self.fixture.inspectors[id]
+                    if let changed = self.changedInspectors.value[id] {
+                        return changed
+                    }
+                    return self.fixture.inspectors[id]
                 }
                 inspectorReads.record(read)
                 return read
             }
 
             /// Core's inspector of the release `id` names changes to
-            /// `inspector`.
+            /// `inspector`; `nil` once the library no longer holds it.
             public func deliverInspector(
-                _ inspector: BridgeStorageInspector,
+                _ inspector: BridgeStorageInspector?,
                 of id: String
             ) {
-                changedInspectors.change { $0[id] = inspector }
+                changedInspectors.change {
+                    $0.updateValue(inspector, forKey: id)
+                }
                 for read in inspectorReads.all { read.changed(id: id) }
             }
 

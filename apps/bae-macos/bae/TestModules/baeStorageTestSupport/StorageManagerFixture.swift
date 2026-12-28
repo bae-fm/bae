@@ -239,7 +239,9 @@ enum StorageManagerFixture {
         )
     }
 
-    private static func inspector(
+    /// The inspector of the release of `row` at rest, whose files are `files`,
+    /// or one audio file when `files` is `nil`.
+    static func inspector(
         _ row: BridgeStorageRow,
         files: [BridgeFile]?
     ) -> BridgeStorageInspector {

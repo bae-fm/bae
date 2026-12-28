@@ -10309,7 +10309,9 @@ Selecting another file keeps the details shown until bae has read that file.
 When the read of the selected file fails, the inspector keeps the list and says
 why under it, where the details go, with *Details* (§9.6) and, where reading
 again can help, *Retry*. A
-button closes the details, as does clearing the selection. The inspector shows the file's name and folder within the release's folder, what
+button closes the details, as does clearing the selection. When the read of the
+release answers that the library no longer holds it, the inspector clears the
+file selection. The inspector shows the file's name and folder within the release's folder, what
 kind of file it is, its audio format, and its size. A file's kind
 comes from the role and document kind its import stored (§2.2): a CUE sheet,
 parsed or not, a rip log, an AccurateRip report, a playlist, text, or a

@@ -164,6 +164,61 @@ async fn retry_reads_a_failed_file_again(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_release_that_is_gone_deselects_the_file(_cx: &mut TestAppContext) {
+    let listed = inspector(Vec::new(), vec![file("one"), file("two")]);
+    let mut test = InspectorTest::open(listed.clone()).await;
+    select(&mut test, "Select a file", |input| input.click("file:one"), "one");
+    let storage = test.storage.clone();
+
+    let budget = WorkBudget::discrete("The library no longer holds the release");
+    test.view.counted(budget, |input| {
+        let gone = KeyedDetailDelivery { id: Some(RELEASE.into()), value: None };
+        storage.inspector_read().owe(Ok(gone));
+        input.visual.run_until_parked();
+    });
+    assert!(test.view.input.visual.debug_bounds("storage-file-close").is_none());
+    // The release listed again shows no file picked.
+    test.counted_delivery("The release is listed again", listed);
+
+    let picked = test
+        .inspector
+        .read_with(&test.view.app.cx, |inspector, _| inspector.file_id().map(str::to_owned));
+    assert_eq!(picked, None);
+    assert!(test.view.input.visual.debug_bounds("storage-file-close").is_none());
+    test.finish();
+}
+
+#[gpui::test]
+async fn a_release_that_is_gone_after_a_failed_read_deselects_the_file(_cx: &mut TestAppContext) {
+    let listed = inspector(Vec::new(), vec![file("one"), file("two")]);
+    let mut test = InspectorTest::open(listed.clone()).await;
+    select(&mut test, "Select a file", |input| input.click("file:one"), "one");
+    let storage = test.storage.clone();
+    let budget = WorkBudget::discrete("The read of the release fails");
+    test.view.counted(budget, |input| {
+        let failure = BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "The read failed");
+        storage.inspector_read().owe(Err(failure));
+        input.visual.run_until_parked();
+    });
+
+    let budget = WorkBudget::discrete("The library no longer holds the release");
+    test.view.counted(budget, |input| {
+        let gone = KeyedDetailDelivery { id: Some(RELEASE.into()), value: None };
+        storage.inspector_read().owe(Ok(gone));
+        input.visual.run_until_parked();
+    });
+    // The release listed again shows no file picked.
+    test.counted_delivery("The release is listed again", listed);
+
+    let picked = test
+        .inspector
+        .read_with(&test.view.app.cx, |inspector, _| inspector.file_id().map(str::to_owned));
+    assert_eq!(picked, None);
+    assert!(test.view.input.visual.debug_bounds("storage-file-close").is_none());
+    test.finish();
+}
+
+#[gpui::test]
 async fn a_pushed_share_renders_that_ring_alone(_cx: &mut TestAppContext) {
     let files = vec![sending("one"), sending("two"), file("three")];
     let mut test = InspectorTest::open(inspector(Vec::new(), files)).await;
