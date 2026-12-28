@@ -2064,6 +2064,7 @@ reason = "macOS compiles Vision's models on an app's first read of text, so the 
 tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/BaeKitAppTests/HostedWindowReleaseTests.swift::aKeptHostKeepsNothingOfTheView",
     "apps/bae-macos/bae/TestModules/baeAppTests/BaeKitAppTests/HostedWindowReleaseTests.swift::aWindowAutoreleasedAsABlockGoesIsLetGo",
+    "apps/bae-macos/bae/TestModules/baeAppTests/BaeKitAppTests/HostedWindowReleaseTests.swift::twoAnnouncersOfOneObject",
     "apps/bae-macos/bae/TestModules/baeAppTests/KeyFocusCheckTests.swift::keyInATurnPasses",
     "apps/bae-macos/bae/TestModules/baeAppTests/KeyFocusCheckTests.swift::keyOnTheRunLoopFailsTheHostingCase",
     "apps/bae-macos/bae/TestModules/baeAppTests/KeyFocusCheckTests.swift::keyOutsideATurnFails",
@@ -2077,8 +2078,7 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/WindowsOnTheLeasedDisplayTests.swift::aWindowTooLarge",
     "apps/bae-macos/bae/TestModules/baeAppTests/SheetSlideTests.swift::sheetTakesOneStep",
     "apps/bae-macos/bae/TestModules/baeAppTests/ShownPointerTests.swift::aHoverAfterTypingReachesTheView",
-    "apps/bae-macos/bae/TestModules/baeAppTests/WaitUntilSettledTests.swift::movedWindowSettles",
-    "apps/bae-macos/bae/TestModules/baeAppTests/WaitUntilSettledTests.swift::windowLeavingItsDisplaySettles",
+    "apps/bae-macos/bae/TestModules/baeAppTests/WaitUntilSettledTests.swift::aWindowThatDrawsNoFramesSettles",
     "apps/bae-macos/bae/TestModules/baeAppTests/WindowListingTests.swift::lateWindowIsListed",
     "apps/bae-macos/bae/TestModules/baeTests/AccessibilityTreeElementsTests.swift::theNodesUnderOneNameTheirParentsAmongThemselves",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ScratchDefaultsTests.swift::aViewShowsAChange",
