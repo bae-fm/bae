@@ -83,9 +83,11 @@ disallowed-methods = [
     { path = "dirs::home_dir", reason = "take an AppDir: the person's home holds their own libraries" },
     # A screen's fast values travel on a stream the app pulls, and only
     # fast_value_stream.rs builds one, beside the writer of its feed. Code
-    # anywhere else gets a stream from its functions.
+    # anywhere else gets a stream from its functions. A build without the
+    # test-utils feature has no StreamValues::new, so its entry takes
+    # allow-invalid.
     { path = "bae_bridge_shared::fast_value_stream::StreamPulls::new", reason = "get a stream from fast_value_stream.rs, which builds it beside its writer" },
-    { path = "bae_bridge_shared::fast_value_stream::StreamValues::new", reason = "get a stream from fast_value_stream.rs, which builds its values beside its writer" },
+    { path = "bae_bridge_shared::fast_value_stream::StreamValues::new", allow-invalid = true, reason = "get a stream from fast_value_stream.rs, which builds its values beside its writer" },
     # A Mac asks its owner whether to accept an AirPlay connection whenever
     # something connects to its AirPlay receiver, and the mDNS browse is what
     # leads a test to one. Only bae-cast's Cast and AirPlay discoveries make
