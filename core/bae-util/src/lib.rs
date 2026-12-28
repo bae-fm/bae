@@ -22,6 +22,7 @@ pub mod retry;
 pub mod sample_time;
 pub mod search_text;
 pub mod server;
+pub mod serving;
 pub mod session_cache;
 pub mod stall;
 pub mod stored_image;

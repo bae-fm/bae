@@ -16,6 +16,7 @@ use bae_diagnostics::Diagnostics;
 use bae_util::server::{
     Listening, ServerController, ServerError, ServerStatus, ServerWatch, Wanted,
 };
+use bae_util::serving::serve_until;
 use bae_util::task_failure::caught;
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, ListToolsResult,
@@ -31,6 +32,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
+use tokio_util::task::TaskTracker;
 use tracing::warn;
 
 /// Reads the MCP bearer token from the keychain. Async, because a keychain read
@@ -121,10 +123,18 @@ async fn listen(
         .await
         .map_err(|detail| ServerError::CredentialUnavailable { detail })?;
 
+    let calls = ToolCalls { stop: cancellation.clone(), running: TaskTracker::new() };
+    let served_calls = calls.clone();
     let tool_diagnostics = diagnostics.clone();
     let service: StreamableHttpService<BaeMcpServer, LocalSessionManager> =
         StreamableHttpService::new(
-            move || Ok(BaeMcpServer::new(automation.clone(), tool_diagnostics.clone())),
+            move || {
+                Ok(BaeMcpServer::new(
+                    automation.clone(),
+                    tool_diagnostics.clone(),
+                    served_calls.clone(),
+                ))
+            },
             Default::default(),
             StreamableHttpServerConfig::default()
                 .with_sse_keep_alive(None)
@@ -134,11 +144,35 @@ async fn listen(
         .nest_service("/mcp", service)
         .layer(middleware::from_fn_with_state(AuthState { token_provider }, bearer_auth))
         .layer(middleware::from_fn_with_state(diagnostics, answer_panics));
-    Ok(Listening::new(
-        format!("http://127.0.0.1:{port}/mcp"),
-        axum::serve(listener, router)
-            .with_graceful_shutdown(async move { cancellation.cancelled_owned().await }),
-    ))
+    Ok(Listening::new(format!("http://127.0.0.1:{port}/mcp"), async move {
+        let served = serve_until(listener, router, cancellation).await;
+        calls.running.close();
+        calls.running.wait().await;
+        served
+    }))
+}
+
+/// The tool calls of one run of the server. rmcp runs each on a task of its
+/// own, which the server's stop neither ends nor waits for, so each watches
+/// the stop here and is counted until it is gone.
+#[derive(Clone)]
+struct ToolCalls {
+    stop: CancellationToken,
+    running: TaskTracker,
+}
+
+impl ToolCalls {
+    /// The answer `answering` gives, unless the server stops first, which
+    /// drops it: a write it asked for runs to its end on its own.
+    async fn answer(
+        &self,
+        answering: impl std::future::Future<Output = Result<CallToolResponse, ErrorData>>,
+    ) -> Result<CallToolResponse, ErrorData> {
+        self.running
+            .track_future(self.stop.run_until_cancelled(answering))
+            .await
+            .unwrap_or_else(|| Err(ErrorData::internal_error("the server stopped", None)))
+    }
 }
 
 /// Answer a request whose handling panicked with an internal error: the
@@ -198,11 +232,12 @@ struct BaeMcpServer {
     automation: Automation,
     /// Where a panic in a tool call is reported.
     diagnostics: Diagnostics,
+    calls: ToolCalls,
 }
 
 impl BaeMcpServer {
-    fn new(automation: Automation, diagnostics: Diagnostics) -> Self {
-        Self { automation, diagnostics }
+    fn new(automation: Automation, diagnostics: Diagnostics, calls: ToolCalls) -> Self {
+        Self { automation, diagnostics, calls }
     }
 
     /// Answer `request` with the automation tool it names.
@@ -259,7 +294,8 @@ impl ServerHandler for BaeMcpServer {
         request: CallToolRequestParams,
         _: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
-        answer_or_fail(&self.diagnostics, self.answer_tool_call(request)).await
+        let answering = answer_or_fail(&self.diagnostics, self.answer_tool_call(request));
+        self.calls.answer(answering).await
     }
 
     async fn list_tools(

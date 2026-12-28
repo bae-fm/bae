@@ -267,11 +267,7 @@ async fn listen(
 
     let url = format!("http://{}:{}/rest", binding.address, binding.port);
     let router = crate::router_following(library, credential, diagnostics);
-    Ok(Listening::new(
-        url,
-        axum::serve(listener, router)
-            .with_graceful_shutdown(async move { cancellation.cancelled_owned().await }),
-    ))
+    Ok(Listening::new(url, bae_util::serving::serve_until(listener, router, cancellation)))
 }
 
 /// The networks to choose from: one per interface that has an address, and

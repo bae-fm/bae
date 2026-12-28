@@ -359,6 +359,7 @@ rust_library(
     deps = select({
         "//bazel/config:dev": [
             "//tools/bae-schema-manifest:bae-schema-manifest",
+            "@crates//:axum-0.8.9",
             "@crates//:chardetng-0.1.17",
             "@crates//:coven-0.1.0",
             "@crates//:encoding_rs-0.8.35",
@@ -388,6 +389,7 @@ rust_library(
         ],
         "//bazel/config:dev_baeium": [
             "//tools/bae-schema-manifest:bae-schema-manifest",
+            "@crates//:axum-0.8.9",
             "@crates//:chardetng-0.1.17",
             "@crates//:coven-0.1.0",
             "@crates//:encoding_rs-0.8.35",
@@ -417,6 +419,7 @@ rust_library(
         ],
         "//bazel/config:dev_linux": [
             "//tools/bae-schema-manifest:bae-schema-manifest",
+            "@crates//:axum-0.8.9",
             "@crates//:chardetng-0.1.17",
             "@crates//:coven-0.1.0",
             "@crates//:encoding_rs-0.8.35",
@@ -445,6 +448,7 @@ rust_library(
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:gpui_windows": [
+            "@crates//:axum-0.8.9",
             "@crates//:chardetng-0.1.17",
             "@crates//:coven-0.1.0",
             "@crates//:encoding_rs-0.8.35",
@@ -472,6 +476,7 @@ rust_library(
         ],
         "//bazel/config:dev_windows": [
             "//tools/bae-schema-manifest:bae-schema-manifest",
+            "@crates//:axum-0.8.9",
             "@crates//:chardetng-0.1.17",
             "@crates//:coven-0.1.0",
             "@crates//:encoding_rs-0.8.35",
@@ -500,6 +505,7 @@ rust_library(
         ],
         "//bazel/config:dev_windows_baeium": [
             "//tools/bae-schema-manifest:bae-schema-manifest",
+            "@crates//:axum-0.8.9",
             "@crates//:chardetng-0.1.17",
             "@crates//:coven-0.1.0",
             "@crates//:encoding_rs-0.8.35",
@@ -527,6 +533,7 @@ rust_library(
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:windows": [
+            "@crates_bridge//:axum-0.8.9",
             "@crates_bridge//:chardetng-0.1.17",
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:encoding_rs-0.8.35",
@@ -553,6 +560,7 @@ rust_library(
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:windows_baeium": [
+            "@crates_bridge//:axum-0.8.9",
             "@crates_bridge//:chardetng-0.1.17",
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:encoding_rs-0.8.35",
@@ -579,6 +587,7 @@ rust_library(
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:gpui_linux_release": [
+            "@crates_bridge//:axum-0.8.9",
             "@crates_bridge//:chardetng-0.1.17",
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:encoding_rs-0.8.35",
@@ -606,6 +615,7 @@ rust_library(
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:gpui_linux_baeium_release": [
+            "@crates_bridge//:axum-0.8.9",
             "@crates_bridge//:chardetng-0.1.17",
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:encoding_rs-0.8.35",
@@ -633,6 +643,7 @@ rust_library(
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:gpui_motion_linux": [
+            "@crates_motion//:axum-0.8.9",
             "@crates_motion//:chardetng-0.1.17",
             "@crates_motion//:coven-0.1.0",
             "@crates_motion//:encoding_rs-0.8.35",
@@ -660,6 +671,7 @@ rust_library(
             "@crates_motion//:uuid-1.28.0",
         ],
         "//bazel/config:gpui_motion_windows": [
+            "@crates_motion//:axum-0.8.9",
             "@crates_motion//:chardetng-0.1.17",
             "@crates_motion//:coven-0.1.0",
             "@crates_motion//:encoding_rs-0.8.35",
@@ -686,6 +698,7 @@ rust_library(
             "@crates_motion//:uuid-1.28.0",
         ],
         "//bazel/config:macos": [
+            "@crates//:axum-0.8.9",
             "@crates//:chardetng-0.1.17",
             "@crates//:coven-0.1.0",
             "@crates//:encoding_rs-0.8.35",
@@ -713,6 +726,7 @@ rust_library(
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:macos_opt": [
+            "@crates_mac//:axum-0.8.9",
             "@crates_mac//:chardetng-0.1.17",
             "@crates_mac//:coven-0.1.0",
             "@crates_mac//:encoding_rs-0.8.35",
@@ -740,6 +754,7 @@ rust_library(
             "@crates_mac//:uuid-1.28.0",
         ],
         "//bazel/config:macos_release": [
+            "@crates_bridge//:axum-0.8.9",
             "@crates_bridge//:chardetng-0.1.17",
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:encoding_rs-0.8.35",
@@ -767,6 +782,7 @@ rust_library(
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:macos_baeium_release": [
+            "@crates_bridge//:axum-0.8.9",
             "@crates_bridge//:chardetng-0.1.17",
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:encoding_rs-0.8.35",
@@ -794,6 +810,7 @@ rust_library(
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:macos_release_exports": [
+            "@crates//:axum-0.8.9",
             "@crates//:chardetng-0.1.17",
             "@crates//:coven-0.1.0",
             "@crates//:encoding_rs-0.8.35",
@@ -821,6 +838,7 @@ rust_library(
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:macos_baeium_release_exports": [
+            "@crates//:axum-0.8.9",
             "@crates//:chardetng-0.1.17",
             "@crates//:coven-0.1.0",
             "@crates//:encoding_rs-0.8.35",
@@ -848,6 +866,7 @@ rust_library(
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:ios": [
+            "@crates_bridge//:axum-0.8.9",
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:hex-0.4.3",
             "@crates_bridge//:icu_casemap-2.4.0",
@@ -873,6 +892,7 @@ rust_library(
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:ios_opt": [
+            "@crates_bridge//:axum-0.8.9",
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:hex-0.4.3",
             "@crates_bridge//:icu_casemap-2.4.0",
@@ -898,6 +918,7 @@ rust_library(
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:android": [
+            "@crates_bridge//:axum-0.8.9",
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:hex-0.4.3",
             "@crates_bridge//:icu_casemap-2.4.0",
@@ -923,6 +944,7 @@ rust_library(
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:android_opt": [
+            "@crates_bridge//:axum-0.8.9",
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:hex-0.4.3",
             "@crates_bridge//:icu_casemap-2.4.0",
@@ -948,6 +970,7 @@ rust_library(
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:android_baeium_opt": [
+            "@crates_bridge//:axum-0.8.9",
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:hex-0.4.3",
             "@crates_bridge//:icu_casemap-2.4.0",
@@ -974,6 +997,7 @@ rust_library(
         ],
         "//bazel/config:phone_host": [
             "//tools/bae-schema-manifest:bae-schema-manifest",
+            "@crates//:axum-0.8.9",
             "@crates//:coven-0.1.0",
             "@crates//:hex-0.4.3",
             "@crates//:icu_casemap-2.4.0",
@@ -1001,6 +1025,7 @@ rust_library(
         ],
         "//bazel/config:phone_host_linux": [
             "//tools/bae-schema-manifest:bae-schema-manifest",
+            "@crates//:axum-0.8.9",
             "@crates//:coven-0.1.0",
             "@crates//:hex-0.4.3",
             "@crates//:icu_casemap-2.4.0",
@@ -1028,6 +1053,7 @@ rust_library(
         ],
         "//bazel/config:app_lint": [
             "//tools/bae-schema-manifest:bae-schema-manifest",
+            "@crates//:axum-0.8.9",
             "@crates//:chardetng-0.1.17",
             "@crates//:coven-0.1.0",
             "@crates//:encoding_rs-0.8.35",

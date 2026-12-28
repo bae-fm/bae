@@ -463,6 +463,8 @@ mod candidate_answers;
 mod candidate_edit;
 #[path = "calls_tests/library_reads.rs"]
 mod library_reads;
+#[path = "calls_tests/server_stop.rs"]
+mod server_stop;
 
 /// A candidate key that names nothing fails as `not_found` before anything is
 /// fetched, so a typo never reads as a candidate awaiting identification.

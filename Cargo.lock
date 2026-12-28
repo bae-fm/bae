@@ -2839,6 +2839,7 @@ dependencies = [
 name = "bae-util"
 version = "0.0.0-dev"
 dependencies = [
+ "axum",
  "bae-desktop-cfg",
  "bae-schema-manifest",
  "chardetng",

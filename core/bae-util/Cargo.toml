@@ -25,6 +25,8 @@ reqwest = { workspace = true, features = ["rustls"] }
 bae-schema-manifest = { workspace = true, optional = true }
 serde = { workspace = true }
 tokio = { workspace = true, features = ["rt", "sync", "time"] }
+# The router each embedded server serves until its stop (src/serving.rs).
+axum = { workspace = true, features = ["http1", "tokio"] }
 # The embedded servers' graceful-shutdown token (src/server.rs).
 tokio-util = { workspace = true }
 thiserror = { workspace = true }

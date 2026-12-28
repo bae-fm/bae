@@ -131,9 +131,7 @@ impl SessionServer {
             &Handle::current(),
             "serve audio to a cast receiver",
             async move {
-                let served = axum::serve(listener, router)
-                    .with_graceful_shutdown(async move { server_cancel.cancelled_owned().await })
-                    .await;
+                let served = bae_util::serving::serve_until(listener, router, server_cancel).await;
                 if let Err(e) = served {
                     warn!("the cast session's server stopped with error: {e}");
                 }
