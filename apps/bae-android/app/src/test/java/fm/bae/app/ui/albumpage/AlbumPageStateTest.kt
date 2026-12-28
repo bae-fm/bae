@@ -1,6 +1,7 @@
 package fm.bae.app.ui.albumpage
 
 import fm.bae.app.BridgeFixtures
+import fm.bae.app.BugReports
 import fm.bae.app.data.Library
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.Shown
@@ -82,7 +83,7 @@ class AlbumPageStateTest {
     private suspend fun missingChoices(
         request: BridgeAlbumDetailRequest,
     ): LiveQueryState<Shown<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices?>?> {
-        val read = Library(FakeAppHandle()).albumReleaseChoices()
+        val read = Library(FakeAppHandle(), BugReports()).albumReleaseChoices()
         return try {
             read.setId(request)
             LiveQueryState.Answered(read.next().value)

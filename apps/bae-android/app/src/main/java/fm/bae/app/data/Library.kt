@@ -7,13 +7,13 @@ import fm.bae.screensubscription.map
 import fm.bae.screensubscription.pulled
 import uniffi.bae_bridge.BridgeHistoryPlay
 import uniffi.bae_bridge.BridgeList
+import uniffi.bae_bridge.BridgeListCountExtra
 import uniffi.bae_bridge.BridgeListRows
 import uniffi.bae_bridge_albums.BridgeAlbumDetailRequest
 import uniffi.bae_bridge_albums.BridgeAlbumHead
 import uniffi.bae_bridge_albums.BridgeAlbumReleaseChoices
 import uniffi.bae_bridge_albums.BridgeAlbumTrackList
 import uniffi.bae_bridge_albums.BridgeAlbumsList
-import uniffi.bae_bridge_albums.BridgeAlbumsListCount
 import uniffi.bae_bridge_albums.BridgeAlbumsListCountExtra
 import uniffi.bae_bridge_albums.BridgeAlbumsListRows
 import uniffi.bae_bridge_albums.BridgeArtistSortCriterion
@@ -49,8 +49,6 @@ import uniffi.bae_bridge_search.LibrarySearchSubscription
 import uniffi.bae_bridge_shared.BridgeAlbumAppearance
 import uniffi.bae_bridge_shared.BridgeArtistSummary
 import uniffi.bae_bridge_shared.BridgeComposerSummary
-import uniffi.bae_bridge_shared.BridgeErrorCategory
-import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
 import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import uniffi.bae_bridge_shared.BridgeSortCriterion
@@ -60,7 +58,6 @@ import uniffi.bae_bridge_transfers.BridgeDownloadOp
 import uniffi.bae_bridge_transfers.BridgePhoneReleaseFilter
 import uniffi.bae_bridge_transfers.BridgePhoneReleaseRow
 import uniffi.bae_bridge_transfers.BridgeTransfersList
-import uniffi.bae_bridge_transfers.BridgeTransfersListCount
 import uniffi.bae_bridge_transfers.BridgeTransfersListCountExtra
 import uniffi.bae_bridge_transfers.BridgeTransfersListRows
 
@@ -105,6 +102,8 @@ private class BridgeDetailRead<Id, Value>(
 
 /**
  * Opens the library's live browse and detail queries through [OpenLibraryHandle].
+ * A list's read that answers another list's rows or count, which core never does, is a bug: it goes to [bugs] and the
+ * read fails with it.
  * Image bytes are not here: every image in the app resolves through
  * [fm.bae.app.data.ImageStore], which owns their caching too.
  * Mirrors the macOS `Library` domain service.
@@ -112,15 +111,12 @@ private class BridgeDetailRead<Id, Value>(
 @Suppress("TooManyFunctions")
 class Library(
     private val handle: OpenLibraryHandle,
+    private val bugs: BugReports,
 ) {
-    /**
-     * The album grid under one sort and grouping: its view and count, each a live read of its own. A count without
-     * what the grid's count carries is a bug, which goes to [bugs], and the read fails with it.
-     */
+    /** The album grid under one sort and grouping: its view and count, each a live read of its own. */
     fun albumList(
         sortCriteria: List<BridgeSortCriterion>,
         groupByArtist: Boolean,
-        bugs: BugReports,
     ): ListReads<BridgeAlbumAppearance> =
         albumsListReads(
             BridgeAlbumsList.AlbumGrid(sortCriteria, groupByArtist),
@@ -132,115 +128,120 @@ class Library(
                 } else {
                     null
                 },
-            counted = { count ->
-                ownListAnswer(
-                    count.takeIf { it.extra is BridgeAlbumsListCountExtra.AlbumGrid },
-                    "Read the album grid",
-                    "the album grid's count does not say whether it is grouped",
-                    bugs,
-                )
-            },
             rows = ::albumRows,
         )
 
-    /**
-     * The context's tracks after the playing one, in the context lane's own order, or shuffled when [shuffled]: their
-     * view and count, each a live read.
-     */
-    fun upcomingList(shuffled: Boolean): ListReads<BridgeQueueEntry> =
-        ListReads(
-            view =
-                listView(
-                    subscribe = { shown -> handle.playbackArea.subscribeUpcomingView(shuffled, shown) },
-                    viewPulls = { pulled(it::next, it::cancel) },
-                    reportVisible = { view, shown -> view.setVisible(shown) },
-                    delivery = { viewDelivery(it.start, it.rows, it.topRowMovedBy) },
-                ),
-            count = {
-                handle.playbackArea.subscribeUpcomingCount(shuffled).let {
-                    pulled(it::next, it::cancel).map { count -> LibraryListCount.Upcoming(count) }
-                }
-            },
-        )
-
-    /** The reads of [list], taking its rows out of the variant of [BridgeListRows] they come in. */
-    fun <Row> listReads(
-        list: BridgeList,
-        sections: (() -> PulledSubscription<List<BridgeLibraryBrowseSection>>)? = null,
-        rows: (BridgeListRows) -> List<Row>,
-    ): ListReads<Row> =
-        ListReads(
-            view =
-                listView(
-                    subscribe = { shown -> handle.subscribeListView(list, shown) },
-                    viewPulls = { pulled(it::next, it::cancel) },
-                    reportVisible = { view, shown -> view.setVisible(shown) },
-                    delivery = { viewDelivery(it.start, rows(it.rows), it.topRowMovedBy) },
-                ),
-            count = {
-                handle.subscribeListCount(list).let {
-                    pulled(it::next, it::cancel).map { count -> LibraryListCount.Library(count) }
-                }
-            },
-            sections = sections,
-        )
-
-    /** The window and count of an album or browse list, whose count [counted] takes as it arrives. */
+    /** The window and count of an album or browse list; [rows] answers null for another list's. */
     private fun <Row> albumsListReads(
         list: BridgeAlbumsList,
         sections: (() -> PulledSubscription<List<BridgeLibraryBrowseSection>>)? = null,
-        counted: (BridgeAlbumsListCount) -> BridgeAlbumsListCount = { it },
-        rows: (BridgeAlbumsListRows) -> List<Row>,
-    ): ListReads<Row> =
-        ListReads(
+        rows: (BridgeAlbumsListRows) -> List<Row>?,
+    ): ListReads<Row> {
+        val operation =
+            when (list) {
+                is BridgeAlbumsList.AlbumGrid -> "Read the album grid"
+                is BridgeAlbumsList.Artists -> "Read the artist list"
+                is BridgeAlbumsList.Composers -> "Read the composer list"
+            }
+        return ListReads(
             view =
                 listView(
                     subscribe = { shown -> handle.albumsArea.subscribeListView(list, shown) },
                     viewPulls = { pulled(it::next, it::cancel) },
                     reportVisible = { view, shown -> view.setVisible(shown) },
-                    delivery = { viewDelivery(it.start, rows(it.rows), it.topRowMovedBy).copy(groups = it.groups) },
+                    delivery = {
+                        val own = bugs.ownListAnswer(rows(it.rows), operation)
+                        viewDelivery(it.start, own, it.topRowMovedBy).copy(groups = it.groups)
+                    },
                 ),
             count = {
                 handle.albumsArea.subscribeListCount(list).let {
-                    pulled(it::next, it::cancel).map { count -> LibraryListCount.Albums(counted(count)) }
+                    pulled(it::next, it::cancel).map { count ->
+                        val own =
+                            when (list) {
+                                is BridgeAlbumsList.AlbumGrid -> {
+                                    count.extra is BridgeAlbumsListCountExtra.AlbumGrid
+                                }
+
+                                is BridgeAlbumsList.Artists, is BridgeAlbumsList.Composers -> {
+                                    count.extra is BridgeAlbumsListCountExtra.None
+                                }
+                            }
+                        LibraryListCount.Albums(bugs.ownListAnswer(count.takeIf { own }, operation))
+                    }
                 }
             },
             sections = sections,
         )
+    }
 
-    /** The window and count of a transfers list, whose count [counted] takes as it arrives. */
+    /** The window and count of a transfers list; [rows] answers null for another list's. */
     private fun <Row> transfersListReads(
         list: BridgeTransfersList,
-        counted: (BridgeTransfersListCount) -> BridgeTransfersListCount = { it },
-        rows: (BridgeTransfersListRows) -> List<Row>,
-    ): ListReads<Row> =
-        ListReads(
+        rows: (BridgeTransfersListRows) -> List<Row>?,
+    ): ListReads<Row> {
+        val operation =
+            when (list) {
+                is BridgeTransfersList.Downloads -> "Read the download list"
+                is BridgeTransfersList.Storage -> "Read the storage list"
+                is BridgeTransfersList.PhoneReleases -> "Read the release list"
+            }
+        return ListReads(
             view =
                 listView(
                     subscribe = { shown -> handle.transfersArea.subscribeListView(list, shown) },
                     viewPulls = { pulled(it::next, it::cancel) },
                     reportVisible = { view, shown -> view.setVisible(shown) },
-                    delivery = { viewDelivery(it.start, rows(it.rows), it.topRowMovedBy) },
+                    delivery = {
+                        viewDelivery(
+                            it.start,
+                            bugs.ownListAnswer(rows(it.rows), operation),
+                            it.topRowMovedBy,
+                        )
+                    },
                 ),
             count = {
                 handle.transfersArea.subscribeListCount(list).let {
-                    pulled(it::next, it::cancel).map { count -> LibraryListCount.Transfers(counted(count)) }
+                    pulled(it::next, it::cancel).map { count ->
+                        val own =
+                            when (list) {
+                                is BridgeTransfersList.Downloads -> {
+                                    count.extra is BridgeTransfersListCountExtra.None
+                                }
+
+                                is BridgeTransfersList.Storage, is BridgeTransfersList.PhoneReleases -> {
+                                    count.extra is BridgeTransfersListCountExtra.Storage
+                                }
+                            }
+                        LibraryListCount.Transfers(bugs.ownListAnswer(count.takeIf { own }, operation))
+                    }
                 }
             },
         )
+    }
 
-    /** The window and count of one people list. */
+    /** The window and count of one people list; [rows] answers null for another list's. */
     private fun <Row> peopleListReads(
         list: BridgePeopleList,
-        rows: (BridgePeopleListRows) -> List<Row>,
-    ): ListReads<Row> =
-        ListReads(
+        rows: (BridgePeopleListRows) -> List<Row>?,
+    ): ListReads<Row> {
+        val operation =
+            when (list) {
+                is BridgePeopleList.ComposerPage -> "Read the composer page"
+                is BridgePeopleList.PersonSection -> "Read a person's section"
+                is BridgePeopleList.ArtistSearch -> "Read the artist search"
+                is BridgePeopleList.PersonMerge -> "Read the merge finder"
+            }
+        return ListReads(
             view =
                 listView(
                     subscribe = { shown -> handle.peopleArea.subscribeListView(list, shown) },
                     viewPulls = { pulled(it::next, it::cancel) },
                     reportVisible = { view, shown -> view.setVisible(shown) },
-                    delivery = { viewDelivery(it.start, rows(it.rows), it.topRowMovedBy, sectionEnd(it.rows)) },
+                    delivery = {
+                        val own = bugs.ownListAnswer(rows(it.rows), operation)
+                        viewDelivery(it.start, own, it.topRowMovedBy, sectionEnd(it.rows))
+                    },
                 ),
             count = {
                 handle.peopleArea.subscribeListCount(list).let {
@@ -248,32 +249,7 @@ class Library(
                 }
             },
         )
-
-    private fun <View, Value, Row> listView(
-        subscribe: (BridgeRowsOnScreen) -> View,
-        viewPulls: (View) -> PulledSubscription<Value>,
-        reportVisible: (View, BridgeRowsOnScreen) -> Unit,
-        delivery: (Value) -> ListViewDelivery<Row>,
-    ): (Int, Int) -> ListViewRead<Row> =
-        { first, last ->
-            // A view opens with no row kept: the screen says so once it has drawn the rows.
-            val subscription = subscribe(BridgeRowsOnScreen(first.toULong(), last.toULong(), keepsTopRow = false))
-            val pulls = viewPulls(subscription).map(delivery)
-            object : ListViewRead<Row>, PulledSubscription<ListViewDelivery<Row>> by pulls {
-                override fun setVisible(rows: BridgeRowsOnScreen) = reportVisible(subscription, rows)
-            }
-        }
-
-    /**
-     * A view's value as a delivery: the window's [rows] from [start], how far core moved the kept row, and where a
-     * person's page ends the list.
-     */
-    private fun <Row> viewDelivery(
-        start: ULong,
-        rows: List<Row>,
-        topRowMovedBy: Long,
-        sectionEnd: PersonSectionEnd? = null,
-    ) = ListViewDelivery(start.toInt(), rows, topRowMovedBy.toInt(), sectionEnd)
+    }
 
     /**
      * Each detail view keeps one live read, and the view sets that read's id to each item it
@@ -409,35 +385,26 @@ class Library(
 
     /**
      * The rows of one section of [personId]'s page: albums for the Albums and role sections, the works with their
-     * parts for Works, people for Members and Member of. Rows of another list are a bug, which goes to [bugs], and the
-     * read fails with it.
+     * parts for Works, people for Members and Member of.
      */
     internal fun personSectionList(
         personId: String,
         section: BridgePersonSectionKind,
-        bugs: BugReports,
     ): ListReads<PersonRow> =
         peopleListReads(BridgePeopleList.PersonSection(personId, section)) { rows ->
-            val sectionRows: List<PersonRow>? =
-                when (section) {
-                    BridgePersonSectionKind.Works -> {
-                        (rows as? BridgePeopleListRows.PersonWorks)?.rows?.map(PersonRow::Work)
-                    }
-
-                    BridgePersonSectionKind.Members, BridgePersonSectionKind.MemberOf -> {
-                        (rows as? BridgePeopleListRows.PersonMembers)?.rows?.map(PersonRow::Member)
-                    }
-
-                    else -> {
-                        (rows as? BridgePeopleListRows.Albums)?.rows?.map(PersonRow::Album)
-                    }
+            when (section) {
+                BridgePersonSectionKind.Works -> {
+                    (rows as? BridgePeopleListRows.PersonWorks)?.rows?.map(PersonRow::Work)
                 }
-            ownListAnswer(
-                sectionRows,
-                "Read a person's section",
-                "a person's section delivered rows of another list",
-                bugs,
-            )
+
+                BridgePersonSectionKind.Members, BridgePersonSectionKind.MemberOf -> {
+                    (rows as? BridgePeopleListRows.PersonMembers)?.rows?.map(PersonRow::Member)
+                }
+
+                else -> {
+                    (rows as? BridgePeopleListRows.Albums)?.rows?.map(PersonRow::Album)
+                }
+            }
         }
 
     internal fun workHead(): DetailRead<String, BridgeWorkSummary> =
@@ -527,7 +494,7 @@ class Library(
     /** The artist list under one sort. */
     internal fun artistList(sortCriterion: BridgeArtistSortCriterion): ListReads<BridgeArtistSummary> =
         albumsListReads(BridgeAlbumsList.Artists(listOf(sortCriterion))) { rows ->
-            (rows as? BridgeAlbumsListRows.Artists)?.rows ?: error("the artist list delivered rows of another list")
+            (rows as? BridgeAlbumsListRows.Artists)?.rows
         }
 
     /** The people a merge's finder finds for [text], everyone but [personId], each with the sections their page has. */
@@ -550,68 +517,48 @@ class Library(
     }
 
     /** History's plays, newest first: everyone's with a null [person], else those of the person with that member id. */
-    internal fun historyList(person: String?): ListReads<BridgeHistoryPlay> =
-        listReads(BridgeList.History(person)) { rows ->
-            (rows as? BridgeListRows.History)?.rows ?: error("History delivered rows of another list")
-        }
+    internal fun historyList(person: String?): ListReads<BridgeHistoryPlay> {
+        val list = BridgeList.History(person)
+        val operation = "Read History"
+        return ListReads(
+            view =
+                listView(
+                    subscribe = { shown -> handle.subscribeListView(list, shown) },
+                    viewPulls = { pulled(it::next, it::cancel) },
+                    reportVisible = { view, shown -> view.setVisible(shown) },
+                    delivery = {
+                        val own = bugs.ownListAnswer((it.rows as? BridgeListRows.History)?.rows, operation)
+                        viewDelivery(it.start, own, it.topRowMovedBy)
+                    },
+                ),
+            count = {
+                handle.subscribeListCount(list).let {
+                    pulled(it::next, it::cancel).map { count ->
+                        val own = count.takeIf { it.extra is BridgeListCountExtra.History }
+                        LibraryListCount.Library(bugs.ownListAnswer(own, operation))
+                    }
+                }
+            },
+        )
+    }
 
     /** The download queue as the Downloads screen draws it, in the order queued. */
     internal fun downloadList(): ListReads<BridgeDownloadOp> =
         transfersListReads(BridgeTransfersList.Downloads) { rows ->
             (rows as? BridgeTransfersListRows.Downloads)?.rows
-                ?: error("the download queue delivered rows of another list")
         }
 
-    /**
-     * The phones' Releases page under [filter], by album title. Rows of another list, or a count without the
-     * releases' total size, are a bug, which goes to [bugs], and the read fails with it.
-     */
-    internal fun phoneReleaseList(
-        filter: BridgePhoneReleaseFilter,
-        bugs: BugReports,
-    ): ListReads<BridgePhoneReleaseRow> =
-        transfersListReads(
-            BridgeTransfersList.PhoneReleases(filter),
-            rows = { rows ->
-                ownListAnswer(
-                    (rows as? BridgeTransfersListRows.PhoneReleases)?.rows,
-                    "Read the release list",
-                    "the release list delivered rows of another list",
-                    bugs,
-                )
-            },
-            counted = { count ->
-                ownListAnswer(
-                    count.takeIf { it.extra is BridgeTransfersListCountExtra.Storage },
-                    "Read the release list",
-                    "the release list's count has no total size",
-                    bugs,
-                )
-            },
-        )
+    /** The phones' Releases page under [filter], by album title. */
+    internal fun phoneReleaseList(filter: BridgePhoneReleaseFilter): ListReads<BridgePhoneReleaseRow> =
+        transfersListReads(BridgeTransfersList.PhoneReleases(filter)) { rows ->
+            (rows as? BridgeTransfersListRows.PhoneReleases)?.rows
+        }
 
     /** One live library search, whose text changes on the same live query as the person types. */
     internal fun librarySearch(): LibrarySearch =
         handle.search().use { search ->
             BridgeLibrarySearch(search.subscribeLibrarySearch())
         }
-}
-
-/**
- * [answer], which is null when a list's read answered without what core always gives it. That is a bug of
- * [operation], which goes to [bugs] as [problem], and the read fails with it.
- */
-private fun <Answer : Any> ownListAnswer(
-    answer: Answer?,
-    operation: String,
-    problem: String,
-    bugs: BugReports,
-): Answer {
-    if (answer != null) return answer
-    val error = BridgeException.Diagnostic(BridgeErrorCategory.Internal, problem)
-    // The page shows the failed read, which says that something went wrong.
-    bugs.reportShownInPlace(operation, error)
-    throw error
 }
 
 /** A live library search: point it at a query, and each value it is pulled for names the query it answers. */
@@ -629,6 +576,55 @@ private class BridgeLibrarySearch(
     PulledSubscription<BridgeLibrarySearchSnapshot> by pulled(subscription::next, subscription::cancel) {
     override fun setQuery(query: String?): ULong = subscription.setQuery(query)
 }
+
+/**
+ * The context's tracks after the playing one, in the context lane's own order, or shuffled when [shuffled]: their
+ * view and count, each a live read. These reads are of this list alone, so none can answer another's.
+ */
+fun upcomingListReads(
+    handle: OpenLibraryHandle,
+    shuffled: Boolean,
+): ListReads<BridgeQueueEntry> =
+    ListReads(
+        view =
+            listView(
+                subscribe = { shown -> handle.playbackArea.subscribeUpcomingView(shuffled, shown) },
+                viewPulls = { pulled(it::next, it::cancel) },
+                reportVisible = { view, shown -> view.setVisible(shown) },
+                delivery = { viewDelivery(it.start, it.rows, it.topRowMovedBy) },
+            ),
+        count = {
+            handle.playbackArea.subscribeUpcomingCount(shuffled).let {
+                pulled(it::next, it::cancel).map { count -> LibraryListCount.Upcoming(count) }
+            }
+        },
+    )
+
+private fun <View, Value, Row> listView(
+    subscribe: (BridgeRowsOnScreen) -> View,
+    viewPulls: (View) -> PulledSubscription<Value>,
+    reportVisible: (View, BridgeRowsOnScreen) -> Unit,
+    delivery: (Value) -> ListViewDelivery<Row>,
+): (Int, Int) -> ListViewRead<Row> =
+    { first, last ->
+        // A view opens with no row kept: the screen says so once it has drawn the rows.
+        val subscription = subscribe(BridgeRowsOnScreen(first.toULong(), last.toULong(), keepsTopRow = false))
+        val pulls = viewPulls(subscription).map(delivery)
+        object : ListViewRead<Row>, PulledSubscription<ListViewDelivery<Row>> by pulls {
+            override fun setVisible(rows: BridgeRowsOnScreen) = reportVisible(subscription, rows)
+        }
+    }
+
+/**
+ * A view's value as a delivery: the window's [rows] from [start], how far core moved the kept row, and where a
+ * person's page ends the list.
+ */
+private fun <Row> viewDelivery(
+    start: ULong,
+    rows: List<Row>,
+    topRowMovedBy: Long,
+    sectionEnd: PersonSectionEnd? = null,
+) = ListViewDelivery(start.toInt(), rows, topRowMovedBy.toInt(), sectionEnd)
 
 /** How many tiles fit in a row of a phone's page: its tiles are rows. */
 private const val PHONE_TILES_PER_ROW = 1UL

@@ -72,9 +72,9 @@ class OpenLibrary(
 ) {
     // Library is always a thin wrapper around appHandle; construct it here rather
     // than requiring callers to pass a separately-constructed instance.
-    val library = Library(appHandle)
+    val library = Library(appHandle, runtime.bugs)
     val newCancellation: () -> BridgeCancellation get() = runtime.newCancellation
-    val browserPages = BrowserPageStores(library, appContext, runtime.errors, runtime.scope, runtime.bugs)
+    val browserPages = BrowserPageStores(library, appContext, runtime.errors, runtime.scope)
     val libraryQueries = LibraryQueryStores(library, runtime.scope)
 
     /** This device's person, whose picture ends the library's top bar. */

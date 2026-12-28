@@ -3,7 +3,6 @@ package fm.bae.app.data
 import android.content.Context
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import fm.bae.app.BugReports
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.R
@@ -30,7 +29,8 @@ class PageError(
     /**
      * The error for a list read that failed with [failure]. This app writes [headline], and the notice
      * shows core's diagnostic under Details. The notice offers Retry, which calls [onRetry], unless core
-     * says reading again cannot fix the failure.
+     * says reading again cannot fix the failure; the failure of a read that answered another list's offers it
+     * all the same.
      */
     constructor(
         headline: String,
@@ -41,8 +41,9 @@ class PageError(
         DisplayError(
             headline,
             failure.diagnosticDetail,
-            // Core shows nothing for a cancellation, so the notice still offers Retry.
-            errors.display(failure)?.offersRetry != false,
+            // Core shows nothing for a cancellation, so the notice still offers Retry. It offers none for a bug, but
+            // a list whose read answered another list's does: Retry opens its reads again.
+            failure.isOtherListsAnswer || errors.display(failure)?.offersRetry != false,
         ),
         onRetry,
     )
@@ -79,7 +80,6 @@ class AlbumPageStore(
     appContext: Context,
     errors: ErrorDisplays,
     scope: CoroutineScope,
-    private val bugs: BugReports,
 ) : ListBrowserPageStore<AlbumBrowseParameters, BridgeAlbumAppearance>(
         appContext,
         errors,
@@ -93,7 +93,7 @@ class AlbumPageStore(
     }
 
     override fun open(parameter: AlbumBrowseParameters): ListReads<BridgeAlbumAppearance> =
-        library.albumList(listOf(parameter.criterion), parameter.groupByArtist, bugs)
+        library.albumList(listOf(parameter.criterion), parameter.groupByArtist)
 }
 
 class ArtistPageStore(
@@ -143,14 +143,13 @@ class PhoneReleasePageStore(
     appContext: Context,
     errors: ErrorDisplays,
     scope: CoroutineScope,
-    private val bugs: BugReports,
 ) : ListBrowserPageStore<BridgePhoneReleaseFilter, BridgePhoneReleaseRow>(
         appContext,
         errors,
         scope,
         loadFailed = R.string.releases_load_failed,
     ) {
-    override fun open(parameter: BridgePhoneReleaseFilter) = library.phoneReleaseList(parameter, bugs)
+    override fun open(parameter: BridgePhoneReleaseFilter) = library.phoneReleaseList(parameter)
 }
 
 /** Whose plays History lists: everyone's with a null [person], else those of the person with that member id. */
@@ -204,7 +203,6 @@ class PersonSectionPageStore(
     appContext: Context,
     errors: ErrorDisplays,
     scope: CoroutineScope,
-    private val bugs: BugReports,
 ) : ListBrowserPageStore<PersonSectionRequest, PersonRow>(
         appContext,
         errors,
@@ -218,7 +216,7 @@ class PersonSectionPageStore(
     val sectionEnd: PersonSectionEnd? by derivedStateOf { viewDelivery?.sectionEnd }
 
     override fun open(parameter: PersonSectionRequest): ListReads<PersonRow> =
-        library.personSectionList(parameter.personId, parameter.section, bugs)
+        library.personSectionList(parameter.personId, parameter.section)
 }
 
 class BrowserPageStores(
@@ -226,18 +224,17 @@ class BrowserPageStores(
     private val appContext: Context,
     private val errors: ErrorDisplays,
     private val scope: CoroutineScope,
-    private val bugs: BugReports,
 ) {
     /** A store for one section of a person's page, which its page deactivates when it leaves. */
-    fun personSection() = PersonSectionPageStore(library, appContext, errors, scope, bugs)
+    fun personSection() = PersonSectionPageStore(library, appContext, errors, scope)
 
-    val albums = AlbumPageStore(library, appContext, errors, scope, bugs)
+    val albums = AlbumPageStore(library, appContext, errors, scope)
     val artists = ArtistPageStore(library, appContext, errors, scope)
     val personMerge = PersonMergePageStore(library, appContext, errors, scope)
     val composers = ComposerPageStore(library, appContext, errors, scope)
     val downloads = DownloadPageStore(library, appContext, errors, scope)
     val history = HistoryPageStore(library, appContext, errors, scope)
-    val phoneReleases = PhoneReleasePageStore(library, appContext, errors, scope, bugs)
+    val phoneReleases = PhoneReleasePageStore(library, appContext, errors, scope)
     val playlists = PlaylistListingStore(library::playlists, library::playlistsEmpty, appContext, errors, scope)
 
     /** The person's own playlists, which Add to playlist's sheet reads while it shows. */

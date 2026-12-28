@@ -2,7 +2,6 @@ package fm.bae.app.playback
 
 import fm.bae.app.BaeLogger
 import fm.bae.app.OpenLibraryHandle
-import fm.bae.app.data.Library
 import fm.bae.app.data.ListReadSwitch
 import fm.bae.app.data.ListReads
 import fm.bae.app.data.ListViewDelivery
@@ -10,6 +9,7 @@ import fm.bae.app.data.OpenList
 import fm.bae.app.data.ReportedRows
 import fm.bae.app.data.TopRowMovedBy
 import fm.bae.app.data.answer
+import fm.bae.app.data.upcomingListReads
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,7 +25,7 @@ private val logger = BaeLogger("bae.QueueUpcoming")
 class QueueUpcomingSource(
     val reads: (shuffled: Boolean) -> ListReads<BridgeQueueEntry>,
 ) {
-    constructor(handle: OpenLibraryHandle) : this(reads = { shuffled -> Library(handle).upcomingList(shuffled) })
+    constructor(handle: OpenLibraryHandle) : this(reads = { shuffled -> upcomingListReads(handle, shuffled) })
 }
 
 /**

@@ -11,6 +11,7 @@ import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.BugReports
 import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.plainCreditText
 import fm.bae.app.testCoverRef
@@ -122,6 +123,7 @@ class ArtworkReadGrantsTest {
         BaeLibrarySessionCallback(
             LibraryBrowseTree(
                 FakeAppHandle(),
+                BugReports(),
                 { BrowseLabels("Library", "Albums", "Composers") },
                 BrowseNodeFactory({ Uri.parse("content://test/cover/${it.id}") }, ::plainCreditText),
             ),

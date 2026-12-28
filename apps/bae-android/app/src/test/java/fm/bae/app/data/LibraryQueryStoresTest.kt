@@ -1,6 +1,7 @@
 package fm.bae.app.data
 
 import fm.bae.app.BridgeFixtures
+import fm.bae.app.BugReports
 import fm.bae.app.fakecore.FakeAppHandle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -44,7 +45,7 @@ class LibraryQueryStoresTest {
                     },
                     initialSearchError = { query -> failure.takeIf { query == "query-b" } },
                 )
-            val store = SearchQueryStore(Library(handle), backgroundScope)
+            val store = SearchQueryStore(Library(handle, BugReports()), backgroundScope)
             store.activate("query-a")
             passDebounce()
             assertEquals(
@@ -77,7 +78,7 @@ class LibraryQueryStoresTest {
                         )
                     },
                 )
-            val store = SearchQueryStore(Library(handle), backgroundScope)
+            val store = SearchQueryStore(Library(handle, BugReports()), backgroundScope)
             store.activate("query-a")
             passDebounce()
 
@@ -98,7 +99,7 @@ class LibraryQueryStoresTest {
     fun aClosedSearchKeepsItsResultsOnlyForItsText() =
         runTest(main) {
             val handle = FakeAppHandle(searchResults = { BridgeFixtures.searchResults() })
-            val store = SearchQueryStore(Library(handle), backgroundScope)
+            val store = SearchQueryStore(Library(handle, BugReports()), backgroundScope)
             store.activate("query-a")
             passDebounce()
 
@@ -123,7 +124,7 @@ class LibraryQueryStoresTest {
                     searchResults = { BridgeFixtures.searchResults() },
                     initialSearchError = { queryFailure() },
                 )
-            val store = SearchQueryStore(Library(handle), backgroundScope)
+            val store = SearchQueryStore(Library(handle, BugReports()), backgroundScope)
             store.activate("query-a")
             passDebounce()
             assertTrue(store.state.value is LiveQueryState.Failed)

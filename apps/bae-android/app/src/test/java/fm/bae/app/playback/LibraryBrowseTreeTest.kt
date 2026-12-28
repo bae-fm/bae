@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.media3.common.MediaItem
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
+import fm.bae.app.BugReports
 import fm.bae.app.HANG_GUARD
 import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.fakecore.FakeAlbumList
@@ -21,6 +22,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
+import uniffi.bae_bridge_albums.BridgeAlbumsListRows
 import uniffi.bae_bridge_people.BridgeComposerDetailItem
 import uniffi.bae_bridge_people.BridgeComposerDetailRow
 import uniffi.bae_bridge_people.BridgeComposerHeading
@@ -44,6 +47,7 @@ class LibraryBrowseTreeTest {
     ): LibraryBrowseTree<Any> =
         LibraryBrowseTree(
             handle = handle,
+            bugs = BugReports(),
             labels = { labels },
             nodes = BrowseNodeFactory({ Uri.parse("content://test/cover/${it.id}") }, ::plainCreditText),
             onChildrenChanged = onChildrenChanged,
@@ -65,6 +69,33 @@ class LibraryBrowseTreeTest {
             assertEquals(listOf(BrowseId.Track("rel-main", "trk-2").mediaId), tree.children(album, 1, 2)!!.map { it.mediaId })
             assertTrue(tree.children(album, 2, 2)!!.isEmpty())
             assertEquals(listOf(0..1, 2..3, 4..5), handle.albumTrackList("album-1").pages.map { it.places })
+            tree.close()
+        }
+
+    /** A page that answers another list's rows is a bug, reported once; its read goes on. */
+    @Test
+    fun aPageOfAnotherListsRowsIsReportedAndItsReadGoesOn() =
+        runBlocking {
+            val handle =
+                FakeAppHandle(albumTracks = mapOf("album-1" to listOf(BridgeFixtures.browseTrack(id = "trk-0", title = "Old"))))
+            val tree = tree(handle)
+            val album = BrowseId.Album("album-1").mediaId
+            tree.children(album, 0, 10)
+            val list = handle.albumTrackList("album-1")
+
+            list.pages.single().deliver(BridgeAlbumsListRows.Albums(emptyList()))
+
+            val report = ShadowLog.getLogsForTag("bae.BugReports").single()
+            assertEquals("bug: Read an album's tracks failed", report.msg.lineSequence().first())
+            list.rows = listOf(BridgeFixtures.browseTrack(id = "trk-0", title = "New"))
+            list.pages.single().deliver()
+            assertEquals(
+                "New",
+                tree
+                    .children(album, 0, 10)!!
+                    .single()
+                    .mediaMetadata.title,
+            )
             tree.close()
         }
 

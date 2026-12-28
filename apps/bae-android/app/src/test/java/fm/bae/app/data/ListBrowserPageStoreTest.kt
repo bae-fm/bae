@@ -10,6 +10,7 @@ import fm.bae.app.NoErrorDisplays
 import fm.bae.app.diagnosticDetail
 import fm.bae.app.fakecore.FakeAlbumList
 import fm.bae.app.fakecore.FakeAppHandle
+import fm.bae.app.fakecore.FakeArtistList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,8 +25,12 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
+import uniffi.bae_bridge_albums.BridgeAlbumsListCount
+import uniffi.bae_bridge_albums.BridgeAlbumsListCountExtra
 import uniffi.bae_bridge_albums.BridgeAlbumsListRows
 import uniffi.bae_bridge_albums.BridgeAlbumsListView
+import uniffi.bae_bridge_albums.BridgeArtistSortCriterion
+import uniffi.bae_bridge_albums.BridgeArtistSortField
 import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeAlbumAppearance
 import uniffi.bae_bridge_shared.BridgeErrorCategory
@@ -34,6 +39,11 @@ import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import uniffi.bae_bridge_shared.BridgeSortCriterion
 import uniffi.bae_bridge_shared.BridgeSortDirection
 import uniffi.bae_bridge_shared.BridgeSortField
+
+/** Core's answer for a bug: reading again can't get past it. */
+private object NoErrorDisplaysThatOfferNoRetry : ErrorDisplays by NoErrorDisplays {
+    override fun display(error: BridgeException) = DisplayError("failed", error.diagnosticDetail, false)
+}
 
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -70,11 +80,10 @@ class ListBrowserPageStoreTest {
         val handle = FakeAppHandle(albumList = list)
         val store =
             AlbumPageStore(
-                Library(handle),
+                Library(handle, BugReports()),
                 RuntimeEnvironment.getApplication(),
                 errors,
                 CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
-                BugReports(),
             )
         store.screenRows = 30
         store.activate(sort)
@@ -121,6 +130,74 @@ class ListBrowserPageStoreTest {
         assertTrue(fixture.store.state is ListPageState.Failed)
         val report = ShadowLog.getLogsForTag("bae.BugReports").single()
         assertEquals("bug: Read the album grid failed", report.msg.lineSequence().first())
+    }
+
+    /** The artist list over [artists], open and answered, its failures handled as the open library's scope handles them. */
+    private fun openArtists(artists: FakeArtistList): ArtistPageStore {
+        val bugs = BugReports()
+        val store =
+            ArtistPageStore(
+                Library(FakeAppHandle(albumLists = { artists }), bugs),
+                RuntimeEnvironment.getApplication(),
+                NoErrorDisplaysThatOfferNoRetry,
+                CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + bugs.handler),
+            )
+        store.activate(BridgeArtistSortCriterion(BridgeArtistSortField.NAME, BridgeSortDirection.ASCENDING))
+        idle()
+        return store
+    }
+
+    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+
+    private fun oneArtist() = FakeArtistList(null, listOf(BridgeFixtures.artistSummary("artist-1", "Artist 1")))
+
+    /** The one bug reported, as its log line names it. */
+    private fun reportedBug() =
+        ShadowLog
+            .getLogsForTag("bae.BugReports")
+            .single()
+            .msg
+            .lineSequence()
+            .first()
+
+    /**
+     * Rows of another list are a bug: the page shows a failed read, reported once, which offers Retry though core offers
+     * none for a bug, and Retry reads again.
+     */
+    @Test
+    fun rowsOfAnotherListFailTheReadUntilRetry() {
+        val artists = oneArtist()
+        val store = openArtists(artists)
+
+        artists.views.single().deliver(
+            BridgeAlbumsListView(0uL, BridgeAlbumsListRows.Albums(emptyList()), emptyList(), emptyList(), 0L),
+        )
+        idle()
+
+        val failed = store.state as ListPageState.Failed
+        assertEquals(true, failed.error.error.offersRetry)
+        assertEquals("bug: Read the artist list failed", reportedBug())
+
+        failed.error.onRetry()
+        idle()
+
+        assertEquals(ListPageState.Listed(isEmpty = false), store.state)
+        assertEquals("artist-1", store.rowAt(0)?.personId)
+    }
+
+    /** A count that carries what another list's count does is a bug too. */
+    @Test
+    fun aCountOfAnotherListFailsTheRead() {
+        val artists = oneArtist()
+        val store = openArtists(artists)
+
+        artists.counts.single().deliver(
+            BridgeAlbumsListCount(1uL, 1uL, BridgeAlbumsListCountExtra.AlbumGrid(true, false, true)),
+        )
+        idle()
+
+        assertTrue(store.state is ListPageState.Failed)
+        assertEquals("bug: Read the artist list failed", reportedBug())
     }
 
     /** The store opens the list's view with as many rows on screen as the screen fits, before any row arrives. */

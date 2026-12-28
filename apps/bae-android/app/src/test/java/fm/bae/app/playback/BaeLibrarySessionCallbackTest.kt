@@ -8,6 +8,7 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
+import fm.bae.app.BugReports
 import fm.bae.app.fakecore.FakeAlbumList
 import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.plainCreditText
@@ -196,6 +197,7 @@ class BaeLibrarySessionCallbackTest {
     ): LibraryBrowseTree<MediaSession.ControllerInfo> =
         LibraryBrowseTree(
             handle,
+            BugReports(),
             { BrowseLabels("Library", "Albums", "Composers") },
             BrowseNodeFactory({ Uri.parse("content://test/cover/${it.id}") }, ::plainCreditText),
             onChildrenChanged = changed,

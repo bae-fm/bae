@@ -1,6 +1,7 @@
 package fm.bae.app.data
 
 import fm.bae.app.BridgeFixtures
+import fm.bae.app.BugReports
 import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.screensubscription.UnansweredReads
 import kotlinx.coroutines.CoroutineScope
@@ -42,7 +43,7 @@ class LibraryLiveFlowTest {
                         },
                 )
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-            val store = LibraryQueryStores(Library(handle), scope).albumChoices
+            val store = LibraryQueryStores(Library(handle, BugReports()), scope).albumChoices
 
             store.activate(request("album-1"))
             store.activate(request("album-2"))
@@ -88,7 +89,7 @@ class LibraryLiveFlowTest {
             val handle =
                 FakeAppHandle(albumDetails = mapOf("album-1" to BridgeFixtures.albumDetail(BridgeFixtures.album("album-1"))))
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-            val store = LibraryQueryStores(Library(handle), scope).albumChoices
+            val store = LibraryQueryStores(Library(handle, BugReports()), scope).albumChoices
             store.activate(request("album-1"))
             val shown = mutableListOf<String?>()
             val watching =
@@ -156,7 +157,7 @@ class LibraryLiveFlowTest {
             val handle =
                 FakeAppHandle(albumDetails = mapOf("album-1" to BridgeFixtures.albumDetail(BridgeFixtures.album("album-1"))))
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-            val store = LibraryQueryStores(Library(handle), scope).albumChoices
+            val store = LibraryQueryStores(Library(handle, BugReports()), scope).albumChoices
             store.activate(request("album-1"))
             val read = handle.albumChoicesSubscriptions.single().read
             val failure = BridgeException.Diagnostic(BridgeErrorCategory.Database, "read failed")

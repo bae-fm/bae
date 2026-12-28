@@ -71,6 +71,7 @@ class PlaybackService(
         val tree =
             LibraryBrowseTree<MediaSession.ControllerInfo>(
                 handle = open.appHandle,
+                bugs = open.bugs,
                 labels = {
                     BrowseLabels(
                         library = getString(R.string.library),

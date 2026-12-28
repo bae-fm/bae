@@ -3,6 +3,7 @@ package fm.bae.app.playback
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import fm.bae.app.BaeLogger
+import fm.bae.app.BugReports
 import fm.bae.app.OpenLibraryHandle
 import fm.bae.app.data.PagedLists
 import kotlinx.coroutines.CoroutineScope
@@ -84,12 +85,14 @@ class LibraryBrowseTree<Owner : Any>(
      * [lists].
      */
     private val handle: OpenLibraryHandle,
+    /** Where a list's read that answers another list's rows is reported. */
+    bugs: BugReports,
     private val labels: () -> BrowseLabels,
     private val nodes: BrowseNodeFactory,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
     private val onChildrenChanged: (parentId: String, itemCount: Int) -> Unit = { _, _ -> },
 ) {
-    private val lists = PagedLists(handle)
+    private val lists = PagedLists(handle, bugs)
 
     private val onQueryError: (BridgeException) -> Unit = { error ->
         logger.error("library browse live query failed", error)

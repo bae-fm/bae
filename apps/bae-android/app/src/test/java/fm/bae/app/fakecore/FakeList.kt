@@ -265,6 +265,9 @@ internal open class FakeListRead<Value>(
         val error = failure()
         if (error == null) pulls.deliver(value()) else pulls.fail(error)
     }
+
+    /** Deliver [value] as it is, whatever the list holds. */
+    fun deliver(value: Value) = pulls.deliver(value)
 }
 
 internal class FakeListPage<Value>(
