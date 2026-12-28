@@ -57,7 +57,6 @@ async fn shown(
 
 /// Sends to `changed` at each change of each `T` that the app makes from now on, while the
 /// subscription lasts.
-#[must_use]
 fn watch<T: 'static>(cx: &mut TestAppContext, changed: &Sender<()>) -> Subscription {
     let changed = changed.clone();
     cx.update(|cx| {
