@@ -175,8 +175,7 @@ class ListBrowserPageStoreTest {
         idle()
 
         val failed = store.state as ListPageState.Failed
-        // Core's line for the failure, in place of the list's headline.
-        assertEquals("failed", failed.error.error.line)
+        assertEquals("Could not load your library.", failed.error.error.line)
         assertEquals(false, failed.error.error.offersRetry)
         assertEquals("bug: Read the artist list failed", reportedBug())
 

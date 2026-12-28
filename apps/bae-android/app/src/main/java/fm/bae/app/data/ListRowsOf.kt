@@ -10,8 +10,6 @@ import uniffi.bae_bridge_shared.BridgeComposerSummary
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 
-private const val OTHER_LISTS_ANSWER = "the read answered another list's rows or count"
-
 /**
  * [answer], which is null when a list's read answered another list's rows or count, which core never does. That is a
  * bug of [operation], which goes to this reporter, and the read fails with it.
@@ -21,15 +19,15 @@ internal fun <Answer : Any> BugReports.ownListAnswer(
     operation: String,
 ): Answer {
     if (answer != null) return answer
-    val error = BridgeException.Diagnostic(BridgeErrorCategory.Internal, OTHER_LISTS_ANSWER)
-    // The failed read shows where the person is looking, with core's line for a bug, so no snackbar says it too.
+    val error =
+        BridgeException.Diagnostic(
+            BridgeErrorCategory.Internal,
+            "the read answered another list's rows or count",
+        )
+    // The failed read shows where the person is looking, so no snackbar says it too.
     reportShownInPlace(operation, error)
     throw error
 }
-
-/** Whether this is the failure [ownListAnswer] fails a read with. */
-internal val BridgeException.isOtherListsAnswer: Boolean
-    get() = this is BridgeException.Diagnostic && detail == OTHER_LISTS_ANSWER
 
 /** The album grid's rows, as its view or a page of it delivers them; null for another list's. */
 internal fun albumRows(rows: BridgeAlbumsListRows): List<BridgeAlbumAppearance>? =

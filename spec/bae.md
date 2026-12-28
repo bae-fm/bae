@@ -8277,10 +8277,8 @@ it has. While Android removes a release's download, its control says so.
 A list's read that answers another list's rows or count, which core never does,
 is a bug: bae reports it, logs it at error level and fails the read. The list
 shows its failed read in its rows' place, as for any other failed read. On
-Android that notice says *Something went wrong*, under *Details* where the
-notice has a title of its own, and the list reads again when the person leaves
-it and comes back. A media browser's request that waits for such an answer
-fails.
+Android the list reads again when the person leaves it and comes back. A media
+browser's request that waits for such an answer fails.
 
 - **Launching offline.** A failed connect at start-up opens the library with
   sync not running, and the Sync page says why, with *Reconnect* as the fix,

@@ -29,31 +29,17 @@ class PageError(
     /**
      * The error for a list read that failed with [failure]. This app writes [headline], and the notice
      * shows core's diagnostic under Details. The notice offers Retry, which calls [onRetry], only when core
-     * says reading again can fix the failure. A read that answered another list's is worded as
-     * [failedReadShown] says.
+     * says reading again can fix the failure.
      */
     constructor(
         headline: String,
         failure: BridgeException,
         errors: ErrorDisplays,
         onRetry: () -> Unit,
-    ) : this(failedReadShown(headline, failure, errors), onRetry)
-}
-
-/**
- * What a failed list read's notice says. A read that answered another list's is a bug, so it says core's line for one
- * in place of [headline].
- */
-private fun failedReadShown(
-    headline: String,
-    failure: BridgeException,
-    errors: ErrorDisplays,
-): DisplayError {
-    val core = errors.display(failure)
-    if (failure.isOtherListsAnswer) {
-        return checkNotNull(core) { "core words every diagnostic" }
-    }
-    return DisplayError(headline, failure.diagnosticDetail, core?.offersRetry == true)
+    ) : this(
+        DisplayError(headline, failure.diagnosticDetail, errors.display(failure)?.offersRetry == true),
+        onRetry,
+    )
 }
 
 /** What a library list's body draws, from its reads' latest answers. */
