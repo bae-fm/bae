@@ -268,8 +268,7 @@ impl FakeReleaseEditing {
         arguments: String,
         answer: Result<V, BridgeError>,
     ) -> ImportAnswer<V> {
-        let line = self.line.clone();
-        Box::pin(async move { line.call(name, &arguments, || answer).await })
+        Box::pin(self.line.call_owned(name, arguments, answer))
     }
 
     fn replace(

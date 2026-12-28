@@ -348,16 +348,8 @@ impl FakeAlbumBrowse {
         from: AlbumCard,
         to: AlbumCard,
     ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static {
-        let line = self.line.clone();
-        let range = self.range.clone();
-        async move {
-            line.call(
-                "album_ids_between",
-                &format!("{sort:?}, {grouping:?}, {from:?}, {to:?}"),
-                || Ok(range),
-            )
-            .await
-        }
+        let arguments = format!("{sort:?}, {grouping:?}, {from:?}, {to:?}");
+        self.line.call_owned("album_ids_between", arguments, Ok(self.range.clone()))
     }
 
     pub fn release_ids_in_browse_order(
@@ -366,16 +358,9 @@ impl FakeAlbumBrowse {
         grouping: AlbumGrouping,
         albums: Vec<String>,
     ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static {
-        let line = self.line.clone();
-        let releases = self.release_order.clone();
-        async move {
-            line.call(
-                "release_ids_in_browse_order",
-                &format!("{sort:?}, {grouping:?}, {albums:?}"),
-                || Ok(releases),
-            )
-            .await
-        }
+        let arguments = format!("{sort:?}, {grouping:?}, {albums:?}");
+        let releases = Ok(self.release_order.clone());
+        self.line.call_owned("release_ids_in_browse_order", arguments, releases)
     }
 }
 

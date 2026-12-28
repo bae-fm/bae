@@ -181,7 +181,7 @@ impl FakeImportList {
         answers: &FakeAnswers<K, V>,
     ) -> ImportAnswer<V> {
         let (line, arguments, answer) = self.command_parts(name, key, answers);
-        Box::pin(async move { line.call(name, &arguments, || answer).await })
+        Box::pin(line.call_owned(name, arguments, answer))
     }
 
     fn save<K: PartialEq + std::fmt::Debug, V: Clone + 'static>(

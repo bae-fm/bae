@@ -155,9 +155,8 @@ impl Importer for FakeImporter {
     ) -> impl Future<Output = Result<Vec<Vec<u8>>, BridgeError>> + Send + 'static {
         let answer =
             self.source_folders.lock().unwrap().first("candidate_source_folders", &candidate_key);
-        let line = self.settings.line.clone();
         let arguments = format!("{candidate_key:?}");
-        async move { line.call("candidate_source_folders", &arguments, || answer).await }
+        self.settings.line.call_owned("candidate_source_folders", arguments, answer)
     }
 
     fn combine_folder(
@@ -202,9 +201,8 @@ impl Importer for FakeImporter {
         file_id: String,
     ) -> impl Future<Output = Result<String, BridgeError>> + Send + 'static {
         let answer = self.documents.lock().unwrap().first("read_candidate_document", &file_id);
-        let line = self.settings.line.clone();
         let arguments = format!("{candidate_key:?}, {file_id:?}");
-        async move { line.call("read_candidate_document", &arguments, || answer).await }
+        self.settings.line.call_owned("read_candidate_document", arguments, answer)
     }
 
     writes! {

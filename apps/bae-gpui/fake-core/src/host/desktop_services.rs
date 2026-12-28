@@ -153,9 +153,7 @@ impl DesktopServices for FakeAppHandle {
     }
 
     fn read_release_document(&self, release: String, file: String) -> ImportAnswer<String> {
-        let line = self.settings.line.clone();
-        Box::pin(async move {
-            line.call("read_document", &format!("{release}, {file}"), || Ok(String::new())).await
-        })
+        let arguments = format!("{release}, {file}");
+        Box::pin(self.settings.line.call_owned("read_document", arguments, Ok(String::new())))
     }
 }

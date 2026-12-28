@@ -1,5 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
-use std::future::poll_fn;
+use std::future::{poll_fn, Future};
 use std::sync::{Arc, Mutex};
 use std::task::{Poll, Waker};
 
@@ -475,6 +475,18 @@ impl OwedAnswers {
         let _ticket =
             self.wait_for_answer(RecordedCall::new(name, arguments), CallKind::Command).await?;
         answer()
+    }
+
+    /// [`Self::call`] answering `answer`, as a future that owns what it needs, for a fake
+    /// whose method returns it.
+    pub(super) fn call_owned<T>(
+        &self,
+        name: &'static str,
+        arguments: String,
+        answer: Result<T, BridgeError>,
+    ) -> impl Future<Output = Result<T, BridgeError>> {
+        let line = self.clone();
+        async move { line.call(name, &arguments, || answer).await }
     }
 
     /// A save: give it its turn to make its change, then hand on the queued reads before it
