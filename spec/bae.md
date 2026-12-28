@@ -4307,12 +4307,15 @@ Ana clicks Import. bae:
 
 1. **Checks the files** are the ones the scan saw: same paths, sizes and
    modification times. A folder that changed since is refused, to be read
-   again. bae then reads each release the draft links that it has not read in
-   full. While MusicBrainz turns everyone away (§3.5) and the import waits for
-   that read, the progress says "MusicBrainz is busy. Waiting…" instead of the
-   step's words. Once MusicBrainz answers, the progress says the step's words
-   again. The import doesn't fail for this, however long it lasts, since a
-   refusal says nothing about what bae asked; Cancel ends it.
+   again. bae then takes the releases the draft links, each read in full. It
+   starts reading the ones it has not read that far at the click on Import, so
+   that while imports run one at a time, the read of a queued folder's releases
+   waits for no import ahead of it. While MusicBrainz turns everyone away
+   (§3.5) and the import waits for that read, the progress says "MusicBrainz
+   is busy. Waiting…" instead of the step's words. Once MusicBrainz answers,
+   the progress says the step's words again. The import doesn't fail for this,
+   however long it lasts, since a refusal says nothing about what bae asked;
+   Cancel ends it.
 2. **Reads each file** whole where it sits, for a local import as for an
    import to storage, one file at a time: bae records its path, size and
    modification time and hashes its content and each chunk of it, and the

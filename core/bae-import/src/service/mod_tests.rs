@@ -143,12 +143,6 @@ pub(crate) async fn setup_import_service() -> TestService {
             event_tx,
             runtime,
             records: bae_records::test_fixtures::test_records(&db),
-            release_reads: crate::ReleaseReads::new(
-                tables.clone(),
-                catalogs.clone(),
-                bae_diagnostics::Diagnostics::noop(),
-                crate::release_reads::test_tasks(),
-            ),
             tables,
             catalogs,
             clock: Arc::new(coven::SystemClock),

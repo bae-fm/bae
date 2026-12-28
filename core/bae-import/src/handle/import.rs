@@ -1,4 +1,5 @@
 use super::*;
+use crate::service::link_read::LinkRead;
 
 /// How an import was asked for, which decides whether a running
 /// identification refuses it.
@@ -293,7 +294,7 @@ impl ImportServiceHandle {
         self.identify.cancel(candidate_key);
         self.extraction.cancel(candidate_key);
         drop(commit);
-        self.send_claimed_command(command, expectation).await?;
+        self.send_claimed_command(command, expectation, preparation.link).await?;
         Ok(ImportStart::Queued { import_id })
     }
 
@@ -480,28 +481,53 @@ impl ImportServiceHandle {
         let import_id = command.import_id.clone();
         let candidate_key = command.candidate_key.clone();
         let commit = self.services.folder_state_commit.lock("queue a test import").await;
+        let link = crate::tables::preparations::stored_preparation(
+            &self.services.tables,
+            &expectation.candidate.content_hash,
+        )
+        .await?
+        .and_then(|preparation| preparation.link);
         self.runtime.claim_for_import(&candidate_key, &import_id, false).await?;
         drop(commit);
-        self.send_claimed_command(command, expectation).await?;
+        self.send_claimed_command(command, expectation, link).await?;
         Ok(import_id)
     }
 
-    /// A command the worker cannot take releases its claim, so no candidate is
-    /// left owned by an import that does not exist.
+    /// Queue `command`'s import and start reading the releases `link`, its
+    /// draft's, claims. A command the worker cannot take releases its claim,
+    /// so no candidate is left owned by an import that does not exist.
     async fn send_claimed_command(
         &self,
         command: ImportCommand,
         expectation: crate::tables::ImportExpectation,
+        link: Option<crate::ReleaseLink>,
     ) -> Result<(), crate::ImportError> {
         let candidate_key = command.candidate_key.clone();
         let import_id = command.import_id.clone();
-        self.services.import_cancels.register(&candidate_key, &import_id);
-        if let Err(ended) =
-            self.worker.send(crate::service::ImportWorkerMessage::Import { command, expectation })
-        {
+        let cancelled = self.services.import_cancels.register(&candidate_key, &import_id);
+        let linked = link
+            .map(|link| {
+                LinkRead::start(
+                    self.release_reads.clone(),
+                    &self.tasks,
+                    link,
+                    self.services.catalogs.new_work(),
+                    cancelled,
+                )
+            })
+            .transpose();
+        let sent = match linked {
+            Ok(linked) => self
+                .worker
+                .send(crate::service::ImportWorkerMessage::Import { command, expectation, linked })
+                .map_err(|ended| ended.end.into()),
+            // The service is closing its work, so it takes no import.
+            Err(_) => Err(crate::ImportError::Stopped),
+        };
+        if let Err(error) = sent {
             self.services.import_cancels.forget(&candidate_key, &import_id);
             self.release_import_claim(&candidate_key, &import_id).await?;
-            return Err(ended.end.into());
+            return Err(error);
         }
         Ok(())
     }

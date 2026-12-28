@@ -11,9 +11,8 @@ use std::{path::PathBuf, sync::Arc};
 /// Import command sent to the service worker.
 ///
 /// Carries only identifiers, never provider payloads. The worker consumes the
-/// candidate's stored draft and its prepared cover bytes; the one provider
-/// work it does is fetching the Discogs pictures of the artists it creates.
-///
+/// candidate's stored draft and its prepared cover bytes, and the releases
+/// the draft links as they are read from the Import click on.
 #[derive(Debug)]
 pub struct ImportCommand {
     pub import_id: String,

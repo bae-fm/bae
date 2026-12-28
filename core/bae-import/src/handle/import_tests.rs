@@ -15,23 +15,22 @@ use bae_util::test_channels::HANG_GUARD;
 /// A file the scan read that changes before the import stages it fails the
 /// import before any row: the release's rows describe the file the scan
 /// read, and coven would record the one it finds. The files are checked
-/// against the scan before the rest of the release's entry is asked for, and
-/// staged after it answers, so a change while the answer is held reaches only
-/// the staging.
+/// against the scan before the import takes the releases its draft links, and
+/// staged after, so a change between the two reaches only the staging.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_file_changed_after_its_scan_fails_the_import_before_any_row() {
     let pick = unread_link().await;
-    pick.host.hold(RELEASE_GROUP);
+    let checked = pick.handle.hold_imports(crate::import_cancel::HoldPoint::Checked);
 
     let mut events = pick.handle.every_event();
     let import_id = pick.handle.start_import(&pick.key).await.unwrap().expect_queued();
-    pick.host.wait_for_request(RELEASE_GROUP, pick.asked(1)).await;
+    checked.reached().await;
     let changed = pick.tmp.path().join("watched/Album/02 Track.flac");
     pick.tmp
         .open_with(&changed, std::fs::OpenOptions::new().write(true))
         .set_modified(std::time::SystemTime::now())
         .expect("set the file's modification time");
-    pick.host.release();
+    checked.release();
 
     let error = await_import_outcome(&mut events, &import_id)
         .await
@@ -44,6 +43,85 @@ async fn a_file_changed_after_its_scan_fails_the_import_before_any_row() {
         "the failed import wrote no release and no release file"
     );
     shut_down(pick.handle).await;
+}
+
+/// Each Import click starts the read of its release's entry, so a folder whose
+/// entry is slow to answer holds up no read of the folder queued behind it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_queued_folders_entry_is_read_while_the_folder_ahead_waits_for_its_own() {
+    let host = bae_util::test_host::FakeHost::start().await;
+    let waits = std::sync::Arc::new(coven::PollingClock::new(std::sync::Arc::new(
+        coven::FixedClock::new(std::time::UNIX_EPOCH),
+    )));
+    let http = bae_util::http::Http::for_test()
+        .serve("musicbrainz.org", host.base_url())
+        .serve("coverartarchive.org", host.base_url())
+        .on_clock(waits);
+    let folders = [("First", "release-1", "group-1"), ("Second", "release-2", "group-2")];
+    for (_, release, group) in folders {
+        let document = bae_catalogs::musicbrainz::MbReleaseResponse {
+            media: vec![bae_catalogs::test_releases::mb_medium(vec![
+                bae_catalogs::test_releases::mb_track(1, "Track One"),
+                bae_catalogs::test_releases::mb_track(2, "Track Two"),
+            ])],
+            ..bae_catalogs::test_releases::mb_release(release, group, "Album Title")
+        };
+        host.route(&format!("ws/2/release/{release}"), 200, serde_json::to_vec(&document).unwrap());
+        // The pick fails to read the group, so the import asks for it.
+        host.route(&format!("ws/2/release-group/{group}"), 500, "");
+    }
+    let providers = FakeCatalogs::over(http.clone()).providers();
+    let (parts, db, tmp) = setup_test_import_with(providers, http).await;
+    let tables = crate::tables::ImportTables::new(db.clone());
+    let mut candidates = Vec::new();
+    for (name, _, _) in folders {
+        candidates.push(unscanned_candidate(&tables, &tmp, name).await);
+    }
+    let folders_found: Vec<_> =
+        candidates.iter().map(|(candidate, ..)| candidate.clone()).collect();
+    rescan_all_into(&tables, &folders_found).await;
+    let handle = parts.start().await.unwrap();
+    for ((_, key, _), (_, release, _)) in candidates.iter().zip(folders) {
+        handle.select_candidate_file_tags(key.clone()).await.unwrap();
+        handle
+            .select_candidate_release(
+                key.clone(),
+                bae_identify::PressingLink {
+                    record: bae_catalogs::records::LookupRef::new(
+                        bae_catalogs::catalog::LookupCatalog::MusicBrainz,
+                        release.to_string(),
+                    ),
+                    partners: vec![],
+                },
+                crate::CatalogApplySteps::unread(),
+            )
+            .await
+            .expect("the pick reads the release");
+    }
+    let mut picked = Vec::new();
+    for (_, _, group) in folders {
+        let path = format!("ws/2/release-group/{group}");
+        host.reroute(&path, 200, serde_json::json!({ "id": group }).to_string());
+        picked.push(host.count_containing(&path));
+    }
+    host.hold("ws/2/release-group/group-1");
+
+    let mut events = handle.every_event();
+    let mut imports = Vec::new();
+    for (_, key, _) in &candidates {
+        imports.push(handle.start_import(key).await.unwrap().expect_queued());
+    }
+    // The first folder's entry is unanswered, and the second's is asked for.
+    host.wait_for_request("ws/2/release-group/group-1", picked[0] + 1).await;
+    host.wait_for_request("ws/2/release-group/group-2", picked[1] + 1).await;
+    host.release();
+
+    for import_id in imports {
+        await_import_outcome(&mut events, &import_id)
+            .await
+            .unwrap_or_else(|error| panic!("import failed: {error}"));
+    }
+    shut_down(handle).await;
 }
 
 /// The import reads the album pick with the preparation and deletes the pick

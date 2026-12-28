@@ -143,7 +143,6 @@ impl ImportService {
             diagnostics.clone(),
             tasks.clone(),
         );
-        let release_reads_for_worker = release_reads.clone();
         #[expect(
             clippy::disallowed_methods,
             reason = "the import service is a composition root: it owns this thread and stops it"
@@ -160,7 +159,6 @@ impl ImportService {
                     records,
                     tables,
                     catalogs,
-                    release_reads: release_reads_for_worker,
                     clock,
                     ids,
                     files,
@@ -172,8 +170,8 @@ impl ImportService {
 
                 while let Some(message) = commands_rx.recv().await {
                     match message {
-                        ImportWorkerMessage::Import { command, expectation } => {
-                            service.do_import(command, expectation).await
+                        ImportWorkerMessage::Import { command, expectation, linked } => {
+                            service.do_import(command, expectation, linked).await
                         }
                         ImportWorkerMessage::Shutdown => break,
                         #[cfg(test)]
@@ -189,8 +187,8 @@ impl ImportService {
                 // taken. The stop cancelled it, so taking it up ends its
                 // claim.
                 while let Ok(message) = commands_rx.try_recv() {
-                    if let ImportWorkerMessage::Import { command, expectation } = message {
-                        service.do_import(command, expectation).await
+                    if let ImportWorkerMessage::Import { command, expectation, linked } = message {
+                        service.do_import(command, expectation, linked).await
                     }
                 }
             });

@@ -948,6 +948,10 @@ non_owner_types = [
     # stores, and the window's entities and focus. Each points at what the window keeps, and
     # ends none of it.
     "bae_gpui::search_card::SearchCardParts",
+    # What the import worker is told, and the read of the releases a queued
+    # import's draft links, which its message gives the worker the result of.
+    "bae_import::service::ImportWorkerMessage",
+    "bae_import::service::link_read::LinkRead",
 ]
 
 # Values an owner makes for its caller's one operation, view or read and
