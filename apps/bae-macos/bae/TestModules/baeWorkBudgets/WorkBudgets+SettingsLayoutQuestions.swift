@@ -7,7 +7,9 @@ extension WorkBudgets {
         // opens and closes.
         .settings(.chooseStorageCacheLimit): 29,
         .settings(.toggleAskBeforeUnpinning): 2,
-        .settings(.retryStorageRead): 101,
+        // The form's row words and its closing note lay out with the rest of
+        // the pane, which the read shows in place of its failure.
+        .settings(.retryStorageRead): 121,
         .settings(.addSettingsFilenameValue): 97,
         .settings(.addSettingsFolderValue): 94,
         .saveFormat(.add): 1105,

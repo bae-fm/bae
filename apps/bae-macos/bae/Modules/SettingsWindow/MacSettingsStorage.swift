@@ -189,6 +189,9 @@ struct StorageSettingsForm: View {
 
 /// A storage row's title over its note.
 private struct SettingsStorageRowWords: View {
+    @CountsBody(SettingsStorageRowWords.self)
+    private var countsBody
+
     let title: LocalizedStringKey
     let note: LocalizedStringKey
 
@@ -199,15 +202,20 @@ private struct SettingsStorageRowWords: View {
                 .themeText(.detail)
                 .foregroundStyle(Theme.textSecondary)
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// The note that closes the pane, under its last section.
 private struct LocalReleasesNote: View {
+    @CountsBody(LocalReleasesNote.self)
+    private var countsBody
+
     var body: some View {
         Text(
             "Local releases stay in your folders, and bae does not count them here."
         )
+        .countsLayout(countsBody)
     }
 }
 
@@ -225,10 +233,15 @@ private func shownBeforeReset(
 /// The closing note under the Pinned section, while no section of the data
 /// from before a reset follows it.
 private struct PinnedLocalReleasesNote: View {
+    @CountsBody(PinnedLocalReleasesNote.self)
+    private var countsBody
+
     let deletion: DeviceStorageStore
     let measured: UInt64?
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         if shownBeforeReset(deletion, measured: measured) == nil {
             LocalReleasesNote()
         }

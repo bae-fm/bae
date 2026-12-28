@@ -22,6 +22,12 @@ extension WorkBudgets {
                     "BeforeResetSection": [.body: 2]
                 ]
             ),
+            (
+                "the note under the Pinned section reads whether the From before the reset section shows, as the deletion starts and as it ends",
+                [
+                    "PinnedLocalReleasesNote": [.body: 2]
+                ]
+            ),
         ]
     )
 }

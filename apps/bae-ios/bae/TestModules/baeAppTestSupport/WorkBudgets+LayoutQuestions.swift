@@ -32,14 +32,16 @@ extension WorkBudgets {
         .openLibraries: 100,
         .leaveLibraries: 0,
         .openLibraryDetails: 117,
-        .askToRemoveLibrary: 68,
-        .removeLibrary: 83,
+        // A busy library's row ends with a ring in two progress containers,
+        // one for the removal's steps and one for the opening's.
+        .askToRemoveLibrary: 78,
+        .removeLibrary: 99,
         .switchLibrary: 230,
         // The total covers the screens from the library closing to the welcome
         // asking about the removal. Repeated runs ask the same total, so a
         // higher one comes from a change to the views on those screens, not
         // from timing.
-        .removeOpenLibrary: 442,
+        .removeOpenLibrary: 465,
         .openTransferActivity: 110,
         .closeTransferActivity: 0,
         .closeActivityWhileMetadataWaits: 0,
@@ -336,8 +338,10 @@ extension WorkBudgets {
         .askToDeleteSavedCode: 0,
         .deleteSavedCode: 0,
         .openWelcomeLibraryDetails: 55,
-        .askToRemoveWelcomeLibrary: 177,
-        .removeWelcomeLibrary: 193,
+        // The busy row's ring is in two progress containers, as in
+        // `.askToRemoveLibrary`.
+        .askToRemoveWelcomeLibrary: 200,
+        .removeWelcomeLibrary: 219,
         .people(.openPeople): 186,
         .people(.addDeviceFromMenu): 221,
         .people(.inviteFromMenu): 423,

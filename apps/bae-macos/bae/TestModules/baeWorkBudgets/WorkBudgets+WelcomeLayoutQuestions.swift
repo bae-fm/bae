@@ -28,7 +28,9 @@ extension WorkBudgets {
         .welcome(.typeCreatorName): 90,
         .welcome(.askToDeleteBeforeReset): 0,
         .welcome(.cancelDeleteBeforeReset): 0,
-        .welcome(.confirmDeleteBeforeReset): 3,
+        // The From before the reset section lays its words and its note out
+        // again as its button gives way to the deletion's ring.
+        .welcome(.confirmDeleteBeforeReset): 15,
         .welcome(.restoreFromCode): 258,
         .welcome(.readRestoreCodeWithoutKey): 397,
         .welcome(.addS3Key): 309,

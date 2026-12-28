@@ -117,6 +117,9 @@ BODY_ONLY = {
     f"{IOS}IosLibrary/IosLibraryAlbums.swift:GroupedSection": (
         "its body is a section whose heading the scroll view pins"
     ),
+    f"{IOS}IosSettings/IosSettingsStorage.swift:BeforeResetSection": (
+        ONE_COUNTED_VIEW
+    ),
     f"{APP}ImportWindow/ImportListSplit.swift:SplitRoot": HOSTED_ROOT,
     f"{APP}bae/MacSearchCardContainer.swift:MacSearchCardContainer": (
         ONE_COUNTED_VIEW
@@ -157,6 +160,10 @@ BODY_ONLY = {
     f"{APP}SettingsWindow/MacSettingsSaveAs.swift:FormatsSection": SECTION,
     f"{APP}SettingsWindow/MacSettingsStorage.swift:AskBeforeUnpinningRow": (
         OWN_ROW
+    ),
+    f"{APP}SettingsWindow/MacSettingsStorage.swift:BeforeResetSection": SECTION,
+    f"{APP}SettingsWindow/MacSettingsStorage.swift:PinnedLocalReleasesNote": (
+        ONE_COUNTED_VIEW
     ),
     f"{APP}SettingsWindow/MacSettingsTransfers.swift:PauseSwitch": (
         ONE_COUNTED_VIEW

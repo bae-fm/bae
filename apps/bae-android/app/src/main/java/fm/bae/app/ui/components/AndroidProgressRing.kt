@@ -85,10 +85,11 @@ fun LoadingRing(
     val loading = stringResource(R.string.progress_loading)
     Box(
         modifier =
-            modifier.semantics {
-                contentDescription = loading
-                progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
-            },
+            modifier
+                .semantics {
+                    contentDescription = loading
+                    progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+                }.countsLayout("LoadingRing"),
         contentAlignment = Alignment.Center,
     ) {
         content()
