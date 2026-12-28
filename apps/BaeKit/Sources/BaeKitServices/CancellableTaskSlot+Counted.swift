@@ -24,13 +24,14 @@ extension CancellableTaskSlot {
     /// that counts in `unanswered` until it returns, and then run `rest` in
     /// the same run, uncounted, with what `command` returned: for a read that
     /// a question follows. A cancelled run runs no `rest`, and logs `label`,
-    /// which names the read.
+    /// which names the read. Returns the run's task.
+    @discardableResult
     public func replace<Value: Sendable>(
         _ label: String,
         counting unanswered: UnansweredCount?,
         _ command: @escaping @MainActor () async -> Value,
         then rest: @escaping @MainActor (Value) async -> Void
-    ) {
+    ) -> Task<Void, Never> {
         replace(task: {
             UnansweredCommand.task(counting: unanswered, command) { ended in
                 guard !Task.isCancelled else {

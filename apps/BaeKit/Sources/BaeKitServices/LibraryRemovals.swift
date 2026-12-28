@@ -9,9 +9,10 @@ private let logger = Logger.bae("LibraryRemovals")
 /// Removing libraries from this device, what a removal would lose for the
 /// person to confirm first, and a removal that left the store but not this
 /// device's files for it. Core reads that last one from disk, so it
-/// shows again after the app restarts. Process-wide, so a removal started in
-/// Settings and one started where libraries are listed finish in the same
-/// place.
+/// shows again after the app restarts. Process-wide, so the screens that list
+/// libraries share its one removal at a time: the start of a removal ends a
+/// count under way with the question that follows it, and a count waits for
+/// a finishing that runs.
 @MainActor
 @Observable
 public final class LibraryRemovals {
@@ -24,6 +25,9 @@ public final class LibraryRemovals {
     }
 
     private var counting: (libraryId: String, progress: LibraryOpenProgress)?
+    /// The one count under way, and the question that follows it.
+    @ObservationIgnored
+    private let countAndQuestion = CancellableTaskSlot()
 
     /// The operation's step sources for one library row.
     public func progress(for libraryId: String) -> LibraryRemovalProgress? {
@@ -130,14 +134,39 @@ public final class LibraryRemovals {
         self.finishUnfinished = finishUnfinished
     }
 
-    /// What removing `library`, which isn't open, would lose, for the
-    /// person to confirm first; nil after a failure, kept as `failed`, and
-    /// once the caller's task is cancelled. A library that can't open isn't
-    /// opened to count. A finishing lets no removal start, so the count waits
-    /// for one that runs.
-    public func loss(closedLibrary library: BridgeLibrary) async
-        -> RemovalLoss?
-    {
+    /// Count what removing `library`, which isn't open, would lose, then run
+    /// `question`, which asks the person to confirm it, or runs with nil
+    /// after a failure, kept as `failed`. One count runs at a time: another
+    /// count, and `dropCount`, end it with its question. Returns the
+    /// count's task, which the screen that asked cancels as it goes.
+    @discardableResult
+    public func count(
+        closedLibrary library: BridgeLibrary,
+        then question: @escaping @MainActor (RemovalLoss?) async -> Void
+    ) -> Task<Void, Never> {
+        countAndQuestion.replace(
+            "removal count of \(library.id)",
+            counting: unanswered
+        ) {
+            await self.loss(closedLibrary: library)
+        } then: { loss in
+            await question(loss)
+        }
+    }
+
+    /// End the count under way with its question, as another action on the
+    /// listed libraries starts. Every removal does so as it starts, since a
+    /// question answered while it runs would start a second one.
+    public func dropCount() {
+        countAndQuestion.cancel()
+        if counting != nil { counting = nil }
+    }
+
+    /// What removing `library` would lose; nil after a failure, kept as
+    /// `failed`, and once the caller's task is cancelled. A library that
+    /// can't open isn't opened to count. A finishing lets no removal start,
+    /// so the count waits for one that runs.
+    func loss(closedLibrary library: BridgeLibrary) async -> RemovalLoss? {
         while isRetrying { await task?.value }
         guard !Task.isCancelled else { return nil }
         dismissFailure()
@@ -168,6 +197,8 @@ public final class LibraryRemovals {
             logger.error(
                 "Couldn't read what removing \(library.id) loses: \(String(reflecting: error))"
             )
+            // A count that was ended asks the person nothing.
+            guard !Task.isCancelled else { return nil }
             failed = DisplayError(error)
                 .map {
                     FailedRemoval(library: library, error: $0, retry: .ask)
@@ -227,6 +258,7 @@ public final class LibraryRemovals {
     ) -> Task<Void, Never> {
         precondition(task == nil, "one library removal at a time")
         let steps = makeRemovalSteps()
+        dropCount()
         removing = RunningRemoval(
             libraryId: library.id,
             sources: LibraryRemovalSources(
@@ -301,6 +333,7 @@ public final class LibraryRemovals {
             "Retry shows only for an unfinished removal"
         )
         precondition(task == nil, "one library removal at a time")
+        dropCount()
         let steps = makeFinishingSteps()
         finishing = steps
         let task = UnansweredCommand.task(counting: unanswered) { [self] in

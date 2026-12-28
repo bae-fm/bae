@@ -28,25 +28,29 @@ public final class WelcomeListings {
     }
 
     /// Remove a library that isn't open, once the person confirmed `loss`,
-    /// then read both lists again.
+    /// then run `ended` and read both lists again.
     public func remove(
         closedLibrary library: BridgeLibrary,
         losing loss: RemovalLoss,
         with removals: LibraryRemovals,
-        from setup: LibrarySetup
+        from setup: LibrarySetup,
+        ended: () -> Void
     ) async {
         await removals.remove(closedLibrary: library, losing: loss).value
+        ended()
         await load(from: setup)
     }
 
-    /// Finish removing `library`, whose removal stopped
-    /// partway, then list the libraries again.
+    /// Finish removing `library`, whose removal stopped partway, then run
+    /// `ended` and list the libraries again.
     public func finishRemoving(
         _ library: BridgeLibrary,
         with removals: LibraryRemovals,
-        from setup: LibrarySetup
+        from setup: LibrarySetup,
+        ended: () -> Void
     ) async {
         await removals.finishRemoving(library: library).value
+        ended()
         await load(from: setup)
     }
 

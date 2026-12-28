@@ -1,9 +1,9 @@
 import BaeKit
-import BaeKitServices
 import BaeKitStore
 import FakeCore
 import Testing
 
+@testable import BaeKitServices
 @testable import MacServices
 @testable import ShotsHarness
 @testable import baeTestSupport

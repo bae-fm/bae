@@ -1,3 +1,4 @@
+import BaeKitServices
 import Testing
 
 @testable import bae
@@ -90,8 +91,10 @@ struct CreateLibrarySmokeTests {
         let open = AppHost.delegate.appService?.libraryId
         for library in try await services.host.listLibraries().libraries
         where library.id != kept && library.id != open {
+            var counted: RemovalLoss?
+            await removals.count(closedLibrary: library) { counted = $0 }.value
             let loss = try #require(
-                await removals.loss(closedLibrary: library),
+                counted,
                 "what removing \(library.id) loses: \(String(describing: removals.failed))"
             )
             await removals.remove(closedLibrary: library, losing: loss).value

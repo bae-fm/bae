@@ -97,7 +97,8 @@ struct WelcomeListingsTests {
             closedLibrary: library,
             losing: .counted(holdsUnsent: false),
             with: removals,
-            from: setup
+            from: setup,
+            ended: {}
         )
 
         let calls = await bridge.calls

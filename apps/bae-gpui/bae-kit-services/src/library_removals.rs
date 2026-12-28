@@ -197,8 +197,8 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
         }
     }
 
-    /// Drop a removal not yet confirmed, as the screen that asked goes away. A failed one stays
-    /// to be said.
+    /// Drop a count or a question not yet confirmed, as the screen that asked goes away or asks
+    /// about something else. A failed removal stays to be said.
     pub fn withdraw(&mut self, cx: &mut Context<Self>) {
         if self.failure().is_none() {
             self.dismiss(cx);

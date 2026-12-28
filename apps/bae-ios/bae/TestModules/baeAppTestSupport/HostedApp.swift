@@ -57,7 +57,8 @@ struct HostedApp {
             let libraries = try await self.ready.setup.listLibraries().libraries
             let temporary = try XCTUnwrap(libraries.first { $0.id == createdID })
             let removals = self.ready.removals
-            let loss = await removals.loss(closedLibrary: temporary)
+            var loss: RemovalLoss?
+            await removals.count(closedLibrary: temporary) { loss = $0 }.value
             await removals.remove(closedLibrary: temporary, losing: try XCTUnwrap(loss)).value
             XCTAssertNil(removals.failed)
             XCTAssertNil(removals.unfinishedError)

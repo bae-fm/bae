@@ -494,6 +494,78 @@ async fn leaving_the_screen_stops_the_removal_read(_cx: &mut TestAppContext) {
     app.finish();
 }
 
+/// Choose Remove… on the home library, whose count the test holds.
+fn ask_and_hold_the_count(app: &mut FakeApp) {
+    app.host.line.hold("unsent_before_removal");
+    open_row_menu(app);
+    choose_line(&mut app.window, "Remove…");
+    app.cx.run_until_parked();
+}
+
+#[gpui::test]
+async fn finishing_a_removal_drops_another_librarys_count(_cx: &mut TestAppContext) {
+    let mut stopped = FakeLibrary::new("library-3");
+    stopped.library.name = Some("Stopped library".into());
+    stopped.library.state = BridgeLibraryState::DeletionUnfinished {
+        line_key: "core.error.deletion_unfinished".into(),
+    };
+    let mut host = unreadable_then(synced_library());
+    host.libraries.push(Arc::new(stopped));
+    let mut app = welcome(host).await;
+    ask_and_hold_the_count(&mut app);
+    app.host.line.hold("finish_deletion");
+    app.window.click("library-more-library-3");
+    app.cx.run_until_parked();
+    choose_line(&mut app.window, "Finish removing");
+    app.cx.run_until_parked();
+
+    app.host.line.release("unsent_before_removal");
+    assert!(!app.host.line.hand_on_next(), "the count has nothing to answer");
+    assert!(app.window.visual.debug_bounds("alert-answer-0").is_none());
+    app.host.line.release("finish_deletion");
+    app.settle().unwrap();
+    assert!(app.window.visual.debug_bounds("alert-answer-0").is_none());
+    assert!(app.window.visual.debug_bounds("library-more-library-3").is_none());
+    assert!(app.window.visual.debug_bounds("open-library-library-2").is_some());
+    assert!(app.host.line.arguments("remove_library").is_empty());
+    app.finish();
+}
+
+#[gpui::test]
+async fn discarding_an_installation_drops_a_librarys_count(_cx: &mut TestAppContext) {
+    let host = unreadable_then(synced_library());
+    host.bootstrap.damaged_join("damaged-library".into());
+    let mut app = welcome(host).await;
+    ask_and_hold_the_count(&mut app);
+    app.window.click("welcome-discard");
+    app.cx.run_until_parked();
+
+    app.host.line.release("unsent_before_removal");
+    assert!(!app.host.line.hand_on_next(), "the count has nothing to answer");
+    app.settle().unwrap();
+    // The Discard question is the one alert: its Cancel leaves none.
+    app.window.click("alert-answer-1");
+    app.settle().unwrap();
+    assert!(app.window.visual.debug_bounds("alert-answer-0").is_none());
+    assert!(app.host.line.arguments("remove_library").is_empty());
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_failed_removal_is_said_before_the_lists_are_read_again(_cx: &mut TestAppContext) {
+    let host = unreadable_then(synced_library());
+    host.removals.answer_removal(Err(diagnostic(BridgeErrorCategory::Network, "offline")));
+    let mut app = welcome(host).await;
+    ask_to_remove(&mut app, "Remove…");
+    app.host.line.hold("list_libraries");
+    app.window.click("alert-answer-0");
+    app.settle().unwrap();
+    assert!(shows(&mut app, "Could not remove Home\u{a0}library"), "{:?}", texts(&mut app));
+    app.host.line.release("list_libraries");
+    app.settle().unwrap();
+    app.finish();
+}
+
 #[gpui::test]
 async fn cancel_removal_keeps_the_library(_cx: &mut TestAppContext) {
     let mut app = welcome(unreadable_then(synced_library())).await;

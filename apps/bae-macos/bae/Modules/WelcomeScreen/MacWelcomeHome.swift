@@ -203,9 +203,7 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
                             progress: removals.progress(for:),
                             openFailure: openFailureInList,
                             unreadableInstallation: unreadableInstallation,
-                            onDiscardInstallation: { libraryId in
-                                Task { await askToDiscard(libraryId) }
-                            },
+                            onDiscardInstallation: { discard($0) },
                             onResetFromCloud: { onResetFromCloud($0.id) },
                             onOpen: { onOpenLibrary($0.id) },
                             onFinish: { onFinishReplacement($0.id, $1) },
@@ -265,14 +263,11 @@ extension MacWelcomeHome {
     /// Read what removing `library` would lose and ask about it, in place of
     /// the question an earlier Remove still reads for.
     private func startRemoving(_ library: BridgeLibrary) {
-        removalQuestion.replace(
-            "removal count of \(library.id)",
-            counting: removals.unanswered
-        ) {
-            await removals.loss(closedLibrary: library)
-        } then: { loss in
-            await askToRemove(library, losing: loss)
-        }
+        removalQuestion.replace(task: {
+            removals.count(closedLibrary: library) { loss in
+                await askToRemove(library, losing: loss)
+            }
+        })
     }
 
     /// Ask about removing `library`, losing `loss`, and remove it. No `loss`
@@ -291,7 +286,7 @@ extension MacWelcomeHome {
     }
 
     /// Remove `library`, losing `loss`, which the person agreed to, so nothing
-    /// cancels the removal. A failure is offered back as an alert.
+    /// cancels the removal.
     private func remove(
         _ library: BridgeLibrary,
         losing loss: RemovalLoss
@@ -302,20 +297,45 @@ extension MacWelcomeHome {
                 closedLibrary: library,
                 losing: loss,
                 with: removals,
-                from: setup
+                from: setup,
+                ended: offerRetryApart
             )
-        } then: { _ in
-            await offerRetry()
         }
     }
 
     /// Finish removing `library`, whose removal stopped partway.
     private func finishRemoving(_ library: BridgeLibrary) {
+        // Dropped at the press: the command starts the removal in a later
+        // turn, and a count that ends before then would ask.
+        removals.dropCount()
         UnansweredCommand.task(counting: setup.unanswered) {
-            await listings.finishRemoving(library, with: removals, from: setup)
-        } then: { _ in
-            await offerRetry()
+            await listings.finishRemoving(
+                library,
+                with: removals,
+                from: setup,
+                ended: offerRetryApart
+            )
         }
+    }
+
+    /// Offer a removal's failure back as the removal ends, not once the lists
+    /// are read again: the rows are on again when it ends, and what a press on
+    /// them starts would drop a failure not yet said, or ask about something
+    /// else over it. The question is no part of the removal's command, which
+    /// goes on to read the lists.
+    private func offerRetryApart() {
+        UnansweredCommand.apart {
+            _ = Task { await offerRetry() }
+        }
+    }
+
+    /// Ask whether to discard the unreadable unfinished join or restore of
+    /// `libraryId`. A removal's question would come over this one, so its
+    /// count is dropped, at the press: one that ended before the task ran
+    /// would ask first.
+    private func discard(_ libraryId: String) {
+        removals.dropCount()
+        Task { await askToDiscard(libraryId) }
     }
 
     /// Ask whether to discard the unreadable unfinished join or restore of

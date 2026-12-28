@@ -6905,8 +6905,8 @@ A Mac lists its libraries the same
 way under **Your libraries**: a click on one opens it, and its ⋯ button, or a
 right click, holds **Remove…**, or **Delete…** for one never synced. Before it
 asks, bae counts what the removal would lose; choosing **Remove…** or
-**Delete…** again, or leaving the first screen, stops that count, and no
-question shows for it. A question already showing closes when a step that adds
+**Delete…** again, *Finish removing*, *Discard…*, or leaving the first screen,
+stops that count, and no question shows for it. A question already showing closes when a step that adds
 a library takes the first screen's place, as a join that resumes on its own
 does. A library that can't be read, or whose reset, restore or removal stopped
 partway, says so under its name, and its menu offers to finish it first. A
@@ -8437,8 +8437,11 @@ fail, saying the laptop left the library and its files are still on it.
   libraries, and a try that fails opens the dialog again with its new reason, on
   the Libraries screen that shows then or else on the next one. A removal asked
   for while that *Retry* runs, as from the open library's sync page, is counted
-  and asked about once it ends. On a Mac, another *Remove*, or leaving the first
-  screen, before a count ends drops that count's question.
+  and asked about once it ends. bae runs one removal at a time. On a Mac,
+  Windows and Linux the other rows stay on while a count runs, and another
+  *Remove*, *Finish removing* or *Discard…*, or leaving the first screen, before
+  the count ends drops that count's question. A removal that fails there is said
+  as it ends, before the lists are read again.
 - **Unsent edits.** Dan's laptop still holds edits it hasn't sent. Before
   removing, bae asks coven what this device hasn't sent, and the confirmation
   says so: it leads with "Unsent changes will be lost", which a Mac's alert

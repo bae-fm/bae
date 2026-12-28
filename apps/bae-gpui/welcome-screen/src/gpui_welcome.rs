@@ -429,7 +429,10 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
         self.enter_flow(Flow::Create(create), vec![events], cx);
     }
 
+    /// Ask whether to discard the unreadable unfinished join or restore. A removal's question
+    /// would come over this one, so it is withdrawn.
     fn ask_to_discard(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.removals.update(cx, LibraryRemovals::withdraw);
         let strings = self.context.strings.read(cx);
         let title = text!(strings, Localizable, "Discard the unfinished join?").into_owned();
         let message = text!(strings, Core, "ui.gpui.join.discard.message").into_owned();

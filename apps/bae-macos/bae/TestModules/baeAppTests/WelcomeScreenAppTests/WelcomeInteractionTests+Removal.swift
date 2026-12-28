@@ -95,6 +95,110 @@ extension WelcomeInteractionTests {
         )
     }
 
+    @Test("Finish removing drops another library's count and its question")
+    func finishingARemovalDropsAnotherLibrarysCount() async throws {
+        let stopped = Self.stoppedRemoval
+        try await WelcomeWindow.with(libraries: [Self.library, stopped]) {
+            welcome in
+            try await welcome.withKeyFocus {
+                let line = welcome.host.line
+                line.hold(call: "unsentBeforeRemoval")
+                line.hold(call: "finishDeletion")
+                try await welcome.openLibraryMenu()
+                try OpenMenu.press("Delete…")
+                try await welcome.held("unsentBeforeRemoval")
+                try await welcome.settle()
+                // The counting row has no menu, so this is the stopped one's.
+                try await welcome.openLibraryMenu()
+                try OpenMenu.press("Finish removing")
+                try await welcome.held("finishDeletion")
+                line.release(call: "unsentBeforeRemoval")
+                try await welcome.settle()
+                #expect(welcome.window.attachedSheet == nil)
+                line.release(call: "finishDeletion")
+                try await welcome.settle {
+                    try welcome.libraryRow(stopped.title) == nil
+                }
+                #expect(welcome.window.attachedSheet == nil)
+                #expect(try welcome.libraryRow(Self.library.title) != nil)
+            }
+            #expect(welcome.calls("removeLibrary").isEmpty)
+        }
+    }
+
+    @Test("Discard drops a library's count and its question")
+    func discardingAnInstallationDropsALibrarysCount() async throws {
+        try await WelcomeWindow.with(
+            libraries: [Self.library],
+            prepare: { host in
+                host.unfinished.unreadableInstallation.change {
+                    $0 = "damaged-library"
+                }
+            },
+            { welcome in
+                try await welcome.withKeyFocus {
+                    let line = welcome.host.line
+                    line.hold(call: "unsentBeforeRemoval")
+                    try await welcome.openLibraryMenu()
+                    try OpenMenu.press("Delete…")
+                    try await welcome.held("unsentBeforeRemoval")
+                    try await welcome.settle()
+                    try welcome.press("Discard…")
+                    try await welcome.settle {
+                        welcome.window.attachedSheet != nil
+                    }
+                    line.release(call: "unsentBeforeRemoval")
+                    try await welcome.settle()
+                    try welcome.press("Cancel")
+                    try await welcome.settle {
+                        welcome.window.attachedSheet == nil
+                    }
+                }
+                #expect(welcome.calls("removeLibrary").isEmpty)
+            }
+        )
+    }
+
+    @Test("A removal that failed is said before the lists are read again")
+    func aFailedRemovalIsSaidBeforeTheListsAreReadAgain() async throws {
+        try await WelcomeWindow.with(libraries: [Self.library]) { welcome in
+            welcome.host.removalError.change {
+                $0 = .Diagnostic(
+                    category: .network,
+                    detail: "The storage did not answer"
+                )
+            }
+            try await welcome.withKeyFocus {
+                let line = welcome.host.line
+                try await welcome.askToRemove("Delete…")
+                line.hold(call: "listLibraries")
+                try welcome.press("Delete")
+                try await welcome.held("listLibraries")
+                try await welcome.settle {
+                    try welcome.control("Retry") != nil
+                }
+                try welcome.press("Cancel")
+                try await welcome.settle {
+                    welcome.window.attachedSheet == nil
+                }
+                line.release(call: "listLibraries")
+                try await welcome.settle()
+                #expect(welcome.window.attachedSheet == nil)
+            }
+        }
+    }
+
+    private static var stoppedRemoval: BridgeLibrary {
+        .fake(
+            id: "stopped-library",
+            name: "Stopped library",
+            state: .deletionUnfinished(
+                lineKey: "core.error.deletion_unfinished"
+            ),
+            offersOpen: false
+        )
+    }
+
     @Test("A removal that another try can't finish offers no Retry")
     func aRemovalThatCannotBeRetriedOffersNoRetry() async throws {
         try await Self.launched(leaving: .databaseDamaged, canRetry: false) {
