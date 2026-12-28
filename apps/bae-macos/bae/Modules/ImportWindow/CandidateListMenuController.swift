@@ -184,17 +184,16 @@ final class CandidateListMenuController {
         )
     }
 
-    /// One root's line: its scan state is the glyph, and a failed scan's
-    /// line and causes or the words on a folder that is not watched are the
-    /// tooltip, which a screen reader hears too.
-    private func folderLine(_ folder: BridgeWatchedFolderScanStatus)
-        -> MacMenuEntry
+    /// The mark of `folder`'s scan state: a failed scan's line and causes or
+    /// the words on a folder that is not watched are its tooltip, which a
+    /// screen reader hears too.
+    private func scanAccessory(of folder: BridgeWatchedFolderScanStatus)
+        -> MacMenuAccessory?
     {
-        let accessory: MacMenuAccessory?
         switch folder.status {
         case .scanning(let onNetwork):
             let share = scanShares.source(for: folder.folder.path)
-            accessory = .progress(
+            return .progress(
                 localizedCoreString("ui.import.scan.activity"),
                 id: folder.folder.path,
                 help: onNetwork ? Self.networkLine() : nil
@@ -206,33 +205,38 @@ final class CandidateListMenuController {
             }
         case .failed(let error, let onNetwork):
             let failure = DisplayError(error)
-            accessory = problemAccessory(
+            return problemAccessory(
                 [failure?.line, failure?.detail],
                 onNetwork: onNetwork
             )
         case .notWatched(let reason, let onNetwork):
-            accessory = problemAccessory(
+            return problemAccessory(
                 [reason.words(folder: folder.folder.name)],
                 onNetwork: onNetwork
             )
         case .complete(let onNetwork):
-            accessory =
-                onNetwork
+            return onNetwork
                 ? MacMenuAccessory(
                     symbol: "network",
                     tone: .secondary,
                     words: Self.networkLine()
                 ) : nil
         case .notScanned:
-            accessory = nil
+            return nil
         }
+    }
+
+    /// One root's line, with the mark of its scan state.
+    private func folderLine(_ folder: BridgeWatchedFolderScanStatus)
+        -> MacMenuEntry
+    {
         let refreshing = state.refreshingFolders.contains(
             folder.folder.path
         )
         let submenu = MacMenuSubmenu(
             verbatim: folder.folder.name,
             id: folder.folder.path,
-            accessory: accessory
+            accessory: scanAccessory(of: folder)
         ) {
             MacMenuItem(
                 verbatim: refreshing
