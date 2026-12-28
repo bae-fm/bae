@@ -1,6 +1,7 @@
 //! The now playing bar, casting and the queue over the grid, as their boards show them.
 
 use bae_gpui_app_host::SceneHands;
+use bae_gpui_bae_kit::{BridgeAirPlayCode, BridgeAirPlayCodeRefused};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 use bae_gpui_fixtures::{main_window::publish_position_at, playback as fixture};
 use bae_gpui_shot_staging::MainWindowStage;
@@ -9,13 +10,20 @@ use gpui::{point, px};
 
 use crate::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 14] = [
+pub(super) const SCENES: [Scene<Draw>; 21] = [
     shot("gpui.playback.bar.nothing-played", nothing_played),
     shot("gpui.playback.bar.side-ended", side_ended),
     shot("gpui.playback.bar.side-ended-no-pause", side_ended_no_pause),
     shot("gpui.playback.bar.track-menu", track_menu),
     shot("gpui.playback.bar.waiting-on-cloud", waiting_on_cloud),
     shot("gpui.playback.cast-picker", cast_picker),
+    shot("gpui.playback.cast-picker.owner-deciding", cast_picker_owner_deciding),
+    shot("gpui.playback.cast-pin", cast_pin),
+    shot("gpui.playback.cast-pin.pairing", cast_pin_pairing),
+    shot("gpui.playback.cast-pin.pairing-lost", cast_pin_pairing_lost),
+    shot("gpui.playback.cast-pin.password", cast_pin_password),
+    shot("gpui.playback.cast-pin.refused", cast_pin_refused),
+    shot("gpui.playback.cast-pin.wrong-code", cast_pin_wrong_code),
     shot("gpui.playback.casting", casting),
     shot("gpui.playback.casting.no-volume", casting_no_volume),
     shot("gpui.playback.queue", queue),
@@ -84,6 +92,98 @@ fn cast_picker(
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
     grid(renderer, name, board, fixture::casting(true), |hands| hands.press("Play on…"))
+}
+
+fn cast_picker_owner_deciding(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let mut library = fixture::casting(true);
+    library.receiver_owner_decides = true;
+    grid(renderer, name, board, library, |hands| {
+        hands.host.line.hold("receiver_decision");
+        hands.press("Play on…")?;
+        hands.press("Kitchen")
+    })
+}
+
+/// The grid over `library` after the person chose Kitchen in the Play on popover, and then did
+/// `act`.
+fn cast_to_kitchen(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+    library: FakeLibrary,
+    act: impl FnOnce(&mut SceneHands<'_>) -> gpui::Result<()>,
+) -> gpui::Result<CapturedShot> {
+    grid(renderer, name, board, library, |hands| {
+        hands.press("Play on…")?;
+        hands.press("Kitchen")?;
+        act(hands)
+    })
+}
+
+/// A library whose Kitchen asks for its PIN, and refuses the first one for `refuses_first`.
+fn asking_pin(refuses_first: Option<BridgeAirPlayCodeRefused>) -> FakeLibrary {
+    fixture::kitchen_asks(BridgeAirPlayCode::Pin, "4821", refuses_first)
+}
+
+fn cast_pin(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    cast_to_kitchen(renderer, name, board, asking_pin(None), |hands| hands.type_text("48"))
+}
+
+fn cast_pin_pairing(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    cast_to_kitchen(renderer, name, board, asking_pin(None), |hands| {
+        // The receiver takes the code and has not answered the cast yet.
+        hands.host.line.hold("cast_answer");
+        hands.type_text("4821")?;
+        hands.press("Pair")
+    })
+}
+
+fn cast_pin_wrong_code(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let library = asking_pin(Some(BridgeAirPlayCodeRefused::WrongCode));
+    cast_to_kitchen(renderer, name, board, library, |hands| {
+        hands.type_text("4821")?;
+        hands.press("Pair")
+    })
+}
+
+fn cast_pin_password(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let library = fixture::kitchen_asks(BridgeAirPlayCode::Password, "gardenwall", None);
+    cast_to_kitchen(renderer, name, board, library, |hands| hands.type_text("gardenwall"))
+}
+
+fn cast_pin_refused(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    cast_to_kitchen(renderer, name, board, fixture::kitchen_locked_out(), |_| Ok(()))
+}
+
+fn cast_pin_pairing_lost(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    grid(renderer, name, board, fixture::library(), |hands| {
+        hands.host.libraries[0].publish_playback_failure(Some(fixture::pairing_lost()));
+        hands.settle()
+    })
 }
 
 fn casting(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {

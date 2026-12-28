@@ -3,24 +3,13 @@
 
 use bae_gpui_app_host::FakeApp;
 use bae_gpui_bae_kit::{
-    BridgeAudioOutputProblem, BridgeCastReceiver, BridgeError, BridgeErrorCategory,
-    BridgePlaybackDiagnostic, BridgePlaybackErrorReason, BridgeRendererKind,
+    BridgeError, BridgeErrorCategory, BridgePlaybackDiagnostic, BridgePlaybackErrorReason,
 };
+use bae_gpui_fixtures::playback::pairing_lost;
 use bae_gpui_work_budgets::{answer_playback_alert, pair_again_refused, show_playback_failure};
 use gpui::TestAppContext;
 
 use super::app_stage::{at, click, open, says};
-
-fn receiver() -> BridgeCastReceiver {
-    BridgeCastReceiver {
-        id: "kitchen".into(),
-        name: "Kitchen".into(),
-        kind: BridgeRendererKind::AirPlay,
-        model: None,
-        address: "192.0.2.1".into(),
-        takes_volume: true,
-    }
-}
 
 /// Core's playback values carry `failure`, or none.
 fn publish(app: &mut FakeApp, failure: Option<BridgePlaybackErrorReason>) {
@@ -30,8 +19,7 @@ fn publish(app: &mut FakeApp, failure: Option<BridgePlaybackErrorReason>) {
 
 /// Core says the receiver forgot this computer.
 fn forget(app: &mut FakeApp) {
-    let problem = BridgeAudioOutputProblem::AirPlayPairingLost { receiver: receiver() };
-    publish(app, Some(BridgePlaybackErrorReason::AudioOutput { problem }));
+    publish(app, Some(pairing_lost()));
 }
 
 #[gpui::test]
@@ -41,7 +29,7 @@ async fn pair_again_casts_to_the_receiver_that_forgot_this_computer(_cx: &mut Te
     assert!(says(&mut app, "Could not play on the receiver"));
     let pair = at(&mut app, "Pair again…");
     app.interaction(answer_playback_alert(), |window| click(window, pair));
-    assert_eq!(app.host.line.arguments("cast_to"), ["kitchen"]);
+    assert_eq!(app.host.line.arguments("cast_to"), ["Kitchen"]);
     assert_eq!(app.host.line.call_count("dismiss_failure"), 1);
     app.finish();
 }

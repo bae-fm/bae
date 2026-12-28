@@ -9,6 +9,7 @@ use bae_gpui_bae_kit_services::Cast;
 use crate::{FakeSettings, OwedAnswers};
 
 /// A code the receiver asks for.
+#[derive(Clone)]
 pub struct FakeCode {
     pub request: BridgeAirPlayCodeRequest,
     /// What the person is to enter.

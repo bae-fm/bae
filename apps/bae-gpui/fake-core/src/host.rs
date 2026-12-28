@@ -14,9 +14,10 @@ use crate::progress::Progress;
 use crate::FakeImages;
 use crate::{
     fake_alone, fake_config, fake_library, fake_seed, FakeAlbumBrowse, FakeAlbumCommands,
-    FakeAlbums, FakeAnswers, FakeCast, FakeClosing, FakeOpening, FakePeople, FakePeopleFixtures,
-    FakePlayback, FakePlaylistWrites, FakePlaylists, FakePreviewAudio, FakeQueue, FakeSearch,
-    FakeSettings, FakeTrackLists, FakeUpcoming, FakeUpcomingAnswer, OwedAnswers, RecordedCall,
+    FakeAlbums, FakeAnswers, FakeCast, FakeClosing, FakeCode, FakeOpening, FakePeople,
+    FakePeopleFixtures, FakePlayback, FakePlaylistWrites, FakePlaylists, FakePreviewAudio,
+    FakeQueue, FakeSearch, FakeSettings, FakeTrackLists, FakeUpcoming, FakeUpcomingAnswer,
+    OwedAnswers, RecordedCall,
 };
 
 use crate::{storage::StockStorage, FakeStream};
@@ -263,6 +264,8 @@ pub struct FakeLibrary {
     /// Whether a receiver's owner decides whether to accept a cast, which a test holds in a
     /// `receiver_decision` call.
     pub receiver_owner_decides: bool,
+    /// The codes a receiver asks for while a cast to it connects, in order.
+    pub receiver_codes: Vec<FakeCode>,
     /// How a cast to a receiver ends.
     pub cast_outcome: Result<(), BridgeError>,
     artwork_analyzers: Mutex<Vec<Arc<dyn ArtworkAnalyzerCallback>>>,
@@ -484,6 +487,7 @@ impl FakeLibrary {
             }),
             receivers: Mutex::default(),
             receiver_owner_decides: false,
+            receiver_codes: Vec::new(),
             cast_outcome: Ok(()),
             session: Mutex::default(),
             renamed: Arc::default(),
@@ -725,8 +729,8 @@ impl LibrarySessionHandle for FakeAppHandle {
             line: self.settings.line.clone(),
             settings: Some(self.settings.clone()),
             owner_decides: self.settings.library.receiver_owner_decides,
+            expects_codes: self.settings.library.receiver_codes.clone(),
             outcome: Some(self.settings.library.cast_outcome.clone()),
-            ..Default::default()
         })
     }
 

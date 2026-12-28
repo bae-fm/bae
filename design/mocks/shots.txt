@@ -281,6 +281,13 @@ gpui.playback.bar.side-ended-no-pause
 gpui.playback.bar.track-menu
 gpui.playback.bar.waiting-on-cloud
 gpui.playback.cast-picker
+gpui.playback.cast-picker.owner-deciding
+gpui.playback.cast-pin
+gpui.playback.cast-pin.pairing
+gpui.playback.cast-pin.pairing-lost
+gpui.playback.cast-pin.password
+gpui.playback.cast-pin.refused
+gpui.playback.cast-pin.wrong-code
 gpui.playback.casting
 gpui.playback.casting.no-volume
 gpui.playback.queue
