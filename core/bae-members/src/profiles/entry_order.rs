@@ -82,23 +82,20 @@ coven::read!(
 "#
 );
 
+coven::write!(
+    InsertPlaylistEntry(playlist: &'p str, entry: &'p str, track: &'p str, key: &'p str),
+    r#"
+    INSERT INTO playlist_entries (playlist_id, position_id, track_id, position)
+    VALUES (:playlist, :entry, :track, :key)
+"#
+);
+
 // One entry's position key.
 coven::write!(
     SetEntryKey(playlist: &'p str, entry: &'p str, key: &'p str),
     r#"
     UPDATE playlist_entries SET position = :key
     WHERE playlist_id = :playlist AND position_id = :entry
-"#
-);
-
-// Each entry of the playlist and its position key.
-#[cfg(test)]
-coven::read!(
-    EntryKeys(playlist: String),
-    r#"
-    SELECT held.position_id, held.position
-    FROM playlist_entries AS held
-    WHERE held.playlist_id = :playlist
 "#
 );
 
@@ -201,6 +198,26 @@ impl<'a, 'ctx> PlaylistOrder<'a, 'ctx> {
             BesideEntry::After(_) => self.gap_after(entry)?,
         };
         Ok(Some(gap))
+    }
+
+    /// Add an entry at `gap` for each of `tracks`, in their order, with the
+    /// position ids at the start of `positions`.
+    pub(super) fn add(
+        &self,
+        gap: Gap,
+        positions: &[uuid::Uuid],
+        tracks: &[String],
+    ) -> Result<(), DbError> {
+        let keys = self.keys_in(gap, tracks.len())?;
+        for ((position, track), key) in positions.iter().zip(tracks).zip(&keys) {
+            self.sql.run(&InsertPlaylistEntryParams {
+                playlist: &self.playlist,
+                entry: &position.to_string(),
+                track,
+                key,
+            })?;
+        }
+        Ok(())
     }
 
     /// `count` keys, in order, for entries put at `gap`.

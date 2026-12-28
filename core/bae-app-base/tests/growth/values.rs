@@ -356,8 +356,6 @@ impl GrownLibrary {
             "above" => list(&json!([hex_of(&self.folders.library.root)])),
             "source_path" => Value::Blob(coven::path_bytes(&folder.join(folder_file(0)))),
             "to" => text(MANY_CREDITS_RELEASE),
-            "beside" => text(self.entries[0].to_string()),
-            "moved" if parameter.ty == "String" => text(self.entries[0].to_string()),
             "from" if read.path.contains("identity_merges") => text(person()),
 
             // A place halfway down a list, and a key past its last row for a
@@ -491,7 +489,6 @@ fn shared(name: &str, ty: &str) -> Option<Value> {
         | "acting" | "focus" | "besides" => Value::Null,
         "moved" if ty.starts_with("Option") => Value::Null,
         "moved" if number => Value::Integer(0),
-        "moved" => text("none"),
         "folded" | "folded_before" | "closed" => list(&json!([])),
         "folds_only" | "folds_only_before" | "upward" | "keeps_selected" => yes(false),
         "tab" => text("pending"),

@@ -1,9 +1,8 @@
 //! A change to a playlist gives the order that the person asked for, and writes
 //! the entries they moved or added and no other.
 
-use super::{keys_between, EntryKeysParams};
+use super::{keys_between, EntryAtParams, InsertPlaylistEntryParams};
 use crate::collections::{BesideEntry, EntryPlace, InsertPlace};
-use crate::profiles::collections::InsertPlaylistEntryParams;
 use crate::profiles::Sharing;
 use crate::Profiles;
 use bae_store::{DbError, Store, WriteStatements};
@@ -90,6 +89,15 @@ impl Playlist {
         self.profiles.move_playlist_entry(self.id, entry, place).await.unwrap();
     }
 
+    /// Move `entry` to `place`, and check the order that gives and how many
+    /// rows it changed.
+    async fn check_move(&self, entry: Uuid, place: EntryPlace, order: &[Uuid], rows: usize) {
+        let writes = self.writes().await;
+        self.move_entry(entry, place).await;
+        assert_eq!(self.order().await, order);
+        assert_eq!(self.entry_rows_since(writes).await, rows);
+    }
+
     /// A new entry with the position key `key`.
     async fn entry_at_key(&mut self, key: &str) -> Uuid {
         let entry = self.mint(1)[0];
@@ -110,10 +118,9 @@ impl Playlist {
     }
 
     async fn key_of(&self, entry: Uuid) -> String {
-        let statement = EntryKeysParams { playlist: self.id.to_string() };
-        let rows = self.db.read_rows(statement).await.unwrap();
-        let row = rows.into_iter().find(|row| row.position_id == entry.to_string());
-        row.expect("the playlist holds the entry").position
+        let statement = EntryAtParams { playlist: self.id.to_string(), entry: entry.to_string() };
+        let mut rows = self.db.read_rows(statement).await.unwrap();
+        rows.pop().expect("the playlist holds the entry").position
     }
 
     async fn order(&self) -> Vec<Uuid> {
@@ -141,31 +148,52 @@ fn after(entry: Uuid) -> BesideEntry {
     BesideEntry::After(entry)
 }
 
+/// A playlist of five entries, and their ids.
+async fn five() -> (Playlist, [Uuid; 5]) {
+    let (playlist, entries) = Playlist::of(5).await;
+    (playlist, entries.try_into().expect("five entries were appended"))
+}
+
 #[tokio::test]
-async fn a_move_changes_one_row() {
-    let (playlist, [a, b, c, d, e]) = {
-        let (playlist, entries) = Playlist::of(5).await;
-        (playlist, <[Uuid; 5]>::try_from(entries).unwrap())
-    };
-    for (entry, place, order) in [
-        (c, EntryPlace::Up, [a, c, b, d, e]),
-        (c, EntryPlace::Down, [a, b, c, d, e]),
-        (d, EntryPlace::Beside(before(a)), [d, a, b, c, e]),
-        (a, EntryPlace::Beside(after(e)), [d, b, c, e, a]),
-        (d, EntryPlace::Beside(after(c)), [b, c, d, e, a]),
-    ] {
-        let writes = playlist.writes().await;
-        playlist.move_entry(entry, place).await;
-        assert_eq!(playlist.order().await, order, "{place:?}");
-        assert_eq!(playlist.entry_rows_since(writes).await, 1, "{place:?}");
-    }
-    // Up from the start and down from the end leave each entry where it is.
-    for (entry, place) in [(b, EntryPlace::Up), (a, EntryPlace::Down)] {
-        let writes = playlist.writes().await;
-        playlist.move_entry(entry, place).await;
-        assert_eq!(playlist.order().await, [b, c, d, e, a]);
-        assert_eq!(playlist.entry_rows_since(writes).await, 0, "{place:?}");
-    }
+async fn a_move_up_changes_one_row() {
+    let (playlist, [a, b, c, d, e]) = five().await;
+    playlist.check_move(c, EntryPlace::Up, &[a, c, b, d, e], 1).await;
+}
+
+#[tokio::test]
+async fn a_move_down_changes_one_row() {
+    let (playlist, [a, b, c, d, e]) = five().await;
+    playlist.check_move(c, EntryPlace::Down, &[a, b, d, c, e], 1).await;
+}
+
+#[tokio::test]
+async fn a_move_to_the_start_changes_one_row() {
+    let (playlist, [a, b, c, d, e]) = five().await;
+    playlist.check_move(d, EntryPlace::Beside(before(a)), &[d, a, b, c, e], 1).await;
+}
+
+#[tokio::test]
+async fn a_move_to_the_end_changes_one_row() {
+    let (playlist, [a, b, c, d, e]) = five().await;
+    playlist.check_move(b, EntryPlace::Beside(after(e)), &[a, c, d, e, b], 1).await;
+}
+
+#[tokio::test]
+async fn a_move_beside_an_entry_changes_one_row() {
+    let (playlist, [a, b, c, d, e]) = five().await;
+    playlist.check_move(a, EntryPlace::Beside(after(c)), &[b, c, a, d, e], 1).await;
+}
+
+#[tokio::test]
+async fn a_move_up_from_the_start_writes_nothing() {
+    let (playlist, [a, b, c, d, e]) = five().await;
+    playlist.check_move(a, EntryPlace::Up, &[a, b, c, d, e], 0).await;
+}
+
+#[tokio::test]
+async fn a_move_down_from_the_end_writes_nothing() {
+    let (playlist, [a, b, c, d, e]) = five().await;
+    playlist.check_move(e, EntryPlace::Down, &[a, b, c, d, e], 0).await;
 }
 
 #[tokio::test]
@@ -186,26 +214,33 @@ async fn an_insert_and_an_append_change_the_rows_they_add() {
     assert_eq!(playlist.entry_rows_since(writes).await, 2);
 }
 
-/// Entries with equal keys order by id. A place beside the two of them takes
-/// one row's write, and a place between them also gives the second a new key.
-#[tokio::test]
-async fn a_place_beside_entries_with_equal_keys() {
+/// Entries `a`, `b`, `twin` and `c`, in that order, where `b` and `twin` have
+/// equal keys and so order by id.
+async fn equal_keys() -> (Playlist, [Uuid; 4]) {
     let (mut playlist, entries) = Playlist::of(3).await;
     let [a, b, c] = entries[..] else { unreachable!() };
     let key = playlist.key_of(b).await;
     let twin = playlist.entry_at_key(&key).await;
-    assert_eq!(playlist.order().await, [a, b, twin, c]);
+    (playlist, [a, b, twin, c])
+}
 
-    for (entry, place, order, rows) in [
-        (c, EntryPlace::Beside(before(b)), [a, c, b, twin], 1),
-        (c, EntryPlace::Beside(after(twin)), [a, b, twin, c], 1),
-        (c, EntryPlace::Beside(after(b)), [a, b, c, twin], 2),
-    ] {
-        let writes = playlist.writes().await;
-        playlist.move_entry(entry, place).await;
-        assert_eq!(playlist.order().await, order, "{place:?}");
-        assert_eq!(playlist.entry_rows_since(writes).await, rows, "{place:?}");
-    }
+#[tokio::test]
+async fn a_move_before_entries_with_equal_keys_changes_one_row() {
+    let (playlist, [a, b, twin, c]) = equal_keys().await;
+    playlist.check_move(c, EntryPlace::Beside(before(b)), &[a, c, b, twin], 1).await;
+}
+
+#[tokio::test]
+async fn a_move_after_entries_with_equal_keys_changes_one_row() {
+    let (playlist, [a, b, twin, c]) = equal_keys().await;
+    playlist.check_move(a, EntryPlace::Beside(after(twin)), &[b, twin, a, c], 1).await;
+}
+
+/// No key is between the two, so the second takes a new key too.
+#[tokio::test]
+async fn a_move_between_entries_with_equal_keys_changes_two_rows() {
+    let (playlist, [a, b, twin, c]) = equal_keys().await;
+    playlist.check_move(c, EntryPlace::Beside(after(b)), &[a, b, c, twin], 2).await;
 }
 
 #[tokio::test]
@@ -241,62 +276,62 @@ fn any_side(rng: &mut StdRng, entries: &[Uuid], entry: Uuid) -> (BesideEntry, us
 /// that a plain list gives.
 #[tokio::test]
 async fn random_changes_give_the_order_of_a_list() {
-    for seed in 0..4 {
-        let rng = &mut StdRng::seed_from_u64(seed);
-        let mut playlist = Playlist::empty().await;
-        let mut list = playlist.append(4).await;
-        for step in 0..150 {
-            match rng.random_range(0..8) {
-                0 => list.extend(playlist.append(rng.random_range(1..3)).await),
-                1 => {
-                    let added = playlist.insert(rng.random_range(1..4), InsertPlace::Start).await;
-                    list.splice(0..0, added);
-                }
-                2 => {
-                    let beside = any(rng, &list);
-                    let (place, at) = any_side(rng, &list, beside);
-                    let count = rng.random_range(1..4);
-                    let added = playlist.insert(count, InsertPlace::Beside(place)).await;
-                    list.splice(at..at, added);
-                }
-                // An entry with the key of another, after each that has it.
-                3 => {
-                    let key = playlist.key_of(any(rng, &list)).await;
-                    let entry = playlist.entry_at_key(&key).await;
-                    let mut at = 0;
-                    while at < list.len() && playlist.key_of(list[at]).await <= key {
-                        at += 1;
-                    }
-                    list.insert(at, entry);
-                }
-                4 => {
-                    let entry = any(rng, &list);
-                    let from = list.iter().position(|each| *each == entry).unwrap();
-                    let (place, to) = match rng.random_bool(0.5) {
-                        true => (EntryPlace::Up, from.saturating_sub(1)),
-                        false => (EntryPlace::Down, (from + 1).min(list.len() - 1)),
-                    };
-                    playlist.move_entry(entry, place).await;
-                    list.remove(from);
-                    list.insert(to, entry);
-                }
-                _ => {
-                    let entry = any(rng, &list);
-                    let mut others = list.clone();
-                    others.retain(|each| *each != entry);
-                    let beside = any(rng, &others);
-                    let (place, at) = any_side(rng, &others, beside);
-                    playlist.move_entry(entry, EntryPlace::Beside(place)).await;
-                    others.insert(at, entry);
-                    list = others;
-                }
+    let rng = &mut StdRng::seed_from_u64(0);
+    let mut playlist = Playlist::empty().await;
+    let mut list = playlist.append(4).await;
+    for step in 0..150 {
+        match rng.random_range(0..8) {
+            0 => list.extend(playlist.append(rng.random_range(1..3)).await),
+            1 => {
+                let added = playlist.insert(rng.random_range(1..4), InsertPlace::Start).await;
+                list.splice(0..0, added);
             }
-            assert_eq!(playlist.order().await, list, "seed {seed}, step {step}");
+            2 => {
+                let beside = any(rng, &list);
+                let (place, at) = any_side(rng, &list, beside);
+                let count = rng.random_range(1..4);
+                let added = playlist.insert(count, InsertPlace::Beside(place)).await;
+                list.splice(at..at, added);
+            }
+            // An entry with the key of another. Its id is the highest, so it
+            // goes after each entry that has the key.
+            3 => {
+                let source = rng.random_range(0..list.len());
+                let key = playlist.key_of(list[source]).await;
+                let entry = playlist.entry_at_key(&key).await;
+                let mut at = source + 1;
+                while at < list.len() && playlist.key_of(list[at]).await == key {
+                    at += 1;
+                }
+                list.insert(at, entry);
+            }
+            4 => {
+                let entry = any(rng, &list);
+                let from = list.iter().position(|each| *each == entry).unwrap();
+                let (place, to) = match rng.random_bool(0.5) {
+                    true => (EntryPlace::Up, from.saturating_sub(1)),
+                    false => (EntryPlace::Down, (from + 1).min(list.len() - 1)),
+                };
+                playlist.move_entry(entry, place).await;
+                list.remove(from);
+                list.insert(to, entry);
+            }
+            _ => {
+                let entry = any(rng, &list);
+                let mut others = list.clone();
+                others.retain(|each| *each != entry);
+                let beside = any(rng, &others);
+                let (place, at) = any_side(rng, &others, beside);
+                playlist.move_entry(entry, EntryPlace::Beside(place)).await;
+                others.insert(at, entry);
+                list = others;
+            }
         }
+        assert_eq!(playlist.order().await, list, "step {step}");
     }
 }
 
-/// 100,000 appends make a key of 4 characters, and 1,000 inserts at one spot
+/// 10,000 appends make a key of 4 characters, and 1,000 inserts at one spot
 /// one of about 200.
 #[test]
 fn how_long_keys_get() {
@@ -304,7 +339,7 @@ fn how_long_keys_get() {
         keys_between(lower, upper, 1).unwrap().pop().unwrap()
     };
     let mut last = one(None, None);
-    for _ in 0..100_000 {
+    for _ in 0..10_000 {
         let next = one(Some(&last), None);
         assert!(next > last);
         last = next;

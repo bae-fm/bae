@@ -46,14 +46,6 @@ coven::write!(
 coven::write!(DeletePlaylist(id: &'p str), r#"DELETE FROM playlists WHERE id = :id"#);
 
 coven::write!(
-    InsertPlaylistEntry(playlist: &'p str, entry: &'p str, track: &'p str, key: &'p str),
-    r#"
-    INSERT INTO playlist_entries (playlist_id, position_id, track_id, position)
-    VALUES (:playlist, :entry, :track, :key)
-"#
-);
-
-coven::write!(
     DeletePlaylistEntry(playlist: &'p str, entry: &'p str),
     r#"DELETE FROM playlist_entries WHERE playlist_id = :playlist AND position_id = :entry"#
 );
@@ -148,16 +140,11 @@ impl Profiles {
             })?;
             let track_ids = tracks.ordered_leaving_out_missing_picks(sql)?;
             assert!(positions.len() >= track_ids.len(), "a position id for each entry");
-            let order = PlaylistOrder::new(sql, playlist.id, None);
-            let keys = order.keys_in(Gap::default(), track_ids.len())?;
-            for ((position_id, track_id), key) in positions.iter().zip(&track_ids).zip(&keys) {
-                sql.run(&InsertPlaylistEntryParams {
-                    playlist: &id,
-                    entry: &position_id.to_string(),
-                    track: track_id,
-                    key,
-                })?;
-            }
+            PlaylistOrder::new(sql, playlist.id, None).add(
+                Gap::default(),
+                &positions,
+                &track_ids,
+            )?;
             Ok(Ok(playlist))
         })
         .await
@@ -218,15 +205,7 @@ impl Profiles {
             let track_ids = tracks.ordered_on(sql, bae_records::TrackReading::Named)?;
             assert_eq!(positions.len(), track_ids.len(), "a playlist entry for each track");
             let order = PlaylistOrder::new(sql, playlist, None);
-            let keys = order.keys_in(order.end()?, track_ids.len())?;
-            for ((position, track), key) in positions.iter().zip(&track_ids).zip(&keys) {
-                sql.run(&InsertPlaylistEntryParams {
-                    playlist: &playlist.to_string(),
-                    entry: &position.to_string(),
-                    track,
-                    key,
-                })?;
-            }
+            order.add(order.end()?, &positions, &track_ids)?;
             Ok(Ok(()))
         })
         .await
@@ -307,15 +286,7 @@ impl Profiles {
             };
             let track_ids = tracks.ordered_on(sql, bae_records::TrackReading::Named)?;
             assert_eq!(positions.len(), track_ids.len(), "a playlist entry for each track");
-            let keys = order.keys_in(gap, track_ids.len())?;
-            for ((position, track), key) in positions.iter().zip(&track_ids).zip(&keys) {
-                sql.run(&InsertPlaylistEntryParams {
-                    playlist: &playlist.to_string(),
-                    entry: &position.to_string(),
-                    track,
-                    key,
-                })?;
-            }
+            order.add(gap, &positions, &track_ids)?;
             Ok(Ok(()))
         })
         .await
