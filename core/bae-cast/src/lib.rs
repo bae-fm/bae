@@ -113,12 +113,13 @@ pub struct CastController {
     /// Held across one decision on whether to browse, setting read included,
     /// so the decision made last is made on the last change.
     browsing_decision: tokio::sync::Mutex<()>,
-    /// How many casts and stops have been asked for. A cast is known by the
-    /// count its ask made, and moves playback only while the count is still
-    /// that: stopping casting, turning it off, or another cast counts past it
-    /// and so calls it off. Playback is told of a cast or a stop under this
+    /// The number of the last cast or stop asked for, or `None` once casting
+    /// is closing ([`Self::end_receiver_waits`]). A cast is known by the
+    /// number its ask made, and moves playback only while that is still the
+    /// one here: stopping casting, turning it off, another cast or the close
+    /// calls it off. Playback is told of a cast or a stop under this
     /// channel's lock, so it hears them in the order they were asked.
-    asked: tokio::sync::watch::Sender<u64>,
+    asked: tokio::sync::watch::Sender<Option<u64>>,
     /// The session server, once a cast has started one.
     server: Arc<Mutex<Option<SessionServer>>>,
     /// Where that server listens.
@@ -232,7 +233,7 @@ impl CastController {
             discovery: Mutex::new(discovery),
             browsing_asked: Mutex::new(HashSet::new()),
             browsing_decision: tokio::sync::Mutex::new(()),
-            asked: tokio::sync::watch::Sender::new(0),
+            asked: tokio::sync::watch::Sender::new(Some(0)),
             server: Arc::new(Mutex::new(None)),
             serving,
             ids,
@@ -484,25 +485,39 @@ impl CastController {
     /// the device fetches each track through. An AirPlay receiver that wants
     /// a PIN or a password gets the code the person enters into `prompt`.
     /// Calls off the cast asked for before it; stopping casting, turning it
-    /// off, or a newer cast calls this one off while it connects, which drops
-    /// a prompt still waiting, and it ends with [`CastError::CalledOff`]
-    /// without moving playback. A closed controller calls every cast off.
+    /// off, closing it or a newer cast calls this one off while it connects,
+    /// which drops a prompt still waiting, and it ends with
+    /// [`CastError::CalledOff`] without moving playback, even when its
+    /// connection failed as it was called off. A closing controller calls
+    /// every cast off.
     async fn cast_to(&self, device_id: &str, prompt: Arc<dyn CodePrompt>) -> Result<(), CastError> {
         let mut asked = self.asked.subscribe();
-        let mut number = 0;
-        self.asked.send_modify(|count| {
-            *count += 1;
-            number = *count;
+        let mut number = None;
+        self.asked.send_modify(|last| {
+            if let Some(last) = last {
+                *last += 1;
+                number = Some(*last);
+            }
         });
-        // `close` closes the controller before it calls the casts off, so a
-        // cast either reads it closed here or is called off below.
-        if self.closed() {
+        // A closing controller gives a cast no number.
+        let Some(number) = number else {
             return Err(CastError::CalledOff);
-        }
+        };
         tokio::select! {
             biased;
-            _ = asked.wait_for(|count| *count != number) => Err(CastError::CalledOff),
-            started = self.connect_and_hand_over(device_id, number, prompt) => started,
+            _ = asked.wait_for(|last| *last != Some(number)) => Err(CastError::CalledOff),
+            started = self.connect_and_hand_over(device_id, number, prompt) => {
+                // What calls a cast off can also fail its connection, both
+                // after this poll of the select read `asked` and before it
+                // polled the connection: such a cast ends as called off.
+                started.map_err(|error| {
+                    if *self.asked.borrow() == Some(number) {
+                        return error;
+                    }
+                    debug!("a cast that was called off also failed: {error}");
+                    CastError::CalledOff
+                })
+            }
         }
     }
 
@@ -510,8 +525,8 @@ impl CastController {
     /// thing asked for.
     fn hand_over(&self, number: u64, hand_over: impl FnOnce()) -> Result<(), CastError> {
         let mut handed = false;
-        self.asked.send_if_modified(|count| {
-            if *count == number {
+        self.asked.send_if_modified(|last| {
+            if *last == Some(number) {
                 hand_over();
                 handed = true;
             }
@@ -661,14 +676,16 @@ impl CastController {
         lock_or_crash(&self.diagnostics, "the casting tasks", &self.tasks).is_none()
     }
 
-    /// Call off a cast still connecting, and end each wait on an AirPlay
-    /// receiver, refusing later connections: a pairing or a session's setup
-    /// under way fails, and a running session sends its TEARDOWN without
-    /// waiting for the reply. A library's close calls this before playback
-    /// shuts down, since playback's thread waits on the receiver itself. A
-    /// pairing whose code was sent runs to its end.
+    /// Call off a cast still connecting and each one asked for from now on,
+    /// and end each wait on an AirPlay receiver, refusing later connections:
+    /// a pairing or a session's setup under way fails, and a running session
+    /// sends its TEARDOWN without waiting for the reply. A library's close
+    /// calls this before playback shuts down, since playback's thread waits
+    /// on the receiver itself. A pairing whose code was sent runs to its end.
     pub fn end_receiver_waits(&self) {
-        self.asked.send_modify(|count| *count += 1);
+        // The casts are called off before the waits end, so a cast whose
+        // connection fails for an ended wait finds itself called off.
+        self.asked.send_replace(None);
         self.receiver_stop.end();
     }
 
@@ -725,8 +742,10 @@ impl CastOutput for CastController {
     /// status follower then stops the server. Under the lock a cast moves
     /// playback under, so no cast asked for before the stop lands after it.
     fn stop_casting(&self) {
-        self.asked.send_modify(|count| {
-            *count += 1;
+        self.asked.send_modify(|last| {
+            if let Some(last) = last {
+                *last += 1;
+            }
             self.playback.stop_remote();
         });
     }

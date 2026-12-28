@@ -578,6 +578,52 @@ fn closing_casting_lets_a_pairing_whose_pin_was_sent_finish() {
     assert!(kept.is_some(), "the pairing was kept");
 }
 
+/// A prompt that calls casting off from inside the connection's own poll and
+/// then fails with no await, so the connection fails in the same poll in which
+/// the cast is called off.
+struct CallsOffThenFails {
+    controller: Arc<CastController>,
+}
+
+#[async_trait::async_trait]
+impl CodePrompt for CallsOffThenFails {
+    async fn code(&self, _request: CodeRequest) -> Result<CodeAnswer, bae_util::task_failure::Bug> {
+        self.controller.end_receiver_waits();
+        Err(bae_util::task_failure::Bug {
+            operation: "ask for an AirPlay receiver's code",
+            message: "the test's prompt fails".to_string(),
+            location: None,
+            kind: bae_util::task_failure::BugKind::Panic,
+        })
+    }
+
+    async fn owner_deciding(&self, deciding: bool) -> Result<(), bae_util::task_failure::Bug> {
+        panic!("the cast told of an owner deciding: {deciding}")
+    }
+}
+
+/// A cast called off in the poll in which its connection fails ends as called
+/// off, not with the failure.
+#[test]
+fn a_cast_called_off_as_its_connection_fails_ends_as_called_off() {
+    let casting = Casting::to(CodeReceiver::new(ReceiverCode::pins(&["4821"])), "0x204");
+    let prompt = Arc::new(CallsOffThenFails { controller: casting.controller.clone() });
+    let cast = casting.cast(prompt);
+    assert!(matches!(cast, Err(CastError::CalledOff)), "{cast:?}");
+}
+
+/// A library's close ends the waits on receivers, and closes casting only once
+/// playback has shut down. A cast asked for in between is called off, and
+/// reaches no receiver.
+#[test]
+fn a_cast_asked_for_once_the_receiver_waits_ended_is_called_off() {
+    let casting = Casting::to(CodeReceiver::new(ReceiverCode::pins(&["4821"])), "0x204");
+    casting.controller.end_receiver_waits();
+    let cast = casting.cast(ScriptedPrompt::answering(&[]));
+    assert!(matches!(cast, Err(CastError::CalledOff)), "{cast:?}");
+    assert_eq!(casting.requests(), Vec::<String>::new());
+}
+
 impl Casting<VerificationReceiver> {
     /// An AirPlay 1 receiver with status `flags`.
     fn to_raop(receiver: VerificationReceiver, flags: &str) -> Self {

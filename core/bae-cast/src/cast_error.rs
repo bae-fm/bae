@@ -81,8 +81,9 @@ pub(crate) enum CastError {
     /// couldn't be read.
     #[error("couldn't read this device's name: {0}")]
     DeviceName(bae_store::DbError),
-    /// Casting stopped, or was turned off, or another cast started, while
-    /// this one connected. Playback stayed where it was.
+    /// Casting stopped, was turned off or closed, or another cast started,
+    /// while this one connected, or casting was closing when it was asked
+    /// for. Playback stayed where it was.
     #[error("the cast was called off before it started")]
     CalledOff,
 }

@@ -9833,10 +9833,11 @@ closes when that attempt succeeds.
 Picking a receiver replaces the pick before it, whether that one is connecting,
 has connected or was refused: the apps show the new receiver connecting, and
 the earlier pick closes no picker from then on.
-Stopping playback on the receiver, turning Play on other devices off, or picking another
-receiver while one connects calls that connect off: it moves nothing, and
-nothing says it failed. A connect to a Chromecast already under way runs to
-its end and is closed, which leaves the receiver as an ended session does.
+Stopping playback on the receiver, turning Play on other devices off, picking
+another receiver or closing the library while one connects calls that connect
+off: it moves nothing, and nothing says it failed. A connect to a Chromecast
+already under way runs to its end and is closed, which leaves the receiver as
+an ended session does.
 Turning Play on other devices off while a receiver plays asks "Stop playing on
 Kitchen?", with no line under it.
 
