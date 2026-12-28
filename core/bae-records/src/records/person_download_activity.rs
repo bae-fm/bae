@@ -47,7 +47,7 @@ coven::fragment!(
            END AS metadata_wait,
            (SELECT retry_at FROM person_download_queue WHERE retry_at IS NOT NULL
             ORDER BY retry_at LIMIT 1) AS metadata_wait_at
-    FROM @crate::records::network::NetworkUsable AS network
+    FROM @bae_store::network::NetworkUsable AS network
 "#
 );
 

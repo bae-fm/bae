@@ -166,6 +166,9 @@ const DEVICE_LOCAL_TABLES: &[&str] = &[
     // What this device's downloads gave a queued person, which only the
     // device that downloads them reads.
     "person_download_parts",
+    // The people this device has had to download data for since none was
+    // left, which its Activity panel counts.
+    "person_download_batch",
 ];
 
 #[test]

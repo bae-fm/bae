@@ -58,7 +58,7 @@ fn draw(kind: TransferLineKind, show: Show, window: &mut Window, cx: &mut App) -
         window.use_keyed_state("transfer-line", cx, |_, cx| {
             // The preview's share of each line's bar.
             let share = match kind {
-                TransferLineKind::Syncing => None,
+                TransferLineKind::Syncing | TransferLineKind::Metadata => None,
                 TransferLineKind::Queue(line) => Some((
                     line,
                     match line {

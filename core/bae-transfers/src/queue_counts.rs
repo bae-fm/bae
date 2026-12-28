@@ -105,7 +105,7 @@ coven::fragment!(
                 WHEN network.network_usable = 0 THEN 'offline'
            END AS download_wait
     FROM @crate::queue_counts::QueuePause AS pause
-    JOIN @bae_records::records::network::NetworkUsable AS network ON 1
+    JOIN @bae_store::network::NetworkUsable AS network ON 1
     WHERE pause.queue = 'download'
 "#
 );

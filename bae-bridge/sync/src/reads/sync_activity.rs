@@ -155,17 +155,18 @@ coven::fragment!(
 );
 
 // The Downloading metadata line, while anyone is left to download: the people
-// bae has had to download data for since none was left, and what the
-// downloads wait for.
+// bae has had to download data for since none was left, the share of them
+// done, which the line's bar shows, and what the downloads wait for.
 coven::read!(
-    DownloadingMetadataLineShown
+    DownloadingMetadataLineShown { share: Option<f64> }
     record Option<BridgeMetadataActivity> {
         batch,
+        share: f64 = share,
         wait: Option<bae_bridge_shared::BridgeMetadataWait> =
             crate::reads::sync_activity::metadata_wait(people)?,
     },
     r#"
-    SELECT batch.*, people.*
+    SELECT batch.*, CAST(batch.done AS REAL) / batch.total AS share, people.*
     FROM @crate::reads::sync_activity::ShownMetadataBatch AS batch
     JOIN @bae_records::records::person_download_activity::PersonDownloadState AS people ON 1
     WHERE batch.total > 0

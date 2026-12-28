@@ -190,7 +190,7 @@ impl Activity {
         });
         self.push("Deliver the Downloading metadata line", |sync| {
             let batch = BridgeTransferBatch { done: 3, total: 12 };
-            sync.metadata.owe(Ok(Some(BridgeMetadataActivity { batch, wait })))
+            sync.metadata.owe(Ok(Some(BridgeMetadataActivity { batch, share: 0.25, wait })))
         });
     }
 

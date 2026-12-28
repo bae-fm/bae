@@ -55,15 +55,6 @@ coven::fragment!(
 "#
 );
 
-// Whether coven says the device has a usable network.
-coven::read!(
-    CurrentNetwork { network_usable: Option<bool> },
-    r#"
-    SELECT network.network_usable
-    FROM @bae_records::records::network::NetworkUsable AS network
-"#
-);
-
 // What the download worker looks at before each entry: the network, and the
 // entry it takes next, unless the queue is paused or coven says the device has
 // no network. It takes the active entry if there is one, else the first
@@ -72,7 +63,7 @@ coven::read!(
     NextDownload { network_usable: Option<bool> },
     r#"
     SELECT network.network_usable, entry.*
-    FROM @bae_records::records::network::NetworkUsable AS network
+    FROM @bae_store::network::NetworkUsable AS network
     LEFT JOIN @crate::queued_releases::rows::DownloadQueueRow AS entry
            ON entry.release_id = (
                SELECT waiting.release_id FROM download_queue AS waiting
@@ -229,14 +220,6 @@ pub(super) fn next_output_on(
         .map(|row| row.entry.into_entry())
         .transpose()?;
     Ok(NextUp { entry, network: () })
-}
-
-/// Whether coven says the device has a usable network; `None` where nothing
-/// tells.
-pub(super) fn subscribe_network_usable(
-    store: &bae_store::Store,
-) -> coven::LiveQuery<Option<bool>, DbError> {
-    store.subscribe_row(CurrentNetworkParams {}).process(|row| Ok(row.network_usable))
 }
 
 /// What every queue's row stores of an entry, whatever the entry carries.

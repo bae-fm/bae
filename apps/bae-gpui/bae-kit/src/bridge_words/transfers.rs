@@ -130,9 +130,6 @@ pub trait MetadataActivityText {
     /// What the Downloading metadata line says at its end: what the downloads wait for, else how
     /// many people are done. A retry's time is worded in `zone`, as an upload's.
     fn count_text(&self, strings: &Strings, zone: Option<&DesktopTimeZone>) -> String;
-
-    /// The share of the batch's people done, which the line's bar shows.
-    fn share(&self) -> f32;
 }
 
 impl MetadataActivityText for BridgeMetadataActivity {
@@ -148,10 +145,6 @@ impl MetadataActivityText for BridgeMetadataActivity {
                 strings.core(&key, &[]).into_owned()
             }
         }
-    }
-
-    fn share(&self) -> f32 {
-        self.batch.done as f32 / self.batch.total as f32
     }
 }
 

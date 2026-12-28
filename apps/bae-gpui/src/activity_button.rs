@@ -50,19 +50,18 @@ pub struct GpuiActivityButton {
 /// What the button shows.
 #[derive(Clone, Copy, PartialEq)]
 struct Glyphs {
-    spinner: bool,
-    pause: bool,
+    mark: Option<BridgeActivityMark>,
     attention: bool,
 }
 
 impl Glyphs {
     /// How wide the button is with these.
     fn width(self) -> Pixels {
-        let glyphs = [
-            self.spinner.then_some(SPINNER),
-            self.pause.then(|| GpuiThemeIcon::LARGE.symbol_size()),
-            self.attention.then(|| GpuiThemeIcon::LARGE.circle_symbol_size()),
-        ];
+        let mark = self.mark.map(|mark| match mark {
+            BridgeActivityMark::Spinner => SPINNER,
+            BridgeActivityMark::Pause => GpuiThemeIcon::LARGE.symbol_size(),
+        });
+        let glyphs = [mark, self.attention.then(|| GpuiThemeIcon::LARGE.circle_symbol_size())];
         glyphs
             .into_iter()
             .flatten()
@@ -72,10 +71,10 @@ impl Glyphs {
 }
 
 impl GpuiActivityButton {
-    /// How wide the button is at its widest, with the pause and the warning together. The
-    /// spinner and the pause never show together, and the pause is wider than the spinner.
+    /// How wide the button is at its widest, with the pause, which is wider than the spinner,
+    /// and the warning together.
     pub(crate) fn widest() -> Pixels {
-        Glyphs { spinner: false, pause: true, attention: true }.width()
+        Glyphs { mark: Some(BridgeActivityMark::Pause), attention: true }.width()
     }
 
     /// `button` as a view of the width of what it shows and of the gap after it, which GPUI
@@ -127,20 +126,13 @@ impl GpuiActivityButton {
 
     /// What the button shows, or `None` when there is no button.
     fn glyphs(&self, cx: &App) -> Option<Glyphs> {
-        self.glyphs_with(self.panel_open, cx)
-    }
-
-    /// What the button shows with its panel open or not.
-    fn glyphs_with(&self, panel_open: bool, cx: &App) -> Option<Glyphs> {
         let indicator = self.parts.activity.indicator().read(cx).as_ref();
-        let mark =
-            indicator.and_then(|indicator| bridge_activity_mark(indicator.clone(), panel_open));
         let glyphs = Glyphs {
-            spinner: mark == Some(BridgeActivityMark::Spinner),
-            pause: mark == Some(BridgeActivityMark::Pause),
+            mark: indicator
+                .and_then(|indicator| bridge_activity_mark(indicator.clone(), self.panel_open)),
             attention: self.problems.read(cx).needs_attention(),
         };
-        (mark.is_some() || glyphs.attention).then_some(glyphs)
+        (glyphs.mark.is_some() || glyphs.attention).then_some(glyphs)
     }
 
     /// The panel opening or closing changes what the button shows while metadata only waits.
@@ -213,20 +205,22 @@ impl GpuiActivityButton {
             .justify_center()
             .gap(ThemeSpace::INLINE)
             .rounded(ThemeRadius::CONTROL)
-            .children(glyphs.spinner.then(|| {
-                div()
-                    .debug_selector(|| "activity-button-spinner".into())
-                    .child(GpuiSpinner::unread(theme).sized(SPINNER))
-            }))
-            .children(glyphs.pause.then(|| {
-                let primary = theme.color(GpuiThemeColor::TEXT_PRIMARY);
-                let pause = symbol(
-                    "pause.svg",
-                    GpuiThemeIcon::LARGE.symbol_size(),
-                    theme.color(GpuiThemeColor::TEXT_SECONDARY),
-                )
-                .group_hover("activity-button", move |style| style.text_color(primary));
-                div().debug_selector(|| "activity-button-pause".into()).child(pause)
+            .children(glyphs.mark.map(|mark| {
+                match mark {
+                    BridgeActivityMark::Spinner => div()
+                        .debug_selector(|| "activity-button-spinner".into())
+                        .child(GpuiSpinner::unread(theme).sized(SPINNER)),
+                    BridgeActivityMark::Pause => {
+                        let primary = theme.color(GpuiThemeColor::TEXT_PRIMARY);
+                        let pause = symbol(
+                            "pause.svg",
+                            GpuiThemeIcon::LARGE.symbol_size(),
+                            theme.color(GpuiThemeColor::TEXT_SECONDARY),
+                        )
+                        .group_hover("activity-button", move |style| style.text_color(primary));
+                        div().debug_selector(|| "activity-button-pause".into()).child(pause)
+                    }
+                }
             }))
             .children(warning);
         let view = control

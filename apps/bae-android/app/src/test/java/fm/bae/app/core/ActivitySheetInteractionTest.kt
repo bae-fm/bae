@@ -52,7 +52,7 @@ class ActivitySheetInteractionTest : InteractionOnFake() {
         handle.syncIndicator.deliver(
             BridgeSyncIndicator(spins = wait == null, held = false, metadataWaiting = wait != null, failure = null, fullDisk = null),
         )
-        handle.metadataLine.deliver(BridgeMetadataActivity(BridgeTransferBatch(done = 3u, total = 12u), wait))
+        handle.metadataLine.deliver(BridgeMetadataActivity(BridgeTransferBatch(done = 3u, total = 12u), share = 0.25, wait = wait))
         compose.waitForIdle()
     }
 

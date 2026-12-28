@@ -82,26 +82,30 @@ coven::write!(
 "#
 );
 
-// A merge moves a queued artist to the artist it shows as, so the writes of a
-// queued artist name the rows of every artist that shows as it.
+// A merge moves a queued artist to the artist it shows as, during their
+// download too. So the writes of a download's wait name the queued row by the
+// id it was queued with, and write the rows of every artist that shows as
+// whoever that id shows as now.
 coven::write!(
-    MoveToQueueEnd(person_id: &'p str, queued_at: &'p str, retry_at: Option<i64>),
+    MoveToQueueEnd(queued: &'p str, queued_at: &'p str, retry_at: Option<i64>),
     r#"
     UPDATE person_download_queue
     SET queued_at = :queued_at, retry_at = :retry_at, musicbrainz_busy = 0
     WHERE id IN (
-        SELECT shown.person_id FROM person_shown_as AS shown
-        WHERE shown.shown_person_id = :person_id)
+        SELECT shown.person_id FROM person_shown_as AS queued
+        CROSS JOIN person_shown_as AS shown ON shown.shown_person_id = queued.shown_person_id
+        WHERE queued.person_id = :queued)
 "#
 );
 
 coven::write!(
-    SetMusicbrainzBusy(person_id: &'p str, busy: bool),
+    SetMusicbrainzBusy(queued: &'p str, busy: bool),
     r#"
     UPDATE person_download_queue SET musicbrainz_busy = :busy
     WHERE id IN (
-        SELECT shown.person_id FROM person_shown_as AS shown
-        WHERE shown.shown_person_id = :person_id)
+        SELECT shown.person_id FROM person_shown_as AS queued
+        CROSS JOIN person_shown_as AS shown ON shown.shown_person_id = queued.shown_person_id
+        WHERE queued.person_id = :queued)
 "#
 );
 
@@ -140,14 +144,6 @@ coven::write!(
     ForgetMusicbrainzWaits,
     r#"
     UPDATE person_download_queue SET musicbrainz_busy = 0 WHERE musicbrainz_busy = 1
-"#
-);
-
-// Whether the device has a usable network, which the downloads wait for.
-coven::read!(
-    DownloadNetwork(),
-    r#"
-    SELECT network.* FROM @crate::records::network::NetworkUsable AS network
 "#
 );
 
@@ -491,14 +487,6 @@ impl Records {
         })
     }
 
-    /// Follow whether coven says the device has a usable network; `None`
-    /// where nothing tells.
-    pub(super) fn follow_download_network(&self) -> coven::LiveQuery<Option<bool>, DbError> {
-        self.store
-            .subscribe_row(DownloadNetworkParams {})
-            .process(|row| Ok(row.network.network_usable))
-    }
-
     /// When the soonest person waiting to be asked about again is, by the
     /// wall clock in milliseconds since the epoch.
     pub(super) async fn soonest_retry(&self) -> Result<Option<i64>, DbError> {
@@ -533,17 +521,17 @@ impl Records {
             .await
     }
 
-    /// Record whether MusicBrainz keeps the download of the artist
-    /// `person_id` waiting.
+    /// Record whether MusicBrainz keeps the download of the queued person
+    /// `queued` waiting.
     pub(super) async fn set_musicbrainz_busy(
         &self,
-        person_id: &str,
+        queued: &str,
         busy: bool,
     ) -> Result<(), DbError> {
-        let person_id = person_id.to_owned();
+        let queued = queued.to_owned();
         self.store
             .write(move |sql| {
-                sql.run(&SetMusicbrainzBusyParams { person_id: &person_id, busy })?;
+                sql.run(&SetMusicbrainzBusyParams { queued: &queued, busy })?;
                 Ok(())
             })
             .await
@@ -610,6 +598,7 @@ impl Records {
         let needs_key = fetched.needs_key;
         let asked = download.records.clone();
         let queued = download.queued_id.clone();
+        let requeued = download.queued_id.clone();
         self.store
             .write_staged(
                 move |batch| {
@@ -664,7 +653,7 @@ impl Records {
                         sql.run(&TakeOffQueueParams { person_id: &person_id })?;
                     } else {
                         sql.run(&MoveToQueueEndParams {
-                            person_id: &person_id,
+                            queued: &requeued,
                             queued_at: &now.to_rfc3339(),
                             retry_at,
                         })?;
@@ -682,12 +671,12 @@ impl Records {
         download: &QueuedDownload,
         retry_at: i64,
     ) -> Result<(), DbError> {
-        let person_id = download.person_id.clone();
+        let queued = download.queued_id.clone();
         let now = self.store.now_utc().to_rfc3339();
         self.store
             .write(move |sql| {
                 sql.run(&MoveToQueueEndParams {
-                    person_id: &person_id,
+                    queued: &queued,
                     queued_at: &now,
                     retry_at: Some(retry_at),
                 })?;
@@ -811,6 +800,18 @@ pub(crate) fn mend_failing_queue_for_test(directory: &std::path::Path) {
         directory,
         "person_download_queue",
         "DROP TRIGGER planted_full_queue;",
+    );
+}
+
+/// Have each update of a row of the queue in the library under `directory`
+/// fail, as a full disk fails a write.
+#[cfg(test)]
+pub(super) fn refuse_queue_updates(directory: &std::path::Path) {
+    bae_store::test_fixtures::planted_damage::plant_in_library_file(
+        directory,
+        "person_download_queue",
+        "CREATE TRIGGER person_download_queue_refused BEFORE UPDATE ON person_download_queue
+         BEGIN SELECT RAISE(ABORT, 'planted: the disk is full'); END;",
     );
 }
 

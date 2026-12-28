@@ -7,7 +7,7 @@ use crate::records::person_download_activity::{
     follow_person_download_activity, PersonDownloadActivity, PersonDownloadWait,
 };
 use crate::records::person_download_queue::{
-    mend_failing_queue_for_test, plant_failing_queue_for_test,
+    mend_failing_queue_for_test, plant_failing_queue_for_test, refuse_queue_updates,
 };
 use crate::test_fixtures::library::RecordsFixture;
 use bae_catalogs::catalog::LookupCatalog;
@@ -18,6 +18,7 @@ use bae_util::content_type::ContentType;
 use bae_util::http::Http;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_host::FakeHost;
+use coven::Clock as _;
 use tokio::sync::mpsc;
 
 const PERSON: &str = "1a000000-0000-4000-8000-000000000001";
@@ -109,6 +110,7 @@ struct Queued {
     clock: Arc<coven::FixedClock>,
     /// The device, whose network a test takes away.
     installation: coven::Coven,
+    /// The library's directory.
     folder: bae_util::test_files::TestFolder,
 }
 
@@ -612,15 +614,36 @@ async fn the_downloads_say_musicbrainz_is_busy_until_it_answers() {
     let http = Http::for_test().serve("musicbrainz.org", host.base_url());
     let mut library = Queued::new().await;
     library.fakes = Arc::new(FakeCatalogs::over(http));
+    // The other person links a Discogs artist too, whose picture keeps their
+    // download running once MusicBrainz has answered.
     RecordsFixture::new()
         .artist(OTHER_PERSON, "Other Name")
         .catalog_ids(OTHER_PERSON, None, Some(MUSICBRAINZ_ID))
         .write(&library.records)
         .await;
-    library.records.queue_people_for_test(&[OTHER_PERSON.to_string()]).await;
+    library
+        .records
+        .link_person_catalog_record(OTHER_PERSON, LookupCatalog::Discogs, OTHER_DISCOGS_ID)
+        .await
+        .unwrap();
+    library.fakes.seed_discogs_artist(
+        OTHER_DISCOGS_ID,
+        serde_json::json!({
+            "id": 4343,
+            "name": "Other Name",
+            "images": [{ "type": "primary", "uri": HUNG_PICTURE }],
+        })
+        .to_string(),
+    );
     library.answer();
+    host.hold(&artist);
 
     let downloads = library.start_downloads().await;
+    // The first refusal begins MusicBrainz's row of refusals, and the second
+    // goes on with it.
+    host.wait_for_request(&artist, 1).await;
+    host.let_one_through();
+    host.wait_for_request(&artist, 2).await;
     let waiting = library.activity_until(|read| read.wait.is_some()).await;
     assert_eq!(
         waiting,
@@ -636,10 +659,35 @@ async fn the_downloads_say_musicbrainz_is_busy_until_it_answers() {
         200,
         serde_json::json!({ "id": MUSICBRAINZ_ID, "name": "Other Name" }).to_string(),
     );
-    library.records.people_downloaded_for_test().await;
+    host.release();
     assert_eq!(
-        library.activity_until(|read| read.total == 0).await,
-        PersonDownloadActivity { done: 0, total: 0, wait: None }
+        library.activity_until(|read| read.wait.is_none()).await,
+        PersonDownloadActivity { done: 1, total: 2, wait: None }
     );
+    downloads.close().await;
+}
+
+/// A queue that takes no wait, as on a full disk, holds the worker back on its
+/// own clock instead of having it ask again at once.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_failed_write_of_a_wait_holds_the_downloads_back() {
+    let library = Queued::new().await;
+    refuse_queue_updates(library.folder.path());
+
+    // No source is reachable, so the download stores a wait, which fails.
+    let (tell, mut asked) = mpsc::unbounded_channel();
+    let downloads = library.start_downloads_telling(Some(tell)).await;
+    let (begun, ends) = tokio::time::timeout(HANG_GUARD, library.clock.sleep_begun_after(0))
+        .await
+        .expect("the worker waits");
+    asked_about_one(&mut asked).await;
+    assert!(asked.try_recv().is_err(), "the person was asked about again at once");
+
+    library.clock.advance(ends - library.clock.elapsed());
+    tokio::time::timeout(HANG_GUARD, library.clock.sleep_begun_after(begun))
+        .await
+        .expect("the worker waits again");
+    asked_about_one(&mut asked).await;
+    assert!(asked.try_recv().is_err(), "the person was asked about again at once");
     downloads.close().await;
 }

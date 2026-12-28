@@ -70,7 +70,11 @@ final class ActivitySheetTests: HostedTestCase {
 
     /// The Downloading metadata line, three of twelve people done.
     private func metadataLine(wait: BridgeMetadataWait?) -> BridgeMetadataActivity {
-        BridgeMetadataActivity(batch: BridgeTransferBatch(done: 3, total: 12), wait: wait)
+        BridgeMetadataActivity(
+            batch: BridgeTransferBatch(done: 3, total: 12),
+            share: 0.25,
+            wait: wait
+        )
     }
 
     func testPinningOpensThePinQueue() async throws {

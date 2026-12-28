@@ -91,13 +91,12 @@ internal fun LazyListScope.transferRows(
     lines.metadata?.let { metadata ->
         item {
             val context = LocalContext.current
-            val batch = metadata.batch
             AndroidTransferLine(
                 title = context.coreString("core.activity.downloading_metadata"),
                 batch =
                     TransferBatch(
-                        count = words.metadataWait ?: context.peopleDoneText(batch),
-                        share = TransferShare.Fixed(batch.done.toDouble() / batch.total.toDouble()),
+                        count = words.metadataWait ?: context.peopleDoneText(metadata.batch),
+                        share = TransferShare.Fixed(metadata.share),
                     ),
             )
         }

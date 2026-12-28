@@ -17,6 +17,6 @@ extension BridgeUploadQueueWait {
         guard case .retrying(let atMs) = self else {
             return line
         }
-        return retryLine(line, atMs: atMs)
+        return RetryLine.text(line, atMs: atMs)
     }
 }

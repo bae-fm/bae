@@ -8038,12 +8038,13 @@ was left (`person_download_batch`), so each new person adds to its total and it
 starts over once nobody is left. A person is done once bae has saved what it
 was downloading about them. When something can never download, such as a
 picture that is no image, bae logs it and the person counts as done. A person
-removed from the library leaves the batch, and so does a person merged into
-another, who counts in their place. While the downloads wait, what they wait
-for stands in place of the count, the first that holds: *Waiting for network*,
-*MusicBrainz is busy*, or *Retrying at 6:40 PM* once every person left waits to
-be asked again. The line has no Pause, and its waits are no problem under
-*Needs attention*.
+removed from the library or merged into another leaves the batch. While a
+merged person is still to be downloaded, the person they were merged into
+counts in their place. While the downloads wait, what they wait for stands in
+place of the count, the first that holds: *Waiting for network*, *MusicBrainz
+is busy*, or *Retrying at 6:40 PM* once every person left waits to be asked
+again. The line has no Pause, and its waits are no problem under *Needs
+attention*.
 
 With nothing to show, the panel says everything is up to date. The panel doesn't
 offer *Retry now*: the Sync page's fix does.

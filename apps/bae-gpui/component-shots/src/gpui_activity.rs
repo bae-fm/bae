@@ -135,13 +135,13 @@ fn queues_held(activity: &SyncActivityStore, cx: &mut App) {
 }
 
 fn metadata(activity: &SyncActivityStore, cx: &mut App) {
-    let line = BridgeMetadataActivity { batch: batch(3, 12), wait: None };
+    let line = BridgeMetadataActivity { batch: batch(3, 12), share: 0.25, wait: None };
     activity.apply_metadata(Some(line), cx);
 }
 
 fn metadata_waits(activity: &SyncActivityStore, cx: &mut App) {
     let wait = Some(BridgeMetadataWait::MusicBrainzBusy);
-    let line = BridgeMetadataActivity { batch: batch(3, 12), wait };
+    let line = BridgeMetadataActivity { batch: batch(3, 12), share: 0.25, wait };
     activity.apply_metadata(Some(line), cx);
 }
 

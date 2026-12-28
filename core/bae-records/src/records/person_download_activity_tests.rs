@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::records::identity_merges::{merge_person_on, PersonMerge};
+use crate::records::person_download_queue::QueuedDownload;
 use crate::records::Records;
 use crate::test_fixtures::library::RecordsFixture;
 use bae_catalogs::person_fill::{FetchedPerson, PersonRecords};
@@ -69,10 +70,19 @@ impl Library {
 
     /// The people done and the batch's total.
     async fn count(&self) -> (u32, u32) {
+        let read = self.activity().await;
+        (read.done, read.total)
+    }
+
+    /// What the downloads wait for.
+    async fn wait(&self) -> Option<PersonDownloadWait> {
+        self.activity().await.wait
+    }
+
+    async fn activity(&self) -> PersonDownloadActivity {
         let mut activity = self.store.results(follow_person_download_activity(&self.store));
         let event = activity.next().await.expect("the activity is followed");
-        let read = event.expect("the activity reads");
-        (read.done, read.total)
+        event.expect("the activity reads")
     }
 }
 
@@ -142,4 +152,28 @@ async fn the_survivor_of_a_queued_person_is_counted() {
     assert_eq!(library.count().await, (0, 2));
     library.download(SECOND).await;
     assert_eq!(library.count().await, (1, 2));
+}
+
+/// A merge during a download changes whom the queued person shows as. The
+/// writes of the download's waits still reach their row: the busy wait ends,
+/// and a failed download waits to be asked about again.
+#[tokio::test]
+async fn a_merge_during_a_download_leaves_its_waits_to_be_written() {
+    let library = Library::new().await;
+    library.queue(&[FIRST]).await;
+    library.records.set_musicbrainz_busy_for_test(FIRST).await;
+
+    library.merge(SECOND, FIRST).await;
+    assert_eq!(library.wait().await, Some(PersonDownloadWait::MusicBrainzBusy));
+    library.records.set_musicbrainz_busy(FIRST, false).await.unwrap();
+    assert_eq!(library.wait().await, None);
+
+    let download = QueuedDownload {
+        queued_id: FIRST.to_string(),
+        person_id: FIRST.to_string(),
+        records: PersonRecords { musicbrainz: None, discogs: None },
+        picture: false,
+    };
+    library.records.requeue_download(&download, 5).await.unwrap();
+    assert_eq!(library.wait().await, Some(PersonDownloadWait::Retrying { at_ms: 5 }));
 }

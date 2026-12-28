@@ -64,14 +64,14 @@ extension ShotScene {
             IosActivity {
                 EmptyView()
             } transfers: {
-                metadata(count: BridgeMetadataActivity(batch: peopleDone, wait: nil).countText)
+                metadata(wait: nil)
             }
         },
         component("ios.component.activity.metadata-waits") {
             IosActivity {
                 EmptyView()
             } transfers: {
-                metadata(count: BridgeMetadataWait.musicBrainzBusy.text)
+                metadata(wait: .musicBrainzBusy)
             }
         },
         component("ios.component.activity.pinning-paused") {
@@ -89,17 +89,17 @@ extension ShotScene {
         },
     ]
 
-    /// The three of twelve people that the metadata scenes count done.
-    private static let peopleDone = BridgeTransferBatch(done: 3, total: 12)
-
-    /// The Downloading metadata line of `peopleDone`, `count` at its end.
-    private static func metadata(count: String) -> IosTransferLine {
-        IosTransferLine(
+    /// The Downloading metadata line of three of twelve people done, waiting
+    /// for `wait` when it names one.
+    private static func metadata(wait: BridgeMetadataWait?) -> IosTransferLine {
+        let line = BridgeMetadataActivity(
+            batch: BridgeTransferBatch(done: 3, total: 12),
+            share: 0.25,
+            wait: wait
+        )
+        return IosTransferLine(
             label: localizedCoreString("core.activity.downloading_metadata"),
-            progress: .tallied(
-                count: count,
-                share: Double(peopleDone.done) / Double(peopleDone.total)
-            )
+            progress: .tallied(count: line.countText, share: line.share)
         )
     }
 

@@ -12,9 +12,4 @@ extension BridgeMetadataActivity {
                 Int64(batch.total)
             )
     }
-
-    /// The share of the batch's people done, which the line's bar shows.
-    public var share: Double {
-        Double(batch.done) / Double(batch.total)
-    }
 }

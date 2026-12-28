@@ -138,7 +138,7 @@ async fn the_indicator_and_the_metadata_line_follow_the_downloads_and_their_wait
     assert!(!downloading.held && !downloading.metadata_waiting, "{downloading:?}");
     assert_eq!(
         bae_app_base::followed::value_matching(&mut line, Option::is_some).await,
-        Some(BridgeMetadataActivity { batch: batch(0, 1), wait: None })
+        Some(BridgeMetadataActivity { batch: batch(0, 1), share: 0.0, wait: None })
     );
 
     records.set_musicbrainz_busy_for_test(PERSON).await;
@@ -154,6 +154,7 @@ async fn the_indicator_and_the_metadata_line_follow_the_downloads_and_their_wait
         .await,
         Some(BridgeMetadataActivity {
             batch: batch(0, 1),
+            share: 0.0,
             wait: Some(BridgeMetadataWait::MusicBrainzBusy),
         })
     );

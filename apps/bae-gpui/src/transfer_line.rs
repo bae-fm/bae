@@ -216,7 +216,9 @@ impl GpuiTransferLine {
 
     /// Fill the bar with the share of the batch's people done.
     fn show_share(&mut self, cx: &mut Context<Self>) {
-        if let Some(share) = self.activity.metadata().read(cx).as_ref().map(|line| line.share()) {
+        if let Some(share) =
+            self.activity.metadata().read(cx).as_ref().map(|line| line.share as f32)
+        {
             let title = TransferLineKind::Metadata.title(self.look.strings.read(cx));
             self.bar.update(cx, |bar, cx| {
                 bar.show(title, ProgressFill::Counted(share), FastValueArrival::Current, cx)

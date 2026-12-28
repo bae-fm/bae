@@ -75,6 +75,7 @@ extension ShotScene {
                 movingToThisDevice: nil,
                 metadata: BridgeMetadataActivity(
                     batch: BridgeTransferBatch(done: 3, total: 12),
+                    share: 0.25,
                     wait: nil
                 )
             )
@@ -92,6 +93,7 @@ extension ShotScene {
                 movingToThisDevice: nil,
                 metadata: BridgeMetadataActivity(
                     batch: BridgeTransferBatch(done: 3, total: 12),
+                    share: 0.25,
                     wait: .musicBrainzBusy
                 )
             )

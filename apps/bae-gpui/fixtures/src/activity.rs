@@ -63,7 +63,7 @@ pub fn moving(sync: &FakeSync) {
     sync.pinning.owe(Ok(Some(downloads(1, 3, false))));
     sync.moving.owe(Ok(Some(downloads(0, 1, false))));
     let batch = BridgeTransferBatch { done: 3, total: 12 };
-    sync.metadata.owe(Ok(Some(BridgeMetadataActivity { batch, wait: None })));
+    sync.metadata.owe(Ok(Some(BridgeMetadataActivity { batch, share: 0.25, wait: None })));
 }
 
 /// Dropbox refuses sync, with three releases to upload.

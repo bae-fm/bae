@@ -70,7 +70,7 @@ internal fun PreviewActivity.withFailure(failure: BridgeException?) = copy(indic
 internal fun PreviewActivity.withMetadata(wait: BridgeMetadataWait? = null) =
     copy(
         indicator = indicator.copy(spins = indicator.spins || wait == null, metadataWaiting = wait != null),
-        lines = lines.copy(metadata = BridgeMetadataActivity(BridgeTransferBatch(done = 3u, total = 12u), wait)),
+        lines = lines.copy(metadata = BridgeMetadataActivity(BridgeTransferBatch(done = 3u, total = 12u), share = 0.25, wait = wait)),
     )
 
 internal fun PreviewActivity.withHeld() = copy(indicator = indicator.copy(held = true))

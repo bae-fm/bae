@@ -384,6 +384,7 @@ extension ShotScene {
                     ),
                     metadata: BridgeMetadataActivity(
                         batch: BridgeTransferBatch(done: 3, total: 12),
+                        share: 0.25,
                         wait: nil
                     )
                 ),
