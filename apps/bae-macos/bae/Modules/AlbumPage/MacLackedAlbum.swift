@@ -161,13 +161,19 @@ private struct MacLackedAlbumPage: View {
         switch page.content {
         case .fetching:
             MacSpinner(
-                Text("Fetching tracks and credits…", bundle: .baeKit)
+                Text(
+                    "Fetching tracks and credits…",
+                    tableName: "Person",
+                    bundle: .baeKit
+                )
             )
             .frame(maxWidth: .infinity)
+            .padding(.vertical, ThemeSpace.page)
         case .unreachable(_, let catalog):
             MacNote(
                 Text(
                     "bae cannot reach \(bridgeLookupCatalogName(catalog: catalog)), so there are no tracks or credits yet.",
+                    tableName: "Person",
                     bundle: .baeKit
                 )
             )

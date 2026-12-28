@@ -274,6 +274,9 @@
 .bae-m-reldet-page { height: auto; }
 .bae-m-reldet-page .bae-m-rd-body { overflow: visible; padding: 0; }
 .bae-m-reldet-page .bae-m-rd-main > .bae-m-albumhead { margin-top: 0; }
+/* Nothing plays a track of an album the library lacks, so its lead keeps no room for Play and the number column is as wide as its number, at the head's left edge. */
+.bae-m-reldet-page .bae-m-track-lead { min-width: 0; }
+.bae-m-reldet-page .bae-m-track-lead-off { display: none; }
 .bae-m-albumhead-lines { display: flex; flex-direction: column; gap: var(--space-line); }
 .bae-m-albumhead-line { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); }
 .bae-m-rd-tiles { display: flex; flex-wrap: wrap; gap: var(--space-group) var(--space-section); }

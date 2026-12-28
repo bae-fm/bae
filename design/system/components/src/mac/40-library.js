@@ -229,10 +229,10 @@
         segmentIcon: currentIndex < 0 ? null : { index: currentIndex, name: 'speakerFill' }
       });
     }
-    // The album's credit line, each artist a link to their page in the accent and the joins between them plain ("A feat. B", "A and B", "A, B"); `hover` names the artist drawn under the pointer.
+    // The album's credit line, each artist a link to their page in the accent and the joins between them plain ("A feat. B", "A and B", "A, B"); `hover` names the artist drawn under the pointer. `plain` names an artist the library has no page for, drawn as text.
     function albumArtistLinks(props) {
       return String(props.artist || '').split(/( feat\. | and | & |, )/).map(function (part, i) {
-        return i % 2 ? part : h('a', { key: i, className: cx('bae-cr-link', props.hover === part && 'bae-cr-hover'), role: 'link', tabIndex: 0 }, part);
+        return i % 2 || props.plain === part ? part : h('a', { key: i, className: cx('bae-cr-link', props.hover === part && 'bae-cr-hover'), role: 'link', tabIndex: 0 }, part);
       });
     }
     // The open album's head (`notInLibrary`: the library lacks the album, so Not in your library stands where the actions would be): the title, then the artist and the year on one line, each credited artist a link that opens their page, the release picker when the album holds several releases (`releases`, `release`), and the actions: Play (or, when only another device holds the files, Not on this device with a help tag naming the device, `unplayable`; `unplayableHover` draws it showing), Details, which opens the release's Details sheet, and the album's ⋯ (`options`, `optionsOpen`, `highlighted`, a boxed MacMoreMenu). After the ⋯ comes the person's own rating, read-only (`rating`, "4 ★"): nothing while they have not rated the album. The rest of the album's actions, the rating included, are items of the ⋯ menu.
@@ -377,7 +377,7 @@
             h(P.SiteLinks, { links: props.catalogs }),
             props.discogsNotice ? h(DiscogsDataNotice) : null),
           h('div', { className: 'bae-m-rd-main' },
-            h(P.AlbumHeader, { title: props.title, artist: props.artist, year: fact['Released'], lines: lines, noActions: true, notInLibrary: props.notInLibrary, hover: props.hover }),
+            h(P.AlbumHeader, { title: props.title, artist: props.artist, plain: props.plain, year: fact['Released'], lines: lines, noActions: true, notInLibrary: props.notInLibrary, hover: props.hover }),
             props.children,
             tiles('Musicians', props.musicians), worksSec, rows('Production', props.production), rows('Other', props.other))),
         props.page ? null : h('span', { className: 'bae-m-rd-done' }, h(P.Button, null, 'Done')));

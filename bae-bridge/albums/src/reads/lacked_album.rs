@@ -8,8 +8,8 @@ use crate::types::{
     BridgeLackedTrackGroup, BridgeNameLink, BridgePeopleLine, BridgeTrackRun, BridgeWorksHeading,
 };
 use bae_bridge_shared::{
-    BridgeCreditRole, BridgeDurationClock, BridgeLookupCatalog, BridgePersonLink,
-    BridgeReleaseRecord, BridgeSideHeading,
+    BridgeCreditRole, BridgeDurationClock, BridgeLookupCatalog, BridgeReleaseRecord,
+    BridgeSideHeading,
 };
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::listed_albums::ListedAlbumKey;

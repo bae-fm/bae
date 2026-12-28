@@ -9,10 +9,10 @@
     {
         private let read: SelectedRead<String, BridgeLackedAlbumSnapshot>
 
+        /// `pages` maps the id a view selects to its page.
         init(
             line: OwedAnswers,
-            answer:
-                @escaping @Sendable (String) throws -> BridgeLackedAlbum?
+            pages: Recorded<[String: BridgeLackedAlbum]>
         ) {
             read = SelectedRead(
                 line: line,
@@ -20,13 +20,13 @@
                 setIdCall: "lackedAlbum.setId",
                 awaitsFirstAnswer: true
             ) { id in
-                BridgeLackedAlbumSnapshot(id: id, value: try answer(id))
+                BridgeLackedAlbumSnapshot(id: id, value: pages.value[id])
             }
             super.init(noHandle: LackedAlbumSubscription.NoHandle())
         }
 
         required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure("a fake read is made by init(line:answer:)")
+            preconditionFailure("a fake read is made by init(line:pages:)")
         }
 
         override func setId(id: String) throws { read.setId(id) }

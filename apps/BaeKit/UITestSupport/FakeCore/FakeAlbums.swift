@@ -183,9 +183,7 @@
         }
 
         public override func subscribeLackedAlbum() -> LackedAlbumSubscription {
-            FakeLackedAlbumRead(line: line) { [lackedAlbums] id in
-                lackedAlbums.value[id]
-            }
+            FakeLackedAlbumRead(line: line, pages: lackedAlbums)
         }
 
         public override func subscribeReleaseDetails()

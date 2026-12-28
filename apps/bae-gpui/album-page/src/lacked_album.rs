@@ -197,7 +197,8 @@ where
             BridgeLackedAlbumContent::Fetching { .. } => {
                 let words = self.credits.strings.read(cx);
                 let line = text!(words, Person, "Fetching tracks and credits…").into_owned();
-                main.child(div().flex().justify_center().child(GpuiSpinner::new(line, theme)))
+                let spinner = GpuiSpinner::new(line, theme);
+                main.child(div().flex().justify_center().py(ThemeSpace::PAGE).child(spinner))
             }
             BridgeLackedAlbumContent::Unreachable { catalog, .. } => {
                 let words = self.credits.strings.read(cx);

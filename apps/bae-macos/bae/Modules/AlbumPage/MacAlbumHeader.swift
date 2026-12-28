@@ -144,11 +144,15 @@ struct MacAlbumHeader: View {
             case .notInLibrary:
                 // Where the album page's actions stand, as its Not on this
                 // device does.
-                Text("Not in your library", bundle: .baeKit)
-                    .themeText(.body)
-                    .foregroundStyle(Theme.textSecondary)
-                    .frame(minHeight: 28)
-                    .padding(.top, ThemeSpace.group)
+                Text(
+                    "Not in your library",
+                    tableName: "Person",
+                    bundle: .baeKit
+                )
+                .themeText(.body)
+                .foregroundStyle(Theme.textSecondary)
+                .frame(minHeight: 28)
+                .padding(.top, ThemeSpace.group)
             }
         }
         .countsLayout(countsBody)
