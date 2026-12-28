@@ -113,6 +113,60 @@ fn a_row_with_no_link_is_looked_up_by_every_barcode_and_every_number() {
     );
 }
 
+/// A string that is no key to compare barcodes by is looked up nowhere, and a
+/// code two records write two ways is looked up once.
+#[test]
+fn only_real_barcodes_are_looked_up_and_each_code_once() {
+    let state = disc_run_of_folder("Some Album", &[]);
+    let mut record = mk_result("mb-1", Some("g"));
+    record.barcodes = vec![
+        "none".to_string(),
+        "LBL-1001-A1".to_string(),
+        "1234567".to_string(),
+        "0000000000000".to_string(),
+        "0 12345 67890 5".to_string(),
+        "012345678905".to_string(),
+    ];
+    let reading = crate::state::step(
+        state,
+        IdentifyEvent::DiscidLookupAnswered {
+            disc_id: "d".into(),
+            outcome: Ok(DiscIdAnswer::for_test(vec![record])),
+        },
+    );
+    let (_, _, asked) = answer_rounds(
+        reading,
+        |_| ReleaseDocument {
+            barcodes: vec!["0012345678905".to_string()],
+            album_links: AlbumLinks::Read(Vec::new()),
+            ..plain_document(&[])
+        },
+        |_, _| Vec::new(),
+    );
+    assert_eq!(
+        asked.pressings,
+        vec![(DG, PressingKey::Barcode { barcode: "0 12345 67890 5".to_string() })]
+    );
+}
+
+/// A code the run has asked a catalog about is not asked again when another
+/// row writes it another way.
+#[test]
+fn a_code_asked_for_one_row_is_not_asked_again_for_another() {
+    use bae_types::pressing::Packaging::{Digipak, JewelCase};
+    let mut first = packed_in(MB, "mb-1", "g-1", JewelCase);
+    first.barcodes = vec!["0 12345 67890 5".to_string()];
+    let mut second = packed_in(MB, "mb-2", "g-1", Digipak);
+    second.barcodes = vec!["012345678905".to_string()];
+    let reading = disc_run_reading(vec![first, second], Vec::new());
+    let (state, _, asked) = answer_rounds(reading, |_| plain_document(&[]), |_, _| Vec::new());
+    assert_eq!(rows_of(&state).len(), 2, "both rows are offered");
+    assert_eq!(
+        asked.pressings,
+        vec![(DG, PressingKey::Barcode { barcode: "0 12345 67890 5".to_string() })]
+    );
+}
+
 /// A pressing lookup that fails leaves the run failed, naming the catalog.
 #[test]
 fn a_failed_pressing_lookup_fails_the_run() {

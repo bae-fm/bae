@@ -75,7 +75,7 @@ impl<'a> ComparedPressing<'a> {
 /// The key a stated barcode is compared by (see [`comparison_key`]), or
 /// `None` when the value is not usable as one — which is logged, since a
 /// catalog's barcode field holding something else is worth seeing.
-fn barcode_key(
+pub(crate) fn barcode_key(
     source: bae_catalogs::catalog::LookupCatalog,
     release_id: &str,
     stated: &str,

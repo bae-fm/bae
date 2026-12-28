@@ -5,7 +5,11 @@
 //! it names one: that page says which release it is. Otherwise by every
 //! barcode it prints and every catalog number it prints under a label, each
 //! a key of its own, a number on Discogs under the artist its record
-//! credits.
+//! credits. A code is one key however its records write it, and a string that
+//! is no key to compare barcodes by (see
+//! [`bae_types::barcode::comparison_key`]) is none: Discogs lists every code a
+//! sleeve carries as a barcode, mastering codes and matrix numbers included,
+//! and no release found by one could pair with the row by it.
 //! Both ways round: a Discogs row is looked up on MusicBrainz as a
 //! MusicBrainz row is on Discogs, though only a MusicBrainz page names
 //! another catalog's release. What comes back is pooled with every other
@@ -14,9 +18,11 @@
 //! joins it, and one that is not stands as a row of its own.
 
 use super::{LookupOutcome, LookupState};
+use crate::pressing_evidence::barcode_key;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::records::MetadataRef;
 use bae_catalogs::search::{MetadataResult, SourceFailure};
+use bae_types::barcode::{each_product_once, same_product};
 use bae_types::pressing::ReleaseLabel;
 
 /// What an offered row's pressing is asked for by on one catalog.
@@ -25,7 +31,7 @@ pub enum PressingKey {
     /// The release the row's page names as the same release on that
     /// catalog, read directly.
     Link { release: bae_catalogs::records::LookupRef },
-    /// A barcode the row prints.
+    /// A barcode the row prints, as the first record printing it writes it.
     Barcode { barcode: String },
     /// A catalog number the row prints under `label`; only a release printing
     /// it under the same label answers. On Discogs the search names
@@ -41,6 +47,19 @@ pub struct PressingLookup {
     pub source: LookupCatalog,
     pub key: PressingKey,
     pub state: LookupState,
+}
+
+impl PressingKey {
+    /// Whether the two keys ask one question of a catalog: a barcode's two
+    /// spellings are one code.
+    pub(super) fn asks_what(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Barcode { barcode }, Self::Barcode { barcode: other }) => {
+                same_product(barcode, other)
+            }
+            _ => self == other,
+        }
+    }
 }
 
 impl PressingLookup {
@@ -91,7 +110,7 @@ impl PressingLookup {
 
 /// What `row`'s pressing is asked for by on each of `providers`' lookup
 /// catalogs it has no record of: the release its page names there, else
-/// every barcode and every labelled catalog number it prints.
+/// every barcode it prints, each code once, and every labelled catalog number.
 pub(super) fn keys_of(
     row: &[MetadataResult],
     providers: &[LookupCatalog],
@@ -109,10 +128,9 @@ pub(super) fn keys_of(
             let keys: Vec<PressingKey> = match link {
                 Some(release) => vec![PressingKey::Link { release }],
                 None => {
-                    let barcodes = row
-                        .iter()
-                        .flat_map(|record| &record.barcodes)
-                        .map(|barcode| PressingKey::Barcode { barcode: barcode.clone() });
+                    let barcodes = barcodes_of(row)
+                        .into_iter()
+                        .map(|barcode| PressingKey::Barcode { barcode });
                     let numbers = row.iter().flat_map(|record| {
                         record.labels.iter().filter_map(move |label| {
                             Some(PressingKey::CatalogNumber {
@@ -130,6 +148,18 @@ pub(super) fn keys_of(
             keys.into_iter().map(move |key| (catalog, key))
         })
         .collect()
+}
+
+/// The codes `row`'s records print that a barcode can be compared by, each
+/// once, as first written.
+fn barcodes_of(row: &[MetadataResult]) -> Vec<String> {
+    each_product_once(row.iter().flat_map(|record| {
+        record
+            .barcodes
+            .iter()
+            .filter(|stated| barcode_key(record.source, &record.release_id, stated).is_some())
+            .cloned()
+    }))
 }
 
 #[cfg(test)]

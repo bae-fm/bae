@@ -63,7 +63,7 @@ pub(super) fn next_round(
                 .pressings
                 .iter()
                 .chain(&pressings)
-                .any(|lookup| lookup.source == source && lookup.key == key);
+                .any(|lookup| lookup.source == source && lookup.key.asks_what(&key));
             let answered = match &key {
                 PressingKey::Link { release } => {
                     pool.all().any(|result| result.release() == *release)
