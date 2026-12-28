@@ -2311,7 +2311,7 @@ task_types = [
 ]
 # The service's record of each candidate's typed search, built with the service;
 # of_run makes a search's token and gives it to each lookup of the search.
-"core/bae-import/src/handle/search.rs" = ["SearchLookups::default", "SearchLookups::of_run"]
+"core/bae-import/src/handle/search.rs" = ["SearchLookups::new", "SearchLookups::of_run"]
 "core/bae-import/src/pictures.rs" = ["ImportPictures::new"]
 "core/bae-import/src/handle/identification.rs" = [
     "ImportServiceHandle::start_identification_queue",
@@ -2413,7 +2413,7 @@ task_types = [
 # answers_password opens a connection, watched for casting's close, and drops it.
 "core/bae-cast/src/airplay/session.rs" = ["RaopSession::start", "answers_password"]
 # The controller's record of the setups under way, built with the controller.
-"core/bae-cast/src/airplay/setup_stop.rs" = ["SetupStop::default"]
+"core/bae-cast/src/airplay/setup_stop.rs" = ["SetupStop::new"]
 "core/bae-cast/src/airplay/sink.rs" = [
     "Ap2Sink::new",
     "RaopSink::new",

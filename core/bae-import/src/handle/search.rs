@@ -9,12 +9,16 @@ use tokio_util::sync::CancellationToken;
 /// The typed search each candidate's lookups answer, and the token that ends
 /// them: one search per candidate at a time, so a newer one's token takes the
 /// place of the older one's, which is cancelled.
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub(super) struct SearchLookups(
     Arc<Mutex<HashMap<crate::CandidateKey, (SearchRun, CancellationToken)>>>,
 );
 
 impl SearchLookups {
+    pub(super) fn new() -> Self {
+        Self(Default::default())
+    }
+
     /// The token the lookups of `key`'s search `run` watch, made by `token`
     /// for the first of them, or `None` when a newer search of `key` has
     /// replaced it.

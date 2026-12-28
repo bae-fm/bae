@@ -239,7 +239,7 @@ impl CastController {
             device_secrets,
             diagnostics,
             reply_timer,
-            setups: SetupStop::default(),
+            setups: SetupStop::new(),
             #[cfg(test)]
             setting_applied: tokio::sync::watch::Sender::new(None),
             #[cfg(test)]

@@ -9,7 +9,7 @@ use std::net::{Shutdown, TcpStream};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 /// Ends the setups it watches. Clones share it.
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub(crate) struct SetupStop(Arc<Mutex<Setups>>);
 
 #[derive(Default)]
@@ -29,6 +29,10 @@ pub(crate) struct SetupWatch {
 }
 
 impl SetupStop {
+    pub(crate) fn new() -> Self {
+        Self(Default::default())
+    }
+
     /// Watch the setup on `stream`, or refuse it once the setups have ended.
     pub(crate) fn watch(&self, stream: &TcpStream) -> io::Result<SetupWatch> {
         let stream = stream.try_clone()?;

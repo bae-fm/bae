@@ -185,7 +185,7 @@ fn playback_is_told_the_latency_the_receiver_reports() {
         RaopCipher::none(),
         bae_playback::Volume::FULL,
         Arc::new(crate::airplay::stream::SystemClock::new()),
-        &SetupStop::default(),
+        &SetupStop::new(),
     )
     .expect("the RAOP session starts");
 
@@ -242,7 +242,7 @@ fn a_session_verifies_the_device_before_its_handshake() {
         RaopCipher::none(),
         bae_playback::Volume::FULL,
         Arc::new(crate::airplay::stream::SystemClock::new()),
-        &SetupStop::default(),
+        &SetupStop::new(),
     )
     .expect("the verified session starts");
     drop(session);
@@ -278,7 +278,7 @@ fn every_request_of_a_session_names_this_device() {
         RaopCipher::none(),
         bae_playback::Volume::FULL,
         Arc::new(crate::airplay::stream::SystemClock::new()),
-        &SetupStop::default(),
+        &SetupStop::new(),
     )
     .expect("the verified session starts");
     drop(session);
@@ -323,7 +323,7 @@ fn a_session_start_on_a_receiver_that_forgot_the_key_names_it() {
         bae_playback::Volume::FULL,
         device.clone(),
         bae_diagnostics::Diagnostics::noop(),
-        SetupStop::default(),
+        SetupStop::new(),
     );
     let Err(error) = sink.start(
         Box::new(SilentSource),
@@ -372,7 +372,7 @@ fn start_session(port: u16, password: &DigestPassword) -> Result<RaopSession, Ra
         RaopCipher::none(),
         bae_playback::Volume::FULL,
         Arc::new(crate::airplay::stream::SystemClock::new()),
-        &SetupStop::default(),
+        &SetupStop::new(),
     )
 }
 
@@ -428,7 +428,7 @@ fn a_session_start_the_receiver_refuses_the_password_of_names_the_receiver() {
         bae_playback::Volume::FULL,
         device.clone(),
         bae_diagnostics::Diagnostics::noop(),
-        SetupStop::default(),
+        SetupStop::new(),
     );
     let Err(error) = sink.start(
         Box::new(SilentSource),
@@ -459,7 +459,7 @@ fn ending_the_setups_ends_a_session_start_waiting_for_a_reply() {
         // No reply: the connection stays open until the sender ends it.
         std::io::Read::read_to_end(&mut reader, &mut Vec::new()).ok();
     });
-    let setups = SetupStop::default();
+    let setups = SetupStop::new();
     let sink = crate::airplay::sink::RaopSink::new(
         [127, 0, 0, 1].into(),
         port,

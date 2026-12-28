@@ -149,7 +149,7 @@ impl ImportServiceHandle {
     ) -> Self {
         Self {
             tasks,
-            searches: Default::default(),
+            searches: search::SearchLookups::new(),
             pictures,
             worker,
             services,

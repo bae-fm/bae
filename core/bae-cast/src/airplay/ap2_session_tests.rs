@@ -472,7 +472,7 @@ fn run_ap2_session(
         bae_playback::airplay_output::AirPlayFailed::ignored(),
         Arc::new(crate::airplay::stream::SystemClock::new()),
         &coven::SequentialIds::new(),
-        &SetupStop::default(),
+        &SetupStop::new(),
     )
     .expect("AirPlay 2 session starts");
 
@@ -576,7 +576,7 @@ fn a_session_start_on_a_receiver_that_forgot_this_device_names_it() {
         device.clone(),
         Arc::new(coven::SequentialIds::new()),
         bae_diagnostics::Diagnostics::noop(),
-        SetupStop::default(),
+        SetupStop::new(),
     );
     let Err(error) = sink.start(
         Box::new(FixedSource { packets_left: 0 }),
