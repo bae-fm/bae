@@ -54,6 +54,9 @@ pub struct FakeStorage {
     pub count: Option<usize>,
     /// Core's answer to each selection, in place of one the test owes.
     pub selections: Option<Selections>,
+    /// What core answers a range from one release to another with; without it a range asked of
+    /// core fails the test.
+    pub ranges: Option<Ranges>,
     /// What the inspector reads of any release, in place of an answer the test owes.
     pub inspected: Option<Result<BridgeStorageInspector, BridgeError>>,
     /// What the read of any file's details answers, in place of one the test owes.
@@ -113,6 +116,9 @@ pub type StockStorage = Arc<dyn Fn(&mut FakeStorage) + Send + Sync>;
 /// Core's answer to a selection of these releases.
 pub type Selections = Arc<dyn Fn(&[String]) -> BridgeStorageSelection + Send + Sync>;
 
+/// Core's answer to the range from the first release to the second.
+pub type Ranges = Arc<dyn Fn(&str, &str) -> Vec<String> + Send + Sync>;
+
 /// The rows a test has the list answer each request with.
 pub type Answers = Arc<dyn Fn(&StorageListRequest) -> Vec<BridgeStorageRow> + Send + Sync>;
 
@@ -131,6 +137,7 @@ impl FakeStorage {
             count_failure: Arc::default(),
             count: None,
             selections: None,
+            ranges: None,
             inspected: None,
             file_details: None,
             release_band: None,
@@ -208,7 +215,7 @@ impl FakeStorage {
     pub fn manager_reads(&self) -> StorageManagerReads {
         let list = self.clone();
         let selection = self.clone();
-        let ranges = self.clone();
+        let ranged = self.clone();
         let beside = self.clone();
         let extensions = self.clone();
         let position = self.clone();
@@ -277,16 +284,11 @@ impl FakeStorage {
                 }
             }),
             ids_between: Box::new(move |request, from, to| {
-                let fixture = ranges.clone();
+                let fixture = ranged.clone();
                 Box::pin(async move {
-                    fixture
-                        .line
-                        .call(
-                            "storage_ids_between",
-                            &format!("{request:?}, {from:?}, {to:?}"),
-                            || Ok(vec![from.clone(), to.clone()]),
-                        )
-                        .await
+                    let arguments = format!("{request:?}, {from:?}, {to:?}");
+                    let answer = fixture.ranges.as_ref().map(|range| Ok(range(&from, &to)));
+                    fixture.line.answer("storage_ids_between", &arguments, &answer).await
                 })
             }),
             release_beside: Box::new(move |request, releases, top, upward| {

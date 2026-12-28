@@ -43,6 +43,7 @@ use gpui::{
 use super::inspector_window::{file, inspector};
 use crate::{
     component_window::{dark_theme, ComponentWindow},
+    storage_fixtures::ranges_over,
     test_strings::strings_in,
 };
 use bae_gpui_work_budgets::WorkBudget;
@@ -239,6 +240,7 @@ impl WindowStage {
         let line = window.app.host.line.clone();
         let mut storage = FakeStorage::new(line.clone());
         storage.rows = rows();
+        storage.ranges = Some(ranges_over(rows()));
         storage.total_size = 330_000_000;
         storage.answers = answers;
         *storage.count_failure.lock().unwrap() = failure;

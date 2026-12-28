@@ -1,6 +1,8 @@
 //! The storage rows, list requests, selections, refusals, bands and files that the transfer,
 //! storage, album page and setup tests share.
 
+use std::sync::Arc;
+
 use bae_gpui_bae_kit::{
     BridgeError, BridgeErrorCategory, BridgeFile, BridgeFileKind, BridgeHeldStorageSelection,
     BridgeReleaseFileColumn, BridgeReleaseFileOrder, BridgeReleaseFilesRequest,
@@ -10,7 +12,7 @@ use bae_gpui_bae_kit::{
     BridgeStorageSortField,
 };
 use bae_gpui_bae_kit_services::StorageListRequest;
-use bae_gpui_fake_core::fake_storage_row;
+use bae_gpui_fake_core::{fake_storage_row, Ranges};
 
 pub fn request(filter: BridgeStorageFilter) -> StorageListRequest {
     StorageListRequest {
@@ -41,6 +43,20 @@ pub fn storage_row(id: &str) -> BridgeStorageRow {
     let mut row = fake_storage_row(id, "Album", "Artist", BridgeStorageRowStatus::OnOneDevice);
     row.release.storage_actions = vec![BridgeReleaseStorageAction::Upload];
     row
+}
+
+/// Core's answer to a range over a list of `rows`: the releases from one end to the other, in
+/// the list's order.
+pub fn ranges_over(rows: Vec<BridgeStorageRow>) -> Ranges {
+    Arc::new(move |from, to| {
+        let at = |id: &str| {
+            let position = rows.iter().position(|row| row.release.id == id);
+            position.expect("a range's ends are in the list")
+        };
+        let (from, to) = (at(from), at(to));
+        let range = &rows[from.min(to)..=from.max(to)];
+        range.iter().map(|row| row.release.id.clone()).collect()
+    })
 }
 
 pub fn storage_refusal(failure: BridgeStorageFailure) -> BridgeError {

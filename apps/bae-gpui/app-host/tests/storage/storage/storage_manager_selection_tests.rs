@@ -822,13 +822,13 @@ async fn a_shift_click_selects_the_range(_cx: &mut TestAppContext) {
     let mut stage = WindowStage::open().await;
     click(&mut stage, "Album 01", Modifiers::none(), &[1], 2);
 
-    click(&mut stage, "Album 03", Modifiers { shift: true, ..Modifiers::none() }, &[1, 3], 2);
+    click(&mut stage, "Album 03", Modifiers { shift: true, ..Modifiers::none() }, &[1, 2, 3], 2);
 
     let asked = stage.calls("storage_ids_between");
     assert_eq!(asked.len(), 1, "{asked:?}");
     assert!(asked[0].ends_with(r#""rel-row-1", "rel-row-3""#), "{asked:?}");
-    assert_eq!(selected(&stage), r#"["rel-row-1", "rel-row-3"]"#);
-    assert_eq!(stage.selected_rows(), [0, 2]);
+    assert_eq!(selected(&stage), r#"["rel-row-1", "rel-row-2", "rel-row-3"]"#);
+    assert_eq!(stage.selected_rows(), [0, 1, 2]);
     stage.finish();
 }
 

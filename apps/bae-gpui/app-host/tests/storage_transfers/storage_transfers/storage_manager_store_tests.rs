@@ -12,7 +12,7 @@ use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, TestAppContext};
 
-use crate::storage_fixtures::{request, selection, storage_row};
+use crate::storage_fixtures::{ranges_over, request, selection, storage_row};
 
 #[gpui::test]
 fn filter_change_drops_the_inspectors_release(cx: &mut TestAppContext) {
@@ -99,6 +99,7 @@ impl ManagerTest {
         let line = OwedAnswers::default();
         let mut storage = FakeStorage::new(line.clone());
         storage.rows = ["rel-1", "rel-2", "rel-3"].into_iter().map(storage_row).collect();
+        storage.ranges = Some(ranges_over(storage.rows.clone()));
         storage.total_size = 7;
         storage.upload_queue = Some(BridgeUploadQueueRun { wait: None, paused: false });
         storage.download_queue =
@@ -285,9 +286,10 @@ fn run_and_select_all_ask_core(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert!(test.line.hand_on_next());
     cx.run_until_parked();
-    test.answer_retarget(cx, &["rel-1", "rel-3"], &["rel-1", "rel-3"]);
+    let range = ["rel-1", "rel-2", "rel-3"];
+    test.answer_retarget(cx, &range, &range);
     test.manager.read_with(cx, |store, _| {
-        assert_eq!(store.selected(), &BTreeSet::from(["rel-1".into(), "rel-3".into()]));
+        assert_eq!(store.selected(), &range.map(String::from).into());
     });
     test.manager.update(cx, |store, cx| store.select_all(cx));
     cx.run_until_parked();

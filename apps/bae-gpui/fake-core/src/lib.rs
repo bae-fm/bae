@@ -117,7 +117,7 @@ pub use {
     },
     search::FakeSearch,
     storage::{
-        Answers, FakeDeviceStorage, FakeStorage, FakeStorageSetupRun, FakeTransferValues,
+        Answers, FakeDeviceStorage, FakeStorage, FakeStorageSetupRun, FakeTransferValues, Ranges,
         Selections, StockStorage,
     },
     track_lists::FakeTrackLists,
