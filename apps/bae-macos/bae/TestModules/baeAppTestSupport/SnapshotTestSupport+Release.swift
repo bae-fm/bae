@@ -61,7 +61,8 @@ extension SnapshotTestSupport {
     }
 
     /// What holds the object at `address`: the references to it that `leaks`
-    /// traces back to the process's roots, or why the trace failed.
+    /// traces back to the process's roots, or why the trace failed. The whole
+    /// tree: any line of it can be the one that names the holder.
     @MainActor
     private static func holders(at address: UInt) -> String {
         let address = String(format: "0x%lx", address)
@@ -81,13 +82,7 @@ extension SnapshotTestSupport {
         guard let text = String(bytes: trace, encoding: .utf8) else {
             return "leaks printed \(trace.count) bytes that are not UTF-8"
         }
-        // The tree's top lines name the closest holders. A line that ends a
-        // path in a library's global data is a word leaks' scan took for a
-        // pointer, and hundreds of them would push the other paths out.
-        return text.split(separator: "\n")
-            .filter { !$0.contains(" Region ") }
-            .prefix(150)
-            .joined(separator: "\n")
+        return text
     }
 }
 
