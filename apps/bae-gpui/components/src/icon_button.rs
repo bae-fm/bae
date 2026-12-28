@@ -31,7 +31,6 @@ pub enum IconButtonLook {
     /// A circle that wide over a picture on the lightbox's stage.
     Stage(Pixels),
     Small,
-    Borderless,
     RowRemove,
     /// ⊗ beside one entry of a list, which removes it: a circled glyph in the danger color.
     RemoveEntry,
@@ -136,7 +135,7 @@ impl GpuiIconButton {
             IconButtonLook::Glyph { muted } => {
                 (glyph_side, transparent.into(), if muted { secondary } else { primary })
             }
-            IconButtonLook::Borderless | IconButtonLook::RowRemove => {
+            IconButtonLook::RowRemove => {
                 (ButtonSize::Regular.height(), transparent.into(), secondary)
             }
             _ => (ThemeSize::HIT_TARGET, transparent.into(), secondary),
