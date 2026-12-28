@@ -58,9 +58,7 @@ pub struct BridgeCoverShown {
 /// candidate's own cover, or the first.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeCoverGallery {
-    /// Whether a catalog links the candidate: false once a fetch of its
-    /// covers found none linking it, and true before a fetch answers for its
-    /// link.
+    /// Whether the candidate has a link to a catalog's release or album.
     pub catalog_linked: bool,
     pub groups: Vec<BridgeCoverGroup>,
     /// Whether the lightbox shows its strip.

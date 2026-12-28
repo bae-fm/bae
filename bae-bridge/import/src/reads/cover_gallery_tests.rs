@@ -16,7 +16,7 @@ use bae_import::folder_scanner::{
 };
 use bae_import::tables::ImportTables;
 use bae_import::test_fixtures::tagged::{
-    scanned_tagged_candidate_choosing_its_back_picture, store_fetched_cover_list,
+    link_candidate, scanned_tagged_candidate_choosing_its_back_picture, store_fetched_cover_list,
     store_fetched_covers, TaggedCandidate,
 };
 use bae_import::{FolderCandidate, RelativeFolder, ReleaseFileScope};
@@ -92,9 +92,8 @@ fn file_key(name: &str) -> BridgeCoverKey {
 }
 
 /// A scanned folder with two images and no link: the picker lists the images,
-/// no catalog's group, and shows the image the request focused, else the
-/// first. With no fetch yet, the picker does not say that no catalog links
-/// the folder.
+/// no catalog's group, says that no catalog links the folder before any fetch,
+/// and shows the image the request focused, else the first.
 #[tokio::test]
 async fn a_picker_lists_the_folder_s_images_and_shows_the_focused_one() {
     let (store, temp) = library().await;
@@ -109,7 +108,7 @@ async fn a_picker_lists_the_folder_s_images_and_shows_the_focused_one() {
     let unfocused = read(&store, &key, None).await;
     let focused = read(&store, &key, Some(file_key("cover.jpg"))).await;
 
-    assert!(unfocused.catalog_linked);
+    assert!(!unfocused.catalog_linked);
     assert!(unfocused.shows_strip);
     assert_eq!(
         unfocused.groups.iter().map(|group| (&group.kind, group.count)).collect::<Vec<_>>(),
@@ -240,21 +239,24 @@ async fn a_picker_s_discogs_pictures_name_the_page_that_lists_them() {
     assert_eq!(gallery.groups[1].discogs_page, None, "the embedded pictures are no catalog's");
 }
 
-/// A fetch of a folder that no catalog release links says so.
+/// A catalog links the candidate while it has a link to one, whether or not a
+/// fetch of its covers has answered for that link.
 #[tokio::test]
-async fn a_picker_says_that_no_catalog_links_an_unlinked_folder() {
+async fn a_picker_says_whether_a_catalog_links_the_candidate() {
     let (store, temp) = library().await;
     let tables = ImportTables::new(store.clone());
     let root = temp.path().join("watched");
-    let scanned = candidate(&root, "Album", &["cover.jpg"]);
-    let (key, content_hash) = (scanned.key(), scanned.files.content_hash());
-    tables.add_watched_import_folder(&root).await.unwrap();
-    let generation = tables.begin_folder_scan(&root, bae_import::VolumeKind::Local).await.unwrap();
-    tables.save_folder_scan_item(&root, generation, &ScanItem::Valid(scanned)).await.unwrap();
+    let TaggedCandidate { key, content_hash, .. } =
+        scanned_tagged_candidate_choosing_its_back_picture(&store, &root).await;
 
-    tables.replace_candidate_covers(&content_hash, None).await.unwrap();
+    link_candidate(&store, &content_hash).await;
+    assert!(read(&store, &key, None).await.catalog_linked, "linked, with no fetch");
 
-    assert!(!read(&store, &key, None).await.catalog_linked);
+    store_fetched_covers(&store, &content_hash, &[]).await;
+    assert!(read(&store, &key, None).await.catalog_linked, "the fetch found it linked");
+
+    tables.replace_link(&content_hash, None, &[]).await.unwrap();
+    assert!(!read(&store, &key, None).await.catalog_linked, "unlinked after the fetch");
 }
 
 /// The picker reads only its candidate's rows, so coven reruns its query for

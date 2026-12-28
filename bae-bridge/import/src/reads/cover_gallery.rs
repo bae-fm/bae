@@ -64,9 +64,10 @@ coven::fragment!(
 "#
 );
 
-// The gallery of the candidate `:key`. `catalog_linked` is whether the last
-// fetch of its covers found it linked, and true with no fetch for its link.
-// The candidate's own cover is the one its draft chose.
+// The gallery of the candidate `:key`. `catalog_linked` is what the last fetch
+// of its covers found for the link it still has, and with no such fetch,
+// whether it has a link to a catalog's release or album. The candidate's own
+// cover is the one its draft chose.
 coven::read!(
     CandidateGallery(key: bae_import::CandidateKey) { catalog_linked: bool },
     r#"
@@ -111,7 +112,10 @@ coven::read!(
                (SELECT standing.linked
                 FROM @bae_import_tables::import_state::cover_fetch::CandidateCoverFetchStanding(
                     keys: (SELECT :key AS candidate_key)) AS standing),
-               TRUE) AS catalog_linked,
+               EXISTS (SELECT 1
+                       FROM scanned
+                       JOIN @bae_import_tables::import_state::cover_fetch::CandidateCoverLink
+                           AS link ON link.link_hash = scanned.content_hash)) AS catalog_linked,
            walk.*
     FROM @crate::reads::cover_gallery::PickerWalk(
         items: (

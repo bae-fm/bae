@@ -87,6 +87,18 @@ pub async fn store_fetched_cover_list(
     content_hash: &str,
     covers: Vec<bae_catalogs::remote_image::RemoteCover>,
 ) {
+    link_candidate(db, content_hash).await;
+    let tables = ImportTables::new(db.clone());
+    let link = tables
+        .candidate_cover_link(content_hash)
+        .await
+        .unwrap()
+        .expect("the candidate was just linked");
+    tables.replace_candidate_covers(content_hash, Some((link, covers))).await.unwrap();
+}
+
+/// Link the candidate `content_hash` to a MusicBrainz release.
+pub async fn link_candidate(db: &Store, content_hash: &str) {
     let tables = ImportTables::new(db.clone());
     let record = bae_catalogs::records::LookupRef::new(
         bae_catalogs::catalog::LookupCatalog::MusicBrainz,
@@ -110,10 +122,4 @@ pub async fn store_fetched_cover_list(
         )
         .await
         .unwrap();
-    let link = tables
-        .candidate_cover_link(content_hash)
-        .await
-        .unwrap()
-        .expect("the candidate was just linked");
-    tables.replace_candidate_covers(content_hash, Some((link, covers))).await.unwrap();
 }
