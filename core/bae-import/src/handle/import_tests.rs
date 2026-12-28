@@ -413,7 +413,7 @@ async fn a_combined_release_imports_after_a_scan_finds_a_new_text_file_in_it() {
     let fixture = bae_import_base::test_fixtures::fixtures_dir().join("flac/01 Test Track 1.flac");
     let folder = |name: &str| root.join("Artist").join(name);
     for name in ["Live A", "Live B", "Live C"] {
-        tmp.create_folder(&folder(name));
+        tmp.create_folder(folder(name));
         tmp.copy_fixture(&fixture, folder(name).join("01.flac"));
     }
     let watched = crate::watched_path::canonical_absolute_root(&root).unwrap();

@@ -509,7 +509,7 @@ async fn combining_discs_beside_one_still_downloading_is_refused() {
     );
     assert_eq!(pending(&handle).await, ["Live A", "Live B"]);
 
-    std::fs::remove_file(root.join("Box/Live C/02.flac.part")).unwrap();
+    tmp.remove(root.join("Box/Live C/02.flac.part"));
     handle.refresh_watched_folder(root.clone()).await.unwrap();
     let keys = ["Live A", "Live B", "Live C"].map(key_of).to_vec();
     let key = handle.combine_candidates(keys).await.unwrap();
