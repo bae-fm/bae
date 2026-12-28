@@ -14,7 +14,7 @@ import Testing
 
 /// *Import* pressed while core has yet to answer a write of the folder that a
 /// command or a drop made. Spec §3.6.
-extension ImportPaneLookupTests {
+extension ImportPaneWriteTests {
     /// A write of the pane, as the person makes it.
     enum PendingWrite: CaseIterable {
         case sheetPlace, sheetAudio, droppedCover
@@ -75,7 +75,7 @@ extension ImportPaneLookupTests {
         /// The folder as the pane opens it for the write.
         @MainActor
         var candidate: FakeImportCandidates.Candidate {
-            var candidate = ImportPaneLookupTests.candidateWithAnUnboundSheet
+            var candidate = ImportPaneFixture.candidateWithAnUnboundSheet
             // A folder that waits on the person offers to keep its draft.
             if self == .keptOwnDraft {
                 candidate.head.live.needsYou = .notFound
@@ -95,7 +95,7 @@ extension ImportPaneLookupTests {
                     )
                 )
             case .sheetAudio:
-                try await ImportPaneLookupTests.openAudioMenu(in: run)
+                try await ImportPaneFixture.openAudioMenu(in: run)
                 try OpenMenu.press(MappingFixtures.containerId)
             case .droppedCover:
                 try FakeDrag.drop(
@@ -406,7 +406,7 @@ extension ImportPaneLookupTests {
     private static func pickFromCoverPicker(
         in run: HarnessWindow
     ) async throws {
-        let picker = try await openPicker(in: run)
+        let picker = try await ImportPaneFixture.openPicker(in: run)
         try run.press(
             run.listedControl(named: "Find release…", in: picker)
         )
@@ -655,10 +655,9 @@ extension ImportPaneLookupTests {
             }
             try await run.settled()
             #expect(
-                try Self.field(
+                try run.field(
                     "Album title",
-                    shows: "Edited Album Title",
-                    in: run
+                    shows: "Edited Album Title"
                 )
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -675,7 +674,7 @@ extension ImportPaneLookupTests {
     @Test("Unlink is written after the title typed before it")
     func aCommandIsWrittenAfterTheTitleTypedBeforeIt() async throws {
         try await ImportPaneFixture.openInMainWindow(
-            candidate: Self.candidateWithAnUnboundSheet
+            candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(on: fake, refusing: false)
         } _: { run in
@@ -705,10 +704,9 @@ extension ImportPaneLookupTests {
                 }
                 try await run.settled()
                 #expect(
-                    try Self.field(
+                    try run.field(
                         "Album title",
-                        shows: "Edited Album Title",
-                        in: run
+                        shows: "Edited Album Title"
                     )
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -796,16 +794,5 @@ extension ImportPaneLookupTests {
                 try await body(run)
             }
         }
-    }
-
-    /// The fixture's folder with a CUE sheet that no audio is bound to.
-    static var candidateWithAnUnboundSheet: FakeImportCandidates.Candidate {
-        .init(
-            MappingFixtures.reads(
-                mapping: MappingFixtures.unboundSheetTable,
-                candidateKey: ImportPaneFixture.key,
-                folderName: ImportPaneFixture.title
-            )
-        )
     }
 }

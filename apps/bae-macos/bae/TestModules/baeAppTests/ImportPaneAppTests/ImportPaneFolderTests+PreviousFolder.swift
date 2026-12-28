@@ -132,10 +132,9 @@ extension ImportPaneFolderTests {
                 #expect(run.app.line.handOn(read: lastRead))
             }
             #expect(
-                try ImportPaneLookupTests.field(
+                try run.field(
                     "Album title",
-                    shows: "Second Album",
-                    in: run
+                    shows: "Second Album"
                 )
             )
             let over = overLeaving + overPress + overShowing

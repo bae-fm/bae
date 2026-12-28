@@ -14,7 +14,7 @@ import Testing
 
 /// *Import* and changes of a folder that the person leaves, or leaves and
 /// shows again, while core has yet to answer one of its writes. Spec §3.6.
-extension ImportPaneLookupTests {
+extension ImportPaneWriteTests {
     private static let titleWrite = "import.setCandidateEditField"
 
     @Test(
@@ -40,7 +40,7 @@ extension ImportPaneLookupTests {
             #expect(run.app.line.handOnHeld(call: write))
             try await run.settled()
             #expect(
-                try Self.field("Album title", shows: "Second Title", in: run)
+                try run.field("Album title", shows: "Second Title")
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -153,7 +153,7 @@ extension ImportPaneLookupTests {
     ) async throws {
         try await ImportPaneFixture.openInMainWindow(
             takesKey: takesKey,
-            candidate: candidateWithAnUnboundSheet
+            candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
             answerPendingWrites(on: fake, refusing: false)
             ImportPaneFixture.addSecondFolder(to: fake)

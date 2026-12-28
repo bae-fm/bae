@@ -15,7 +15,7 @@ import Testing
 
 /// *Clear metadata* and the cover that a picture dropped on the folder's cover
 /// makes, in each order. Spec §3.6.
-extension ImportPaneLookupTests {
+extension ImportPaneWriteTests {
     /// Where the person picks *Clear metadata*: the pane's *Metadata* menu,
     /// or the menu of the folder's row.
     enum ClearPlace: CaseIterable {
@@ -24,7 +24,7 @@ extension ImportPaneLookupTests {
         var call: String {
             switch self {
             case .pane: PendingWrite.clearMetadata.call
-            case .listRow: ImportPaneLookupTests.listActionCall
+            case .listRow: ImportPaneWriteTests.listActionCall
             }
         }
 
@@ -50,7 +50,7 @@ extension ImportPaneLookupTests {
             case .pane:
                 try await PendingWrite.clearMetadata.press(in: run)
             case .listRow:
-                try await ImportPaneLookupTests.confirm(.clearMetadata, in: run)
+                try await ImportPaneWriteTests.confirm(.clearMetadata, in: run)
                 try await run.settled("the question to close") {
                     run.window.attachedSheet == nil
                 }
@@ -145,9 +145,12 @@ extension ImportPaneLookupTests {
             pictureBytes: BoardArtwork.gradient(named: "Import pane cover"),
             offering: Self.offerCoversOverPendingWrites
         ) { run in
-            let picker = try await Self.openPicker(in: run)
+            let picker = try await ImportPaneFixture.openPicker(in: run)
             try run.press(
-                run.listedControl(named: Self.back.name, in: picker)
+                run.listedControl(
+                    named: ImportPaneFixture.back.name,
+                    in: picker
+                )
             )
             let use = try await run.layerControl(
                 named: "Use as cover",
@@ -170,7 +173,7 @@ extension ImportPaneLookupTests {
             try await run.settled()
             #expect(
                 run.calls(write) == [
-                    "\(ImportPaneFixture.encodedKey), \(Self.back.selection)"
+                    "\(ImportPaneFixture.encodedKey), \(ImportPaneFixture.back.selection)"
                 ]
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -241,7 +244,7 @@ extension ImportPaneLookupTests {
     /// The folder's pictures for the *Change cover* sheet, with the pane's
     /// writes answered.
     private static func offerCoversOverPendingWrites(on fake: FakeImport) {
-        offerCovers(in: fake)
+        ImportPaneFixture.offerCovers(in: fake)
         answerPendingWrites(on: fake, refusing: false)
     }
 

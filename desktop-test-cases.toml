@@ -3464,59 +3464,6 @@ reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneLookupTests+LaterEdits.swift::aSecondRemovalKeepsTheFirst",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_folder_tests.rs::a_second_removal_keeps_the_first",
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::two_removes_before_the_form_answers_keep_both",
-]
-reason = "GPUI checks in several tests what one Mac test checks."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneLookupTests+PendingWrites.swift::aCommandIsWrittenAfterTheTitleTypedBeforeIt",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_clear_goes_after_the_field_and_the_import_after_both",
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_pick_goes_after_the_field",
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::a_sheet_placement_goes_after_the_field_and_the_import_after_both",
-]
-reason = "GPUI checks in several tests what one Mac test checks."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneLookupTests+PendingWrites.swift::anImportAfterARefusedWriteSendsNothing",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_refused_clear_stops_the_import",
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_refused_kept_draft_stops_the_import",
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_refused_pick_stops_the_import",
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_refused_reset_stops_the_import",
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_refused_unlink_stops_the_import",
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::a_refused_cover_stops_the_import",
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::a_refused_sheet_binding_stops_the_import",
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::a_refused_sheet_placement_stops_the_import",
-]
-reason = "GPUI checks in several tests what one Mac test checks."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneLookupTests+PendingWrites.swift::anImportWaitsForAPendingWrite",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::an_import_waits_for_a_kept_draft",
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::an_import_waits_for_a_picked_pressing",
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::an_import_waits_for_a_reset_to_file_metadata",
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::an_import_waits_for_an_unlink",
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::an_import_waits_for_cleared_metadata",
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::an_import_waits_for_a_dropped_cover",
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::an_import_waits_for_a_sheet_binding",
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::an_import_waits_for_a_sheet_placement",
-]
-reason = "GPUI checks in several tests what one Mac test checks."
-
-[[pair]]
-mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneLookupTests.swift::identifiesAutomatically",
 ]
 gpui = [
@@ -3574,6 +3521,59 @@ mac = [
 gpui = [
     "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_identify_tests.rs::the_pane_states_its_failed_command",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_folder_tests.rs::find_online_states_the_failure",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneWritesAppTests/ImportPaneWriteTests+LaterEdits.swift::aSecondRemovalKeepsTheFirst",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_folder_tests.rs::a_second_removal_keeps_the_first",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::two_removes_before_the_form_answers_keep_both",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneWritesAppTests/ImportPaneWriteTests+PendingWrites.swift::aCommandIsWrittenAfterTheTitleTypedBeforeIt",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_clear_goes_after_the_field_and_the_import_after_both",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_pick_goes_after_the_field",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::a_sheet_placement_goes_after_the_field_and_the_import_after_both",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneWritesAppTests/ImportPaneWriteTests+PendingWrites.swift::anImportAfterARefusedWriteSendsNothing",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_refused_clear_stops_the_import",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_refused_kept_draft_stops_the_import",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_refused_pick_stops_the_import",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_refused_reset_stops_the_import",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_refused_unlink_stops_the_import",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::a_refused_cover_stops_the_import",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::a_refused_sheet_binding_stops_the_import",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::a_refused_sheet_placement_stops_the_import",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneWritesAppTests/ImportPaneWriteTests+PendingWrites.swift::anImportWaitsForAPendingWrite",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::an_import_waits_for_a_kept_draft",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::an_import_waits_for_a_picked_pressing",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::an_import_waits_for_a_reset_to_file_metadata",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::an_import_waits_for_an_unlink",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::an_import_waits_for_cleared_metadata",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::an_import_waits_for_a_dropped_cover",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::an_import_waits_for_a_sheet_binding",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::an_import_waits_for_a_sheet_placement",
 ]
 reason = "GPUI checks in several tests what one Mac test checks."
 

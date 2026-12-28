@@ -184,6 +184,7 @@ PACKAGES = {
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneFindOnlineAppTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneSearchAppTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneSourceAppTests": ["any", "bazel", "swift"],
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneWritesAppTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportSelectionAppTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportStoreAppTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests": ["any", "bazel", "swift"],

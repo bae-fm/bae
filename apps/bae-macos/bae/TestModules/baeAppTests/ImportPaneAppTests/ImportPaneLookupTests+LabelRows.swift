@@ -48,8 +48,8 @@ extension ImportPaneLookupTests {
             ) {
                 try HostedInput.click(start, in: run.window)
             }
-            #expect(try Self.field("Label", shows: "Label New", in: run))
-            #expect(try Self.field("Catalog number", shows: "CAT-NEW", in: run))
+            #expect(try run.field("Label", shows: "Label New"))
+            #expect(try run.field("Catalog number", shows: "CAT-NEW"))
             // Import sends the focused number, and the refused name again,
             // in either order.
             let sent: [BridgeLabelChange] = [
@@ -82,9 +82,9 @@ extension ImportPaneLookupTests {
             ) {
                 try HostedInput.click(remove, in: run.window)
             }
-            #expect(try Self.field("Label", shows: "Label Two", in: run))
-            #expect(try Self.field("Catalog number", shows: "CAT-2", in: run))
-            #expect(try !Self.field("Label", shows: "Label New", in: run))
+            #expect(try run.field("Label", shows: "Label Two"))
+            #expect(try run.field("Catalog number", shows: "CAT-2"))
+            #expect(try !run.field("Label", shows: "Label New"))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
 
             // Nothing of the removed row is left for Import to send.
@@ -128,8 +128,8 @@ extension ImportPaneLookupTests {
                     }
                     clock.advance(by: CommittedTextField.commitDelay)
                 }
-                #expect(try Self.field("Label", shows: "Label New", in: run))
-                #expect(try !Self.field("Label", shows: "Label One", in: run))
+                #expect(try run.field("Label", shows: "Label New"))
+                #expect(try !run.field("Label", shows: "Label One"))
                 // The removal left the row first, and the name names it still.
                 let sent = [
                     BridgeLabelChange.name(id: labels[1].id, name: "Label New")
@@ -163,10 +163,10 @@ extension ImportPaneLookupTests {
             // Another write to the draft removes the second label.
             try Self.deliverLabels([labels[0]], in: run)
             try await run.settled("the second label to leave") {
-                try !Self.field("Catalog number", shows: "CAT-2", in: run)
+                try !run.field("Catalog number", shows: "CAT-2")
             }
-            #expect(try Self.field("Label", shows: "Label New", in: run))
-            #expect(try Self.field("Catalog number", shows: "CAT-1", in: run))
+            #expect(try run.field("Label", shows: "Label New"))
+            #expect(try run.field("Catalog number", shows: "CAT-1"))
         }
     }
 
@@ -212,8 +212,8 @@ extension ImportPaneLookupTests {
                 run.calls("import.changeCandidateLabels").last?
                     .hasSuffix("\(sent)") == true
             )
-            #expect(try Self.field("Label", shows: "Label New", in: run))
-            #expect(try Self.field("Label", shows: "Label Newer", in: run))
+            #expect(try run.field("Label", shows: "Label New"))
+            #expect(try run.field("Label", shows: "Label Newer"))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -238,15 +238,15 @@ extension ImportPaneLookupTests {
                 run.app.line.handOnHeld(call: "import.changeCandidateLabels")
             )
             try await run.settled("the second label to leave") {
-                try !Self.field("Catalog number", shows: "CAT-2", in: run)
+                try !run.field("Catalog number", shows: "CAT-2")
             }
             #expect(
                 run.calls("import.changeCandidateLabels").last?
                     .hasSuffix("\([Self.removal(of: labels[1])])")
                     == true
             )
-            #expect(try Self.field("Label", shows: "Label One", in: run))
-            #expect(try Self.field("Catalog number", shows: "CAT-1", in: run))
+            #expect(try run.field("Label", shows: "Label One"))
+            #expect(try run.field("Catalog number", shows: "CAT-1"))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -291,8 +291,8 @@ extension ImportPaneLookupTests {
                     .hasSuffix("\([Self.removal(of: labels[1])])")
                     == true
             )
-            #expect(try !Self.field("Catalog number", shows: "CAT-1", in: run))
-            #expect(try !Self.field("Catalog number", shows: "CAT-2", in: run))
+            #expect(try !run.field("Catalog number", shows: "CAT-1"))
+            #expect(try !run.field("Catalog number", shows: "CAT-2"))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -329,7 +329,7 @@ extension ImportPaneLookupTests {
             }
             try await run.closeAlert(saying: Self.labelRefusalLine)
             #expect(run.calls("import.startImport").isEmpty)
-            #expect(try Self.field("Catalog number", shows: "CAT-1", in: run))
+            #expect(try run.field("Catalog number", shows: "CAT-1"))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -384,7 +384,7 @@ extension ImportPaneLookupTests {
                 // Another write to the draft removes the second label.
                 try Self.deliverLabels([labels[0], labels[2]], in: run)
                 try await run.settled("the second label to leave") {
-                    try !Self.field("Catalog number", shows: "CAT-2", in: run)
+                    try !run.field("Catalog number", shows: "CAT-2")
                 }
                 #expect(
                     run.app.line.handOnHeld(
@@ -400,8 +400,8 @@ extension ImportPaneLookupTests {
                 run.calls("import.changeCandidateLabels").last?
                     .hasSuffix("\([BridgeLabelChange.add])") == true
             )
-            #expect(try Self.field("Catalog number", shows: "CAT-3", in: run))
-            #expect(try !Self.field("Catalog number", shows: "CAT-2", in: run))
+            #expect(try run.field("Catalog number", shows: "CAT-3"))
+            #expect(try !run.field("Catalog number", shows: "CAT-2"))
             #expect(try Self.labelFieldCount(in: run) == 4)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -439,7 +439,7 @@ extension ImportPaneLookupTests {
                 // from Find online does.
                 try Self.deliverLabels([picked], in: run)
                 try await run.settled("the other label to show") {
-                    try Self.field("Label", shows: "Label Picked", in: run)
+                    try run.field("Label", shows: "Label Picked")
                 }
                 #expect(
                     run.app.line.handOnHeld(
@@ -454,8 +454,8 @@ extension ImportPaneLookupTests {
                         $0.hasSuffix("\([BridgeLabelChange.add])")
                     } == [true]
             )
-            #expect(try Self.field("Label", shows: "Label Picked", in: run))
-            #expect(try !Self.field("Label", shows: "Label One", in: run))
+            #expect(try run.field("Label", shows: "Label Picked"))
+            #expect(try !run.field("Label", shows: "Label One"))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -472,7 +472,7 @@ extension ImportPaneLookupTests {
                 .importPane(.importOverTextOfARemovedLabel),
                 settling: "the removed label to leave",
                 until: {
-                    (try? Self.field("Label", shows: "", in: run)) == true
+                    (try? run.field("Label", shows: "")) == true
                 }
             ) {
                 try HostedInput.click(
@@ -496,7 +496,7 @@ extension ImportPaneLookupTests {
                 // Another write to the draft removes the label typed into.
                 try Self.deliverLabels([labels[0]], in: run)
                 try await run.settled("the removed label to leave") {
-                    try !Self.field("Catalog number", shows: "CAT-2", in: run)
+                    try !run.field("Catalog number", shows: "CAT-2")
                 }
                 #expect(
                     run.app.line.handOnHeld(
@@ -519,7 +519,7 @@ extension ImportPaneLookupTests {
             #expect(try run.alertWords(in: alert).contains(Self.rowGone))
             try await run.closeAlert(saying: Self.rowGone)
             #expect(run.calls("import.startImport").isEmpty)
-            #expect(try !Self.field("Label", shows: "Label New", in: run))
+            #expect(try !run.field("Label", shows: "Label New"))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -550,10 +550,9 @@ extension ImportPaneLookupTests {
                     // Another write to the draft removes the label typed into.
                     try Self.deliverLabels([labels[0]], in: run)
                     try await run.settled("the removed label to leave") {
-                        try !Self.field(
+                        try !run.field(
                             "Catalog number",
-                            shows: "CAT-2",
-                            in: run
+                            shows: "CAT-2"
                         )
                     }
                     // The pause that ends the typing sends the text.
@@ -572,7 +571,7 @@ extension ImportPaneLookupTests {
                             $0.hasSuffix("\([named])")
                         } == [true]
                 )
-                #expect(try !Self.field("Label", shows: "Label New", in: run))
+                #expect(try !run.field("Label", shows: "Label New"))
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -605,7 +604,7 @@ extension ImportPaneLookupTests {
                 // Another write to the draft removes the second label.
                 try Self.deliverLabels([labels[0], labels[2]], in: run)
                 try await run.settled("the second label to leave") {
-                    try !Self.field("Catalog number", shows: "CAT-2", in: run)
+                    try !run.field("Catalog number", shows: "CAT-2")
                 }
                 try HostedInput.click(
                     try run.control("Album title", as: .textField),
@@ -620,7 +619,7 @@ extension ImportPaneLookupTests {
                 run.calls("import.changeCandidateLabels").last?
                     .hasSuffix("\([named])") == true
             )
-            #expect(try Self.field("Label", shows: "Label New", in: run))
+            #expect(try run.field("Label", shows: "Label New"))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -680,7 +679,7 @@ extension ImportPaneLookupTests {
                 zip(run.calls("import.changeCandidateLabels"), sent)
                     .allSatisfy { $0.hasSuffix("\([$1])") }
             )
-            #expect(try !Self.field("Catalog number", shows: "CAT-1", in: run))
+            #expect(try !run.field("Catalog number", shows: "CAT-1"))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }

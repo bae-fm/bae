@@ -108,7 +108,7 @@ struct ImportPaneLookupTests {
                     run.calls("import.selectCandidateRelease").first?
                         .hasPrefix(ImportPaneFixture.encodedKey) == true
                 )
-                #expect(try Self.field("Album title", shows: picked, in: run))
+                #expect(try run.field("Album title", shows: picked))
                 #expect(
                     try run.element(named: "Back", as: .button) == nil,
                     "the pane leaves the results for the draft"
@@ -148,7 +148,7 @@ struct ImportPaneLookupTests {
                         "\(ImportPaneFixture.encodedKey), albumTitle, \(typed)"
                     ]
                 )
-                #expect(try Self.field("Album title", shows: typed, in: run))
+                #expect(try run.field("Album title", shows: typed))
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -184,20 +184,5 @@ struct ImportPaneLookupTests {
             #expect(try run.lists(step.localizedText))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
-    }
-
-    // MARK: - The search form
-
-    /// Whether the window's field named `name` shows `value`.
-    static func field(
-        _ name: String,
-        shows value: String,
-        in run: HarnessWindow
-    ) throws -> Bool {
-        try AccessibilityTree.layerNodes(in: run.window)
-            .contains { node in
-                guard case .text(let text) = node.value else { return false }
-                return run.names(node).contains(name) && text == value
-            }
     }
 }

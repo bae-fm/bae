@@ -186,10 +186,9 @@ struct ImportPaneFolderTests {
                     == ImportPaneFixture.secondKey.base64EncodedString()
             }
             #expect(
-                try ImportPaneLookupTests.field(
+                try run.field(
                     "Album title",
-                    shows: "Album Title",
-                    in: run
+                    shows: "Album Title"
                 )
             )
             #expect(try Self.titles(in: run) == ["Track 1", "Track 2"])
@@ -208,10 +207,9 @@ struct ImportPaneFolderTests {
                 #expect(run.app.line.handOn(read: lastRead))
             }
             #expect(
-                try ImportPaneLookupTests.field(
+                try run.field(
                     "Album title",
-                    shows: "Second Album",
-                    in: run
+                    shows: "Second Album"
                 )
             )
             #expect(try Self.titles(in: run) == ["Second Track"])

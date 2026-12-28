@@ -3,11 +3,14 @@ load("//bazel/macos:swift.bzl", "bae_swift_test_library")
 bae_swift_test_library(
     name = "baeImportTestSupport",
     srcs = [
+        "HarnessWindow+Field.swift",
         "ImportListFixture.swift",
         "ImportListHosting.swift",
         "ImportPaneFixture.swift",
+        "ImportPaneFixture+CoverPicker.swift",
         "ImportPaneFixture+Search.swift",
         "ImportPaneFixture+SecondFolder.swift",
+        "ImportPaneFixture+SheetLines.swift",
     ],
     module_name = "baeImportTestSupport",
     visibility = ["//visibility:public"],

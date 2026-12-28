@@ -76,7 +76,7 @@ extension ImportPaneLookupTests {
                 ) {
                     try deliverTracks(after, in: run)
                     try await run.settled("the typed-in row to leave") {
-                        try !field("Title", shows: "Title New", in: run)
+                        try !run.field("Title", shows: "Title New")
                     }
                     // The pause that ends the typing sends the text.
                     clock.advance(by: CommittedTextField.commitDelay)
@@ -120,7 +120,7 @@ extension ImportPaneLookupTests {
                     .importPane(.removeRunAboveATypedTitle),
                     settling: "the sheet's track to leave",
                     until: {
-                        (try? Self.field("Title", shows: "Track 1", in: run))
+                        (try? run.field("Title", shows: "Track 1"))
                             == false
                     }
                 ) {

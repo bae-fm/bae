@@ -16,7 +16,7 @@ import Testing
 
 /// The list's commands and *Import* over a second folder, while core has yet
 /// to answer a write of the first. Spec §3.6.
-extension ImportPaneLookupTests {
+extension ImportPaneWriteTests {
     private static let selectionCall = "importList.runSelectionAction"
     private static let oneFolderNotChanged =
         "bae could not save a change in one of the selected folders"
@@ -105,7 +105,7 @@ extension ImportPaneLookupTests {
             .line
         )
         try await ImportPaneFixture.openInMainWindow(
-            candidate: Self.candidateWithAnUnboundSheet
+            candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(
                 on: fake,
@@ -156,7 +156,7 @@ extension ImportPaneLookupTests {
             DisplayError(ImportPaneFixture.titleRefusal)
         )
         try await ImportPaneFixture.openInMainWindow(
-            candidate: Self.candidateWithAnUnboundSheet
+            candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(
                 on: fake,
@@ -203,7 +203,7 @@ extension ImportPaneLookupTests {
         )
         let command = BridgeCandidateAction.clearMetadata
         try await ImportPaneFixture.openInMainWindow(
-            candidate: Self.candidateWithAnUnboundSheet
+            candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(
                 on: fake,
@@ -258,7 +258,7 @@ extension ImportPaneLookupTests {
         let command = BridgeCandidateAction.clearMetadata
         let unlink = PendingWrite.unlink.call
         try await ImportPaneFixture.openInMainWindow(
-            candidate: Self.candidateWithAnUnboundSheet
+            candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(
                 on: fake,
@@ -307,7 +307,7 @@ extension ImportPaneLookupTests {
     func refusedChangesToTwoFoldersShowBoth() async throws {
         let unlink = PendingWrite.unlink.call
         try await ImportPaneFixture.openInMainWindow(
-            candidate: Self.candidateWithAnUnboundSheet
+            candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(
                 on: fake,
@@ -355,7 +355,7 @@ extension ImportPaneLookupTests {
     func aCancelledSkipLeavesTheSelection() async throws {
         let unlink = PendingWrite.unlink.call
         try await ImportPaneFixture.openInMainWindow(
-            candidate: Self.candidateWithAnUnboundSheet
+            candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(
                 on: fake,
@@ -400,7 +400,7 @@ extension ImportPaneLookupTests {
     func aCancelledClearCountsAsNoRefusal() async throws {
         let clear = PendingWrite.clearMetadata
         try await ImportPaneFixture.openInMainWindow(
-            candidate: Self.candidateWithAnUnboundSheet
+            candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(on: fake, refusing: false)
             ImportPaneFixture.addSecondFolder(
@@ -451,7 +451,7 @@ extension ImportPaneLookupTests {
         )
         let title = LaterChange.typedTitle.call
         try await ImportPaneFixture.openInMainWindow(
-            candidate: Self.candidateWithAnUnboundSheet
+            candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(
                 on: fake,
@@ -504,7 +504,7 @@ extension ImportPaneLookupTests {
         let unlink = PendingWrite.unlink.call
         let combine = "importList.combineSelection"
         try await ImportPaneFixture.openInMainWindow(
-            candidate: Self.candidateWithAnUnboundSheet
+            candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(on: fake, refusing: false)
             Self.offerCombine(on: fake)
@@ -551,7 +551,7 @@ extension ImportPaneLookupTests {
     func aSecondPressOfCombineStartsNoRun() async throws {
         let combine = "importList.combineSelection"
         try await ImportPaneFixture.openInMainWindow(
-            candidate: Self.candidateWithAnUnboundSheet
+            candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
             Self.offerCombine(on: fake)
         } _: { run in
@@ -589,7 +589,7 @@ extension ImportPaneLookupTests {
     func cancelEndsACombine() async throws {
         let combine = "importList.combineSelection"
         try await ImportPaneFixture.openInMainWindow(
-            candidate: Self.candidateWithAnUnboundSheet
+            candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
             Self.offerCombine(on: fake)
         } _: { run in
@@ -793,7 +793,7 @@ extension ImportPaneLookupTests {
     func anImportIgnoresAnotherFoldersWrite() async throws {
         try await ImportPaneFixture.openInMainWindow(
             takesKey: false,
-            candidate: Self.candidateWithAnUnboundSheet
+            candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(on: fake, refusing: false)
             fake.candidates.paneOutcome.change { $0 = .failed }
@@ -828,7 +828,7 @@ extension ImportPaneLookupTests {
     func aRowActionIgnoresAnotherFoldersWrite() async throws {
         let unlink = PendingWrite.unlink.call
         try await ImportPaneFixture.openInMainWindow(
-            candidate: Self.candidateWithAnUnboundSheet
+            candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(on: fake, refusing: false)
             fake.candidates.paneOutcome.change { $0 = .failed }
@@ -874,7 +874,9 @@ extension ImportPaneLookupTests {
     /// A release combined from two folders, which offers *Keep as separate
     /// releases*.
     private static var combinedCandidate: FakeImportCandidates.Candidate {
-        ImportPaneFixture.combined(candidateWithAnUnboundSheet)
+        ImportPaneFixture.combined(
+            ImportPaneFixture.candidateWithAnUnboundSheet
+        )
     }
 
     /// The list's answer with the fixture's folder and the second one, both

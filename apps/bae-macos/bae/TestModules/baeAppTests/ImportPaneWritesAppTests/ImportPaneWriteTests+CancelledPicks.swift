@@ -14,7 +14,7 @@ import Testing
 
 /// Picks that a change of the folder's audio cancels before core answers them,
 /// and the picks and imports that follow. Spec §3.8.
-extension ImportPaneLookupTests {
+extension ImportPaneWriteTests {
     @Test("A pick after the audio changed is sent while core owes the old one")
     func aPickAfterTheAudioChangedDoesNotWaitForTheCancelledOne()
         async throws

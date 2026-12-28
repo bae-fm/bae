@@ -15,7 +15,7 @@ import Testing
 
 /// An edit of a track or of the album's artists that the person makes while
 /// core has yet to store the one before it. Spec §3.6.
-extension ImportPaneLookupTests {
+extension ImportPaneWriteTests {
     private nonisolated static let artists = [
         "Guest One", "Guest Two", "Guest Three",
     ]
@@ -134,7 +134,7 @@ extension ImportPaneLookupTests {
                 "\(run.calls(call))"
             )
             #expect(
-                try Self.field("Title", shows: Self.typedTitle, in: run),
+                try run.field("Title", shows: Self.typedTitle),
                 "the row keeps the title: \(run.shownWords())"
             )
             #expect(

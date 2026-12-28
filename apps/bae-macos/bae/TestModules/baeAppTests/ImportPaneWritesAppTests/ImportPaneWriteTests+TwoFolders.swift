@@ -13,7 +13,7 @@ import Testing
 
 /// A Found list of the fixture's folder and a second one, and what the person
 /// does with its two rows.
-extension ImportPaneLookupTests {
+extension ImportPaneWriteTests {
     @Test("A change refused after a Skip does not stop it")
     func aChangeRefusedAfterASkipDoesNotStopIt() async throws {
         let clear = PendingWrite.clearMetadata
@@ -22,7 +22,7 @@ extension ImportPaneLookupTests {
             DisplayError(ImportPaneFixture.titleRefusal)
         )
         try await ImportPaneFixture.openInMainWindow(
-            candidate: Self.candidateWithAnUnboundSheet
+            candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(
                 on: fake,

@@ -6,7 +6,7 @@ import FakeCore
 
 /// How the fake core answers the pane's writes in the tests of an *Import*
 /// pressed before core answered one.
-extension ImportPaneLookupTests {
+extension ImportPaneWriteTests {
     /// Core refuses the pick of the release `refused`, takes each other
     /// pick, and starts the import.
     static func refusePick(of refused: String, on fake: FakeImport) {
@@ -52,7 +52,7 @@ extension ImportPaneLookupTests {
         refusingLater later: LaterChange? = nil
     ) {
         ImportPaneFixture.answerSearch(fake)
-        answerSheetLines(on: fake)
+        ImportPaneFixture.answerSheetLines(on: fake)
         if refusing || later == .unlink {
             fake.candidates.paneOutcome.change { $0 = .failed }
         }

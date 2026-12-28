@@ -15,7 +15,7 @@ import Testing
 
 /// *Import* pressed while the field with the focus has text that core has yet
 /// to store. Spec §3.6.
-extension ImportPaneLookupTests {
+extension ImportPaneWriteTests {
     @Test("Import waits for the typed album title to be stored")
     func anImportWaitsForTheFieldToBeStored() async throws {
         try await Self.withTypedTitle { run in
@@ -71,10 +71,9 @@ extension ImportPaneLookupTests {
             )
             // The field keeps the text core refused.
             #expect(
-                try Self.field(
+                try run.field(
                     "Album title",
-                    shows: "Edited Album Title",
-                    in: run
+                    shows: "Edited Album Title"
                 )
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")

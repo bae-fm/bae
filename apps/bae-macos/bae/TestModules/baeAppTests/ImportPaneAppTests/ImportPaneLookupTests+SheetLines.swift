@@ -10,43 +10,19 @@ import Testing
 /// The pop-up that binds a FILE line of the folder's CUE sheet to an audio
 /// file. Spec §3.6.
 extension ImportPaneLookupTests {
-    /// Core offers the folder's audio file to each FILE line.
-    static func answerSheetLines(on fake: FakeImport) {
-        fake.candidates.sheetLineOptions.change {
-            $0 = { _, _ in
-                BridgeSheetLineOptions(options: [
-                    BridgeSheetBindingOption(
-                        fileId: MappingFixtures.containerId,
-                        name: MappingFixtures.containerId,
-                        offer: .offered
-                    )
-                ])
-            }
-        }
-    }
-
-    /// Opens the pop-up of the sheet's FILE line, and returns once it lists
-    /// the folder's audio file.
-    static func openAudioMenu(in run: HarnessWindow) async throws {
-        try run.click(at: run.middle(of: "Audio file", as: .popUpButton))
-        try await run.settled("the pop-up to list the audio file") {
-            OpenMenu.line(MappingFixtures.containerId) != nil
-        }
-    }
-
     @Test(
         "The pop-up of a FILE line reads the files the line can play from as it opens, and ends the read as it closes"
     )
     func theAudioPopUpReadsItsChoicesAsItOpens() async throws {
         try await ImportPaneFixture.openInMainWindow(
-            candidate: Self.candidateWithAnUnboundSheet
+            candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
-            Self.answerSheetLines(on: fake)
+            ImportPaneFixture.answerSheetLines(on: fake)
         } _: { run in
             let opened = "import.subscribeSheetLineChoices"
             #expect(run.calls(opened).isEmpty, "the pane reads no choices")
             try await run.withKeyFocus {
-                try await Self.openAudioMenu(in: run)
+                try await ImportPaneFixture.openAudioMenu(in: run)
                 #expect(run.calls(opened).count == 1)
                 #expect(run.calls("sheetLineChoices.setId").count == 1)
 
@@ -56,7 +32,7 @@ extension ImportPaneLookupTests {
 
                 // A read that ended answers no second menu, so this one
                 // opens its own.
-                try await Self.openAudioMenu(in: run)
+                try await ImportPaneFixture.openAudioMenu(in: run)
                 #expect(run.calls(opened).count == 2)
             }
         }
@@ -65,12 +41,12 @@ extension ImportPaneLookupTests {
     @Test("The pop-up of a FILE line closes with its sheet's caption")
     func theAudioPopUpClosesWithItsCaption() async throws {
         try await ImportPaneFixture.openInMainWindow(
-            candidate: Self.candidateWithAnUnboundSheet
+            candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
-            Self.answerSheetLines(on: fake)
+            ImportPaneFixture.answerSheetLines(on: fake)
         } _: { run in
             try await run.withKeyFocus {
-                try await Self.openAudioMenu(in: run)
+                try await ImportPaneFixture.openAudioMenu(in: run)
 
                 // Another write leaves the folder with no sheet, so the caption
                 // and its pop-up leave the pane.
@@ -155,7 +131,7 @@ extension ImportPaneLookupTests {
     )
     func theAudioPopUpSaysThatItsReadFailed() async throws {
         try await ImportPaneFixture.openInMainWindow(
-            candidate: Self.candidateWithAnUnboundSheet
+            candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
             fake.candidates.sheetLineOptions.change {
                 $0 = { _, _ in

@@ -14,7 +14,7 @@ import Testing
 
 /// *Import* pressed while core has yet to answer a command of the import list
 /// that writes the folder's draft. Spec §3.6.
-extension ImportPaneLookupTests {
+extension ImportPaneWriteTests {
     /// A command of the import list that writes a folder's draft.
     enum ListAction: CaseIterable {
         case clearMetadata, resetToFileMetadata
@@ -106,7 +106,7 @@ extension ImportPaneLookupTests {
                 )
             }
             try await run.settled()
-            #expect(try Self.field("Album title", shows: title, in: run))
+            #expect(try run.field("Album title", shows: title))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -159,10 +159,9 @@ extension ImportPaneLookupTests {
                 #expect(run.app.line.handOnHeld(call: write))
                 try await run.settled()
                 #expect(
-                    try Self.field(
+                    try run.field(
                         "Album title",
-                        shows: "Second Title",
-                        in: run
+                        shows: "Second Title"
                     )
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -251,7 +250,7 @@ extension ImportPaneLookupTests {
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
         try await ImportPaneFixture.openInMainWindow(
-            candidate: candidateWithAnUnboundSheet
+            candidate: ImportPaneFixture.candidateWithAnUnboundSheet
         ) { fake in
             answerPendingWrites(on: fake, refusing: false)
             ImportPaneFixture.addSecondFolder(
