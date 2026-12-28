@@ -9886,20 +9886,21 @@ of its connections and gives up each request and tool call under way. A close
 waits for no AirPlay receiver: it ends each connection that is still pairing
 with a receiver or setting up its session, except that a pairing by code, which
 the receiver keeps, runs to its end once a request made from the code has gone
-to the receiver. A
-close waits for no catalog's answer and for no import to run to its end: it
-gives up each identification whose answer is not yet being written, it cancels
-the lookups of each typed search, it gives up each release, album or cover a
-person picked that bae is still reading from its catalog, and it cancels each
-import that has not begun writing its release, as *Cancel all* does (§3.7). An
-import that is writing its release finishes the write. A removal of a watched
-folder that has not begun writing is given up, and the folder stays watched. A
-close the app shows reports each step as it starts: stopping the desktop's
-servers, stopping playback, stopping identification and import, stopping sync
-once its running pass ends, ending the library's background work, and closing
-the store. The apps name each step and indicate progress while it runs.
-Before and between steps, both apps say what they are waiting for: closing
-or removing the library. That covers closing a
+to the receiver. A close waits for no catalog's answer and for no import to run
+to its end: it gives up each identification whose answer is not yet being
+written, it cancels the lookups of each typed search, it gives up each release,
+album or cover a person picked that bae is still reading from its catalog, and
+it cancels each import that has not begun writing its release, as *Cancel all*
+does (§3.7). An import that is writing its release finishes the write. A close
+also gives up a read of a folder's file tags once the file under way is read,
+and bae stores nothing of the pick or file decision the read was for. A close
+gives up each removal of a watched folder that has not begun writing, and bae
+keeps watching the folder. A close the app shows reports each step as it starts:
+stopping the desktop's servers, stopping playback, stopping identification and
+import, stopping sync once its running pass ends, ending the library's
+background work, and closing the store. The apps name each step and indicate
+progress while it runs. Before and between steps, both apps say what they are
+waiting for: closing or removing the library. That covers closing a
 library, the close before restoring or resetting this device's copy, and, on
 Android, the close of the library a newly opened one replaces. Quitting the
 Mac app, and the close after a removal or a failed open, show nothing. On
