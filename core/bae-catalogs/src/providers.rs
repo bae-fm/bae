@@ -358,6 +358,33 @@ impl CatalogSession {
         .await;
     }
 
+    /// The release that the page of the listed album `key` shows its tracks and credits from,
+    /// with every document its reading follows. A Discogs key answers only a session that
+    /// holds a key.
+    pub async fn read_listed_album(
+        &self,
+        key: &crate::listed_albums::ListedAlbumKey,
+        class: CallClass,
+    ) -> Result<crate::source_release::SourceRelease, CatalogError> {
+        let release = self.release_of_listed_album(key, class).await?;
+        self.fetch_payloads(&release, ReadDepth::Complete, class).await?.extract()
+    }
+
+    /// The release that [`Self::read_listed_album`] reads of `key`.
+    pub(crate) async fn release_of_listed_album(
+        &self,
+        key: &crate::listed_albums::ListedAlbumKey,
+        class: CallClass,
+    ) -> Result<LookupRef, CatalogError> {
+        crate::listed_albums::release_of(
+            &self.providers.musicbrainz,
+            self.client.as_deref(),
+            key,
+            class,
+        )
+        .await
+    }
+
     /// One call of the list `list` of the catalog artist `artist_key`, from
     /// the position `from` that the call before it gave, 0 to start. Discogs
     /// answers only a session that holds a key.

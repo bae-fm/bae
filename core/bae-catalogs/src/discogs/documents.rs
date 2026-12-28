@@ -94,6 +94,7 @@ struct MasterResponse {
     year: Option<u32>,
     artists: Option<Vec<ArtistCredit>>,
     images: Option<Vec<Image>>,
+    main_release: Option<u64>,
 }
 #[derive(Debug, Deserialize)]
 struct Image {
@@ -290,5 +291,6 @@ pub fn parse_discogs_master_json(raw_json: &str) -> Result<DiscogsMaster, Discog
             master.images,
             MetadataRef::of_lookup(LookupCatalog::Discogs, master.id.to_string()).album_page(),
         ),
+        main_release: master.main_release.map(|release| release.to_string()),
     })
 }

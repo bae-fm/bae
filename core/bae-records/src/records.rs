@@ -47,6 +47,8 @@ pub mod files;
 pub use files::{EmbeddedPictureFileRefs, ImageWriteError, ImageWriteRefusal};
 pub mod fragments;
 pub(crate) mod identity_merges;
+pub mod lacked_album_downloads;
+pub mod lacked_albums;
 pub mod name_sort;
 pub mod queued_uploads;
 pub mod release_records;

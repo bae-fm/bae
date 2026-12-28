@@ -81,6 +81,8 @@ pub struct DiscogsMaster {
     pub year: Option<u32>,
     pub artists: Vec<DiscogsArtist>,
     pub covers: Vec<RemoteCover>,
+    /// The release Discogs names as the master's main one.
+    pub main_release: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

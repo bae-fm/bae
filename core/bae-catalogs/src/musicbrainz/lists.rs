@@ -77,6 +77,11 @@ pub(crate) struct MbRoleRelation {
     pub target: MbRoleTarget,
 }
 
+#[derive(Debug, Deserialize)]
+struct GroupReleasePage {
+    releases: Vec<MbListedRelease>,
+}
+
 #[derive(Deserialize)]
 struct ReleaseGroupPage {
     #[serde(rename = "release-group-count")]
@@ -155,6 +160,10 @@ fn release_group_browse_url(artist_id: &str, offset: usize) -> String {
     ))
 }
 
+fn group_releases_url(release_group_id: &str) -> String {
+    ws2(&format!("release?release-group={release_group_id}&limit={LIST_BATCH}&fmt=json"))
+}
+
 fn work_browse_url(artist_id: &str, offset: usize) -> String {
     ws2(&format!(
         "work?artist={artist_id}&inc=artist-rels+work-rels&limit={LIST_BATCH}&offset={offset}\
@@ -224,6 +233,18 @@ impl MusicBrainz {
         let page: ReleaseGroupPage =
             self.list_document("MusicBrainz release-group browse", url, artist_id, class).await?;
         Ok((page.groups, page.count))
+    }
+
+    /// The releases of the release group, the first [`LIST_BATCH`] of them.
+    pub(crate) async fn browse_group_releases(
+        &self,
+        release_group_id: &str,
+        class: CallClass,
+    ) -> Result<Vec<MbListedRelease>, MusicBrainzError> {
+        let url = group_releases_url(release_group_id);
+        let page: GroupReleasePage =
+            self.list_document("MusicBrainz release browse", url, release_group_id, class).await?;
+        Ok(page.releases)
     }
 
     /// The works the artist's relationships lead to, from `offset`, with how
@@ -345,6 +366,12 @@ impl MusicBrainz {
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_work_page(&self, artist_id: &str, offset: usize, raw_json: String) {
         self.seed_response(&work_browse_url(artist_id, offset), 200, raw_json);
+    }
+
+    /// MusicBrainz answers the releases of `release_group_id` with `raw_json`.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn seed_group_releases(&self, release_group_id: &str, raw_json: String) {
+        self.seed_response(&group_releases_url(release_group_id), 200, raw_json);
     }
 
     /// MusicBrainz answers the relationships of `artist_id` with `raw_json`.

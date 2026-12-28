@@ -203,6 +203,12 @@ pub struct SourceMedium {
 }
 
 impl SourceMedium {
+    /// The medium's tracks in playing order: each sub-track of an index in the index's place,
+    /// and no heading.
+    pub fn tracks(&self) -> Vec<&TracklistEntry> {
+        leaf_tracks(&self.entries)
+    }
+
     /// The side letter each of its rows' positions names, in row order:
     /// `A` of `A1`, none for a position that names none.
     pub(crate) fn side_letters(&self) -> Vec<Option<u8>> {
@@ -241,6 +247,22 @@ pub struct TracklistEntry {
     pub works: Vec<PerformedWork>,
     /// A Discogs index's sub-tracks.
     pub children: Vec<TracklistEntry>,
+}
+
+/// The tracks among `entries` and among their indexes' sub-tracks, in order.
+pub(crate) fn leaf_tracks(entries: &[TracklistEntry]) -> Vec<&TracklistEntry> {
+    entries
+        .iter()
+        .flat_map(|entry| {
+            if entry.kind == EntryKind::Index && !entry.children.is_empty() {
+                leaf_tracks(&entry.children)
+            } else if entry.kind == EntryKind::Track {
+                vec![entry]
+            } else {
+                Vec::new()
+            }
+        })
+        .collect()
 }
 
 /// What kind of row a tracklist entry is. Only Discogs lists anything other
@@ -287,7 +309,7 @@ pub struct DisplayCredit {
 /// A track's own credits as its display credits state them, place by place:
 /// a credit naming an artist as that artist, a printed name with no artist
 /// behind it as a credit of that name. The last credit's join is not kept.
-pub(crate) fn stated_credits(credits: &[DisplayCredit]) -> Vec<crate::credits::SourceCredit> {
+pub fn stated_credits(credits: &[DisplayCredit]) -> Vec<crate::credits::SourceCredit> {
     let mut stated: Vec<crate::credits::SourceCredit> = credits
         .iter()
         .filter_map(|credit| {

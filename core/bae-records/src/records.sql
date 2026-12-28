@@ -426,6 +426,100 @@ CREATE TABLE IF NOT EXISTS artist_list_seen (
     PRIMARY KEY (list_key, artist_key, item_key, section, role, role_words)
 ) STRICT, WITHOUT ROWID;
 
+-- The albums the library lacks whose pages someone opened (§2.3, "A person's
+-- page"), by the catalog's id of the album as the lists name it, with what the
+-- page shows of the release bae read it from. bae keeps them for good. Such an
+-- album is no row of `albums`, so no grid, search, count or Storage shows it.
+-- `discogs_page` is the Discogs page that gave values the page shows.
+CREATE TABLE IF NOT EXISTS lacked_albums (
+    item_key TEXT PRIMARY KEY CHECK (item_key <> ''),
+    title TEXT NOT NULL,
+    year INTEGER,
+    discogs_page TEXT CHECK (discogs_page <> ''),
+    saved_at TEXT NOT NULL
+) STRICT;
+
+-- The catalog records of a lacked album, as `release_records` states a
+-- release's.
+CREATE TABLE IF NOT EXISTS lacked_album_records (
+    item_key TEXT NOT NULL,
+    catalog TEXT NOT NULL,
+    key TEXT NOT NULL,
+    album_key TEXT,
+    kind TEXT NOT NULL CHECK (kind IN ('pressing', 'album')),
+    CHECK (kind = 'pressing' OR album_key IS NULL),
+    PRIMARY KEY (item_key, catalog),
+    FOREIGN KEY (item_key) REFERENCES lacked_albums (item_key) ON DELETE CASCADE
+) STRICT;
+
+-- A lacked album's tracks in playing order, each on a medium of the release,
+-- with the position its catalog prints.
+CREATE TABLE IF NOT EXISTS lacked_album_tracks (
+    item_key TEXT NOT NULL,
+    track INTEGER NOT NULL CHECK (track >= 0),
+    medium INTEGER NOT NULL CHECK (medium >= 0),
+    position TEXT CHECK (position <> ''),
+    title TEXT NOT NULL,
+    duration_ms INTEGER CHECK (duration_ms >= 0),
+    PRIMARY KEY (item_key, track),
+    FOREIGN KEY (item_key) REFERENCES lacked_albums (item_key) ON DELETE CASCADE
+) STRICT;
+
+-- A credit on a lacked album (`track` NULL) or on one of its tracks: a place in
+-- its artist line (`role` NULL), or a role, as `track_person_roles` states one.
+-- `name` is the name the catalog prints where it is not the person's own.
+CREATE TABLE IF NOT EXISTS lacked_album_credits (
+    item_key TEXT NOT NULL,
+    ordinal INTEGER NOT NULL CHECK (ordinal >= 0),
+    track INTEGER,
+    person_id TEXT NOT NULL,
+    name TEXT CHECK (name <> ''),
+    join_phrase TEXT CHECK (join_phrase <> ''),
+    role TEXT CHECK (role IN ('writer', 'composer', 'lyricist', 'librettist', 'translator', 'reviser', 'scriptwriter', 'reconstructor', 'arranger', 'producer', 'engineer', 'mixer', 'mastering', 'performer', 'instrument', 'voice', 'stated')),
+    role_words TEXT CHECK (role_words <> ''),
+    qualifiers TEXT CHECK (json_valid(qualifiers) AND json_type(qualifiers) = 'array'),
+    CHECK ((role IS NULL) = (qualifiers IS NULL)),
+    CHECK (role IS NOT NULL OR role_words IS NULL),
+    CHECK (role IS NULL OR join_phrase IS NULL),
+    PRIMARY KEY (item_key, ordinal),
+    FOREIGN KEY (item_key) REFERENCES lacked_albums (item_key) ON DELETE CASCADE,
+    FOREIGN KEY (person_id) REFERENCES people (id) ON DELETE CASCADE
+) STRICT;
+
+CREATE INDEX IF NOT EXISTS idx_lacked_album_credits_person ON lacked_album_credits (person_id);
+
+-- The works a lacked album's tracks perform, by MusicBrainz's id of each.
+CREATE TABLE IF NOT EXISTS lacked_album_works (
+    item_key TEXT NOT NULL,
+    track INTEGER NOT NULL,
+    position INTEGER NOT NULL CHECK (position >= 0),
+    work_key TEXT NOT NULL CHECK (work_key <> ''),
+    title TEXT NOT NULL,
+    PRIMARY KEY (item_key, track, position),
+    FOREIGN KEY (item_key, track)
+        REFERENCES lacked_album_tracks (item_key, track) ON DELETE CASCADE
+) STRICT;
+
+-- A writer of a work a lacked album performs.
+CREATE TABLE IF NOT EXISTS lacked_album_work_people (
+    item_key TEXT NOT NULL,
+    work_key TEXT NOT NULL,
+    position INTEGER NOT NULL CHECK (position >= 0),
+    person_id TEXT NOT NULL,
+    PRIMARY KEY (item_key, work_key, position),
+    FOREIGN KEY (item_key) REFERENCES lacked_albums (item_key) ON DELETE CASCADE,
+    FOREIGN KEY (person_id) REFERENCES people (id) ON DELETE CASCADE
+) STRICT;
+
+CREATE INDEX IF NOT EXISTS idx_lacked_album_work_people_person
+    ON lacked_album_work_people (person_id);
+
+-- The lacked albums whose release this device's last read failed to get,
+-- which their open pages say. This device's own.
+CREATE TABLE IF NOT EXISTS lacked_album_failures (
+    item_key TEXT PRIMARY KEY CHECK (item_key <> '')
+) STRICT;
+
 -- The covers of albums the library lacks, each kept once a tile has shown it,
 -- by the address its catalog serves it from.
 CREATE TABLE IF NOT EXISTS catalog_covers (

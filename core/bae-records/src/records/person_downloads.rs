@@ -16,6 +16,7 @@
 //! records each wait, which the Activity panel shows.
 
 use super::artist_list_downloads::ListWorker;
+use super::lacked_album_downloads::{LackedAlbumPages, OpenLackedAlbumPage};
 use super::person_download_queue::{QueuedDownload, Turn};
 use super::Records;
 use bae_catalogs::person_fill::{FetchedPerson, PersonFetcher, PictureImages};
@@ -148,6 +149,8 @@ pub struct PersonDownloads {
     tasks: OwnedTasks,
     /// Where a catalog's cover is fetched, and what keeps it.
     covers: super::catalog_covers::CatalogCovers,
+    /// The reads of the lacked albums whose pages are open.
+    lacked_albums: LackedAlbumPages,
 }
 
 impl PersonDownloads {
@@ -173,6 +176,13 @@ impl PersonDownloads {
             records.clone(),
             images.clone(),
             diagnostics.clone(),
+        );
+        let lacked_albums = LackedAlbumPages::new(
+            records.clone(),
+            sources.clone(),
+            diagnostics.clone(),
+            clock.clone(),
+            tasks.clone(),
         );
         let lists = ListWorker::new(
             records.clone(),
@@ -205,7 +215,7 @@ impl PersonDownloads {
         tasks
             .spawn_to_end("read catalog artists' lists", lists.run(), |_| {})
             .expect("downloads being started have not closed");
-        Ok(Self { looked_at, opened, tasks, covers })
+        Ok(Self { looked_at, opened, tasks, covers, lacked_albums })
     }
 
     /// A guard for one view of a release's details, which names no release
@@ -236,6 +246,12 @@ impl PersonDownloads {
             looked_at.pages.insert(key, person_id.to_string());
         });
         OpenPersonPage { looked_at: self.looked_at.clone(), key }
+    }
+
+    /// The page of the lacked album `item_key` is open until the guard drops: bae reads the
+    /// album's release and keeps it, unless it keeps it already.
+    pub fn open_lacked_album_page(&self, item_key: &str) -> OpenLackedAlbumPage {
+        self.lacked_albums.open(item_key)
     }
 
     /// The cover a catalog serves at `url` for an album the library lacks:

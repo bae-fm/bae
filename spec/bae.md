@@ -1929,6 +1929,21 @@ it is on screen, and keeps it (`catalog_covers`). An album whose catalog serves 
 cover shows the empty cover, as does, on a phone, one whose cover does not
 download.
 
+**A lacked album's page.** A click or tap on an album that the library lacks
+opens its page. The page shows at once the album's cover, title, artists and year
+as the lists have them, with *Not in your library* where Play would be. While the
+page is open, bae reads the album from its catalog and keeps what it read
+(`lacked_albums`): for a MusicBrainz release group, its earliest official
+release; for a Discogs master, its main release; a Discogs release, itself. The
+page then shows the album's tracks, credits, works and catalog links, as Details
+shows a release's, and Discogs' data notice when Discogs gave values it shows.
+The people it credits are artists of the library, whose pages open. The album
+stays out of the grid, search, counts and Storage. While bae reads, the page says
+*Fetching tracks and credits…* beside a spinner. When the read fails, or the
+device has no usable network, it says *bae cannot reach MusicBrainz, so there are
+no tracks or credits yet.*, naming Discogs for an album that Discogs lists, and
+bae reads again after a wait that grows, and once the device has a network.
+
 **Band membership.** A band's members and a person's bands are rows between
 two artists, each with what the member plays in the band (`person_members`).
 They sync and show offline like the rest of the page. A catalog states them for
@@ -13038,6 +13053,12 @@ All sync.
 | `artist_list_items` | an album or work that a catalog lists for one of its artists, keyed by the list, the artist and the catalog's id of it: title, year, credit line, cover address, the release group and Discogs ids that name it, and the work it is a part of (§2.3, *The catalogs' lists*). Owned by the records domain |
 | `artist_list_sections` | a section of a person's page that such an item is listed in: its albums, its works or the albums of a role, keyed by the item, the section and the role; deleting the item deletes it. Owned by the records domain |
 | `artist_lists_saved` | a list that is saved whole, keyed by the list and the artist, with when its last read ended. Owned by the records domain |
+| `lacked_albums` | an album the library lacks whose page someone opened, keyed by the catalog's id of it: title, year, the Discogs page that gave values the page shows, and when bae saved it (§2.3, *A lacked album's page*). Owned by the records domain |
+| `lacked_album_records` | a catalog record of such an album, keyed by the album and the catalog, as `release_records` states a release's. Owned by the records domain |
+| `lacked_album_tracks` | a track of such an album, keyed by the album and its place in playing order: its medium, position, title and length. Owned by the records domain |
+| `lacked_album_credits` | a credit on such an album or on one of its tracks, keyed by the album and its place: a place in an artist line or a role, with the artist and the name the catalog prints. Owned by the records domain |
+| `lacked_album_works` | a work that a track of such an album performs, keyed by the track and its place: MusicBrainz's id and title. Owned by the records domain |
+| `lacked_album_work_people` | a writer of such a work, keyed by the album, the work and the writer's place. Owned by the records domain |
 | `catalog_covers` | the cover of an album the library lacks, keyed by the address its catalog serves it from: the coven file it references (`file`), with an index by it. Owned by the records domain |
 | `albums` | album: title, year, compilation flag |
 | `album_people` | album's credit, one per place in its list, from position 0: its artist, the other name it prints (none: the artist's own) and what follows it |
@@ -13074,6 +13095,7 @@ Beside them, device-local tables:
 | `label_shown_as` | label, keyed by the label: the label it shows as (§2.3) |
 | `person_download_queue` | a person whose data this device is still to download, keyed by the person, with when they were queued, which with the id orders the queue through an index, when bae is to ask about them again, and whether MusicBrainz keeps them waiting (§2.3, *A person's data*). Owned by the records domain |
 | `artist_list_queue` | a list this device is reading, keyed by the list and the artist, with where its next call reads from, whether only its roles are left to resolve, when to read it on and why its last call failed. Owned by the records domain |
+| `lacked_album_failures` | a lacked album whose release this device's last read failed to get, keyed by the album (§2.3, *A lacked album's page*). Owned by the records domain |
 | `artist_list_unresolved` | a role on a release or recording that a list of roles is to resolve to an album, keyed by the list, the artist, the release or recording and the role. Owned by the records domain |
 | `artist_list_seen` | a section row that the read in progress has answered, so that the read's end deletes what it did not answer. Owned by the records domain |
 | `person_download_batch` | person bae has had to download data for since none was left, keyed by the person, which the Activity panel's Downloading metadata line counts (§6.4). Owned by the records domain |
@@ -13372,6 +13394,12 @@ transfer queues (A.9), so they never sync.
 | `artist_list_items` | shared key: the list, the artist and the item | store | | |
 | `artist_list_sections` | shared key: the item, the section and the role | store | | |
 | `artist_lists_saved` | shared key: the list and the artist | store | | |
+| `lacked_albums` | shared key: the catalog's id | store | | |
+| `lacked_album_records` | shared key: the album and the catalog | store | | |
+| `lacked_album_tracks` | shared key: the album and the track | store | | |
+| `lacked_album_credits` | shared key: the album and the credit's place | store | | |
+| `lacked_album_works` | shared key: the track and the work's place | store | | |
+| `lacked_album_work_people` | shared key: the album, the work and the writer's place | store | | |
 | `catalog_covers` | shared key: the address | store | | `file`, bound, in `catalog_covers`: bae's own; read on first use |
 | `profiles` | shared key: the member's `MemberId` | store | yes | `avatar_id`, bound, in `avatars`: bae's own; read on first use |
 | `ratings` | shared key: the person, and the album or track | store | yes | |

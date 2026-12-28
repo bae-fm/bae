@@ -32,6 +32,7 @@ pub(crate) mod discogs_track_scope;
 #[cfg(any(test, feature = "test-utils"))]
 pub mod fake_catalogs;
 pub mod isrc;
+pub mod listed_albums;
 pub mod medium_coverage;
 pub mod musicbrainz;
 pub mod musicbrainz_mapper;

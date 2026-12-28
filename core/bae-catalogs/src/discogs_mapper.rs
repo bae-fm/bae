@@ -3,6 +3,7 @@ use crate::credits::{ArtistCredit, CreditedRole};
 use crate::discogs::{DiscogsArtist, DiscogsRelease, DiscogsRoleArtist, DiscogsTrack};
 use crate::medium_coverage::MediumCoverage;
 use crate::release_values::{position_number, ReleaseValues, TrackCredits, TrackValues};
+use crate::source_release::leaf_tracks;
 use crate::source_release::{
     DisplayCredit, EntryKind, RoleCredit, SourceMedium, SourceRelease, TracklistEntry,
 };
@@ -673,21 +674,6 @@ fn index_layouts<'a>(
         expanded_groups: 0,
     };
     std::iter::once(collapsed).chain(expanded).collect()
-}
-
-fn leaf_tracks(entries: &[TracklistEntry]) -> Vec<&TracklistEntry> {
-    entries
-        .iter()
-        .flat_map(|entry| {
-            if entry.kind == EntryKind::Index && !entry.children.is_empty() {
-                leaf_tracks(&entry.children)
-            } else if entry.kind == EntryKind::Track {
-                vec![entry]
-            } else {
-                Vec::new()
-            }
-        })
-        .collect()
 }
 
 fn sum_track_durations(tracks: &[&TracklistEntry]) -> Option<u64> {
