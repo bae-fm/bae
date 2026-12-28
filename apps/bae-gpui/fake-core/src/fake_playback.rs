@@ -6,9 +6,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit::{BridgeLoudness, BridgeSidePauseCountdown, BridgeTrackList};
 use bae_gpui_bae_kit_services::{Playback, PlaybackSources};
-use bae_gpui_bae_kit_store::PulledValues;
 
-use crate::{fake_up_next, receivers::FakeReceivers, FakeSettings, OwedAnswers, PullQueue};
+use crate::{fake_up_next, list_reads::fixed, receivers::FakeReceivers, FakeSettings, OwedAnswers};
 
 pub(super) fn opening_sources(
     line: &OwedAnswers,
@@ -23,24 +22,26 @@ pub(super) fn opening_sources(
     let has_context = playing_from.is_some();
     PlaybackSources {
         values: receivers.values.subscribe(line, "subscribe_playback_values"),
-        queue_status: initial_read(
+        queue_status: fixed(
             line,
             "subscribe_queue_status",
-            BridgeQueueStatus {
+            "",
+            Ok(BridgeQueueStatus {
                 context: playing_from,
                 shuffled: false,
                 repeat_mode,
                 has_next: has_context || up_next_count > 0,
                 has_previous: false,
                 is_empty: !has_context && up_next_count == 0,
-            },
+            }),
         ),
-        up_next: first_answer(line, "subscribe_up_next", up_next.map(fake_up_next)),
+        up_next: fixed(line, "subscribe_up_next", "", up_next.map(fake_up_next)),
         preview: receivers.preview.subscribe(line, "subscribe_preview"),
-        media_control: initial_read(
+        media_control: fixed(
             line,
             "subscribe_media_control",
-            BridgeMediaControlPlayback::Library { state: BridgePlaybackValueState::Stopped },
+            "",
+            Ok(BridgeMediaControlPlayback::Library { state: BridgePlaybackValueState::Stopped }),
         ),
         timeline: receivers.timeline.subscribe(line, "subscribe_playback_timeline"),
         receivers: receivers.listed.subscribe(line, "subscribe_cast_receivers"),
@@ -48,24 +49,6 @@ pub(super) fn opening_sources(
             .lists_nothing
             .subscribe(line, "subscribe_cast_picker_lists_nothing"),
     }
-}
-
-fn initial_read<V: Send + 'static>(
-    line: &OwedAnswers,
-    name: &str,
-    first: V,
-) -> Arc<PulledValues<V>> {
-    first_answer(line, name, Ok(first))
-}
-
-fn first_answer<V: Send + 'static>(
-    line: &OwedAnswers,
-    name: &str,
-    first: Result<V, BridgeError>,
-) -> Arc<PulledValues<V>> {
-    let read = PullQueue::new(line, name);
-    read.owe(first);
-    PulledValues::map(read, std::convert::identity)
 }
 
 /// Each answer is `None` until a test gives one: a call that needs it then fails the test.

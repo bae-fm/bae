@@ -24,7 +24,7 @@ use gpui::App;
 
 use crate::{
     beside::{extend_beside, release_beside},
-    list_reads::{live_list_reads, Changes},
+    list_reads::{fixed, live_list_reads, Changes},
     FakeAnswers, FakeStream, OwedAnswers, PullQueue, RecordedCall,
 };
 
@@ -241,27 +241,23 @@ impl ImportListCalls for FakeImportCalls {
     }
 
     fn summary(&self) -> Arc<PulledValues<BridgeImportQueueSummary>> {
-        let source = PullQueue::new(&self.0.line, "subscribe_summary");
-        source.owe(
-            self.0
-                .fixtures
-                .summary
-                .clone()
-                .ok_or_else(|| BridgeError::internal("The fixture has no import list summary")),
-        );
-        PulledValues::map(source, std::convert::identity)
+        let summary = self
+            .0
+            .fixtures
+            .summary
+            .clone()
+            .ok_or_else(|| BridgeError::internal("The fixture has no import list summary"));
+        fixed(&self.0.line, "subscribe_summary", "", summary)
     }
 
     fn filter_entries(&self) -> Arc<PulledValues<Vec<BridgePendingFilterEntry>>> {
-        let source = PullQueue::new(&self.0.line, "subscribe_filter_entries");
-        source.owe(
-            self.0
-                .fixtures
-                .filters
-                .clone()
-                .ok_or_else(|| BridgeError::internal("The fixture has no import filter entries")),
-        );
-        PulledValues::map(source, std::convert::identity)
+        let entries = self
+            .0
+            .fixtures
+            .filters
+            .clone()
+            .ok_or_else(|| BridgeError::internal("The fixture has no import filter entries"));
+        fixed(&self.0.line, "subscribe_filter_entries", "", entries)
     }
 
     fn selection(&self) -> ImportSelectionQuery {

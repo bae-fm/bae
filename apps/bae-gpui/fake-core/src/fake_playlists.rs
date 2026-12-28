@@ -11,7 +11,8 @@ use bae_gpui_bae_kit_services::{KeyedDetailDelivery, KeyedDetailQuery, PlaylistR
 use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{
-    keyed_readers::KeyedReaders, pull_queue::detail_values, OwedAnswers, PullQueue, RecordedCall,
+    keyed_readers::KeyedReaders, list_reads::fixed, pull_queue::detail_values, OwedAnswers,
+    PullQueue, RecordedCall,
 };
 
 pub struct FakePlaylistPage {
@@ -109,12 +110,13 @@ impl PlaylistReads for FakePlaylists {
     fn playlist_add_targets(&self) -> Arc<PulledValues<Vec<BridgePlaylistCard>>> {
         let answer =
             self.add_targets_failure.clone().map_or_else(|| Ok(self.add_targets.clone()), Err);
-        self.answering("subscribe_playlist_add_targets", answer)
+        fixed(&self.line, "subscribe_playlist_add_targets", "", answer)
     }
 
     fn playlists_empty(&self, own: bool) -> Arc<PulledValues<bool>> {
         if own {
-            return self.read("subscribe_own_playlists_empty", self.add_targets.is_empty());
+            let empty = Ok(self.add_targets.is_empty());
+            return fixed(&self.line, "subscribe_own_playlists_empty", "", empty);
         }
         let read = PullQueue::new(&self.line, "subscribe_playlists_empty");
         read.owe(Ok(self.rows.is_empty()));
@@ -123,7 +125,7 @@ impl PlaylistReads for FakePlaylists {
     }
 
     fn can_create_playlist(&self) -> Arc<PulledValues<BridgeCanCreatePlaylist>> {
-        self.read("subscribe_can_create_playlist", self.can_create.clone())
+        fixed(&self.line, "subscribe_can_create_playlist", "", Ok(self.can_create.clone()))
     }
 
     fn playlist_head(
@@ -152,21 +154,6 @@ impl PlaylistReads for FakePlaylists {
 }
 
 impl FakePlaylists {
-    fn read<V: Send + 'static>(&self, name: &str, value: V) -> Arc<PulledValues<V>> {
-        self.answering(name, Ok(value))
-    }
-
-    /// A read that owes `answer` first.
-    fn answering<V: Send + 'static>(
-        &self,
-        name: &str,
-        answer: Result<V, BridgeError>,
-    ) -> Arc<PulledValues<V>> {
-        let read = PullQueue::new(&self.line, name);
-        read.owe(answer);
-        PulledValues::map(read, std::convert::identity)
-    }
-
     fn detail<V: Clone + Send + 'static>(
         &self,
         name: &'static str,
