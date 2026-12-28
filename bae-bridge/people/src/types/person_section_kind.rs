@@ -10,7 +10,7 @@ pub struct BridgePersonRoleKey {
 }
 
 /// Which section of a person's page, as a screen names it to read the
-/// section's rows: the section as `BridgePersonSection` gave it.
+/// section's rows: the section as `BridgeListedSection` gave it.
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgePersonSectionKind {
     /// The albums the person made.

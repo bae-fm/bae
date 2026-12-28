@@ -203,7 +203,7 @@ struct PersonPageListingTests {
                 unlinked: []
             ),
             sections: [
-                BridgePersonSection(
+                BridgeListedSection.ofLibrary(
                     kind: .albums,
                     count: 1,
                     shown: 1,
@@ -424,16 +424,16 @@ extension PersonPageListingTests {
         }
     }
 
-    private static func sections(albumsShown: UInt64) -> [BridgePersonSection] {
+    private static func sections(albumsShown: UInt64) -> [BridgeListedSection] {
         [
-            BridgePersonSection(
+            BridgeListedSection.ofLibrary(
                 kind: .albums,
                 count: 4,
                 shown: albumsShown,
                 most: 12,
                 showsSeeAll: albumsShown < 4
             ),
-            BridgePersonSection(
+            BridgeListedSection.ofLibrary(
                 kind: .works,
                 count: 3,
                 shown: 3,

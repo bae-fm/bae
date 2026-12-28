@@ -15,7 +15,7 @@ extension FakePeopleState {
                 person(
                     name,
                     sections: [
-                        BridgePersonSection(
+                        BridgeListedSection.ofLibrary(
                             kind: .works,
                             count: 1,
                             shown: 1,
@@ -75,7 +75,7 @@ extension FakePeopleState {
         return person(
             name,
             sections: [
-                BridgePersonSection(
+                BridgeListedSection.ofLibrary(
                     kind: .albums,
                     count: count,
                     shown: min(count, 12),
@@ -93,7 +93,7 @@ extension FakePeopleState {
 
     private static func person(
         _ name: String,
-        sections: [BridgePersonSection],
+        sections: [BridgeListedSection],
         albums: [BridgePersonSectionKind: [BridgeAlbumAppearance]] = [:],
         works: [BridgePersonWork] = []
     ) -> FakePerson {

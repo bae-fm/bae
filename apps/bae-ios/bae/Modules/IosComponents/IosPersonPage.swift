@@ -6,7 +6,8 @@ import SwiftUI
 /// A person's page for an artist, a composer or any credited person: the
 /// header, a round picture beside the name with the "Also known as" line
 /// under it when core hands one over, then the bio in secondary text with More
-/// and its source, then the page's `sections`, each a `Section` whose header
+/// and its source, then the `notice` about the catalogs' lists when core gives
+/// one, the page's `sections`, each a `Section` whose header
 /// is a pinned `IosListHeading`, and last the person's links as rows. `shown`
 /// is the text core says the page shows, nil until it has answered. The page
 /// writes its header's height, the head's and the bio's, to `scroll`, which the bar's subject title
@@ -17,6 +18,7 @@ public struct IosPersonPage<Sections: View>: View {
 
     private let head: BridgePersonHead
     private let shown: BridgePersonShownText?
+    private let notice: BridgeListsNotice?
     private let scroll: IosPageScroll
     private let openLink: (BridgeWebLink) -> Void
     private let sections: Sections
@@ -27,12 +29,14 @@ public struct IosPersonPage<Sections: View>: View {
     public init(
         head: BridgePersonHead,
         shown: BridgePersonShownText?,
+        notice: BridgeListsNotice? = nil,
         scroll: IosPageScroll,
         openLink: @escaping (BridgeWebLink) -> Void,
         @ViewBuilder sections: () -> Sections
     ) {
         self.head = head
         self.shown = shown
+        self.notice = notice
         self.scroll = scroll
         self.openLink = openLink
         self.sections = sections()
@@ -60,6 +64,9 @@ public struct IosPersonPage<Sections: View>: View {
                 }
             }
             .iosPageHeader(scroll)
+            if let notice {
+                IosPersonListsNotice(notice: notice)
+            }
             sections
             if let links = shown?.links {
                 Section {
@@ -117,6 +124,34 @@ public struct IosPersonPage<Sections: View>: View {
         .buttonStyle(.plain)
         .accessibilityRemoveTraits(.isButton)
         .accessibilityAddTraits(.isLink)
+    }
+}
+
+/// What the page says above its sections where the lists of what the catalogs
+/// list for the person are not saved whole, on the headings' edge: a spinner
+/// beside the words while bae fetches them, else the words alone.
+private struct IosPersonListsNotice: View {
+    @CountsBody(IosPersonListsNotice.self)
+    private var countsBody
+
+    let notice: BridgeListsNotice
+
+    var body: some View {
+        Group {
+            switch notice {
+            case .fetching:
+                IosSpinner(Text(verbatim: notice.words))
+            case .unreachable, .noRecord:
+                Text(verbatim: notice.words)
+                    .themeText(.detail)
+                    .foregroundStyle(Theme.textSecondary)
+                    .multilineTextAlignment(.leading)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, ThemeSpace.section)
+        .padding(.horizontal, ThemeSpace.edge)
+        .countsLayout(countsBody)
     }
 }
 

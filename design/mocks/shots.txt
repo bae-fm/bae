@@ -598,6 +598,11 @@ ios.history.page
 ios.history.page.track-menu
 ios.library.person-edit.musicbrainz-busy
 ios.library.person.link-musicbrainz-busy
+ios.library.person.discogs-notice
+ios.library.person.lists-fetching
+ios.library.person.lists-unreachable
+ios.library.person.no-record
+ios.library.person.not-in-library
 ios.library.work.track-menu
 ios.playback.queue.track-menu
 ios.playlists.track-menu

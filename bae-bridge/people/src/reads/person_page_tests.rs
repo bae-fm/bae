@@ -1,8 +1,9 @@
 //! A person's page's header, sections and merge preview.
 
 use super::*;
+use crate::reads::person_listing::subscribe_person_listing;
 use crate::reads::person_members::{subscribe_person_member_window, MembershipSide};
-use crate::types::{BridgeAlbumLayout, BridgeMergeSection, BridgePersonHead, BridgePersonSection};
+use crate::types::{BridgeAlbumLayout, BridgeListedSection, BridgeMergeSection, BridgePersonHead};
 use crate::types::{BridgePersonRoleKey, BridgePersonSectionKind};
 use bae_bridge_shared::{BridgeCreditRole, BridgeLookupCatalog};
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
@@ -106,7 +107,19 @@ async fn head(db: &Store, artist: &str) -> Option<BridgePersonHead> {
     event.result.unwrap()
 }
 
-async fn sections(db: &Store, artist: &str, tiles_per_row: u64) -> Vec<BridgePersonSection> {
+/// A section of what the library holds alone, as a page lists it while no
+/// catalog lists more.
+fn held(
+    kind: BridgePersonSectionKind,
+    count: u64,
+    shown: u64,
+    most: u64,
+    shows_see_all: bool,
+) -> BridgeListedSection {
+    BridgeListedSection { kind, count, held: count, shown, most, shows_see_all, discogs_page: None }
+}
+
+async fn sections(db: &Store, artist: &str, tiles_per_row: u64) -> Vec<BridgeListedSection> {
     sections_laid_out(db, artist, BridgeAlbumLayout::Tiles { per_row: tiles_per_row }).await
 }
 
@@ -114,8 +127,8 @@ async fn sections_laid_out(
     db: &Store,
     artist: &str,
     layout: BridgeAlbumLayout,
-) -> Vec<BridgePersonSection> {
-    subscribe_person_sections(db, artist, layout)
+) -> Vec<BridgeListedSection> {
+    subscribe_person_listing(db, artist, layout)
         .next_inline()
         .await
         .expect("the query stays open")
@@ -126,26 +139,14 @@ async fn sections_laid_out(
 #[tokio::test]
 async fn a_page_lists_its_sections_with_their_counts_in_order() {
     let (db, _tmp) = seeded().await;
-    let whole = |kind, count, most| BridgePersonSection {
-        kind,
-        count,
-        shown: count,
-        most,
-        shows_see_all: false,
-    };
+    let whole = |kind, count, most| held(kind, count, count, most, false);
     // The Works section counts the work, not the part beneath it, and shows
     // the rows of both.
     assert_eq!(
         sections(&db, PERSON, 3).await,
         [
             whole(albums(), 2, 6),
-            BridgePersonSection {
-                kind: works(),
-                count: 1,
-                shown: 2,
-                most: 5,
-                shows_see_all: false
-            },
+            held(works(), 1, 2, 5, false),
             whole(piano(), 2, 6),
             whole(producer(), 1, 6),
         ]
@@ -483,13 +484,7 @@ async fn a_band_lists_its_members_and_a_member_lists_its_bands() {
     let amy = first_member(&db).await;
     assert_eq!(
         sections(&db, &amy, 3).await,
-        [BridgePersonSection {
-            kind: BridgePersonSectionKind::MemberOf,
-            count: 1,
-            shown: 1,
-            most: 5,
-            shows_see_all: false
-        }]
+        [held(BridgePersonSectionKind::MemberOf, 1, 1, 5, false)]
     );
 }
 

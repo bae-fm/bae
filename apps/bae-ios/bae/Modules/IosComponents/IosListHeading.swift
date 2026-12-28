@@ -6,11 +6,12 @@ import SwiftUI
 /// artist's page. `lead` sets it in to the covers' edge, over rows that lead
 /// with a column. `quiet` draws it in secondary text at the footnote's size,
 /// for a count over the list. `count` follows the title in tertiary text:
-/// how many rows the section lists, on a person's page. `seeAll` draws See
-/// all at the heading's end for a section that lists more than it shows, and
-/// runs when it is pressed. `pinned` fills the heading with the screen's
-/// background, for a heading the list holds under the bar while its rows
-/// scroll beneath it.
+/// how many rows the section lists, on a person's page. `inLibrary`, how many
+/// of them the library holds, follows the count when the section also lists
+/// some the library lacks. `seeAll` draws See all at the heading's end for a
+/// section that lists more than it shows, and runs when it is pressed.
+/// `pinned` fills the heading with the screen's background, for a heading the
+/// list holds under the bar while its rows scroll beneath it.
 public struct IosListHeading: View {
     @CountsBody(IosListHeading.self)
     private var countsBody
@@ -22,6 +23,7 @@ public struct IosListHeading: View {
     private let isQuiet: Bool
     private let isPinned: Bool
     private let count: Int?
+    private let inLibrary: Int?
     private let seeAll: (() -> Void)?
 
     public init(
@@ -30,6 +32,7 @@ public struct IosListHeading: View {
         quiet: Bool = false,
         pinned: Bool = false,
         count: Int? = nil,
+        inLibrary: Int? = nil,
         seeAll: (() -> Void)? = nil
     ) {
         self.title = title
@@ -37,6 +40,7 @@ public struct IosListHeading: View {
         self.isQuiet = quiet
         self.isPinned = pinned
         self.count = count
+        self.inLibrary = inLibrary
         self.seeAll = seeAll
     }
 
@@ -71,7 +75,7 @@ public struct IosListHeading: View {
                 .themeText(isQuiet ? .detail : .heading)
                 .foregroundStyle(isQuiet ? Theme.textSecondary : Theme.textPrimary)
             if let count {
-                Text(verbatim: String(count))
+                Text.sectionCount(count, held: inLibrary)
                     .themeText(.body)
                     .foregroundStyle(Theme.textTertiary)
             }

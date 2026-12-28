@@ -32,7 +32,6 @@
         private let artistSearchReads = CallLog<FakeCatalogArtistSearchRead>()
         private let catalogPeopleReads = FakeCatalogPeopleReads()
         private let lists: FakePeopleListReads
-        private let sectionReads = CallLog<FakePersonSectionsRead>()
         private let listingReads: FakePersonListingReads
         private let workPartsReads = CallLog<FakeWorkPartsRead>()
         let workTrackReads = CallLog<FakeWorkTracksRead>()
@@ -57,6 +56,8 @@
         public let workHeadError = Recorded<BridgeError?>(nil)
         /// What the read of a section's rows fails with, when a test sets it.
         public let personSectionError = Recorded<BridgeError?>(nil)
+        /// What fetching a catalog's cover fails with, when a test sets it.
+        public let catalogCoverError = Recorded<BridgeError?>(nil)
 
         init(
             line: OwedAnswers,
@@ -95,17 +96,6 @@
             let read = FakePersonHeadRead(line: line, answer: answerHead)
             headReads.record(read)
             return read
-        }
-
-        public override func subscribePersonSections(
-            personId: String,
-            albumLayout: BridgeAlbumLayout
-        ) -> PersonSectionsSubscription {
-            line.record(
-                "subscribePersonSections",
-                "\(personId), \(albumLayout)"
-            )
-            return sectionsRead(personId, albumLayout: albumLayout)
         }
 
         public override func subscribePersonListing(
@@ -247,7 +237,7 @@
         }
 
         /// No address of a catalog's cover serves an image, so a lacked
-        /// album shows the plain tile.
+        /// album shows the plain tile, unless the test makes the fetch fail.
         public override func fetchCatalogCoverBytes(url: String) async throws
             -> Data?
         {
@@ -255,7 +245,10 @@
                 "fetchCatalogCoverBytes",
                 url,
                 isCommand: false
-            ) { nil }
+            ) { [catalogCoverError] in
+                if let error = catalogCoverError.value { throw error }
+                return nil
+            }
         }
 
         public override func sourcePictureBytes(url: String) async throws
@@ -426,25 +419,10 @@
             )
         }
 
-        private func sectionsRead(
-            _ personId: String,
-            albumLayout: BridgeAlbumLayout
-        )
-            -> FakePersonSectionsRead
-        {
-            let read = FakePersonSectionsRead(
-                line: line,
-                personId: personId,
-                arguments: .of("\(personId), \(albumLayout)"),
-                result: Result { try sections(for: personId) }
-            )
-            sectionReads.record(read)
-            return read
-        }
-
         private func listing(for id: String) throws -> BridgePersonListing {
             let person = try person(id, read: "personListing")
-            return person.listing ?? .ofLibrary(person.sections)
+            return person.listing
+                ?? BridgePersonListing(sections: person.sections, notice: nil)
         }
 
         private func listingAnswer(of list: FakeListedSection)
@@ -674,12 +652,6 @@
             return removedWorks.value.contains(id) ? nil : fixture.work(id)
         }
 
-        private func sections(for id: String) throws -> BridgePersonSections {
-            BridgePersonSections(
-                sections: try person(id, read: "personSections").sections
-            )
-        }
-
         private func editText(_ request: BridgePersonEditTextRequest) throws
             -> BridgePersonEditText
         {
@@ -821,13 +793,13 @@
         /// Makes the page of `personId` have the sections `sections`, which
         /// its open reads then owe.
         public func publishSections(
-            _ sections: [BridgePersonSection],
+            _ sections: [BridgeListedSection],
             for personId: String
         ) {
-            for read in sectionReads.all where read.personId == personId {
-                read.owe(BridgePersonSections(sections: sections))
-            }
-            listingReads.publish(.ofLibrary(sections), personId: personId)
+            listingReads.publish(
+                BridgePersonListing(sections: sections, notice: nil),
+                personId: personId
+            )
         }
 
         /// Makes the open reads of the listing of the page of `personId` owe

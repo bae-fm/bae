@@ -6682,6 +6682,38 @@
    "x": 1446,
    "y": 137290
   },
+  "ios.library.person.lists-fetching.dc.html": {
+   "h": 1300,
+   "page": "home",
+   "title": "Person, the catalogs’ lists still fetching",
+   "w": 402,
+   "x": 1928,
+   "y": 137290
+  },
+  "ios.library.person.lists-unreachable.dc.html": {
+   "h": 1200,
+   "page": "home",
+   "title": "Person, the catalogs cannot be reached",
+   "w": 402,
+   "x": 2410,
+   "y": 137290
+  },
+  "ios.library.person.no-record.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person with no catalog record",
+   "w": 402,
+   "x": 2892,
+   "y": 137290
+  },
+  "ios.library.person.discogs-notice.dc.html": {
+   "h": 1560,
+   "page": "home",
+   "title": "Person, Discogs’ data notice under a section",
+   "w": 402,
+   "x": 3374,
+   "y": 137290
+  },
   "ios.library.person.scrolled-half.dc.html": {
    "h": 874,
    "page": "home",
@@ -14611,6 +14643,10 @@
   "ios.library.person.band.dc.html",
   "ios.library.person.long.dc.html",
   "ios.library.person.not-in-library.dc.html",
+  "ios.library.person.lists-fetching.dc.html",
+  "ios.library.person.lists-unreachable.dc.html",
+  "ios.library.person.no-record.dc.html",
+  "ios.library.person.discogs-notice.dc.html",
   "ios.library.person.scrolled-half.dc.html",
   "ios.library.person.scrolled.dc.html",
   "ios.library.person.scrolled-long-name.dc.html",

@@ -36,7 +36,7 @@ struct PersonPageResizeTests {
                 unlinked: []
             ),
             sections: [
-                BridgePersonSection(
+                BridgeListedSection.ofLibrary(
                     kind: .works,
                     count: 5,
                     shown: 5,

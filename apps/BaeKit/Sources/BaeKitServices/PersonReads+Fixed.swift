@@ -16,7 +16,7 @@ import BaeKitStore
         /// builds only.
         public static func fixed(
             head: BridgePersonHead,
-            sections: [BridgePersonSection],
+            sections: [BridgeListedSection],
             shownText: BridgePersonShownText = BridgePersonShownText(
                 bio: nil,
                 links: nil,
@@ -37,6 +37,7 @@ import BaeKitStore
             let answers = UnansweredCount()
             let worksShown = sections.first { $0.kind == .works }
                 .map { Int($0.shown) }
+            let listed = listing ?? .init(sections: sections, notice: nil)
             return PersonReads(
                 // Fixed values have no core to download a person's data.
                 openPage: { _ in () },
@@ -45,12 +46,7 @@ import BaeKitStore
                         id == head.personId ? head : nil
                     }
                 },
-                sections: { _, _ in
-                    .fixed(BridgePersonSections(sections: sections))
-                },
-                listing: { _, _ in
-                    .fixed(listing ?? .ofLibrary(sections))
-                },
+                listing: { _, _ in .fixed(listed) },
                 listedAlbums: fixedListedAlbums(
                     sections: sections,
                     listed: listedAlbums,
@@ -99,7 +95,7 @@ import BaeKitStore
         /// The albums of each section's list: what `listed` gives for the
         /// section, else the library's albums.
         private static func fixedListedAlbums(
-            sections: [BridgePersonSection],
+            sections: [BridgeListedSection],
             listed: [BridgePersonSectionKind: [BridgeListedAlbum]],
             albums:
                 @escaping @Sendable (BridgePersonSectionKind)

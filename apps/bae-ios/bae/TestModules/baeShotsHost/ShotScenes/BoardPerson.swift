@@ -28,42 +28,65 @@ enum BoardPerson {
         var part = false
     }
 
+    /// An album or work of a catalog that the library lacks.
+    struct Lacked {
+        let title: String
+        var year: UInt32?
+        /// The artists of an album of a role's section, or a work's writers.
+        var credit: String?
+    }
+
     /// What a person's page lists besides the person's name.
     struct Content {
-        let bio: String
-        let links: [(url: String, site: BridgeLinkSite)]
-        let albums: [BridgeAlbumAppearance]
-        let works: [Work]
+        var bio: String?
+        var links: [(url: String, site: BridgeLinkSite)] = []
+        var albums: [BridgeAlbumAppearance] = []
+        var works: [Work] = []
         var members: [BridgePersonMember] = []
         var memberOf: [BridgePersonMember] = []
-        /// How many albums and works the person has in all, when the page
-        /// lists only the first five of them.
+        /// How many albums and works the person's page lists in all, when it
+        /// shows only the first five of them, and how many of those the
+        /// library holds, when it lists some the library lacks and these rows
+        /// are not all it holds.
         var albumCount: Int?
+        var albumsHeld: Int?
         var workCount: Int?
-        /// How many albums a role section has in all, by role, when the page
-        /// lists only the first of them.
+        var worksHeld: Int?
+        /// The same for a role section, by role.
         var roleCounts: [String: Int] = [:]
+        var rolesHeld: [String: Int] = [:]
+        /// The albums, works and role albums the library lacks, which follow
+        /// the ones it holds.
+        var lackedAlbums: [Lacked] = []
+        var lackedWorks: [Lacked] = []
+        var lackedRoles: [String: [Lacked]] = [:]
         /// The names the person's credits print besides their own.
         var alsoKnownAs: [BridgeOtherName]?
         /// Whether the person's bio came from Discogs, whose notice the page
         /// shows in place of a source line.
         var bioFromDiscogs = false
+        /// Whether Discogs named an album the library lacks, which puts its
+        /// notice under the albums.
+        var albumsFromDiscogs = false
         /// Whether Discogs named the person's members or bands, which puts its
         /// notice under them.
         var membersFromDiscogs = false
-        let roles: [(role: String, albums: [BridgeAlbumAppearance])]
+        /// The line the page shows about lists bae has not saved whole.
+        var notice: BridgeListsNotice?
+        var noPicture = false
+        var roles: [(role: String, albums: [BridgeAlbumAppearance])] = []
     }
 
     /// Everything a person's page reads.
     struct Page {
-        let head: BridgePersonHead
-        let sections: BridgePersonSections
+        var head: BridgePersonHead
+        let listing: BridgePersonListing
         let shownText: BridgePersonShownText
-        let albums: [BridgePersonSectionKind: [BridgeAlbumAppearance]]
+        let albums: [BridgeCataloguedSection: [BridgeListedAlbum]]
         let people: [BridgePersonSectionKind: [BridgePersonMember]]
         /// Where the notice under the members or bands leads.
         let membersDiscogs: BridgeMembershipDiscogsPages
-        let works: [BridgePersonWork]
+        let works: [BridgeListedWork]
     }
 
     static let juno = page(
@@ -110,9 +133,10 @@ enum BoardPerson {
                 member("Mara Quill Quartet", "Guitar and voice"),
                 member("Northlight String Quartet", "First violin"),
             ],
-            albumCount: 24,
-            workCount: 31,
-            roles: []
+            albumCount: 41,
+            albumsHeld: 24,
+            workCount: 58,
+            worksHeld: 31
         )
     )
 
@@ -168,126 +192,5 @@ enum BoardPerson {
             picture: picture ? BoardArtwork.ref(name, type: .artist) : nil,
             instruments: [plays]
         )
-    }
-
-    /// The page of `name`: its header, the sections its albums, works and
-    /// roles make, and its bio and links in English.
-    static func page(_ name: String, _ content: Content) -> Page {
-        let (bio, links, albums) = (content.bio, content.links, content.albums)
-        let (works, roles) = (content.works, content.roles)
-        var sections: [BridgePersonSection] = []
-        var people: [BridgePersonSectionKind: [BridgePersonMember]] = [:]
-        if !content.members.isEmpty {
-            sections.append(section(.members, count: content.members.count))
-            people[.members] = content.members
-        }
-        var albumRows: [BridgePersonSectionKind: [BridgeAlbumAppearance]] = [:]
-        if !albums.isEmpty {
-            sections.append(section(.albums, count: content.albumCount ?? albums.count))
-            albumRows[.albums] = albums
-        }
-        if !content.memberOf.isEmpty {
-            sections.append(section(.memberOf, count: content.memberOf.count))
-            people[.memberOf] = content.memberOf
-        }
-        if !works.isEmpty {
-            // Core counts the works, and shows the rows of the first five of
-            // them, the parts beneath each included.
-            let heads = works.indices.filter { !works[$0].part }
-            sections.append(
-                section(
-                    .works,
-                    count: content.workCount ?? heads.count,
-                    shown: heads.count > 5 ? heads[5] : works.count
-                )
-            )
-        }
-        for (role, rows) in roles {
-            let kind = BridgePersonSectionKind.role(
-                heading: BridgeCreditRole.word(role),
-                role: BridgePersonRoleKey(role: role.lowercased(), roleWords: nil)
-            )
-            sections.append(section(kind, count: content.roleCounts[role] ?? rows.count))
-            albumRows[kind] = rows
-        }
-        return Page(
-            head: BridgePersonHead(
-                personId: BoardLibrary.id(name),
-                name: name,
-                picture: BoardArtwork.ref(name, type: .artist),
-                alsoKnownAs: content.alsoKnownAs,
-                linked: [],
-                unlinked: []
-            ),
-            sections: BridgePersonSections(sections: sections),
-            shownText: BridgePersonShownText(
-                bio: BridgePersonBio(
-                    text: bio,
-                    source: content.bioFromDiscogs ? .discogs : .wikipedia
-                ),
-                links: links.map(link),
-                discogsPage: content.bioFromDiscogs ? BoardDetails.discogsPage : nil
-            ),
-            albums: albumRows,
-            people: people,
-            membersDiscogs: membersDiscogs(fromDiscogs: content.membersFromDiscogs),
-            works: workRows(works, by: name)
-        )
-    }
-
-    /// Where the notice under the members or bands leads, when Discogs named
-    /// them.
-    private static func membersDiscogs(fromDiscogs: Bool) -> BridgeMembershipDiscogsPages {
-        let page = fromDiscogs ? BoardDetails.discogsPage : nil
-        return BridgeMembershipDiscogsPages(personPage: page, seeAll: page)
-    }
-
-    /// The rows of a Works section: each work by `composer`, a part set in
-    /// under its work.
-    private static func workRows(
-        _ works: [Work],
-        by composer: String
-    ) -> [BridgePersonWork] {
-        works.enumerated()
-            .map { index, work in
-                BridgePersonWork(
-                    id: Int64(index),
-                    work: BridgeWorkSummary(
-                        workId: BoardLibrary.id(work.title),
-                        title: work.title,
-                        composerNames: composer,
-                        representativeCover: BoardArtwork.ref(work.cover)
-                    ),
-                    part: work.part,
-                    pageWorkId: BoardLibrary.id(work.title)
-                )
-            }
-    }
-
-    /// A section of `count` rows that shows the first five before See all, as
-    /// core hands it over.
-    private static func section(
-        _ kind: BridgePersonSectionKind,
-        count: Int,
-        shown: Int? = nil
-    ) -> BridgePersonSection {
-        BridgePersonSection(
-            kind: kind,
-            count: UInt64(count),
-            shown: UInt64(shown ?? min(count, 5)),
-            most: 5,
-            showsSeeAll: count > 5
-        )
-    }
-
-    /// A link to `url`, which opens at once for the sites core opens at
-    /// once.
-    private static func link(_ link: (url: String, site: BridgeLinkSite)) -> BridgeWebLink {
-        let atOnce: Bool
-        switch link.site {
-        case .wikipedia, .wikidata, .discogs, .musicBrainz: atOnce = true
-        default: atOnce = false
-        }
-        return BridgeWebLink(url: link.url, site: link.site, opensAtOnce: atOnce)
     }
 }

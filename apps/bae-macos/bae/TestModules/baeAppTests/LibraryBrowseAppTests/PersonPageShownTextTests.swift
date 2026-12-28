@@ -228,8 +228,8 @@ struct PersonPageShownTextTests {
 
     /// A *Members* section of `count` people, of whom the page shows five at
     /// most.
-    private static func members(of count: UInt64) -> BridgePersonSection {
-        BridgePersonSection(
+    private static func members(of count: UInt64) -> BridgeListedSection {
+        BridgeListedSection.ofLibrary(
             kind: .members,
             count: count,
             shown: min(count, 5),

@@ -22,7 +22,9 @@ struct MacListHeading: View {
         HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.related) {
             MacHeadingCount(
                 title: Text(title),
-                count: countText,
+                count: count.map {
+                    .sectionCount(Int($0), held: held.map(Int.init))
+                },
                 spacing: ThemeSpace.related,
                 countTone: .tertiaryText,
                 titleIsHeader: true
@@ -38,15 +40,5 @@ struct MacListHeading: View {
         }
         .padding(.top, ThemeSpace.inline)
         .countsLayout(countsBody)
-    }
-
-    private var countText: Text? {
-        guard let count else { return nil }
-        guard let held, held < count else { return Text(count.formatted()) }
-        return Text(
-            "\(Int(count)), \(Int(held)) in your library",
-            tableName: "Person",
-            bundle: .baeKit
-        )
     }
 }

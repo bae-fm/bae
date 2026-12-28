@@ -1,18 +1,9 @@
 import BaeKit
 import Foundation
 
-extension BridgePersonSection {
+extension BridgeListedSection {
     /// How many positions a person's page lays out of the section, whose rows
     /// are `list`'s.
-    @MainActor
-    public func positionsLaidOut<Row>(of list: PaginatedList<Row>) -> Int {
-        list.positionsLaidOut(shown: shown, most: most)
-    }
-}
-
-extension BridgeListedSection {
-    /// `BridgePersonSection.positionsLaidOut(of:)` for a section that counts
-    /// what the catalogs list too.
     @MainActor
     public func positionsLaidOut<Row>(of list: PaginatedList<Row>) -> Int {
         list.positionsLaidOut(shown: shown, most: most)
@@ -52,16 +43,21 @@ extension PaginatedList {
         return onPersonPage ? pages.personPage : pages.seeAll
     }
 
-    /// Where the Discogs data notice under the whole list of an album or role
-    /// section with what the catalogs list leads, none until its rows arrive
-    /// and where Discogs named no album in it that the library lacks.
+    /// The page the Discogs data notice under the rows of an album or role
+    /// section with what the catalogs list opens: the one of the section
+    /// `preview` on the person's page, or over the whole list, where `preview`
+    /// is nil, the one that arrived with its rows. None until the rows arrive,
+    /// and none where Discogs named no album among them that the library
+    /// lacks.
     @MainActor
-    public var wholeListDiscogsPage: URL? {
-        if case .listedAlbums(_, let page) = delivered?.sectionEnd {
-            page
-        }
+    public func discogsNoticePage(under preview: BridgeListedSection?) -> URL? {
+        guard case .listedAlbums(_, let wholeList) = delivered?.sectionEnd
         else {
-            nil
+            return nil
         }
+        if let preview {
+            return preview.discogsPage
+        }
+        return wholeList
     }
 }

@@ -83,7 +83,7 @@ private struct MacListedDiscogsNotice: View {
 
     var body: some View {
         Group {
-            if list.delivered != nil, let page {
+            if let page = list.discogsNoticePage(under: preview) {
                 MacDiscogsDataNotice(page: page)
                     // The person's page stacks a section's parts with no
                     // space of their own; the whole list's stack spaces them.
@@ -92,15 +92,6 @@ private struct MacListedDiscogsNotice: View {
             }
         }
         .countsLayout(countsBody)
-    }
-
-    private var page: URL? {
-        if let preview {
-            preview.discogsPage
-        }
-        else {
-            list.wholeListDiscogsPage
-        }
     }
 }
 

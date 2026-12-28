@@ -3,7 +3,6 @@ import BaeKitStore
 import Foundation
 
 extension PersonHeadSubscription: PulledSubscription {}
-extension PersonSectionsSubscription: PulledSubscription {}
 extension PersonListingSubscription: PulledSubscription {}
 extension PersonListingViewSubscription: PulledSubscription {}
 extension PersonShownTextSubscription: PulledSubscription {}
@@ -19,7 +18,7 @@ extension KeyedDetailQuery where Id == String, Value == BridgePersonHead {
     }
 }
 
-/// The reads of a person's page: the header, the sections it has with their
+/// The reads of a person's page: the header, the sections it lists with their
 /// counts, the bio and links it shows, and the rows of each section. Each is a
 /// live read of its own. The page also says that it is open.
 public struct PersonReads: Sendable {
@@ -29,11 +28,6 @@ public struct PersonReads: Sendable {
     public let openPage: @Sendable (_ personId: String) -> any Sendable
     /// The page's header, pointed at each person the page shows in place.
     public let head: @Sendable () -> DetailQuery<BridgePersonHead>
-    /// The sections the page of the person `personId` has, for a page that
-    /// lays its albums out as `albumLayout`.
-    public let sections:
-        @Sendable (_ personId: String, _ albumLayout: BridgeAlbumLayout)
-            -> PulledValues<BridgePersonSections>
     /// The sections the page of the person `personId` lists, each counting
     /// what the catalogs list beyond the library's, and whether each of those
     /// lists is saved whole, for a page that lays its albums out as
@@ -77,14 +71,6 @@ public struct PersonReads: Sendable {
         head: @escaping @Sendable () -> DetailQuery<BridgePersonHead> = {
             fatalError("Library person head is not installed")
         },
-        sections:
-            @escaping @Sendable (String, BridgeAlbumLayout) -> PulledValues<
-                BridgePersonSections
-            > = {
-                _,
-                _ in
-                fatalError("Library person sections are not installed")
-            },
         listing:
             @escaping @Sendable (String, BridgeAlbumLayout) -> PulledValues<
                 BridgePersonListing
@@ -130,7 +116,6 @@ public struct PersonReads: Sendable {
     ) {
         self.openPage = openPage
         self.head = head
-        self.sections = sections
         self.listing = listing
         self.listedAlbums = listedAlbums
         self.listedWorks = listedWorks
@@ -151,16 +136,6 @@ public struct PersonReads: Sendable {
             head: {
                 DetailQuery(
                     handle.people().subscribePersonHead(),
-                    unanswered: unanswered
-                )
-            },
-            sections: {
-                PulledValues(
-                    handle.people()
-                        .subscribePersonSections(
-                            personId: $0,
-                            albumLayout: $1
-                        ),
                     unanswered: unanswered
                 )
             },

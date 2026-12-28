@@ -1418,7 +1418,6 @@ task_types = [
     "bae_bridge_people::screens::SourcePictureKeptSubscription",
     "bae_bridge_people::screens::CatalogArtistSearchSubscription",
     "bae_bridge_people::screens::CatalogPeopleSubscription",
-    "bae_bridge_people::screens::PersonSectionsSubscription",
     "bae_bridge_people::screens::PersonListingSubscription",
     "bae_bridge_people::screens::listing::PersonListingViewSubscription",
     "bae_bridge_albums::screens::lists::AlbumsListCountSubscription",

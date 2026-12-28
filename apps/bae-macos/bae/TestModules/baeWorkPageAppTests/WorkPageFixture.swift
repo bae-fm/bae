@@ -40,7 +40,7 @@ enum WorkPageFixture {
                 unlinked: [.musicBrainz, .discogs]
             ),
             sections: [
-                BridgePersonSection(
+                BridgeListedSection.ofLibrary(
                     kind: .works,
                     count: 2,
                     shown: 2,

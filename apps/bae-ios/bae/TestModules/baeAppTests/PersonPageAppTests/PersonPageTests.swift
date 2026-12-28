@@ -41,7 +41,9 @@ final class PersonPageTests: HostedTestCase {
     }
 
     func testSeeAllShowsTheAlbumsOmittedFromTheArtistPage() async throws {
-        let (library, screen) = try await artistPage(page: Fixture.artistWithAlbums)
+        var page = Fixture.artistWithAlbums
+        page.wholeListDiscogsPage = try XCTUnwrap(URL(string: "https://example.com/discogs"))
+        let (library, screen) = try await artistPage(page: page)
         let lastAlbum = HostedQuery.button(starting: Fixture.wholeListAlbum.album.title)
         XCTAssertNil(screen.find(lastAlbum))
         let before = library.line.calls.all.count
@@ -52,16 +54,17 @@ final class PersonPageTests: HostedTestCase {
         )
         XCTAssertNotNil(screen.find(.any(containing: "Albums · " + Fixture.artist)))
         XCTAssertNotNil(screen.find(lastAlbum))
+        XCTAssertNotNil(screen.find(.any(starting: "Data provided by Discogs.")))
 
-        let list = BridgePeopleList.personSection(personId: Fixture.artistId, section: .albums)
+        let list = "\(Fixture.artistId), \(BridgeCataloguedSection.albums)"
         let calls = library.line.calls.all.dropFirst(before)
         XCTAssertEqual(
-            calls.filter { $0.name == "people.subscribeListCount" },
-            [RecordedCall("people.subscribeListCount", "\(list)")]
+            calls.filter { $0.name == "people.subscribePersonListingCount" },
+            [RecordedCall("people.subscribePersonListingCount", list)]
         )
-        let windows = calls.filter { $0.name == "people.subscribeListView" }
+        let windows = calls.filter { $0.name == "people.subscribePersonListingView" }
         XCTAssertEqual(windows.count, 1)
-        XCTAssertTrue(windows.first?.arguments.hasPrefix("\(list), ") == true)
+        XCTAssertTrue(windows.first?.arguments.hasPrefix(list + ", ") == true)
         XCTAssertEqual(
             calls.filter { $0.name == "subscribePersonHead" },
             [RecordedCall("subscribePersonHead")]
@@ -549,7 +552,7 @@ enum SheetReach {
 extension PersonPageTests {
     /// The library's people list of `view`, which the library opens on, so
     /// that the case opens no menu to reach it, once it shows `row`.
-    private func peopleList(
+    func peopleList(
         _ view: LibraryView,
         showing row: HostedQuery,
         artist: FakePerson = Fixture.artistPage,
@@ -654,7 +657,7 @@ extension PersonPageTests {
             return (library, screen)
         }
     }
-    private func assertCall(
+    func assertCall(
         _ name: String,
         _ arguments: String,
         in library: FakeLibrary,

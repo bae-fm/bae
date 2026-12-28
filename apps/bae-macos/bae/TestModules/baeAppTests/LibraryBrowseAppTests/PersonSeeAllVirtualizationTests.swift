@@ -42,7 +42,7 @@ struct PersonSeeAllVirtualizationTests {
                 unlinked: []
             ),
             sections: [
-                BridgePersonSection(
+                BridgeListedSection.ofLibrary(
                     kind: .works,
                     count: 5_000,
                     shown: 5,

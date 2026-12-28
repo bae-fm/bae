@@ -18,6 +18,10 @@ extension WorkBudgets {
                 "The section’s list draws no rows before its count answers, then placeholders, then the arriving rows.",
                 ["KeptListRows": [.body: 3]]
             ),
+            (
+                "The Discogs notice under the list learns its page with the rows, so it runs again when they arrive.",
+                ["IosListedDiscogsNotice": [.body: 2]]
+            ),
         ]
     )
 }

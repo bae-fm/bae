@@ -1,5 +1,5 @@
-//! A person's page: its header, the sections it has with their counts, and
-//! the names of the section whose rows a screen reads.
+//! A person's page: its header, the rows of its *Works* section, and the
+//! pages that Discogs' data notices under its members open.
 
 /// A record a person links in a catalog.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -33,10 +33,4 @@ pub struct BridgeMembershipDiscogsPages {
     pub person_page: Option<url::Url>,
     /// For the section's whole list, which See all shows.
     pub see_all: Option<url::Url>,
-}
-
-/// The sections a person's page has, in the page's order.
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
-pub struct BridgePersonSections {
-    pub sections: Vec<crate::types::BridgePersonSection>,
 }

@@ -12,7 +12,8 @@ extension BoardPerson {
                 BoardLibrary.album("Copper Sky", "Odile Fen", 1972),
                 BoardLibrary.album("Glass Harbor", "Ines Varga Trio", 1959),
             ],
-            guitarCount: 14,
+            guitarCount: 22,
+            guitarHeld: 14,
             producer: []
         )
     )
@@ -28,7 +29,8 @@ extension BoardPerson {
                 BoardLibrary.album("Copper Sky", "Odile Fen", 1972),
                 BoardLibrary.album("Glass Harbor", "Ines Varga Trio", 1959),
             ],
-            guitarCount: 15,
+            guitarCount: 23,
+            guitarHeld: 15,
             producer: [BoardLibrary.album("Harbor Bells", "Ines Varga Trio", 1988)],
             alsoKnownAs: [BridgeOtherName(key: "mara-quil", name: "Mara Quil")]
         )
@@ -37,6 +39,7 @@ extension BoardPerson {
     private static func maraMergeContent(
         guitar: [BridgeAlbumAppearance],
         guitarCount: Int,
+        guitarHeld: Int,
         producer: [BridgeAlbumAppearance],
         alsoKnownAs: [BridgeOtherName]? = nil
     ) -> Content {
@@ -44,7 +47,6 @@ extension BoardPerson {
         var roleCounts = ["Guitar": guitarCount]
         if !producer.isEmpty {
             roles.append(("Producer", producer))
-            roleCounts["Producer"] = producer.count
         }
         return Content(
             bio:
@@ -59,9 +61,12 @@ extension BoardPerson {
                 Work(title: "Harbor Lights", cover: "Low Tide Hours"),
                 Work(title: "Night Ferry", cover: "Low Tide Hours"),
             ],
-            albumCount: 24,
-            workCount: 31,
+            albumCount: 41,
+            albumsHeld: 24,
+            workCount: 58,
+            worksHeld: 31,
             roleCounts: roleCounts,
+            rolesHeld: ["Guitar": guitarHeld],
             alsoKnownAs: alsoKnownAs,
             roles: roles
         )

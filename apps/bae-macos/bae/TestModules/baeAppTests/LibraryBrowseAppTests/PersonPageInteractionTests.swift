@@ -234,7 +234,7 @@ struct PersonPageInteractionTests {
     private static func handleWithAMember(_ member: String) -> FakeAppHandle {
         PeopleWindow.handle { people in
             people.persons[0].sections = [
-                BridgePersonSection(
+                BridgeListedSection.ofLibrary(
                     kind: .memberOf,
                     count: 1,
                     shown: 1,

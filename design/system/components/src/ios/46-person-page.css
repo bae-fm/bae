@@ -6,3 +6,4 @@
 .bae-pp-scroll-ios { flex: none; height: calc(100% + var(--under-player, 0px)); }
 .bae-pp-ios .bae-pp-src { margin-bottom: 0; }
 .bae-pp-ios .bae-pp-bio-more { margin-top: 0; }
+.bae-pp-ios .bae-pp-lists { display: flex; padding: var(--space-section) var(--space-edge) 0; color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); text-align: left; }

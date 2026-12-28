@@ -37,6 +37,17 @@ extension ShotScene {
         ShotScene(id: "ios.library.person.scrolled-pinned") {
             personPage(BoardPerson.juno, scrolled: 320)
         },
+        ShotScene(id: "ios.library.person.not-in-library") { personPage(BoardPerson.odile) },
+        ShotScene(id: "ios.library.person.lists-fetching") {
+            personPage(BoardPerson.odileFetching)
+        },
+        ShotScene(id: "ios.library.person.lists-unreachable") {
+            personPage(BoardPerson.odileUnreachable)
+        },
+        ShotScene(id: "ios.library.person.no-record") { personPage(BoardPerson.tomas) },
+        ShotScene(id: "ios.library.person.discogs-notice") {
+            personPage(BoardPerson.odileDiscogs)
+        },
         ShotScene(id: "ios.library.person.link-ask") {
             personPage(BoardPerson.juno, asking: true)
         },
@@ -166,10 +177,10 @@ extension ShotScene {
                 (id: String) in id == page.head.personId ? page.head : nil
             }
         )
-        let sections = shot.awaited(PulledValues.fixed(page.sections))
+        let listing = shot.awaited(PulledValues.fixed(page.listing))
         let shownText = shot.awaited(PulledValues.fixed(page.shownText))
         let works = personWorks(page, in: shot)
-        let sectionAlbums = page.albums.mapValues { listedSection($0, in: shot) }
+        let sectionAlbums = page.albums.mapValues { listedAlbums($0, in: shot) }
         let sectionPeople = page.people.mapValues {
             membershipSection($0, discogs: page.membersDiscogs, in: shot)
         }
@@ -177,15 +188,15 @@ extension ShotScene {
             personReads: PersonReads(
                 openPage: { _ in () },
                 head: { head },
-                sections: { _, _ in sections },
-                shownText: { _, _ in shownText },
-                albums: { _, kind in
-                    sectionAlbums[kind] ?? .fixed([], answers: UnansweredCount())
+                listing: { _, _ in listing },
+                listedAlbums: { _, section in
+                    sectionAlbums[section] ?? .fixed([], answers: UnansweredCount())
                 },
+                listedWorks: { _ in works },
+                shownText: { _, _ in shownText },
                 members: { _, kind in
                     sectionPeople[kind] ?? .fixed([], answers: UnansweredCount())
-                },
-                works: { _ in works }
+                }
             )
         )
         shot.playing()
@@ -215,15 +226,15 @@ extension ShotScene {
 
     /// The list of the albums of one section of a person's page, which has
     /// all of `rows`.
-    private static func listedSection<Row: Sendable>(
-        _ rows: [Row],
+    private static func listedAlbums(
+        _ rows: [BridgeListedAlbum],
         in shot: ShotLibrary
-    ) -> BridgeListQueries<Row> {
+    ) -> BridgeListQueries<BridgeListedAlbum> {
         shot.awaited(
             BridgeListQueries.fixed(
                 rows,
                 answers: shot.answers,
-                sectionEnd: .listed(rows.count)
+                sectionEnd: .listedAlbums(rows.count, discogs: nil)
             )
         )
     }
@@ -250,9 +261,9 @@ extension ShotScene {
     private static func personWorks(
         _ page: BoardPerson.Page,
         in shot: ShotLibrary
-    ) -> BridgeListQueries<BridgePersonWork> {
+    ) -> BridgeListQueries<BridgeListedWork> {
         if page.works.isEmpty { return .fixed([], answers: UnansweredCount()) }
-        let worksShown = page.sections.sections.first { $0.kind == .works }
+        let worksShown = page.listing.sections.first { $0.kind == .works }
             .map { Int($0.shown) }
         return shot.awaited(
             BridgeListQueries.fixed(

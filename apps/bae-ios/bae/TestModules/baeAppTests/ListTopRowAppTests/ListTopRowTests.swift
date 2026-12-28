@@ -658,7 +658,7 @@ extension ListTopRowTests {
         let members = members(numbered("Member", 5))
         return libraryWithPerson(
             sections: [
-                BridgePersonSection(
+                BridgeListedSection.ofLibrary(
                     kind: .albums,
                     count: UInt64(albums.count),
                     shown: 5,
@@ -692,7 +692,7 @@ extension ListTopRowTests {
     /// A library with one person, whose page has `sections` of those rows.
     @MainActor
     private static func libraryWithPerson(
-        sections: [BridgePersonSection],
+        sections: [BridgeListedSection],
         albums: [BridgePersonSectionKind: [BridgeAlbumAppearance]] = [:],
         members: [BridgePersonSectionKind: [BridgePersonMember]] = [:],
         works: [BridgePersonWork] = []
@@ -721,8 +721,8 @@ extension ListTopRowTests {
         _ kind: BridgePersonSectionKind,
         rows: Int,
         shown: Int? = nil
-    ) -> BridgePersonSection {
-        BridgePersonSection(
+    ) -> BridgeListedSection {
+        BridgeListedSection.ofLibrary(
             kind: kind,
             count: UInt64(rows),
             shown: UInt64(shown ?? rows),

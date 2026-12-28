@@ -182,7 +182,7 @@ extension PersonPageInteractionTests {
             // Three works in four rows, all of which the page shows.
             run.handle.fakePeople.publishSections(
                 [
-                    BridgePersonSection(
+                    BridgeListedSection.ofLibrary(
                         kind: .works,
                         count: 3,
                         shown: 4,
@@ -659,7 +659,7 @@ extension PersonPageInteractionTests {
     }
 
     /// Member of with `memberOf` rows, over eight works, over thirty members.
-    private static func sections(memberOf: UInt32) -> [BridgePersonSection] {
+    private static func sections(memberOf: UInt32) -> [BridgeListedSection] {
         [
             section(.memberOf, rows: memberOf),
             section(.works, rows: 8),
@@ -671,8 +671,8 @@ extension PersonPageInteractionTests {
         _ kind: BridgePersonSectionKind,
         rows: UInt32,
         shown: UInt32? = nil
-    ) -> BridgePersonSection {
-        BridgePersonSection(
+    ) -> BridgeListedSection {
+        BridgeListedSection.ofLibrary(
             kind: kind,
             count: UInt64(rows),
             shown: UInt64(shown ?? rows),

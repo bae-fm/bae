@@ -6,14 +6,15 @@ import IosServices
 import SwiftUI
 
 /// The sections a person's page has, in the page's order, each a pinned
-/// heading with the section's count over its first rows. A heading offers See
-/// all when core says so, which opens the section whole.
+/// heading with the section's counts over its first rows: what it lists, the
+/// albums and works the library lacks among them, and what the library holds.
+/// A heading offers See all when core says so, which opens the section whole.
 struct PersonSections: View {
     @CountsBody(PersonSections.self)
     private var countsBody
 
     let personId: String
-    let sections: [BridgePersonSection]
+    let sections: [BridgeListedSection]
 
     @Environment(\.openLibraryRoute)
     private var open
@@ -27,6 +28,7 @@ struct PersonSections: View {
                     Text(verbatim: section.kind.title),
                     pinned: true,
                     count: Int(section.count),
+                    inLibrary: Int(section.held),
                     seeAll: section.showsSeeAll
                         ? { open(.personSection(personId: personId, kind: section.kind)) } : nil
                 )
@@ -103,14 +105,14 @@ public struct PersonSectionScreen: View {
 /// The rows of one section of a person's page: the first ones, as far as the
 /// page shows the section `preview`, or every row when `preview` is nil. A
 /// role's or the albums' rows are albums; the works' rows are works with their
-/// parts beneath.
+/// parts beneath. Both list what the library holds, then what it lacks.
 struct PersonSectionRows: View {
     @CountsBody(PersonSectionRows.self)
     private var countsBody
 
     let personId: String
     let kind: BridgePersonSectionKind
-    let preview: BridgePersonSection?
+    let preview: BridgeListedSection?
 
     @Environment(Library.self)
     private var library
@@ -119,17 +121,27 @@ struct PersonSectionRows: View {
 
     var body: some View {
         Group {
-            switch kind {
-            case .works:
+            if kind == .works {
                 PaginatedListContainer(key: personId) {
                     PaginatedList(
-                        queries: library.personReads.works(personId),
+                        queries: library.personReads.listedWorks(personId),
                         onError: { [messages] in messages.show($0) }
                     )
                 } content: { list in
                     PersonWorkRows(list: list, preview: preview)
                 }
-            case .members, .memberOf:
+            }
+            else if let section = kind.catalogued {
+                PaginatedListContainer(key: kind) {
+                    PaginatedList(
+                        queries: library.personReads.listedAlbums(personId, section),
+                        onError: { [messages] in messages.show($0) }
+                    )
+                } content: { list in
+                    PersonAlbumRows(list: list, preview: preview)
+                }
+            }
+            else {
                 PaginatedListContainer(key: kind) {
                     PaginatedList(
                         queries: library.personReads.members(personId, kind),
@@ -137,15 +149,6 @@ struct PersonSectionRows: View {
                     )
                 } content: { list in
                     PersonMemberRows(list: list, preview: preview)
-                }
-            case .albums, .role:
-                PaginatedListContainer(key: kind) {
-                    PaginatedList(
-                        queries: library.personReads.albums(personId, kind),
-                        onError: { [messages] in messages.show($0) }
-                    )
-                } content: { list in
-                    PersonAlbumRows(list: list, showsArtists: kind != .albums, preview: preview)
                 }
             }
         }
@@ -163,12 +166,12 @@ where Row.ID: Sendable {
     private var countsBody
 
     let list: PaginatedList<Row>
-    let preview: BridgePersonSection?
+    let preview: BridgeListedSection?
     let row: (Row?) -> RowView
 
     init(
         list: PaginatedList<Row>,
-        preview: BridgePersonSection?,
+        preview: BridgeListedSection?,
         @ViewBuilder row: @escaping (Row?) -> RowView
     ) {
         self.list = list
@@ -202,7 +205,7 @@ private struct PersonMemberRows: View {
     private var countsBody
 
     let list: PaginatedList<BridgePersonMember>
-    let preview: BridgePersonSection?
+    let preview: BridgeListedSection?
 
     @Environment(\.openLibraryRoute)
     private var open
@@ -248,59 +251,100 @@ private struct IosMembershipDiscogsNotice: View {
     var body: some View {
         Group {
             if let page = list.discogsNoticePage(onPersonPage: onPersonPage) {
-                IosDiscogsDataNotice(page: page)
+                IosDiscogsDataNotice(page: page, underRows: true)
             }
         }
         .countsLayout(countsBody)
     }
 }
 
-/// A section's albums, each a row that opens the album: the year, and for a
-/// role's albums the artists that made them before it.
+/// A section's albums, each a row: one the library holds, which opens it,
+/// with its year, after the artists that made it on a role's section; or one
+/// the library lacks, dimmed, which opens nothing. Discogs' data notice ends
+/// the section when Discogs named an album that the library lacks in it.
 private struct PersonAlbumRows: View {
     @CountsBody(PersonAlbumRows.self)
     private var countsBody
 
-    let list: PaginatedList<BridgeAlbumAppearance>
-    let showsArtists: Bool
-    let preview: BridgePersonSection?
+    let list: PaginatedList<BridgeListedAlbum>
+    let preview: BridgeListedSection?
 
     @Environment(\.openLibraryRoute)
     private var open
 
     var body: some View {
-        PersonRowList(list: list, preview: preview) { row in
-            if let row {
-                IosLibraryRow(
-                    title: row.album.title,
-                    subtitle: subtitle(row.album),
-                    art: .cover(row.album.cover.map(ImageContent.libraryImage))
-                ) {
-                    open(.album(id: row.album.id))
+        // The list's container lays its content over one another; a stack
+        // sets the notice under the rows.
+        VStack(alignment: .leading, spacing: 0) {
+            PersonRowList(list: list, preview: preview) { row in
+                if let row {
+                    libraryRow(row)
+                }
+                else {
+                    IosLibraryRowPlaceholder()
                 }
             }
-            else {
-                IosLibraryRowPlaceholder()
+            // A preview whose rows show none of what Discogs named has no
+            // notice.
+            if preview == nil || preview?.discogsPage != nil {
+                IosListedDiscogsNotice(list: list, preview: preview)
             }
         }
         .countsLayout(countsBody)
     }
 
-    private func subtitle(_ album: BridgeAlbum) -> String? {
-        let year = album.year.map { PressingText.year($0) }
-        guard showsArtists else { return year }
-        return [album.artistLine.text, year].compactMap { $0 }.commaJoined
+    private func libraryRow(_ row: BridgeListedAlbum) -> IosLibraryRow {
+        switch row {
+        case .held(let entry):
+            IosLibraryRow(
+                title: entry.album.title,
+                subtitle: entry.detailLine(),
+                art: .cover(entry.album.cover.map(ImageContent.libraryImage))
+            ) {
+                open(.album(id: entry.album.id))
+            }
+        case .lacked(let item):
+            IosLibraryRow(
+                title: item.title,
+                subtitle: item.detailLine(),
+                art: .cover(item.coverUrl.map(ImageContent.catalogCover)),
+                notInLibrary: true,
+                action: nil
+            )
+        }
     }
 }
 
-/// The works section's rows, each work with its parts beneath it, as core
-/// hands them.
+/// The notice about Discogs' data under a section's albums, when Discogs named
+/// one the library lacks among the ones the view shows.
+private struct IosListedDiscogsNotice: View {
+    @CountsBody(IosListedDiscogsNotice.self)
+    private var countsBody
+
+    let list: PaginatedList<BridgeListedAlbum>
+    /// The section whose preview the albums are, or nil for the whole list.
+    let preview: BridgeListedSection?
+
+    var body: some View {
+        Group {
+            if let page = list.discogsNoticePage(under: preview) {
+                IosDiscogsDataNotice(page: page, underRows: true)
+            }
+        }
+        .countsLayout(countsBody)
+    }
+}
+
+/// The works section's rows: each work the library's credits list, with its
+/// parts beneath it, then the works the catalogs list: the ones the library
+/// holds, which open their pages, and the ones it lacks, dimmed, which open
+/// nothing.
 private struct PersonWorkRows: View {
     @CountsBody(PersonWorkRows.self)
     private var countsBody
 
-    let list: PaginatedList<BridgePersonWork>
-    let preview: BridgePersonSection?
+    let list: PaginatedList<BridgeListedWork>
+    let preview: BridgeListedSection?
 
     @Environment(\.openLibraryRoute)
     private var open
@@ -308,19 +352,42 @@ private struct PersonWorkRows: View {
     var body: some View {
         PersonRowList(list: list, preview: preview) { row in
             if let row {
-                IosLibraryRow(
-                    title: row.work.title,
-                    subtitle: row.work.composerNames,
-                    art: .cover(row.work.representativeCover.map(ImageContent.libraryImage)),
-                    part: row.part
-                ) {
-                    open(.work(id: row.pageWorkId))
-                }
+                libraryRow(row)
             }
             else {
                 IosLibraryRowPlaceholder()
             }
         }
         .countsLayout(countsBody)
+    }
+
+    private func libraryRow(_ item: BridgeListedWork) -> IosLibraryRow {
+        switch item {
+        case .credited(let row):
+            IosLibraryRow(
+                title: row.work.title,
+                subtitle: row.work.composerNames,
+                art: .cover(row.work.representativeCover.map(ImageContent.libraryImage)),
+                part: row.part
+            ) {
+                open(.work(id: row.pageWorkId))
+            }
+        case .catalogued(let work):
+            IosLibraryRow(
+                title: work.title,
+                subtitle: work.composerNames,
+                art: .cover(work.representativeCover.map(ImageContent.libraryImage))
+            ) {
+                open(.work(id: work.workId))
+            }
+        case .lacked(let lacked):
+            IosLibraryRow(
+                title: lacked.title,
+                subtitle: lacked.credit,
+                art: .cover(nil),
+                notInLibrary: true,
+                action: nil
+            )
+        }
     }
 }

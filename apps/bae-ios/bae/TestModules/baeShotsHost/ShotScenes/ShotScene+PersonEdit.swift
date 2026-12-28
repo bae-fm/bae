@@ -43,8 +43,10 @@ extension ShotScene {
         let page = BoardPerson.juno
         let head = editedHead(page, otherNames: otherNames)
         let links = page.shownText.links ?? []
+        var edited = page
+        edited.head = head
         return personPage(
-            Self.page(page, head: head),
+            edited,
             sheet: AnyView(
                 IosLibraryPersonEdit(head: head, language: language, openField: opening)
             ),
@@ -107,19 +109,6 @@ extension ShotScene {
                 )
             ],
             unlinked: [.musicBrainz]
-        )
-    }
-
-    /// `page` with `head` as its header.
-    private static func page(_ page: BoardPerson.Page, head: BridgePersonHead) -> BoardPerson.Page {
-        BoardPerson.Page(
-            head: head,
-            sections: page.sections,
-            shownText: page.shownText,
-            albums: page.albums,
-            people: page.people,
-            membersDiscogs: page.membersDiscogs,
-            works: page.works
         )
     }
 

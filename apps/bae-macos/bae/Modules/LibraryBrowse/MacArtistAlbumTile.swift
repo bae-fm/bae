@@ -40,7 +40,7 @@ struct MacArtistAlbumTile: View {
         face = Face(
             cover: entry.album.cover.map(ImageContent.libraryImage),
             title: entry.album.title,
-            detail: Self.detailLine(of: entry),
+            detail: entry.detailLine(),
             unplayable: entry.primaryReleaseUnplayable,
             notInLibrary: false
         )
@@ -58,10 +58,7 @@ struct MacArtistAlbumTile: View {
         face = Face(
             cover: item.coverUrl.map(ImageContent.catalogCover),
             title: item.title,
-            detail: Self.detailLine(
-                artists: item.credit,
-                year: item.year.map { Int32($0) }
-            ),
+            detail: item.detailLine(),
             unplayable: false,
             notInLibrary: true
         )
@@ -74,30 +71,6 @@ struct MacArtistAlbumTile: View {
     static var heightUnderCover: CGFloat {
         2 * ThemeSpace.compact + ThemeText.rowTitle.macOSLineBox.height
             + ThemeText.detail.macOSLineBox.height
-    }
-
-    /// The year, after the artists when core gives the tile an artist line.
-    static func detailLine(
-        of entry: BridgeAlbumAppearance,
-        locale: Locale = .autoupdatingCurrent
-    ) -> String? {
-        detailLine(
-            artists: entry.displayArtistLine?.text,
-            year: entry.album.year,
-            locale: locale
-        )
-    }
-
-    private static func detailLine(
-        artists: String?,
-        year: Int32?,
-        locale: Locale = .autoupdatingCurrent
-    ) -> String? {
-        let year = year.map { PressingText.year($0, locale: locale) }
-        guard let artists else {
-            return year
-        }
-        return [artists, year].compactMap { $0 }.commaJoined(locale: locale)
     }
 
     var body: some View {

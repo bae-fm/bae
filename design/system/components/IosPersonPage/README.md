@@ -6,4 +6,8 @@ A long section shows five rows and See all in its heading (`seeAll`). A person b
 
 When the bio or the picture is from Discogs, `discogsNotice` draws `IosDiscogsDataNotice` after the bio, and a bio from Discogs has no `source`. Members and Member of end with `IosDiscogsDataNotice` when Discogs named a membership they show.
 
+The sections list what the library holds, then what it lacks. A row the library lacks is an `IosLibraryRow` with `notInLibrary`, and its heading says how many the library holds (`inLibrary`). A section of albums ends with `IosDiscogsDataNotice` when Discogs named an album the library lacks among the rows the section shows.
+
+`listsNotice` draws one line above the sections where the lists of what the catalogs list for the person are not saved whole: `fetching` (*Fetching more albums and works…*, beside an `IosSpinner`), `unreachable` or `noRecord`. It starts on the headings' edge.
+
 **In the code:** iOS: `IosPersonPage` (`apps/bae-ios/bae/Modules/IosComponents/IosPersonPage.swift`), which `IosLibraryPerson` fills.

@@ -15,20 +15,15 @@ struct PersonPageTileTests {
     func aTileJoinsItsArtistsAndYear() {
         let english = Locale(identifier: "en_US")
         func line(_ artist: String?, _ year: Int32?) -> String? {
-            MacArtistAlbumTile.detailLine(
-                of: entry(artist, year),
-                locale: english
-            )
+            entry(artist, year).detailLine(locale: english)
         }
         #expect(line("Mara Quill", 1990) == "Mara Quill, 1990")
         #expect(line(nil, 1990) == "1990")
         #expect(line("Mara Quill", nil) == "Mara Quill")
         #expect(line(nil, nil) == nil)
         #expect(
-            MacArtistAlbumTile.detailLine(
-                of: entry(nil, 1990),
-                locale: Locale(identifier: "fa")
-            ) == "۱۹۹۰"
+            entry(nil, 1990).detailLine(locale: Locale(identifier: "fa"))
+                == "۱۹۹۰"
         )
         // A tile with neither keeps the line's height.
         #expect(height(entry(nil, nil)) == height(entry("Mara Quill", 1990)))

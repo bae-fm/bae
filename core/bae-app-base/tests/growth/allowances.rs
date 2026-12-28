@@ -266,7 +266,6 @@ const GROW: &[Grows] = &[
         why: PERSON_COUNTS,
         reads: &[
             "bae_bridge_people::reads::person_page::MergeSectionsOf",
-            "bae_bridge_people::reads::person_page::PersonSectionsOf",
             "bae_bridge_people::reads::person_listing::sections::CatalogAlbumCounts",
             "bae_bridge_people::reads::person_listing::sections::CatalogWorksCount",
             "bae_bridge_people::reads::person_listing::sections::LackedDiscogsPlaces",

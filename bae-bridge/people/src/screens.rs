@@ -32,15 +32,6 @@ where
 }
 
 pulled_read! {
-    /// The sections a person's page has with their counts, read live.
-    PersonSectionsSubscription:
-        bae_store::live_query::LiveValues<crate::types::BridgePersonSections>
-            => crate::types::BridgePersonSections,
-    converted by std::convert::identity,
-    built by person_sections
-}
-
-pulled_read! {
     /// The sections a person's page lists with what the catalogs list for the
     /// person, read live.
     PersonListingSubscription:

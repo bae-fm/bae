@@ -48,8 +48,10 @@ extension IosLibraryRowArt {
 /// with no `subtitle`, its title centred, and a row without art is then
 /// shorter. `part` sets the row in from its
 /// work's row, as a movement under its work. No line divides the rows. A tap runs `action`; a row
-/// with no `action` opens nothing, and its words are plain texts. A track's
-/// row is `IosTrackRow`.
+/// with no `action` opens nothing, and its words are plain texts.
+/// `notInLibrary` is for an album or work that a person's page lists and the
+/// library lacks: its art and words are dimmed, and VoiceOver reads them as
+/// one, followed by *Not in your library*. A track's row is `IosTrackRow`.
 public struct IosLibraryRow: View {
     @CountsBody(IosLibraryRow.self)
     private var countsBody
@@ -65,6 +67,7 @@ public struct IosLibraryRow: View {
     private let art: IosLibraryRowArt
     private let isPart: Bool
     private let isAccent: Bool
+    private let isNotInLibrary: Bool
     private let action: (() -> Void)?
 
     public init(
@@ -74,6 +77,7 @@ public struct IosLibraryRow: View {
         art: IosLibraryRowArt,
         part: Bool = false,
         accent: Bool = false,
+        notInLibrary: Bool = false,
         action: (() -> Void)?
     ) {
         self.title = title
@@ -82,6 +86,7 @@ public struct IosLibraryRow: View {
         self.art = art
         self.isPart = part
         self.isAccent = accent
+        self.isNotInLibrary = notInLibrary
         self.action = action
     }
 
@@ -91,12 +96,16 @@ public struct IosLibraryRow: View {
                 Button(action: action) { content }
                     .buttonStyle(IosLibraryRowPressStyle())
             }
+            else if isNotInLibrary {
+                content.accessibilityElement(children: .combine)
+            }
             else {
                 // The sort that reads the trailing words after the subtitle
                 // holds within the row's container.
                 content.accessibilityElement(children: .contain)
             }
         }
+        .saysNotInLibrary(isNotInLibrary, after: [title, subtitle, trailing])
         .countsLayout(countsBody)
     }
 
@@ -126,6 +135,7 @@ public struct IosLibraryRow: View {
                     .accessibilitySortPriority(-1)
             }
         }
+        .opacity(isNotInLibrary ? ThemeOpacity.dimmed : 1)
         .padding(.vertical, ThemeSpace.compact)
         .padding(.leading, isPart ? ThemeSpace.page : ThemeSpace.edge)
         .padding(.trailing, ThemeSpace.edge)

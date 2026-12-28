@@ -1,6 +1,7 @@
-//! A person's page (§2.3): its header, the sections it has, and the preview of
-//! the page two people become when they merge ("Editing a person"). Each read
-//! answers for the artist the asked one shows as after merges.
+//! A person's page (§2.3): its header, how much of each section it shows, and
+//! the preview of the page two people become when they merge ("Editing a
+//! person"). Each read answers for the artist the asked one shows as after
+//! merges.
 
 use crate::types::BridgeAlbumLayout;
 use bae_store::query::to_u64;
@@ -117,51 +118,6 @@ coven::read!(
 pub(crate) fn shown_works_rows_read(artist: &str) -> ShownWorksRowsOfParams {
     ShownWorksRowsOfParams { artist: artist.to_string(), works: ROWS_SHOWN }
 }
-
-// The sections of the page of the artist `artist` shows as, in the page's
-// order: how many albums, works or people each lists, how many of its tiles or
-// rows the page shows, how many albums, works or people the page shows of it at
-// most, and whether it lists more. A section of albums shows `album_limit` at
-// most, and a *Works* section the rows that cover its first `rows` works, parts
-// among them.
-coven::read!(
-    PersonSectionsOf(artist: String, album_limit: i64, rows: i64) {
-        section_kind: String,
-        section_role: Option<String>,
-        section_role_words: Option<String>,
-        section_entries: i64,
-        shown: i64,
-        most: i64,
-        shows_see_all: bool,
-    }
-    record Vec<BridgePersonSection> {
-        kind: crate::types::BridgePersonSectionKind =
-            crate::reads::person_page::section_kind(
-                section_kind, section_role, section_role_words
-            )?,
-        count: u64 = checked section_entries,
-        shown: u64 = checked shown,
-        most: u64 = checked most,
-        shows_see_all,
-    },
-    r#"
-    SELECT listed.section_kind, listed.section_role, listed.section_role_words,
-           listed.section_entries,
-           CASE WHEN listed.section_kind = 'works' THEN works.entries
-                ELSE MIN(listed.section_entries, listed.most) END AS shown,
-           listed.most,
-           listed.section_entries > listed.most AS shows_see_all
-    FROM (SELECT section.*,
-                 CASE WHEN section.section_kind IN ('works', 'members', 'member_of') THEN :rows
-                      ELSE :album_limit END AS most
-          FROM @bae_views::person_page::PersonSectionRow(keys: (
-                   SELECT asked.shown_person_id AS person_id
-                   FROM @bae_records::records::browse_fragments::ShownPerson AS asked
-                   WHERE asked.person_id = :artist)) AS section) AS listed
-    JOIN @crate::reads::person_page::ShownWorksRows(artist: :artist, works: :rows) AS works ON 1
-    ORDER BY listed.section_rank, listed.section_role, listed.section_role_words
-"#
-);
 
 // The headers of the artists `first` and `second` show as; no row for one the
 // library doesn't hold.
@@ -300,24 +256,6 @@ pub(crate) async fn person_linked_records(
 ) -> Result<Option<Vec<crate::types::BridgeLinkedRecord>>, DbError> {
     let rows = store.read_rows(PersonHeadOfParams { artist: artist.to_string() }).await?;
     Ok(PersonHeadOfRow::records(rows)?.map(|head| head.linked))
-}
-
-/// Follow the sections the page of `artist` has, for a page that lays its
-/// albums out as `layout`.
-pub(crate) fn subscribe_person_sections(
-    store: &Store,
-    artist: &str,
-    layout: BridgeAlbumLayout,
-) -> coven::LiveQuery<crate::types::BridgePersonSections, DbError> {
-    store
-        .subscribe(PersonSectionsOfParams {
-            artist: artist.to_string(),
-            album_limit: bae_store::list_windows::sql_bound(albums_shown_at_most(layout)),
-            rows: ROWS_SHOWN,
-        })
-        .process(|rows| {
-            Ok(crate::types::BridgePersonSections { sections: PersonSectionsOfRow::records(rows)? })
-        })
 }
 
 /// Follow the preview of merging the people `first` and `second`; `None` when

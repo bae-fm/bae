@@ -231,7 +231,7 @@ struct OpenLinkAlert: View {
 }
 
 /// The page's body: the header read's person with the reads of the bio and
-/// links the page shows and of the sections the page has.
+/// links the page shows and of the sections the page lists.
 private struct PersonPageReads: View {
     @CountsBody(PersonPageReads.self)
     private var countsBody
@@ -254,15 +254,15 @@ private struct PersonPageReads: View {
         ) { shown, retryShown in
             LiveReadContainer(
                 key: head.personId,
-                open: { library.personReads.sections(head.personId, .rows) }
-            ) { sections, retrySections in
-                if let failure = shown.failure ?? sections.failure {
+                open: { library.personReads.listing(head.personId, .rows) }
+            ) { listing, retryListing in
+                if let failure = shown.failure ?? listing.failure {
                     DetailReadFailure(
                         title: Text("Could not load this person"),
                         error: failure,
                         retry: {
                             retryShown()
-                            retrySections()
+                            retryListing()
                         }
                     )
                 }
@@ -270,14 +270,15 @@ private struct PersonPageReads: View {
                     IosPersonPage(
                         head: head,
                         shown: shown.value,
+                        notice: listing.value?.notice,
                         scroll: scroll,
                         openLink: openLink
                     ) {
-                        if let sections = sections.value {
-                            PersonSections(personId: head.personId, sections: sections.sections)
+                        if let listing = listing.value {
+                            PersonSections(personId: head.personId, sections: listing.sections)
                         }
                     }
-                    .keptSections((sections.value?.sections ?? []).map(\.kind))
+                    .keptSections((listing.value?.sections ?? []).map(\.kind))
                 }
             }
         }

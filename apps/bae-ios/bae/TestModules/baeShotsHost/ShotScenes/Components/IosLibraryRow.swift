@@ -7,9 +7,9 @@ import SwiftUI
 
 extension ShotScene {
     /// `IosLibraryRow`: two in a run; with no
-    /// art; set in as a part; with the missing-art tile; with a person's round
-    /// picture; with trailing words; with its title in the accent; and one that
-    /// opens nothing.
+    /// art; set in as a part; with the missing-art tile; for an album the
+    /// library lacks; with a person's round picture; with trailing words; with
+    /// its title in the accent; and one that opens nothing.
     static let iosLibraryRowScenes: [ShotScene] = [
         pictured("ios.component.library-row.default") {
             VStack(spacing: 0) {
@@ -25,6 +25,9 @@ extension ShotScene {
         },
         pictured("ios.component.library-row.missing-cover") {
             row(art: .cover(nil))
+        },
+        pictured("ios.component.library-row.not-in-the-library") {
+            row(notInLibrary: true)
         },
         pictured("ios.component.library-row.person") {
             row(art: .picture(picture("Low Tide Hours")))
@@ -45,6 +48,7 @@ extension ShotScene {
         trailing: String? = nil,
         part: Bool = false,
         accent: Bool = false,
+        notInLibrary: Bool = false,
         still: Bool = false
     ) -> IosLibraryRow {
         IosLibraryRow(
@@ -54,6 +58,7 @@ extension ShotScene {
             art: art,
             part: part,
             accent: accent,
+            notInLibrary: notInLibrary,
             action: still ? nil : {}
         )
     }

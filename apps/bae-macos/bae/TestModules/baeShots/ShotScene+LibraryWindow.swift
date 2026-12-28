@@ -249,10 +249,9 @@ extension ShotScene {
                 personReads: PersonReads(
                     openPage: { _ in () },
                     head: { .fixed(answers: UnansweredCount()) { _ in nil } },
-                    sections: { _, _ in
-                        .fixed(BridgePersonSections(sections: []))
+                    listing: { _, _ in
+                        .fixed(BridgePersonListing(sections: [], notice: nil))
                     },
-                    listing: { _, _ in .fixed(.ofLibrary([])) },
                     shownText: { _, _ in
                         .fixed(
                             BridgePersonShownText(

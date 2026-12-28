@@ -8,7 +8,7 @@
     /// the bio and links, and the editor's text and pictures.
     public struct FakePerson: Sendable {
         public var head: BridgePersonHead
-        public var sections: [BridgePersonSection]
+        public var sections: [BridgeListedSection]
         public var shownText: BridgePersonShownText
         /// The tiles of each albums or role section.
         public var albums: [BridgePersonSectionKind: [BridgeAlbumAppearance]]
@@ -37,7 +37,7 @@
 
         public init(
             head: BridgePersonHead,
-            sections: [BridgePersonSection] = [],
+            sections: [BridgeListedSection] = [],
             shownText: BridgePersonShownText = BridgePersonShownText(
                 bio: nil,
                 links: nil,

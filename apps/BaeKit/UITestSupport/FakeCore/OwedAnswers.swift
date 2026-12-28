@@ -378,7 +378,7 @@
         /// levels or of one tile.
         enum ImageFetch: String {
             case fetchLibraryImageBytes, fetchReleaseImageBytes
-            case fetchRemoteImageBytes, picture, avatar
+            case fetchRemoteImageBytes, fetchCatalogCoverBytes, picture, avatar
             case pictureTiles, pictureTile
         }
 

@@ -137,7 +137,6 @@ ios = [
     "BridgeArtistSummary.count_line",
     "BridgeComposerSummary.count_line",
     "BridgeDownloadCounts.wait",
-    "BridgePersonSections.sections",
     "BridgeReleaseHead.phone_edition",
     "BridgeReleaseStorageBand.shows_transfer_lines",
 ]

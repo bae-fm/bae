@@ -9,7 +9,8 @@ import UIKit
 /// store at the size it takes: the plain missing-art tile while it has none
 /// or before it loads, and a retry button when its load fails. `round` crops
 /// it to a circle, else to `cornerRadius`; `dimmed` draws it at the dimmed
-/// opacity, as an album this iPhone can't play.
+/// opacity, as an album this iPhone can't play. The cover of an album the
+/// library lacks has no retry: where it fails to download, the tile is plain.
 public struct Artwork: View {
     @CountsBody(Artwork.self)
     private var countsBody
@@ -65,13 +66,21 @@ public struct Artwork: View {
                     .accessibilityHidden(true)
                     .allowsHitTesting(false)
                 }
-                if let content, failedContent == content {
+                if offersRetry {
                     retryButton
                 }
             }
             .clipShape(shape)
             .opacity(isDimmed ? ThemeOpacity.dimmed : 1)
             .countsLayout(countsBody)
+    }
+
+    /// Whether the picture's load failed and a tap can ask for it again. A
+    /// lacked album's cover is asked for again when its row next shows.
+    private var offersRetry: Bool {
+        guard let content, failedContent == content else { return false }
+        if case .catalogCover = content { return false }
+        return true
     }
 
     /// A failed load's tile: a tap asks for the picture again.

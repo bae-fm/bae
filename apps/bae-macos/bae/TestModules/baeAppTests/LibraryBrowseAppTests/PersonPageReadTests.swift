@@ -132,7 +132,7 @@ struct PersonPageReadTests {
     private static func worksHandle() -> FakeAppHandle {
         PeopleWindow.handle { people in
             people.persons[0].sections = [
-                BridgePersonSection(
+                BridgeListedSection.ofLibrary(
                     kind: .works,
                     count: 8,
                     shown: 5,

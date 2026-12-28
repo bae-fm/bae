@@ -153,6 +153,7 @@ extension WorkBudgets {
         .personDiscogs(.openHeadNotice): 0,
         .personDiscogs(.openPicturesNotice): 0,
         .personDiscogs(.openMembersNotice): 0,
+        .personDiscogs(.openAlbumsNotice): 0,
         .personDiscogs(.openEditorNotice): 0,
         .personDiscogs(.openSourceMenuNotice): 0,
         .personDiscogs(.openLinkSheetNotice): 0,
@@ -164,12 +165,14 @@ extension WorkBudgets {
         .zoomAlbumPicture: 0,
         .closeAlbumGallery: 0,
         // The total includes three questions for each of the page's two unread
-        // rows' places.
-        .openListedArtist: 232,
+        // rows' places, and two for the stack that sets Discogs' notice under
+        // the albums' rows.
+        .openListedArtist: 234,
         .openListedComposer: 121,
         // The total includes three questions for each of the list's three
-        // unread rows' places.
-        .seeAllPersonAlbums: 130,
+        // unread rows' places, and 38 for Discogs' notice under the albums'
+        // rows and the stack that sets it there.
+        .seeAllPersonAlbums: 168,
         .closePersonSection: 0,
         .openAlbumFromPerson: 215,
         .openBandMember: 121,

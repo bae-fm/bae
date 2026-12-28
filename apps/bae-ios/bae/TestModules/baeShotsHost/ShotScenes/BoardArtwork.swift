@@ -44,7 +44,8 @@ enum BoardArtwork {
                 try data(
                     named: BoardScan.personPicture(named: person, in: titles())
                 )
-            }
+            },
+            fetchCatalogCover: { try data(named: $0) }
         )
     }
 
