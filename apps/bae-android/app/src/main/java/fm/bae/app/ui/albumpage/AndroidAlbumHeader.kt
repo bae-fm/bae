@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
 import fm.bae.app.creditLineText
+import fm.bae.app.data.ImageContent
 import fm.bae.app.factSeparator
 import fm.bae.app.text
 import fm.bae.app.ui.appearance.SymbolIcons
@@ -42,6 +43,7 @@ import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.HEAD_PICTURE_SIZE
 import fm.bae.app.ui.components.Heart
 import fm.bae.app.ui.components.IconTone
+import fm.bae.app.ui.components.ImageSlot
 import fm.bae.app.ui.components.Stars
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.app.yearText
@@ -122,6 +124,54 @@ fun AndroidAlbumHeader(
     }
 }
 
+/**
+ * The head of the page of an album the library lacks, as [AndroidAlbumHeader] draws an album's: the cover a catalog
+ * serves at [coverUrl], the title, then the artist and the year. Where Play would stand are the words Not in your
+ * library, or once the library holds the album, the button that [onViewInLibrary] runs.
+ */
+@Composable
+fun AndroidLackedAlbumHeader(
+    title: String,
+    artist: String,
+    year: Int?,
+    coverUrl: String?,
+    onViewInLibrary: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    AndroidPageHead(
+        title = title,
+        picture = {
+            ImageSlot(
+                content = coverUrl?.let(ImageContent::CatalogCover),
+                cornerRadius = ThemeRadius.cover,
+                iconPadding = ThemeSpace.page,
+                modifier = Modifier.size(HEAD_PICTURE_SIZE),
+            )
+        },
+        byline = {
+            ArtistYearAndRating(artist, year?.let(context::yearText)) {
+                BridgeAlbumRating.Hidden
+            }
+        },
+        modifier = modifier.countsLayout("AndroidLackedAlbumHeader"),
+    ) {
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            if (onViewInLibrary == null) {
+                Text(
+                    text = stringResource(R.string.person_item_not_in_library),
+                    style = ThemeText.body.style,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                AndroidButton(onClick = onViewInLibrary, kind = ButtonKind.TEXT) {
+                    Text(stringResource(R.string.view_in_library))
+                }
+            }
+        }
+    }
+}
+
 /** The artist and the year with the rating after them, and under them, centred, the release's button. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -193,7 +243,7 @@ private fun ArtistYearAndRating(
             }
         }
     val separator = LocalContext.current.factSeparator()
-    val line = if (year != null) "$artist$separator$year" else artist
+    val line = listOfNotNull(artist.ifEmpty { null }, year).joinToString(separator)
     // The board centres the mark on the text's middle, so its foot passes the line's bottom by a little under a
     // point; the mark hangs that far below the line's top and the line grows to hold it.
     Row(verticalAlignment = Alignment.Top, modifier = Modifier.countsLayout("ArtistYearAndRating")) {

@@ -255,7 +255,7 @@ export declare function MacPlaylistPage(props: MacPlaylistPageProps): React.Reac
 export declare function MacBackButton(props: { to: string }): React.ReactElement;
 export interface AndroidLibraryScreenProps extends NowPlayingProps { view?: 'Albums' | 'Artists' | 'Composers'; collapsed?: boolean; searching?: boolean; search?: string; sync?: 'moving' | 'attention' | 'paused'; syncProgress?: number | string; width?: number; height?: number; children?: React.ReactNode }
 export declare function AndroidLibraryScreen(props: AndroidLibraryScreenProps): React.ReactElement;
-export interface AndroidDetailScreenProps extends NowPlayingProps { back?: string; menu?: boolean; menuLabel?: string; width?: number; height?: number; children?: React.ReactNode }
+export interface AndroidDetailScreenProps extends NowPlayingProps { back?: string; previous?: boolean; menu?: boolean; menuLabel?: string; width?: number; height?: number; children?: React.ReactNode }
 export declare function AndroidDetailScreen(props: AndroidDetailScreenProps): React.ReactElement;
 /** The album page below its bar: its blocks in a 16dp column, 8dp apart. Put it as AndroidDetailScreen's content, with the page's dialogs and sheets beside it. */
 export interface AndroidAlbumPageContentProps { children?: React.ReactNode }

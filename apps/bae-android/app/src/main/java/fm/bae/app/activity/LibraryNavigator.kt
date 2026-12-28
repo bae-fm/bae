@@ -8,8 +8,11 @@ import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.ScreenKeeps
 import fm.bae.app.ui.SessionActions
 import fm.bae.app.ui.albumpage.AndroidAlbumPage
+import fm.bae.app.ui.credits.DetailsOpens
 import fm.bae.app.ui.credits.rememberDetailsOpens
 import fm.bae.app.ui.library.AndroidHistoryPage
+import fm.bae.app.ui.library.AndroidLibraryLackedAlbum
+import fm.bae.app.ui.library.AndroidLibraryLackedWork
 import fm.bae.app.ui.library.AndroidLibraryLibraries
 import fm.bae.app.ui.library.AndroidLibraryPerson
 import fm.bae.app.ui.library.AndroidLibraryWork
@@ -31,6 +34,7 @@ import fm.bae.app.ui.storage.AndroidStoragePinningContainer
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.flow.StateFlow
 import uniffi.bae_bridge_shared.BridgePersonLink
+import uniffi.bae_bridge_shared.BridgeWorkPage
 
 /**
  * One pushed level of the library navigation stack. [key] is unique per push
@@ -150,6 +154,7 @@ private fun CatalogDestinationScreen(
         onPush(LibraryDestination.Album(AlbumTarget(albumId, releaseId)))
     }
     val personOpens = personOpensOf(onPush)
+    val detailsOpens = detailsOpensOf(onPush)
     when (destination) {
         is LibraryDestination.Album -> {
             val target = destination.target
@@ -161,11 +166,7 @@ private fun CatalogDestinationScreen(
                 initialTrackId = target.initialTrackId,
                 onBack = onBack,
                 backLabel = backLabel,
-                detailsOpens =
-                    rememberDetailsOpens(
-                        openPerson = { onPush(it.destination()) },
-                        openWork = pushWork,
-                    ),
+                detailsOpens = detailsOpens,
             )
         }
 
@@ -179,6 +180,11 @@ private fun CatalogDestinationScreen(
                 onSelectWork = pushWork,
                 onSelectAlbum = pushAlbum,
             )
+        }
+
+        is LibraryDestination.Lacked -> {
+            val counted = modifier.countsLayout("CatalogDestinationScreen")
+            LackedDestinationScreen(session, destination, onBack, backLabel, detailsOpens, counted, onPush)
         }
 
         is LibraryDestination.Person -> {
@@ -206,21 +212,75 @@ private fun CatalogDestinationScreen(
     }
 }
 
+/** The page of an album or a work the library lacks. */
+@Composable
+private fun LackedDestinationScreen(
+    session: OpenLibrary,
+    destination: LibraryDestination.Lacked,
+    onBack: () -> Unit,
+    backLabel: String,
+    opens: DetailsOpens,
+    modifier: Modifier,
+    onPush: (LibraryDestination) -> Unit,
+) {
+    when (destination) {
+        is LibraryDestination.LackedAlbum -> {
+            AndroidLibraryLackedAlbum(
+                modifier = modifier.countsLayout("LackedDestinationScreen"),
+                session = session,
+                itemId = destination.itemId,
+                onBack = onBack,
+                backLabel = backLabel,
+                detailsOpens = opens,
+                onSelectAlbum = { onPush(LibraryDestination.Album(AlbumTarget(it))) },
+            )
+        }
+
+        is LibraryDestination.LackedWork -> {
+            AndroidLibraryLackedWork(
+                modifier = modifier.countsLayout("LackedDestinationScreen"),
+                session = session,
+                workKey = destination.workKey,
+                onBack = onBack,
+                backLabel = backLabel,
+                opens = opens,
+            )
+        }
+    }
+}
+
+/** What a tap on a name or a work in an album's details opens, pushed on the library's stack. */
+@Composable
+private fun detailsOpensOf(onPush: (LibraryDestination) -> Unit): DetailsOpens =
+    rememberDetailsOpens(
+        openPerson = { onPush(it.destination()) },
+        openWork = { onPush(it.destination()) },
+    )
+
 /** What a tap on a row of a person's page opens, pushed on the library's stack. */
 private fun personOpensOf(onPush: (LibraryDestination) -> Unit) =
     PersonOpens(
         onAlbum = { onPush(LibraryDestination.Album(AlbumTarget(it))) },
         onWork = { onPush(LibraryDestination.Work(it)) },
         onPerson = { onPush(LibraryDestination.Person(it)) },
+        onLackedAlbum = { onPush(LibraryDestination.LackedAlbum(it)) },
+        onLackedWork = { onPush(LibraryDestination.LackedWork(it)) },
     )
 
 /** What a track's menu opens, pushed on the library's stack. */
 internal fun catalogOpensOf(onPush: (LibraryDestination) -> Unit) =
     CatalogOpens(
         album = { onPush(LibraryDestination.Album(it)) },
-        work = { onPush(LibraryDestination.Work(it)) },
+        work = { onPush(it.destination()) },
         person = { onPush(it.destination()) },
     )
+
+/** The page of a work: the library's, or for a work it lacks the one that shows what MusicBrainz says of it. */
+private fun BridgeWorkPage.destination(): LibraryDestination =
+    when (this) {
+        is BridgeWorkPage.Held -> LibraryDestination.Work(workId)
+        is BridgeWorkPage.Lacked -> LibraryDestination.LackedWork(workKey)
+    }
 
 /** The page a name opens. */
 private fun BridgePersonLink.destination(): LibraryDestination =

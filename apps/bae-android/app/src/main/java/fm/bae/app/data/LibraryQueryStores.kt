@@ -20,10 +20,12 @@ import uniffi.bae_bridge_albums.BridgeAlbumDetailRequest
 import uniffi.bae_bridge_albums.BridgeAlbumHead
 import uniffi.bae_bridge_albums.BridgeAlbumReleaseChoices
 import uniffi.bae_bridge_albums.BridgeAlbumTrackList
+import uniffi.bae_bridge_albums.BridgeLackedAlbum
 import uniffi.bae_bridge_albums.BridgeRelease
 import uniffi.bae_bridge_albums.BridgeReleaseDetails
 import uniffi.bae_bridge_albums.BridgeReleaseStorageBand
 import uniffi.bae_bridge_albums.BridgeTrackCredits
+import uniffi.bae_bridge_people.BridgeLackedWork
 import uniffi.bae_bridge_people.BridgePersonEditText
 import uniffi.bae_bridge_people.BridgePersonEditTextRequest
 import uniffi.bae_bridge_people.BridgePersonHead
@@ -353,6 +355,12 @@ class LibraryQueryStores(
             sameItem = { a, b -> a.personId == b.personId },
         )
 
+    /** The page of an album the library lacks, for the item id of the lists that name the album. */
+    val lackedAlbum = DetailQueryStore<String, BridgeLackedAlbum>(scope, library::lackedAlbum)
+
+    /** The page of a work the library lacks, for the work's MusicBrainz id. */
+    val lackedWork = DetailQueryStore<String, BridgeLackedWork>(scope, library::lackedWork)
+
     /** A work page's five reads, each for the work the page shows. */
     val workHead = DetailQueryStore<String, BridgeWorkSummary>(scope, library::workHead)
     val workParts = DetailQueryStore<String, List<BridgeWorkSummary>>(scope, library::workParts)
@@ -425,6 +433,8 @@ class LibraryQueryStores(
         releaseDetails.cancel()
         trackCredits.cancel()
         person.cancel()
+        lackedAlbum.cancel()
+        lackedWork.cancel()
         workHead.cancel()
         workParts.cancel()
         workReleases.cancel()

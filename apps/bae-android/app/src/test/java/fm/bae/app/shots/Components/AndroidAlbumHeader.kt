@@ -11,6 +11,7 @@ import fm.bae.app.creditLineNamed
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumpage.AlbumPage
 import fm.bae.app.ui.albumpage.AndroidAlbumHeader
+import fm.bae.app.ui.albumpage.AndroidLackedAlbumHeader
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidButton
 import org.junit.Test
@@ -69,6 +70,22 @@ class AndroidAlbumHeaderShots : BaeBoardShot() {
                         ),
                 ),
             )
+        }
+
+    @Test
+    fun androidComponentAlbumHeaderNotInLibrary() =
+        component("android.component.album-header.not-in-library") {
+            Covers {
+                InScreenColumn(ThemeSpace.edge) {
+                    AndroidLackedAlbumHeader(
+                        title = "Low Tide Hours",
+                        artist = "Mara Quill",
+                        year = 1992,
+                        coverUrl = "https://example.test/Low Tide Hours",
+                        onViewInLibrary = null,
+                    )
+                }
+            }
         }
 
     @Test

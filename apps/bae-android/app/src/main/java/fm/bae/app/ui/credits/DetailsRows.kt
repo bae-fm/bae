@@ -50,14 +50,14 @@ import uniffi.bae_bridge_shared.BridgeWorkPage
 /** What a tap on a name or a work opens. */
 class DetailsOpens(
     val person: (BridgePersonLink) -> Unit,
-    val work: (String) -> Unit,
+    val work: (BridgeWorkPage) -> Unit,
 )
 
 /** What a tap on a name or a work of Details opens: [openPerson] and [openWork] push a page. */
 @Composable
 fun rememberDetailsOpens(
     openPerson: (BridgePersonLink) -> Unit,
-    openWork: (String) -> Unit,
+    openWork: (BridgeWorkPage) -> Unit,
 ): DetailsOpens = remember(openPerson, openWork) { DetailsOpens(person = openPerson, work = openWork) }
 
 /**
@@ -163,29 +163,28 @@ fun DetailsRow(
 /** Links in their row's own text colour, as a track's credits draw them. A link with no styles takes Material's. */
 private val ROW_COLOUR_LINKS = TextLinkStyles(style = SpanStyle())
 
-/**
- * A work's title, which [open]s the work of [page] when tapped, in [styles] when given. The title of a work the library
- * lacks opens nothing, as the app has no page for one.
- */
+/** A work's title, which [open]s the work's [page] when tapped, in [styles] when given. */
 fun workTitle(
     title: String,
     page: BridgeWorkPage,
-    open: (String) -> Unit,
+    open: (BridgeWorkPage) -> Unit,
     styles: TextLinkStyles? = null,
 ): AnnotatedString =
     buildAnnotatedString {
         append(title)
-        if (page is BridgeWorkPage.Held) {
-            addLink(
-                LinkAnnotation.Clickable(
-                    tag = page.workId,
-                    styles = styles,
-                    linkInteractionListener = { open(page.workId) },
-                ),
-                0,
-                title.length,
-            )
-        }
+        addLink(
+            LinkAnnotation.Clickable(
+                tag =
+                    when (page) {
+                        is BridgeWorkPage.Held -> page.workId
+                        is BridgeWorkPage.Lacked -> page.workKey
+                    },
+                styles = styles,
+                linkInteractionListener = { open(page) },
+            ),
+            0,
+            title.length,
+        )
     }
 
 /** One section of credits or works, headed as core heads it, its rows as core gives them. */

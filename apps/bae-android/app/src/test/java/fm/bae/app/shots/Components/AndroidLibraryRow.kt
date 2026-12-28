@@ -84,6 +84,7 @@ class AndroidLibraryRowShots : BaeBoardShot() {
                     subtitle = "12 albums",
                     art = PreviewData.imageRef("Mara Quill"),
                     notInLibrary = true,
+                    onClick = {},
                 )
             }
         }

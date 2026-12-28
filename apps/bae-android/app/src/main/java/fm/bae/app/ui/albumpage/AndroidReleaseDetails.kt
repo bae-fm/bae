@@ -1,6 +1,7 @@
 package fm.bae.app.ui.albumpage
 
 import android.content.Context
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,10 +28,12 @@ import fm.bae.app.ui.credits.DetailsOpens
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.bridgeAudioChannelsKey
 import uniffi.bae_bridge.bridgeCatalogSite
+import uniffi.bae_bridge_albums.BridgeCreditsSection
 import uniffi.bae_bridge_albums.BridgeReleaseDetails
 import uniffi.bae_bridge_albums.BridgeReleaseHead
 import uniffi.bae_bridge_shared.BridgeCatalog
 import uniffi.bae_bridge_shared.BridgeLinkSite
+import uniffi.bae_bridge_shared.BridgeReleaseRecord
 import uniffi.bae_bridge_shared.bridgeCatalogName
 import uniffi.bae_bridge_shared.bridgeDiscogsDataNotice
 
@@ -71,39 +74,78 @@ fun AndroidReleaseDetails(
     modifier: Modifier = Modifier,
     wording: DetailsWording = DetailsWording.Bridge,
 ) {
-    val context = LocalContext.current
+    ReleaseDetailsContent(
+        lines = details.head.lines(LocalContext.current, wording.audioChannelsKey),
+        sections = details.creditSections,
+        catalogs = details.head.catalogs,
+        discogsPage = details.head.discogsPage,
+        positionColumnWidth = positionColumnWidth,
+        opens = opens,
+        modifier = modifier.countsLayout("AndroidReleaseDetails"),
+        wording = wording,
+    )
+}
+
+/**
+ * The details [AndroidReleaseDetails] draws, from their parts: the release [lines], each credits section of
+ * [sections], the [catalogs]' links and the notice about data from Discogs that opens [discogsPage]. The page of an
+ * album or work the library lacks gives its own.
+ */
+@Composable
+fun ReleaseDetailsContent(
+    lines: List<String>,
+    sections: List<BridgeCreditsSection>,
+    catalogs: List<BridgeReleaseRecord>?,
+    discogsPage: Uri?,
+    positionColumnWidth: Dp,
+    opens: DetailsOpens,
+    modifier: Modifier = Modifier,
+    wording: DetailsWording = DetailsWording.Bridge,
+) {
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
                 .padding(bottom = ThemeSpace.section)
-                .countsLayout("AndroidReleaseDetails"),
+                .countsLayout("ReleaseDetailsContent"),
     ) {
-        ReleaseLines(details.head.lines(context, wording.audioChannelsKey))
-        details.creditSections.forEach { section ->
+        ReleaseLines(lines)
+        sections.forEach { section ->
             Column(modifier = Modifier.padding(top = ThemeSpace.related)) {
                 CreditsSection(section, positionColumnWidth, opens)
             }
         }
-        details.head.catalogs?.let { records ->
-            val linksLabel = stringResource(R.string.person_links)
-            val pageLinks = rememberPageLinks(records)
-            Column(
-                // The space above the links is inside the group, as the boards draw it.
-                modifier = Modifier.semantics { contentDescription = linksLabel }.padding(top = ThemeSpace.section),
-            ) {
-                records.forEach { record ->
-                    val url = record.url.toString()
-                    SiteLinkRow(
-                        site = wording.catalogSite(record.catalog),
-                        name = wording.catalogName(record.catalog),
-                        failure = pageLinks.failure(url),
-                        onClick = { pageLinks.open(url) },
-                    )
-                }
-            }
+        catalogs?.let { CatalogLinks(it, wording = wording) }
+        discogsPage?.let { AndroidDiscogsDataNotice(words = wording.discogsDataNotice(), page = it) }
+    }
+}
+
+/** A link to each catalog's page of [records], in a group named Links, under the space the boards draw above them. */
+@Composable
+fun CatalogLinks(
+    records: List<BridgeReleaseRecord>,
+    modifier: Modifier = Modifier,
+    wording: DetailsWording = DetailsWording.Bridge,
+) {
+    val linksLabel = stringResource(R.string.person_links)
+    val pageLinks = rememberPageLinks(records)
+    Column(
+        // The space above the links is inside the group, as the boards draw it.
+        modifier =
+            modifier
+                .semantics { contentDescription = linksLabel }
+                .padding(top = ThemeSpace.section)
+                .countsLayout("CatalogLinks"),
+    ) {
+        records.forEach { record ->
+            val url = record.url.toString()
+            SiteLinkRow(
+                site = wording.catalogSite(record.catalog),
+                name = wording.catalogName(record.catalog),
+                failure = pageLinks.failure(url),
+                onClick = { pageLinks.open(url) },
+            )
         }
-        details.head.discogsPage?.let { AndroidDiscogsDataNotice(words = wording.discogsDataNotice(), page = it) }
     }
 }
 

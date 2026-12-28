@@ -5,6 +5,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import fm.bae.app.data.PersonSectionRequest
 import uniffi.bae_bridge_shared.BridgePersonLink
+import uniffi.bae_bridge_shared.BridgeWorkPage
 
 /** The library list a person's page was opened from, which its Back names. */
 enum class PersonOrigin {
@@ -31,6 +32,19 @@ sealed interface LibraryDestination {
     data class Work(
         val workId: String,
     ) : Catalog
+
+    /** The page of an album or a work the library lacks, which shows what the catalogs say of it. */
+    sealed interface Lacked : Catalog
+
+    /** The page of an album the library lacks, by the id its catalogs' lists give it. */
+    data class LackedAlbum(
+        val itemId: String,
+    ) : Lacked
+
+    /** The page of a work the library lacks, by its MusicBrainz id. */
+    data class LackedWork(
+        val workKey: String,
+    ) : Lacked
 
     /** A person's page: an artist's, a composer's or any credited person's, opened from [origin]. */
     data class Person(
@@ -90,7 +104,7 @@ sealed interface LibraryDestination {
  */
 class CatalogOpens(
     val album: (AlbumTarget) -> Unit,
-    val work: (workId: String) -> Unit,
+    val work: (BridgeWorkPage) -> Unit,
     val person: (BridgePersonLink) -> Unit,
 )
 

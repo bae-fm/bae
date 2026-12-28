@@ -18,6 +18,7 @@ import uniffi.bae_bridge_albums.BridgeAlbumsListCountExtra
 import uniffi.bae_bridge_albums.BridgeAlbumsListRows
 import uniffi.bae_bridge_albums.BridgeArtistSortCriterion
 import uniffi.bae_bridge_albums.BridgeComposerSortCriterion
+import uniffi.bae_bridge_albums.BridgeLackedAlbum
 import uniffi.bae_bridge_albums.BridgeLibraryBrowseSection
 import uniffi.bae_bridge_albums.BridgeRelease
 import uniffi.bae_bridge_albums.BridgeReleaseDetails
@@ -26,6 +27,7 @@ import uniffi.bae_bridge_albums.BridgeTrackCredits
 import uniffi.bae_bridge_people.BridgeAlbumLayout
 import uniffi.bae_bridge_people.BridgeCatalogSearchState
 import uniffi.bae_bridge_people.BridgeCataloguedSection
+import uniffi.bae_bridge_people.BridgeLackedWork
 import uniffi.bae_bridge_people.BridgeMergeCandidate
 import uniffi.bae_bridge_people.BridgeMergePreview
 import uniffi.bae_bridge_people.BridgePeopleList
@@ -437,6 +439,22 @@ class Library(
                 }
             },
         )
+
+    internal fun lackedAlbum(): DetailRead<String, BridgeLackedAlbum> =
+        handle.albumsArea.subscribeLackedAlbum().let { read ->
+            BridgeDetailRead(
+                set = read::setId,
+                pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
+            )
+        }
+
+    internal fun lackedWork(): DetailRead<String, BridgeLackedWork> =
+        handle.peopleArea.subscribeLackedWork().let { read ->
+            BridgeDetailRead(
+                set = read::setId,
+                pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
+            )
+        }
 
     internal fun workHead(): DetailRead<String, BridgeWorkSummary> =
         handle.peopleArea.subscribeWorkHead().let { read ->

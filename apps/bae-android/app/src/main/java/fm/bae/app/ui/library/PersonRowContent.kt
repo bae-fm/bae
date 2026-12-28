@@ -69,13 +69,15 @@ internal fun PersonRowContent(
         }
 
         is PersonRow.LackedAlbum -> {
+            val counted = Modifier.countsLayout("PersonRowContent")
             val line = context.lackedAlbumLine(row.item)
-            LackedRowContent(row.item.title, line, row.item.coverUrl, Modifier.countsLayout("PersonRowContent"))
+            LackedRowContent(row.item, line, row.item.coverUrl, opens.onLackedAlbum, counted)
         }
 
         is PersonRow.LackedWork -> {
             val counted = Modifier.countsLayout("PersonRowContent")
-            LackedRowContent(row.item.title, row.item.credit, coverUrl = null, modifier = counted)
+            val credit = row.item.credit
+            LackedRowContent(row.item, credit, coverUrl = null, opens.onLackedWork, counted)
         }
     }
 }
@@ -88,21 +90,23 @@ private fun Context.albumLine(appearance: BridgeAlbumAppearance): String =
 private fun Context.lackedAlbumLine(item: BridgeLackedItem): String =
     namesLine(listOf(item.credit, item.year?.let { yearText(it.toLong()) }))
 
-/** A row of an album or work that the library lacks, which opens nothing; [coverUrl] is where its cover is. */
+/** A row of an album or work that the library lacks, which opens its page; [coverUrl] is where its cover is. */
 @Composable
 private fun LackedRowContent(
-    title: String,
+    item: BridgeLackedItem,
     subtitle: String?,
     coverUrl: String?,
+    onOpen: (itemId: String) -> Unit,
     modifier: Modifier,
 ) {
     AndroidLibraryRow(
-        title = title,
+        title = item.title,
         subtitle = subtitle,
         catalogCover = coverUrl,
         missing = coverUrl == null,
         inset = true,
         notInLibrary = true,
+        onClick = { onOpen(item.id) },
         modifier = modifier.countsLayout("LackedRowContent"),
     )
 }

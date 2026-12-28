@@ -40,6 +40,12 @@ android.library.person.lists-fetching
 android.library.person.lists-unreachable
 android.library.person.no-record
 android.library.person.discogs-notice
+android.library.person.lacked-album
+android.library.person.lacked-album-fetching
+android.library.person.lacked-album-unreachable
+android.library.person.lacked-work
+android.library.person.lacked-work-fetching
+android.library.person.lacked-work-unreachable
 android.library.avatar-menu
 android.library.person-edit.svenska
 android.library.person.composer

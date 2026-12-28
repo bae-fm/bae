@@ -4,6 +4,7 @@ import uniffi.bae_bridge_people.BridgeAlbumLayout
 import uniffi.bae_bridge_people.BridgeCataloguedSection
 import uniffi.bae_bridge_people.BridgeComposerDetailRow
 import uniffi.bae_bridge_people.BridgeKeptName
+import uniffi.bae_bridge_people.BridgeLackedWork
 import uniffi.bae_bridge_people.BridgeOpenPersonPage
 import uniffi.bae_bridge_people.BridgePeople
 import uniffi.bae_bridge_people.BridgePeopleList
@@ -16,6 +17,7 @@ import uniffi.bae_bridge_people.BridgeWorkReleaseSummary
 import uniffi.bae_bridge_people.BridgeWorkSections
 import uniffi.bae_bridge_people.CatalogArtistSearchSubscription
 import uniffi.bae_bridge_people.CatalogPeopleSubscription
+import uniffi.bae_bridge_people.LackedWorkSubscription
 import uniffi.bae_bridge_people.MergePreviewSubscription
 import uniffi.bae_bridge_people.NoHandle
 import uniffi.bae_bridge_people.PeopleListCountSubscription
@@ -198,6 +200,12 @@ internal class FakePeople(
         removedWorks += workId
         synchronized(workHeadReads) { workHeadReads.toList() }.forEach { it.reload() }
     }
+
+    /** The pages of works the library lacks, by their MusicBrainz ids, which a test gives. */
+    val lackedWorks = mutableMapOf<String, BridgeLackedWork>()
+
+    override fun subscribeLackedWork(): LackedWorkSubscription =
+        FakeLackedWorkSubscription(FakeDetailRead<String, BridgeLackedWork>(line) { lackedWorks[it] })
 
     override fun subscribeWorkHead(): WorkHeadSubscription {
         val requests = workHeadsRead

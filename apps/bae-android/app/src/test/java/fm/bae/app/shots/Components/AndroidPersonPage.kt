@@ -146,7 +146,7 @@ private fun Page(
                 notice = rememberUpdatedState(notice),
                 sections = sections,
                 state = state,
-                opens = PersonOpens(onAlbum = {}, onWork = {}, onPerson = {}),
+                opens = PersonOpens(onAlbum = {}, onWork = {}, onPerson = {}, onLackedAlbum = {}, onLackedWork = {}),
                 onSeeAll = {},
                 onOpenLink = {},
                 discogsDataNotice = shotWording.discogsDataNotice,

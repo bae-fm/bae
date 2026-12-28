@@ -17,6 +17,8 @@ private const val OPENS_THEN_LIST_READS =
     "the screen opens, its list lays out again as the count it lays out by opens its reads, and the field takes the focus"
 private const val PRESS_THEN_DIALOG =
     "the pressed row is measured as Compose adds its press ripple, and the dialog lays out in the next frame"
+private const val LACKED_PAGE_ANSWERS =
+    "the page of what the library lacks opens, its read's answer draws it, and the bar takes the answer's title"
 
 /**
  * The work budgets of a person's page, its editor, its pictures and the merge, and of the
@@ -66,6 +68,62 @@ internal object PersonPageBudgets {
             ),
             WorkBudgets.Exception("PersonPageOf", Interaction.OPEN_MEMBER_FROM_BAND, Work.COMPOSITIONS, 2, PERSON_PAGE_SECTIONS_ANSWER),
             WorkBudgets.Exception("AndroidLibraryPerson", Interaction.OPEN_MEMBER_FROM_BAND, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
+            WorkBudgets.Exception(
+                "AndroidAlbumPage",
+                LackedPageInteraction.OPEN_ALBUM_FROM_LACKED_ALBUM,
+                Work.COMPOSITIONS,
+                2,
+                RUNS_AS_PAGE_ANSWERS,
+            ),
+            WorkBudgets.Exception(
+                "AlbumPageBody",
+                LackedPageInteraction.OPEN_ALBUM_FROM_LACKED_ALBUM,
+                Work.COMPOSITIONS,
+                2,
+                RUNS_AS_PAGE_ANSWERS,
+            ),
+            WorkBudgets.Exception(
+                "AndroidPersonPage",
+                LackedPageInteraction.OPEN_WRITER_FROM_LACKED_WORK,
+                Work.COMPOSITIONS,
+                2,
+                PERSON_LIST_SECTIONS_ANSWER,
+            ),
+            WorkBudgets.Exception(
+                "PersonPageOf",
+                LackedPageInteraction.OPEN_WRITER_FROM_LACKED_WORK,
+                Work.COMPOSITIONS,
+                2,
+                PERSON_PAGE_SECTIONS_ANSWER,
+            ),
+            WorkBudgets.Exception(
+                "AndroidLibraryPerson",
+                LackedPageInteraction.OPEN_WRITER_FROM_LACKED_WORK,
+                Work.COMPOSITIONS,
+                2,
+                OPENS_READ_THEN_ANSWER,
+            ),
+            WorkBudgets.Exception(
+                "AndroidPersonPage",
+                LackedPageInteraction.OPEN_PERSON_FROM_LACKED_ALBUM,
+                Work.COMPOSITIONS,
+                2,
+                PERSON_LIST_SECTIONS_ANSWER,
+            ),
+            WorkBudgets.Exception(
+                "PersonPageOf",
+                LackedPageInteraction.OPEN_PERSON_FROM_LACKED_ALBUM,
+                Work.COMPOSITIONS,
+                2,
+                PERSON_PAGE_SECTIONS_ANSWER,
+            ),
+            WorkBudgets.Exception(
+                "AndroidLibraryPerson",
+                LackedPageInteraction.OPEN_PERSON_FROM_LACKED_ALBUM,
+                Work.COMPOSITIONS,
+                2,
+                OPENS_READ_THEN_ANSWER,
+            ),
             WorkBudgets.Exception("BioField", Interaction.OPEN_PERSON_EDIT, Work.COMPOSITIONS, 2, FIELD_SHOWS_TEXT),
             WorkBudgets.Exception("LinksField", Interaction.OPEN_PERSON_EDIT, Work.COMPOSITIONS, 2, FIELD_SHOWS_TEXT),
             WorkBudgets.Exception("NameField", Interaction.OPEN_PERSON_EDIT, Work.COMPOSITIONS, 2, FIELD_SHOWS_TEXT),
@@ -126,6 +184,9 @@ internal object PersonPageBudgets {
         listOf(
             WorkBudgets.FrameException(Interaction.ASK_TO_OPEN_LINK, 2, PRESS_THEN_DIALOG),
             WorkBudgets.FrameException(Interaction.CHOOSE_MERGE_NAME, 2, MEASURED),
+            WorkBudgets.FrameException(LackedPageInteraction.OPEN_LACKED_ALBUM, 3, LACKED_PAGE_ANSWERS),
+            WorkBudgets.FrameException(LackedPageInteraction.OPEN_LACKED_PART, 3, LACKED_PAGE_ANSWERS),
+            WorkBudgets.FrameException(LackedPageInteraction.OPEN_LACKED_WORK, 3, LACKED_PAGE_ANSWERS),
             WorkBudgets.FrameException(Interaction.OPEN_LINKED_RECORD_WITH_NO_APP, 2, NOTICE_UNDER_LINK),
             WorkBudgets.FrameException(Interaction.OPEN_MERGE, 5, OPENS_THEN_LIST_READS),
             WorkBudgets.FrameException(Interaction.OPEN_PERSON_MENU, 2, MEASURED),

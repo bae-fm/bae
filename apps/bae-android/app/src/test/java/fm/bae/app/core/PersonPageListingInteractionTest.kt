@@ -1,11 +1,12 @@
 package fm.bae.app.core
 
 import android.net.Uri
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -158,13 +159,13 @@ class PersonPageListingInteractionTest : PersonInteraction() {
     }
 
     @Test
-    fun aRowThatTheLibraryLacksOpensNothing() {
+    fun aRowThatTheLibraryLacksIsAButton() {
         list()
         compose.openArtist(HARBOR_ARTIST)
 
-        val noRole = SemanticsMatcher.keyNotDefined(SemanticsProperties.Role)
-        compose.onNodeWithContentDescription(FIRST_LACKED_WORDS).assertHasNoClickAction().assert(noRole)
-        compose.onNodeWithContentDescription(LACKED_WORK_WORDS).assertHasNoClickAction().assert(noRole)
+        val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+        compose.onNodeWithContentDescription(FIRST_LACKED_WORDS).assertHasClickAction().assert(button)
+        compose.onNodeWithContentDescription(LACKED_WORK_WORDS).assertHasClickAction().assert(button)
     }
 
     @Test

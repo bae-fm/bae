@@ -97,7 +97,7 @@ class PersonBoardShots : BaeBoardShot() {
                     notice = rememberUpdatedState(person.notice),
                     sections = person.sections,
                     state = state,
-                    opens = PersonOpens(onAlbum = {}, onWork = {}, onPerson = {}),
+                    opens = PersonOpens(onAlbum = {}, onWork = {}, onPerson = {}, onLackedAlbum = {}, onLackedWork = {}),
                     onSeeAll = {},
                     onOpenLink = {},
                     discogsDataNotice = shotWording.discogsDataNotice,
@@ -264,7 +264,7 @@ class PersonBoardShots : BaeBoardShot() {
 }
 
 /** The track the boards play in the bar under a person's page, 1:12 into 4:41. */
-private val playingGlassWeather =
+internal val playingGlassWeather =
     PlayerStaging(
         elapsedSeconds = 72,
         held = listOf(BridgeTrackSpan(0.0, 0.4)),

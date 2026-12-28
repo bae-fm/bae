@@ -99,7 +99,7 @@ internal fun trackCreditsOf(
 
 private fun person(name: String) = BridgeNameLink(name, BridgePersonLink.Artist("art-$name"), null)
 
-private fun run(
+internal fun run(
     first: Int,
     last: Int = first,
 ) = BridgeTrackRun(first.toString(), last.toString(), (last - first + 1).toUInt())
@@ -122,7 +122,7 @@ internal fun credit(
     tracks = covered(*tracks),
 )
 
-private fun work(
+internal fun work(
     title: String,
     composers: String,
     depth: UInt = 0u,

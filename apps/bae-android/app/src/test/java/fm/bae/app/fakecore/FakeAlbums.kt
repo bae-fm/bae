@@ -20,11 +20,13 @@ import uniffi.bae_bridge_albums.BridgeAlbums
 import uniffi.bae_bridge_albums.BridgeAlbumsList
 import uniffi.bae_bridge_albums.BridgeAlbumsListRows
 import uniffi.bae_bridge_albums.BridgeAlbumsPagedList
+import uniffi.bae_bridge_albums.BridgeLackedAlbum
 import uniffi.bae_bridge_albums.BridgeLibraryBrowseSection
 import uniffi.bae_bridge_albums.BridgeRelease
 import uniffi.bae_bridge_albums.BridgeReleaseDetails
 import uniffi.bae_bridge_albums.BridgeTrack
 import uniffi.bae_bridge_albums.BridgeTrackCredits
+import uniffi.bae_bridge_albums.LackedAlbumSubscription
 import uniffi.bae_bridge_albums.ReleaseDetailsSubscription
 import uniffi.bae_bridge_albums.ReleaseGallerySubscription
 import uniffi.bae_bridge_albums.ReleaseStorageBandSubscription
@@ -73,6 +75,12 @@ internal class FakeAlbums(
     }
 
     private val deleted = mutableSetOf<String>()
+
+    /** The pages of albums the library lacks, by the item id of the lists that name them, which a test gives. */
+    val lackedAlbums = mutableMapOf<String, BridgeLackedAlbum>()
+
+    /** The credits a test gives a track's sheet, by the track's id, in place of the album's own. */
+    val trackCredits = mutableMapOf<String, BridgeTrackCredits>()
     private val recorded = mutableListOf<AlbumCall>()
     private val pageReads = mutableListOf<FakeDetailRead<*, *>>()
     private val galleries = mutableListOf<FakeReleaseGallerySubscription>()
@@ -171,6 +179,9 @@ internal class FakeAlbums(
             }.tracked(),
         )
 
+    override fun subscribeLackedAlbum(): LackedAlbumSubscription =
+        FakeLackedAlbumSubscription(FakeDetailRead<String, BridgeLackedAlbum>(line) { lackedAlbums[it] }.tracked())
+
     override fun subscribeAlbumReleaseChoices(): AlbumReleaseChoicesSubscription =
         FakeAlbumReleaseChoicesSubscription(
             FakeDetailRead<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>(line) { pageOf(it)?.choices }.tracked(),
@@ -196,8 +207,9 @@ internal class FakeAlbums(
 
     override fun subscribeTrackCredits(): TrackCreditsSubscription =
         FakeTrackCreditsSubscription(
-            FakeDetailRead<String, BridgeTrackCredits>(line) { trackId -> models.values.firstNotNullOfOrNull { it.credits(trackId) } }
-                .tracked(),
+            FakeDetailRead<String, BridgeTrackCredits>(line) { trackId ->
+                trackCredits[trackId] ?: models.values.firstNotNullOfOrNull { it.credits(trackId) }
+            }.tracked(),
         )
 
     override suspend fun readReleaseTrack(

@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import fm.bae.app.data.ImageContent
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
@@ -43,6 +44,11 @@ sealed interface BarPicture {
     /** An album's or a work's cover, a rounded square. */
     data class Cover(
         val cover: BridgeImageRef?,
+    ) : BarPicture
+
+    /** The cover a catalog serves at [url], of an album the library lacks; the plain tile while there is none. */
+    data class CatalogCover(
+        val url: String?,
     ) : BarPicture
 
     /** A playlist's picture: its one cover or the four covers as a square. */
@@ -111,6 +117,15 @@ fun BarSubjectTitle(
                 is BarPicture.Cover -> {
                     Artwork(
                         cover = picture.cover,
+                        cornerRadius = ThemeRadius.artwork,
+                        iconPadding = BAR_PICTURE / 4,
+                        modifier = Modifier.size(BAR_PICTURE),
+                    )
+                }
+
+                is BarPicture.CatalogCover -> {
+                    ImageSlot(
+                        content = picture.url?.let(ImageContent::CatalogCover),
                         cornerRadius = ThemeRadius.artwork,
                         iconPadding = BAR_PICTURE / 4,
                         modifier = Modifier.size(BAR_PICTURE),

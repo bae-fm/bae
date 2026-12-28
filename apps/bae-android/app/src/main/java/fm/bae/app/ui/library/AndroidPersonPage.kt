@@ -60,11 +60,16 @@ import uniffi.bae_bridge_people.BridgeWebLink
 import uniffi.bae_bridge_people.bridgePersonSourceName
 import uniffi.bae_bridge_shared.bridgeDiscogsDataNotice
 
-/** What a tap on a row of a person's page opens: an album, a work or another person's page. */
+/**
+ * What a tap on a row of a person's page opens: an album, a work or another person's page, or the page of an album or
+ * work that the library lacks.
+ */
 class PersonOpens(
     val onAlbum: (String) -> Unit,
     val onWork: (String) -> Unit,
     val onPerson: (String) -> Unit,
+    val onLackedAlbum: (itemId: String) -> Unit,
+    val onLackedWork: (workKey: String) -> Unit,
 )
 
 /** The side of the round picture that heads the page. */

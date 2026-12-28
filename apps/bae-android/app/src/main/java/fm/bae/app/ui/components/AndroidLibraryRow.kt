@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -118,7 +119,7 @@ fun AndroidLibraryRow(
         modifier =
             modifier
                 .fillMaxWidth()
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .then(rowTap(onClick, notInLibrary))
                 .then(if (notInLibrary) spokenNotInLibrary(title.text, subtitle, trailing) else Modifier)
                 .padding(start = if (part) ThemeSpace.edge else 0.dp)
                 .padding(ROW_PADDING)
@@ -161,6 +162,20 @@ fun AndroidLibraryRow(
         }
     }
 }
+
+/**
+ * The tap of a row with an [onClick]. A screen reader reads the row of an album or work that the library lacks as a
+ * button.
+ */
+private fun rowTap(
+    onClick: (() -> Unit)?,
+    notInLibrary: Boolean,
+): Modifier =
+    if (onClick != null) {
+        Modifier.clickable(role = if (notInLibrary) Role.Button else null, onClick = onClick)
+    } else {
+        Modifier
+    }
 
 /**
  * A row's [title] over its [subtitle]. A row that [keepsHeight] is as tall without a subtitle as with one, with the

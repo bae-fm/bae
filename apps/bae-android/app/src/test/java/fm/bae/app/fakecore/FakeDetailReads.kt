@@ -13,6 +13,8 @@ import uniffi.bae_bridge_albums.BridgeAlbumReleaseChoicesSnapshot
 import uniffi.bae_bridge_albums.BridgeAlbumReleaseSnapshot
 import uniffi.bae_bridge_albums.BridgeAlbumTrackList
 import uniffi.bae_bridge_albums.BridgeAlbumTrackListSnapshot
+import uniffi.bae_bridge_albums.BridgeLackedAlbum
+import uniffi.bae_bridge_albums.BridgeLackedAlbumSnapshot
 import uniffi.bae_bridge_albums.BridgeRelease
 import uniffi.bae_bridge_albums.BridgeReleaseDetails
 import uniffi.bae_bridge_albums.BridgeReleaseDetailsSnapshot
@@ -20,9 +22,12 @@ import uniffi.bae_bridge_albums.BridgeReleaseStorageBand
 import uniffi.bae_bridge_albums.BridgeReleaseStorageBandSnapshot
 import uniffi.bae_bridge_albums.BridgeTrackCredits
 import uniffi.bae_bridge_albums.BridgeTrackCreditsSnapshot
+import uniffi.bae_bridge_albums.LackedAlbumSubscription
 import uniffi.bae_bridge_albums.ReleaseDetailsSubscription
 import uniffi.bae_bridge_albums.ReleaseStorageBandSubscription
 import uniffi.bae_bridge_albums.TrackCreditsSubscription
+import uniffi.bae_bridge_people.BridgeLackedWork
+import uniffi.bae_bridge_people.BridgeLackedWorkSnapshot
 import uniffi.bae_bridge_people.BridgePersonEditText
 import uniffi.bae_bridge_people.BridgePersonEditTextRequest
 import uniffi.bae_bridge_people.BridgePersonEditTextSnapshot
@@ -35,6 +40,7 @@ import uniffi.bae_bridge_people.BridgeWorkReleasesSnapshot
 import uniffi.bae_bridge_people.BridgeWorkSections
 import uniffi.bae_bridge_people.BridgeWorkSectionsSnapshot
 import uniffi.bae_bridge_people.BridgeWorkTracksSnapshot
+import uniffi.bae_bridge_people.LackedWorkSubscription
 import uniffi.bae_bridge_people.PersonEditTextSubscription
 import uniffi.bae_bridge_people.PersonHeadSubscription
 import uniffi.bae_bridge_people.WorkHeadSubscription
@@ -317,4 +323,28 @@ internal class FakeLibrarySearchSubscription(
             onFailure = { events.fail(it as BridgeException) },
         )
     }
+}
+
+internal class FakeLackedAlbumSubscription(
+    val read: FakeDetailRead<String, BridgeLackedAlbum>,
+) : LackedAlbumSubscription(AlbumsNoHandle) {
+    override fun setId(id: String) = read.setId(id)
+
+    override suspend fun next(): BridgeLackedAlbumSnapshot = read.next().let { (id, value) -> BridgeLackedAlbumSnapshot(id, value) }
+
+    override suspend fun cancel() = read.cancel()
+
+    override fun close() = read.cancel()
+}
+
+internal class FakeLackedWorkSubscription(
+    val read: FakeDetailRead<String, BridgeLackedWork>,
+) : LackedWorkSubscription(PeopleNoHandle) {
+    override fun setId(id: String) = read.setId(id)
+
+    override suspend fun next(): BridgeLackedWorkSnapshot = read.next().let { (id, value) -> BridgeLackedWorkSnapshot(id, value) }
+
+    override suspend fun cancel() = read.cancel()
+
+    override fun close() = read.cancel()
 }

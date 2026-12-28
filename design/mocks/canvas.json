@@ -7018,6 +7018,54 @@
    "x": 1476,
    "y": 785000
   },
+  "android.library.person.lacked-album.dc.html": {
+   "h": 1800,
+   "page": "home",
+   "title": "Person, an album the library lacks",
+   "w": 412,
+   "x": 1968,
+   "y": 785000
+  },
+  "android.library.person.lacked-album-fetching.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person, an album the library lacks, fetching",
+   "w": 412,
+   "x": 2460,
+   "y": 785000
+  },
+  "android.library.person.lacked-album-unreachable.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person, an album the library lacks, offline",
+   "w": 412,
+   "x": 2952,
+   "y": 785000
+  },
+  "android.library.person.lacked-work.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person, a work the library lacks",
+   "w": 412,
+   "x": 3444,
+   "y": 785000
+  },
+  "android.library.person.lacked-work-fetching.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person, a work the library lacks, fetching",
+   "w": 412,
+   "x": 3936,
+   "y": 785000
+  },
+  "android.library.person.lacked-work-unreachable.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person, a work the library lacks, offline",
+   "w": 412,
+   "x": 4428,
+   "y": 785000
+  },
   "android.library.person.scrolled-half.dc.html": {
    "h": 916,
    "page": "home",
@@ -14727,6 +14775,12 @@
   "android.library.person.lists-unreachable.dc.html",
   "android.library.person.no-record.dc.html",
   "android.library.person.discogs-notice.dc.html",
+  "android.library.person.lacked-album.dc.html",
+  "android.library.person.lacked-album-fetching.dc.html",
+  "android.library.person.lacked-album-unreachable.dc.html",
+  "android.library.person.lacked-work.dc.html",
+  "android.library.person.lacked-work-fetching.dc.html",
+  "android.library.person.lacked-work-unreachable.dc.html",
   "android.library.person.scrolled-half.dc.html",
   "android.library.person.scrolled.dc.html",
   "android.library.person.scrolled-long-name.dc.html",
