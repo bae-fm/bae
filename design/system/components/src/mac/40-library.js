@@ -392,9 +392,9 @@
     function LibraryPage(props) {
       return h('div', { className: cx('bae-m-libpage', props.besideList && 'bae-m-libpage-beside') }, props.children);
     }
-    // The tile is one button that opens the album, named by its title and year. `unplayable`: dimmed as `MacAlbumTile` draws it. `notInLibrary`: the library lacks the album, on a person's page, so the tile is dimmed the same way and a screen reader says Not in your library after its title and year.
+    // The tile is one button that opens the album, named by its title and year. `unplayable`: dimmed as `MacAlbumTile` draws it.
     function ArtistAlbumTile(props) {
-      return h('button', { type: 'button', className: cx('bae-plainbtn bae-m-atile', (props.unplayable || props.notInLibrary) && 'bae-tile-unplayable'), 'aria-label': props.notInLibrary ? rowName([props.title, props.year], true) : null }, h(Artwork, { title: props.title, radius: 'radius-artwork', missing: props.noCover, dimmed: props.unplayable || props.notInLibrary }),
+      return h('button', { type: 'button', className: cx('bae-plainbtn bae-m-atile', props.unplayable && 'bae-tile-unplayable') }, h(Artwork, { title: props.title, radius: 'radius-artwork', missing: props.noCover, dimmed: props.unplayable }),
         h('div', { className: 'bae-m-tile-title' }, props.title), h('div', { className: 'bae-m-atile-year' }, props.year || ' '));
     }
     // An artist page's albums, `ArtistAlbumTile`s as children, as many to a row as fit.

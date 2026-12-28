@@ -6,6 +6,4 @@ A row that opens something is one button, which VoiceOver names by its title and
 
 On a page rather than in a list, `bleed` lets the hover fill reach 8pt past the text on each side, so the text lines up with the page's headings. `part` indents a work 16pt under its group's heading work; `missing` draws the plain tile of a person or release that has no picture; `top` is the gap above the row, which the page sets per row (1 or 16 before a work).
 
-`notInLibrary` dims the cover and words at `opacity-dimmed`, for an album or a work that a person's page lists and the library lacks. The row still opens it, and a screen reader adds Not in your library after its words.
-
 **In the code:** macOS: `MacLibraryRow` (`apps/bae-macos/bae/Modules/LibraryKit/MacLibraryRow.swift`); `MacLibraryRowButton` is the row that opens something, owning its hover. Its shots are `mac.component.library-row.<state>` (`apps/bae-macos/bae/TestModules/baeShots/Components/MacLibraryRow.swift`).

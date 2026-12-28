@@ -126,21 +126,20 @@
       // A row that opens something is one button, named by its title, chip and second line joined with commas; the row before it arrives is that button, off. A `remove` row opens nothing: its ✕ is the button, named Remove and the title.
       if (props.loading) return h('div', { className: 'bae-m-librow', style: style, role: 'button', 'aria-disabled': true }, h(P.PlaceholderLine, { width: 44, height: 44, radius: 'radius-artwork', fixed: true }),
         h('div', { className: 'bae-m-librow-text' }, h(P.PlaceholderLine, { width: 140, height: 11 }), h(P.PlaceholderLine, { width: 80, height: 10 })));
-      // `notInLibrary` dims the cover and words of an album or work that the library lacks, on a person's page, and a screen reader says Not in your library after them; the row still opens it.
       // `dropping`: tracks dragged over the row land in it when let go (a playlist in the side pane).
-      var button = props.remove ? null : { role: 'button', 'aria-label': rowName([props.title, props.chip, props.subtitle], props.notInLibrary), 'aria-current': props.selected ? 'true' : null };
-      return h('div', Object.assign({ className: cx('bae-m-librow', props.dropping && 'bae-m-librow-drop', props.bleed && 'bae-m-librow-bleed', props.hover && 'bae-m-librow-hover', props.selected && 'bae-m-librow-selected', props.notInLibrary && 'bae-row-not-in-library'), style: style }, button),
-        props.covers != null ? h(PlaylistPicture, { covers: props.covers, size: 'size-row-artwork' }) : h(Artwork, { title: props.art || props.title, size: 'size-row-artwork', radius: 'radius-artwork', missing: props.missing, dimmed: props.notInLibrary }),
+      var button = props.remove ? null : { role: 'button', 'aria-label': [props.title, props.chip, props.subtitle].filter(Boolean).join(', '), 'aria-current': props.selected ? 'true' : null };
+      return h('div', Object.assign({ className: cx('bae-m-librow', props.dropping && 'bae-m-librow-drop', props.bleed && 'bae-m-librow-bleed', props.hover && 'bae-m-librow-hover', props.selected && 'bae-m-librow-selected'), style: style }, button),
+        props.covers != null ? h(PlaylistPicture, { covers: props.covers, size: 'size-row-artwork' }) : h(Artwork, { title: props.art || props.title, size: 'size-row-artwork', radius: 'radius-artwork', missing: props.missing }),
         h('div', { className: 'bae-m-librow-text' }, h('div', { className: 'bae-m-librow-titleline' }, h('span', { className: 'bae-m-librow-title' }, props.title), props.chip ? h(StatusChip, { tone: 'accent' }, props.chip) : null), props.subtitle ? h('div', { className: 'bae-m-librow-sub' }, props.subtitle) : null),
         props.chevron ? h(Glyph, { set: P.glyphs, name: 'down', point: 'forward', size: 'small', frame: [11, null], className: 'bae-m-tertiary' }) : null,
         props.remove ? h('button', { type: 'button', className: 'bae-plainbtn bae-muted bae-m-librow-remove', 'aria-label': 'Remove ' + props.title }, h(Glyph, { set: P.glyphs, name: 'close', size: 'badge' })) : null);
     }
     // ---- Composer and work pages ----
-    // A page's section heading. `count`: how many the section lists, after the title in tertiary text; a page's section headings carry the count and nothing else shows one. `inLibrary`: how many of them the library holds, on a person's page whose section also lists some it lacks (41, 24 in your library). `seeAll`: a long section shows two rows of tiles or five rows, and See all at the heading's end opens the whole list.
+    // A page's section heading. `count`: how many the section lists, after the title in tertiary text; a page's section headings carry the count and nothing else shows one. `seeAll`: a long section shows two rows of tiles or five rows, and See all at the heading's end opens the whole list.
     function ListHeading(props) {
       return h('div', { className: cx('bae-m-sechead', props.seeAll && 'bae-m-sechead-all'), style: { marginTop: Number(props.top || 0), marginBottom: Number(props.bottom || 0) } },
         // The title alone is the heading; the count is a text of its own after it.
-        h('span', { role: 'heading', 'aria-level': 2 }, props.title), props.count != null ? h('span', { className: 'bae-m-sechead-n' }, sectionCount(props)) : null,
+        h('span', { role: 'heading', 'aria-level': 2 }, props.title), props.count != null ? h('span', { className: 'bae-m-sechead-n' }, props.count) : null,
         props.seeAll ? h('a', { className: 'bae-m-sechead-all-link', role: 'link' }, 'See all') : null);
     }
     // A work's detail: its title, then its sections (ListHeading and LibraryRow) 12pt apart.

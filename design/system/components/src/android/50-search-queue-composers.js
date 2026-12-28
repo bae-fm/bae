@@ -1,16 +1,16 @@
   // ---- Search ----
-  // `count`: how many rows the section lists, after the title in tertiary text (a person's page counts its sections; no list row or page header shows a count). `inLibrary`: how many of them the library holds, on a person's page whose section also lists some it lacks (41, 24 in your library). `seeAll`: a long section shows five rows and See all at the heading's end opens the whole list.
+  // `count`: how many rows the section lists, after the title in tertiary text (a person's page counts its sections; no list row or page header shows a count). `seeAll`: a long section shows five rows and See all at the heading's end opens the whole list.
   function AndroidSearchSection(props) {
     return h('div', { className: 'bae-a-searchsection' }, props.title,
-      props.count != null ? h('span', { className: 'bae-a-searchsection-n' }, sectionCount(props)) : null,
+      props.count != null ? h('span', { className: 'bae-a-searchsection-n' }, props.count) : null,
       props.seeAll ? h('a', { className: 'bae-a-searchsection-all-link', role: 'link' }, 'See all') : null);
   }
-  // One row of a library list: Search's results, the artist and composer lists, the composer and work pages' rows, and the musicians in an album page's credits. `round` draws the picture round, as a person's; `accent` draws the title in the accent, as a name in an album page's credits; `link` makes it a link that opens the page, as a musician's name is, which the app reads after the second line, so the markup does too. `notInLibrary` dims the cover and words of an album or work that the library lacks, on a person's page, and a screen reader says Not in your library after them; the row still opens it.
+  // One row of a library list: Search's results, the artist and composer lists, the composer and work pages' rows, and the musicians in an album page's credits. `round` draws the picture round, as a person's; `accent` draws the title in the accent, as a name in an album page's credits; `link` makes it a link that opens the page, as a musician's name is, which the app reads after the second line, so the markup does too.
   function AndroidLibraryRow(props) {
     var title = h('div', { key: 't', className: cx('bae-a-librow-title', props.accent && 'bae-accent') }, props.link ? h('a', { className: 'bae-pd-link', role: 'link' }, props.title) : props.title);
     var sub = props.subtitle ? h('div', { key: 's', className: 'bae-a-librow-sub' }, props.subtitle) : null;
-    return h('div', { className: cx('bae-a-librow', !props.noArt && 'bae-a-librow-pictured', props.part && 'bae-a-librow-part', props.inset && 'bae-a-librow-inset', props.notInLibrary && 'bae-row-not-in-library'), role: props.notInLibrary ? 'button' : null, 'aria-label': props.notInLibrary ? rowName([props.title, props.subtitle, props.trailing], true) : null },
-      props.noArt ? null : props.covers != null ? h(PlaylistPicture, { covers: props.covers, size: 'size-android-row-artwork' }) : h(Artwork, { title: props.art || props.title, size: 'size-android-row-artwork', radius: 'radius-artwork', round: props.round, missing: props.missing, dimmed: props.notInLibrary }),
+    return h('div', { className: cx('bae-a-librow', !props.noArt && 'bae-a-librow-pictured', props.part && 'bae-a-librow-part', props.inset && 'bae-a-librow-inset') },
+      props.noArt ? null : props.covers != null ? h(PlaylistPicture, { covers: props.covers, size: 'size-android-row-artwork' }) : h(Artwork, { title: props.art || props.title, size: 'size-android-row-artwork', radius: 'radius-artwork', round: props.round, missing: props.missing }),
       h('div', { className: cx('bae-a-librow-text', props.link && 'bae-a-librow-linked') }, props.link ? [sub, title] : [title, sub]),
       props.trailing ? h('span', { className: 'bae-a-librow-trail' }, props.trailing) : null);
   }
