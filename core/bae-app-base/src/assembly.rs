@@ -15,13 +15,14 @@ use coven::{ClockRef, IdSourceRef};
 /// Open the library manager over the library's store, with the services it
 /// drives built from that store, and the library's transfers, whose workers
 /// it starts. `closing` ends their tasks when it is cancelled, and closing
-/// the manager waits for them.
+/// the manager waits for them. It waits for `full_disk`'s write too.
 pub async fn open_library_manager(
     store: Store,
     #[cfg(desktop)] preferences: bae_preferences::PreferencesRow,
     records: bae_records::Records,
     #[cfg(any(test, feature = "test-utils", debug_assertions))] profiles: bae_members::Profiles,
     sync_status: SyncStatus,
+    full_disk: std::sync::Arc<bae_sync_status::FullDiskWriter>,
     closing: CancellationToken,
     app_dir: bae_app_dir::AppDir,
     clock: ClockRef,
@@ -51,6 +52,7 @@ pub async fn open_library_manager(
         #[cfg(any(test, feature = "test-utils", debug_assertions))]
         profiles,
         sync_status,
+        full_disk,
         app_dir,
         #[cfg(any(test, feature = "test-utils", debug_assertions))]
         clock,

@@ -703,12 +703,12 @@ fn open_library(
         .map_err(classify_open_error)?;
     // Each service of this library reports to the sink that records its full
     // disk, so this shadows the sink handed in before any of them is built.
-    let diagnostics =
-        &diagnostics.clone().telling_full_disks_to(Arc::new(bae_sync_status::FullDiskWriter::new(
-            store.clone(),
-            diagnostics.clone(),
-            runtime.handle().clone(),
-        )));
+    let full_disk = Arc::new(bae_sync_status::FullDiskWriter::new(
+        store.clone(),
+        diagnostics.clone(),
+        runtime.handle().clone(),
+    ));
+    let diagnostics = &diagnostics.clone().telling_full_disks_to(full_disk.clone());
     #[cfg(desktop)]
     let preferences = bae_preferences::PreferencesRow::new(store.clone());
     let records = bae_records::Records::new(store.clone(), ids.clone());
@@ -754,6 +754,7 @@ fn open_library(
                 #[cfg(any(test, feature = "test-utils", debug_assertions))]
                 profiles.clone(),
                 sync_status.clone(),
+                full_disk,
                 closing.clone(),
                 app_dir.clone(),
                 Arc::clone(&clock),

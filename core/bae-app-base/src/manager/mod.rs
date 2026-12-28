@@ -83,6 +83,9 @@ pub struct LibraryManager {
     #[cfg(any(test, feature = "test-utils", debug_assertions))]
     profiles: bae_members::Profiles,
     sync_status: SyncStatus,
+    /// What writes the row of a full disk, which [`LibraryManager::close`]
+    /// waits for.
+    full_disk: std::sync::Arc<bae_sync_status::FullDiskWriter>,
     /// The app directory this library is registered under: where renaming
     /// another library finds it, where the active-library pointer is written,
     /// and where forgetting this library removes it from.

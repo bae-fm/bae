@@ -10,6 +10,7 @@ impl LibraryManager {
         records: bae_records::Records,
         #[cfg(any(test, feature = "test-utils", debug_assertions))] profiles: bae_members::Profiles,
         sync_status: SyncStatus,
+        full_disk: std::sync::Arc<bae_sync_status::FullDiskWriter>,
         app_dir: bae_app_dir::AppDir,
         #[cfg(any(test, feature = "test-utils", debug_assertions))] clock: ClockRef,
         #[cfg(any(test, feature = "test-utils", debug_assertions))] ids: IdSourceRef,
@@ -33,6 +34,7 @@ impl LibraryManager {
             #[cfg(any(test, feature = "test-utils", debug_assertions))]
             profiles,
             sync_status,
+            full_disk,
             app_dir,
             tiles,
             #[cfg(desktop)]
@@ -154,6 +156,8 @@ impl LibraryManager {
         steps(crate::ClosingStep::FinishingWork);
         self.tasks.close().await;
         self.transfers.close().await;
+        // Each of the above can hear of a full disk, so this comes after them.
+        self.full_disk.close().await;
         steps(crate::ClosingStep::ClosingStore);
         self.store.close().await?;
         Ok(())
