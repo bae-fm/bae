@@ -182,10 +182,10 @@ async fn an_images_lines_reach_the_pool_trimmed_and_of_readable_length() {
     assert!(!lines.iter().any(|line| line.trim() == "ab"), "{lines:?}");
 }
 
-/// Every surface a folder carries puts its lines in the pool as read, each with
-/// the surface it came from, and nothing stripped.
+/// Every surface a folder carries puts its lines in the pool, each with the
+/// surface it came from and with its punctuation and separators kept.
 #[tokio::test(flavor = "multi_thread")]
-async fn every_surface_lands_in_the_text_pool_as_it_was_read() {
+async fn every_surface_lands_in_the_text_pool() {
     let tmp = TestFolder::new();
     let folder = build_release(
         &tmp,
