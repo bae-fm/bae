@@ -148,7 +148,7 @@ impl GpuiProgressContainer {
         })
         .detach();
         let track_theme = theme.read(cx).theme();
-        let track = cx.new(|cx| GpuiProgressTrack::new("step-progress-track", track_theme, cx));
+        let track = cx.new(|_| GpuiProgressTrack::new("step-progress-track", track_theme));
         Self { step: None, strings, theme, look, track, idle: Box::new(idle), following: None }
     }
 

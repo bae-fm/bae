@@ -37,6 +37,8 @@ pub struct PaintedSprite {
     pub bounds: Bounds<ScaledPixels>,
     pub color: Hsla,
     pub animation: SpriteAnimationId,
+    /// How far the sprite is drawn from its bounds, in device pixels.
+    pub translation: [f32; 2],
 }
 
 /// A filled or stroked shape that curves outline.
@@ -84,11 +86,13 @@ impl PlatformHeadlessRenderer for Renderer {
             bounds: sprite.bounds,
             color: sprite.color,
             animation: sprite.animation,
+            translation: sprite.transformation.translation,
         });
         let subpixel = scene.subpixel_sprites.iter().map(|sprite| PaintedSprite {
             bounds: sprite.bounds,
             color: sprite.color,
             animation: SpriteAnimationId::NONE,
+            translation: sprite.transformation.translation,
         });
         let paths = scene.paths.iter().map(|path| {
             let (mut paints, mut curves) = (Vec::new(), Vec::new());

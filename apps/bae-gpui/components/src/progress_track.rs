@@ -1,8 +1,4 @@
-use std::{
-    cell::Cell,
-    rc::Rc,
-    time::{Duration, Instant},
-};
+use std::{cell::Cell, rc::Rc, time::Instant};
 
 use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_bae_kit_store::{FastValueArrival, FastValueGlide};
@@ -13,8 +9,6 @@ use gpui::{
 };
 
 use crate::{progress::TrackFill, GpuiProgress, ProgressFill};
-
-const SWEEP: Duration = Duration::from_millis(1400);
 
 #[derive(Clone, Copy)]
 struct Paint {
@@ -33,7 +27,6 @@ pub struct GpuiProgressTrack {
     theme: GpuiTheme,
     fill: ProgressFill,
     motion: FastValueGlide,
-    began: Instant,
     paint: Rc<Cell<Option<Paint>>>,
     pending: Rc<Cell<bool>>,
 }
@@ -51,7 +44,7 @@ impl GpuiProgressTrack {
     ) -> Entity<Self> {
         let shown = label.clone();
         let track = window.use_keyed_state(key, cx, |_, cx| {
-            let mut track = Self::new(id, theme, cx);
+            let mut track = Self::new(id, theme);
             track.show(shown, fill, FastValueArrival::Current, cx);
             track
         });
@@ -59,14 +52,13 @@ impl GpuiProgressTrack {
         track
     }
 
-    pub fn new(id: impl Into<ElementId>, theme: GpuiTheme, cx: &App) -> Self {
+    pub fn new(id: impl Into<ElementId>, theme: GpuiTheme) -> Self {
         Self {
             id: id.into(),
             label: "".into(),
             theme,
             fill: ProgressFill::Empty,
             motion: FastValueGlide::default(),
-            began: cx.background_executor().now(),
             paint: Rc::default(),
             pending: Rc::default(),
         }
@@ -82,9 +74,6 @@ impl GpuiProgressTrack {
         let now = cx.background_executor().now();
         let fixed = self.paint.get().is_some_and(|paint| paint.fixed);
         let current = arrival == FastValueArrival::Current;
-        if fill == ProgressFill::Indeterminate && (self.fill != fill || current) {
-            self.began = now;
-        }
         let shown_as =
             if fixed || cx.reduce_motion() { FastValueArrival::Current } else { arrival };
         self.motion.set(fill.fraction(), shown_as, now);
@@ -134,11 +123,8 @@ impl GpuiProgressTrack {
                 self.motion.is_moving(now, reduced || fixed),
             ),
             ProgressFill::Indeterminate if fixed || reduced => (TrackFill::Still, false),
-            ProgressFill::Indeterminate => {
-                let elapsed = now.saturating_duration_since(self.began);
-                let phase = (elapsed.as_secs_f64() / SWEEP.as_secs_f64()).fract() as f32;
-                (TrackFill::Marching(gpui::ease_in_out(phase)), true)
-            }
+            // The window moves this pill itself, so no frame of it is sampled.
+            ProgressFill::Indeterminate => (TrackFill::Marching, false),
         }
     }
 

@@ -12367,7 +12367,9 @@ track updates immediately at the start of a step, at completion, when a
 fraction appears or disappears, and on transitions to or from zero. The track
 redraws when the fill reaches a different pixel. A track of unknown length
 moves a pill across it in 1.4 seconds. The pill starts outside the track,
-passes through it and leaves the other end. An empty track stays still.
+passes through it and leaves the other end. On Windows and Linux every such
+pill runs on one clock of the app, so a track that appears can show its pill
+part of the way across. An empty track stays still.
 If a progress row runs out of space, it drops the count before shortening
 the phase. It reserves 48 points for the track.
 

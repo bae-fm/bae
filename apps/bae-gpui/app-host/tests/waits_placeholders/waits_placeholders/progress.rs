@@ -13,11 +13,13 @@ use bae_gpui_components::{
 use bae_gpui_fake_core::{FakeBridgeHost, FakeStream};
 use bae_gpui_work_budgets::{WorkBudget, GLIDE_AT_120_HZ_DRAWS, GLIDE_AT_60_HZ_DRAWS};
 use gpui::{
-    div, px, AppContext, Bounds, Context, Entity, InteractiveElement, IntoElement, ParentElement,
-    Render, ScaledPixels, StyleRefinement, Styled, TestAppContext, Window,
+    div, px, size, AppContext, Bounds, Context, Entity, Hsla, InteractiveElement, IntoElement,
+    ParentElement, Render, ScaledPixels, SpriteAnimationId, StyleRefinement, Styled,
+    TestAppContext, Window,
 };
 
 use super::{mount, theme};
+use crate::painted_scene::{PaintedSprite, Painter};
 use crate::test_strings::english;
 use crate::FakeApp;
 
@@ -261,7 +263,7 @@ async fn track_fixture(
         let motion = MotionSettings::default();
         motion.set_fixed(fixed, cx);
         cx.set_global(motion);
-        let track = cx.new(|cx| GpuiProgressTrack::new("transfer-track", theme(), cx));
+        let track = cx.new(|_| GpuiProgressTrack::new("transfer-track", theme()));
         track.update(cx, |track, cx| {
             track.show(
                 "Copying files".into(),
@@ -299,17 +301,63 @@ fn set(
     app.cx.run_until_parked();
 }
 
+/// The pictures that move in what a window paints of a track that shows `first` and then
+/// `then`, at two pixels for each point.
+fn moving_pictures(first: ProgressFill, then: ProgressFill) -> Vec<PaintedSprite> {
+    let mut painter = Painter::new();
+    let track = painter.cx.update(|cx| {
+        cx.set_reduce_motion(false);
+        let track = cx.new(|_| GpuiProgressTrack::new("transfer-track", theme()));
+        track.update(cx, |track, cx| {
+            track.show("Copying files".into(), first, FastValueArrival::Current, cx)
+        });
+        track
+    });
+    let leaf = track.clone();
+    let painted = painter.paint_after(
+        size(px(200.), px(44.)),
+        |_, cx| {
+            let row = cx.new(|_| ListRow);
+            cx.new(|_| TrackFixture { track: leaf, row })
+        },
+        |cx| {
+            track.update(cx, |track, cx| {
+                track.show("Copying files".into(), then, FastValueArrival::Pushed, cx)
+            })
+        },
+    );
+    painted
+        .sprites
+        .into_iter()
+        .filter(|sprite| sprite.animation != SpriteAnimationId::NONE)
+        .collect()
+}
+
+/// The window moves the pill's picture from a box that starts a pill before the track, where the
+/// pill is, and reaches the track's end, so that what is painted over the track covers the pill.
+fn assert_pill_crosses(pictures: &[PaintedSprite]) {
+    let [pill] = pictures else { panic!("one picture moves, not {pictures:?}") };
+    // The track is 200 points and its pill 60, at two pixels for each point.
+    assert_eq!(pill.bounds.origin.x.as_f32(), -120.);
+    assert_eq!(pill.bounds.size.width.as_f32(), 520.);
+    assert_eq!(pill.translation, [0., 0.]);
+    assert_eq!(pill.color, Hsla::from(theme().accent()));
+}
+
 #[gpui::test]
 async fn marches_from_creation(_cx: &mut TestAppContext) {
+    let indeterminate = ProgressFill::Indeterminate;
+    assert_pill_crosses(&moving_pictures(indeterminate, indeterminate));
+
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let (_, mut input, counter) = track_fixture(&app, false).await;
     counter.take();
     frame(&app, &mut input, Duration::from_millis(420));
-    let first = accent_bounds(&mut input).unwrap();
     frame(&app, &mut input, Duration::from_millis(280));
-    let second = accent_bounds(&mut input).unwrap();
-    assert!(second.origin.x > first.origin.x);
-    WorkBudget::discrete("March the pill").check(&counter.take()).unwrap();
+    WorkBudget::discrete("March the pill")
+        .allow_draws(0, "The window moves the pill it painted")
+        .check(&counter.take())
+        .unwrap();
     input.visual.update(|window, _| window.remove_window());
     app.finish();
 }
@@ -327,11 +375,11 @@ async fn marches_without_a_fraction(_cx: &mut TestAppContext) {
     assert!(counter.take().is_empty());
 
     set(&track, &app, ProgressFill::Indeterminate, FastValueArrival::Pushed);
+    assert!(accent_bounds(&mut input).is_none(), "the counted fill goes");
+    assert_pill_crosses(&moving_pictures(ProgressFill::Counted(0.4), ProgressFill::Indeterminate));
+    counter.take();
     frame(&app, &mut input, Duration::from_millis(700));
-    assert_ne!(accent_bounds(&mut input), Some(counted));
-    let first = accent_bounds(&mut input).unwrap();
-    frame(&app, &mut input, Duration::from_millis(280));
-    assert!(accent_bounds(&mut input).unwrap().origin.x > first.origin.x);
+    assert!(counter.take().is_empty());
     set(&track, &app, ProgressFill::Empty, FastValueArrival::Pushed);
     counter.take();
     frame(&app, &mut input, Duration::from_millis(350));
@@ -449,16 +497,15 @@ async fn changing_the_step_key_ignores_a_late_value(_cx: &mut TestAppContext) {
     app.finish();
 }
 
-async fn check_motion_budget(refresh: Duration, pill_limit: usize, glide_limit: usize) {
+async fn check_motion_budget(refresh: Duration, pill_frames: usize, glide_limit: usize) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let (track, mut input, counter) = track_fixture(&app, false).await;
     counter.take();
-    for _ in 0..pill_limit {
+    for _ in 0..pill_frames {
         frame(&app, &mut input, refresh);
     }
     WorkBudget::discrete("Move an unknown-length pill")
-        .allow_draws(pill_limit, "The pill can change at each refresh")
-        .allow_renders(std::any::type_name::<ListRow>(), 0, "The track does not update the row")
+        .allow_draws(0, "The window moves the pill it painted")
         .check(&counter.take())
         .unwrap();
 

@@ -107,8 +107,7 @@ impl GpuiTransferLine {
         .detach();
         // A retry's time is worded in the device's zone.
         cx.observe(&time_zone, |_, _, cx| cx.notify()).detach();
-        let bar =
-            cx.new(|cx| GpuiProgressTrack::new("activity-bar", look.theme.read(cx).theme(), cx));
+        let bar = cx.new(|cx| GpuiProgressTrack::new("activity-bar", look.theme.read(cx).theme()));
         let title = kind.title(look.strings.read(cx));
         let parts = match kind {
             TransferLineKind::Syncing => {

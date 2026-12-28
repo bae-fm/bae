@@ -152,7 +152,7 @@ impl GpuiTransferReadout {
             StorageTransferKind::Pin => "storage-pin-progress",
             StorageTransferKind::MoveToThisDevice => "storage-move-progress",
         };
-        let bar = cx.new(|cx| GpuiProgressTrack::new(id, style, cx));
+        let bar = cx.new(|_| GpuiProgressTrack::new(id, style));
         let labels = Self::labels(kind, &theme, &strings, &report_bug, cx);
         let mut readout = Self {
             kind,
