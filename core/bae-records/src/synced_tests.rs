@@ -47,6 +47,10 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
             "person_links",
             "person_members",
             "person_data_downloaded",
+            "artist_list_items",
+            "artist_list_sections",
+            "artist_lists_saved",
+            "catalog_covers",
         ])
     );
     for table in &tables {
@@ -69,6 +73,10 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
                 | "person_texts"
                 | "person_members"
                 | "person_data_downloaded"
+                | "artist_list_items"
+                | "artist_list_sections"
+                | "artist_lists_saved"
+                | "catalog_covers"
         );
         assert_eq!(
             table.identity(),
@@ -83,6 +91,12 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
             "release_embedded_picture_files" => &["picture_id", "release_file_id"],
             // A track's medium is named with its release, so the key includes both.
             "release_mediums" => &["id", "release_id"],
+            "artist_list_items" => &["list_key", "artist_key", "item_key"],
+            "artist_list_sections" => {
+                &["list_key", "artist_key", "item_key", "section", "role", "role_words"]
+            }
+            "artist_lists_saved" => &["list_key", "artist_key"],
+            "catalog_covers" => &["url"],
             _ => &["id"],
         };
         assert_eq!(table.get_key_columns(), keys);
@@ -99,7 +113,9 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
         let large_bound = Binding::Bound { limit: 16 * 1024 * 1024 };
         let expected: &[(&str, &Binding, bool)] = match table.name() {
             "release_files" => &[("file", &Binding::Trailing, false)],
-            "person_images" | "release_file_previews" => &[("file", &bound, false)],
+            "person_images" | "release_file_previews" | "catalog_covers" => {
+                &[("file", &bound, false)]
+            }
             "release_embedded_pictures" => {
                 &[("preview_file", &bound, false), ("original_file", &Binding::Trailing, false)]
             }
@@ -131,6 +147,7 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
             (RELEASE_PREVIEWS_NAMESPACE, &Provenance::AppProvided, 1024 * 1024 * 1024),
             (EMBEDDED_PICTURES_NAMESPACE, &Provenance::AppProvided, 512 * 1024 * 1024),
             (PERSON_IMAGES_NAMESPACE, &Provenance::AppProvided, 256 * 1024 * 1024),
+            (CATALOG_COVERS_NAMESPACE, &Provenance::AppProvided, 256 * 1024 * 1024),
         ]
     );
     assert_eq!(
@@ -169,6 +186,12 @@ const DEVICE_LOCAL_TABLES: &[&str] = &[
     // The people this device has had to download data for since none was
     // left, which its Activity panel counts.
     "person_download_batch",
+    // The catalogs' lists of a person's albums and works that this device is
+    // reading, the roles it has still to resolve to albums, and the rows its
+    // read in progress has answered. What a read saves syncs (spec §2.3).
+    "artist_list_queue",
+    "artist_list_unresolved",
+    "artist_list_seen",
 ];
 
 #[test]
