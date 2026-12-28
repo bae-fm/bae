@@ -170,9 +170,11 @@ async fn a_screen_reader_hears_the_cover_the_head_the_sections_then_done(_cx: &m
     });
     let answers = answering("release-1", vec![Some(release)]);
     let mut stage = Stage::open(Album::default(), "release-1", answers).await;
-    stage.window.counted(release_details_open("Open Details"), |window| {
-        window.click("album-header-details")
-    });
+    let budget = release_details_open("Open Details").allow_draws(
+        4,
+        "GPUI draws the press, the release, the release's answer and the cover's picture",
+    );
+    stage.window.counted(budget, |window| window.click("album-header-details"));
     stage.window.input.activate_accessibility();
     stage.window.app.settle().unwrap();
     let order: Vec<_> = stage

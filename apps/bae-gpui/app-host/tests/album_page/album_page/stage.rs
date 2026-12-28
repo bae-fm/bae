@@ -94,7 +94,7 @@ impl Stage {
     /// The header of an album with two releases, whose Details opens the sheet
     /// of `release` over the answers `details`.
     pub(super) async fn open(album: Album, release: &'static str, details: Details) -> Self {
-        let window = ComponentWindow::open(move |window, cx| {
+        let mut window = ComponentWindow::open(move |window, cx| {
             focus::bind_keys(cx);
             let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
             let theme = GpuiWindowTheme::fixed(theme, cx);
@@ -115,7 +115,7 @@ impl Stage {
         let pages = opened_pages.clone();
         let view = window.window;
         let line = window.app.host.line.clone();
-        let (ui, open_details) = window
+        let (ui, open_details, images) = window
             .app
             .cx
             .update(|cx| {
@@ -140,6 +140,7 @@ impl Stage {
                     let (stack, theme) = (host.stack.clone(), host.theme.clone());
                     let unanswered = UnansweredCount::default();
                     let open_details: OpenDetails = {
+                        let images = images.clone();
                         let strings = strings.clone();
                         let (stack, theme) = (stack.clone(), theme.clone());
                         let pages = pages.clone();
@@ -190,10 +191,12 @@ impl Stage {
                         )(theme, &header_strings, window, cx)
                     }));
                     cx.notify();
-                    (ui, open_details)
+                    (ui, open_details, images)
                 })
             })
             .unwrap();
+        // A cover decodes off the app's thread, which a settle waits for.
+        window.app.also_await(move |_| images.unanswered_images());
         window.app.settle().unwrap();
         Self { window, ui, opened_pages, open_details }
     }
