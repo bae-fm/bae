@@ -2278,6 +2278,7 @@ dependencies = [
  "coven",
  "ebur128",
  "encoding_rs",
+ "futures-util",
  "image",
  "lofty",
  "notify",

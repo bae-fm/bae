@@ -12,9 +12,9 @@ use bae_diagnostics::{error_kind, Diagnostics, ErrorFields, TypedError};
 use bae_store::{DbError, Store};
 use bae_util::content_type::ContentType;
 use bae_util::http::Http;
-use std::collections::HashMap;
+use bae_util::turns::KeyedTurns;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use tracing::{debug, warn};
 
 /// Encoded provider images retained across launches.
@@ -231,18 +231,18 @@ fn write_file(dir: &Path, path: &Path, entry: &DiskImageEntry) -> std::io::Resul
     Ok(bytes)
 }
 
-type InFlightImages = HashMap<String, Arc<tokio::sync::OnceCell<Option<RemoteImage>>>>;
-
-/// A bounded persistent cache plus one entry for every active download.
+/// A bounded persistent cache, downloading an address once for the callers
+/// that ask for it at the same time.
 ///
 /// Provider URLs identify static content for bae's use. Completed answers live
-/// only on disk; the in-memory map exists to make concurrent callers share the
-/// same request and is cleared when that request completes. File work runs on
-/// Tokio's blocking pool rather than its async workers.
+/// only on disk. File work runs on Tokio's blocking pool rather than its async
+/// workers.
 #[derive(Clone)]
 pub struct RemoteImageCache {
     http: Http,
-    in_flight: Arc<Mutex<InFlightImages>>,
+    /// The turns callers take at each address. A download leaves its answer
+    /// for the callers waiting on it, whether or not the disk keeps it.
+    downloading: Arc<KeyedTurns<String, Option<RemoteImage>>>,
     disk: Arc<DiskImageCache>,
     /// Hears of a download that fails on a fault in bae's own code.
     diagnostics: Diagnostics,
@@ -291,7 +291,7 @@ impl RemoteImageCache {
     ) -> Self {
         Self {
             http,
-            in_flight: Arc::new(Mutex::new(HashMap::new())),
+            downloading: Arc::new(KeyedTurns::new("remote image downloads")),
             disk: Arc::new(DiskImageCache::new(dir, budget, store, diagnostics.clone())),
             diagnostics,
             #[cfg(any(test, feature = "test-utils"))]
@@ -305,51 +305,32 @@ impl RemoteImageCache {
             return Ok(entry.into_image());
         }
 
-        let active = {
-            let mut in_flight =
-                self.in_flight.lock().expect("remote image in-flight mutex poisoned");
-            in_flight
-                .entry(url.to_string())
-                .or_insert_with(|| Arc::new(tokio::sync::OnceCell::new()))
-                .clone()
-        };
-        let http = self.http.clone();
-        let diagnostics = self.diagnostics.clone();
-        let disk = Arc::clone(&self.disk);
-        let owned_url = url.to_string();
-
-        let result = active
-            .get_or_try_init(|| async {
-                if let Some(entry) = disk.get(&owned_url).await? {
-                    return Ok::<Option<RemoteImage>, ImageCacheError>(entry.into_image());
-                }
-
-                debug!("Downloading remote image from {owned_url}");
-                const OPERATION: &str = "Picture download";
-                let answer = send_image_request(&http, &owned_url, OPERATION)
-                    .await
-                    .inspect_err(|error| error.report_own_fault(OPERATION, &diagnostics))?;
-                let entry = match answer {
-                    ImageResponse::Body { bytes, content_type } => {
-                        DiskImageEntry::Image(RemoteImage { bytes, content_type })
-                    }
-                    ImageResponse::Nothing => {
-                        debug!("No image is served at {owned_url}");
-                        DiskImageEntry::Nothing
-                    }
-                };
-                let image = entry.clone().into_image();
-                disk.put(&owned_url, entry).await?;
-                Ok(image)
-            })
-            .await
-            .cloned();
-
-        let mut in_flight = self.in_flight.lock().expect("remote image in-flight mutex poisoned");
-        if in_flight.get(url).is_some_and(|current| Arc::ptr_eq(current, &active)) {
-            in_flight.remove(url);
+        let mut turn = self.downloading.take(url.to_string()).await;
+        if let Some(image) = turn.left() {
+            return Ok(image.clone());
         }
-        result
+        if let Some(entry) = self.disk.get(url).await? {
+            return Ok(entry.into_image());
+        }
+
+        debug!("Downloading remote image from {url}");
+        const OPERATION: &str = "Picture download";
+        let answer = send_image_request(&self.http, url, OPERATION)
+            .await
+            .inspect_err(|error| error.report_own_fault(OPERATION, &self.diagnostics))?;
+        let entry = match answer {
+            ImageResponse::Body { bytes, content_type } => {
+                DiskImageEntry::Image(RemoteImage { bytes, content_type })
+            }
+            ImageResponse::Nothing => {
+                debug!("No image is served at {url}");
+                DiskImageEntry::Nothing
+            }
+        };
+        let image = entry.clone().into_image();
+        self.disk.put(url, entry).await?;
+        turn.leave(image.clone());
+        Ok(image)
     }
 
     /// Remove every file the cache holds and every row. A write that waits

@@ -25,6 +25,7 @@ use bae_util::error_text::CauseChain;
 use bae_util::http::{is_cacheable, CachedResponse, Http, TransportFailure};
 use bae_util::retry::{Repeat, RetryPolicy};
 use bae_util::session_cache::{SessionCache, PROVIDER_RESPONSE_CAPACITY};
+use bae_util::turns::KeyedTurns;
 
 mod person;
 mod summary;
@@ -53,6 +54,10 @@ pub struct Wikidata {
     limiter: RateLimiter,
     /// Every stable answer kept, keyed by the full request URL.
     responses: SessionCache<CachedResponse>,
+    /// The turns callers take at each address, one for each call class: the
+    /// limiter admits one class's calls alike, while a call a person awaits
+    /// would otherwise wait behind a background one.
+    asking: KeyedTurns<(String, CallClass)>,
     /// Hears of a request that fails on a fault in bae's own code.
     diagnostics: Diagnostics,
 }
@@ -209,6 +214,7 @@ impl Wikidata {
             limiter: RateLimiter::new(interval, http.clock().clone()),
             http,
             responses: SessionCache::new("Wikidata response cache", PROVIDER_RESPONSE_CAPACITY),
+            asking: KeyedTurns::new("Wikidata requests"),
             diagnostics,
         }
     }
@@ -220,6 +226,7 @@ impl Wikidata {
 
     /// One Wikidata GET, answered from the cache when this URL already has an
     /// answer — without waiting for a rate-limit slot — and otherwise sent,
+    /// once for the callers of `class` asking at the same time,
     /// kept when the answer is stable, and returned.
     async fn get(&self, url: &str, class: CallClass) -> Result<String, WikidataError> {
         let request = self
@@ -230,6 +237,7 @@ impl Wikidata {
             .map_err(WikidataError::from_reqwest)?;
         let key = request.url().to_string();
 
+        let _turn = self.asking.take((key.clone(), class)).await;
         if let Some(cached) = self.responses.get_cloned(&key) {
             debug!("Wikidata response cache hit for {}", key);
             return wikidata_body(cached, None);

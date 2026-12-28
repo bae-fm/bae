@@ -21,8 +21,17 @@ async fn setup_inner() -> (Arc<IdentifyServiceInner>, TestFolder) {
 }
 
 /// [`setup_inner`] reporting its bugs to `diagnostics`.
-#[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 pub(super) async fn setup_inner_reporting_to(
+    diagnostics: bae_diagnostics::Diagnostics,
+) -> (Arc<IdentifyServiceInner>, TestFolder) {
+    let providers = bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers();
+    setup_inner_over(providers, diagnostics).await
+}
+
+/// [`setup_inner_reporting_to`] asking `providers`.
+#[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
+pub(super) async fn setup_inner_over(
+    providers: bae_catalogs::providers::Providers,
     diagnostics: bae_diagnostics::Diagnostics,
 ) -> (Arc<IdentifyServiceInner>, TestFolder) {
     let temp_dir = TestFolder::new();
@@ -30,7 +39,7 @@ pub(super) async fn setup_inner_reporting_to(
         Store::new_test(crate::TEST_SCHEMA, temp_dir.path(), Arc::new(coven::SystemClock)).await;
 
     let catalogs = crate::CatalogSessions::new(
-        bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
+        providers,
         db.clone(),
         bae_preferences::PreferencesRow::new(db.clone()),
         bae_diagnostics::Diagnostics::noop(),

@@ -12,6 +12,7 @@ use bae_util::error_text::CauseChain;
 use bae_util::http::{is_cacheable, CachedResponse, Http, TransportFailure};
 use bae_util::retry::{retry_with_backoff_if, Repeat, RetryPolicy};
 use bae_util::session_cache::{SessionCache, PROVIDER_RESPONSE_CAPACITY};
+use bae_util::turns::KeyedTurns;
 use reqwest::header::{HeaderMap, HeaderValue};
 use reqwest::StatusCode;
 use serde::Deserialize;
@@ -60,6 +61,10 @@ pub struct Discogs {
     limiter: RateLimiter,
     /// Every stable answer kept, keyed by the full request URL.
     responses: SessionCache<CachedResponse>,
+    /// The turns callers take at each address, one for each call class: the
+    /// limiter admits one class's calls alike, while a call a person awaits
+    /// would otherwise wait behind a background one.
+    asking: KeyedTurns<(String, CallClass)>,
     /// Hears of a request that fails on a fault in bae's own code.
     diagnostics: Diagnostics,
 }
@@ -85,6 +90,7 @@ impl Discogs {
             http,
             limiter,
             responses: SessionCache::new("Discogs response cache", PROVIDER_RESPONSE_CAPACITY),
+            asking: KeyedTurns::new("Discogs requests"),
             diagnostics,
         }
     }
@@ -518,7 +524,8 @@ impl DiscogsClient {
 
     /// Every content request's send point: a URL that already has an answer is
     /// answered from the cache without waiting for a rate-limit slot; otherwise
-    /// the request is made and a stable answer kept. Returns the body on a
+    /// the request is made, once for the callers of `class` asking at the same
+    /// time, and a stable answer kept. Returns the body on a
     /// success, and the error the status names otherwise.
     async fn get_cached(
         &self,
@@ -528,6 +535,7 @@ impl DiscogsClient {
         let request = request.build()?;
         let key = request.url().to_string();
 
+        let _turn = self.discogs.asking.take((key.clone(), class)).await;
         if let Some(cached) = self.discogs.responses.get_cloned(&key) {
             debug!("Discogs response cache hit for {}", key);
             return classify_discogs_response(cached, None);

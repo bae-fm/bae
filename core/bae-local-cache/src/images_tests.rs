@@ -143,6 +143,30 @@ async fn concurrent_reads_of_one_url_share_the_download() {
     assert_eq!(host.requests("/cover.png"), 1, "one URL has one in-flight download");
 }
 
+/// Callers waiting on a download take its answer where the disk keeps none,
+/// as for a picture that alone is past the budget.
+#[tokio::test]
+async fn concurrent_reads_share_a_download_the_disk_does_not_keep() {
+    let host = RemoteImageHost::start().await;
+    let url = host.serve_image("/cover.png", cover_png());
+    let directory = bae_util::test_files::TestFolder::new();
+    let (store, _store_dir) = test_store().await;
+    let cache = RemoteImageCache::in_dir(
+        host.route(Http::for_test()),
+        store.clone(),
+        directory.path().to_path_buf(),
+        1,
+        Diagnostics::noop(),
+    );
+
+    let (first, second) = tokio::join!(cache.fetch_required(&url), cache.fetch_required(&url));
+
+    assert_eq!(first.unwrap().bytes, cover_png());
+    assert_eq!(second.unwrap().bytes, cover_png());
+    assert_eq!(held(&store).await, (0, 0), "the disk keeps no picture past the budget");
+    assert_eq!(host.requests("/cover.png"), 1);
+}
+
 #[tokio::test]
 async fn no_image_answer_is_stored() {
     let host = RemoteImageHost::start().await;

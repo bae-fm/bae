@@ -2290,6 +2290,7 @@ task_types = [
 # else shares.
 "core/bae-subsonic/src/controller.rs" = ["SubsonicServerController::new"]
 "core/bae-subsonic/src/lib.rs" = ["SubsonicLibrary::new"]
+"core/bae-util/src/turns.rs" = ["KeyedTurns::new"]
 # Starts a worker's thread: it opens the worker's channel and moves the
 # receiving end into the thread it starts, so the sender the worker keeps
 # is always the one paired with that thread. Its handle stops the thread.
@@ -2385,7 +2386,7 @@ task_types = [
 "core/bae-local-cache/src/tiles.rs" = ["PictureTiles::new", "PictureTiles::in_dir"]
 # The constructor of the catalog image cache's files builds their entries,
 # which nothing else shares.
-"core/bae-local-cache/src/images.rs" = ["DiskImageCache::new"]
+"core/bae-local-cache/src/images.rs" = ["DiskImageCache::new", "RemoteImageCache::in_dir"]
 
 # The outcome of starting libvips, which one start per process makes and which
 # every picture job reads: the process is its scope.

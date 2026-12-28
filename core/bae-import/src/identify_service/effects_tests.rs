@@ -3,6 +3,11 @@
 
 use super::*;
 use crate::identification::tests::*;
+use crate::identify_service::tests::setup_inner_over;
+use bae_catalogs::catalog::LookupCatalog;
+use bae_catalogs::rate_limiter::CallPriority;
+use bae_catalogs::reading::ReadAudio;
+use bae_catalogs::records::LookupRef;
 use bae_catalogs::search::SourceTracks;
 use bae_catalogs::test_releases::{
     mb_barcode_search_json, mb_barcode_search_json_placed, mb_release_json,
@@ -10,6 +15,7 @@ use bae_catalogs::test_releases::{
 };
 use bae_identify::TerminalVerdict;
 use bae_util::test_channels::HANG_GUARD;
+use bae_util::test_host::FakeHost;
 use std::sync::Arc;
 
 // What a run asks the catalogs by catalog number, read off the requests the
@@ -678,4 +684,91 @@ async fn a_lookup_that_panics_ends_its_run_as_broken() {
     };
     assert_eq!(failure.detail, "run an identify lookup panicked: the lookup broke");
     assert_eq!(bugs.reports(), Vec::new());
+}
+
+// The releases a run ranks, read side by side.
+
+/// The needles of the two releases' own lookups.
+const RELEASE_LOOKUPS: [&str; 2] = ["/release/mb-first?", "/release/mb-second?"];
+
+/// Ask the reads of the releases `mb-first` and `mb-second`, of one release
+/// group, from `host`: what the run is told, and what cancels it.
+async fn read_two_releases(
+    host: &FakeHost,
+) -> (
+    tokio::sync::mpsc::UnboundedReceiver<IdentifyEvent>,
+    CancellationToken,
+    Arc<IdentifyServiceInner>,
+    bae_util::test_files::TestFolder,
+) {
+    for id in ["mb-first", "mb-second"] {
+        host.route(&format!("/release/{id}?"), 200, mb_release_json(id, "rg-both", &[1_000]));
+    }
+    host.route("/release-group/rg-both", 200, r#"{"id":"rg-both"}"#);
+    let http = bae_util::http::Http::for_test().serve("musicbrainz.org", host.base_url());
+    let (inner, temp) = setup_inner_over(
+        bae_catalogs::fake_catalogs::FakeCatalogs::over(http).providers(),
+        bae_diagnostics::Diagnostics::noop(),
+    )
+    .await;
+    let releases = ["mb-first", "mb-second"]
+        .map(|id| ReleaseToRead::ReleaseLookup(LookupRef::new(LookupCatalog::MusicBrainz, id)))
+        .to_vec();
+    let (event_tx, events) = tokio::sync::mpsc::unbounded_channel();
+    let token = CancellationToken::new();
+    let class = CallClass::of_work(CallPriority::Requested, inner.catalogs.new_work());
+    dispatch_effect(
+        inner.clone(),
+        Effect::ReadReleases { releases, audio: ReadAudio::of_lengths(&[1_000]) },
+        class,
+        event_tx,
+        token.clone(),
+    );
+    (events, token, inner, temp)
+}
+
+/// The releases a run reads are asked for side by side, and answered in the
+/// order the run names them, whichever read ends first.
+#[tokio::test]
+async fn ranked_releases_are_read_at_once_and_answered_in_their_order() {
+    let host = FakeHost::start().await;
+    host.hold(RELEASE_LOOKUPS[0]);
+    let (mut events, _token, _inner, _temp) = read_two_releases(&host).await;
+
+    // The second read goes on to its release group while the first waits for
+    // its own page.
+    host.wait_for_request(RELEASE_LOOKUPS[0], 1).await;
+    host.wait_for_request("/release-group/rg-both", 1).await;
+    host.release();
+
+    let event = tokio::time::timeout(HANG_GUARD, events.recv())
+        .await
+        .expect("the reads are answered")
+        .expect("the run is told");
+    let IdentifyEvent::ReleasesRead { read } = event else {
+        panic!("expected the releases read, got {event:?}");
+    };
+    assert_eq!(
+        read.iter().map(|reading| reading.release.key()).collect::<Vec<_>>(),
+        ["mb-first", "mb-second"]
+    );
+    assert!(read.iter().all(|reading| reading.document.is_ok()), "{read:?}");
+    assert_eq!(host.count_containing("/release-group/rg-both"), 1);
+}
+
+/// A cancelled run stops each of its reads.
+#[tokio::test]
+async fn a_cancelled_run_stops_each_release_read() {
+    let host = FakeHost::start().await;
+    host.hold_each(&RELEASE_LOOKUPS);
+    let (mut events, token, _inner, _temp) = read_two_releases(&host).await;
+    for lookup in RELEASE_LOOKUPS {
+        host.wait_for_request(lookup, 1).await;
+    }
+
+    token.cancel();
+
+    host.wait_for_abandoned("/release/", 2).await;
+    let told = tokio::time::timeout(HANG_GUARD, events.recv()).await.expect("the reads end");
+    assert!(told.is_none(), "a cancelled run is told nothing: {told:?}");
 }

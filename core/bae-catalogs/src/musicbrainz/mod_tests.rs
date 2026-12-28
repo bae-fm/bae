@@ -645,6 +645,40 @@ async fn a_not_found_answer_is_kept() {
     assert_eq!(requests.load(Ordering::SeqCst), 1);
 }
 
+/// Callers of one class who ask for a page at the same time send one request
+/// between them.
+#[tokio::test]
+async fn callers_of_one_class_asking_at_once_send_one_request() {
+    let host = bae_util::test_host::FakeHost::start().await;
+    host.route("release-group/rg-together", 200, r#"{"id":"rg-together"}"#);
+    let musicbrainz = served_by(host.base_url());
+
+    let (first, second) = tokio::join!(
+        musicbrainz.fetch_release_group_json("rg-together", CallClass::REQUESTED),
+        musicbrainz.fetch_release_group_json("rg-together", CallClass::REQUESTED),
+    );
+
+    assert_eq!(first.expect("the page is answered"), second.expect("and shared"));
+    assert_eq!(host.count_containing("release-group/rg-together"), 1);
+}
+
+/// A caller of another class sends its own request, so that it never waits in
+/// the first one's line.
+#[tokio::test]
+async fn callers_of_two_classes_asking_at_once_each_send_a_request() {
+    let host = bae_util::test_host::FakeHost::start().await;
+    host.route("release-group/rg-apart", 200, r#"{"id":"rg-apart"}"#);
+    let musicbrainz = served_by(host.base_url());
+
+    let (first, second) = tokio::join!(
+        musicbrainz.fetch_release_group_json("rg-apart", CallClass::BACKGROUND),
+        musicbrainz.fetch_release_group_json("rg-apart", CallClass::AWAITED),
+    );
+
+    assert_eq!(first.expect("the page is answered"), second.expect("to each"));
+    assert_eq!(host.count_containing("release-group/rg-apart"), 2);
+}
+
 /// A rate limit and a server error are the provider's momentary state, not its
 /// answer: every retry goes to the wire, and so does the next call.
 #[tokio::test]

@@ -3644,6 +3644,15 @@ that as the catalog's answer and does not read the release again for that
 page. When the catalog answers 404 for the release's own page, the read
 fails.
 
+While bae runs, it keeps for each catalog the 512 answers it used most
+recently, pages and 404s but no errors; searches and lookups take places among
+them too. bae answers a later request for a page whose answer it still keeps
+without asking the catalog. Reads of one run that ask for a page at once, such
+as the reads of two pressings for the release group they share, send one
+request between them. bae stores a release's facts and not its pages, so a
+read asks the catalog again for a page whose answer bae dropped, and after bae
+starts again for each page the release links.
+
 MusicBrainz turns a request away either for this address's own rate or because
 its servers are too busy for all of their clients. When MusicBrainz turns a
 request away, bae sends that request again until MusicBrainz answers, so
@@ -3691,7 +3700,9 @@ pressings; one of them carries LBL-1001, which the folder also states, so that
 number is now worth asking Discogs about. A run therefore goes in rounds:
 
 1. Pool every answer so far and rank it (below).
-2. Read each offered release's document. A search result states less than
+2. Read each offered release's document, the releases side by side, each
+   catalog's rate spacing the requests, and list them in the order they were
+   ranked. A search result states less than
    its document: Discogs names only the first label, and no search lists the
    tracklist. A run reads only what ranking the release and joining its album
    read: the release's own page and its album's (the release group or

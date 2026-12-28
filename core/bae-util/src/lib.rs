@@ -47,5 +47,6 @@ pub mod test_spawn;
 pub mod text_encoding;
 pub mod time_ordered_ids;
 pub mod timestamp;
+pub mod turns;
 pub mod worker_thread;
 pub mod xml;

@@ -43,7 +43,7 @@ pub struct CallWork(pub(crate) u64);
 /// [`CallPriority::Awaited`] while a person awaits the work it is part of.
 /// The limiter reads it again whenever the work a person awaits changes, so
 /// a call already waiting moves with its work.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct CallClass {
     /// The class the call is admitted in while nobody awaits its work.
     priority: CallPriority,

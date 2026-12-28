@@ -18,6 +18,7 @@ use bae_diagnostics::{error_kind, Diagnostics, ErrorFields, TypedError};
 use bae_util::error_text::CauseChain;
 use bae_util::http::{is_cacheable, CachedResponse, Http, TransportFailure};
 use bae_util::session_cache::{SessionCache, PROVIDER_RESPONSE_CAPACITY};
+use bae_util::turns::KeyedTurns;
 use serde::Deserialize;
 use thiserror::Error;
 use tracing::{debug, warn};
@@ -40,6 +41,10 @@ pub struct MusicBrainz {
     limiter: RateLimiter,
     /// Every answer kept, keyed by the full request URL.
     responses: SessionCache<CachedResponse>,
+    /// The turns callers take at each address, one for each call class: the
+    /// limiter admits one class's calls alike, while a call a person awaits
+    /// would otherwise wait behind a background one.
+    asking: KeyedTurns<(String, CallClass)>,
     /// Hears of a request that fails on a fault in bae's own code.
     diagnostics: Diagnostics,
 }
@@ -371,6 +376,7 @@ impl MusicBrainz {
             http,
             limiter,
             responses: SessionCache::new("MusicBrainz response cache", PROVIDER_RESPONSE_CAPACITY),
+            asking: KeyedTurns::new("MusicBrainz requests"),
             diagnostics,
         }
     }
@@ -395,7 +401,8 @@ impl MusicBrainz {
     }
 
     /// `request`'s answer, from the cache when this URL already has one —
-    /// without waiting for a rate-limit slot — and otherwise sent. A response is
+    /// without waiting for a rate-limit slot — and otherwise sent, once for
+    /// the callers of `class` asking at the same time. A response is
     /// kept when its status is stable, unless it holds MusicBrainz's error. The
     /// body is the whole response; each caller parses what it needs out of it.
     async fn get_request(
@@ -409,6 +416,7 @@ impl MusicBrainz {
             .map_err(MusicBrainzError::from_reqwest)?;
         let key = request.url().to_string();
 
+        let _turn = self.asking.take((key.clone(), class)).await;
         if let Some(cached) = self.responses.get_cloned(&key) {
             debug!("MusicBrainz response cache hit for {}", key);
             return mb_body(cached, None);

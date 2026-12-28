@@ -53,6 +53,8 @@ time = { workspace = true }
 tokio-util = { workspace = true }
 tracing = { workspace = true }
 async-trait = { workspace = true }
+# The reads of an identify run's releases, run side by side.
+futures-util = { workspace = true }
 regex = { workspace = true }
 # The catalog image cache the import's covers and pictures are read through.
 bae-local-cache = { workspace = true }

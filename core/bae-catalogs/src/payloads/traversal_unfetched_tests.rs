@@ -222,6 +222,36 @@ async fn a_page_a_catalog_does_not_have_is_not_missing() {
     );
 }
 
+/// A full read after an identification read in the same session asks for the
+/// pages the identification read did not, and no other.
+#[tokio::test]
+async fn a_full_read_after_an_identification_read_asks_for_the_new_pages_alone() {
+    let server = ProviderServer::start(linked_pair_answers()).await;
+    let discogs = server.fakes.discogs_client("fixture-token");
+    let selected = LookupRef::new(LookupCatalog::MusicBrainz, "cycle-release");
+    let read = |depth| {
+        server.providers.fetch_payloads(
+            Some(&discogs),
+            &LookupCatalog::ALL,
+            &selected,
+            depth,
+            CallClass::REQUESTED,
+        )
+    };
+
+    read(ReadDepth::Identification).await.unwrap();
+    let mut asked = HashMap::from([
+        ("/ws/2/release/cycle-release".into(), 1),
+        ("/ws/2/release-group/cycle-group".into(), 1),
+        ("/releases/920001".into(), 1),
+    ]);
+    assert_eq!(server.requests(), asked);
+
+    read(ReadDepth::Complete).await.unwrap();
+    asked.extend([("/masters/920002".into(), 1), (BOTH_ADDRESSES.into(), 1)]);
+    assert_eq!(server.requests(), asked);
+}
+
 /// A page MusicBrainz does not have, reached through two Discogs addresses,
 /// is absent both times, not a failure the second.
 #[tokio::test]

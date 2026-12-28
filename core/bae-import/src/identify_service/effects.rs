@@ -173,23 +173,29 @@ pub(super) fn dispatch_effect(
 
         // Each record is read through the one place a pick reads it from, as
         // far as ranking it needs; picking an offered row reads the rest.
+        // The reads run side by side, each catalog's client keeping to its
+        // limit, and answer in the order the effect names them.
         Effect::ReadReleases { releases, audio } => {
             let release_reads = inner.release_reads.clone();
             spawn_until_cancelled(&tasks, &token, &broke_tx, async move {
-                let mut read = Vec::with_capacity(releases.len());
-                for release in releases {
-                    let Some(stored) =
-                        read_release(&release_reads, &release, class, &event_tx).await
-                    else {
-                        return;
-                    };
-                    let document = stored
-                        .map(|stored| bae_identify::documents::ReleaseDocument::of(stored, &audio));
-                    read.push(bae_identify::documents::ReleaseReading {
+                let reads = releases.iter().map(|release| async {
+                    // A read bae broke on has ended the run, which drops the
+                    // others.
+                    read_release(&release_reads, release, class, &event_tx).await.ok_or(())
+                });
+                let Ok(stored) = futures_util::future::try_join_all(reads).await else {
+                    return;
+                };
+                let read = releases
+                    .iter()
+                    .zip(stored)
+                    .map(|(release, stored)| bae_identify::documents::ReleaseReading {
                         release: release.release().clone(),
-                        document,
-                    });
-                }
+                        document: stored.map(|stored| {
+                            bae_identify::documents::ReleaseDocument::of(stored, &audio)
+                        }),
+                    })
+                    .collect();
                 emit_step(&event_tx, IdentifyEvent::ReleasesRead { read });
             });
         }
