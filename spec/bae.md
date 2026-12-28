@@ -9386,6 +9386,9 @@ succeeds closes the picker that started it, never one opened after.
 On Windows and Linux, the library session keeps a connection in progress
 after its picker or Settings closes. The picker that started the connection
 closes when that attempt succeeds.
+Picking a receiver replaces the pick before it, whether that one is connecting,
+has connected or was refused: the apps show the new receiver connecting, and
+the earlier pick closes no picker from then on.
 Stopping playback on the receiver, turning Play on other devices off, or picking another
 receiver while one connects calls that connect off: it moves nothing, and
 nothing says it failed. A connect to a Chromecast already under way runs to

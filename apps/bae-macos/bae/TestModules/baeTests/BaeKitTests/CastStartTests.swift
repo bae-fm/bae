@@ -134,6 +134,39 @@ struct CastStartTests {
         #expect(!start.didStart(secondPickerAsked))
     }
 
+    @Test("a later cast ends the earlier start")
+    func aLaterCastEndsTheEarlierStart() async throws {
+        let (answers, answer) = AsyncStream.makeStream(of: Void.self)
+        let cast = Cast(castTo: { _, _ in
+            for await _ in answers { return }
+        })
+        let start = CastStart(
+            cast: cast,
+            counting: nil,
+            report: { Issue.record("the cast reported \($0)") }
+        )
+
+        let desk = start.cast(to: receiver("desk"))
+        answer.yield(())
+        try await Wait.until { start.connecting == nil }
+        #expect(start.didStart(desk))
+
+        let kitchen = start.cast(to: receiver("kitchen"))
+        #expect(start.connecting?.receiver.id == "kitchen")
+        #expect(start.started == nil)
+        #expect(!start.didStart(desk))
+        #expect(!start.didStart(kitchen))
+
+        answer.yield(())
+        try await Wait.until { start.connecting == nil }
+        #expect(start.didStart(kitchen))
+        #expect(!start.didStart(desk))
+    }
+}
+
+/// The code an AirPlay receiver asks for, the refusal of one, and what counts
+/// while a cast waits.
+extension CastStartTests {
     private func pinRequest(
         _ lastTry: BridgeAirPlayCodeRefused? = nil
     ) -> BridgeAirPlayCodeRequest {

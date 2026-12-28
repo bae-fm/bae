@@ -6,7 +6,8 @@ import Observation
 /// The cast the person started last, while it connects. There is one for the
 /// app, not one per place that lists receivers: the picker and the Casting
 /// settings page show the same start, and closing the one that began it leaves
-/// it connecting. A newer start calls off the one before it. A start that
+/// it connecting. A newer start calls off the one before it, and replaces
+/// what the apps show of it, also once it has connected. A start that
 /// connects shows as `started`; a place that began one closes itself when
 /// `started` is the `Attempt` it was given, so a place opened later never
 /// closes for a start it did not ask for.
@@ -23,21 +24,16 @@ import Observation
 @MainActor
 @Observable
 public final class CastStart {
-    /// The cast connecting, while one is.
-    public private(set) var connecting: Connecting?
-    /// The latest start that reached playback on its receiver.
-    public private(set) var started: Attempt?
-    /// Why the receiver of the last start refused it, until the person
-    /// dismisses it or casts again.
-    public private(set) var refusal: Refusal?
+    /// Views observe the values computed from this, each on its own, and not
+    /// this itself (`move(to:)`).
+    @ObservationIgnored
+    private var last = LastCast.idle
     private var attempts = 0
     private let cast: Cast
     /// Where each start counts.
     private let commandCount: UnansweredCount?
     private let report: @MainActor (any Error) -> Void
     private let task = CancellableTaskSlot()
-    /// The open sheet, while one is.
-    private var code: CodeState?
 
     /// Starts go through `cast`. Why one failed goes to `report`, the app's
     /// place for errors, which shows nothing for an error core gives no line:
@@ -77,50 +73,12 @@ public final class CastStart {
     /// again or the cast ends. One cast's sheet keeps its identity across its
     /// requests, so it stays open between a wrong code and the next.
     public struct CodeSheet: Equatable, Identifiable {
-        fileprivate let asked: Asked
+        fileprivate let attempt: Attempt
+        public let receiver: BridgeCastReceiver
+        public let request: BridgeAirPlayCodeRequest
         public let pairing: Bool
 
-        public var receiver: BridgeCastReceiver { asked.receiver }
-        public var request: BridgeAirPlayCodeRequest { asked.request }
-        public var id: Int { asked.attempt.number }
-    }
-
-    /// The sheet that asks for the code the receiver of the cast connecting
-    /// wants, while it is open.
-    public var codeSheet: CodeSheet? {
-        switch code {
-        case .asking(let asked, _): CodeSheet(asked: asked, pairing: false)
-        case .pairing(let asked): CodeSheet(asked: asked, pairing: true)
-        case nil: nil
-        }
-    }
-
-    /// What a receiver of the cast `attempt` asked for.
-    fileprivate struct Asked: Equatable {
-        let receiver: BridgeCastReceiver
-        let request: BridgeAirPlayCodeRequest
-        let attempt: Attempt
-    }
-
-    /// Where the open sheet is.
-    private enum CodeState {
-        /// The sheet waits for the person's code, which `reply` takes to
-        /// core. The cast's command doesn't count meanwhile
-        /// (`CommandContinuation`), so that a test's settle ends with the
-        /// sheet open and then waits for what the person's answer does.
-        case asking(
-            Asked,
-            reply: CommandContinuation<BridgeAirPlayCodeAnswer>
-        )
-        /// The person's code is out, and the sheet shows Pairing… until core
-        /// asks again or the cast ends.
-        case pairing(Asked)
-
-        var asked: Asked {
-            switch self {
-            case .asking(let asked, _), .pairing(let asked): asked
-            }
-        }
+        public var id: Int { attempt.number }
     }
 
     /// A receiver's refusal of a cast: the receiver's name, which the alert's
@@ -131,6 +89,32 @@ public final class CastStart {
         fileprivate let attempt: Attempt
 
         public var id: Int { attempt.number }
+    }
+
+    /// The cast connecting, while one is.
+    public var connecting: Connecting? {
+        access(keyPath: \.connecting)
+        return last.casting?.connecting
+    }
+
+    /// The latest start, once it has reached playback on its receiver.
+    public var started: Attempt? {
+        access(keyPath: \.started)
+        return last.started
+    }
+
+    /// Why the receiver of the last start refused it, until the person
+    /// dismisses it or casts again.
+    public var refusal: Refusal? {
+        access(keyPath: \.refusal)
+        return last.refusal
+    }
+
+    /// The sheet that asks for the code the receiver of the cast connecting
+    /// wants, while it is open.
+    public var codeSheet: CodeSheet? {
+        access(keyPath: \.codeSheet)
+        return last.codeSheet
     }
 
     /// Whether `attempt`, what a place was given when it asked, is the start
@@ -146,11 +130,19 @@ public final class CastStart {
     @discardableResult
     public func cast(to receiver: BridgeCastReceiver) -> Attempt {
         task.cancel()
-        closeCodeSheet()
-        refusal = nil
-        connecting = Connecting(receiver: receiver, ownerDeciding: false)
         attempts += 1
         let attempt = Attempt(number: attempts)
+        move(
+            to: .connecting(
+                Casting(
+                    id: attempt,
+                    connecting: Connecting(
+                        receiver: receiver,
+                        ownerDeciding: false
+                    )
+                )
+            )
+        )
         let cast = cast
         // Core holds the prompt for the whole cast, so the prompt holds only
         // the end of the channel this start reads its requests from.
@@ -161,7 +153,7 @@ public final class CastStart {
             // shows a request in is the one that waits for the person.
             let showing = Task {
                 for await ask in asks {
-                    take(ask, receiver: receiver, attempt: attempt)
+                    take(ask, of: attempt)
                 }
             }
             let outcome: Result<Void, any Error>
@@ -175,7 +167,6 @@ public final class CastStart {
             // Every request the cast sent is shown before its sheet closes.
             asker.finish()
             await showing.value
-            closeCodeSheet(of: attempt)
             end(attempt, outcome)
         }
         return attempt
@@ -184,83 +175,98 @@ public final class CastStart {
     /// Hand core the code the person entered in the open sheet. The sheet
     /// shows Pairing… until core asks again or the cast ends.
     public func pair(code entered: String) {
-        guard case .asking(let asked, let reply) = code else { return }
-        code = .pairing(asked)
-        reply.resume(returning: .entered(code: entered))
+        guard var casting = last.casting, let answer = casting.code?.answer
+        else { return }
+        casting.code?.answer = nil
+        move(to: .connecting(casting))
+        answer.resume(returning: .entered(code: entered))
     }
 
     /// The person cancelled the open sheet: close it and call off the cast
     /// it asks for, which casts nothing.
     public func cancelCode() {
-        guard code != nil else { return }
+        guard last.casting?.code != nil else { return }
         task.cancel()
-        connecting = nil
-        closeCodeSheet()
+        move(to: .idle)
     }
 
     /// The person dismissed the refusal.
     public func dismissRefusal() {
-        refusal = nil
+        guard last.refusal != nil else { return }
+        move(to: .idle)
+    }
+
+    /// Replace the last cast's state with `next`, and redraw the views that
+    /// read a value this changes. Leaving a cast cancels a request of its
+    /// sheet still open.
+    private func move(to next: LastCast) {
+        if var left = last.casting, left.id != next.casting?.id {
+            left.closeCodeSheet()
+        }
+        let connecting = last.casting?.connecting != next.casting?.connecting
+        mutating(\.connecting, if: connecting) {
+            mutating(\.started, if: last.started != next.started) {
+                mutating(\.refusal, if: last.refusal != next.refusal) {
+                    mutating(\.codeSheet, if: last.codeSheet != next.codeSheet)
+                    {
+                        last = next
+                    }
+                }
+            }
+        }
+    }
+
+    /// Run `change`, as a change of the value at `keyPath` if `changes`.
+    private func mutating<Value>(
+        _ keyPath: KeyPath<CastStart, Value>,
+        if changes: Bool,
+        _ change: () -> Void
+    ) {
+        if changes {
+            withMutation(keyPath: keyPath, change)
+        }
+        else {
+            change()
+        }
     }
 
     /// Show what the prompt of the cast `attempt` sent.
-    private func take(
-        _ ask: CodeAsk,
-        receiver: BridgeCastReceiver,
-        attempt: Attempt
-    ) {
+    private func take(_ ask: CodeAsk, of attempt: Attempt) {
+        guard var casting = last.casting, casting.id == attempt else {
+            // A cast that was called off asks and tells nothing more.
+            if case .ask(_, let answer) = ask {
+                answer.resume(returning: .cancelled)
+            }
+            return
+        }
         switch ask {
         case .ask(let request, let answer):
-            // A cast another start replaced asks nothing more.
-            guard attempt.number == attempts, connecting != nil else {
-                answer.resume(returning: .cancelled)
-                return
-            }
-            if case .asking(_, let unanswered) = code {
-                unanswered.resume(returning: .cancelled)
-            }
-            code = .asking(
-                Asked(receiver: receiver, request: request, attempt: attempt),
-                reply: CommandContinuation(answer)
+            casting.closeCodeSheet()
+            casting.code = Code(
+                request: request,
+                answer: CommandContinuation(answer)
             )
         case .ownerDeciding(let deciding):
-            // A cast another start replaced tells nothing more.
-            guard attempt.number == attempts else { return }
-            connecting?.ownerDeciding = deciding
+            casting.connecting.ownerDeciding = deciding
         case .withdrawn:
-            closeCodeSheet(of: attempt)
+            casting.closeCodeSheet()
         }
+        move(to: .connecting(casting))
     }
 
-    /// Close the sheet, or only the sheet of `attempt`, cancelling any
-    /// request still open.
-    private func closeCodeSheet(of attempt: Attempt? = nil) {
-        guard let open = code else { return }
-        if let attempt, open.asked.attempt != attempt { return }
-        code = nil
-        if case .asking(_, let reply) = open {
-            reply.resume(returning: .cancelled)
-        }
-    }
-
-    /// Show how the cast `attempt` ended, unless a newer start or Cancel
-    /// called it off.
+    /// Show how the cast `attempt` ended. One that a newer start or Cancel
+    /// called off shows nothing.
     private func end(_ attempt: Attempt, _ outcome: Result<Void, any Error>) {
+        guard last.casting?.id == attempt else { return }
         switch outcome {
         case .success:
-            guard !Task.isCancelled else { return }
-            connecting = nil
-            started = attempt
-        case .failure(is CancellationError):
-            return
+            move(to: .started(attempt))
         case .failure(let error):
-            // A newer start owns `connecting` now.
-            guard !Task.isCancelled else { return }
-            connecting = nil
             if let refused = receiverRefusal(error, attempt: attempt) {
-                refusal = refused
+                move(to: .refused(refused))
             }
             else {
+                move(to: .idle)
                 report(error)
             }
         }
@@ -291,7 +297,11 @@ public final class CastStart {
         /// A start whose cast the receiver list shows connecting.
         public static func drawn(connecting: Connecting) -> CastStart {
             let start = stub()
-            start.connecting = connecting
+            start.move(
+                to: .connecting(
+                    Casting(id: Attempt(number: 0), connecting: connecting)
+                )
+            )
             return start
         }
 
@@ -306,10 +316,73 @@ public final class CastStart {
             else {
                 preconditionFailure("The board requires a receiver refusal")
             }
-            start.refusal = refusal
+            start.move(to: .refused(refusal))
             return start
         }
     #endif
+}
+
+/// The state `CastStart` keeps, and what each state shows the views.
+extension CastStart {
+    /// Where the cast the person started last is.
+    fileprivate enum LastCast {
+        /// There is none to show: the person started none, or the last one
+        /// was called off, failed with an error that went to `report`, or had
+        /// its refusal dismissed.
+        case idle
+        case connecting(Casting)
+        case started(Attempt)
+        case refused(Refusal)
+
+        var casting: Casting? {
+            guard case .connecting(let casting) = self else { return nil }
+            return casting
+        }
+
+        var started: Attempt? {
+            guard case .started(let attempt) = self else { return nil }
+            return attempt
+        }
+
+        var refusal: Refusal? {
+            guard case .refused(let refusal) = self else { return nil }
+            return refusal
+        }
+
+        var codeSheet: CodeSheet? {
+            guard let casting, let code = casting.code else { return nil }
+            return CodeSheet(
+                attempt: casting.id,
+                receiver: casting.connecting.receiver,
+                request: code.request,
+                pairing: code.answer == nil
+            )
+        }
+    }
+
+    /// The cast connecting: its attempt, what the places that list receivers
+    /// show of it, and the request of its open sheet.
+    fileprivate struct Casting {
+        let id: Attempt
+        var connecting: Connecting
+        var code: Code?
+
+        /// Close the sheet, cancelling a request still open.
+        mutating func closeCodeSheet() {
+            code?.answer?.resume(returning: .cancelled)
+            code = nil
+        }
+    }
+
+    /// What the open sheet asks, and what takes the person's answer to core
+    /// until their code is out.
+    fileprivate struct Code {
+        let request: BridgeAirPlayCodeRequest
+        /// The cast's command doesn't count while this is set
+        /// (`CommandContinuation`), so that a test's settle ends with the
+        /// sheet open and then waits for what the person's answer does.
+        var answer: CommandContinuation<BridgeAirPlayCodeAnswer>?
+    }
 }
 
 #if DEBUG
@@ -322,11 +395,9 @@ public final class CastStart {
             pairing: Bool = false
         ) -> CastStart.CodeSheet {
             CastStart.CodeSheet(
-                asked: CastStart.Asked(
-                    receiver: receiver,
-                    request: request,
-                    attempt: CastStart.Attempt(number: 0)
-                ),
+                attempt: CastStart.Attempt(number: 0),
+                receiver: receiver,
+                request: request,
                 pairing: pairing
             )
         }
