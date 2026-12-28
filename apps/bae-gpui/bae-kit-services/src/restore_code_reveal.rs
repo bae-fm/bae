@@ -11,9 +11,7 @@ pub trait RestoreCodeCalls: Send + Sync + 'static {
     ) -> impl Future<Output = Result<BridgeRestoreCodeShare, BridgeError>> + Send;
 }
 
-#[derive(Default)]
 pub enum RestoreCodeState {
-    #[default]
     Closed,
     Loading,
     Masked(BridgeRestoreCodeShare),
@@ -21,10 +19,15 @@ pub enum RestoreCodeState {
     Failed(BridgeError),
 }
 
-#[derive(Default)]
 pub struct RestoreCodeReveal {
     state: RestoreCodeState,
     generation: CancellableTaskSlot,
+}
+
+impl Default for RestoreCodeReveal {
+    fn default() -> Self {
+        Self { state: RestoreCodeState::Closed, generation: CancellableTaskSlot::default() }
+    }
 }
 
 impl RestoreCodeReveal {
