@@ -1,5 +1,6 @@
 //! A test host's window over the fake core, from which the storage actions open.
 
+use bae_gpui_test_support::panicking_bug_reports;
 use std::{
     cell::RefCell,
     path::{Path, PathBuf},
@@ -108,7 +109,7 @@ pub fn runner(parts: RunnerParts, cx: &mut App) -> Runner {
         parts.release_editor,
         LibrarySessionHandle::sync(parts.handle.as_ref()),
         parts.handle.downloads(),
-        cx.new(|_| Outputs::new(outputs)),
+        cx.new(|_| Outputs::new(outputs, panicking_bug_reports())),
         parts.config,
         cx.new(|_| format("b", "Car")),
         OutputFolderFile::new(parts.preferences),

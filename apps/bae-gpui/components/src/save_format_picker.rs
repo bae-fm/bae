@@ -5,14 +5,14 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     diagnostics::warn_save_formats, strings::Strings, text, theme::GpuiWindowTheme, BridgeError,
-    BridgeSaveChoiceRow, BridgeSavePreset,
+    BridgeSavePreset,
 };
 use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription, UnansweredCount};
 use bae_gpui_bae_kit_views::{
     control::Control, view_work_counter::ViewWorkCounter, GpuiMenuItem, GpuiPopUpButton, MenuEntry,
     MenuLines, Presentations, WindowAction, POP_UP_HEIGHT,
 };
-use bae_gpui_services::outputs::{AddedSavePreset, OutputCalls, Outputs};
+use bae_gpui_services::outputs::{AddedSavePreset, OutputCalls, Outputs, SaveChoices};
 use gpui::{
     AnyElement, AnyView, App, AppContext, Context, Empty, Entity, FocusHandle, IntoElement, Render,
     SharedString, StyleRefinement, Styled, Subscription, WeakEntity, Window,
@@ -69,8 +69,8 @@ impl SaveFormatPicker {
                 &unanswered,
                 cx,
                 |picker: &mut Self, answer, cx| match answer {
-                    Ok(rows) => {
-                        picker.show(rows);
+                    Ok(choices) => {
+                        picker.show(choices);
                         Delivery::Changed
                     }
                     Err(error) => {
@@ -118,10 +118,9 @@ impl SaveFormatPicker {
         AnyView::from(picker.clone()).cached(size).into_any_element()
     }
 
-    fn show(&mut self, rows: Vec<BridgeSaveChoiceRow>) {
-        self.chosen =
-            rows.iter().position(|row| row.chosen).expect("the read marks one format chosen");
-        self.formats = rows.into_iter().map(|row| row.preset).collect();
+    fn show(&mut self, SaveChoices { presets, chosen }: SaveChoices) {
+        self.formats = presets;
+        self.chosen = chosen;
     }
 
     /// Ask the read to mark the format `id`.

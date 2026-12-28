@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex, Weak};
 
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_store::PulledValues;
-use bae_gpui_services::outputs::SaveChoiceRead;
+use bae_gpui_services::outputs::SaveChoiceRows;
 
 use crate::session_read::SessionRead;
 use crate::{FakeAnswers, OwedAnswers, PullQueue, RecordedCall};
@@ -62,7 +62,7 @@ impl FakeStoredSettings {
         PulledValues::map(read, std::convert::identity)
     }
 
-    pub fn subscribe_save_choice(&self, selected: String) -> SaveChoiceRead {
+    pub fn subscribe_save_choice(&self, selected: String) -> SaveChoiceRows {
         let mut saving = self.saving.lock().unwrap();
         let rows = PullQueue::with_arguments(&self.line, "subscribe_save_choice", &selected);
         rows.owe(saving.read.get().map(|saving| choices(&saving, &selected)));
@@ -70,8 +70,8 @@ impl FakeStoredSettings {
         saving.choices.push(Arc::downgrade(&choice));
         let line = self.line.clone();
         let state = self.saving.clone();
-        SaveChoiceRead {
-            values: PulledValues::map(rows, std::convert::identity),
+        SaveChoiceRows {
+            rows: PulledValues::map(rows, std::convert::identity),
             select: Box::new(move |id| {
                 line.record(&RecordedCall::new("save_choice.select", &id))?;
                 let saving = state.lock().unwrap();
@@ -81,6 +81,22 @@ impl FakeStoredSettings {
                 Ok(())
             }),
         }
+    }
+
+    /// Answer each open read of the formats with none marked chosen, which core never does.
+    pub fn mark_no_format_chosen(&self) {
+        let mut saving = self.saving.lock().unwrap();
+        let current = saving.read.get();
+        saving.choices.retain(|weak| {
+            let Some(choice) = weak.upgrade() else { return false };
+            let selected = choice.selected.lock().unwrap();
+            choice.rows.owe(current.clone().map(|saving| {
+                let mut rows = choices(&saving, &selected);
+                rows.iter_mut().for_each(|row| row.chosen = false);
+                rows
+            }));
+            true
+        });
     }
 
     pub async fn add_new_save_preset(&self, zero_digit: String) -> Result<String, BridgeError> {

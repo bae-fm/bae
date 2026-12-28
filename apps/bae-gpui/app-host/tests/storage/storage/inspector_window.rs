@@ -29,6 +29,7 @@ use bae_gpui_services::{
 use bae_gpui_storage_manager::{
     GpuiStorageInspector, StorageInspectorCommands, StorageInspectorServices,
 };
+use bae_gpui_test_support::panicking_bug_reports;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, px, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled,
@@ -119,7 +120,7 @@ impl InspectorTest {
         let downloads = app.cx.new(|_| DownloadStore::default());
         let outputs = app.cx.new(|_| OutputStore::default());
         let calls = DesktopServices::outputs(handle.as_ref());
-        let output_calls = app.cx.new(|_| Outputs::new(calls));
+        let output_calls = app.cx.new(|_| Outputs::new(calls, panicking_bug_reports()));
         let commands = StorageInspectorCommands::new(
             LibrarySessionHandle::sync(handle.as_ref()),
             LibrarySessionHandle::downloads(handle.as_ref()),

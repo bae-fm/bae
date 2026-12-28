@@ -103,9 +103,10 @@ impl TrackActionsFixture {
         let calls = handle.outputs();
         let save_as = TrackSaveAs {
             export: handle.export(),
-            outputs: cx.new(|_| Outputs::new(calls)),
+            outputs: cx.new(|_| Outputs::new(calls, panicking_bug_reports())),
             last_save_preset: cx.new(|_| -> BridgeSavePreset { preset }),
             open_formats: Rc::new(|_, _| panic!("no sheet opens Settings")),
+            formats_failed: Rc::new(|error, _| panic!("a read of the formats failed: {error:?}")),
             choose_file,
             stack,
             theme,

@@ -2,9 +2,9 @@ use std::{future::Future, path::Path, sync::Arc};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    path_bytes, strings::Strings, BridgeError, BridgeSaveChoiceRow, BridgeSaveFilenamePiece,
-    BridgeSaveFolderPiece, BridgeSaveFormat, BridgeSavePreset, BridgeSavePresetWrite,
-    BridgeSaveQuality, BridgeSettings, BridgeTransfers,
+    diagnostics::BugReports, path_bytes, strings::Strings, BridgeError, BridgeSaveChoiceRow,
+    BridgeSaveFilenamePiece, BridgeSaveFolderPiece, BridgeSaveFormat, BridgeSavePreset,
+    BridgeSavePresetWrite, BridgeSaveQuality, BridgeSettings, BridgeTransfers,
 };
 use bae_gpui_bae_kit_store::{pulled, PulledValues};
 use gpui::{Context, EventEmitter};
@@ -36,9 +36,9 @@ pub trait OutputCalls: Send + Sync + 'static {
     ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static;
     /// The read of one save preset, by id, for the preset's edit sheet.
     fn subscribe_save_preset(&self, id: String) -> Arc<PulledValues<Option<BridgeSavePreset>>>;
-    /// The read of the save formats in the order a save panel's menu lists them, with the one its
-    /// pop-up shows chosen for the format `selected`.
-    fn subscribe_save_choice(&self, selected: String) -> SaveChoiceRead;
+    /// Core's read of the save formats in the order a save panel's menu lists them, with the one
+    /// its pop-up shows marked chosen for the format `selected`.
+    fn subscribe_save_choice(&self, selected: String) -> SaveChoiceRows;
     /// Add a new format after the others, as core makes it, and answer its id. Core names it
     /// from the stored formats in the same write, the number in the digits that start at
     /// `zero_digit`.
@@ -139,10 +139,10 @@ impl OutputCalls for AppHandleOutputs {
         pulled!(self.settings.subscribe_save_preset(id))
     }
 
-    fn subscribe_save_choice(&self, selected: String) -> SaveChoiceRead {
+    fn subscribe_save_choice(&self, selected: String) -> SaveChoiceRows {
         let source = self.settings.subscribe_save_choice(selected);
-        SaveChoiceRead {
-            values: pulled!(source.clone()),
+        SaveChoiceRows {
+            rows: pulled!(source.clone()),
             select: Box::new(move |id| source.select(id)),
         }
     }
@@ -210,11 +210,43 @@ impl OutputCalls for AppHandleOutputs {
     }
 }
 
-/// A save panel's read of the format its pop-up shows: the values core answers, and the call that
-/// moves the selection the answer is for.
+/// Moves the selection that the answers of a read of the save formats are for.
+type SelectFormat = Box<dyn Fn(String) -> Result<(), BridgeError>>;
+
+/// Core's answers of a save panel's read of the formats, and the call that moves their selection.
+pub struct SaveChoiceRows {
+    pub rows: Arc<PulledValues<Vec<BridgeSaveChoiceRow>>>,
+    pub select: SelectFormat,
+}
+
+/// The formats a save panel's pop-up lists, in menu order, and which of them it shows chosen.
+pub struct SaveChoices {
+    pub presets: Vec<BridgeSavePreset>,
+    /// The index in `presets` of the chosen format.
+    pub chosen: usize,
+}
+
+/// A save panel's read of the format its pop-up shows: the values, and the call that moves the
+/// selection the values are for.
 pub struct SaveChoiceRead {
-    pub values: Arc<PulledValues<Vec<BridgeSaveChoiceRow>>>,
-    pub select: Box<dyn Fn(String) -> Result<(), BridgeError>>,
+    pub values: Arc<PulledValues<SaveChoices>>,
+    pub select: SelectFormat,
+}
+
+impl SaveChoiceRead {
+    /// The read of `rows`, core's answers. An answer that marks no format chosen is a bug, which
+    /// goes to `reporter`, and the read fails with it.
+    fn new(SaveChoiceRows { rows, select }: SaveChoiceRows, reporter: BugReports) -> Self {
+        let values = PulledValues::try_map(rows, move |rows: Vec<BridgeSaveChoiceRow>| {
+            let Some(chosen) = rows.iter().position(|row| row.chosen) else {
+                let detail = "the read marked no format chosen";
+                reporter.report("Read the save formats", detail);
+                return Err(BridgeError::internal(detail));
+            };
+            Ok(SaveChoices { presets: rows.into_iter().map(|row| row.preset).collect(), chosen })
+        });
+        Self { values, select }
+    }
 }
 
 /// The id of a format the person added, emitted once core has saved it. An event, not state: each
@@ -225,13 +257,15 @@ pub struct AddedSavePreset(pub String);
 /// core.
 pub struct Outputs<C: OutputCalls> {
     calls: Arc<C>,
+    reporter: BugReports,
 }
 
 impl<C: OutputCalls> EventEmitter<AddedSavePreset> for Outputs<C> {}
 
 impl<C: OutputCalls> Outputs<C> {
-    pub fn new(calls: Arc<C>) -> Self {
-        Self { calls }
+    /// `reporter` hears of an answer of a read that lacks what core always gives.
+    pub fn new(calls: Arc<C>, reporter: BugReports) -> Self {
+        Self { calls, reporter }
     }
 
     pub fn enqueue_export(
@@ -269,8 +303,10 @@ impl<C: OutputCalls> Outputs<C> {
         self.calls.subscribe_save_preset(id)
     }
 
+    /// The read of the save formats in the order a save panel's menu lists them, with the one its
+    /// pop-up shows chosen for the format `selected`.
     pub fn subscribe_save_choice(&self, selected: String) -> SaveChoiceRead {
-        self.calls.subscribe_save_choice(selected)
+        SaveChoiceRead::new(self.calls.subscribe_save_choice(selected), self.reporter.clone())
     }
 
     /// Add a new format after the others and answer its id. When core saves it, this emits

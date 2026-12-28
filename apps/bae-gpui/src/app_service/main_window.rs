@@ -133,6 +133,10 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             outputs: outputs.clone(),
             last_save_preset: last_save_preset.clone(),
             open_formats: open_settings_on(SettingsPage::SaveAs),
+            formats_failed: {
+                let report = report.clone();
+                Rc::new(move |error, cx| report("Read the save formats", &error, cx))
+            },
             choose_file: host.choose_file.clone(),
             stack: stack.clone(),
             theme: theme.clone(),

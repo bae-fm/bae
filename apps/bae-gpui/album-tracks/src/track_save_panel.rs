@@ -1,6 +1,6 @@
 //! The *Save as* sheet of a track, and the system's save dialog that follows it.
 
-use std::{path::PathBuf, rc::Rc, sync::Arc};
+use std::{path::PathBuf, sync::Arc};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
@@ -56,13 +56,12 @@ impl<E: TrackSave> TrackSavePanel<E> {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let read_failed = failed.clone();
         let picker = SaveFormatPicker::new(
             &save.outputs,
             SaveFormatPickerParts {
                 last_used: save.last_save_preset.read(cx).clone(),
                 open_formats: save.open_formats,
-                failed: Rc::new(move |error, cx| read_failed(SaveFailure::Core(error), cx)),
+                failed: save.formats_failed,
                 stack: save.stack.clone(),
                 theme: save.theme.clone(),
                 strings: save.strings.clone(),

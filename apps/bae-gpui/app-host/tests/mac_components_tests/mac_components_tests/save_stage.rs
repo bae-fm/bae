@@ -7,14 +7,15 @@ use bae_gpui_album_tracks::{ChooseSaveFile, SaveFailed, TrackSaveAs};
 use bae_gpui_bae_kit::{
     bridge_save_codec_extension,
     bridge_words::LocalizedFailure,
+    diagnostics::BugReports,
     strings::Strings,
     theme::{GpuiTheme, GpuiWindowTheme},
-    BridgeSaveBitDepth, BridgeSaveCodec, BridgeSavePreset,
+    BridgeError, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSavePreset, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{LibrarySessionHandle, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
-use bae_gpui_components::{SaveFormatPicker, SaveFormatPickerParts};
+use bae_gpui_components::{FormatsFailed, SaveFormatPicker, SaveFormatPickerParts};
 use bae_gpui_fake_core::{
     FakeAlbumCommands, FakeAppHandle, FakeLibrary, FakeOutputs, RecordedCall,
 };
@@ -89,6 +90,10 @@ pub(crate) struct Saving {
     pub(crate) choose_file: ChooseSaveFile,
     /// The lines of the failures a Save as reported.
     pub(crate) failures: Rc<RefCell<Vec<String>>>,
+    /// Why reads of the formats failed, which the pop-ups and the sheets show.
+    pub(crate) formats_failures: Rc<RefCell<Vec<BridgeError>>>,
+    /// The bugs that the reads of the formats reported.
+    pub(crate) bugs: Arc<RecordingBugReporter>,
 }
 
 impl Saving {
@@ -124,7 +129,9 @@ impl Saving {
         commands(&mut library.album_writes);
         let handle = stage.app.host.prepared(Arc::new(library)).open(false).unwrap();
         let calls = handle.outputs();
-        let outputs = stage.app.cx.new(|_| Outputs::new(calls));
+        let bugs = Arc::new(RecordingBugReporter::default());
+        let reporter = BugReports::new(bugs.clone());
+        let outputs = stage.app.cx.new(|_| Outputs::new(calls, reporter));
         let last_used = stage.app.cx.new(|_| last);
         stage.app.settle().unwrap();
         let dialogs = Rc::<RefCell<Vec<Asked>>>::default();
@@ -146,6 +153,8 @@ impl Saving {
             dialogs,
             choose_file,
             failures: Rc::default(),
+            formats_failures: Rc::default(),
+            bugs,
         }
     }
 
@@ -155,6 +164,7 @@ impl Saving {
         let window = self.stage.window;
         let last_used = self.last_used.clone();
         let outputs = self.outputs.clone();
+        let failed = self.formats_failed();
         let picker = self
             .stage
             .app
@@ -164,7 +174,7 @@ impl Saving {
                     let parts = SaveFormatPickerParts {
                         last_used: last_used.read(cx).clone(),
                         open_formats: Rc::new(move |_, _| *edited.borrow_mut() += 1),
-                        failed: Rc::new(|error, _| panic!("{error:?}")),
+                        failed,
                         stack: stage.stack.clone(),
                         theme: stage.theme.clone(),
                         strings: stage.strings.clone(),
@@ -182,6 +192,12 @@ impl Saving {
         picker
     }
 
+    /// Records in `formats_failures` why a read of the formats failed.
+    fn formats_failed(&self) -> FormatsFailed {
+        let failures = self.formats_failures.clone();
+        Rc::new(move |error, _| failures.borrow_mut().push(error))
+    }
+
     fn save_as(&self, stage: &SaveStage) -> TrackSaveAs<FakeOutputs, FakeAlbumCommands> {
         let edited = self.edited.clone();
         TrackSaveAs {
@@ -189,6 +205,7 @@ impl Saving {
             outputs: self.outputs.clone(),
             last_save_preset: self.last_used.clone(),
             open_formats: Rc::new(move |_, _| *edited.borrow_mut() += 1),
+            formats_failed: self.formats_failed(),
             choose_file: self.choose_file.clone(),
             stack: stage.stack.clone(),
             theme: stage.theme.clone(),
@@ -331,6 +348,9 @@ impl Saving {
     }
 
     pub(crate) fn finish(self) {
+        let failures = self.formats_failures.borrow();
+        assert!(failures.is_empty(), "no read of the formats failed: {failures:?}");
+        drop(failures);
         self.stage.finish();
     }
 }

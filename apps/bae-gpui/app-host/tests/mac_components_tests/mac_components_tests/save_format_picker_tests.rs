@@ -1,11 +1,14 @@
 //! The format pop-up of a save over the fake core's formats.
 
-use bae_gpui_bae_kit::BridgeSavePreset;
+use bae_gpui_bae_kit::{
+    bridge_words::LocalizedFailure, BridgeError, BridgeErrorCategory, BridgeSavePreset,
+};
 use bae_gpui_bae_kit_services::LibrarySessionHandle;
 use bae_gpui_services::outputs::AddedSavePreset;
 use gpui::TestAppContext;
 
 use super::save_stage::{flac, mp3, Saving};
+use crate::test_strings::english;
 
 fn two() -> Vec<BridgeSavePreset> {
     vec![flac("a", "FLAC"), mp3("b", "Phone")]
@@ -170,5 +173,27 @@ async fn deleting_the_chosen_format_shows_the_last_used(_cx: &mut TestAppContext
     saving.run(write);
     assert_eq!(saving.chosen(&picker).0, "a");
     assert_eq!(painted(&mut saving), ["FLAC"]);
+    saving.finish();
+}
+
+#[gpui::test]
+async fn a_read_with_no_chosen_format_fails(_cx: &mut TestAppContext) {
+    let mut saving = Saving::open(two(), "b", |_| {}).await;
+    let picker = saving.add_picker();
+
+    saving.handle.settings().stored.mark_no_format_chosen();
+    saving.stage.app.settle().unwrap();
+
+    let failures = saving.formats_failures.take();
+    let [failure] = failures.as_slice() else { panic!("one failed read: {failures:?}") };
+    assert!(matches!(
+        failure,
+        BridgeError::Diagnostic { category: BridgeErrorCategory::Internal, .. }
+    ));
+    assert_eq!(failure.localized_line(&english()).as_deref(), Some("Something went wrong."));
+    let report = ("Read the save formats".into(), "the read marked no format chosen".into());
+    assert_eq!(saving.bugs.reports(), [report]);
+    assert_eq!(saving.chosen(&picker).0, "b");
+    assert_eq!(painted(&mut saving), ["Phone"]);
     saving.finish();
 }

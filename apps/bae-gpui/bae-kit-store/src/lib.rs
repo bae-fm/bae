@@ -66,13 +66,21 @@ impl<T: 'static> PulledValues<T> {
         source: Arc<S>,
         convert: impl Fn(S::Value) -> T + Send + Sync + 'static,
     ) -> Arc<Self> {
+        Self::try_map(source, move |value| Ok(convert(value)))
+    }
+
+    /// [`PulledValues::map`] with a `convert` that can fail the read.
+    pub fn try_map<S: PulledSubscription>(
+        source: Arc<S>,
+        convert: impl Fn(S::Value) -> Result<T, BridgeError> + Send + Sync + 'static,
+    ) -> Arc<Self> {
         let convert = Arc::new(convert);
         let cancel = source.clone();
         Self::new(
             move || {
                 let pull = source.clone().next();
                 let convert = convert.clone();
-                async move { pull.await.map(|value| convert(value)) }
+                async move { pull.await.and_then(|value| convert(value)) }
             },
             move || cancel.clone().cancel(),
         )

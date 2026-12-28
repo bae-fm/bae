@@ -142,9 +142,10 @@ impl SmokePage {
         let last_save_preset = cx.new(|_| format);
         let save_as = TrackSaveAs {
             export: handle.export(),
-            outputs: cx.new(|_| Outputs::new(outputs.clone())),
+            outputs: cx.new(|_| Outputs::new(outputs.clone(), panicking_bug_reports())),
             last_save_preset: last_save_preset.clone(),
             open_formats: Rc::new(|_, _| panic!("no sheet opens Settings")),
+            formats_failed: Rc::new(|error, _| panic!("{error:?}")),
             choose_file: Rc::new(|_, _, _, _, _| panic!("no track is saved")),
             stack: stack.clone(),
             theme: theme.clone(),
@@ -167,7 +168,7 @@ impl SmokePage {
             handle.release_editor(),
             LibrarySessionHandle::sync(handle.as_ref()),
             handle.downloads(),
-            cx.new(|_| Outputs::new(outputs)),
+            cx.new(|_| Outputs::new(outputs, panicking_bug_reports())),
             config.clone(),
             last_save_preset,
             OutputFolderFile::new(&self.preferences),

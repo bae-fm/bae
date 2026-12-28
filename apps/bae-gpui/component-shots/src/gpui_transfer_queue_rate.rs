@@ -19,6 +19,7 @@ use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use bae_gpui_storage_manager::{
     GpuiTransferQueueRate, QueuePauses, QueueStores, StorageBarLook, TransferQueue,
 };
+use bae_gpui_test_support::panicking_bug_reports;
 use gpui::{AnyElement, App, AppContext, Entity, IntoElement, Window};
 
 use crate::scenes::{component, preview, ComponentDraw};
@@ -84,7 +85,7 @@ pub(super) fn pauses(cx: &mut App) -> QueuePauses {
     QueuePauses::new(
         LibrarySessionHandle::sync(handle.as_ref()),
         handle.downloads(),
-        cx.new(|_| Outputs::new(outputs)),
+        cx.new(|_| Outputs::new(outputs, panicking_bug_reports())),
         UnansweredCount::default(),
         |error, _| panic!("{error}"),
     )

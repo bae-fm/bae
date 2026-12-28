@@ -26,6 +26,7 @@ use bae_gpui_services::{
     subsonic_store::SubsonicStore,
 };
 use bae_gpui_storage_manager::{QueuePauses, StorageBarLook};
+use bae_gpui_test_support::panicking_bug_reports;
 use bae_gpui_work_budgets::{activity_push, WorkBudget};
 use gpui::{
     div, px, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled,
@@ -106,7 +107,7 @@ impl Activity {
             let pauses = QueuePauses::new(
                 LibrarySessionHandle::sync(library.as_ref()),
                 library.downloads(),
-                cx.new(|_| Outputs::new(outputs)),
+                cx.new(|_| Outputs::new(outputs, panicking_bug_reports())),
                 count,
                 |error, _| panic!("a pause was refused: {error}"),
             );

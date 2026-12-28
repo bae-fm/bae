@@ -5028,6 +5028,16 @@ reason = "The empty library and the empty Import tab have one button, which the 
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/MacComponentsTests/SaveFormatPickerTests.swift::aReadWithNoChosenFormatFails",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/mac_components_tests/mac_components_tests/save_format_picker_tests.rs::a_read_with_no_chosen_format_fails",
+    "apps/bae-gpui/grid-test-support/src/main_window/album_page_track_menu_tests.rs::a_failed_read_of_the_formats_takes_no_save_title",
+]
+reason = "GPUI checks the pop-up's read, and apart from it the alert that a track's Save as shows."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportFolderEntryTests.swift::aFileIsRefused",
     "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportFolderEntryTests.swift::everyDroppedFolderIsTakenIn",
 ]
@@ -5237,5 +5247,4 @@ reason = "One of the two GPUI tests starts the other in a display of its own."
 [[owed]]
 tests = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ListReadBugTests.swift::aCountWithoutItsTotalShowsAsFailed",
-    "apps/bae-macos/bae/TestModules/baeTests/MacComponentsTests/SaveFormatPickerTests.swift::aReadWithNoChosenFormatFails",
 ]

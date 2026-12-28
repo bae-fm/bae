@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     BridgeSavePreset, BridgeSavePresetWrite, BridgeSaveQuality,
 };
 use bae_gpui_bae_kit_store::PulledValues;
-use bae_gpui_services::outputs::{OutputCalls, SaveChoiceRead};
+use bae_gpui_services::outputs::{OutputCalls, SaveChoiceRows};
 
 use crate::FakeSettings;
 
@@ -63,7 +63,7 @@ impl OutputCalls for FakeOutputs {
         self.settings.stored.subscribe_save_preset(id)
     }
 
-    fn subscribe_save_choice(&self, selected: String) -> SaveChoiceRead {
+    fn subscribe_save_choice(&self, selected: String) -> SaveChoiceRows {
         self.settings.stored.subscribe_save_choice(selected)
     }
 

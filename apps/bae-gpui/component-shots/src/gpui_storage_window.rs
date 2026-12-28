@@ -14,6 +14,7 @@ use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use bae_gpui_storage_manager::{
     ChooseFolder, GpuiStorageWindow, StorageWindowApp, StorageWindowLibrary,
 };
+use bae_gpui_test_support::panicking_bug_reports;
 use gpui::{
     div, px, AnyElement, AnyWindowHandle, App, AppContext, Context, Decorations,
     HeadlessAppContext, IntoElement, ParentElement, Render, Styled, Tiling, Window,
@@ -125,7 +126,7 @@ fn draw(board: Option<fn() -> StorageBoard>, window: &mut Window, cx: &mut App) 
             release_editor: std::sync::Arc::new(FakeReleaseEditor::new(library.host.line.clone())),
             sync: LibrarySessionHandle::sync(handle.as_ref()),
             downloads: handle.downloads(),
-            outputs: cx.new(|_| Outputs::new(handle.outputs())),
+            outputs: cx.new(|_| Outputs::new(handle.outputs(), panicking_bug_reports())),
             config: cx.new(|_| fake_config("storage")),
             last_save_preset: cx.new(|_| save_preset),
             time_zone,

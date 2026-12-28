@@ -105,7 +105,7 @@ fn delete_save_preset() {
     change(
         handle.answers(),
         "delete_save_preset",
-        choice.values,
+        choice.rows,
         || settings.stored.delete_save_preset(preset.id.clone()),
         |choices, ()| {
             assert!(matches!(choices.as_slice(), [row] if row.chosen && row.preset.id == "flac"))

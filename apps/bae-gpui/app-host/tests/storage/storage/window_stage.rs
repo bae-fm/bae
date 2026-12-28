@@ -35,6 +35,7 @@ use bae_gpui_services::{
 use bae_gpui_storage_manager::{
     ChooseFolder, GpuiStorageWindow, StorageWindowApp, StorageWindowLibrary,
 };
+use bae_gpui_test_support::panicking_bug_reports;
 use gpui::{
     AnyWindowHandle, AppContext, Bounds, Entity, Modifiers, MouseButton, MouseDownEvent,
     MouseUpEvent, Pixels, PlatformInput, Point, Subscription,
@@ -306,7 +307,8 @@ impl WindowStage {
                         release_editor,
                         sync: LibrarySessionHandle::sync(handle.as_ref()),
                         downloads: handle.downloads(),
-                        outputs: cx.new(|_| Outputs::new(handle.outputs())),
+                        outputs: cx
+                            .new(|_| Outputs::new(handle.outputs(), panicking_bug_reports())),
                         config: cx.new(|_| fake_config("storage")),
                         last_save_preset: cx.new(|_| save_preset),
                         time_zone,

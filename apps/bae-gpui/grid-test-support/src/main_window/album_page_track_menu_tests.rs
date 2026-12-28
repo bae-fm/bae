@@ -1,4 +1,4 @@
-//! A track's *New playlist…* on an album's page in the main window.
+//! A track's menu on an album's page in the main window.
 
 use bae_gpui_app_host::FakeApp;
 use bae_gpui_work_budgets::{album_page_sheet, cancel_sheet_in_main_window};
@@ -46,5 +46,27 @@ async fn cancelling_the_new_playlist(_cx: &mut TestAppContext) {
     app.settle().unwrap();
     assert!(!paints(&mut app, "Who sees it"));
     assert!(app.host.line.arguments("create_of_picked").is_empty());
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_failed_read_of_the_formats_takes_no_save_title(_cx: &mut TestAppContext) {
+    let mut app = open(|library| {
+        library.album_writes.suggested_name = Some(Ok("Album 1 Track 1-02".into()));
+    })
+    .await;
+    open_first_album(&mut app, &page(1, &["release-1"], "release-1"));
+    let track = at(&mut app, "Album 1 Track 1-02");
+    right_click(&mut app.window, track);
+    app.settle().unwrap();
+    let save_as = at(&mut app, "Save as…");
+    click(&mut app.window, save_as);
+    app.settle().unwrap();
+
+    app.host.opened_settings().stored.mark_no_format_chosen();
+    app.settle().unwrap();
+
+    assert!(paints(&mut app, "Something went wrong."));
+    assert!(!paints(&mut app, "Export failed"));
     app.finish();
 }

@@ -26,7 +26,7 @@ use bae_gpui_services::{
     outputs::{AddedSavePreset, Outputs},
     subsonic_server::SubsonicServer,
 };
-use bae_gpui_test_support::Settling;
+use bae_gpui_test_support::{panicking_bug_reports, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity, TestAppContext};
 
@@ -53,7 +53,7 @@ impl ServiceTest {
     /// The library's export queue and save formats, as a screen calls them.
     fn outputs(&self, cx: &mut TestAppContext) -> Entity<Outputs<FakeOutputs>> {
         let calls = self.handle.outputs();
-        cx.new(|_| Outputs::new(calls))
+        cx.new(|_| Outputs::new(calls, panicking_bug_reports()))
     }
 
     /// The library's sync, as a screen calls it.
@@ -353,10 +353,11 @@ fn save_choice_read_answers_the_rows(cx: &mut TestAppContext) {
     let choice = test
         .outputs(cx)
         .read_with(cx, |outputs, _| outputs.subscribe_save_choice(stored.id.clone()));
-    let rows = test.follow(choice.values, cx);
-    let chosen: Vec<_> = rows.borrow().as_ref().expect("The rows were read").to_vec();
-    assert_eq!(chosen.len(), 1);
-    assert!(chosen[0].chosen);
+    let read = test.follow(choice.values, cx);
+    let shown = read.borrow();
+    let shown = shown.as_ref().expect("The formats were read");
+    assert_eq!(shown.presets.len(), 1);
+    assert_eq!(shown.chosen, 0);
     (choice.select)(stored.id.clone()).unwrap();
     assert!(test.line.calls().contains(&RecordedCall::new("save_choice.select", &stored.id)));
     test.finish("Read the save formats a save panel lists");

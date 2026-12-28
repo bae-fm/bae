@@ -318,7 +318,7 @@ impl<H: DesktopServices> AppService<H> {
     fn outputs(&self, cx: &mut App) -> Entity<Outputs<H::Outputs>> {
         let outputs = self.outputs.get_or_init(|| {
             let calls = self.shared.handle().outputs();
-            cx.new(|_| Outputs::new(calls))
+            cx.new(|_| Outputs::new(calls, self.reporter.clone()))
         });
         outputs.clone()
     }

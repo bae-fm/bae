@@ -16,6 +16,7 @@ use bae_gpui_storage_manager::{
     GpuiStorageFooter, GpuiTransferQueueRate, QueuePauseButton, QueuePauses, QueueStores,
     StorageSummary,
 };
+use bae_gpui_test_support::panicking_bug_reports;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, TestAppContext, Window,
@@ -61,7 +62,7 @@ impl Footer {
             let pauses = QueuePauses::new(
                 LibrarySessionHandle::sync(handle.as_ref()),
                 handle.downloads(),
-                cx.new(|_| Outputs::new(calls)),
+                cx.new(|_| Outputs::new(calls, panicking_bug_reports())),
                 count,
                 move |error, _| refused.borrow_mut().push(error),
             );

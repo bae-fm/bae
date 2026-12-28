@@ -213,9 +213,10 @@ fn parts(cover: bool, window: &mut Window, cx: &mut App) -> Parts {
     let calls = handle.outputs();
     let save_as = TrackSaveAs {
         export: handle.export(),
-        outputs: cx.new(|_| Outputs::new(calls)),
+        outputs: cx.new(|_| Outputs::new(calls, panicking_bug_reports())),
         last_save_preset: cx.new(|_| preset),
         open_formats: Rc::new(|_, _| unreachable!("a shot opens no sheet")),
+        formats_failed: Rc::new(|_, _| unreachable!("a shot opens no sheet")),
         choose_file: Rc::new(|_, _, _, _, _| None),
         stack: stack(window, cx),
         theme,

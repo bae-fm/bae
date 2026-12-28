@@ -10,6 +10,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{Presentations, WindowAction};
+use bae_gpui_components::FormatsFailed;
 use bae_gpui_services::{
     file_panels::{FilePanelError, PathAnswer},
     outputs::{OutputCalls, Outputs},
@@ -34,7 +35,7 @@ pub type ChooseSaveFile = Rc<
 /// Why a Save as did not save.
 #[derive(Debug)]
 pub enum SaveFailure {
-    /// Core's read of the formats or of the name, or its write of the file.
+    /// Core's read of the name, or its write of the file.
     Core(BridgeError),
     Dialog(FilePanelError),
 }
@@ -73,6 +74,8 @@ pub struct TrackSaveAs<C: OutputCalls, E: TrackSave> {
     pub last_save_preset: Entity<BridgeSavePreset>,
     /// Open the settings that edit the save formats.
     pub open_formats: WindowAction,
+    /// Show why the sheet's read of the formats failed, which fails no save.
+    pub formats_failed: FormatsFailed,
     pub choose_file: ChooseSaveFile,
     /// The window's stack, which shows the sheet.
     pub stack: Entity<Presentations>,
@@ -87,6 +90,7 @@ impl<C: OutputCalls, E: TrackSave> Clone for TrackSaveAs<C, E> {
             outputs: self.outputs.clone(),
             last_save_preset: self.last_save_preset.clone(),
             open_formats: self.open_formats.clone(),
+            formats_failed: self.formats_failed.clone(),
             choose_file: self.choose_file.clone(),
             stack: self.stack.clone(),
             theme: self.theme.clone(),

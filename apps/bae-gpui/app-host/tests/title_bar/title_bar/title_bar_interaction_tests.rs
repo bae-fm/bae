@@ -171,7 +171,7 @@ impl Bar {
             let pauses = QueuePauses::new(
                 LibrarySessionHandle::sync(library.as_ref()),
                 library.downloads(),
-                cx.new(|_| Outputs::new(outputs)),
+                cx.new(|_| Outputs::new(outputs, panicking_bug_reports())),
                 count.clone(),
                 |error, _| panic!("a pause was refused: {error}"),
             );
