@@ -24,9 +24,9 @@ pub struct BridgePersonWork {
     pub page_work_id: String,
 }
 
-/// The pages a membership section's Discogs data notices open, one for each
-/// view of the section: the page of the person's Discogs record, absent where
-/// the view shows no membership that Discogs named.
+/// The pages a section's Discogs data notices open, one for each view of the
+/// section: the page of the person's Discogs record, absent where the view
+/// shows no membership, or no album the library lacks, that Discogs named.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeMembershipDiscogsPages {
     /// For the rows the person's page shows.

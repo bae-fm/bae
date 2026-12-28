@@ -318,6 +318,13 @@ impl From<bae_records::ImageReadError> for BridgeError {
     }
 }
 
+/// A catalog's cover that could not be had, in the class core gave it.
+impl From<bae_records::CatalogCoverError> for BridgeError {
+    fn from(error: bae_records::CatalogCoverError) -> Self {
+        BridgeError::categorized(error.category(), &error)
+    }
+}
+
 /// A failed read or write of bae's directory, in the class core gave it.
 impl From<bae_app_dir::AppDirError> for BridgeError {
     fn from(error: bae_app_dir::AppDirError) -> Self {

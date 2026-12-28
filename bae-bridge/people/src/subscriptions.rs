@@ -46,6 +46,48 @@ impl BridgePeople {
         )
     }
 
+    /// The sections the page of the person `person_id` lists, each with how
+    /// many albums, works or people it lists and how many the library holds,
+    /// for a page that fits `tiles_per_row` tiles in a row, and whether each
+    /// list of what the catalogs list is saved whole.
+    pub fn subscribe_person_listing(
+        &self,
+        person_id: String,
+        tiles_per_row: u64,
+    ) -> Arc<crate::PersonListingSubscription> {
+        crate::screens::person_listing(
+            self.services.subscribe_person_listing(&person_id, tiles_per_row),
+            self.runtime.clone(),
+        )
+    }
+
+    /// Read the window around the rows `rows` on screen of the list of one
+    /// section of the page of the person `person_id`: the library's items,
+    /// then what the catalogs list beyond them.
+    pub fn subscribe_person_listing_view(
+        &self,
+        person_id: String,
+        section: crate::types::BridgeCataloguedSection,
+        rows: bae_bridge_shared::lists::view::BridgeRowsOnScreen,
+    ) -> Result<Arc<crate::PersonListingViewSubscription>, BridgeError> {
+        let kind = section.into_kind()?;
+        let reads = self.services.person_listing_list(person_id, kind);
+        let handle = self.services.open_list_view(reads, rows);
+        Ok(crate::screens::listing::list_view(handle, self.runtime.clone()))
+    }
+
+    /// How many rows the list of one section of the page of the person
+    /// `person_id` has, and how many items they show.
+    pub fn subscribe_person_listing_count(
+        &self,
+        person_id: String,
+        section: crate::types::BridgeCataloguedSection,
+    ) -> Result<Arc<PeopleListCountSubscription>, BridgeError> {
+        let kind = section.into_kind()?;
+        let live = self.services.subscribe_person_listing_count(&person_id, &kind);
+        Ok(list_count(live, self.runtime.clone()))
+    }
+
     /// The pictures kept for the person `person_id`.
     pub fn subscribe_person_pictures(
         &self,

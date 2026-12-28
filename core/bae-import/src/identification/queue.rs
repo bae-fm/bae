@@ -2,6 +2,7 @@
 //! publishes into the candidate runtime.
 
 use super::*;
+use bae_catalogs::providers::Awaiting;
 use std::collections::{BTreeSet, VecDeque};
 use tokio::task::JoinSet;
 
@@ -486,7 +487,7 @@ pub(super) async fn run(
     // The work whose calls the catalogs admit as awaited. Nothing is awaited
     // as the queue starts, whatever a queue before it left awaited.
     let mut awaited = BTreeSet::new();
-    context.catalogs.await_identification(&awaited);
+    context.catalogs.await_work(Awaiting::Identification, &awaited);
     #[cfg(any(test, feature = "test-utils"))]
     let mut waiting_for_drain: Vec<(super::Drain, tokio::sync::oneshot::Sender<()>)> = Vec::new();
     #[cfg(any(test, feature = "test-utils"))]
@@ -499,7 +500,7 @@ pub(super) async fn run(
     loop {
         let now_awaited = queue.awaited_work();
         if now_awaited != awaited {
-            context.catalogs.await_identification(&now_awaited);
+            context.catalogs.await_work(Awaiting::Identification, &now_awaited);
             awaited = now_awaited;
         }
         fill_slots(context, &mut queue).await;

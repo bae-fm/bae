@@ -7,7 +7,9 @@ use crate::types::BridgeAlbumAppearance;
 use bae_bridge_shared::reads::album_card::AlbumGridCard;
 use bae_store::list_windows::{sql_bound, window_with_start, OrderKey, SortValue, WindowWithStart};
 use bae_store::query::to_u64;
-use bae_store::{exactly_one, statement_optional, DbError, ListWindow, Store, WindowRead};
+use bae_store::{
+    exactly_one, statement_optional, DbError, ListWindow, ReadContext, Store, WindowRead,
+};
 use bae_types::credit_role::{CreditColumns, CreditedAs};
 use bae_views::person_page::PersonSectionKind;
 
@@ -40,7 +42,7 @@ coven::fragment!(
 );
 
 /// The stored role a section lists.
-fn selected_role(kind: &PersonSectionKind) -> Option<CreditColumns> {
+pub(crate) fn selected_role(kind: &PersonSectionKind) -> Option<CreditColumns> {
     match kind {
         PersonSectionKind::Role(role) => {
             Some(CreditedAs { role: role.clone(), qualifiers: Vec::new() }.columns())
@@ -53,7 +55,7 @@ fn selected_role(kind: &PersonSectionKind) -> Option<CreditColumns> {
 }
 
 /// Bind the selected role's stored columns together.
-fn role_parameters(role: Option<&CreditColumns>) -> (Option<String>, Option<String>) {
+pub(crate) fn role_parameters(role: Option<&CreditColumns>) -> (Option<String>, Option<String>) {
     match role {
         Some(role) => (Some(role.role.to_string()), role.role_words.clone()),
         None => (None, None),
@@ -121,13 +123,24 @@ coven::read!(
 "#
 );
 
-// How many albums a person's section lists.
-coven::read!(
-    PersonAlbumCount(artist: String, role: Option<String>, role_words: Option<String>) { entries: i64 },
+// How many albums a person's section lists, one row.
+coven::fragment!(
+    SectionAlbumCount complete(artist: String, role: Option<String>, role_words: Option<String>) {
+        entries: sql
+    },
     r#"
     SELECT COUNT(*) AS entries
     FROM @crate::reads::person_albums::PersonSectionAlbum(artist: :artist, role: :role, role_words: :role_words) AS member
     JOIN @bae_views::fragments::AlbumListing AS listing ON listing.album_id = member.member_album
+"#
+);
+
+// [`SectionAlbumCount`] as a statement of its own.
+coven::read!(
+    PersonAlbumCount(artist: String, role: Option<String>, role_words: Option<String>) { entries: i64 },
+    r#"
+    SELECT counted.entries
+    FROM @crate::reads::person_albums::SectionAlbumCount(artist: :artist, role: :role, role_words: :role_words) AS counted
 "#
 );
 
@@ -222,6 +235,17 @@ pub(crate) async fn person_album_key_at(
     kind: &PersonSectionKind,
     position: u64,
 ) -> Result<Option<OrderKey>, DbError> {
+    let (artist, kind) = (artist.to_string(), kind.clone());
+    store.read(move |sql| person_album_key_at_on(&sql, &artist, &kind, position)).await
+}
+
+/// [`person_album_key_at`] on a read's snapshot.
+pub(crate) fn person_album_key_at_on(
+    sql: &ReadContext<'_>,
+    artist: &str,
+    kind: &PersonSectionKind,
+    position: u64,
+) -> Result<Option<OrderKey>, DbError> {
     let (role, role_words) = role_parameters(selected_role(kind).as_ref());
     let statement = PersonAlbumKeyAtParams {
         artist: artist.to_string(),
@@ -229,12 +253,61 @@ pub(crate) async fn person_album_key_at(
         role_words,
         index: sql_bound(position),
     };
-    store
-        .read(move |sql| {
-            Ok(statement_optional(&sql, &statement)?
-                .map(|row| OrderKey::new(vec![row.order_key_0, row.order_key_1, row.order_key_2])))
-        })
-        .await
+    Ok(statement_optional(sql, &statement)?
+        .map(|row| OrderKey::new(vec![row.order_key_0, row.order_key_1, row.order_key_2])))
+}
+
+/// The read of how many rows the section `kind` of `artist`'s page lists and
+/// how many albums they show, as a list of parts reads them.
+pub(crate) fn person_album_total_read(
+    artist: &str,
+    kind: &PersonSectionKind,
+) -> coven::ReadAs<(i64, i64)> {
+    coven::ReadAs::new(person_album_count_read(artist, selected_role(kind).as_ref()), |row| {
+        (row.entries, row.entries)
+    })
+}
+
+/// How many albums the section `kind` of `artist`'s page lists, on a read's
+/// snapshot.
+pub(crate) fn person_album_count_on(
+    sql: &ReadContext<'_>,
+    artist: &str,
+    kind: &PersonSectionKind,
+) -> Result<i64, DbError> {
+    let statement = person_album_count_read(artist, selected_role(kind).as_ref());
+    Ok(bae_store::statement_row(sql, &statement)?.entries)
+}
+
+/// The read of the cards in `window` of the section `kind` of `artist`'s page,
+/// each made a row by `entry`, with its key.
+pub(crate) fn person_album_entries_read<Entry: 'static>(
+    artist: &str,
+    kind: &PersonSectionKind,
+    window: &ListWindow,
+    entry: fn(AlbumGridCard) -> Entry,
+) -> Result<coven::ReadAs<(Entry, OrderKey)>, DbError> {
+    person_album_rows_read(artist, selected_role(kind).as_ref(), window, entry)
+}
+
+/// The read of how many albums of the section `kind` of `artist`'s page come
+/// before the key `key`.
+pub(crate) fn person_album_before_read(
+    artist: &str,
+    kind: &PersonSectionKind,
+    key: &OrderKey,
+) -> Result<coven::ReadAs<u64>, DbError> {
+    let [order_key_0, order_key_1, order_key_2] = album_key_values(key)?;
+    let (role, role_words) = role_parameters(selected_role(kind).as_ref());
+    let statement = PersonAlbumsBeforeParams {
+        artist: artist.to_string(),
+        role,
+        role_words,
+        order_key_0,
+        order_key_1,
+        order_key_2,
+    };
+    Ok(coven::ReadAs::new(statement, |row| row.entries))
 }
 
 /// The three values an album section's order `key` holds.
@@ -250,7 +323,7 @@ fn person_album_window_read(
     role: Option<&CreditColumns>,
     window: &ListWindow,
 ) -> Result<WindowWithStart<coven::ReadAs<(AlbumGridCard, OrderKey)>>, DbError> {
-    let rows = person_album_rows_read(artist, role, window)?;
+    let rows = person_album_rows_read(artist, role, window, std::convert::identity)?;
     window_with_start(window, rows, |key| {
         let [order_key_0, order_key_1, order_key_2] = album_key_values(key)?;
         let (role, role_words) = role_parameters(role);
@@ -267,20 +340,23 @@ fn person_album_window_read(
 }
 
 /// The read of the cards in `window` of an album section, each with its key.
-fn person_album_rows_read(
+fn person_album_rows_read<Entry: 'static>(
     artist: &str,
     role: Option<&CreditColumns>,
     window: &ListWindow,
-) -> Result<coven::ReadAs<(AlbumGridCard, OrderKey)>, DbError> {
+    entry: fn(AlbumGridCard) -> Entry,
+) -> Result<coven::ReadAs<(Entry, OrderKey)>, DbError> {
     let artist = artist.to_string();
     let (role, role_words) = role_parameters(role);
     let limit = sql_bound(window.limit);
     Ok(match &window.from {
-        None => {
-            coven::ReadAs::new(PersonAlbumTopParams { artist, role, role_words, limit }, |row| {
-                (row.card, OrderKey::new(vec![row.order_key_0, row.order_key_1, row.order_key_2]))
-            })
-        }
+        None => coven::ReadAs::new(
+            PersonAlbumTopParams { artist, role, role_words, limit },
+            move |row| {
+                let key = OrderKey::new(vec![row.order_key_0, row.order_key_1, row.order_key_2]);
+                (entry(row.card), key)
+            },
+        ),
         Some(from) => {
             let [order_key_0, order_key_1, order_key_2] = album_key_values(from)?;
             coven::ReadAs::new(
@@ -293,11 +369,10 @@ fn person_album_rows_read(
                     order_key_2,
                     limit,
                 },
-                |row| {
-                    (
-                        row.card,
-                        OrderKey::new(vec![row.order_key_0, row.order_key_1, row.order_key_2]),
-                    )
+                move |row| {
+                    let key =
+                        OrderKey::new(vec![row.order_key_0, row.order_key_1, row.order_key_2]);
+                    (entry(row.card), key)
                 },
             )
         }

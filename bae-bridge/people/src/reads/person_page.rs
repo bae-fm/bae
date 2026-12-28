@@ -6,7 +6,7 @@ use bae_store::query::to_u64;
 use bae_store::{DbError, Store, WindowRead};
 
 /// How many rows of tiles an *Albums* or a role section shows.
-const TILE_ROWS_SHOWN: i64 = 2;
+pub(crate) const TILE_ROWS_SHOWN: i64 = 2;
 /// How many works the *Works* section shows, and how many rows *Members* and
 /// *Member of* show.
 pub(crate) const ROWS_SHOWN: i64 = 5;

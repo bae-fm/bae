@@ -6,11 +6,11 @@ use bae_bridge_shared::lists::reads::{list_reads, list_window};
 use bae_store::live_query::LiveValues;
 
 impl PeopleServices {
-    pub(crate) fn open_list_view(
+    pub(crate) fn open_list_view<Rows: Clone + PartialEq + Send + Sync + 'static>(
         &self,
-        reads: ListReads,
+        reads: bae_bridge_shared::lists::view::ListReads<Rows>,
         visible: bae_bridge_shared::lists::view::BridgeRowsOnScreen,
-    ) -> crate::lists::ListViewHandle {
+    ) -> bae_bridge_shared::lists::view::ListViewHandle<Rows> {
         bae_bridge_shared::lists::reads::open_list_view(self.library.manager(), reads, visible)
     }
 

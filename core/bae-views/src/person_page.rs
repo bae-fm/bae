@@ -21,15 +21,12 @@ pub enum PersonSectionKind {
     Role(CreditRole),
 }
 
-// Each album or work that a section of the page of each person of `keys` lists,
-// one row for each: its holder, the section's kind ('albums', 'works', 'members', 'member_of' or 'role'), the
-// role of a role section, where the section comes in the page's order
-// (albums, works, members, member of, then each role, musicians before
-// production before the rest) and the item. An album a person holds a role on through several
-// credits is one item. Each part starts from `keys`, so SQLite reads only their
-// rows.
+// Each album of the library that the *Albums* or a role section of the page of
+// each person of `keys` lists, one row for each way it is listed, in the
+// columns of [`PersonSectionItem`]. Each part starts from `keys`, so SQLite
+// reads only their rows.
 coven::fragment!(
-    PersonSectionItem with keys(person_id TEXT) {
+    PersonCreditedAlbum with keys(person_id TEXT) {
         item_holder: sql,
         item_kind: sql,
         item_role: sql,
@@ -43,11 +40,55 @@ coven::fragment!(
     FROM keys
     CROSS JOIN album_person_link AS link ON link.person_id = keys.person_id
     UNION ALL
-    SELECT listing.person_id, 'works', NULL, NULL, 1, listing.item_id
+    SELECT held.holder_id, 'role', held.held_role, held.held_role_words, 4 + held.held_rank,
+           held.held_album
+    FROM @bae_records::records::person_role_fragments::PersonRoleCredit(
+             holders: (SELECT * FROM keys)) AS held
+    CROSS JOIN album_listing AS listing ON listing.album_id = held.held_album
+"#
+);
+
+// Each work that the *Works* section of the page of each person of `keys`
+// lists, the parts beneath the works among them: `item_place` is 0 for a work
+// and more for a part.
+coven::fragment!(
+    PersonCreditedWork with keys(person_id TEXT) {
+        item_holder: sql,
+        item_id: sql,
+        item_place: sql
+    },
+    r#"
+    SELECT listing.person_id AS item_holder, listing.item_id, listing.place AS item_place
     FROM keys
     CROSS JOIN composer_detail_row AS listing
             ON listing.person_id = keys.person_id AND listing.section = 0
-    WHERE listing.place = 0
+"#
+);
+
+// Each album or work that a section of the page of each person of `keys` lists,
+// one row for each: its holder, the section's kind ('albums', 'works',
+// 'members', 'member_of' or 'role'), the role of a role section, where the
+// section comes in the page's order (albums, works, members, member of, then
+// each role, musicians before production before the rest) and the item. An
+// album a person holds a role on through several credits is one item. Each part
+// starts from `keys`, so SQLite reads only their rows.
+coven::fragment!(
+    PersonSectionItem with keys(person_id TEXT) {
+        item_holder: sql,
+        item_kind: sql,
+        item_role: sql,
+        item_role_words: sql,
+        item_rank: sql,
+        item_id: sql
+    },
+    r#"
+    SELECT album.item_holder, album.item_kind, album.item_role, album.item_role_words,
+           album.item_rank, album.item_id
+    FROM @crate::person_page::PersonCreditedAlbum(keys: (SELECT * FROM keys)) AS album
+    UNION ALL
+    SELECT work.item_holder, 'works', NULL, NULL, 1, work.item_id
+    FROM @crate::person_page::PersonCreditedWork(keys: (SELECT * FROM keys)) AS work
+    WHERE work.item_place = 0
     UNION ALL
     SELECT edge.shown_band, 'members', NULL, NULL, 2, edge.shown_member
     FROM keys
@@ -58,12 +99,6 @@ coven::fragment!(
     FROM keys
     CROSS JOIN @bae_records::records::person_members::ShownMembership AS edge
             ON edge.shown_member = keys.person_id
-    UNION ALL
-    SELECT held.holder_id, 'role', held.held_role, held.held_role_words, 4 + held.held_rank,
-           held.held_album
-    FROM @bae_records::records::person_role_fragments::PersonRoleCredit(
-             holders: (SELECT * FROM keys)) AS held
-    CROSS JOIN album_listing AS listing ON listing.album_id = held.held_album
 "#
 );
 

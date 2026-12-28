@@ -3,7 +3,8 @@
 //! artists or labels that turn out to be one.
 
 use crate::extras::{picture, OTHER_NAME};
-use crate::library::{person, GrownLibrary, MUSICBRAINZ_PERSON};
+use crate::library::{catalogued_master, person, GrownLibrary, MUSICBRAINZ_PERSON};
+use bae_catalogs::artist_lists::{ArtistList, ListNext, ListRead, RoleTargetKind, UnresolvedRole};
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::credits::ArtistCredit;
 use bae_catalogs::musicbrainz::MbArtistSays;
@@ -20,7 +21,7 @@ use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::{labels, test_records};
 use bae_records::{KeptName, Records};
 use bae_store::EnteredName;
-use bae_types::credit_role::{CreditRoleKind, CreditedAs};
+use bae_types::credit_role::{CreditRole, CreditRoleKind, CreditedAs};
 use bae_util::test_ids::test_uuid;
 
 /// Run the saves on `library`.
@@ -33,7 +34,43 @@ pub(crate) async fn save(library: &GrownLibrary) {
     pictured(records).await;
     filled(records, &person(), MUSICBRAINZ_PERSON).await;
     merged(records).await;
+    catalogued(records).await;
     labelled(library).await;
+}
+
+/// The lists of the named person read on: the role that waited resolved,
+/// which saves its list; a list read again that the catalog answers less of;
+/// a page of another artist's list, with a role to resolve, that list started
+/// over, held back and read on; and another cover kept.
+async fn catalogued(records: &Records) {
+    let roles = ArtistList::MusicBrainzRoles;
+    let resolved = vec![catalogued_master(0)];
+    records.resolve_roles_for_test(roles, MUSICBRAINZ_PERSON, 1, resolved).await.unwrap();
+    let albums = ArtistList::MusicBrainzAlbums;
+    records.save_artist_list_for_test(albums, MUSICBRAINZ_PERSON, Vec::new()).await.unwrap();
+    let artist = test_uuid("catalogued artist");
+    RecordsFixture::new().artist(&artist, "Catalogued Artist").write(records).await;
+    link(records, &artist, LookupCatalog::Discogs, "7001").await;
+    records.queue_artist_lists_for_test(&artist).await.unwrap();
+    let waiting = UnresolvedRole {
+        kind: RoleTargetKind::Release,
+        id: "release".to_string(),
+        role: CreditRole::Kind(CreditRoleKind::Producer),
+    };
+    let page = ListRead {
+        items: vec![catalogued_master(0)],
+        unresolved: vec![waiting],
+        next: ListNext::From(2),
+    };
+    records.store_list_read_for_test(ArtistList::Discogs, "7001", page).await.unwrap();
+    let moved = ListRead { next: ListNext::Start, ..ListRead::default() };
+    records.store_list_read_for_test(ArtistList::Discogs, "7001", moved).await.unwrap();
+    records.hold_artist_list_for_test(ArtistList::Discogs, "7001", None, false).await.unwrap();
+    records.read_every_list_now_for_test().await.unwrap();
+    records
+        .keep_catalog_cover_for_test("https://example.com/other.jpg", b"a cover".to_vec())
+        .await
+        .unwrap();
 }
 
 fn entered(name: &str) -> EnteredName {

@@ -108,6 +108,9 @@ const MORE_STEPS: &[(&str, &str)] = &[
     ),
 ];
 
+const LISTED: &str =
+    "No index has what the catalogs list for a person in the page's order, so SQLite reads each \
+     album or work listed for them and sorts them.";
 const COUNTS: &str =
     "A list shows how many rows it has, how many come before a place in it or how long they \
      play, and SQLite passes them one by one in an index.";
@@ -264,7 +267,26 @@ const GROW: &[Grows] = &[
         reads: &[
             "bae_bridge_people::reads::person_page::MergeSectionsOf",
             "bae_bridge_people::reads::person_page::PersonSectionsOf",
+            "bae_bridge_people::reads::person_listing::sections::CatalogAlbumCounts",
+            "bae_bridge_people::reads::person_listing::sections::CatalogWorksCount",
+            "bae_bridge_people::reads::person_listing::sections::LackedDiscogsPlaces",
+            "bae_bridge_people::reads::person_listing::sections::LibrarySectionsOf",
             "bae_subsonic::reads::EveryArtist",
+        ],
+    },
+    Grows {
+        with: &[ALBUMS_OF_ONE_PERSON],
+        why: LISTED,
+        reads: &[
+            "bae_bridge_people::reads::person_listing::ListedAlbumsLength",
+            "bae_bridge_people::reads::person_listing::ListedWorksLength",
+            "bae_bridge_people::reads::person_listing::catalog::CatalogPartBefore",
+            "bae_bridge_people::reads::person_listing::catalog::CatalogPartTop",
+            "bae_bridge_people::reads::person_listing::catalog::CatalogPartWindow",
+            "bae_bridge_people::reads::person_listing::key_reads::CatalogPartKeyAfterAlbums",
+            "bae_bridge_people::reads::person_listing::key_reads::CatalogPartKeyAfterWorks",
+            "bae_bridge_people::reads::person_listing::key_reads::CatalogPartLastKeyAfterAlbums",
+            "bae_bridge_people::reads::person_listing::key_reads::CatalogPartLastKeyAfterWorks",
         ],
     },
     Grows {

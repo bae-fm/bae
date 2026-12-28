@@ -28,7 +28,7 @@ pub enum PageParts {
 
 impl PageParts {
     /// The last part of the page (`composer_detail_row.section`) the reads list.
-    fn max_section(self) -> i64 {
+    pub(crate) fn max_section(self) -> i64 {
         match self {
             Self::Whole => 2,
             Self::WorksOnly => 0,
@@ -167,10 +167,10 @@ coven::read!(
 "#
 );
 
-// How many rows the composer `artist`'s page lists, and how many of them are
-// works, not the parts beneath a work.
-coven::read!(
-    ComposerPageLength(artist: String, max_section: i64) { entries: i64, works: i64 },
+// How many rows of the composer `artist`'s page its parts up to `max_section`
+// are, and how many of them are works: one row.
+coven::fragment!(
+    ComposerListingLength complete(artist: String, max_section: i64) { entries: sql, works: sql },
     r#"
     SELECT COUNT(*) AS entries,
            COALESCE(SUM(listing.section = 0 AND listing.place = 0), 0) AS works
@@ -179,6 +179,16 @@ coven::read!(
               FROM @bae_records::records::browse_fragments::ShownPerson AS asked
               WHERE asked.person_id = :artist)
       AND listing.section <= :max_section
+"#
+);
+
+// How many rows the composer `artist`'s page lists, and how many of them are
+// works, not the parts beneath a work.
+coven::read!(
+    ComposerPageLength(artist: String, max_section: i64) { entries: i64, works: i64 },
+    r#"
+    SELECT length.entries, length.works
+    FROM @crate::reads::composer_page::ComposerListingLength(artist: :artist, max_section: :max_section) AS length
 "#
 );
 
@@ -262,7 +272,7 @@ fn window_read<Entry: 'static>(
 /// The read of the rows in `window` of `person_id`'s page, each with its key:
 /// from the page's first row for a window from its top, else from the
 /// window's key.
-fn window_rows_read<Entry: 'static>(
+pub(crate) fn window_rows_read<Entry: 'static>(
     person_id: &str,
     parts: PageParts,
     window: &ListWindow,
@@ -314,7 +324,7 @@ fn window_rows_read<Entry: 'static>(
 
 /// The read of how many rows of `person_id`'s page come before the row at
 /// `key`.
-fn rows_before_read(
+pub(crate) fn rows_before_read(
     person_id: &str,
     parts: PageParts,
     key: &OrderKey,
@@ -338,7 +348,7 @@ fn rows_before_read(
 }
 
 /// The key of the row at `position` of `person_id`'s page, or of its last row.
-fn key_at_on(
+pub(crate) fn key_at_on(
     sql: &ReadContext<'_>,
     person_id: &str,
     parts: PageParts,
@@ -445,14 +455,14 @@ fn page_row(entry: ComposerPageEntry) -> Result<BridgeComposerDetailRow, DbError
 }
 
 /// One entry the Works window reads from the page's works section.
-struct ComposerWorkEntry {
+pub(crate) struct ComposerWorkEntry {
     id: i64,
     parent: Option<String>,
     work: Option<ListedWork>,
 }
 
 impl ComposerWorkEntry {
-    fn from_page(entry: ComposerPageEntry) -> Self {
+    pub(crate) fn from_page(entry: ComposerPageEntry) -> Self {
         Self {
             id: entry.row_entry,
             parent: (entry.indent == Some(1)).then_some(entry.row_group),
@@ -460,7 +470,7 @@ impl ComposerWorkEntry {
         }
     }
 
-    fn row(self) -> Result<BridgePersonWork, DbError> {
+    pub(crate) fn row(self) -> Result<BridgePersonWork, DbError> {
         let work = self.work.ok_or_else(|| missing_item("work", self.id, 0))?.record()?;
         let part = self.parent.is_some();
         let page_work_id = self.parent.unwrap_or_else(|| work.work_id.clone());
@@ -535,6 +545,24 @@ pub(crate) fn subscribe_composer_page(
     store
         .subscribe(coven::ReadAs::new(statement, |row| row.shown))
         .process(|rows| rows.into_iter().map(page_row).collect())
+}
+
+/// The read of how many rows the works of `person_id`'s page are, and how many
+/// works they show, as a list of parts reads them.
+pub(crate) fn works_total_read(person_id: &str) -> coven::ReadAs<(i64, i64)> {
+    coven::ReadAs::new(works_length(person_id), |row| (row.entries, row.works))
+}
+
+/// How many rows the works of `person_id`'s page are, on a read's snapshot.
+pub(crate) fn works_rows_on(sql: &ReadContext<'_>, person_id: &str) -> Result<i64, DbError> {
+    Ok(bae_store::statement_row(sql, &works_length(person_id))?.entries)
+}
+
+fn works_length(person_id: &str) -> ComposerPageLengthParams {
+    ComposerPageLengthParams {
+        artist: person_id.to_string(),
+        max_section: PageParts::WorksOnly.max_section(),
+    }
 }
 
 /// Follow how long `person_id`'s page, or its works alone, is. The count runs

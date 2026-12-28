@@ -37,6 +37,8 @@ pub enum Awaiting {
     /// The download of the data of the people on a release the person looks
     /// at.
     PersonDownloads,
+    /// The albums and works of the people whose pages are open.
+    ArtistLists,
 }
 
 #[derive(Clone)]
@@ -354,6 +356,38 @@ impl CatalogSession {
             states,
         )
         .await;
+    }
+
+    /// One call of the list `list` of the catalog artist `artist_key`, from
+    /// the position `from` that the call before it gave, 0 to start. Discogs
+    /// answers only a session that holds a key.
+    pub async fn read_artist_list(
+        &self,
+        list: crate::artist_lists::ArtistList,
+        artist_key: &str,
+        from: u32,
+        class: CallClass,
+    ) -> Result<crate::artist_lists::ListRead, CatalogError> {
+        crate::artist_lists::read_list(
+            &self.providers.musicbrainz,
+            self.client.as_deref(),
+            list,
+            artist_key,
+            from,
+            class,
+        )
+        .await
+    }
+
+    /// The albums the releases or recordings of `targets` are on, with the
+    /// roles held on them ([`crate::artist_lists`]).
+    pub async fn resolve_roles(
+        &self,
+        kind: crate::artist_lists::RoleTargetKind,
+        targets: &BTreeMap<String, Vec<bae_types::credit_role::CreditRole>>,
+        class: CallClass,
+    ) -> Result<Vec<crate::artist_lists::ListedItem>, CatalogError> {
+        crate::artist_lists::resolve_roles(&self.providers.musicbrainz, kind, targets, class).await
     }
 
     /// Ask one provider for releases matching `params`.

@@ -90,6 +90,13 @@ forward! { BridgePeople: read this => {
         Ok(crate::screens::person_source_pictures(watch, this.runtime.clone()))
     }
 
+    /// The bytes of the cover a catalog serves at `url` for an album the
+    /// library lacks, fetched once and kept from then on; none when the address
+    /// serves no image.
+    fn fetch_catalog_cover_bytes(url: String) -> Option<Vec<u8>> {
+        this.services.catalog_cover(&url).await
+    }
+
     /// The bytes of the picture a source shows at `url`, which core fetches
     /// and caches on every platform.
     fn source_picture_bytes(url: String) -> Vec<u8> {

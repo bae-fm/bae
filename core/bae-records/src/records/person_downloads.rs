@@ -2,7 +2,10 @@
 //! the library's opening to its closing: one person at a time, in the queue's
 //! order, except that a person whose page someone has open comes first, and
 //! then the people credited on a release whose details someone looks at.
-//! Opening a person's page queues them.
+//! Opening a person's page queues them. Beside them runs the reading of the
+//! albums and works the catalogs list for the people whose pages open
+//! (`artist_list_downloads`), and the covers of those the library lacks are
+//! fetched and kept here (`catalog_covers`).
 //!
 //! The catalogs admit a download's calls behind every call a person waits for,
 //! and ahead of the rest while someone awaits its person. A download that a
@@ -12,10 +15,11 @@
 //! Nobody is asked about while the device has no usable network. The queue
 //! records each wait, which the Activity panel shows.
 
+use super::artist_list_downloads::ListWorker;
 use super::person_download_queue::{QueuedDownload, Turn};
 use super::Records;
 use bae_catalogs::person_fill::{FetchedPerson, PersonFetcher, PictureImages};
-use bae_catalogs::providers::CatalogSession;
+use bae_catalogs::providers::{Awaiting, CatalogSession};
 use bae_catalogs::rate_limiter::{CallClass, CallPriority, CallWork};
 use bae_diagnostics::{CategorizedError, Diagnostics, OwnedTasks};
 use bae_store::live_results::LiveResults;
@@ -31,7 +35,7 @@ use tokio_util::sync::CancellationToken;
 
 /// The waits before a person is asked about again: a minute after the first
 /// failure, and twice as long after each one after it, up to an hour.
-const RETRY: RetryPolicy =
+pub(super) const RETRY: RetryPolicy =
     RetryPolicy::exponential(u32::MAX, Duration::from_secs(60), Duration::from_secs(60 * 60));
 
 /// Why this device has no catalog session now.
@@ -58,9 +62,9 @@ pub trait DownloadSources: Send + Sync {
     /// A new piece of work, which one download's calls are part of.
     fn new_work(&self) -> CallWork;
 
-    /// Say which of the downloads' work a person awaits now, so that the
+    /// Say which of the work `by` names a person awaits now, so that the
     /// catalogs admit its calls ahead of the others'.
-    fn await_work(&self, works: &BTreeSet<CallWork>);
+    fn await_work(&self, by: Awaiting, works: &BTreeSet<CallWork>);
 
     /// Return once MusicBrainz keeps a call of `work` waiting by turning
     /// everyone away, with `waiting`, or once it no longer does, without.
@@ -70,11 +74,11 @@ pub trait DownloadSources: Send + Sync {
 /// What someone looks at now, each by the key of the guard that says so. The
 /// keys grow in the order they are given out.
 #[derive(Default)]
-struct LookedAt {
+pub(super) struct LookedAt {
     next_key: u64,
     releases: BTreeMap<u64, String>,
-    /// The people whose pages are open.
-    pages: BTreeMap<u64, String>,
+    /// The people whose pages are open, by keys that grow as pages open.
+    pub(super) pages: BTreeMap<u64, String>,
 }
 
 impl LookedAt {
@@ -140,8 +144,10 @@ pub struct PersonDownloads {
     looked_at: watch::Sender<LookedAt>,
     /// Tells the worker of each person whose page opens.
     opened: mpsc::UnboundedSender<String>,
-    /// The worker, which closing the library ends and waits for.
+    /// The workers, which closing the library ends and waits for.
     tasks: OwnedTasks,
+    /// Where a catalog's cover is fetched, and what keeps it.
+    covers: super::catalog_covers::CatalogCovers,
 }
 
 impl PersonDownloads {
@@ -159,9 +165,23 @@ impl PersonDownloads {
         closing: CancellationToken,
     ) -> Result<Self, DbError> {
         records.forget_download_waits().await?;
+        records.read_every_list_now().await?;
         let looked_at = watch::Sender::new(LookedAt::default());
         let (opened, opens) = mpsc::unbounded_channel();
         let tasks = OwnedTasks::new(diagnostics.clone(), runtime, closing);
+        let covers = super::catalog_covers::CatalogCovers::new(
+            records.clone(),
+            images.clone(),
+            diagnostics.clone(),
+        );
+        let lists = ListWorker::new(
+            records.clone(),
+            sources.clone(),
+            diagnostics.clone(),
+            clock.clone(),
+            looked_at.subscribe(),
+            tasks.stop_token(),
+        );
         let worker = Worker {
             looked_at: looked_at.subscribe(),
             opens,
@@ -182,7 +202,10 @@ impl PersonDownloads {
         tasks
             .spawn_to_end("download people's data", worker.run(), |_| {})
             .expect("downloads being started have not closed");
-        Ok(Self { looked_at, opened, tasks })
+        tasks
+            .spawn_to_end("read catalog artists' lists", lists.run(), |_| {})
+            .expect("downloads being started have not closed");
+        Ok(Self { looked_at, opened, tasks, covers })
     }
 
     /// A guard for one view of a release's details, which names no release
@@ -198,7 +221,9 @@ impl PersonDownloads {
 
     /// The page of the person `person_id` is open until the guard drops. They
     /// are queued where their data is to download, asked about at once even
-    /// though an earlier ask failed, and downloaded before anyone else.
+    /// though an earlier ask failed, and downloaded before anyone else. The
+    /// lists of the records they link that are not saved fresh are queued
+    /// too, and read before any other.
     pub fn open_person_page(&self, person_id: &str) -> OpenPersonPage {
         // Sent before the page is looked at, so that the worker which the look
         // wakes finds it.
@@ -213,12 +238,24 @@ impl PersonDownloads {
         OpenPersonPage { looked_at: self.looked_at.clone(), key }
     }
 
-    /// End the worker without waiting for it.
+    /// The cover a catalog serves at `url` for an album the library lacks:
+    /// the one the library keeps, else fetched and kept. `None` when the
+    /// address serves no image.
+    pub async fn catalog_cover(
+        &self,
+        url: &str,
+        files: &coven::FileBudget,
+    ) -> Result<Option<Vec<u8>>, super::catalog_covers::CatalogCoverError> {
+        self.covers.cover(url, files).await
+    }
+
+    /// End the workers without waiting for them.
     pub fn stop(&self) {
         self.tasks.stop();
     }
 
-    /// End the worker and wait for it to be gone, with any write it is in.
+    /// End the workers and wait for them to be gone, with any write they are
+    /// in.
     pub async fn close(&self) {
         self.tasks.close().await;
     }
@@ -637,7 +674,7 @@ impl Worker {
     /// Say which of the downloads' work a person awaits: `work`, or none.
     fn await_work(&self, work: Option<CallWork>) {
         let works: BTreeSet<CallWork> = work.into_iter().collect();
-        self.sources.await_work(&works);
+        self.sources.await_work(Awaiting::PersonDownloads, &works);
     }
 }
 
@@ -662,4 +699,4 @@ async fn ask(
 
 #[cfg(test)]
 #[path = "person_downloads_tests.rs"]
-mod tests;
+pub(super) mod tests;

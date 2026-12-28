@@ -24,10 +24,14 @@ use thiserror::Error;
 use tracing::{debug, warn};
 
 mod artist;
+mod lists;
 pub mod pressing;
 mod rate;
 mod types;
 pub use artist::{MbArtist, MbArtistKind, MbArtistMatch, MbArtistSays};
+pub(crate) use lists::{
+    MbListedRelease, MbListedReleaseGroup, MbListedWork, MbRoleRelation, MbRoleTarget, LIST_BATCH,
+};
 use rate::{mb_rate_answer, RATE_WINDOW, RATE_ZONE, REQUEST_INTERVAL};
 pub use types::*;
 
@@ -66,6 +70,13 @@ fn release_url(release_id: &str) -> String {
 
 fn release_group_url(release_group_id: &str) -> String {
     ws2(&format!("release-group/{release_group_id}?inc=artist-credits+url-rels&fmt=json"))
+}
+
+/// Whether an answer stays in the session's cache.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Keeping {
+    Kept,
+    Unkept,
 }
 
 /// How many recordings one search page answers — the most MusicBrainz serves
@@ -410,6 +421,25 @@ impl MusicBrainz {
         request: reqwest::RequestBuilder,
         class: CallClass,
     ) -> Result<String, MusicBrainzError> {
+        self.answer(request, class, Keeping::Kept).await
+    }
+
+    /// [`Self::get`], with the answer not kept: a page of an artist's lists,
+    /// which the library stores, and which a later read asks again for what
+    /// the catalog lists then.
+    async fn get_unkept(&self, url: &str, class: CallClass) -> Result<String, MusicBrainzError> {
+        self.answer(self.http.get(url), class, Keeping::Unkept).await
+    }
+
+    /// `request`'s answer, from the cache when this URL already has one, and
+    /// otherwise sent, once for the callers of `class` asking at the same
+    /// time, and kept as `keeping` says.
+    async fn answer(
+        &self,
+        request: reqwest::RequestBuilder,
+        class: CallClass,
+        keeping: Keeping,
+    ) -> Result<String, MusicBrainzError> {
         let request = request
             .header("Accept", "application/json")
             .build()
@@ -432,7 +462,10 @@ impl MusicBrainz {
             warn!("MusicBrainz API error response ({} from {}): {}", status, key, response.body);
         }
         let answer = mb_body(response.clone(), told_wait).and_then(without_error_document);
-        if is_cacheable(status) && !matches!(answer, Err(MusicBrainzError::ErrorAnswer(_))) {
+        if keeping == Keeping::Kept
+            && is_cacheable(status)
+            && !matches!(answer, Err(MusicBrainzError::ErrorAnswer(_)))
+        {
             self.responses.put(key, response);
         }
         answer

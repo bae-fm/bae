@@ -108,6 +108,53 @@ impl FakeCatalogs {
         self.discogs.seed_artist_response(artist_id, raw_json);
     }
 
+    /// MusicBrainz answers the release groups of artist `artist_id` from
+    /// `offset` with `raw_json`.
+    pub fn seed_release_group_page(&self, artist_id: &str, offset: usize, raw_json: String) {
+        self.musicbrainz.seed_release_group_page(artist_id, offset, raw_json);
+    }
+
+    /// MusicBrainz answers the works of artist `artist_id` from `offset` with
+    /// `raw_json`.
+    pub fn seed_work_page(&self, artist_id: &str, offset: usize, raw_json: String) {
+        self.musicbrainz.seed_work_page(artist_id, offset, raw_json);
+    }
+
+    /// MusicBrainz answers the relationships of artist `artist_id` with
+    /// `raw_json`.
+    pub fn seed_role_relations(&self, artist_id: &str, raw_json: String) {
+        self.musicbrainz.seed_role_relations(artist_id, raw_json);
+    }
+
+    /// MusicBrainz answers the lookup of `page` alone with a link from each
+    /// of `ids`.
+    pub fn seed_discogs_page_links(&self, page: &crate::musicbrainz::DiscogsPage, ids: &[&str]) {
+        self.musicbrainz.seed_discogs_page_links(page, ids);
+    }
+
+    /// MusicBrainz answers the lookup of the release `release_id` with
+    /// `raw_json`.
+    pub fn seed_listed_release(&self, release_id: &str, raw_json: String) {
+        self.musicbrainz.seed_listed_release(release_id, raw_json);
+    }
+
+    /// MusicBrainz answers the search for the releases `ids` with `raw_json`.
+    pub fn seed_releases_by_id(&self, ids: &[String], raw_json: String) {
+        self.musicbrainz.seed_releases_by_id(ids, raw_json);
+    }
+
+    /// MusicBrainz answers the search for the recordings `ids` with
+    /// `raw_json`.
+    pub fn seed_recordings_by_id(&self, ids: &[String], raw_json: String) {
+        self.musicbrainz.seed_recordings_by_id(ids, raw_json);
+    }
+
+    /// Discogs answers page `page` of the releases of artist `artist_id` with
+    /// `raw_json`.
+    pub fn seed_discogs_artist_releases(&self, artist_id: &str, page: u32, raw_json: String) {
+        self.discogs.seed_artist_releases(artist_id, page, raw_json);
+    }
+
     /// Wikidata answers item `item` with `raw_json`, or as an item it does
     /// not have.
     pub fn seed_wikidata_entity(&self, item: &str, raw_json: Option<String>) {

@@ -21,6 +21,8 @@ pub const RELEASE_PREVIEWS_NAMESPACE: &str = "release_previews";
 pub const EMBEDDED_PICTURES_NAMESPACE: &str = "embedded_pictures";
 /// The picture bae keeps for an artist.
 pub const PERSON_IMAGES_NAMESPACE: &str = "person_images";
+/// The covers of albums the library lacks, each kept once a tile showed it.
+pub const CATALOG_COVERS_NAMESPACE: &str = "catalog_covers";
 
 /// The largest browse copy a cover row names, in bytes.
 const COVER_BROWSE_LIMIT: u64 = bae_types::picture_step::PictureStep::S768.byte_limit();
@@ -43,7 +45,8 @@ const COVER_LARGE_LIMIT: u64 = bae_types::picture_step::PictureStep::S1536.byte_
 /// 30 KB, so the 1 GiB of `release_previews` holds about 35,000 of them, the
 /// previews of 2,300 releases with 15 scans each. An embedded picture's
 /// original is read only by the viewer, so `embedded_pictures` keeps 512 MiB,
-/// like `cover_originals`.
+/// like `cover_originals`. A catalog cover is at most 500 pixels a side and
+/// about 60 KB, so the 256 MiB of `catalog_covers` holds about 4,000 of them.
 pub fn namespaces() -> Vec<Namespace> {
     vec![
         Namespace::new(
@@ -57,6 +60,7 @@ pub fn namespaces() -> Vec<Namespace> {
         Namespace::new(RELEASE_PREVIEWS_NAMESPACE, Provenance::AppProvided, 1024 * 1024 * 1024),
         Namespace::new(EMBEDDED_PICTURES_NAMESPACE, Provenance::AppProvided, 512 * 1024 * 1024),
         Namespace::new(PERSON_IMAGES_NAMESPACE, Provenance::AppProvided, 256 * 1024 * 1024),
+        Namespace::new(CATALOG_COVERS_NAMESPACE, Provenance::AppProvided, 256 * 1024 * 1024),
     ]
 }
 
@@ -125,6 +129,24 @@ pub fn synced_tables() -> Vec<SyncedTable> {
         SyncedTable::new("person_members", RowIdentity::SharedKey)
             .key_columns(["band_id", "member_id"]),
         SyncedTable::new("person_data_downloaded", RowIdentity::SharedKey),
+        SyncedTable::new("artist_list_items", RowIdentity::SharedKey).key_columns([
+            "list_key",
+            "artist_key",
+            "item_key",
+        ]),
+        SyncedTable::new("artist_list_sections", RowIdentity::SharedKey).key_columns([
+            "list_key",
+            "artist_key",
+            "item_key",
+            "section",
+            "role",
+            "role_words",
+        ]),
+        SyncedTable::new("artist_lists_saved", RowIdentity::SharedKey)
+            .key_columns(["list_key", "artist_key"]),
+        SyncedTable::new("catalog_covers", RowIdentity::SharedKey)
+            .key_columns(["url"])
+            .file_column(FileColumn::new("file").bound()),
     ]
 }
 

@@ -548,6 +548,22 @@ impl DiscogsClient {
         classify_discogs_response(response, told_wait)
     }
 
+    /// [`Self::get_cached`], with the answer not kept: a page of an artist's
+    /// releases, which the library stores, and which a later read asks again
+    /// for what Discogs lists then.
+    async fn get_unkept(
+        &self,
+        request: reqwest::RequestBuilder,
+        class: CallClass,
+    ) -> Result<String, DiscogsError> {
+        let request = request.build()?;
+        if let Some(cached) = self.discogs.responses.get_cloned(request.url().as_str()) {
+            return classify_discogs_response(cached, None);
+        }
+        let (response, told_wait) = self.send(request, class).await?;
+        classify_discogs_response(response, told_wait)
+    }
+
     /// Check the API token with a request cheap enough to throw away.
     pub async fn validate_token(&self, class: CallClass) -> Result<(), DiscogsError> {
         // A key is checked here before it is stored. One that no header can
@@ -743,7 +759,9 @@ impl DiscogsClient {
 }
 
 mod artist;
+mod releases;
 pub use artist::{DiscogsArtistDocument, DiscogsArtistMatch};
+pub(crate) use releases::DiscogsListedRelease;
 
 #[cfg(test)]
 #[path = "client_tests.rs"]

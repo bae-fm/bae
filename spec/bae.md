@@ -1792,10 +1792,11 @@ parts: musicians (performers, instruments, voices), then production roles, then
 any other role, each part by its roles' keys, and an album holding a role on
 several credits is listed once.
 *Albums*, *Works* and the role sections start with the albums and works that the
-library credits the person on. The ones that MusicBrainz or Discogs give the
-person and the library lacks follow, dimmed, by year, one of unknown year after
-every year, and those of one year by title, then by id. bae saves the lists of
-both catalogs with the person's data, so the page shows them offline. A work that
+library holds: first those it credits the person on, in year order, then those
+that a catalog lists for the person and the library holds under another
+artist's credit. The ones that MusicBrainz or Discogs list for the person and the
+library lacks follow, dimmed, by year, one of unknown year after every year, and
+those of one year by title, then by id (*The catalogs' lists*, below). A work that
 the library lacks shows the empty cover, and a screen reader says *Not in your
 library* after the words of a row or tile for an album or work that the library
 lacks. A section ends with Discogs' data notice (§2.5, *Discogs' data notice*)
@@ -1864,6 +1865,57 @@ The whole list of a section says the same, and an open *Edit* or *Merge* closes.
 The page's menu (⋯ on a computer and on iOS, ⋮ on Android) offers **Edit…** and
 **Merge…**. On Android and iOS the bar shows the person's small round picture and
 name as the header scrolls under it (§2.1, *Browsing*).
+
+**The catalogs' lists.** When someone opens a person's page while the device is
+online, bae also downloads what the catalogs list for the artists the person
+links: the albums that MusicBrainz' release-group browse and Discogs' artist
+releases credit to them, the works MusicBrainz says they wrote, and their other
+roles on albums, from MusicBrainz' relationships and Discogs' releases. bae asks
+Discogs only with a key. It asks both catalogs whatever their switches in Import
+settings say, as it does for a person's data (§3.4). MusicBrainz'
+release-group browse lists only the groups whose own credit names the artist, and
+leaves out groups whose releases are all promotional, bootleg or
+pseudo-releases. bae lists an album on which the person only appears as a
+track's artist in no section, as in the library. A relationship names a release
+or a recording without its album, so bae asks MusicBrainz for their release
+groups, a hundred at a time, and looks up by itself one that the search doesn't
+answer; a recording's album is its earliest official release that is no
+compilation. MusicBrainz links its release groups to Discogs masters and its
+releases to Discogs releases, and bae lists a linked pair as one album. bae
+lists a master or release that no one release group links apart from the
+MusicBrainz album, until the library holds that album with both records.
+
+The library holds an album or work when a release or work it has stores the
+catalog's id (`release_records`, `works`), for an album of one release group by
+the group's id or that of any Discogs page linked to it. So an album imported or
+removed later moves between held and lacked as the page reads, with nothing
+written. An album that the library lacks is no row of `albums`, so it appears in
+no grid, search, count or in Storage. *Works* counts works, so bae lists no part
+of a work that the catalogs list and the library lacks; a part of a work that the
+library holds, bae lists with the others.
+
+bae reads each list a page at a time, the catalogs' calls about 1.2 seconds
+apart, in the Background line, and in the Awaited line while the page is open. It
+saves each page as it arrives and records where it has read the list to, so it
+goes on with a list of thousands of works after a restart, and it reads the lists
+of the pages open first. A list that the catalog no longer has at the page bae
+reads on from, as after a merge of artists, bae reads from the start again. bae
+stores each list under the catalog's id of the artist, not under the person, so a
+merge of two people moves nothing and linking an artist again finds its list. The
+lists sync, and bae keeps them for good. bae reads a saved list again when
+someone opens the page thirty days or more after bae saved it: the catalogs gain
+releases, and a read costs many calls, so bae does not read at each opening. Once
+the new read ends, bae deletes what the catalog no longer answered. Offline, the
+page shows what bae has saved.
+
+The page tells for the albums, the works and the roles whether bae has saved each
+whole, has no answer yet, cannot reach the catalog (the device has no usable
+network, or a call failed), or the person links no record that lists it, and
+shows those apart from a whole list. A catalog that asks for a key bae does not
+have counts only when no other catalog lists that kind.
+
+bae downloads the cover of an album that the library lacks when a tile that shows
+it is on screen, and keeps it (`catalog_covers`).
 
 **Band membership.** A band's members and a person's bands are rows between
 two artists, each with what the member plays in the band (`person_members`).
@@ -3648,7 +3700,7 @@ link to its site. MusicBrainz's also says that it needs no account or key, and
 Discogs's links to the page that gives a free API key and says where bae keeps
 the key. A screen reader reads each of these links as a link, and a link
 underlines under the pointer.
-A catalog switched off is asked nothing: a read
+While bae finds releases, a catalog switched off is asked nothing: a read
 of a release asks its own catalog, and of the documents its pages link, only
 those on a catalog switched on; the rest it names as not asked, and a later
 read asks them once their catalog is switched on. MusicBrainz is asked no more than once every 1.2 seconds, under
@@ -3661,8 +3713,10 @@ fails.
 
 While bae runs, it keeps for each catalog the 512 answers it used most
 recently, pages and 404s but no errors; searches and lookups take places among
-them too. bae answers a later request for a page whose answer it still keeps
-without asking the catalog. Reads of one run that ask for a page at once, such
+them too. bae keeps none of the pages of an artist's lists, nor the searches and
+lookups that resolve their roles (§2.3, *The catalogs' lists*). bae answers a
+later request for a page whose answer it still keeps without asking the
+catalog. Reads of one run that ask for a page at once, such
 as the reads of two pressings for the release group they share, send one
 request between them. bae stores a release's facts and not its pages, so a
 read asks the catalog again for a page whose answer bae dropped, and after bae
@@ -3694,13 +3748,15 @@ next call allowed goes to the first line holding one, oldest first within it:
    search, the covers of the picker, a pick and the reads that apply it,
    linking an album, saving a Discogs key, a library release identified
    again from its sheet, every lookup of the run of the candidate a pane has
-   open, and the data of a person whose page is open and of the people
-   credited on a release whose Details are open (§2.3, *A person's data*).
+   open, the data of a person whose page is open and of the people
+   credited on a release whose Details are open (§2.3, *A person's data*), and
+   the lists of a person whose page is open (§2.3, *The catalogs' lists*).
 2. **Requested**: a person asked for it and isn't watching it, such as the
    run of a release they asked to identify, and checking a stored Discogs key
    again.
 3. **Background**: what nobody asked for, the runs of releases a scan found
-   on its own and the downloads of people's data.
+   on its own, the downloads of people's data and the reading of the other
+   lists.
 
 Opening a candidate in the pane moves its identification up: if its run is
 still waiting its turn (runs go four at a time, below), it starts next, ahead
@@ -5412,7 +5468,8 @@ person. A row references its image by the id of a coven file, the record coven
 keeps of the bytes
 ([coven §17.2](https://github.com/bae-fm/coven/blob/main/spec/coven.md#172-files-and-references)):
 `browse_file`, `large_file` and `original_file` of `covers`, the `file` column
-of `release_file_previews` and of `person_images`, `avatar_id` of `profiles`. A coven file never changes its
+of `release_file_previews`, of `person_images` and of `catalog_covers`,
+`avatar_id` of `profiles`. A coven file never changes its
 bytes, so changing a cover stages new files and points the release's cover row
 at them in one write; the old files go with their last reference, and coven
 deletes their stored bytes once nothing refers to them
@@ -5437,8 +5494,8 @@ The device that made the image shows it at once, read from
 coven's own copy. Until the file is stored, that device's later writes wait
 behind it too, a rating made right after included, which is why a bound file
 must be small: coven refuses a write naming a file over its limit. An artist
-image and an avatar are JPEGs at most 600 pixels across, which stay under the
-default 1.5 MiB. A cover's browse copy may be 4 MiB and its large copy 16 MiB,
+image, an avatar and the cover of an album the library lacks are JPEGs at most
+600 pixels across, which stay under the default 1.5 MiB. A cover's browse copy may be 4 MiB and its large copy 16 MiB,
 because a PNG with transparency is larger than a JPEG; one over its limit
 makes no cover.
 
@@ -5825,6 +5882,7 @@ pushes the covers out:
 | Embedded picture originals | 512 MiB |
 | Release image previews (384 pixels) | 1 GiB |
 | Artist images | 256 MiB |
+| Covers of albums the library lacks | 256 MiB |
 | Avatars | 64 MiB |
 
 The viewer's tiles and the catalog images found while importing, which this
@@ -7956,7 +8014,7 @@ with:
   write setting one goes out at once and other devices see the file on its
   uploading device until it is stored; `browse_file` and `large_file` on
   `covers`, `preview_file` on `release_embedded_pictures`, `file` on
-  `release_file_previews` and `person_images` and
+  `release_file_previews`, `person_images` and `catalog_covers` and
   `avatar_id` on `profiles` are bound, so
   a write setting one goes out only once its file is stored, together with it
   (§4.1): with coven's default limit of 1.5 MiB, except `browse_file` (4 MiB)
@@ -7965,7 +8023,9 @@ with:
 bae declares its kinds of file when the store opens, each a coven
 *namespace* with its kind and this device's cache budget (§4.3):
 `release_files`, the person's own; `cover_browse`, `cover_large`,
-`cover_originals`, `embedded_pictures`, `release_previews`, `person_images` and `avatars`, bae's own. Each file is downloaded when it is first read.
+`cover_originals`, `embedded_pictures`, `release_previews`, `person_images`,
+`catalog_covers` and `avatars`, bae's own. Each file is downloaded when it is
+first read.
 
 Appendix B lists every declaration. Every table bae creates is either
 declared or listed as device-local, so a new table stays on one device only
@@ -12927,6 +12987,10 @@ All sync.
 | `person_links` | an artist's links in one language, each a web address with its position. Owned by the records domain |
 | `person_members` | a membership: a band and one of its members, both artists, with what the member plays there as a JSON list of instruments and the catalog that named it (MusicBrainz or Discogs), keyed by the band and the member (§2.3). Owned by the records domain |
 | `person_data_downloaded` | a person whose data bae has downloaded from each source of their records, keyed by the person (§2.3, *A person's data*). Owned by the records domain |
+| `artist_list_items` | an album or work that a catalog lists for one of its artists, keyed by the list, the artist and the catalog's id of it: title, year, credit line, cover address, the release group and Discogs ids that name it, and the work it is a part of (§2.3, *The catalogs' lists*). Owned by the records domain |
+| `artist_list_sections` | a section of a person's page that such an item is listed in: its albums, its works or the albums of a role, keyed by the item, the section and the role; deleting the item deletes it. Owned by the records domain |
+| `artist_lists_saved` | a list that is saved whole, keyed by the list and the artist, with when its last read ended. Owned by the records domain |
+| `catalog_covers` | the cover of an album the library lacks, keyed by the address its catalog serves it from: the coven file it references (`file`), with an index by it. Owned by the records domain |
 | `albums` | album: title, year, compilation flag |
 | `album_people` | album's credit, one per place in its list, from position 0: its artist, the other name it prints (none: the artist's own) and what follows it |
 | `works` | MusicBrainz work |
@@ -12961,6 +13025,9 @@ Beside them, device-local tables:
 | `person_shown_as` | artist, keyed by the artist: the artist it shows as (§2.3) |
 | `label_shown_as` | label, keyed by the label: the label it shows as (§2.3) |
 | `person_download_queue` | a person whose data this device is still to download, keyed by the person, with when they were queued, which with the id orders the queue through an index, when bae is to ask about them again, and whether MusicBrainz keeps them waiting (§2.3, *A person's data*). Owned by the records domain |
+| `artist_list_queue` | a list this device is reading, keyed by the list and the artist, with where its next call reads from, whether only its roles are left to resolve, when to read it on and why its last call failed. Owned by the records domain |
+| `artist_list_unresolved` | a role on a release or recording that a list of roles is to resolve to an album, keyed by the list, the artist, the release or recording and the role. Owned by the records domain |
+| `artist_list_seen` | a section row that the read in progress has answered, so that the read's end deletes what it did not answer. Owned by the records domain |
 | `person_download_batch` | person bae has had to download data for since none was left, keyed by the person, which the Activity panel's Downloading metadata line counts (§6.4). Owned by the records domain |
 | `person_download_parts` | a part of a queued person's data that a download on this device gave them, keyed by the person, the part (picture, bio, links or name) and the part's language or folded name (§2.3, *A person's data*). Owned by the records domain |
 | `release_storage` | release, keyed by the release: its files' count and size, whether they are uploaded, how many of them this device keeps pinned and whole, how many wait in this device's upload queue and the place of the first, the name of the file whose original failed a move of it, with the text of the error behind that failure when coven kept it, and the name of the file whose missing original a move of it waits for, each from the move's pending record, and the other device that the album and release views name as holding its audio (§4.2) |
@@ -12970,6 +13037,7 @@ What the library lists, bae-views' part, kept by its triggers:
 
 | Table | One row per |
 |---|---|
+| `artist_list_title` | item of a catalog's list (`artist_list_items`), keyed by the list, the artist and the item: the sort key of its title (§2.1), which a person page's lists order by |
 | `composer_work` | work and artist shown credited on it |
 | `composer_release` | release and artist shown credited on a work one of its tracks performs |
 | `composer_unlinked_credit` | catalog role credit none of its artist's works links (§2.4), keyed by the credit: the artist it shows as and its release |
@@ -13253,6 +13321,10 @@ transfer queues (A.9), so they never sync.
 | `person_texts` | shared key: the artist and the language | store | | |
 | `person_links` | independent | store | | |
 | `person_members` | shared key: the band and the member | store | | |
+| `artist_list_items` | shared key: the list, the artist and the item | store | | |
+| `artist_list_sections` | shared key: the item, the section and the role | store | | |
+| `artist_lists_saved` | shared key: the list and the artist | store | | |
+| `catalog_covers` | shared key: the address | store | | `file`, bound, in `catalog_covers`: bae's own; read on first use |
 | `profiles` | shared key: the member's `MemberId` | store | yes | `avatar_id`, bound, in `avatars`: bae's own; read on first use |
 | `ratings` | shared key: the person, and the album or track | store | yes | |
 | `rating_systems` | shared key: the library's one row | store | admins only | |

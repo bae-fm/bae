@@ -315,6 +315,127 @@ CREATE TABLE IF NOT EXISTS person_data_downloaded (
     FOREIGN KEY (id) REFERENCES people (id) ON DELETE CASCADE
 ) STRICT;
 
+-- The lists bae reads of a catalog's artists, for the pages of the people who
+-- link them (§2.3, "A person's page"). A list is keyed by its catalog's id of
+-- the artist and not by a person, so a merge of two people moves nothing and a
+-- person who links the artist again finds it saved.
+CREATE VIEW IF NOT EXISTS artist_list_kinds AS
+SELECT 'musicbrainz_albums' AS list_key, 'musicbrainz' AS catalog, 0 AS list_order
+UNION ALL SELECT 'musicbrainz_works', 'musicbrainz', 1
+UNION ALL SELECT 'musicbrainz_roles', 'musicbrainz', 2
+UNION ALL SELECT 'discogs', 'discogs', 3;
+
+-- One album or work of a list. An album the library holds stays a row here:
+-- the reads say whether the library holds it, from `release_records` and
+-- `works`. `item_key` is the catalog's id of the item: a MusicBrainz release
+-- group's or work's, or Discogs' `master:123` or `release:456`.
+CREATE TABLE IF NOT EXISTS artist_list_items (
+    list_key TEXT NOT NULL
+        CHECK (list_key IN ('musicbrainz_albums', 'musicbrainz_works', 'musicbrainz_roles', 'discogs')),
+    artist_key TEXT NOT NULL CHECK (artist_key <> ''),
+    item_key TEXT NOT NULL CHECK (item_key <> ''),
+    title TEXT NOT NULL,
+    year INTEGER,
+    -- The line of the artists the album is credited to, or of a work's writers.
+    credit TEXT CHECK (credit <> ''),
+    cover_url TEXT CHECK (cover_url <> ''),
+    -- The MusicBrainz release group the album is, or that links its Discogs
+    -- master: two catalogs' rows of one release group are one album.
+    release_group TEXT CHECK (release_group <> ''),
+    discogs_master TEXT CHECK (discogs_master <> ''),
+    discogs_release TEXT CHECK (discogs_release <> ''),
+    -- The MusicBrainz work a work is a part of.
+    part_of TEXT CHECK (part_of <> ''),
+    PRIMARY KEY (list_key, artist_key, item_key)
+) STRICT;
+
+-- The rows of one album across the lists, which a read asks the Discogs pages
+-- of.
+CREATE INDEX IF NOT EXISTS idx_artist_list_items_release_group
+    ON artist_list_items (release_group) WHERE release_group IS NOT NULL;
+
+-- The sections of a person's page an item is listed in: Albums, Works, or one
+-- role's. `role` and `role_words` are a credit's role columns in a role
+-- section and empty in every other.
+CREATE TABLE IF NOT EXISTS artist_list_sections (
+    list_key TEXT NOT NULL,
+    artist_key TEXT NOT NULL,
+    item_key TEXT NOT NULL,
+    section TEXT NOT NULL CHECK (section IN ('albums', 'works', 'role')),
+    role TEXT NOT NULL,
+    role_words TEXT NOT NULL,
+    CHECK ((section = 'role') = (role <> '')),
+    CHECK (section = 'role' OR role_words = ''),
+    PRIMARY KEY (list_key, artist_key, item_key, section, role, role_words),
+    FOREIGN KEY (list_key, artist_key, item_key)
+        REFERENCES artist_list_items (list_key, artist_key, item_key) ON DELETE CASCADE
+) STRICT;
+
+-- The lists that are saved whole, and when the last read of each ended.
+CREATE TABLE IF NOT EXISTS artist_lists_saved (
+    list_key TEXT NOT NULL
+        CHECK (list_key IN ('musicbrainz_albums', 'musicbrainz_works', 'musicbrainz_roles', 'discogs')),
+    artist_key TEXT NOT NULL CHECK (artist_key <> ''),
+    saved_at TEXT NOT NULL,
+    PRIMARY KEY (list_key, artist_key)
+) STRICT;
+
+-- The lists this device is reading, which it goes on with after a restart.
+-- `from_position` is where the next call reads the list from, and `listed` is
+-- 1 once the catalog has answered the whole list, when only its roles are left
+-- to resolve (`artist_list_unresolved`). `next_at`, in milliseconds since the
+-- epoch, is when the list is to be read on: 0 for now, and NULL for a list that
+-- waits until someone opens a page that shows it or the library opens again.
+-- `failure` says why the last call failed. The table is this device's own.
+CREATE TABLE IF NOT EXISTS artist_list_queue (
+    list_key TEXT NOT NULL,
+    artist_key TEXT NOT NULL,
+    queued_at TEXT NOT NULL,
+    from_position INTEGER NOT NULL DEFAULT 0 CHECK (from_position >= 0),
+    listed INTEGER NOT NULL DEFAULT 0 CHECK (listed IN (0, 1)),
+    next_at INTEGER,
+    failure TEXT CHECK (failure IN ('unreachable', 'needs_key')),
+    PRIMARY KEY (list_key, artist_key)
+) STRICT;
+
+CREATE INDEX IF NOT EXISTS idx_artist_list_queue_due
+    ON artist_list_queue (next_at, queued_at) WHERE next_at IS NOT NULL;
+
+-- The roles on releases and recordings that the reading of a list of roles has
+-- still to resolve to albums. This device's own.
+CREATE TABLE IF NOT EXISTS artist_list_unresolved (
+    list_key TEXT NOT NULL,
+    artist_key TEXT NOT NULL,
+    target TEXT NOT NULL CHECK (target IN ('release', 'recording')),
+    target_key TEXT NOT NULL,
+    role TEXT NOT NULL,
+    role_words TEXT NOT NULL,
+    PRIMARY KEY (list_key, artist_key, target, target_key, role, role_words)
+) STRICT, WITHOUT ROWID;
+
+-- The rows of `artist_list_sections` that the read in progress has answered. A
+-- list saved before is read over: once the read ends, the rows it did not
+-- answer go. This device's own.
+CREATE TABLE IF NOT EXISTS artist_list_seen (
+    list_key TEXT NOT NULL,
+    artist_key TEXT NOT NULL,
+    item_key TEXT NOT NULL,
+    section TEXT NOT NULL,
+    role TEXT NOT NULL,
+    role_words TEXT NOT NULL,
+    PRIMARY KEY (list_key, artist_key, item_key, section, role, role_words)
+) STRICT, WITHOUT ROWID;
+
+-- The covers of albums the library lacks, each kept once a tile has shown it,
+-- by the address its catalog serves it from.
+CREATE TABLE IF NOT EXISTS catalog_covers (
+    url TEXT PRIMARY KEY CHECK (url <> ''),
+    file TEXT NOT NULL
+) STRICT;
+
+-- A cover's row by its file, which coven's pending records name.
+CREATE INDEX IF NOT EXISTS idx_catalog_covers_file ON catalog_covers (file);
+
 -- An album groups releases; each pressing's own facts are on its `releases`
 -- row.
 CREATE TABLE IF NOT EXISTS albums (

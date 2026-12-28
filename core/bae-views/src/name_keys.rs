@@ -2,7 +2,8 @@
 //! every stored name key again when the device's language, or the version of
 //! the collation data bae writes the keys with, changes. The keys are the
 //! columns the listings' triggers write (`album/listing.sql`, `artist.sql`,
-//! `composer.sql`, `composer_detail.sql`, `storage.sql`, `search.sql`).
+//! `composer.sql`, `composer_detail.sql`, `storage.sql`, `search.sql`,
+//! `artist_list_titles.sql`).
 
 #[cfg(test)]
 use bae_store::WriteStatements;

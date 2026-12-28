@@ -12,7 +12,7 @@ use crate::folders::{
 };
 use crate::library::{
     arranged_track, band_member, credited_release, credited_track, credited_work, folder_file,
-    label, label_name, person, GrownLibrary, FOLDER, MUSICBRAINZ_PERSON, PARTS,
+    label, label_name, person, GrownLibrary, CATALOG_COVER, FOLDER, MUSICBRAINZ_PERSON, PARTS,
 };
 use crate::lookups::{linked_group, linked_release, FOUND};
 use crate::Asked;
@@ -75,6 +75,45 @@ impl GrownLibrary {
                 "key",
             ) => Value::Blob(CandidateKey::grouping(&grouping(0)).as_bytes().to_vec()),
             ("GroupingsTouched", "touched") => list(&json!([hex::encode_upper(key(COMBINED))])),
+            // What the catalogs list for the named person, and the queue of
+            // their lists.
+            (
+                "CatalogPartTop"
+                | "CatalogPartWindow"
+                | "CatalogPartBefore"
+                | "ListedWorksLength"
+                | "CatalogPartKeyAfterWorks"
+                | "CatalogPartLastKeyAfterWorks",
+                "kind",
+            ) => text("works"),
+            (
+                "ListedAlbumsLength"
+                | "CatalogPartKeyAfterAlbums"
+                | "CatalogPartLastKeyAfterAlbums",
+                "kind",
+            ) => text("albums"),
+            // The works' rows alone, as the *Works* list counts them.
+            (
+                "ListedWorksLength" | "CatalogPartKeyAfterWorks" | "CatalogPartLastKeyAfterWorks",
+                "max_section",
+            ) => Value::Integer(0),
+            // Just past the library's rows, where the part's keys are read.
+            ("CatalogPartKeyAfterAlbums", "position") => {
+                Value::Integer(i64::try_from(self.holds.credits).unwrap())
+            }
+            ("CatalogPartKeyAfterWorks", "position") => {
+                Value::Integer(i64::try_from(self.holds.credits + PARTS).unwrap())
+            }
+            ("CatalogPartLastKeyAfterAlbums" | "CatalogPartLastKeyAfterWorks", "position") => {
+                Value::Integer(i64::MAX)
+            }
+            ("NextListOnPages" | "NextListQueued", "now") => Value::Integer(i64::MAX),
+            ("SoonestListRetry", "now") => Value::Integer(0),
+            ("UnresolvedRoles" | "HasUnresolvedRoles" | "ListedTitles", "list_key") => {
+                text("musicbrainz_roles")
+            }
+            ("UnresolvedRoles" | "HasUnresolvedRoles", "artist_key") => text(MUSICBRAINZ_PERSON),
+            ("KeptCatalogCover", "url") => text(CATALOG_COVER),
             ("CandidateStanding", "candidate_key") => Value::Blob(key(IDENTIFYING)),
             ("StoredFailure", "content_hash") => {
                 text(self.folders.library.files(&other_folder(FAILED_IMPORT)).content_hash)
@@ -419,7 +458,7 @@ fn shared(name: &str, ty: &str) -> Option<Value> {
     Some(match name {
         // A window at the list's top, of one page.
         "limit" | "cap" | "count" | "rows" | "works" | "tiles" | "artist_limit" | "album_limit"
-        | "song_limit" | "most" => Value::Integer(WINDOW),
+        | "song_limit" | "most" | "targets" => Value::Integer(WINDOW),
         "tile_rows" => Value::Integer(2),
         "place" | "from" | "top" | "artist_offset" | "album_offset" | "song_offset" | "cursor"
             if number =>

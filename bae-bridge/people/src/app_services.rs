@@ -6,6 +6,7 @@ mod catalog_people;
 mod catalog_tests;
 mod detail_reads;
 mod list_reads;
+mod listing;
 mod person_catalogs;
 mod person_source_menus;
 

@@ -5,7 +5,6 @@ use bae_store::WindowRead;
 
 pub(crate) type ListRows = BridgePeopleListRows;
 pub(crate) type ListReads = view::ListReads<ListRows>;
-pub(crate) type ListViewHandle = view::ListViewHandle<ListRows>;
 pub(crate) type ListWindowValue = values::ListWindowValue<ListRows>;
 pub(crate) type LiveListWindow = values::LiveListWindow<ListRows>;
 

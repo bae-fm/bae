@@ -30,6 +30,7 @@ pub use records::{credit_people_checked_on, resolved_in_an_empty_library};
 pub use records::{TrackList, TrackReading};
 pub use release_file_role::{DocumentKind, ReleaseFileRole};
 // Only an import names its own artist credits from outside bae-records.
+pub use records::catalog_covers::CatalogCoverError;
 pub use records::name_sort::SortLanguageError;
 pub use records::person_catalog_link::{linked_records, LinkedRecord};
 pub use records::person_download_activity::PersonDownloadWait;

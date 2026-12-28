@@ -10,6 +10,7 @@ use crate::records::person_download_queue::{
     mend_failing_queue_for_test, plant_failing_queue_for_test, refuse_queue_updates,
 };
 use crate::test_fixtures::library::RecordsFixture;
+use bae_catalogs::artist_lists::ArtistList;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::fake_catalogs::FakeCatalogs;
 use bae_catalogs::providers::{Awaiting, Providers};
@@ -21,8 +22,8 @@ use bae_util::test_host::FakeHost;
 use coven::Clock as _;
 use tokio::sync::mpsc;
 
-const PERSON: &str = "1a000000-0000-4000-8000-000000000001";
-const DISCOGS_ID: &str = "4242";
+pub(crate) const PERSON: &str = "1a000000-0000-4000-8000-000000000001";
+pub(crate) const DISCOGS_ID: &str = "4242";
 const PICTURE: &str = "https://img.example.test/person.png";
 const COMMONS_FILE: &str = "https://commons.wikimedia.org/wiki/Special:FilePath/Some_Picture.jpg";
 const OTHER_PERSON: &str = "2b000000-0000-4000-8000-000000000002";
@@ -64,8 +65,8 @@ impl DownloadSources for FakeSources {
         self.providers.new_work()
     }
 
-    fn await_work(&self, works: &BTreeSet<CallWork>) {
-        self.providers.await_work(Awaiting::PersonDownloads, works);
+    fn await_work(&self, by: Awaiting, works: &BTreeSet<CallWork>) {
+        self.providers.await_work(by, works);
     }
 
     async fn musicbrainz_held_up(&self, work: CallWork, waiting: bool) {
@@ -102,12 +103,12 @@ impl PictureImages for FakeImages {
 }
 
 /// A library of one person who links a Discogs artist and is queued.
-struct Queued {
-    store: bae_store::Store,
-    records: Records,
-    fakes: Arc<FakeCatalogs>,
+pub(crate) struct Queued {
+    pub(crate) store: bae_store::Store,
+    pub(crate) records: Records,
+    pub(crate) fakes: Arc<FakeCatalogs>,
     images: Arc<FakeImages>,
-    clock: Arc<coven::FixedClock>,
+    pub(crate) clock: Arc<coven::FixedClock>,
     /// The device, whose network a test takes away.
     installation: coven::Coven,
     /// The library's directory.
@@ -115,7 +116,7 @@ struct Queued {
 }
 
 impl Queued {
-    async fn new() -> Self {
+    pub(crate) async fn new() -> Self {
         let folder = bae_util::test_files::TestFolder::new();
         let sources = bae_store::TestSources::system();
         let (installation, handle) = bae_store::test_fixtures::kept_store::blank_store_in(
@@ -139,7 +140,7 @@ impl Queued {
     }
 
     /// Start the downloads, as opening the library does.
-    async fn start_downloads(&self) -> PersonDownloads {
+    pub(crate) async fn start_downloads(&self) -> PersonDownloads {
         self.start_downloads_telling(None).await
     }
 
@@ -185,11 +186,16 @@ impl Queued {
 
     /// Download the queued person, whom Discogs names two members of, and
     /// give the members' ids: people the library holds with a name and a
-    /// Discogs record alone, whom nothing has queued.
+    /// Discogs record alone, whom nothing has queued. Their lists of albums are
+    /// saved, so opening one of their pages asks about their data alone.
     async fn members(&self, asked: &mut mpsc::UnboundedReceiver<()>) -> [String; 2] {
         asked_about_one(asked).await;
         self.records.people_downloaded_for_test().await;
         assert!(self.records.queued_downloads_for_test().await.is_empty());
+        for id in [OTHER_DISCOGS_ID, THIRD_DISCOGS_ID] {
+            let list = ArtistList::Discogs;
+            self.records.save_artist_list_for_test(list, id, Vec::new()).await.unwrap();
+        }
         let members = crate::test_fixtures::person_fills::members_of(&self.store, PERSON).await;
         members.try_into().expect("the person has two members")
     }

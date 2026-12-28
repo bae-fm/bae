@@ -1,7 +1,7 @@
 //! What the downloads of people's data ask with: the catalogs as this device
 //! may ask them, and the library's languages.
 
-use bae_catalogs::providers::CatalogSession;
+use bae_catalogs::providers::{Awaiting, CatalogSession};
 use bae_catalogs::rate_limiter::CallWork;
 #[cfg(desktop)]
 use bae_diagnostics::CategorizedError;
@@ -88,14 +88,14 @@ impl DownloadSources for LibraryDownloadSources {
         }
     }
 
-    fn await_work(&self, works: &BTreeSet<CallWork>) {
+    fn await_work(&self, by: Awaiting, works: &BTreeSet<CallWork>) {
         #[cfg(desktop)]
         {
-            self.catalogs.await_downloads(works);
+            self.catalogs.await_work(by, works);
         }
         #[cfg(not(desktop))]
         {
-            self.providers.await_work(bae_catalogs::providers::Awaiting::PersonDownloads, works);
+            self.providers.await_work(by, works);
         }
     }
 }

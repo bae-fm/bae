@@ -23,6 +23,7 @@ pub mod track_lengths;
 pub mod works;
 
 pub mod album_links;
+pub mod artist_lists;
 pub mod artist_search;
 pub mod discogs;
 pub mod discogs_mapper;

@@ -259,16 +259,11 @@ impl CatalogSessions {
         self.providers.new_work()
     }
 
-    /// Make `works` the identification work a person awaits now: their calls
-    /// go ahead of every other, those already waiting included
+    /// Make `works` the work of `by` a person awaits now: their calls go
+    /// ahead of every other, those already waiting included
     /// ([`Providers::await_work`]).
-    pub fn await_identification(&self, works: &std::collections::BTreeSet<CallWork>) {
-        self.providers.await_work(Awaiting::Identification, works);
-    }
-
-    /// [`Self::await_identification`] for the downloads of people's data.
-    pub fn await_downloads(&self, works: &std::collections::BTreeSet<CallWork>) {
-        self.providers.await_work(Awaiting::PersonDownloads, works);
+    pub fn await_work(&self, by: Awaiting, works: &std::collections::BTreeSet<CallWork>) {
+        self.providers.await_work(by, works);
     }
 
     /// The session that asks MusicBrainz alone, which needs no key.

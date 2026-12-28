@@ -24,6 +24,7 @@ pub mod album;
 pub mod album_detail;
 pub(crate) mod album_search;
 pub mod artist;
+pub mod artist_list_titles;
 pub mod artist_search;
 pub mod composer;
 pub mod composer_detail;

@@ -3,8 +3,10 @@
 use bae_bridge_shared::{BridgeError, PulledRead};
 
 mod detail;
+pub(crate) mod listing;
 mod lists;
 pub use detail::*;
+pub use listing::{BridgePersonListingView, PersonListingViewSubscription};
 pub use lists::*;
 
 impl<S, L, V> PulledRead for crate::AnswerWatch<S, L, V>
@@ -36,6 +38,16 @@ pulled_read! {
             => crate::types::BridgePersonSections,
     converted by std::convert::identity,
     built by person_sections
+}
+
+pulled_read! {
+    /// The sections a person's page lists with what the catalogs list for the
+    /// person, read live.
+    PersonListingSubscription:
+        bae_store::live_query::LiveValues<crate::types::BridgePersonListing>
+            => crate::types::BridgePersonListing,
+    converted by std::convert::identity,
+    built by person_listing
 }
 
 pulled_read! {

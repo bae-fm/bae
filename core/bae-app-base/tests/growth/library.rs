@@ -5,9 +5,15 @@ use crate::extras::{self, Minted, OTHER_NAME};
 use crate::folders::{folders, Folders};
 use crate::playing;
 use crate::shared::Shares;
+use bae_catalogs::artist_lists::{
+    AlbumPage, AlbumSection, ArtistList, ListNext, ListRead, ListedAlbum, ListedItem, ListedWork,
+    RoleTargetKind, UnresolvedRole,
+};
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
+use bae_catalogs::musicbrainz::DiscogsPage;
 use bae_catalogs::person_fill::{FetchedPerson, FilledMemberships, PersonFill, PersonRecords};
 use bae_catalogs::person_sources::CatalogMembership;
+use bae_catalogs::records::{MetadataRef, ReleaseRecord};
 use bae_members::collections::Stars;
 use bae_members::profiles::Sharing;
 use bae_playback::tables::{ContextFill, ManualPlace, PlaybackQueueTables, TracksStart};
@@ -17,7 +23,7 @@ use bae_records::test_fixtures::live_query::write_person_image;
 use bae_records::test_fixtures::{bulk_library, labels, long_release, test_records, write_cover};
 use bae_store::Store;
 use bae_transfers::{OutputKind, OutputRequest, ReleaseQueueEntry};
-use bae_types::credit_role::{CreditRoleKind, CreditedAs};
+use bae_types::credit_role::{CreditRole, CreditRoleKind, CreditedAs};
 use bae_util::test_files::TestFolder;
 use bae_util::test_ids::test_uuid;
 
@@ -153,6 +159,7 @@ impl GrownLibrary {
             store_audio(&records, &files, &release, &credited_track(number), false).await;
         }
         band(&records).await;
+        catalogued(&records, holds).await;
         let mut others: Vec<String> = (0..albums).map(bulk_library::artist_id).collect();
         let long_release_people =
             records.get_people_for_album(long_release::MANY_CREDITS_ALBUM).await.unwrap();
@@ -301,7 +308,7 @@ fn credited(count: usize) -> RecordsFixture {
 /// The named person as a band with a member, and as a member of a band, with
 /// the text and the other name that a catalog gave.
 async fn band(records: &bae_records::Records) {
-    for (person, id) in [(person(), "1"), (band_member(), "2")] {
+    for (person, id) in [(person(), DISCOGS_PERSON), (band_member(), DISCOGS_MEMBER)] {
         records.link_person_catalog_record(&person, LookupCatalog::Discogs, id).await.unwrap();
     }
     records
@@ -325,6 +332,130 @@ async fn band(records: &bae_records::Records) {
         ..PersonFill::default()
     };
     records.fill_person_for_test(&person(), fill).await;
+}
+
+/// The release group of an album that the catalogs list for the named person
+/// and that the library holds as another artist's.
+const HELD_GROUP: &str = "11111111-0000-4000-8000-000000000001";
+
+/// The address of a cover of an album the library lacks, which it keeps.
+pub(crate) const CATALOG_COVER: &str = "https://example.com/cover.jpg";
+
+/// The Discogs id of the named person, and of the member of their band.
+pub(crate) const DISCOGS_PERSON: &str = "1";
+pub(crate) const DISCOGS_MEMBER: &str = "2";
+
+/// What the catalogs list for the named person, a composer with three works
+/// for each album the library credits to them, a third of the works the
+/// library's: a tenth as many albums and one more, from both catalogs, about
+/// half of which the library holds; a list of roles that has one role
+/// still to resolve; the lists of the band's member, held back; and a cover.
+async fn catalogued(records: &bae_records::Records, holds: Holds) {
+    let count = holds.credits;
+    let albums = count.div_ceil(10);
+    // The library holds half of the albums the catalogs list, or as many as it
+    // has releases for, and lacks the rest.
+    for number in 0..albums.div_ceil(2).min(holds.albums) {
+        let held = ReleaseRecord::album(
+            &MetadataRef::new(Catalog::MusicBrainz, catalogued_group(number))
+                .expect("a MusicBrainz id"),
+        );
+        let release = bulk_library::release_id(number as u64);
+        records.insert_release_records(&release, &[held]).await.unwrap();
+    }
+    records
+        .save_artist_list_for_test(
+            ArtistList::MusicBrainzAlbums,
+            MUSICBRAINZ_PERSON,
+            (0..=albums).map(catalogued_album).collect(),
+        )
+        .await
+        .unwrap();
+    records
+        .save_artist_list_for_test(
+            ArtistList::Discogs,
+            DISCOGS_PERSON,
+            (0..=albums).map(catalogued_master).collect(),
+        )
+        .await
+        .unwrap();
+    records
+        .save_artist_list_for_test(
+            ArtistList::MusicBrainzWorks,
+            MUSICBRAINZ_PERSON,
+            (0..count * 3).map(|number| catalogued_work(number, count)).collect(),
+        )
+        .await
+        .unwrap();
+    records.queue_artist_lists_for_test(&person()).await.unwrap();
+    let waiting = UnresolvedRole {
+        kind: RoleTargetKind::Release,
+        id: "release".to_string(),
+        role: CreditRole::Kind(CreditRoleKind::Arranger),
+    };
+    let read = ListRead { items: Vec::new(), unresolved: vec![waiting], next: ListNext::Done };
+    records
+        .store_list_read_for_test(ArtistList::MusicBrainzRoles, MUSICBRAINZ_PERSON, read)
+        .await
+        .unwrap();
+    records.queue_artist_lists_for_test(&band_member()).await.unwrap();
+    records
+        .hold_artist_list_for_test(ArtistList::Discogs, DISCOGS_MEMBER, Some(i64::MAX), false)
+        .await
+        .unwrap();
+    records.keep_catalog_cover_for_test(CATALOG_COVER, b"a cover".to_vec()).await.unwrap();
+}
+
+/// Album `number` of the named person as MusicBrainz lists it, with an
+/// arranger's role on it.
+fn catalogued_album(number: usize) -> ListedItem {
+    ListedItem::Album(album_listed(
+        AlbumPage::ReleaseGroup(catalogued_group(number)),
+        number,
+        vec![AlbumSection::Albums, AlbumSection::Role(CreditRole::Kind(CreditRoleKind::Arranger))],
+    ))
+}
+
+/// [`catalogued_album`] `number` as Discogs lists it.
+pub(crate) fn catalogued_master(number: usize) -> ListedItem {
+    let page = AlbumPage::Discogs {
+        page: DiscogsPage::Master(number.to_string()),
+        release_group: Some(catalogued_group(number)),
+    };
+    ListedItem::Album(album_listed(page, number, vec![AlbumSection::Albums]))
+}
+
+fn catalogued_group(number: usize) -> String {
+    match number {
+        0 => HELD_GROUP.to_string(),
+        _ => format!("release-group {number}"),
+    }
+}
+
+fn album_listed(page: AlbumPage, number: usize, sections: Vec<AlbumSection>) -> ListedAlbum {
+    ListedAlbum {
+        page,
+        title: format!("Catalogued Album {number}"),
+        year: Some(1990),
+        credit: Some("Person Name".to_string()),
+        cover_url: Some(CATALOG_COVER.to_string()),
+        sections,
+    }
+}
+
+/// Work `number` as MusicBrainz lists it, one of the library's `held` first.
+fn catalogued_work(number: usize, held: usize) -> ListedItem {
+    let id = if number < held {
+        format!("mb-work-{}", credited_work(number))
+    } else {
+        format!("catalogued work {number}")
+    };
+    ListedItem::Work(ListedWork {
+        id,
+        title: format!("Catalogued Work {number}"),
+        credit: Some("Person Name".to_string()),
+        part_of: None,
+    })
 }
 
 /// A cover and the named person's picture, and each tenth of the library's

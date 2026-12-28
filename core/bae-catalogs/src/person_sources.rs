@@ -202,7 +202,7 @@ impl SourcesSnapshot {
 /// whether asking again can get past `error`. A source that refuses the
 /// request itself answers the same way each time, unless it timed the request
 /// out or asks bae to slow down.
-fn failure_of(error: CatalogError) -> SourceFailure {
+pub fn failure_of(error: CatalogError) -> SourceFailure {
     if matches!(error, CatalogError::Discogs(DiscogsError::InvalidApiKey)) {
         return SourceFailure::KeyRefused;
     }

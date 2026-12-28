@@ -1,0 +1,290 @@
+//! The sections a person's page lists, with what the catalogs list beyond the
+//! library's counted in, and whether each list is saved whole.
+
+use crate::reads::person_page::{ROWS_SHOWN, TILE_ROWS_SHOWN};
+use crate::reads::person_text::discogs_page_beside;
+use crate::types::{
+    BridgeListedSection, BridgeMembershipDiscogsPages, BridgePersonListState, BridgePersonListing,
+};
+use bae_records::records::artist_list_fragments::{list_state, ListState, ListedKind};
+use bae_store::query::to_u64;
+use bae_store::{DbError, Store};
+use std::collections::BTreeMap;
+
+// Each section of the library's lists of the page of the artist `artist` shows
+// as: how many albums, works or people it has, where it comes in the page's
+// order, and how many rows of the *Works* list cover its first `rows` works.
+coven::read!(
+    LibrarySectionsOf(artist: String, rows: i64) {
+        section_kind: String,
+        section_role: Option<String>,
+        section_role_words: Option<String>,
+        section_entries: i64,
+        section_rank: i64,
+        works_rows: i64,
+    },
+    r#"
+    SELECT section.section_kind, section.section_role, section.section_role_words,
+           section.section_entries, section.section_rank, works.entries AS works_rows
+    FROM @bae_views::person_page::PersonSectionRow(keys: (
+             SELECT shown.shown_person_id AS person_id
+             FROM @bae_records::records::browse_fragments::ShownPerson AS shown
+             WHERE shown.person_id = :artist)) AS section
+    JOIN @crate::reads::person_page::ShownWorksRows(artist: :artist, works: :rows) AS works ON 1
+"#
+);
+
+// How many works the catalogs list beyond the library's for the artist
+// `artist` shows as, and how many of them the library holds; no row for none.
+coven::read!(
+    CatalogWorksCount(artist: String) { listed: i64, listed_held: i64 },
+    r#"
+    SELECT COUNT(*) AS listed, COUNT(work.catalog_work) AS listed_held
+    FROM @crate::reads::person_listing::catalog::CatalogWork(keys: (
+             SELECT shown.shown_person_id AS person_id
+             FROM @bae_records::records::browse_fragments::ShownPerson AS shown
+             WHERE shown.person_id = :artist)) AS work
+    HAVING COUNT(*) > 0
+"#
+);
+
+// Each section of albums of the page of the artist `artist` shows as that the
+// catalogs list albums for beyond the library's: how many, how many of those
+// the library holds, and where it comes in the page's order.
+coven::read!(
+    CatalogAlbumCounts(artist: String) {
+        section_kind: String,
+        section_role: Option<String>,
+        section_role_words: Option<String>,
+        listed: i64,
+        listed_held: i64,
+        section_rank: i64,
+    },
+    r#"
+    SELECT listed.entry_section AS section_kind,
+           NULLIF(listed.entry_role, '') AS section_role,
+           NULLIF(listed.entry_role_words, '') AS section_role_words,
+           COUNT(DISTINCT listed.entry_item) AS listed,
+           COUNT(DISTINCT listed.entry_album) AS listed_held,
+           MIN(listed.entry_rank) AS section_rank
+    FROM @crate::reads::person_listing::catalog::CatalogAlbumEntry(keys: (
+             SELECT shown.shown_person_id AS person_id
+             FROM @bae_records::records::browse_fragments::ShownPerson AS shown
+             WHERE shown.person_id = :artist)) AS listed
+    GROUP BY listed.entry_holder, listed.entry_section, listed.entry_role,
+             listed.entry_role_words
+"#
+);
+
+// For each section of albums of the page of the artist `artist` shows as with
+// albums the library lacks: the place among those, in their order, of the
+// first that Discogs named, and the Discogs record of the page's person.
+coven::read!(
+    LackedDiscogsPlaces(artist: String) {
+        section_role: Option<String>,
+        section_role_words: Option<String>,
+        section_rank: i64,
+        first_discogs: Option<i64>,
+        discogs_artist_id: Option<String>,
+    },
+    r#"
+    SELECT NULLIF(placed.entry_role, '') AS section_role,
+           NULLIF(placed.entry_role_words, '') AS section_role_words,
+           MIN(placed.entry_rank) AS section_rank,
+           MIN(placed.place) FILTER (WHERE placed.discogs_named) AS first_discogs,
+           person.discogs_artist_id
+    FROM (SELECT listed.entry_holder, listed.entry_section, listed.entry_role,
+                 listed.entry_role_words, listed.entry_rank,
+                 SUM(listed.entry_catalog = 'discogs') > 0 AS discogs_named,
+                 MIN(listed.entry_catalog = 'discogs') AS preferred,
+                 ROW_NUMBER() OVER (
+                     PARTITION BY listed.entry_holder, listed.entry_section, listed.entry_role,
+                                  listed.entry_role_words
+                     ORDER BY COALESCE(listed.entry_year, 4294967296), title.title_sort_key,
+                              listed.identity) AS place
+          FROM @bae_records::records::artist_list_fragments::PersonListedAlbum(keys: (
+                   SELECT shown.shown_person_id AS person_id
+                   FROM @bae_records::records::browse_fragments::ShownPerson AS shown
+                   WHERE shown.person_id = :artist)) AS listed
+          CROSS JOIN @bae_views::artist_list_titles::ArtistListTitle AS title
+                  ON title.title_list = listed.entry_list
+                     AND title.title_artist = listed.entry_artist
+                     AND title.title_item = listed.entry_item
+          WHERE listed.entry_held_album IS NULL
+          GROUP BY listed.entry_holder, listed.entry_section, listed.entry_role,
+                   listed.entry_role_words, listed.identity) AS placed
+    JOIN @bae_records::records::browse_fragments::PersonRecord AS person
+      ON person.person_id = placed.entry_holder
+    GROUP BY placed.entry_holder, placed.entry_section, placed.entry_role,
+             placed.entry_role_words
+"#
+);
+
+// The lists of the catalog artists the artist `artist` shows as links, with
+// where each stands, and whether the device has a usable network.
+coven::read!(
+    PersonListStatesOf(artist: String) {
+        state_list: String,
+        saved: bool,
+        failure: Option<String>,
+        network_usable: Option<bool>,
+    },
+    r#"
+    SELECT state.state_list, state.saved, state.failure, network.network_usable
+    FROM @bae_records::records::artist_list_fragments::PersonArtistListStates(keys: (
+             SELECT shown.shown_person_id AS person_id
+             FROM @bae_records::records::browse_fragments::ShownPerson AS shown
+             WHERE shown.person_id = :artist)) AS state
+    JOIN @bae_store::network::NetworkUsable AS network ON 1
+"#
+);
+
+/// Follow the listing of the page of `artist`, for a page that fits
+/// `tiles_per_row` tiles in a row of tiles.
+pub(crate) fn subscribe_person_listing(
+    store: &Store,
+    artist: &str,
+    tiles_per_row: u64,
+) -> coven::LiveQuery<BridgePersonListing, DbError> {
+    let library = LibrarySectionsOfParams { artist: artist.to_string(), rows: ROWS_SHOWN };
+    let works = CatalogWorksCountParams { artist: artist.to_string() };
+    let albums = CatalogAlbumCountsParams { artist: artist.to_string() };
+    let places = LackedDiscogsPlacesParams { artist: artist.to_string() };
+    let states = PersonListStatesOfParams { artist: artist.to_string() };
+    let catalog = coven::Both(works, coven::Both(albums, places));
+    let reads = coven::Both(coven::Both(library, catalog), states);
+    store.subscribe(reads).process(move |((library, (works, (albums, places))), states)| {
+        let sections = listed_sections(library, works, albums, places, tiles_per_row)?;
+        let state = |kind| {
+            let lists = states
+                .iter()
+                .map(|row| (row.state_list.as_str(), row.saved, row.failure.as_deref()));
+            let network = states.first().and_then(|row| row.network_usable);
+            Ok::<_, DbError>(bridge_state(list_state(kind, lists, network)?))
+        };
+        Ok(BridgePersonListing {
+            sections,
+            albums: state(ListedKind::Albums)?,
+            works: state(ListedKind::Works)?,
+            roles: state(ListedKind::Roles)?,
+        })
+    })
+}
+
+/// What one section of a page lists, from the library and from the catalogs.
+#[derive(Default)]
+struct SectionTally {
+    kind: String,
+    library: i64,
+    /// The rows of the *Works* list that cover the library's first works.
+    works_rows: i64,
+    listed: i64,
+    listed_held: i64,
+    /// The place among the catalogs' albums the library lacks of the first
+    /// that Discogs named, with the Discogs record of the page's person.
+    first_discogs: Option<i64>,
+    discogs_artist_id: Option<String>,
+}
+
+/// The sections of the page, in its order (albums, works, members, member of,
+/// then each role, musicians before production before the rest), with how much
+/// of each a page shows that fits `tiles_per_row` tiles in a row.
+fn listed_sections(
+    library: Vec<LibrarySectionsOfRow>,
+    works: Vec<CatalogWorksCountRow>,
+    albums: Vec<CatalogAlbumCountsRow>,
+    places: Vec<LackedDiscogsPlacesRow>,
+    tiles_per_row: u64,
+) -> Result<Vec<BridgeListedSection>, DbError> {
+    let mut sections = BTreeMap::<(i64, Option<String>, Option<String>), SectionTally>::new();
+    for row in library {
+        let at = (row.section_rank, row.section_role, row.section_role_words);
+        let tally = sections.entry(at).or_default();
+        tally.kind = row.section_kind;
+        tally.library = row.section_entries;
+        tally.works_rows = row.works_rows;
+    }
+    // The *Works* section comes second in the page's order, after *Albums*.
+    for row in works {
+        let tally = sections.entry((1, None, None)).or_default();
+        tally.kind = "works".to_string();
+        tally.listed = row.listed;
+        tally.listed_held = row.listed_held;
+    }
+    for row in albums {
+        let at = (row.section_rank, row.section_role, row.section_role_words);
+        let tally = sections.entry(at).or_default();
+        tally.kind = row.section_kind;
+        tally.listed = row.listed;
+        tally.listed_held = row.listed_held;
+    }
+    // A section with an album the library lacks is among the counted ones,
+    // which are read on the same snapshot, so this adds no section.
+    for row in places {
+        let at = (row.section_rank, row.section_role, row.section_role_words);
+        let tally = sections.entry(at).or_default();
+        tally.first_discogs = row.first_discogs;
+        tally.discogs_artist_id = row.discogs_artist_id;
+    }
+    sections
+        .into_iter()
+        .map(|((_, role, role_words), tally)| {
+            listed_section(tally, role, role_words, tiles_per_row)
+        })
+        .collect()
+}
+
+/// One section of the listing.
+fn listed_section(
+    tally: SectionTally,
+    role: Option<String>,
+    role_words: Option<String>,
+    tiles_per_row: u64,
+) -> Result<BridgeListedSection, DbError> {
+    let is_works = tally.kind == "works";
+    let shows_rows = matches!(tally.kind.as_str(), "works" | "members" | "member_of");
+    let kind = crate::reads::person_page::section_kind(tally.kind, role, role_words)?;
+    let library = to_u64(tally.library, "a count")?;
+    let listed = to_u64(tally.listed, "a count")?;
+    let count = library + listed;
+    let held = library + to_u64(tally.listed_held, "a count")?;
+    let most = if shows_rows {
+        to_u64(ROWS_SHOWN, "a count")?
+    } else {
+        to_u64(TILE_ROWS_SHOWN, "a count")?.saturating_mul(tiles_per_row)
+    };
+    let shown = if is_works {
+        // The library's first works with their parts, then as many of the
+        // catalogs' as there is room for.
+        to_u64(tally.works_rows, "a count")? + most.saturating_sub(library).min(listed)
+    } else {
+        count.min(most)
+    };
+    let first_discogs = tally.first_discogs.map(|place| to_u64(place, "a place")).transpose()?;
+    // The catalogs' albums the library lacks follow the library's and the
+    // held ones, so the first of Discogs' is shown when its place after those
+    // is.
+    let shows_discogs = first_discogs.is_some_and(|place| held + place <= shown);
+    let discogs_pages = BridgeMembershipDiscogsPages {
+        person_page: discogs_page_beside(shows_discogs, tally.discogs_artist_id.clone())?,
+        see_all: discogs_page_beside(first_discogs.is_some(), tally.discogs_artist_id)?,
+    };
+    Ok(BridgeListedSection {
+        kind,
+        count,
+        held,
+        shown,
+        most,
+        shows_see_all: count > most,
+        discogs_pages,
+    })
+}
+
+fn bridge_state(state: ListState) -> BridgePersonListState {
+    match state {
+        ListState::Whole => BridgePersonListState::Whole,
+        ListState::NotAnswered => BridgePersonListState::NotAnswered,
+        ListState::Unreachable => BridgePersonListState::Unreachable,
+        ListState::NoRecord => BridgePersonListState::NoRecord,
+    }
+}
