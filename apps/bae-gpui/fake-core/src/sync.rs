@@ -193,10 +193,6 @@ impl FakeSync {
         self.uploads_paused.lock().unwrap().get()
     }
 
-    pub async fn get_uploads_paused(&self) -> Result<bool, BridgeError> {
-        self.line.call("get_uploads_paused", "", || self.uploads_paused()).await
-    }
-
     pub fn subscribe_uploads_paused(&self) -> Arc<PulledValues<bool>> {
         self.uploads_paused.lock().unwrap().subscribe(&self.line, "subscribe_uploads_paused")
     }
