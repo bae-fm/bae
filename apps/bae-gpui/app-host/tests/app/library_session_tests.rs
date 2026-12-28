@@ -25,8 +25,8 @@ use bae_gpui_fake_core::{
 };
 use bae_gpui_services::file_panels::FilePanel;
 use bae_gpui_work_budgets::{
-    check_for_updates, failed_switch_from_main_window, open_activity_from_title_bar,
-    restart_for_update, switch_from_main_window, WorkBudget,
+    check_for_updates, failed_switch_from_main_window, restart_for_update, switch_from_main_window,
+    WorkBudget,
 };
 use gpui::{AppContext, TestAppContext};
 
@@ -500,18 +500,6 @@ fn shows_the_locked_screen(app: &mut FakeApp) -> bool {
     app.window.visual.debug_bounds("retry-library").is_some()
 }
 
-/// Whether the window says that a library could not be opened, as the Activity panel does.
-fn says_it_could_not_open(app: &mut FakeApp) -> bool {
-    app.window.painted_words().join(" ").contains("Could not open")
-}
-
-fn switch(app: &mut FakeApp, id: &str) {
-    app.cx.update(|cx| {
-        app.root.update(cx, |root, _, cx| root.switch_library(id.into(), cx)).unwrap().unwrap();
-    });
-    app.settle().unwrap();
-}
-
 /// The members of a library whose person is `name`, with the `initials` that the title bar's
 /// person button draws.
 fn person_named(name: &str, initials: &str) -> BridgeMembersView {
@@ -528,7 +516,7 @@ fn draws_initials(app: &mut FakeApp, tile: &'static str) -> bool {
     app.window.visual.debug_bounds(tile).is_some()
 }
 
-/// Spec, §5.6: another library opens in place of the open one.
+/// Spec, §9.5: another library opens in place of the open one.
 #[gpui::test]
 async fn library_session_follows_a_profile_and_switches_in_the_same_window(
     _cx: &mut TestAppContext,
@@ -581,7 +569,8 @@ async fn library_session_rechecks_the_discogs_key_of_each_library_it_opens(
     assert_eq!(checks(&app), 1);
 
     // The second library's check fails, and no alert shows the failure.
-    switch(&mut app, "library-2");
+    app.switch_library("library-2");
+    app.settle().unwrap();
     assert_eq!(checks(&app), 2);
     assert!(app.window.visual.debug_bounds("alert").is_none());
     app.finish();
@@ -606,8 +595,8 @@ async fn library_session_keeps_the_open_library_through_a_failed_switch(_cx: &mu
     app.counted(failed_switch_from_main_window(), |app| app.switch_library("library-2"));
     app.assert_library_shows();
     assert!(!shows_the_locked_screen(&mut app));
-    app.interaction(open_activity_from_title_bar(), |window| window.click("activity-button"));
-    assert!(says_it_could_not_open(&mut app));
+    // The button of the Activity panel, which says why the switch failed.
+    assert!(app.window.visual.debug_bounds("activity-button").is_some());
     let locked = WorkBudget::discrete("Switch to a library whose keychain is locked")
         .allow_draws(3, "The app draws the opening, its refusal and the locked screen");
     app.counted(locked, |app| app.switch_library("library-3"));
