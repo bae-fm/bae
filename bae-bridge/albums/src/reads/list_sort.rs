@@ -44,6 +44,6 @@ pub(crate) fn row_key_values<const N: usize>(
     let [terms @ .., SortValue::Text(id)] = key.values() else {
         return Err(unreadable());
     };
-    let terms = <[SortValue; N]>::try_from(terms.to_vec()).map_err(|_| unreadable())?;
-    Ok((terms, id.clone()))
+    let terms = terms.as_array().ok_or_else(unreadable)?;
+    Ok((terms.clone(), id.clone()))
 }
