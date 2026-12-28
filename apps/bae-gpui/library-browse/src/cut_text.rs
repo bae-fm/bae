@@ -1,7 +1,7 @@
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
 use bae_gpui_bae_kit_views::shot_elements::shown_text;
-use bae_gpui_bae_kit_views::WindowAction;
-use bae_gpui_components::{wrapped_text, GpuiActionText};
+use bae_gpui_bae_kit_views::{wrapped_text, WindowAction};
+use bae_gpui_components::GpuiActionText;
 use gpui::{
     div, size, AnyElement, App, AvailableSpace, Bounds, Element, ElementId, GlobalElementId,
     InspectorElementId, IntoElement, LayoutId, ParentElement, Pixels, SharedString, Size, Style,
@@ -50,7 +50,7 @@ impl Element for GpuiCutText {
                     AvailableSpace::MinContent | AvailableSpace::MaxContent => None,
                 });
                 let width = width.unwrap_or(Pixels::MAX);
-                let wrapped = wrapped_text(&text, &measured, width, window);
+                let wrapped = wrapped_text(&text, &measured, Some(width), window);
                 let (count, line_height) = (wrapped.lines, wrapped.line_height);
                 let height = if expanded || count <= lines {
                     line_height * count as f32
@@ -72,7 +72,7 @@ impl Element for GpuiCutText {
         window: &mut Window,
         cx: &mut App,
     ) -> Vec<AnyElement> {
-        let wrapped = wrapped_text(&self.text, style, bounds.size.width, window);
+        let wrapped = wrapped_text(&self.text, style, Some(bounds.size.width), window);
         let (count, line_height) = (wrapped.lines, wrapped.line_height);
         let cut = !self.expanded && count > self.lines;
         let lines = self.lines;

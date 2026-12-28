@@ -16,9 +16,8 @@ use gpui::{
 
 use crate::{
     control::{help_tip, symbol, Control, OnReturn},
-    shot_elements::shown_text,
-    AlertAnswer, AlertButtonRole, AlertRequest, NoticeDetails, NoticeOpening, Pasteboard,
-    Presentations, WindowAction,
+    AlertAnswer, AlertButtonRole, AlertRequest, GpuiKeptLineEndings, NoticeDetails, NoticeOpening,
+    Pasteboard, Presentations, WindowAction,
 };
 
 const CAUSES_GROUP: &str = "alert-causes";
@@ -88,7 +87,7 @@ impl GpuiErrorDetails {
     }
 
     pub fn element(self, theme: GpuiTheme, bundled_fonts: bool, cx: &App) -> impl IntoElement {
-        let excerpt = keep_line_endings_together(self.text.displayed());
+        let excerpt = GpuiKeptLineEndings { text: self.text.displayed.clone() };
         let copy = Control::new("alert-copy", self.copy_label, &self.copy_focus);
         let side = GpuiThemeIcon::SMALL.symbol_size();
         let button = copy
@@ -134,7 +133,7 @@ impl GpuiErrorDetails {
                     .min_h_0()
                     .max_h(px(108.))
                     .overflow_y_scroll()
-                    .child(shown_text(excerpt, cx)),
+                    .child(excerpt),
             )
             .child(
                 self.direction
@@ -220,19 +219,4 @@ pub fn error_details_opener(
             stack.open_alert(ask, window, cx);
         });
     }))
-}
-
-/// Keep the last two words of each line together.
-pub(super) fn keep_line_endings_together(text: &str) -> String {
-    text.split('\n')
-        .map(|line| {
-            let end = line.trim_end_matches([' ', '\t']).len();
-            let Some(space) = line[..end].rfind(' ') else { return line.to_owned() };
-            if !line[..space].ends_with(|ch: char| !ch.is_whitespace()) {
-                return line.to_owned();
-            }
-            format!("{}\u{a0}{}", &line[..space], &line[space + 1..])
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
 }

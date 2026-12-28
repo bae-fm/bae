@@ -1511,6 +1511,8 @@ tests = [
     "apps/bae-gpui/app-host/tests/text/text_width.rs::texts_side_by_side_stand_at_the_ends_of_the_glyphs_before_them",
     "apps/bae-gpui/app-host/tests/text/wrapped_text.rs::a_centred_line_centres_its_words_without_the_space_after_them",
     "apps/bae-gpui/app-host/tests/text/wrapped_text.rs::a_line_keeps_the_words_that_fit_without_the_space_after_them",
+    "apps/bae-gpui/app-host/tests/text/wrapped_text.rs::last_two_words_wider_than_a_line_wrap_at_their_space",
+    "apps/bae-gpui/app-host/tests/text/wrapped_text.rs::the_last_two_words_that_fit_one_line_stay_together",
 ]
 reason = "SwiftUI and AppKit order, break, cut and select the letters of a Mac text, and the GPUI app does this with its patches to GPUI and its own selectable text."
 

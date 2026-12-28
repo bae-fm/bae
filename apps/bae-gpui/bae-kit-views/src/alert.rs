@@ -12,11 +12,11 @@ use gpui::{
 
 use crate::{
     control::{Control, ControlElement},
-    error_details::keep_line_endings_together,
     modal_overlay::{face_shadow, modal_overlay},
     shaped_width,
     shot_elements::{observed, shown_text, Role as ShotRole, Semantics},
-    ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiErrorDetails, GpuiSpinner,
+    ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiErrorDetails,
+    GpuiKeptLineEndings, GpuiSpinner,
 };
 
 const PANEL_WIDTH: Pixels = px(260.);
@@ -110,7 +110,7 @@ impl RenderOnce for GpuiAlert {
             && self.message.as_ref().is_none_or(|message| {
                 fits_on_one_line(window, message, &body, self.bundled_fonts, text_width)
             });
-        let title = keep_line_endings_together(&self.title);
+        let title = GpuiKeptLineEndings { text: self.title.clone() };
         // The row makes the box of causes as wide as its words, as the board's is.
         let details = self.details.map(|details| {
             let mut row = div()
@@ -178,7 +178,7 @@ impl RenderOnce for GpuiAlert {
                     .flex_col()
                     .gap(ThemeSpace::FIELD_INSET)
                     .when(centered, |text| text.text_center())
-                    .child(strong.styled_div(self.bundled_fonts).child(shown_text(title, cx)))
+                    .child(strong.styled_div(self.bundled_fonts).child(title))
                     .children(self.message.map(|message| {
                         div()
                             .id("alert-message")

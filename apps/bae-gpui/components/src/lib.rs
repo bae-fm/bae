@@ -93,7 +93,7 @@ pub use back_button::GpuiBackButton;
 /// `GpuiWindow` draws the frame this names, so it is part of this crate's window.
 pub use bae_gpui_bae_kit_views::WindowFrame;
 pub use bae_gpui_services::web_links::OpenWebPage;
-pub use balanced_text::{wrapped_text, GpuiBalancedText, WrappedText};
+pub use balanced_text::GpuiBalancedText;
 pub use clock_label::{clock_color, clock_label, clock_words, measure_clock};
 pub use close_button::GpuiCloseButton;
 pub use committed_text_field::CommittedTextField;

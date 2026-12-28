@@ -2,10 +2,13 @@
 //! wraps hangs past the line, and is no part of the line's width.
 
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeTextStyle, ThemeSpace};
-use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_bae_kit_views::{
+    shaped_width, view_work_counter::ViewWorkCounter, GpuiKeptLineEndings,
+};
 use bae_gpui_components::GpuiStep;
 use gpui::{
-    px, size, AppContext, Context, IntoElement, Pixels, Render, TextAlign, Window, WindowAppearance,
+    div, px, size, AppContext, Context, IntoElement, ParentElement, Pixels, Render, Styled,
+    TextAlign, Window, WindowAppearance,
 };
 
 use crate::{
@@ -87,4 +90,42 @@ fn the_line_under_a_steps_headline_leaves_no_word_alone() {
 fn a_narrow_windows_step_leaves_no_word_alone_under_its_headline() {
     // The line fits the heading's full width, and the window leaves the heading 300 points.
     check_last_line_of_step(364., 9);
+}
+
+/// [`GpuiKeptLineEndings`] of `text` in a column `width` wide.
+struct KeptEndings {
+    text: &'static str,
+    width: Pixels,
+}
+
+impl Render for KeptEndings {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let text = GpuiKeptLineEndings { text: self.text.into() };
+        let column = GpuiThemeTextStyle::BODY.styled_div(true).w(self.width).child(text);
+        div().flex().items_start().child(column)
+    }
+}
+
+/// Check that `text`, keeping its line endings in a column half a point wider than `widest` on
+/// one line, paints the letters of `lines`.
+fn check_kept_lines(text: &'static str, widest: &'static str, lines: &'static str) {
+    let mut width = px(0.);
+    let painted = Painter::new().paint(|window, cx| {
+        let style = GpuiThemeTextStyle::BODY;
+        width = shaped_width(widest.into(), style.font(), style.size, window) + px(0.5);
+        cx.new(|_| KeptEndings { text, width })
+    });
+    let expected = paint(lines, Some((width, TextAlign::Left)));
+    assert_eq!(painted.sprites, expected.sprites, "{text:?} wraps as {lines:?}");
+}
+
+#[test]
+fn the_last_two_words_that_fit_one_line_stay_together() {
+    check_kept_lines("one two three four", "one two three", "one two\nthree four");
+}
+
+#[test]
+fn last_two_words_wider_than_a_line_wrap_at_their_space() {
+    check_kept_lines("see identifier failed", "identifier", "see\nidentifier\nfailed");
 }
