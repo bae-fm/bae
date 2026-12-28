@@ -2,9 +2,9 @@ use super::*;
 #[cfg(any(test, feature = "test-utils"))]
 use crate::collections::Rating;
 use crate::collections::{
-    BesideEntry, CollectionError, EntryPlace, InsertPlace, Playlist, PlaylistEntry, RatingTarget,
-    Stars,
+    CollectionError, EntryPlace, InsertPlace, Playlist, PlaylistEntry, RatingTarget, Stars,
 };
+use crate::profiles::entry_order::{Gap, PlaylistOrder};
 use crate::profiles::{Profile, Sharing};
 use bae_store::WriteStatements;
 
@@ -46,63 +46,16 @@ coven::write!(
 coven::write!(DeletePlaylist(id: &'p str), r#"DELETE FROM playlists WHERE id = :id"#);
 
 coven::write!(
-    InsertPlaylistEntry(playlist: &'p str, entry: &'p str, track: &'p str, position: i64),
+    InsertPlaylistEntry(playlist: &'p str, entry: &'p str, track: &'p str, key: &'p str),
     r#"
     INSERT INTO playlist_entries (playlist_id, position_id, track_id, position)
-    VALUES (:playlist, :entry, :track, :position)
-"#
-);
-
-// An entry after the playlist's last one.
-coven::write!(
-    AppendPlaylistEntry(playlist: &'p str, entry: &'p str, track: &'p str),
-    r#"
-    INSERT INTO playlist_entries (playlist_id, position_id, track_id, position)
-    SELECT :playlist, :entry, :track, COALESCE(MAX(held.position) + 1, 0)
-    FROM playlist_entries AS held
-    WHERE held.playlist_id = :playlist
+    VALUES (:playlist, :entry, :track, :key)
 "#
 );
 
 coven::write!(
     DeletePlaylistEntry(playlist: &'p str, entry: &'p str),
     r#"DELETE FROM playlist_entries WHERE playlist_id = :playlist AND position_id = :entry"#
-);
-
-// The entry `entry` at place `to` among the playlist's others, and every entry
-// numbered from 0 in that order.
-coven::write!(
-    MovePlaylistEntry(playlist: &'p str, entry: &'p str, to: i64),
-    r#"
-    WITH others AS (
-        SELECT position_id, ROW_NUMBER() OVER (ORDER BY position) - 1 AS place
-        FROM playlist_entries WHERE playlist_id = :playlist AND position_id <> :entry),
-    placed AS (
-        SELECT position_id, CASE WHEN place >= :to THEN place + 1 ELSE place END AS place
-        FROM others
-        UNION ALL
-        SELECT :entry, MIN(:to, (SELECT COUNT(*) FROM others)))
-    UPDATE playlist_entries SET position = placed.place FROM placed
-    WHERE playlist_entries.playlist_id = :playlist
-      AND playlist_entries.position_id = placed.position_id
-"#
-);
-
-// The playlist's entries numbered from 0, with `entries` numbers left free
-// before the entry now at place `at`.
-coven::write!(
-    MakeRoomForPlaylistEntries(playlist: &'p str, at: i64, entries: i64),
-    r#"
-    WITH placed AS (
-        SELECT position_id, ROW_NUMBER() OVER (ORDER BY position) - 1 AS place
-        FROM playlist_entries WHERE playlist_id = :playlist)
-    UPDATE playlist_entries
-    SET position = CASE WHEN placed.place >= :at THEN placed.place + :entries
-                        ELSE placed.place END
-    FROM placed
-    WHERE playlist_entries.playlist_id = :playlist
-      AND playlist_entries.position_id = placed.position_id
-"#
 );
 
 impl Profiles {
@@ -163,8 +116,8 @@ impl Profiles {
     }
 
     /// Writes the playlist and an entry for each of `tracks`, in the list's
-    /// order at positions 0…n, with the position ids `positions` (one per
-    /// track the list names), in one write, so a playlist is never seen, or
+    /// order, with the position ids `positions` (one per track the list
+    /// names), in one write, so a playlist is never seen, or
     /// left, without the tracks it was made with. A given track the library
     /// lacks fails the write; a picked list makes entries only for the tracks
     /// the library holds.
@@ -195,13 +148,14 @@ impl Profiles {
             })?;
             let track_ids = tracks.ordered_leaving_out_missing_picks(sql)?;
             assert!(positions.len() >= track_ids.len(), "a position id for each entry");
-            for (position, (position_id, track_id)) in positions.iter().zip(&track_ids).enumerate()
-            {
+            let order = PlaylistOrder::new(sql, playlist.id, None);
+            let keys = order.keys_in(Gap::default(), track_ids.len())?;
+            for ((position_id, track_id), key) in positions.iter().zip(&track_ids).zip(&keys) {
                 sql.run(&InsertPlaylistEntryParams {
                     playlist: &id,
                     entry: &position_id.to_string(),
                     track: track_id,
-                    position: position as i64,
+                    key,
                 })?;
             }
             Ok(Ok(playlist))
@@ -263,11 +217,14 @@ impl Profiles {
         self.change_playlist(playlist, move |sql, _| {
             let track_ids = tracks.ordered_on(sql, bae_records::TrackReading::Named)?;
             assert_eq!(positions.len(), track_ids.len(), "a playlist entry for each track");
-            for (position, track) in positions.iter().zip(&track_ids) {
-                sql.run(&AppendPlaylistEntryParams {
+            let order = PlaylistOrder::new(sql, playlist, None);
+            let keys = order.keys_in(order.end()?, track_ids.len())?;
+            for ((position, track), key) in positions.iter().zip(&track_ids).zip(&keys) {
+                sql.run(&InsertPlaylistEntryParams {
                     playlist: &playlist.to_string(),
                     entry: &position.to_string(),
                     track,
+                    key,
                 })?;
             }
             Ok(Ok(()))
@@ -290,9 +247,9 @@ impl Profiles {
         .await
     }
 
-    /// Moves the entry `position` to `place` in the playlist, and renumbers
-    /// every entry from 0 in the resulting order. Fails with the entry gone
-    /// when the playlist holds no such entry, or no entry `place` names.
+    /// Moves the entry `position` to `place` in the playlist, writing that
+    /// entry's position key. Fails with the entry gone when the playlist holds
+    /// no such entry, or no entry `place` names.
     pub async fn move_playlist_entry(
         &self,
         playlist: uuid::Uuid,
@@ -300,14 +257,29 @@ impl Profiles {
         place: EntryPlace,
     ) -> Result<(), CollectionError> {
         self.change_playlist(playlist, move |sql, _| {
-            let Some(to) = place_among_others_on(sql, playlist, position, place)? else {
+            let order = PlaylistOrder::new(sql, playlist, Some(position));
+            let Some(moved) = order.entry(position)? else {
                 return Ok(Err(CollectionError::PlaylistEntryGone));
             };
-            sql.run(&MovePlaylistEntryParams {
-                playlist: &playlist.to_string(),
-                entry: &position.to_string(),
-                to,
-            })?;
+            let gap = match place {
+                EntryPlace::Beside(beside) => match order.beside(beside)? {
+                    Some(gap) => gap,
+                    None => return Ok(Err(CollectionError::PlaylistEntryGone)),
+                },
+                // The first entry stays on a move up, and the last on a move
+                // down.
+                EntryPlace::Up => match order.before(&moved)? {
+                    Some(previous) => order.gap_before(previous)?,
+                    None => return Ok(Ok(())),
+                },
+                EntryPlace::Down => match order.after(&moved)? {
+                    Some(next) => order.gap_after(next)?,
+                    None => return Ok(Ok(())),
+                },
+            };
+            for key in order.keys_in(gap, 1)? {
+                order.set_key(&moved.entry, &key)?;
+            }
             Ok(Ok(()))
         })
         .await
@@ -315,9 +287,8 @@ impl Profiles {
 
     /// Adds an entry for each of `tracks` at `place` in the playlist, in the
     /// list's order, with the fresh position ids `positions` (one per track),
-    /// and renumbers every entry from 0 in the resulting order, in one write.
-    /// Fails with the entry gone when `place` is beside an entry the playlist
-    /// does not hold; a track the library lacks fails the write.
+    /// in one write. Fails with the entry gone when `place` is beside an entry
+    /// the playlist does not hold; a track the library lacks fails the write.
     pub async fn insert_playlist_entries(
         &self,
         playlist: uuid::Uuid,
@@ -326,26 +297,23 @@ impl Profiles {
         place: InsertPlace,
     ) -> Result<(), CollectionError> {
         self.change_playlist(playlist, move |sql, _| {
-            let at = match place {
-                InsertPlace::Start => Some(0),
-                InsertPlace::Beside(beside) => entries_before_on(sql, playlist, beside, None)?,
+            let order = PlaylistOrder::new(sql, playlist, None);
+            let gap = match place {
+                InsertPlace::Start => Some(order.start()?),
+                InsertPlace::Beside(beside) => order.beside(beside)?,
             };
-            let Some(at) = at else {
+            let Some(gap) = gap else {
                 return Ok(Err(CollectionError::PlaylistEntryGone));
             };
             let track_ids = tracks.ordered_on(sql, bae_records::TrackReading::Named)?;
             assert_eq!(positions.len(), track_ids.len(), "a playlist entry for each track");
-            sql.run(&MakeRoomForPlaylistEntriesParams {
-                playlist: &playlist.to_string(),
-                at,
-                entries: track_ids.len() as i64,
-            })?;
-            for (offset, (position, track)) in positions.iter().zip(&track_ids).enumerate() {
+            let keys = order.keys_in(gap, track_ids.len())?;
+            for ((position, track), key) in positions.iter().zip(&track_ids).zip(&keys) {
                 sql.run(&InsertPlaylistEntryParams {
                     playlist: &playlist.to_string(),
                     entry: &position.to_string(),
                     track,
-                    position: at + offset as i64,
+                    key,
                 })?;
             }
             Ok(Ok(()))
@@ -417,7 +385,7 @@ coven::read!(
     SELECT entry.position_id, entry.track_id
     FROM playlist_entries AS entry
     WHERE entry.playlist_id = :playlist
-    ORDER BY entry.position
+    ORDER BY entry.position, entry.position_id
 "#
 );
 
@@ -445,99 +413,3 @@ coven::read!(
     WHERE playlist.id = :playlist
 "#
 );
-
-// How many of the playlist's entries come before the entry `moved`; no row when
-// the playlist holds no such entry.
-coven::read!(
-    EntriesBeforeOwn(playlist: String, moved: String) { before: i64 },
-    r#"
-    SELECT (SELECT COUNT(*) FROM playlist_entries AS other
-            WHERE other.playlist_id = :playlist AND other.position < own.position) AS before
-    FROM playlist_entries AS own
-    WHERE own.playlist_id = :playlist AND own.position_id = :moved
-"#
-);
-
-// How many of the playlist's entries, other than `moved`, come before the
-// entry `beside`; no row when the playlist holds no entry `beside`, `beside` is
-// `moved`, or the playlist holds no `moved`.
-coven::read!(
-    EntriesBeforeBeside(playlist: String, moved: Option<String>, beside: String) {
-        before: i64,
-    },
-    r#"
-    SELECT (SELECT COUNT(*) FROM playlist_entries AS other
-            WHERE other.playlist_id = :playlist AND other.position_id IS NOT :moved
-              AND other.position < beside.position) AS before
-    FROM playlist_entries AS beside
-    WHERE beside.playlist_id = :playlist AND beside.position_id = :beside
-      AND beside.position_id IS NOT :moved
-      AND (:moved IS NULL OR EXISTS (SELECT 1 FROM playlist_entries AS held
-                                     WHERE held.playlist_id = :playlist
-                                       AND held.position_id = :moved))
-"#
-);
-
-// [`EntriesBeforeBeside`] counting `beside` too, for a place just after it.
-coven::read!(
-    EntriesThroughBeside(playlist: String, moved: Option<String>, beside: String) {
-        before: i64,
-    },
-    r#"
-    SELECT (SELECT COUNT(*) FROM playlist_entries AS other
-            WHERE other.playlist_id = :playlist AND other.position_id IS NOT :moved
-              AND other.position <= beside.position) AS before
-    FROM playlist_entries AS beside
-    WHERE beside.playlist_id = :playlist AND beside.position_id = :beside
-      AND beside.position_id IS NOT :moved
-      AND (:moved IS NULL OR EXISTS (SELECT 1 FROM playlist_entries AS held
-                                     WHERE held.playlist_id = :playlist
-                                       AND held.position_id = :moved))
-"#
-);
-
-/// The place, counted from 0 among the playlist's other entries, that a move
-/// of the entry `moved` to `place` puts it at; none when the playlist holds no
-/// such entry, or no entry `place` names.
-fn place_among_others_on(
-    sql: &WriteContext<'_>,
-    playlist: uuid::Uuid,
-    moved: uuid::Uuid,
-    place: EntryPlace,
-) -> Result<Option<i64>, DbError> {
-    match place {
-        EntryPlace::Beside(beside) => entries_before_on(sql, playlist, beside, Some(moved)),
-        EntryPlace::Up | EntryPlace::Down => {
-            let statement =
-                EntriesBeforeOwnParams { playlist: playlist.to_string(), moved: moved.to_string() };
-            let own = bae_store::statement_optional(sql, &statement)?.map(|row| row.before);
-            Ok(own.map(|own| if place == EntryPlace::Up { (own - 1).max(0) } else { own + 1 }))
-        }
-    }
-}
-
-/// How many of the playlist's entries, other than `moved`, sit before the
-/// place `beside` names; none when the playlist holds no entry `beside`
-/// names, `beside` names `moved`, or the playlist holds no `moved`.
-fn entries_before_on(
-    sql: &WriteContext<'_>,
-    playlist: uuid::Uuid,
-    beside: BesideEntry,
-    moved: Option<uuid::Uuid>,
-) -> Result<Option<i64>, DbError> {
-    let (playlist, moved) = (playlist.to_string(), moved.map(|moved| moved.to_string()));
-    // An entry just after `beside` follows every entry up to `beside` itself.
-    let before = match beside {
-        BesideEntry::Before(entry) => {
-            let beside = entry.to_string();
-            let statement = EntriesBeforeBesideParams { playlist, moved, beside };
-            bae_store::statement_optional(sql, &statement)?.map(|row| row.before)
-        }
-        BesideEntry::After(entry) => {
-            let beside = entry.to_string();
-            let statement = EntriesThroughBesideParams { playlist, moved, beside };
-            bae_store::statement_optional(sql, &statement)?.map(|row| row.before)
-        }
-    };
-    Ok(before)
-}

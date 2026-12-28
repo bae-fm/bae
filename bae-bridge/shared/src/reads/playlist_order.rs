@@ -8,8 +8,8 @@ use bae_store::{DbError, Store};
 coven::fragment!(
     PlaylistOrdered(playlist: String) { track_id: sql, place: sql },
     r#"
-    SELECT entry.track_id, ROW_NUMBER() OVER (ORDER BY entry.position) AS place
-    FROM @bae_members::profiles::playlist_fragments::PlaylistEntryTracks(playlist: :playlist) AS entry
+    SELECT entry.track_id, entry.number AS place
+    FROM @bae_members::profiles::playlist_fragments::OrderedPlaylistEntries(playlist: :playlist) AS entry
 "#
 );
 

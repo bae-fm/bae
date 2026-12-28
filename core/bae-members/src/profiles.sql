@@ -58,18 +58,20 @@ CREATE TABLE playlists (
 ) STRICT;
 
 -- The position id is the entry's own id, so the same track can sit in a
--- playlist twice. `position` orders the entries: an append takes the next
--- number, and a reorder or an insert at a place renumbers them from 0.
+-- playlist twice. `position` is the entry's position key, which orders it: a
+-- text of base-62 digits that sorts byte by byte, with another key between any
+-- two that differ. Entries with equal keys order by position id. A move or an
+-- insert writes keys to the entries it moves or adds.
 CREATE TABLE playlist_entries (
     playlist_id TEXT NOT NULL REFERENCES playlists(id) ON DELETE CASCADE,
     position_id TEXT NOT NULL,
     track_id TEXT NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
-    position INTEGER NOT NULL CHECK (position >= 0),
+    position TEXT NOT NULL CHECK (position <> '' AND position NOT GLOB '*[^0-9A-Za-z]*'),
     PRIMARY KEY (playlist_id, position_id)
 ) STRICT;
--- A playlist's entries read in order, and its last position found for an
--- append, along the playlist's own run of this index.
-CREATE INDEX playlist_entries_position ON playlist_entries(playlist_id, position);
+-- A playlist's entries read in order, and an entry's neighbours found, along
+-- the playlist's own run of this index.
+CREATE INDEX playlist_entries_position ON playlist_entries(playlist_id, position, position_id);
 -- The playlists' entries of a track.
 CREATE INDEX playlist_entries_track ON playlist_entries(track_id);
 

@@ -1,5 +1,5 @@
 {
-  "checksum": "d2d0b58f8f2602c265540d471605f4cf8c7783950b687b7d6b4bf368ec320a9b",
+  "checksum": "9e88ee29377ece5f27f589ecd19c9b4615b3cb64f553b51dbe1280b278a17bb9",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -11202,6 +11202,11 @@
                 "alias": "jiff_core_0_1_8",
                 "id": "jiff-core 0.1.8",
                 "target": "jiff_core"
+              },
+              {
+                "alias": "jittered_fractional_indexing_0_1_3",
+                "id": "jittered-fractional-indexing 0.1.3",
+                "target": "jittered_fractional_indexing"
               },
               {
                 "alias": "jobserver_0_1_34",
@@ -28041,6 +28046,33 @@
           "Library": {
             "crate_name": "jiff_tzdb_platform",
             "crate_root": "lib.rs"
+          }
+        }
+      ],
+      "version": "0.1.3"
+    },
+    "jittered-fractional-indexing 0.1.3": {
+      "common_attrs": {
+        "edition": "2024"
+      },
+      "library_target_name": "jittered_fractional_indexing",
+      "license": "CC0-1.0",
+      "license_ids": [
+        "CC0-1.0"
+      ],
+      "name": "jittered-fractional-indexing",
+      "package_url": "https://github.com/sokhuong-uon/jittered-fractional-indexing",
+      "repository": {
+        "Http": {
+          "sha256": "91c8bea1234c9d5468750f4b686e6e859031cab1f9efd3967d7c335e1436ee13",
+          "url": "https://static.crates.io/crates/jittered-fractional-indexing/0.1.3/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "jittered_fractional_indexing",
+            "crate_root": "src/lib.rs"
           }
         }
       ],
@@ -56812,6 +56844,7 @@
     "ixdtf 0.6.7",
     "jiff 0.2.46",
     "jiff-core 0.1.8",
+    "jittered-fractional-indexing 0.1.3",
     "jobserver 0.1.34",
     "jpeg-decoder 0.3.2",
     "keyring-core 1.0.1",

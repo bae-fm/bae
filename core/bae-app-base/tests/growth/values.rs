@@ -311,6 +311,10 @@ impl GrownLibrary {
             // lists them again as added by hand, and numbers its entries on.
             "place" if read.path.contains("playback") => Value::Integer(halfway),
             "entry" if read.path.contains("UpNext") => Value::Integer(halfway * 2 + 1),
+            // An entry halfway down the named playlist, with entries around it.
+            "entry" if read.path.contains("entry_order") => {
+                text(self.entries[self.entries.len() / 2].to_string())
+            }
             "entry" => Value::Integer(1),
             "playlist" => text(self.playlist.clone()),
             "member" if read.path.contains("records") => text(person()),

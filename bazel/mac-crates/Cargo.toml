@@ -318,6 +318,7 @@ itoa-1_0_17 = { package = "itoa", version = "=1.0.17", default-features = false 
 ixdtf-0_6_7 = { package = "ixdtf", version = "=0.6.7", default-features = false }
 jiff-0_2_46 = { package = "jiff", version = "=0.2.46", default-features = true, features = ["alloc", "perf-inline", "std", "tz-fat", "tz-system", "tzdb-bundle-platform", "tzdb-concatenated", "tzdb-zoneinfo"] }
 jiff-core-0_1_8 = { package = "jiff-core", version = "=0.1.8", default-features = false, features = ["alloc", "std", "tz-fat"] }
+jittered-fractional-indexing-0_1_3 = { package = "jittered-fractional-indexing", version = "=0.1.3", default-features = false }
 jobserver-0_1_34 = { package = "jobserver", version = "=0.1.34", default-features = false }
 jpeg-decoder-0_3_2 = { package = "jpeg-decoder", version = "=0.3.2", default-features = false }
 keyring-core-1_0_1 = { package = "keyring-core", version = "=1.0.1", default-features = false }

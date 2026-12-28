@@ -6512,9 +6512,13 @@ recording their plays the same way, the private ones under *Only me* included
 **Playlists.** A playlist belongs to the person who made it, and is private or
 household, each playlist on its own. Its entries are rows keyed by the playlist
 and a *position id*, a fresh id per entry, so the same track can sit in a
-playlist twice. Each entry also has a position number that orders it: an
-append takes the next number, and a move or an insert at a place renumbers
-every entry from 0.
+playlist twice. Each entry also has a position key that orders it: a short
+text that sorts byte by byte, with another key between any two that differ
+(David Greenspan's fractional indexing). A move or an insert gives each entry
+that it moves or adds a key between its new neighbours' keys, and writes no
+other entry, however long the playlist is. Entries with equal keys order by
+position id, and putting an entry between two of them also gives new keys to
+the ones after it that have that key.
 Playlists list by name, and profiles list by name too. A name a person gives
 a library, a profile, a playlist or another name of an artist is kept
 without its leading and trailing spaces, and a blank one is refused; the
@@ -6760,14 +6764,14 @@ why with Retry when the read fails, so the menu offers the item while the
 can-create query reads and after it fails.
 
 Ben adds a track to his party playlist, which holds seven entries: the new
-entry takes position 7. He drags it to the top: the move names the entry and
-the entry it now sits just before, and bae puts it there in one write,
-renumbering the other entries from 1 in the order they were in. A move up from
-the first entry or down from the last leaves the order as it was, and a move
-that names an entry the playlist no longer holds fails, and the app says that a
-track the change needs is no longer in the playlist. A change to a playlist that
-was deleted fails too, and the app says that the playlist no longer exists
-(G.1).
+entry takes a key after the seventh's, and the page numbers it 8. He drags it
+to the top: the move names the entry and the entry it now sits just before,
+and bae gives it a key before that entry's in one write, which changes no other
+entry. A move up from the first entry or down from the last leaves the order as
+it was, and a move that names an entry the playlist no longer holds fails, and
+the app says that a track the change needs is no longer in the playlist. A
+change to a playlist that was deleted fails too, and the app says that the
+playlist no longer exists (G.1).
 
 ### 5.4 Profiles
 
@@ -12741,8 +12745,6 @@ rows in a larger library takes longer there:
 - when a person plays the whole library, bae adds each track to the queue, and
   when they shuffle, reorder or clear that queue, bae changes a row for each
   track that moves or leaves
-- when a person moves an entry of a playlist, or adds one before others, bae
-  numbers the playlist's entries again
 - as a library opens, bae forgets what it was doing to each folder when the
   library last closed
 
@@ -12901,7 +12903,7 @@ All sync (§5), except `admin_operations`.
 | `library_languages` | one row per library language: `code`, a canonical language tag, and `position`, its place in the admin's order; the library always has at least one; admin-only |
 | `history` | play: person, track, when it started, the day it was played on, how much was played, audience, with an index by track; deleting the track deletes it |
 | `playlists` | playlist: whose it is, its name and its audience |
-| `playlist_entries` | place in a playlist, keyed by the playlist and a position id: the track there and its position, with an index by track; deleting the track deletes it |
+| `playlist_entries` | place in a playlist, keyed by the playlist and a position id: the track there and its position key, with an index by track; deleting the track deletes it |
 | `admin_operations` | admin change this device asked for, while coven lists its operation: keyed by that operation, the library's new name, the person and their new role, the person removed, the device removed, or the person an approval lets in with the name their invite gave them (§5.6) |
 
 ### A.3 Playback

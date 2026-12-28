@@ -11,6 +11,7 @@ use time::UtcDateTime;
 mod avatar;
 pub use avatar::AvatarError;
 mod collections;
+mod entry_order;
 pub mod fragments;
 mod history;
 mod initials;

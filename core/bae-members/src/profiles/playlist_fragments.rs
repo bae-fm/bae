@@ -1,4 +1,5 @@
 //! Playlist facts and entry order, and whether the device has a profile.
+//! A playlist's order is `(position, position_id)`.
 
 // The person using this device, as the member whose playlists are their own.
 coven::fragment!(
@@ -57,7 +58,7 @@ coven::fragment!(
                        ON held.track_id = later.track_id
                      WHERE later.playlist_id = pl.id AND later.position >= first.position
                        AND held.release_id <> first_track.release_id
-                     ORDER BY later.position LIMIT 1)
+                     ORDER BY later.position, later.position_id LIMIT 1)
             LEFT JOIN @bae_records::records::spread_fragments::TrackRow AS second_track
               ON second_track.track_id = second.track_id
             LEFT JOIN playlist_entries AS third
@@ -70,7 +71,7 @@ coven::fragment!(
                      WHERE later.playlist_id = pl.id AND later.position >= second.position
                        AND held.release_id <> first_track.release_id
                        AND held.release_id <> second_track.release_id
-                     ORDER BY later.position LIMIT 1)
+                     ORDER BY later.position, later.position_id LIMIT 1)
             LEFT JOIN @bae_records::records::spread_fragments::TrackRow AS third_track
               ON third_track.track_id = third.track_id
             LEFT JOIN playlist_entries AS fourth
@@ -84,7 +85,7 @@ coven::fragment!(
                        AND held.release_id <> first_track.release_id
                        AND held.release_id <> second_track.release_id
                        AND held.release_id <> third_track.release_id
-                     ORDER BY later.position LIMIT 1)
+                     ORDER BY later.position, later.position_id LIMIT 1)
             LEFT JOIN @bae_records::records::spread_fragments::TrackRow AS fourth_track
               ON fourth_track.track_id = fourth.track_id
             CROSS JOIN json_each(json_array(
@@ -97,7 +98,7 @@ coven::fragment!(
                       SELECT earliest.position_id
                       FROM playlist_entries AS earliest
                       WHERE earliest.playlist_id = pl.id
-                      ORDER BY earliest.position LIMIT 1)
+                      ORDER BY earliest.position, earliest.position_id LIMIT 1)
               AND shown.value IS NOT NULL) AS covers
     FROM playlists AS pl
 "#
@@ -126,19 +127,7 @@ coven::fragment!(
            LEAD(entry.position_id) OVER entries IS NOT NULL AS can_move_down
     FROM playlist_entries AS entry
     WHERE entry.playlist_id = :playlist
-    WINDOW entries AS (ORDER BY entry.position)
-"#
-);
-
-// The tracks of the playlist `playlist`'s entries, each with its entry's place
-// in the playlist. A track in two entries is in two rows.
-// `playlist_entries_position` serves the lookup and the order.
-coven::fragment!(
-    PlaylistEntryTracks complete(playlist: String) { track_id: String, position: i64 },
-    r#"
-    SELECT entry.track_id, entry.position
-    FROM playlist_entries AS entry
-    WHERE entry.playlist_id = :playlist
+    WINDOW entries AS (ORDER BY entry.position, entry.position_id)
 "#
 );
 

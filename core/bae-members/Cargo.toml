@@ -33,6 +33,8 @@ bae-types = { workspace = true }
 bae-util = { workspace = true }
 # The store: its connection, schema migrations, sync, files and live queries.
 coven = { workspace = true }
+# The keys that order a playlist's entries.
+jittered-fractional-indexing = { workspace = true }
 rusqlite = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -46,6 +48,8 @@ bae-store = { workspace = true, features = ["test-utils"] }
 bae-records = { workspace = true, features = ["test-utils"] }
 coven = { workspace = true, features = ["test-utils"] }
 tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "time"] }
+# The random moves and inserts of the playlists' order test.
+rand = { workspace = true }
 # The schema tests read the tables the schema creates.
 regex = { workspace = true }
 
