@@ -31,16 +31,7 @@ fn assert_translated(locale: &str) {
 }
 
 mod the_source_switch_strings_ship_in_every_locale {
-    macro_rules! locales {
-        ($($test:ident: $locale:literal),+) => {
-            $(
-                #[test]
-                fn $test() {
-                    super::assert_translated($locale);
-                }
-            )+
-        };
-    }
+    use super::assert_translated;
 
-    bae_gpui_bae_kit::shipped_locale_tests!(locales);
+    bae_gpui_bae_kit::shipped_locale_tests!(check assert_translated);
 }

@@ -544,11 +544,19 @@ pub fn shipped_locales() -> &'static [&'static str] {
 }
 
 /// Gives `$each` each shipped locale as `test_name: "locale"`, for the tests it makes of each,
-/// and adds the test that fails when this table and the shipped locales differ.
+/// and adds the test that fails when this table and the shipped locales differ. As
+/// `shipped_locale_tests!(check name)`, makes one test for each locale, named after it, that
+/// calls `name` with the locale.
 #[cfg(any(test, feature = "test-utils"))]
 #[macro_export]
 macro_rules! shipped_locale_tests {
+    (check $check:ident) => {
+        $crate::shipped_locale_tests! { @with (check $check) }
+    };
     ($each:ident) => {
+        $crate::shipped_locale_tests! { @with $each }
+    };
+    (@with $each:tt) => {
         $crate::shipped_locale_tests! { @table $each,
             ar: "ar", bg: "bg", cs: "cs", da: "da", de: "de", el: "el", en: "en",
             es: "es", fi: "fi", fr: "fr", he: "he", hr: "hr", hu: "hu", it: "it",
@@ -557,8 +565,8 @@ macro_rules! shipped_locale_tests {
             zh_hans: "zh-Hans", zh_hant: "zh-Hant"
         }
     };
-    (@table $each:ident, $($test:ident: $locale:literal),+) => {
-        $each! { $($test: $locale),+ }
+    (@table $each:tt, $($test:ident: $locale:literal),+) => {
+        $crate::shipped_locale_tests! { @each $each, $($test: $locale),+ }
 
         #[test]
         fn covers_shipped_locales() {
@@ -568,5 +576,16 @@ macro_rules! shipped_locale_tests {
             shipped.sort_unstable();
             assert_eq!(tested.as_slice(), shipped.as_slice());
         }
+    };
+    (@each (check $check:ident), $($test:ident: $locale:literal),+) => {
+        $(
+            #[test]
+            fn $test() {
+                $check($locale);
+            }
+        )+
+    };
+    (@each $each:ident, $($test:ident: $locale:literal),+) => {
+        $each! { $($test: $locale),+ }
     };
 }

@@ -9,18 +9,7 @@ use crate::test_strings::{english, strings_in};
 mod queue_messages_resolve_from_bae_kit_catalog {
     use super::*;
 
-    macro_rules! locales {
-        ($($test:ident: $locale:literal),+) => {
-            $(
-                #[test]
-                fn $test() {
-                    resolve_in($locale);
-                }
-            )+
-        };
-    }
-
-    bae_gpui_bae_kit::shipped_locale_tests!(locales);
+    bae_gpui_bae_kit::shipped_locale_tests!(check resolve_in);
 
     #[test]
     fn counts_the_uploads_in_english() {

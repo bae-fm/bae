@@ -45,18 +45,9 @@ fn assert_translated(locale: &str) {
 }
 
 mod countdown_strings_have_every_localization {
-    macro_rules! locales {
-        ($($test:ident: $locale:literal),+) => {
-            $(
-                #[test]
-                fn $test() {
-                    super::assert_translated($locale);
-                }
-            )+
-        };
-    }
+    use super::assert_translated;
 
-    bae_gpui_bae_kit::shipped_locale_tests!(locales);
+    bae_gpui_bae_kit::shipped_locale_tests!(check assert_translated);
 }
 
 fn until() -> SystemTime {

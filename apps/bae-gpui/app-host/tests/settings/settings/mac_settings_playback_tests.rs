@@ -44,18 +44,7 @@ async fn browses_while_the_window_is_open(_cx: &mut TestAppContext) {
 mod play_on_strings_have_every_localization {
     use super::*;
 
-    macro_rules! locales {
-        ($($test:ident: $locale:literal),+) => {
-            $(
-                #[test]
-                fn $test() {
-                    assert_translated($locale);
-                }
-            )+
-        };
-    }
-
-    bae_gpui_bae_kit::shipped_locale_tests!(locales);
+    bae_gpui_bae_kit::shipped_locale_tests!(check assert_translated);
 }
 
 /// The strings that say what Play on does, as `locale` has them.
