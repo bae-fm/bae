@@ -1,16 +1,10 @@
-use std::sync::{Arc, LazyLock};
-
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
 use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use gpui::{
-    div, prelude::FluentBuilder, px, App, Div, ElementId, FontFeatures, ParentElement,
-    SharedString, Styled,
+    div, prelude::FluentBuilder, px, App, Div, ElementId, ParentElement, SharedString, Styled,
 };
 
 use crate::SelectableText;
-
-static TABULAR: LazyLock<FontFeatures> =
-    LazyLock::new(|| FontFeatures(Arc::new(vec![("tnum".into(), 1)])));
 
 pub struct GpuiFact {
     pub id: ElementId,
@@ -53,7 +47,7 @@ impl GpuiFactsGrid {
                         div()
                             .flex_1()
                             .min_w_0()
-                            .when(fact.numeric, |value| value.font_features(TABULAR.clone()))
+                            .when(fact.numeric, |value| value.font(style.tabular_font()))
                             .child(SelectableText {
                                 id: fact.id,
                                 text: fact.value,

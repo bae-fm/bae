@@ -1,11 +1,6 @@
-use std::sync::Arc;
-
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
 use bae_gpui_bae_kit_views::{line_width, shot_elements::shown_text};
-use gpui::{
-    div, px, App, Font, FontFeatures, IntoElement, ParentElement, Pixels, SharedString, Styled,
-    Window,
-};
+use gpui::{div, px, App, Font, IntoElement, ParentElement, Pixels, SharedString, Styled, Window};
 
 const TRACK_MINIMUM: Pixels = px(48.);
 
@@ -38,8 +33,7 @@ impl GpuiProgressLine {
             ProgressLineForm::Sized { .. } => GpuiThemeTextStyle::BODY,
         };
         let phase_font = style.font();
-        let mut count_font = phase_font.clone();
-        count_font.features = FontFeatures(Arc::new(vec![("tnum".into(), 1)]));
+        let count_font = style.tabular_font();
         let measure = |text: &SharedString, font: &Font| {
             let text: SharedString =
                 text.split('\n').next().expect("a split yields its first line").to_owned().into();
