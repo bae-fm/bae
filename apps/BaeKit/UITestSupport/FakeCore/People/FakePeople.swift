@@ -453,18 +453,28 @@
                     "The test gave \(list.personId) no section \(list.section)"
                 )
             }
-            let rows =
-                person.listed[section.kind]
-                ?? (section.kind == .works
-                    ? person.works.map { .work(work: $0) }
-                    : (person.albums[section.kind] ?? [])
-                        .map { .album(album: $0) })
+            let rows: BridgeListedRows
+            if section.kind == .works {
+                rows = .works(
+                    rows: person.listedWorks
+                        ?? person.works.map { .credited(work: $0) },
+                    shown: section.shown
+                )
+            }
+            else {
+                let albums =
+                    person.listedAlbums[section.kind]
+                    ?? (person.albums[section.kind] ?? [])
+                    .map { .held(album: $0) }
+                rows = .albums(
+                    rows: albums,
+                    count: UInt64(albums.count),
+                    discogsPage: person.wholeListDiscogsPage
+                )
+            }
             return BridgePersonListingView(
                 start: 0,
                 rows: rows,
-                sectionEnd: section.kind == .works
-                    ? .works(shown: section.shown)
-                    : .albums(count: UInt64(rows.count)),
                 topRowMovedBy: 0
             )
         }
@@ -803,6 +813,15 @@
             listingReads.publish(.ofLibrary(sections), personId: personId)
         }
 
+        /// Makes the open reads of the listing of the page of `personId` owe
+        /// `listing`, as the catalogs' lists change.
+        public func publishListing(
+            _ listing: BridgePersonListing,
+            for personId: String
+        ) {
+            listingReads.publish(listing, personId: personId)
+        }
+
         /// Makes the Works section of the page of `personId` list `works`, of
         /// which the page shows the first `shown`, which its open reads then
         /// owe.
@@ -819,8 +838,10 @@
             listingReads.publish(
                 BridgePersonListingView(
                     start: 0,
-                    rows: works.map { .work(work: $0) },
-                    sectionEnd: .works(shown: UInt64(shown)),
+                    rows: .works(
+                        rows: works.map { .credited(work: $0) },
+                        shown: UInt64(shown)
+                    ),
                     topRowMovedBy: 0
                 ),
                 of: FakeListedSection(personId: personId, section: .works)
@@ -928,8 +949,11 @@
             listingReads.publish(
                 BridgePersonListingView(
                     start: 0,
-                    rows: albums.map { .album(album: $0) },
-                    sectionEnd: .albums(count: UInt64(albums.count)),
+                    rows: .albums(
+                        rows: albums.map { .held(album: $0) },
+                        count: UInt64(albums.count),
+                        discogsPage: nil
+                    ),
                     topRowMovedBy: 0
                 ),
                 of: FakeListedSection(

@@ -63,7 +63,6 @@ extension ShotScene {
                 credit: nil,
                 coverUrl: title
             ),
-            credited: false,
             coverDecodeSide: tileWidth,
             onTap: {}
         )

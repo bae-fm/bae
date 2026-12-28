@@ -2,9 +2,8 @@
 
 use super::PeopleServices;
 use crate::lists::BridgePeopleListCount;
-use crate::reads::person_listing;
-use crate::screens::listing::ListingRows;
-use crate::types::BridgePersonListing;
+use crate::reads::person_listing::{self, ListingWindow};
+use crate::types::{BridgeListedRows, BridgePersonListing};
 use bae_bridge_shared::lists::reads::{list_reads, list_window};
 use bae_bridge_shared::lists::values::ListWindowValue;
 use bae_bridge_shared::lists::view::ListReads;
@@ -32,7 +31,7 @@ impl PeopleServices {
         &self,
         person_id: String,
         section: PersonSectionKind,
-    ) -> ListReads<ListingRows> {
+    ) -> ListReads<BridgeListedRows> {
         let (window_id, window_section) = (person_id.clone(), section.clone());
         list_reads(
             self,
@@ -45,8 +44,17 @@ impl PeopleServices {
                         window_section.clone(),
                         window,
                     ),
-                    |person_listing::ListingWindow { read, end }| {
-                        ListWindowValue::of(read, |items| ListingRows { items, end })
+                    |window| match window {
+                        ListingWindow::Albums { read, count, discogs_page } => {
+                            ListWindowValue::of(read, |rows| BridgeListedRows::Albums {
+                                rows,
+                                count,
+                                discogs_page,
+                            })
+                        }
+                        ListingWindow::Works { read, shown } => ListWindowValue::of(read, |rows| {
+                            BridgeListedRows::Works { rows, shown }
+                        }),
                     },
                 )
             },

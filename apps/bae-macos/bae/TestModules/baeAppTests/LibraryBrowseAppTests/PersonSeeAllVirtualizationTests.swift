@@ -89,7 +89,7 @@ struct PersonSeeAllVirtualizationTests {
     func rowsThatArriveAboveLeaveTheTopRowInPlace() async throws {
         let ids = (1...100).map { String(format: "Work %03d", $0) }
         let works = ChangingList(ids) { id in
-            BridgeListedItem.work(
+            BridgeListedWork.credited(
                 work: BridgePersonWork(
                     id: Int64(id.hashValue),
                     work: BridgeWorkSummary(
@@ -128,7 +128,7 @@ struct PersonSeeAllVirtualizationTests {
     func tilesThatArriveAboveLeaveTheTopRowInPlace(count: Int) async throws {
         let ids = (1...100).map { String(format: "Album %03d", $0) }
         let albums = ChangingList(ids) { id in
-            BridgeListedItem.album(
+            BridgeListedAlbum.held(
                 album: BridgeAlbumAppearance(
                     album: makeBridgeAlbum(
                         id: id,

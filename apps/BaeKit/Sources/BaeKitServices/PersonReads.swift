@@ -41,11 +41,15 @@ public struct PersonReads: Sendable {
     public let listing:
         @Sendable (_ personId: String, _ tilesPerRow: UInt64)
             -> PulledValues<BridgePersonListing>
-    /// The rows of one section's list on the page of `personId`: the
-    /// library's items, then what the catalogs list beyond them.
-    public let listed:
+    /// The albums of one section's list on the page of `personId`: the
+    /// library's, then what the catalogs list beyond them.
+    public let listedAlbums:
         @Sendable (_ personId: String, _ section: BridgeCataloguedSection)
-            -> BridgeListQueries<BridgeListedItem>
+            -> BridgeListQueries<BridgeListedAlbum>
+    /// The rows of the *Works* list on the page of `personId`: the library's,
+    /// then what the catalogs list beyond them.
+    public let listedWorks:
+        @Sendable (_ personId: String) -> BridgeListQueries<BridgeListedWork>
     /// The bio and links the page of the person `personId` shows on a device
     /// set to the language `deviceLanguage`, a language tag. Fails for a tag
     /// that is no language.
@@ -89,10 +93,15 @@ public struct PersonReads: Sendable {
                 _ in
                 fatalError("Library person listing is not installed")
             },
-        listed:
+        listedAlbums:
             @escaping @Sendable (String, BridgeCataloguedSection)
-            -> BridgeListQueries<BridgeListedItem> = { _, _ in
-                fatalError("Library person listed items are not installed")
+            -> BridgeListQueries<BridgeListedAlbum> = { _, _ in
+                fatalError("Library person listed albums are not installed")
+            },
+        listedWorks:
+            @escaping @Sendable (String)
+            -> BridgeListQueries<BridgeListedWork> = { _ in
+                fatalError("Library person listed works are not installed")
             },
         shownText:
             @escaping @Sendable (String, String) throws -> PulledValues<
@@ -123,7 +132,8 @@ public struct PersonReads: Sendable {
         self.head = head
         self.sections = sections
         self.listing = listing
-        self.listed = listed
+        self.listedAlbums = listedAlbums
+        self.listedWorks = listedWorks
         self.shownText = shownText
         self.albums = albums
         self.members = members
@@ -155,7 +165,16 @@ public struct PersonReads: Sendable {
                 )
             },
             listing: Self.listing(handle: handle, unanswered: unanswered),
-            listed: Self.listed(handle: handle, unanswered: unanswered),
+            listedAlbums: Self.listedAlbums(
+                handle: handle,
+                unanswered: unanswered,
+                bugReporter: bugReporter
+            ),
+            listedWorks: Self.listedWorks(
+                handle: handle,
+                unanswered: unanswered,
+                bugReporter: bugReporter
+            ),
             shownText: {
                 PulledValues(
                     try handle.people()
@@ -183,6 +202,10 @@ public struct PersonReads: Sendable {
             )
         )
     }
+}
+
+/// The reads of a person's page that each have a builder of their own.
+extension PersonReads {
     private static func listing(
         handle: any AppHandleProtocol,
         unanswered: UnansweredCount?
@@ -199,20 +222,44 @@ public struct PersonReads: Sendable {
         }
     }
 
-    private static func listed(
+    private static func listedAlbums(
         handle: any AppHandleProtocol,
-        unanswered: UnansweredCount?
+        unanswered: UnansweredCount?,
+        bugReporter: BugReports
     )
         -> @Sendable (String, BridgeCataloguedSection)
-        -> BridgeListQueries<BridgeListedItem>
+        -> BridgeListQueries<BridgeListedAlbum>
     {
         { personId, section in
             BridgeListQueries(
-                listed: section,
+                listing: section,
                 of: personId,
                 people: handle.people(),
-                unanswered: unanswered
-            )
+                unanswered: unanswered,
+                bugReporter: bugReporter
+            ) { rows in
+                guard case .albums(let albums, _, _) = rows else { return nil }
+                return albums
+            }
+        }
+    }
+
+    private static func listedWorks(
+        handle: any AppHandleProtocol,
+        unanswered: UnansweredCount?,
+        bugReporter: BugReports
+    ) -> @Sendable (String) -> BridgeListQueries<BridgeListedWork> {
+        { personId in
+            BridgeListQueries(
+                listing: .works,
+                of: personId,
+                people: handle.people(),
+                unanswered: unanswered,
+                bugReporter: bugReporter
+            ) { rows in
+                guard case .works(let works, _) = rows else { return nil }
+                return works
+            }
         }
     }
 

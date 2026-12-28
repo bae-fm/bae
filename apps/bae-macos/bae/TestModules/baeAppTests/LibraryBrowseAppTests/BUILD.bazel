@@ -13,6 +13,7 @@ bae_swift_test_library(
         "PersonListInteractionTests.swift",
         "PersonPageInteractionTests.swift",
         "PersonPageInteractionTests+TopRow.swift",
+        "PersonPageListingTests.swift",
         "PersonPageReadTests.swift",
         "PersonPageResizeTests.swift",
         "PersonPageShownTextTests.swift",

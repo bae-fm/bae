@@ -64,17 +64,14 @@ extension MacArtistAlbumGrid where Slots == EmptyView {
     }
 }
 
-/// One position of a `MacArtistAlbumGrid`: a `MacArtistAlbumTile` that opens
-/// the album, or its place while core's window lacks it. A list of albums has
-/// no work, so a work's item shows the place too.
+/// One position of a `MacArtistAlbumGrid`: a `MacArtistAlbumTile`, or its
+/// place while core's window lacks the album. The tile of an album the library
+/// holds opens it; one of an album it lacks opens nothing.
 struct MacArtistAlbumSlot: View {
     @CountsBody(MacArtistAlbumSlot.self)
     private var countsBody
 
-    let item: BridgeListedItem?
-    /// The slot is in a role's section, whose tiles say who each album is
-    /// credited to.
-    var credited = false
+    let item: BridgeListedAlbum?
     /// How many tiles a row holds.
     let columns: Int
     @Environment(UiStore.self)
@@ -86,7 +83,7 @@ struct MacArtistAlbumSlot: View {
         // branch it never shows unstarted.
         ZStack {
             switch item {
-            case .album(let entry):
+            case .held(let entry):
                 MacArtistAlbumTile(
                     entry: entry,
                     coverDecodeSide: coverDecodeSide
@@ -96,11 +93,10 @@ struct MacArtistAlbumSlot: View {
             case .lacked(let lacked):
                 MacArtistAlbumTile(
                     lacked: lacked,
-                    credited: credited,
                     coverDecodeSide: coverDecodeSide,
                     onTap: {}
                 )
-            case .work, .cataloguedWork, nil:
+            case nil:
                 // The tile's square cover, and room for what the tile draws
                 // under it.
                 Color.clear

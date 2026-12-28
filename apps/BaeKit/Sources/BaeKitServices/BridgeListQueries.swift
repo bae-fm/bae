@@ -30,6 +30,10 @@ public enum PersonSectionEnd: Sendable, Equatable {
     case shown(Int)
     /// An album or role section of `rows` albums.
     case listed(Int)
+    /// An album or role section of `rows` albums, the library's and then the
+    /// catalogs', with where the Discogs data notice under its whole list
+    /// leads.
+    case listedAlbums(Int, discogs: URL?)
     /// A membership section of `rows` people, with where its Discogs data
     /// notice leads.
     case members(Int, discogs: BridgeMembershipDiscogsPages)
@@ -438,14 +442,17 @@ extension BridgeListQueries {
     }
 }
 
-extension BridgeListQueries where Row == BridgeListedItem {
+extension BridgeListQueries {
     /// The reads of the list of `section` of the page of `personId`, the
-    /// library's items then what the catalogs list beyond them.
+    /// library's items then what the catalogs list beyond them; `rows` answers
+    /// nil for the other kind of section's rows.
     public init(
-        listed section: BridgeCataloguedSection,
+        listing section: BridgeCataloguedSection,
         of personId: String,
         people: BridgePeople,
-        unanswered: UnansweredCount?
+        unanswered: UnansweredCount?,
+        bugReporter: BugReports,
+        rows: @escaping @Sendable (BridgeListedRows) -> [Row]?
     ) {
         self.init(
             unanswered: unanswered,
@@ -457,8 +464,13 @@ extension BridgeListQueries where Row == BridgeListedItem {
                 )
             },
             setVisible: { $0.setVisible(rows: $1) },
-            rows: { $0.rows },
-            sectionEnd: { PersonSectionEnd($0.sectionEnd) },
+            rows: {
+                try bugReporter.ownListAnswer(
+                    rows($0.rows),
+                    operation: "Read a person's section"
+                )
+            },
+            sectionEnd: { PersonSectionEnd($0.rows) },
             count: {
                 PulledValues(
                     try people.subscribePersonListingCount(
@@ -630,10 +642,11 @@ extension BridgeListQueries where Row == BridgeQueueEntry {
 
 extension PersonSectionEnd {
     /// Where a person's page ends a section whose list the catalogs add to.
-    public init(_ end: BridgeListedSectionEnd) {
-        switch end {
-        case .albums(let count): self = .listed(Int(count))
-        case .works(let shown): self = .shown(Int(shown))
+    public init(_ rows: BridgeListedRows) {
+        switch rows {
+        case .albums(_, let count, let discogsPage):
+            self = .listedAlbums(Int(count), discogs: discogsPage)
+        case .works(_, let shown): self = .shown(Int(shown))
         }
     }
 }

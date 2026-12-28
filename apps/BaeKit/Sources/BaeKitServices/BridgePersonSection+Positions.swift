@@ -29,7 +29,8 @@ extension PaginatedList {
     fileprivate func positionsLaidOut(shown: UInt64, most: UInt64) -> Int {
         switch delivered?.sectionEnd {
         case .shown(let rows): return rows
-        case .listed(let rows), .members(let rows, _):
+        case .listed(let rows), .listedAlbums(let rows, _),
+            .members(let rows, _):
             return min(rows, Int(most))
         // Until the rows arrive. A section's read takes where the section
         // ends from the rows' own variant, and refuses another list's rows.
@@ -49,5 +50,18 @@ extension PaginatedList {
             return nil
         }
         return onPersonPage ? pages.personPage : pages.seeAll
+    }
+
+    /// Where the Discogs data notice under the whole list of an album or role
+    /// section with what the catalogs list leads, none until its rows arrive
+    /// and where Discogs named no album in it that the library lacks.
+    @MainActor
+    public var wholeListDiscogsPage: URL? {
+        if case .listedAlbums(_, let page) = delivered?.sectionEnd {
+            page
+        }
+        else {
+            nil
+        }
     }
 }

@@ -42,6 +42,34 @@ extension ShotScene {
             personPageStage(.odile, height: 1170)
         },
         ShotScene(
+            id: "mac.library.person.lists-fetching",
+            size: CGSize(width: 1200, height: 860),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            personPageStage(.odileFetching, height: 860)
+        },
+        ShotScene(
+            id: "mac.library.person.lists-unreachable",
+            size: CGSize(width: 1200, height: 860),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            personPageStage(.odileUnreachable, height: 860)
+        },
+        ShotScene(
+            id: "mac.library.person.no-record",
+            size: CGSize(width: 1200, height: 800),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            personPageStage(.tomasUnrecorded, height: 800)
+        },
+        ShotScene(
+            id: "mac.library.person.discogs-notice",
+            size: CGSize(width: 1200, height: 860),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            personPageStage(.odileFromDiscogs, height: 860)
+        },
+        ShotScene(
             id: "mac.library.person.long",
             // The page runs past the window, which fills the shots' free
             // area, as its board draws it.

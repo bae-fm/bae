@@ -2,7 +2,7 @@
 //! beyond it, in windows across the two, and where each list stands.
 
 use super::*;
-use crate::types::{BridgeListedItem, BridgePersonListState, BridgePersonListing};
+use crate::types::{BridgeListedAlbum, BridgeListedWork, BridgeListsNotice, BridgePersonListing};
 use bae_catalogs::artist_lists::{
     AlbumPage, AlbumSection, ArtistList, ListedAlbum, ListedItem, ListedWork as CatalogWork,
 };
@@ -134,31 +134,59 @@ fn counts(
     (section.count, section.held)
 }
 
-async fn window(
-    db: &Store,
-    section: PersonSectionKind,
-    window: ListWindow,
-) -> (u64, Vec<BridgeListedItem>) {
+/// A window of a section's list: its position, what each row names (a held
+/// album's title, a work's, or a lacked item's id), where it says the page ends
+/// the section (an album section's count, the *Works* section's rows shown),
+/// and whether the whole list's Discogs notice has a page.
+struct Window {
+    before: u64,
+    names: Vec<String>,
+    end: u64,
+    discogs: bool,
+}
+
+async fn window(db: &Store, section: PersonSectionKind, window: ListWindow) -> Window {
     let read = subscribe_person_listing_window(db, PERSON, section, window)
         .next_inline()
         .await
         .expect("the query stays open")
         .result
-        .unwrap()
-        .read;
-    (read.before.row, read.rows.into_iter().map(|(row, _key)| row).collect())
+        .unwrap();
+    match read {
+        ListingWindow::Albums { read, count, discogs_page } => Window {
+            before: read.before.row,
+            names: read.rows.into_iter().map(|(row, _key)| album_name(row)).collect(),
+            end: count,
+            discogs: discogs_page.is_some(),
+        },
+        ListingWindow::Works { read, shown } => Window {
+            before: read.before.row,
+            names: read.rows.into_iter().map(|(row, _key)| work_name(row)).collect(),
+            end: shown,
+            discogs: false,
+        },
+    }
 }
 
-/// What each row names: a held album's title, a work's, or a lacked item's id.
-fn names(rows: &[BridgeListedItem]) -> Vec<String> {
-    rows.iter()
-        .map(|row| match row {
-            BridgeListedItem::Album { album } => album.album.title.clone(),
-            BridgeListedItem::Work { work } => work.work.title.clone(),
-            BridgeListedItem::CataloguedWork { work } => format!("held {}", work.title),
-            BridgeListedItem::Lacked { item } => item.id.clone(),
-        })
-        .collect()
+fn album_name(row: BridgeListedAlbum) -> String {
+    match row {
+        BridgeListedAlbum::Held { album } => {
+            assert_eq!(album.display_artist_line, None, "an Albums tile shows its year alone");
+            album.album.title
+        }
+        BridgeListedAlbum::Lacked { item } => {
+            assert_eq!(item.credit, None, "an Albums tile shows its year alone");
+            item.id
+        }
+    }
+}
+
+fn work_name(row: BridgeListedWork) -> String {
+    match row {
+        BridgeListedWork::Credited { work } => work.work.title,
+        BridgeListedWork::Catalogued { work } => format!("held {}", work.title),
+        BridgeListedWork::Lacked { item } => item.id,
+    }
 }
 
 #[tokio::test]
@@ -172,16 +200,12 @@ async fn an_album_both_catalogs_list_is_one_item_after_the_held_ones() {
 
     let listing = listing(&db).await;
     assert_eq!(counts(&listing, crate::types::BridgePersonSectionKind::Albums), (4, 2));
-    assert_eq!(listing.albums, BridgePersonListState::Whole);
-
-    let (before, rows) =
-        window(&db, PersonSectionKind::Albums, ListWindow { from: None, limit: 10 }).await;
-    assert_eq!(before, 0);
-    assert_eq!(names(&rows), ["Album Held", "Album Uncredited", "master:11", GROUP_LACKED]);
-    assert!(matches!(rows.last(), Some(BridgeListedItem::Lacked { .. })));
+    let read = window(&db, PersonSectionKind::Albums, ListWindow { from: None, limit: 10 }).await;
+    assert_eq!((read.before, read.end), (0, 4));
+    assert_eq!(read.names, ["Album Held", "Album Uncredited", "master:11", GROUP_LACKED]);
     // Discogs named the lacked albums, among those the page shows too.
-    let pages = &listing.sections[0].discogs_pages;
-    assert!(pages.person_page.is_some() && pages.see_all.is_some(), "{pages:?}");
+    assert!(listing.sections[0].discogs_page.is_some());
+    assert!(read.discogs);
 }
 
 #[tokio::test]
@@ -195,16 +219,18 @@ async fn a_window_from_a_key_in_either_part_starts_at_its_position() {
         .unwrap();
     assert_eq!(count, (4, 4));
 
-    let all = window(&db, PersonSectionKind::Albums, ListWindow { from: None, limit: 10 }).await.1;
+    let all =
+        window(&db, PersonSectionKind::Albums, ListWindow { from: None, limit: 10 }).await.names;
     for position in 0..4 {
         let key = person_listing_key_at(&db, PERSON, PersonSectionKind::Albums, position)
             .await
             .unwrap()
             .expect("a key");
         let from = ListWindow { from: Some(key), limit: 10 };
-        let (before, rows) = window(&db, PersonSectionKind::Albums, from).await;
-        assert_eq!(before, position);
-        assert_eq!(names(&rows), names(&all[position as usize..]));
+        let read = window(&db, PersonSectionKind::Albums, from).await;
+        // A window that starts in the catalog part says the same end and notice.
+        assert_eq!((read.before, read.end, read.discogs), (position, 4, true));
+        assert_eq!(read.names, all[position as usize..]);
     }
     let past = person_listing_key_at(&db, PERSON, PersonSectionKind::Albums, 9).await.unwrap();
     let last = person_listing_key_at(&db, PERSON, PersonSectionKind::Albums, 3).await.unwrap();
@@ -273,31 +299,69 @@ async fn works_list_the_held_ones_and_no_part_of_a_lacked_work() {
 
     let listing = listing(&db).await;
     assert_eq!(counts(&listing, crate::types::BridgePersonSectionKind::Works), (4, 2));
-    assert_eq!(listing.works, BridgePersonListState::Whole);
-    let (_, rows) =
-        window(&db, PersonSectionKind::Works, ListWindow { from: None, limit: 10 }).await;
-    assert_eq!(
-        names(&rows),
-        ["Work Credited", "held Work Uncredited", "mb-held-part", "mb-lacked"]
-    );
+    let rows =
+        window(&db, PersonSectionKind::Works, ListWindow { from: None, limit: 10 }).await.names;
+    assert_eq!(rows, ["Work Credited", "held Work Uncredited", "mb-held-part", "mb-lacked"]);
     for position in 0..4 {
         let key = person_listing_key_at(&db, PERSON, PersonSectionKind::Works, position)
             .await
             .unwrap()
             .expect("a key");
         let from = ListWindow { from: Some(key), limit: 10 };
-        let (before, from_key) = window(&db, PersonSectionKind::Works, from).await;
-        assert_eq!(before, position);
-        assert_eq!(names(&from_key), names(&rows[position as usize..]));
+        let read = window(&db, PersonSectionKind::Works, from).await;
+        assert_eq!(read.before, position);
+        assert_eq!(read.names, rows[position as usize..]);
     }
+}
+
+/// The window of the *Works* list and the listing each say how many of its rows
+/// the person's page shows.
+#[tokio::test]
+async fn the_works_window_ends_where_the_listing_does_with_parts_beneath_held_works() {
+    let (db, records, _folder) = library().await;
+    let parts = ["0a1b2c3d-0005-4000-8000-000000000011", "0a1b2c3d-0005-4000-8000-000000000012"];
+    RecordsFixture::new()
+        .work(parts[0], "First Part")
+        .work(parts[1], "Second Part")
+        .part(WORK_CREDITED, parts[0])
+        .part(WORK_CREDITED, parts[1])
+        .composer(parts[0], PERSON)
+        .composer(parts[1], PERSON)
+        .write(&records)
+        .await;
+    let lacked = (1..=8).map(|at| work(format!("mb-{at}"), &format!("Work {at}"), None));
+    records
+        .save_artist_list_for_test(
+            ArtistList::MusicBrainzWorks,
+            MUSICBRAINZ_ARTIST,
+            lacked.collect(),
+        )
+        .await
+        .unwrap();
+
+    let listing = listing(&db).await;
+    let works = listing
+        .sections
+        .iter()
+        .find(|section| section.kind == crate::types::BridgePersonSectionKind::Works)
+        .expect("a Works section");
+    // The held work and its two parts, then the four works that the five leave
+    // room for.
+    assert_eq!((works.count, works.held, works.shown), (9, 1, 7));
+    let all = window(&db, PersonSectionKind::Works, ListWindow { from: None, limit: 20 }).await;
+    assert_eq!((all.names.len(), all.end), (11, 7));
+    let key = person_listing_key_at(&db, PERSON, PersonSectionKind::Works, 5)
+        .await
+        .unwrap()
+        .expect("a key");
+    let from = ListWindow { from: Some(key), limit: 20 };
+    assert_eq!(window(&db, PersonSectionKind::Works, from).await.end, 7);
 }
 
 #[tokio::test]
 async fn a_list_says_why_it_is_not_saved_whole() {
     let (db, records, _folder) = library().await;
-    let states = |listing: BridgePersonListing| (listing.albums, listing.works, listing.roles);
-    use BridgePersonListState::{NotAnswered, Unreachable, Whole};
-    assert_eq!(states(listing(&db).await), (NotAnswered, NotAnswered, NotAnswered));
+    assert_eq!(listing(&db).await.notice, Some(BridgeListsNotice::Fetching));
 
     records.queue_artist_lists_for_test(PERSON).await.unwrap();
     records
@@ -308,13 +372,7 @@ async fn a_list_says_why_it_is_not_saved_whole() {
         .hold_artist_list_for_test(ArtistList::Discogs, DISCOGS_ARTIST, None, true)
         .await
         .unwrap();
-    assert_eq!(states(listing(&db).await), (NotAnswered, Unreachable, NotAnswered));
-
-    records
-        .save_artist_list_for_test(ArtistList::MusicBrainzAlbums, MUSICBRAINZ_ARTIST, Vec::new())
-        .await
-        .unwrap();
-    assert_eq!(states(listing(&db).await).0, Whole);
+    assert_eq!(listing(&db).await.notice, Some(BridgeListsNotice::Unreachable));
 }
 
 #[tokio::test]
@@ -340,17 +398,16 @@ async fn a_list_is_unreachable_while_the_device_has_no_network() {
 
     // The listing answers again once coven has heard of the loss.
     let mut followed = subscribe_person_listing(&db, PERSON, 4);
-    use BridgePersonListState::Unreachable;
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
             let read = followed.next_inline().await.expect("the query stays open").unwrap();
-            if (read.albums, read.works, read.roles) == (Unreachable, Unreachable, Unreachable) {
+            if read.notice == Some(BridgeListsNotice::Unreachable) {
                 return;
             }
         }
     })
     .await
-    .expect("each list reads as unreachable");
+    .expect("the lists read as unreachable");
 }
 
 #[tokio::test]
@@ -361,6 +418,5 @@ async fn a_person_with_no_catalog_record_has_no_lists() {
         .await
         .expect("the query stays open")
         .unwrap();
-    use BridgePersonListState::NoRecord;
-    assert_eq!((listing.albums, listing.works, listing.roles), (NoRecord, NoRecord, NoRecord));
+    assert_eq!(listing.notice, Some(BridgeListsNotice::NoRecord));
 }

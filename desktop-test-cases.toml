@@ -5291,3 +5291,12 @@ gpui = [
     "apps/bae-gpui/tests/launch.rs::native_app_child",
 ]
 reason = "One of the two GPUI tests starts the other in a display of its own."
+
+[[owed]]
+tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageListingTests.swift::aCataloguedWorkOpens",
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageListingTests.swift::aWholeListOpenedAtOnceHasDiscogsNotice",
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageListingTests.swift::lackedFollowHeld",
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageListingTests.swift::seeAllListsTheSameOrder",
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageListingTests.swift::theNoticeShows",
+]

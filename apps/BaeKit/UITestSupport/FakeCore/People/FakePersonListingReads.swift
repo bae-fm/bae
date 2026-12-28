@@ -119,7 +119,7 @@
         >([:])
         private let listings = CallLog<FakePersonListingRead>()
         private let views = CallLog<FakePersonListingView>()
-        private let counts = CallLog<FakePersonListingCount>()
+        private let counts = CallLog<FakePeopleListCount<FakeListedSection>>()
 
         init(line: OwedAnswers) {
             self.line = line
@@ -157,9 +157,9 @@
 
         /// A read of the count of `list`, which answers `value` first.
         func count(of list: FakeListedSection, value: BridgePeopleListCount)
-            -> FakePersonListingCount
+            -> FakePeopleListCount<FakeListedSection>
         {
-            let read = FakePersonListingCount(
+            let read = FakePeopleListCount(
                 line: line,
                 list: list,
                 value: value
@@ -205,62 +205,30 @@
         }
     }
 
-    extension [BridgeListedItem] {
+    extension BridgeListedRows {
         /// The count of a list that has these rows. A work's part is a row
         /// and no item of its own.
         var listCount: BridgePeopleListCount {
-            let parts = count {
-                if case .work(let work) = $0 {
-                    work.part
+            switch self {
+            case .albums(let rows, _, _):
+                return BridgePeopleListCount(
+                    rows: UInt64(rows.count),
+                    items: UInt64(rows.count)
+                )
+            case .works(let rows, _):
+                let parts = rows.count {
+                    if case .credited(let work) = $0 {
+                        work.part
+                    }
+                    else {
+                        false
+                    }
                 }
-                else {
-                    false
-                }
+                return BridgePeopleListCount(
+                    rows: UInt64(rows.count),
+                    items: UInt64(rows.count - parts)
+                )
             }
-            return BridgePeopleListCount(
-                rows: UInt64(count),
-                items: UInt64(count - parts)
-            )
         }
-    }
-
-    /// How many rows a section's list has, owed once and then again each time
-    /// a test changes it.
-    final class FakePersonListingCount: PeopleListCountSubscription,
-        @unchecked Sendable
-    {
-        let list: FakeListedSection
-        private let values: PullQueue<BridgePeopleListCount>
-
-        init(
-            line: OwedAnswers,
-            list: FakeListedSection,
-            value: BridgePeopleListCount
-        ) {
-            self.list = list
-            values = PullQueue(
-                line: line,
-                name: "PeopleListCountSubscription",
-                arguments: .of("\(list)"),
-                owesFirstAnswer: true
-            )
-            values.owe(value)
-            super.init(noHandle: PeopleListCountSubscription.NoHandle())
-        }
-
-        /// The next pull answers `count`, once the test hands it on.
-        func owe(_ count: BridgePeopleListCount) {
-            values.owe(count)
-        }
-
-        required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure("a fake read is made by init(line:list:value:)")
-        }
-
-        override func next() async throws -> BridgePeopleListCount {
-            try await values.next()
-        }
-
-        override func cancel() async throws { values.cancel() }
     }
 #endif

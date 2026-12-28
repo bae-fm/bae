@@ -4,17 +4,19 @@
     import Foundation
 
     /// How many rows a people list has, owed once and then again each time a
-    /// test changes it.
-    final class FakePeopleListCount: PeopleListCountSubscription,
+    /// test changes it. `List` names the list: a `BridgePeopleList`, or the
+    /// section of a person's page whose list the catalogs add to.
+    final class FakePeopleListCount<List: Sendable>:
+        PeopleListCountSubscription,
         @unchecked Sendable
     {
         /// The list whose rows the read counts.
-        let list: BridgePeopleList
+        let list: List
         private let values: PullQueue<BridgePeopleListCount>
 
         init(
             line: OwedAnswers,
-            list: BridgePeopleList,
+            list: List,
             value: BridgePeopleListCount
         ) {
             self.list = list

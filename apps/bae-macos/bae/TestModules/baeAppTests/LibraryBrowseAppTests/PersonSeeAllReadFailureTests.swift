@@ -25,7 +25,7 @@ struct PersonSeeAllReadFailureTests {
         let answers = UnansweredCount()
         let asked = Recorded(false)
         let reads = PersonReads(
-            listed: { _, _ in
+            listedWorks: { _ in
                 asked.change { $0 = true }
                 return .failing(ReadFailed(), answers: answers)
             }

@@ -1,6 +1,7 @@
 #if DEBUG
     import BaeKit
     import BaeKitStore
+    import Foundation
 
     /// What core answers the reads of one person's page, the editor and the
     /// pictures sheet for one person: the head, the sections with their rows,
@@ -19,9 +20,15 @@
         /// library holds; nil for the library's sections with each list saved
         /// whole.
         public var listing: BridgePersonListing?
-        /// The rows of each section's list where the catalogs add to them;
-        /// a section with none here lists `albums` or `works`.
-        public var listed: [BridgePersonSectionKind: [BridgeListedItem]]
+        /// The albums of each section's list where the catalogs add to them;
+        /// a section with none here lists `albums`.
+        public var listedAlbums: [BridgePersonSectionKind: [BridgeListedAlbum]]
+        /// The rows of the *Works* list where the catalogs add to them; nil
+        /// for `works` alone.
+        public var listedWorks: [BridgeListedWork]?
+        /// Where the Discogs data notice under a whole list of albums with
+        /// what the catalogs list leads.
+        public var wholeListDiscogsPage: URL?
         public var editText: BridgePersonEditText
         public var pictures: BridgePersonPictures
         public var sourcePictures: BridgePersonSourcePictures
@@ -40,7 +47,9 @@
             members: [BridgePersonSectionKind: [BridgePersonMember]] = [:],
             works: [BridgePersonWork] = [],
             listing: BridgePersonListing? = nil,
-            listed: [BridgePersonSectionKind: [BridgeListedItem]] = [:],
+            listedAlbums: [BridgePersonSectionKind: [BridgeListedAlbum]] = [:],
+            listedWorks: [BridgeListedWork]? = nil,
+            wholeListDiscogsPage: URL? = nil,
             editText: BridgePersonEditText = BridgePersonEditText(
                 nameSource: nil,
                 linksSource: nil,
@@ -68,7 +77,9 @@
             self.members = members
             self.works = works
             self.listing = listing
-            self.listed = listed
+            self.listedAlbums = listedAlbums
+            self.listedWorks = listedWorks
+            self.wholeListDiscogsPage = wholeListDiscogsPage
             self.editText = editText
             self.pictures = pictures
             self.sourcePictures = sourcePictures

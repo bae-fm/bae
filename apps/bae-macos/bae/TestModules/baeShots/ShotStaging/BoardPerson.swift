@@ -100,6 +100,11 @@ struct BoardPerson {
     /// Whether Discogs named the person's members or bands, which puts its
     /// notice under them.
     var membersFromDiscogs = false
+    /// The line the page shows about lists bae has not saved whole.
+    var notice: BridgeListsNotice?
+    /// Whether the albums the catalogs added came from Discogs, whose notice
+    /// then ends the Albums section.
+    var albumsFromDiscogs = false
 }
 
 extension BoardPerson {
@@ -323,6 +328,86 @@ extension BoardPerson {
                 held: 1
             ),
         ]
+    )
+
+    /// Odile's page while her lists are not saved whole: the albums and works
+    /// the library holds, and the albums of `lacked` after its own.
+    private static func odileLists(lacked: [Tile] = []) -> BoardPerson {
+        let held = [
+            Tile("Winter Kitchen", nil, 1971), Tile("Copper Sky", nil, 1972),
+        ]
+        return BoardPerson(
+            name: odile.name,
+            bio: odile.bio,
+            links: odile.links,
+            composer: false,
+            list: artists,
+            sections: [
+                Section(
+                    kind: .albums,
+                    count: UInt64(held.count + lacked.count),
+                    tiles: held + lacked,
+                    held: UInt64(held.count)
+                ),
+                Section(
+                    kind: .works,
+                    count: 3,
+                    works: [
+                        Work("Copper Sky", "Copper Sky", false),
+                        Work("Copper Wire", "Copper Sky", false),
+                        Work("Margins", "Winter Kitchen", false),
+                    ]
+                ),
+            ]
+        )
+    }
+
+    /// The albums the catalogs have answered with so far.
+    private static let odileAnswered = [
+        Tile("Lantern Year", nil, 1968, lacked: true),
+        Tile("Quiet Machinery", nil, 1975, lacked: true),
+    ]
+
+    /// Odile's page while the catalogs have more to answer.
+    static var odileFetching: BoardPerson {
+        var person = odileLists(lacked: odileAnswered)
+        person.notice = .fetching
+        return person
+    }
+
+    /// Odile's page while bae cannot reach the catalogs.
+    static var odileUnreachable: BoardPerson {
+        var person = odileLists()
+        person.notice = .unreachable
+        return person
+    }
+
+    /// Odile's page with albums that Discogs listed.
+    static var odileFromDiscogs: BoardPerson {
+        var person = odileLists(lacked: odileAnswered)
+        person.albumsFromDiscogs = true
+        return person
+    }
+
+    /// Tomas's page, of whom neither catalog has a record.
+    static let tomasUnrecorded = BoardPerson(
+        name: "Tomas Brell",
+        bio: "",
+        links: [],
+        composer: false,
+        list: artists,
+        sections: [
+            Section(
+                kind: .albums,
+                count: 2,
+                tiles: [
+                    Tile("Night Crossing", nil, 1982),
+                    Tile("Tin Roof", nil, 1985),
+                ]
+            )
+        ],
+        hasPicture: false,
+        notice: .noRecord
     )
 
     /// Juno's page with no sections under the bio.
@@ -568,17 +653,24 @@ extension ShotScene {
             ),
             works: workRows(person),
             listing: BridgePersonListing(
-                sections: person.sections.map(listedSection),
-                albums: .whole,
-                works: .whole,
-                roles: .whole
+                sections: person.sections.map {
+                    listedSection($0, discogsPage: albumsDiscogsPage(person))
+                },
+                notice: person.notice
             ),
-            listed: listedRows(person, tiles: tiles)
+            listedAlbums: listedAlbums(person, tiles: tiles),
+            listedWorks: listedWorks(person),
+            wholeListDiscogsPage: albumsDiscogsPage(person)
         )
     }
 
+    private static func albumsDiscogsPage(_ person: BoardPerson) -> URL? {
+        person.albumsFromDiscogs ? boardDiscogsPage : nil
+    }
+
     private static func listedSection(
-        _ section: BoardPerson.Section
+        _ section: BoardPerson.Section,
+        discogsPage: URL?
     ) -> BridgeListedSection {
         let page = pageSection(section)
         return BridgeListedSection(
@@ -588,57 +680,60 @@ extension ShotScene {
             shown: page.shown,
             most: page.most,
             showsSeeAll: page.showsSeeAll,
-            discogsPages: BridgeMembershipDiscogsPages(
-                personPage: nil,
-                seeAll: nil
-            )
+            discogsPage: section.kind == .albums ? discogsPage : nil
         )
     }
 
-    /// The rows of each section that lists something the library lacks, in
-    /// the board's order.
-    private static func listedRows(
+    /// The albums of each section that lists some the library lacks, in the
+    /// board's order.
+    private static func listedAlbums(
         _ person: BoardPerson,
         tiles: [(
             kind: BridgePersonSectionKind, albums: [BridgeAlbumAppearance]
         )]
-    ) -> [BridgePersonSectionKind: [BridgeListedItem]] {
-        var rows: [BridgePersonSectionKind: [BridgeListedItem]] = [:]
-        for (section, held) in zip(person.sections, tiles) {
-            if section.tiles.contains(where: \.lacked) {
-                rows[section.kind] = zip(section.tiles, held.albums)
-                    .map { tile, album in
-                        tile.lacked
-                            ? .lacked(
-                                item: BridgeLackedItem(
-                                    id: tile.title,
-                                    title: tile.title,
-                                    year: UInt32(tile.year),
-                                    credit: tile.artist,
-                                    coverUrl: tile.title
-                                )
+    ) -> [BridgePersonSectionKind: [BridgeListedAlbum]] {
+        var rows: [BridgePersonSectionKind: [BridgeListedAlbum]] = [:]
+        for (section, held) in zip(person.sections, tiles)
+        where section.tiles.contains(where: \.lacked) {
+            rows[section.kind] = zip(section.tiles, held.albums)
+                .map { tile, album in
+                    tile.lacked
+                        ? .lacked(
+                            item: BridgeLackedItem(
+                                id: tile.title,
+                                title: tile.title,
+                                year: UInt32(tile.year),
+                                credit: tile.artist,
+                                coverUrl: tile.title
                             )
-                            : .album(album: album)
-                    }
-            }
-            if section.works.contains(where: \.lacked) {
-                rows[section.kind] = zip(section.works, workRows(person))
-                    .map { work, row in
-                        work.lacked
-                            ? .lacked(
-                                item: BridgeLackedItem(
-                                    id: work.title,
-                                    title: work.title,
-                                    year: nil,
-                                    credit: person.name,
-                                    coverUrl: nil
-                                )
-                            )
-                            : .work(work: row)
-                    }
-            }
+                        )
+                        : .held(album: album)
+                }
         }
         return rows
+    }
+
+    /// The Works section's rows where it lists some the library lacks, in
+    /// the board's order.
+    private static func listedWorks(_ person: BoardPerson)
+        -> [BridgeListedWork]?
+    {
+        let works = person.sections.flatMap { $0.works }
+        guard works.contains(where: \.lacked) else { return nil }
+        return zip(works, workRows(person))
+            .map { work, row in
+                work.lacked
+                    ? .lacked(
+                        item: BridgeLackedItem(
+                            id: work.title,
+                            title: work.title,
+                            year: nil,
+                            credit: person.name,
+                            coverUrl: nil
+                        )
+                    )
+                    : .credited(work: row)
+            }
     }
 
     private static func pageSection(

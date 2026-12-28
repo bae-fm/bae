@@ -6,7 +6,8 @@ import SwiftUI
 
 /// One album card in an artist's detail-pane grid: cover over title and year.
 /// When only another device holds the album's files, or the library lacks the
-/// album, the cover and words show dimmed, and the card still opens the album.
+/// album, the cover and words show dimmed. A click runs what the caller gives:
+/// the card of an album the library holds opens it.
 struct MacArtistAlbumTile: View {
     @CountsBody(MacArtistAlbumTile.self)
     private var countsBody
@@ -47,12 +48,10 @@ struct MacArtistAlbumTile: View {
         self.onTap = onTap
     }
 
-    /// A tile for an album a catalog lists that the library lacks. In a
-    /// role's section (`credited`) its line names who the album is credited
-    /// to.
+    /// A tile for an album a catalog lists that the library lacks, whose line
+    /// names who it is credited to where core gives a credit.
     init(
         lacked item: BridgeLackedItem,
-        credited: Bool,
         coverDecodeSide: CGFloat,
         onTap: @escaping () -> Void
     ) {
@@ -60,7 +59,7 @@ struct MacArtistAlbumTile: View {
             cover: item.coverUrl.map(ImageContent.catalogCover),
             title: item.title,
             detail: Self.detailLine(
-                artists: credited ? item.credit : nil,
+                artists: item.credit,
                 year: item.year.map { Int32($0) }
             ),
             unplayable: false,

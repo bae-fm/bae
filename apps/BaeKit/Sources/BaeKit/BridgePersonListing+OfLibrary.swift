@@ -16,15 +16,10 @@
                         shown: section.shown,
                         most: section.most,
                         showsSeeAll: section.showsSeeAll,
-                        discogsPages: BridgeMembershipDiscogsPages(
-                            personPage: nil,
-                            seeAll: nil
-                        )
+                        discogsPage: nil
                     )
                 },
-                albums: .whole,
-                works: .whole,
-                roles: .whole
+                notice: nil
             )
         }
     }

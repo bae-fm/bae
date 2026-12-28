@@ -16,10 +16,11 @@ mod key_reads;
 mod sections;
 pub(crate) use key_reads::person_listing_key_at;
 pub(crate) use sections::subscribe_person_listing;
+use sections::LackedDiscogsPlace;
 
 use crate::reads::composer_page::{ComposerWorkEntry, PageParts};
 use crate::reads::person_albums::{role_parameters, selected_role};
-use crate::types::{BridgeLackedItem, BridgeListedItem, BridgeListedSectionEnd};
+use crate::types::{BridgeLackedItem, BridgeListedAlbum, BridgeListedWork};
 use bae_bridge_shared::reads::album_card::AlbumGridCard;
 use bae_bridge_shared::reads::work_rows::ListedWork;
 use bae_store::list_windows::{sql_bound, OrderKey, RowsBefore, SortValue, WindowRead};
@@ -58,15 +59,40 @@ enum ListingEntry {
 }
 
 impl ListingEntry {
-    fn row(self) -> Result<BridgeListedItem, DbError> {
+    /// The row of a section of albums. The tiles of the *Albums* section
+    /// (`own`) show a year alone, so its albums name no artist.
+    fn album(self, own: bool) -> Result<BridgeListedAlbum, DbError> {
         Ok(match self {
-            Self::Album(card) => BridgeListedItem::Album { album: card.record()? },
-            Self::Work(work) => BridgeListedItem::Work { work: work.row()? },
-            Self::CataloguedWork(work) => BridgeListedItem::CataloguedWork { work: work.record()? },
-            Self::Lacked(item) => BridgeListedItem::Lacked { item },
-            Self::Missing(id) => {
-                return Err(DbError::unreadable("a listed item's album or work", id))
+            Self::Album(card) => {
+                let mut album = card.record()?;
+                if own {
+                    album.display_artist_line = None;
+                }
+                BridgeListedAlbum::Held { album }
             }
+            Self::Lacked(mut item) => {
+                if own {
+                    item.credit = None;
+                }
+                BridgeListedAlbum::Lacked { item }
+            }
+            Self::Work(_) | Self::CataloguedWork(_) => {
+                return Err(DbError::unreadable("an album section's row", "a work"))
+            }
+            Self::Missing(id) => return Err(DbError::unreadable("a listed item's album", id)),
+        })
+    }
+
+    /// The row of the *Works* section.
+    fn work(self) -> Result<BridgeListedWork, DbError> {
+        Ok(match self {
+            Self::Work(work) => BridgeListedWork::Credited { work: work.row()? },
+            Self::CataloguedWork(work) => BridgeListedWork::Catalogued { work: work.record()? },
+            Self::Lacked(item) => BridgeListedWork::Lacked { item },
+            Self::Album(_) => {
+                return Err(DbError::unreadable("the Works section's row", "an album"))
+            }
+            Self::Missing(id) => return Err(DbError::unreadable("a listed item's work", id)),
         })
     }
 }
@@ -239,16 +265,26 @@ type WindowReads = coven::Both<
     >,
 >;
 
-/// How many rows the whole list has and how many items they show, and, for the
-/// *Works* section, how many rows cover the library's first works.
-type EndReads = coven::Both<coven::ReadAs<(i64, i64)>, coven::Maybe<(), coven::ReadAs<i64>>>;
+/// How many rows the whole list has and how many items they show; for the
+/// *Works* section, how many rows cover the library's first works; and for a
+/// section of albums, what says where the Discogs data notice under the whole
+/// list opens.
+type EndReads = coven::Both<
+    coven::ReadAs<(i64, i64)>,
+    coven::Both<
+        coven::Maybe<(), coven::ReadAs<i64>>,
+        coven::Maybe<(), coven::ReadAs<LackedDiscogsPlace>>,
+    >,
+>;
 
 /// One window of a section's list, with where the person's page ends the
 /// section.
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct ListingWindow {
-    pub read: WindowRead<BridgeListedItem>,
-    pub end: BridgeListedSectionEnd,
+pub(crate) enum ListingWindow {
+    /// An album or role section's ([`BridgeListedRows::Albums`](crate::types::BridgeListedRows::Albums)).
+    Albums { read: WindowRead<BridgeListedAlbum>, count: u64, discogs_page: Option<url::Url> },
+    /// The *Works* section's ([`BridgeListedRows::Works`](crate::types::BridgeListedRows::Works)).
+    Works { read: WindowRead<BridgeListedWork>, shown: u64 },
 }
 
 fn window_read(
@@ -271,15 +307,18 @@ fn window_read(
         }
     })?;
     let total = held_total_read(artist, section);
-    let works_rows =
-        coven::Maybe::try_new((*section == PersonSectionKind::Works).then_some(()), |()| {
-            let rows = coven::ReadAs::new(
-                crate::reads::person_page::shown_works_rows_read(artist),
-                |row| row.entries,
-            );
-            Ok::<_, DbError>(rows)
-        })?;
-    let end = coven::Both(length_read(artist, section), works_rows);
+    let is_works = *section == PersonSectionKind::Works;
+    let works_rows = coven::Maybe::try_new(is_works.then_some(()), |()| {
+        let rows =
+            coven::ReadAs::new(crate::reads::person_page::shown_works_rows_read(artist), |row| {
+                row.entries
+            });
+        Ok::<_, DbError>(rows)
+    })?;
+    let discogs = coven::Maybe::try_new((!is_works).then_some(()), |()| {
+        Ok::<_, DbError>(sections::lacked_discogs_read(artist))
+    })?;
+    let end = coven::Both(length_read(artist, section), coven::Both(works_rows, discogs));
     Ok(coven::Both(held, coven::Both(catalog, coven::Both(coven::Both(total, before), end))))
 }
 
@@ -291,25 +330,15 @@ pub(crate) fn subscribe_person_listing_window(
     initial: ListWindow,
 ) -> coven::ReconfigurableLiveQuery<ListWindow, ListingWindow, DbError> {
     let artist = artist.to_string();
+    let own = section == PersonSectionKind::Albums;
+    let (_, role, role_words) = catalog_columns(&section);
     store
         .subscribe_reconfigurable(initial, move |window| window_read(&artist, &section, window))
-        .process(|window, (held, (catalog, ((total, before), (length, works_rows))))| {
+        .process(move |window, (held, (catalog, ((total, before), (length, ends))))| {
+            let (works_rows, discogs) = ends;
             let (part, _) = window_start(window)?;
             let (held_rows, held_items) = exactly_one::<coven::ReadAs<(i64, i64)>, _>(total)?;
             let (length, _) = exactly_one::<coven::ReadAs<(i64, i64)>, _>(length)?;
-            let end = match works_rows {
-                Some((_, works_rows)) => {
-                    let works_rows = exactly_one::<coven::ReadAs<i64>, _>(works_rows)?;
-                    BridgeListedSectionEnd::Works {
-                        shown: sections::works_rows_shown(
-                            to_u64(works_rows, "a count")?,
-                            to_u64(held_items, "a count")?,
-                            to_u64(length - held_rows, "a count")?,
-                        )?,
-                    }
-                }
-                None => BridgeListedSectionEnd::Albums { count: to_u64(length, "a count")? },
-            };
             let mut before = match before {
                 Some((_, counted)) => exactly_one::<coven::ReadAs<u64>, _>(counted)?,
                 None => 0,
@@ -327,7 +356,31 @@ pub(crate) fn subscribe_person_listing_window(
                 .collect();
             let read =
                 WindowRead { window: window.clone(), before: RowsBefore::from(before), rows };
-            Ok(ListingWindow { read: read.try_map_rows(ListingEntry::row)?, end })
+            Ok(match works_rows {
+                Some((_, works_rows)) => {
+                    let works_rows = exactly_one::<coven::ReadAs<i64>, _>(works_rows)?;
+                    ListingWindow::Works {
+                        read: read.try_map_rows(ListingEntry::work)?,
+                        shown: sections::works_rows_shown(
+                            to_u64(works_rows, "a count")?,
+                            to_u64(held_items, "a count")?,
+                            to_u64(length - held_rows, "a count")?,
+                        )?,
+                    }
+                }
+                None => {
+                    let places = discogs.map(|(_, places)| places).unwrap_or_default();
+                    ListingWindow::Albums {
+                        read: read.try_map_rows(|entry| entry.album(own))?,
+                        count: to_u64(length, "a count")?,
+                        discogs_page: sections::whole_list_discogs_page(
+                            places,
+                            &role,
+                            &role_words,
+                        )?,
+                    }
+                }
+            })
         })
 }
 

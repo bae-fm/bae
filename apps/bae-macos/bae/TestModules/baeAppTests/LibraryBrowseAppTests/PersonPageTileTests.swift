@@ -85,7 +85,7 @@ struct PersonPageTileTests {
         width: CGFloat
     ) -> CGFloat {
         let slot = MacArtistAlbumSlot(
-            item: entry.map { .album(album: $0) },
+            item: entry.map { .held(album: $0) },
             columns: 1
         )
         .frame(width: width)

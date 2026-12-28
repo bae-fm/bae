@@ -11,7 +11,7 @@
             [BridgePeopleList: BridgePeopleListRows]
         >([:])
         private let views = CallLog<FakePeopleListView>()
-        private let counts = CallLog<FakePeopleListCount>()
+        private let counts = CallLog<FakePeopleListCount<BridgePeopleList>>()
 
         init(line: OwedAnswers) {
             self.line = line
@@ -33,7 +33,7 @@
 
         /// A read of the count of `list`, which answers `value` first.
         func count(of list: BridgePeopleList, value: BridgePeopleListCount)
-            -> FakePeopleListCount
+            -> FakePeopleListCount<BridgePeopleList>
         {
             let read = FakePeopleListCount(
                 line: line,

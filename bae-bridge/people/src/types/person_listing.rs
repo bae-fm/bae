@@ -34,16 +34,15 @@ impl BridgeCataloguedSection {
     }
 }
 
-/// Whether a list of a person's page is saved whole, and if not, why.
+/// Why the lists of what the catalogs list for a person are not saved whole,
+/// which their page says above its sections.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgePersonListState {
-    /// Each catalog that lists these for the person has answered all of it.
-    Whole,
-    /// A catalog has not answered all of it yet.
-    NotAnswered,
+pub enum BridgeListsNotice {
+    /// A catalog has not answered all of a list yet.
+    Fetching,
     /// bae could not reach a catalog, or has no key to ask it.
     Unreachable,
-    /// The person links no record of a catalog that lists these.
+    /// The person links no record of any catalog that lists anything of them.
     NoRecord,
 }
 
@@ -62,22 +61,18 @@ pub struct BridgeListedSection {
     /// How many albums, works or people the page shows of it at most.
     pub most: u64,
     pub shows_see_all: bool,
-    /// Where the section's Discogs data notices open, when Discogs named an
-    /// album the library lacks among the ones a view of it shows.
-    pub discogs_pages: crate::types::BridgeMembershipDiscogsPages,
+    /// Where the Discogs data notice under the section on the person's page
+    /// opens, when Discogs named an album the library lacks among the ones it
+    /// shows there.
+    pub discogs_page: Option<url::Url>,
 }
 
-/// The sections a person's page has, in the page's order, and the state of
-/// each list the catalogs answer.
+/// The sections a person's page has, in the page's order, and what it says
+/// about the lists the catalogs answer.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgePersonListing {
     pub sections: Vec<BridgeListedSection>,
-    /// The state of the list of the albums the person made.
-    pub albums: BridgePersonListState,
-    /// The state of the list of the works the person wrote.
-    pub works: BridgePersonListState,
-    /// The state of the list of the person's roles on albums.
-    pub roles: BridgePersonListState,
+    pub notice: Option<BridgeListsNotice>,
 }
 
 /// An album or work a catalog lists that the library lacks.
@@ -88,35 +83,47 @@ pub struct BridgeLackedItem {
     pub id: String,
     pub title: String,
     pub year: Option<u32>,
-    /// The line of the artists the album is credited to, or of a work's
-    /// writers.
+    /// The line of the artists an album of a role's section is credited to, or
+    /// of a work's writers; an album of the *Albums* section has none, as its
+    /// tile shows its year alone.
     pub credit: Option<String>,
     /// Where the album's cover is, which `fetch_catalog_cover_bytes` reads; a
     /// work has none.
     pub cover_url: Option<String>,
 }
 
-/// Where a person's page ends a section among the rows of the section's list.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeListedSectionEnd {
-    /// An album or role section of `count` albums: the page shows as many of
-    /// them as its rows of tiles hold.
-    Albums { count: u64 },
-    /// The *Works* section: the page shows the list's first `shown` rows, its
-    /// first works with the parts beneath them.
-    Works { shown: u64 },
+/// One album of a section of albums.
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
+pub enum BridgeListedAlbum {
+    /// An album the library holds. One of the *Albums* section has no artist
+    /// line, as its tile shows its year alone.
+    Held { album: crate::types::BridgeAlbumAppearance },
+    /// An album the library lacks.
+    Lacked { item: BridgeLackedItem },
 }
 
-/// One row of a section's listing.
+/// One row of the *Works* section.
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
-pub enum BridgeListedItem {
-    /// A tile of an album the library holds.
-    Album { album: crate::types::BridgeAlbumAppearance },
-    /// A row of the *Works* section the library's credits list.
-    Work { work: crate::types::BridgePersonWork },
+pub enum BridgeListedWork {
+    /// A row the library's credits list: a work or one of its parts.
+    Credited { work: crate::types::BridgePersonWork },
     /// A work that the library holds and that a catalog lists for the person,
     /// whom no credit of the library lists on it.
-    CataloguedWork { work: crate::types::BridgeWorkSummary },
-    /// An album or work the library lacks.
+    Catalogued { work: crate::types::BridgeWorkSummary },
+    /// A work the library lacks.
     Lacked { item: BridgeLackedItem },
+}
+
+/// The rows of a window of a section's list, with where the person's page ends
+/// the section.
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
+pub enum BridgeListedRows {
+    /// The rows of an album or role section of `count` albums: the person's
+    /// page shows as many of them as its rows of tiles hold. `discogs_page` is
+    /// where the Discogs data notice under the whole list opens, when Discogs
+    /// named an album in it that the library lacks.
+    Albums { rows: Vec<BridgeListedAlbum>, count: u64, discogs_page: Option<url::Url> },
+    /// The rows of the *Works* section: the person's page shows the list's
+    /// first `shown` rows, its first works with the parts beneath them.
+    Works { rows: Vec<BridgeListedWork>, shown: u64 },
 }

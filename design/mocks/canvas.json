@@ -6394,6 +6394,38 @@
    "x": 2560,
    "y": 30370
   },
+  "mac.library.person.lists-fetching.dc.html": {
+   "h": 860,
+   "page": "home",
+   "title": "MacOS: Artists, the catalogs' lists still fetching",
+   "w": 1200,
+   "x": 0,
+   "y": 34170
+  },
+  "mac.library.person.lists-unreachable.dc.html": {
+   "h": 860,
+   "page": "home",
+   "title": "MacOS: Artists, the catalogs cannot be reached",
+   "w": 1200,
+   "x": 1280,
+   "y": 34170
+  },
+  "mac.library.person.no-record.dc.html": {
+   "h": 800,
+   "page": "home",
+   "title": "MacOS: Artists, a person with no catalog record",
+   "w": 1200,
+   "x": 2560,
+   "y": 34170
+  },
+  "mac.library.person.discogs-notice.dc.html": {
+   "h": 860,
+   "page": "home",
+   "title": "MacOS: Artists, Discogs' data notice under a section",
+   "w": 1200,
+   "x": 3840,
+   "y": 34170
+  },
   "mac.library.person.scrolled.dc.html": {
    "h": 760,
    "page": "home",
@@ -14373,6 +14405,10 @@
   "mac.library.person.in-place.dc.html",
   "mac.library.person.long.dc.html",
   "mac.library.person.not-in-library.dc.html",
+  "mac.library.person.lists-fetching.dc.html",
+  "mac.library.person.lists-unreachable.dc.html",
+  "mac.library.person.no-record.dc.html",
+  "mac.library.person.discogs-notice.dc.html",
   "mac.library.person.scrolled.dc.html",
   "mac.library.person.composer.dc.html",
   "mac.library.person.menu.dc.html",

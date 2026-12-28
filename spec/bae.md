@@ -1796,7 +1796,9 @@ library holds: first those it credits the person on, in year order, then those
 that a catalog lists for the person and the library holds under another
 artist's credit. The ones that MusicBrainz or Discogs list for the person and the
 library lacks follow, dimmed, by year, one of unknown year after every year, and
-those of one year by title, then by id (*The catalogs' lists*, below). A work that
+those of one year by title, then by id (*The catalogs' lists*, below). Under its
+title, a tile in *Albums* shows the album's year, and a tile in a role section
+shows the artists the album is credited to and the year. A work that
 the library lacks shows the empty cover, and a screen reader says *Not in your
 library* after the words of a row or tile for an album or work that the library
 lacks. A section ends with Discogs' data notice (§2.5, *Discogs' data notice*)

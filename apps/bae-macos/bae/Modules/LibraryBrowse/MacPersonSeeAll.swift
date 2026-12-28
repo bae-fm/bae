@@ -16,8 +16,6 @@ struct MacPersonSeeAll: View {
     /// The page's read of the person, which names them under the section's
     /// name once it has delivered.
     let headReader: PersonHeadReader
-    /// Where the section's Discogs data notice opens over the whole list.
-    let discogsPage: URL?
 
     @Environment(Library.self)
     private var library
@@ -35,12 +33,10 @@ struct MacPersonSeeAll: View {
         seeAll: PersonSeeAll,
         headReader: PersonHeadReader,
         list: PersonSectionList?,
-        columns: Int?,
-        discogsPage: URL? = nil
+        columns: Int?
     ) {
         self.seeAll = seeAll
         self.headReader = headReader
-        self.discogsPage = discogsPage
         _list = State(initialValue: list)
         _columns = State(initialValue: columns)
     }
@@ -63,10 +59,8 @@ struct MacPersonSeeAll: View {
                     PersonSectionReadNotice(list: list, look: .centered)
                     MacPersonSectionRows(
                         list: list,
-                        kind: seeAll.section,
                         preview: nil,
-                        columns: columns,
-                        seeAllDiscogsPage: discogsPage
+                        columns: columns
                     )
                 }
             }

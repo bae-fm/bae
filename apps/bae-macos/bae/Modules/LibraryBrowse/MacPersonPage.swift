@@ -58,10 +58,7 @@ public struct MacPersonPage: View {
                     seeAll: seeAll,
                     headReader: reader.headReader,
                     list: reader.expandedList,
-                    columns: reader.fullWidthColumns,
-                    discogsPage: reader.sections?
-                        .first { $0.kind == seeAll.section }?
-                        .discogsPages.seeAll
+                    columns: reader.fullWidthColumns
                 )
                 .id(seeAll.section)
                 .id(personId)
@@ -125,7 +122,7 @@ public struct MacPersonPage: View {
                         bio
                             .id(PersonPagePlace.bio)
                             .keptRow(id: PersonPagePlace.bio)
-                        if let notice = reader.listing?.listsNotice {
+                        if let notice = reader.listing?.notice {
                             listsNotice(notice)
                                 .id(PersonPagePlace.listsNotice)
                                 .keptRow(id: PersonPagePlace.listsNotice)
@@ -198,7 +195,7 @@ public struct MacPersonPage: View {
             .keepsTopRow(
                 staysAtTop: false,
                 reading: { nil },
-                revision: { reader.sections }
+                revision: { reader.listing }
             )
         }
     }
@@ -257,7 +254,7 @@ public struct MacPersonPage: View {
 
     /// What the page says above its sections where the lists of what the
     /// catalogs list for the person are not saved whole.
-    private func listsNotice(_ notice: PersonListsNotice) -> some View {
+    private func listsNotice(_ notice: BridgeListsNotice) -> some View {
         Group {
             switch notice {
             case .fetching:

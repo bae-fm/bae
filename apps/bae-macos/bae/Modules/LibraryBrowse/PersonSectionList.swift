@@ -7,8 +7,8 @@ import BaeKitServices
 /// library's first, then what the catalogs list beyond them.
 @MainActor
 enum PersonSectionList {
-    case albums(PaginatedList<BridgeListedItem>)
-    case works(PaginatedList<BridgeListedItem>)
+    case albums(PaginatedList<BridgeListedAlbum>)
+    case works(PaginatedList<BridgeListedWork>)
     case members(PaginatedList<BridgePersonMember>)
 
     /// The list of `kind`'s rows on the page of `personId`.
@@ -27,11 +27,23 @@ enum PersonSectionList {
             )
             return
         }
-        let listed = PaginatedList(
-            queries: reads.listed(personId, section),
-            onError: onError
-        )
-        self = kind.isWorks ? .works(listed) : .albums(listed)
+        self =
+            if kind.isWorks {
+                .works(
+                    PaginatedList(
+                        queries: reads.listedWorks(personId),
+                        onError: onError
+                    )
+                )
+            }
+            else {
+                .albums(
+                    PaginatedList(
+                        queries: reads.listedAlbums(personId, section),
+                        onError: onError
+                    )
+                )
+            }
     }
 
     /// Open the count and window reads for this section.

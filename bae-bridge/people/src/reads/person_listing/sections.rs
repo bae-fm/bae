@@ -3,9 +3,7 @@
 
 use crate::reads::person_page::{ROWS_SHOWN, TILE_ROWS_SHOWN};
 use crate::reads::person_text::discogs_page_beside;
-use crate::types::{
-    BridgeListedSection, BridgeMembershipDiscogsPages, BridgePersonListState, BridgePersonListing,
-};
+use crate::types::{BridgeListedSection, BridgeListsNotice, BridgePersonListing};
 use bae_records::records::artist_list_fragments::{list_state, ListState, ListedKind};
 use bae_store::query::to_u64;
 use bae_store::{DbError, Store};
@@ -139,6 +137,44 @@ coven::read!(
 "#
 );
 
+/// One section with albums the library lacks, as [`LackedDiscogsPlaces`] gives
+/// it: its role, whether Discogs named one of them, and the Discogs record of
+/// the page's person.
+pub(super) struct LackedDiscogsPlace {
+    role: Option<String>,
+    role_words: Option<String>,
+    named: bool,
+    discogs_artist_id: Option<String>,
+}
+
+/// The read of the sections of the page of `artist` with albums the library
+/// lacks.
+pub(super) fn lacked_discogs_read(artist: &str) -> coven::ReadAs<LackedDiscogsPlace> {
+    let statement = LackedDiscogsPlacesParams { artist: artist.to_string() };
+    coven::ReadAs::new(statement, |row| LackedDiscogsPlace {
+        role: row.section_role,
+        role_words: row.section_role_words,
+        named: row.first_discogs.is_some(),
+        discogs_artist_id: row.discogs_artist_id,
+    })
+}
+
+/// Where the Discogs data notice under the whole list of the section of the role
+/// `role` and `role_words`, or of the *Albums* section where both are none,
+/// opens; none where Discogs named no album in it that the library lacks.
+pub(super) fn whole_list_discogs_page(
+    places: Vec<LackedDiscogsPlace>,
+    role: &Option<String>,
+    role_words: &Option<String>,
+) -> Result<Option<url::Url>, DbError> {
+    let place =
+        places.into_iter().find(|place| place.role == *role && place.role_words == *role_words);
+    match place {
+        Some(place) => discogs_page_beside(place.named, place.discogs_artist_id),
+        None => Ok(None),
+    }
+}
+
 /// Follow the listing of the page of `artist`, for a page that fits
 /// `tiles_per_row` tiles in a row of tiles.
 pub(crate) fn subscribe_person_listing(
@@ -160,14 +196,11 @@ pub(crate) fn subscribe_person_listing(
                 .iter()
                 .map(|row| (row.state_list.as_str(), row.saved, row.failure.as_deref()));
             let network = states.first().and_then(|row| row.network_usable);
-            Ok::<_, DbError>(bridge_state(list_state(kind, lists, network)?))
+            list_state(kind, lists, network)
         };
-        Ok(BridgePersonListing {
-            sections,
-            albums: state(ListedKind::Albums)?,
-            works: state(ListedKind::Works)?,
-            roles: state(ListedKind::Roles)?,
-        })
+        let states =
+            [state(ListedKind::Albums)?, state(ListedKind::Works)?, state(ListedKind::Roles)?];
+        Ok(BridgePersonListing { sections, notice: lists_notice(states) })
     })
 }
 
@@ -263,10 +296,7 @@ fn listed_section(
     // held ones, so the first of Discogs' is shown when its place after those
     // is.
     let shows_discogs = first_discogs.is_some_and(|place| held + place <= shown);
-    let discogs_pages = BridgeMembershipDiscogsPages {
-        person_page: discogs_page_beside(shows_discogs, tally.discogs_artist_id.clone())?,
-        see_all: discogs_page_beside(first_discogs.is_some(), tally.discogs_artist_id)?,
-    };
+    let discogs_page = discogs_page_beside(shows_discogs, tally.discogs_artist_id)?;
     Ok(BridgeListedSection {
         kind,
         count,
@@ -274,7 +304,7 @@ fn listed_section(
         shown,
         most,
         shows_see_all: count > most,
-        discogs_pages,
+        discogs_page,
     })
 }
 
@@ -286,11 +316,23 @@ pub(super) fn works_rows_shown(works_rows: u64, library: u64, listed: u64) -> Re
     Ok(works_rows + most.saturating_sub(library).min(listed))
 }
 
-fn bridge_state(state: ListState) -> BridgePersonListState {
-    match state {
-        ListState::Whole => BridgePersonListState::Whole,
-        ListState::NotAnswered => BridgePersonListState::NotAnswered,
-        ListState::Unreachable => BridgePersonListState::Unreachable,
-        ListState::NoRecord => BridgePersonListState::NoRecord,
+/// What a page says of the states of its lists: that one could not be read
+/// first, as the lists then may stay short, then that one is still being read.
+/// A person with a record for some lists has no notice for the others, so only
+/// a person with no record for any has the last one.
+fn lists_notice(states: [ListState; 3]) -> Option<BridgeListsNotice> {
+    if states.contains(&ListState::Unreachable) {
+        Some(BridgeListsNotice::Unreachable)
+    } else if states.contains(&ListState::NotAnswered) {
+        Some(BridgeListsNotice::Fetching)
+    } else {
+        states
+            .iter()
+            .all(|state| *state == ListState::NoRecord)
+            .then_some(BridgeListsNotice::NoRecord)
     }
 }
+
+#[cfg(test)]
+#[path = "sections_tests.rs"]
+mod tests;

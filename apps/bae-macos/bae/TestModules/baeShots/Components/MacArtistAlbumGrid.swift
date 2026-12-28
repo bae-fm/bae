@@ -25,7 +25,7 @@ extension ShotScene {
                 MacArtistAlbumGrid(columns: columns) {
                     ForEach(albums, id: \.album.id) {
                         MacArtistAlbumSlot(
-                            item: .album(album: $0),
+                            item: .held(album: $0),
                             columns: columns
                         )
                     }
