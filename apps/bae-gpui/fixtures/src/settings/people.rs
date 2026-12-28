@@ -15,6 +15,9 @@ use bae_gpui_fake_core::{sync_shown, with_storage, FakeLibrary, FakeMemberSettin
 
 use crate::board_picture_bytes;
 
+/// The member ID of this computer's person.
+const ANA: &str = "member-1";
+
 /// Ben's member ID.
 pub const BEN: &str = "4a1f2c3d-0000-4000-8000-000000000002";
 
@@ -55,8 +58,7 @@ fn member(
 /// tablet.
 pub fn household() -> BridgeMembersView {
     let laptop = BridgeActiveDevice { is_self: true, can_remove: false, ..device(1, "Laptop") };
-    let mut ana =
-        member("member-1", "Ana", BridgeMemberRole::Admin, vec![laptop, device(2, "Phone")]);
+    let mut ana = member(ANA, "Ana", BridgeMemberRole::Admin, vec![laptop, device(2, "Phone")]);
     ana.membership.is_self = true;
     let mut ben = member(BEN, "Ben", BridgeMemberRole::Member, vec![device(3, "Tablet")]);
     ben.membership.can_remove = true;
@@ -81,14 +83,15 @@ fn drawn(edit: impl FnOnce(&mut BridgeMembersView)) -> FakeLibrary {
     edit(&mut view);
     let library = library();
     library.set_members(Ok(view));
-    let picture = ImageContent::Avatar { member: BEN.into(), version: version.into() };
-    library.images.answer_image(
-        &picture,
-        28,
-        BridgePictureFit::Cover,
-        Ok(Some(board_picture_bytes("Oren Lusk"))),
-    );
+    answer_picture(&library, BEN, version, "Oren Lusk");
     library
+}
+
+/// Has `library` answer the picture of `member` at `version` with the board picture `name`.
+fn answer_picture(library: &FakeLibrary, member: &str, version: &str, name: &str) {
+    let picture = ImageContent::Avatar { member: member.into(), version: version.into() };
+    let bytes = Ok(Some(board_picture_bytes(name)));
+    library.images.answer_image(&picture, 28, BridgePictureFit::Cover, bytes);
 }
 
 /// [`drawn`] on the storage at `location`.
@@ -188,6 +191,14 @@ fn own_profile(view: &mut BridgeMembersView) -> &mut BridgeProfile {
 /// [`on_dropbox`], where this computer's person has the name `name`.
 pub fn renamed(name: &str) -> FakeLibrary {
     dropbox(|view| own_profile(view).name = name.into())
+}
+
+/// [`on_dropbox`], where this computer's person has a picture too.
+pub fn own_picture() -> FakeLibrary {
+    let version = "picture";
+    let library = dropbox(|view| own_profile(view).avatar_version = Some(version.into()));
+    answer_picture(&library, ANA, version, "Ines Hart");
+    library
 }
 
 /// [`on_dropbox`], where this computer's person shares their new plays as `sharing` says.

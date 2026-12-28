@@ -17,12 +17,13 @@ use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 use super::{system, Draw};
 use crate::shot;
 
-pub(super) const SCENES: [Scene<Draw>; 26] = [
+pub(super) const SCENES: [Scene<Draw>; 27] = [
     shot("gpui.settings.people", people),
     shot("gpui.settings.people.invite-failed", invite_failed),
     shot("gpui.settings.people.invite-listed", invite_listed),
     shot("gpui.settings.people.invite-waiting", invite_waiting),
     shot("gpui.settings.people.member", member),
+    shot("gpui.settings.people.picture", own_picture),
     shot("gpui.settings.person", person),
     shot("gpui.settings.person.admin", person_admin),
     shot("gpui.settings.person.make-admin-done", make_admin_done),
@@ -129,6 +130,16 @@ fn unanswered() -> BridgeInviteShown {
 fn people(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
     let invite = fixture::invite("another@example.com", "A", unanswered());
     listing(renderer, name, board, invite, &[])
+}
+
+fn own_picture(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let invite = fixture::invite("another@example.com", "A", unanswered());
+    let library = fixture::own_picture();
+    invited(renderer, name, board, library, |members| list(members, invite), &[])
 }
 
 fn invite_listed(

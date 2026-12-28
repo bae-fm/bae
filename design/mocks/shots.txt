@@ -358,6 +358,7 @@ gpui.settings.people.invite-failed
 gpui.settings.people.invite-listed
 gpui.settings.people.invite-waiting
 gpui.settings.people.member
+gpui.settings.people.picture
 gpui.settings.person
 gpui.settings.person.admin
 gpui.settings.person.make-admin-done
