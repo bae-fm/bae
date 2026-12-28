@@ -154,7 +154,8 @@ struct ImportPaneFailureTests {
                             offersSharedAlbum: false
                         )
                     ),
-                    hasGroups: true
+                    hasGroups: true,
+                    musicbrainzBusy: false
                 ),
                 of: ImportPaneFixture.key
             )

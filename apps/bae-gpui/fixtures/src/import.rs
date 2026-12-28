@@ -29,7 +29,9 @@ use crate::{
     settings::import::{set_catalogs, set_key_status, sync_to_s3},
 };
 
-pub use find_online::{copper_sky, low_tide_hours_matches, winter_kitchen, Matches};
+pub use find_online::{
+    copper_sky, low_tide_hours_busy, low_tide_hours_matches, winter_kitchen, Matches,
+};
 pub use panes::{
     field_recordings, low_tide_hours_in_library, northbound, northbound_imported, untitled,
 };

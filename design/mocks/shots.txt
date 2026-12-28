@@ -231,6 +231,7 @@ gpui.import.folder.nothing-read
 gpui.import.folder.skipped
 gpui.import.identify.automatic
 gpui.import.identify.long-catalog
+gpui.import.identify.musicbrainz-busy
 gpui.import.identify.no-discogs-key
 gpui.import.identify.records-differ
 gpui.import.identify.search
@@ -572,6 +573,7 @@ mac.import.folder.nothing-read
 mac.import.folder.skipped
 mac.import.identify.automatic
 mac.import.identify.long-catalog
+mac.import.identify.musicbrainz-busy
 mac.import.identify.no-discogs-key
 mac.import.identify.records-differ
 mac.import.identify.search

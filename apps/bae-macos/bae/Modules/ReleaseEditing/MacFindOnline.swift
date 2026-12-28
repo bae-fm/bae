@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitStore
 import BaeKitViews
+import MacComponents
 import MacServices
 import SwiftUI
 
@@ -183,7 +184,7 @@ struct MacFindOnline: View {
     /// and the pane's failed command.
     @ViewBuilder
     private var notices: some View {
-        if showsDiscogsBar || state.error != nil {
+        if showsDiscogsBar || state.error != nil || state.musicBrainzBusy {
             VStack(spacing: ThemeSpace.group) {
                 // Once dismissed the bar stays hidden for the session.
                 if showsDiscogsBar {
@@ -196,6 +197,10 @@ struct MacFindOnline: View {
                 }
                 if let error = state.error {
                     MacNotice(error: error)
+                }
+                // Once for the whole page, whichever section's lookups wait.
+                if state.musicBrainzBusy {
+                    MusicBrainzBusyLine()
                 }
             }
             // The pane's other rows never take the room the notices' words

@@ -22,6 +22,12 @@ extension PreviewData {
         switch pane {
         case .lowTideHoursSearching:
             triageLive(boardDraftActions, identifying: .running)
+        case .lowTideHoursBusy:
+            triageLive(
+                boardDraftActions,
+                identifying: .running,
+                status: .line(line: .musicBrainzBusy)
+            )
         case .lowTideHoursLookupFailed:
             triageLive(
                 boardDraftActions,
@@ -271,7 +277,8 @@ extension PreviewData {
 
     /// What identification has for Low Tide Hours.
     static func lowTideHoursLookupRuntime(
-        _ lookup: LowTideHoursLookup
+        _ lookup: LowTideHoursLookup,
+        musicbrainzBusy: Bool = false
     ) throws -> CandidateIdentifyRead {
         let run = lowTideHoursLookupRun(lookup)
         let group = try lowTideHoursLookupGroup(lookup)
@@ -298,7 +305,8 @@ extension PreviewData {
         return CandidateIdentifyRead.delivered(
             runtime: BridgeCandidateRuntimeSnapshot(
                 identifyState: .state(state: state),
-                hasGroups: true
+                hasGroups: true,
+                musicbrainzBusy: musicbrainzBusy
             ),
             cards: BridgeCandidateCards(groups: [group])
         )

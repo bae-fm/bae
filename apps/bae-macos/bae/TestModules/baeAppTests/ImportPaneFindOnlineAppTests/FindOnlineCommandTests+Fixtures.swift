@@ -61,13 +61,32 @@ extension FindOnlineCommandTests {
         run.app.handle.fakeImport.candidateSearch.owe(
             runtime: BridgeCandidateRuntimeSnapshot(
                 identifyState: .queued,
-                hasGroups: false
+                hasGroups: false,
+                musicbrainzBusy: false
             ),
             of: ImportPaneFixture.key
         )
         try await run.settled("the queued folder to offer Cancel") {
             try run.element(named: "Cancel", as: .button) != nil
         }
+    }
+
+    /// Has core say the folder's run is looking up, with MusicBrainz keeping
+    /// it waiting or not.
+    static func oweRunning(musicbrainzBusy: Bool, in run: HarnessWindow) {
+        run.app.handle.fakeImport.candidateSearch.owe(
+            runtime: BridgeCandidateRuntimeSnapshot(
+                identifyState: .state(
+                    state: .triangulating(
+                        run: PreviewData.identifyRunInFlight,
+                        narrowedOutCount: 0
+                    )
+                ),
+                hasGroups: false,
+                musicbrainzBusy: musicbrainzBusy
+            ),
+            of: ImportPaneFixture.key
+        )
     }
 
     /// Identification finds two pressings of one album for the folder.
@@ -112,7 +131,8 @@ extension FindOnlineCommandTests {
                         offersSharedAlbum: offersSharedAlbum
                     )
                 ),
-                hasGroups: true
+                hasGroups: true,
+                musicbrainzBusy: false
             ),
             of: key
         )

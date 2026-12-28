@@ -269,7 +269,8 @@ extension MacImportIdentify {
             identification: read.runtime.map {
                 Identification(
                     state: IdentifyState(shown: $0.identifyState),
-                    hasGroups: $0.hasGroups
+                    hasGroups: $0.hasGroups,
+                    musicBrainzBusy: $0.musicbrainzBusy
                 )
             },
             matches: read.cards.map {

@@ -154,6 +154,9 @@ pub struct BridgeCandidateRuntimeSnapshot {
     /// Whether the shown identify state has any match card, which the key's
     /// cards read returns.
     pub has_groups: bool,
+    /// Whether MusicBrainz keeps one of the candidate's lookups waiting by
+    /// turning everyone away, which the pane says.
+    pub musicbrainz_busy: bool,
 }
 
 /// The identify state a candidate's pane shows.
@@ -628,10 +631,19 @@ pub enum BridgeTriageRowStatus {
 /// The line below a candidate row's title and credits.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeTriageStateLine {
-    Importing { step: BridgeImportStep },
-    Uploading { release_id: String },
+    Importing {
+        step: BridgeImportStep,
+    },
+    /// MusicBrainz keeps the candidate's identification waiting by turning
+    /// everyone away.
+    MusicBrainzBusy,
+    Uploading {
+        release_id: String,
+    },
     QueuedToUpload,
-    Error { failure: BridgeInternalFailure },
+    Error {
+        failure: BridgeInternalFailure,
+    },
 }
 
 /// The release this device imported from a candidate's files.

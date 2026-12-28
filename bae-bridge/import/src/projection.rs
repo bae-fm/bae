@@ -113,12 +113,13 @@ impl crate::types::BridgeInvalidCandidate {
 
 impl crate::types::BridgeCandidateRuntimeSnapshot {
     pub(crate) fn from_core(view: bae_import::CandidateRuntimeView) -> Self {
-        let bae_import::CandidateRuntimeView { identify_state, has_cards } = view;
+        let bae_import::CandidateRuntimeView { identify_state, has_cards, musicbrainz_busy } = view;
         // A failed write, and whether an Import was asked of the answer,
         // reach the UI through the row's live state.
         Self {
             identify_state: crate::types::BridgeShownIdentifyState::from_core(identify_state),
             has_groups: has_cards,
+            musicbrainz_busy,
         }
     }
 }
@@ -367,6 +368,7 @@ mirror_enum! {
     from_core: fn,
     variants: {
         Importing { step: (crate::types::BridgeImportStep) },
+        MusicBrainzBusy,
         Uploading { release_id },
         QueuedToUpload,
         Error { failure: (crate::types::BridgeInternalFailure) },

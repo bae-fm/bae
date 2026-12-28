@@ -101,7 +101,7 @@
         h(Glyph, { set: P.glyphs, name: 'down', size: 'small', square: true, className: 'bae-m-tertiary', point: props.closed ? 'forward' : null }),
         h(ImportFolderName, { key: props.name, name: props.name }));
     }
-    // One candidate: cover, title over artist (or the folder's name), then while it imports or uploads the step or the upload with its bar, the trailing badge or wait mark. `error` is a skipped folder's reason, under the title and artist or the folder's name.
+    // One candidate: cover, title over artist (or the folder's name), then while it imports or uploads the step or the upload with its bar, the trailing badge or wait mark. `busy`: MusicBrainz keeps the row's identification waiting, which a line says. `error` is a skipped folder's reason, under the title and artist or the folder's name.
     function ImportRow(props) {
       var trail = props.badge ? h(StatusChip, { tone: props.badgeTone || 'warning' }, props.badge)
         : props.state === 'identifyQueued' || props.state === 'importQueued' ? h(Glyph, { set: P.glyphs, name: 'clock', size: 'small', frame: [12, 12], className: 'bae-muted', label: props.state === 'importQueued' ? 'Queued to import' : 'Queued to identify' })
@@ -113,6 +113,7 @@
       var line2 = props.folder ? null : h('div', { className: 'bae-m-irow-sub bae-ellipsis' }, props.artist);
       var step = props.state === 'importing' ? h(P.ProgressLine, { inline: true, label: props.step || 'Reading files…', value: props.progress == null ? 0.4 : props.progress })
         : props.state === 'uploading' ? h(P.ProgressLine, { inline: true, label: 'Uploading', value: props.progress == null ? 0.4 : props.progress })
+        : props.busy ? h('div', { className: 'bae-m-irow-sub bae-ellipsis' }, 'MusicBrainz is busy. Waiting…')
         : null;
       var line3 = props.error ? h('div', { className: 'bae-m-irow-sub bae-ellipsis' }, props.error) : null;
       return h('div', { className: cx('bae-m-irow', props.grouped && 'bae-m-irow-grouped', props.selected && 'bae-m-irow-selected') },

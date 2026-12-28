@@ -147,10 +147,19 @@ pub struct TriageRow {
 /// What a candidate row says below its title and credits.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TriageStateLine {
-    Importing { step: crate::ImportStep },
-    Uploading { release_id: String },
+    Importing {
+        step: crate::ImportStep,
+    },
+    /// MusicBrainz keeps the candidate's identification waiting by turning
+    /// everyone away.
+    MusicBrainzBusy,
+    Uploading {
+        release_id: String,
+    },
     QueuedToUpload,
-    Error { failure: bae_catalogs::InternalFailure },
+    Error {
+        failure: bae_catalogs::InternalFailure,
+    },
 }
 
 /// The status a candidate row adds to its title and credits.
@@ -165,6 +174,7 @@ impl TriageRowStatus {
         import_status: Option<&TriageImportStatus>,
         upload: Option<&bae_records::UploadProgress>,
         import: Option<crate::ImportStep>,
+        musicbrainz_busy: bool,
         standing: Option<&PendingStanding>,
     ) -> Option<Self> {
         match import {
@@ -173,6 +183,9 @@ impl TriageRowStatus {
             }
             Some(step) => return Some(Self::Line { line: TriageStateLine::Importing { step } }),
             None => {}
+        }
+        if musicbrainz_busy {
+            return Some(Self::Line { line: TriageStateLine::MusicBrainzBusy });
         }
         let line = if let Some(TriageImportStatus::Complete { release }) = import_status {
             match upload?.activity() {

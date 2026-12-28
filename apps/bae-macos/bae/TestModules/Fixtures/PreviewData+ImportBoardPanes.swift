@@ -743,7 +743,8 @@ extension PreviewData {
                         run: notFoundRun(found, providers: providers)
                     )
                 ),
-                hasGroups: false
+                hasGroups: false,
+                musicbrainzBusy: false
             ),
             cards: BridgeCandidateCards(groups: []),
             typed: search

@@ -30,11 +30,14 @@ coven::fragment!(
         import_asked: sql,
         import_step: sql,
         save_failure_error: sql,
+        musicbrainz_wait: sql,
         standing_candidate: sql
     },
     r#"
     SELECT standing.candidate_key AS standing_candidate, standing.identification,
-        standing.import_asked, standing.save_failure_error, standing.import_step
+        standing.import_asked, standing.save_failure_error, standing.import_step,
+        EXISTS (SELECT 1 FROM import_identify_run_musicbrainz_wait AS wait
+                WHERE wait.identify_run = standing.identify_run) AS musicbrainz_wait
     FROM import_candidate_standing AS standing
 "#
 );

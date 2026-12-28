@@ -220,7 +220,11 @@ impl BrowserStage {
         cards: BridgeCandidateCards,
     ) {
         let has_groups = !cards.groups.is_empty();
-        self.identify.owe_runtime(BridgeCandidateRuntimeSnapshot { identify_state, has_groups });
+        self.identify.owe_runtime(BridgeCandidateRuntimeSnapshot {
+            identify_state,
+            has_groups,
+            musicbrainz_busy: false,
+        });
         self.identify.owe_cards(cards);
         self.window.app.settle().unwrap();
     }
@@ -229,6 +233,18 @@ impl BrowserStage {
     pub(super) fn answer_queued(&mut self) {
         let cards = BridgeCandidateCards { groups: Vec::new() };
         self.answer_runtime(BridgeShownIdentifyState::Queued, cards);
+    }
+
+    /// Answer the folder's runtime with its run looking up, and MusicBrainz keeping it waiting
+    /// or not.
+    pub(super) fn answer_running(&mut self, musicbrainz_busy: bool) {
+        let state = BridgeIdentifyState::Triangulating { run: bare_run(), narrowed_out_count: 0 };
+        self.identify.owe_runtime(BridgeCandidateRuntimeSnapshot {
+            identify_state: BridgeShownIdentifyState::State { state },
+            has_groups: false,
+            musicbrainz_busy,
+        });
+        self.window.app.settle().unwrap();
     }
 
     /// Where the folder's pane stands, which core opens on Find online.

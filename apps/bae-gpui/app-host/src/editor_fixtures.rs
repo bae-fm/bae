@@ -318,6 +318,7 @@ pub fn owe_search_reads(search: &FakeCandidateSearch) {
     search.owe_runtime(BridgeCandidateRuntimeSnapshot {
         identify_state: BridgeShownIdentifyState::State { state: BridgeIdentifyState::Idle },
         has_groups: false,
+        musicbrainz_busy: false,
     });
     search.owe_cards(BridgeCandidateCards { groups: Vec::new() });
     let typed = BridgeTypedSearchHead {

@@ -16,6 +16,14 @@ CREATE TABLE IF NOT EXISTS import_identify_run (
 
 CREATE INDEX IF NOT EXISTS idx_import_identify_run_key ON import_identify_run (candidate_key);
 
+-- A run that MusicBrainz keeps waiting by turning everyone away: a row from
+-- the write its driver makes as the wait begins to the write it makes as the
+-- wait ends, or to the write that stores the run's answer or ends the run.
+CREATE TABLE IF NOT EXISTS import_identify_run_musicbrainz_wait (
+    identify_run INTEGER PRIMARY KEY,
+    FOREIGN KEY (identify_run) REFERENCES import_identify_run (identify_run) ON DELETE CASCADE
+) STRICT;
+
 CREATE TRIGGER IF NOT EXISTS import_identify_run_on_standing_moved
 AFTER UPDATE OF identify_run ON import_candidate_standing
 WHEN OLD.identify_run IS NOT NEW.identify_run

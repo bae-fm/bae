@@ -104,6 +104,11 @@ struct MacImportRow: View {
                 .themeText(.detail)
         case .queuedToUpload:
             ImportRowStateText(text: BridgeUploadStep.queued.phaseText)
+        case .musicBrainzBusy:
+            ImportRowStateText(
+                text: BridgeImportStep.preparing(step: .musicBrainzBusy)
+                    .localizedText
+            )
         case .error(let failure):
             ImportRowStateText(text: failure.rowLine)
         case nil:

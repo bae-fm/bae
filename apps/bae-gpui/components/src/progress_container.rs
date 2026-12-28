@@ -2,6 +2,7 @@ use std::{any::Any, borrow::Cow};
 
 use bae_gpui_bae_kit::{
     bridge_catalog_apply_step_line,
+    bridge_words::bridge_musicbrainz_busy_line,
     strings::Strings,
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
@@ -64,6 +65,14 @@ impl ProgressStep {
     pub fn catalog(step: BridgeCatalogApplyStep) -> Self {
         Self {
             label: StepLabel::Message(bridge_catalog_apply_step_line(step)),
+            fill: ProgressFill::Indeterminate,
+        }
+    }
+
+    /// The wait while MusicBrainz turns everyone away, which counts nothing.
+    pub fn musicbrainz_busy() -> Self {
+        Self {
+            label: StepLabel::Message(bridge_musicbrainz_busy_line()),
             fill: ProgressFill::Indeterminate,
         }
     }
@@ -141,6 +150,22 @@ impl GpuiProgressContainer {
         let track_theme = theme.read(cx).theme();
         let track = cx.new(|cx| GpuiProgressTrack::new("step-progress-track", track_theme, cx));
         Self { step: None, strings, theme, look, track, idle: Box::new(idle), following: None }
+    }
+
+    /// The line that says MusicBrainz is busy, for a place where a person waits for it.
+    pub fn musicbrainz_busy(
+        strings: Entity<Strings>,
+        theme: Entity<GpuiWindowTheme>,
+        cx: &mut App,
+    ) -> Entity<Self> {
+        let view = cx.new(|cx| {
+            let idle = |_: &Strings, _: &App| div().into_any_element();
+            Self::new(strings, theme, ProgressLook::Line, idle, cx)
+        });
+        view.update(cx, |view, cx| {
+            view.show(Some(ProgressStep::musicbrainz_busy()), FastValueArrival::Current, cx)
+        });
+        view
     }
 
     /// The view of a call's `steps`, which shows `title` while no step runs.

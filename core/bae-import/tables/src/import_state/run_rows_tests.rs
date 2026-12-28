@@ -430,3 +430,29 @@ async fn a_run_s_cell_under_way_names_the_run_that_asks_it() {
         .unwrap();
     assert_eq!(asking, [("looking_up".to_string(), 4, 4)]);
 }
+
+/// A run's wait on MusicBrainz stands through what the run publishes while it
+/// runs, and the write that stores its answer ends it.
+#[tokio::test]
+async fn a_run_s_wait_on_musicbrainz_ends_in_the_write_of_its_answer() {
+    let (tables, _tmp) = library().await;
+    let release = &CandidateKey::reidentify("release-1");
+    let busy = |tables: ImportTables| async move {
+        tables
+            .subscribe_candidate_runtime(release)
+            .next_inline()
+            .await
+            .unwrap()
+            .unwrap()
+            .musicbrainz_busy
+    };
+    tables.publish_release_run(release, run(1), &triangulating(), None).await.unwrap();
+    assert!(!busy(tables.clone()).await);
+
+    tables.set_candidate_run_musicbrainz_wait(release, run(1), true).await.unwrap();
+    tables.publish_release_run(release, run(1), &triangulating(), None).await.unwrap();
+    assert!(busy(tables.clone()).await);
+
+    tables.publish_release_run(release, run(1), &manual_only(), None).await.unwrap();
+    assert!(!busy(tables.clone()).await);
+}

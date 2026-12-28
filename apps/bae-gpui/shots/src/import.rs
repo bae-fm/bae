@@ -13,7 +13,7 @@ use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 
 use crate::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 23] = [
+pub(super) const SCENES: [Scene<Draw>; 24] = [
     shot("gpui.import.folder.found", found),
     shot("gpui.import.folder.identified", identified),
     shot("gpui.import.folder.audio-left-out", audio_left_out),
@@ -28,6 +28,7 @@ pub(super) const SCENES: [Scene<Draw>; 23] = [
     shot("gpui.import.several.identifying", several_identifying),
     shot("gpui.import.identify.search", search),
     shot("gpui.import.identify.automatic", automatic),
+    shot("gpui.import.identify.musicbrainz-busy", identify_musicbrainz_busy),
     shot("gpui.import.identify.long-catalog", long_catalog),
     shot("gpui.import.identify.records-differ", records_differ),
     shot("gpui.import.identify.no-discogs-key", no_discogs_key),
@@ -285,6 +286,17 @@ fn matched(
 
 fn automatic(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
     matched(renderer, name, board, Matches::Plain)
+}
+
+fn identify_musicbrainz_busy(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let row = "Low Tide Hours";
+    let candidate = fixture::low_tide_hours_busy();
+    let beside = Opened::beside_import(Folder::LowTideHours, candidate, row);
+    Opened { list: FoundList::LowTideHoursBusy, ..beside }.draw(renderer, name, board)
 }
 
 fn long_catalog(

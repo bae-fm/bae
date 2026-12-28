@@ -62,7 +62,8 @@ coven::fragment!(
 coven::fragment!(
     IdentifyStateRows with keys(candidate_key TEXT) {
         state_key: bae_import_base::CandidateKey,
-        shown: String
+        shown: String,
+        musicbrainz_wait: bool
     },
     r#"
     WITH shown AS (
@@ -73,7 +74,10 @@ coven::fragment!(
         FROM shown
         WHERE shown.shown IN ('run', 'stored')
     )
-    SELECT keys.candidate_key AS state_key, shown.shown, state.*, facts.*
+    SELECT keys.candidate_key AS state_key, shown.shown,
+        EXISTS (SELECT 1 FROM import_identify_run_musicbrainz_wait AS wait
+                WHERE wait.identify_run = shown.shown_run) AS musicbrainz_wait,
+        state.*, facts.*
     FROM keys
     CROSS JOIN shown ON shown.shown_key = keys.candidate_key
     LEFT JOIN @crate::import_state::state_fragments::CurrentState(
@@ -144,6 +148,7 @@ pub fn runtime_view_of(row: IdentifyStateRows) -> Result<CandidateRuntimeView, D
     Ok(CandidateRuntimeView {
         identify_state,
         has_cards: row.facts.as_ref().is_some_and(|facts| facts.has_cards),
+        musicbrainz_busy: row.musicbrainz_wait,
     })
 }
 

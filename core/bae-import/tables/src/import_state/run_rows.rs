@@ -230,9 +230,26 @@ coven::write!(
 "#
 );
 
+coven::write!(
+    BeginRunWait(run: i64, key: &'p bae_import_base::CandidateKey),
+    r#"
+    INSERT INTO import_identify_run_musicbrainz_wait (identify_run)
+    SELECT run.identify_run FROM import_identify_run AS run
+    WHERE run.identify_run = :run AND run.candidate_key = :key
+    ON CONFLICT (identify_run) DO NOTHING
+"#
+);
+
+coven::write!(
+    EndRunWait(run: i64),
+    r#"
+    DELETE FROM import_identify_run_musicbrainz_wait WHERE identify_run = :run
+"#
+);
+
 /// Store `outcome` as how `run` of `key` stands, with each of `releases`
 /// its rows name, and `signals`, where given, as what extraction last read
-/// for it.
+/// for it. An answer ends the run's wait on MusicBrainz, in the same write.
 pub fn store_run_on(
     sql: &WriteContext<'_>,
     key: &CandidateKey,
@@ -252,6 +269,9 @@ pub fn store_run_on(
     }
     store_outcome(sql, owner, Outcome::of(outcome), false)?;
     crate::source_releases::store_named_releases_on(sql, releases)?;
+    if outcome.is_answered() {
+        sql.run(&EndRunWaitParams { run })?;
+    }
     Ok(())
 }
 
@@ -466,6 +486,28 @@ impl ImportTables {
                     })?;
                     Ok(())
                 }
+            })
+            .await
+    }
+
+    /// Write whether MusicBrainz keeps `run` of `key` waiting. A run whose
+    /// rows are gone waits for nothing, so it writes nothing.
+    pub async fn set_candidate_run_musicbrainz_wait(
+        &self,
+        key: &CandidateKey,
+        run: IdentifyRunId,
+        waiting: bool,
+    ) -> Result<(), DbError> {
+        let key = key.clone();
+        let run = to_i64(run.number(), "an identify run")?;
+        self.store
+            .call(move |sql| {
+                if waiting {
+                    sql.run(&BeginRunWaitParams { run, key: &key })?;
+                } else {
+                    sql.run(&EndRunWaitParams { run })?;
+                }
+                Ok(())
             })
             .await
     }

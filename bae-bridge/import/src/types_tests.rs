@@ -7,6 +7,7 @@ fn a_queued_candidate_crosses_as_queued() {
     let queued = BridgeCandidateRuntimeSnapshot::from_core(bae_import::CandidateRuntimeView {
         has_cards: false,
         identify_state: bae_import::ShownIdentifyState::Queued,
+        musicbrainz_busy: false,
     });
     assert!(matches!(queued.identify_state, BridgeShownIdentifyState::Queued));
 }

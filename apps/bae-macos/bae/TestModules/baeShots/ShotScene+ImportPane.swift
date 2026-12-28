@@ -213,6 +213,16 @@ extension ShotScene {
             )
         },
         ShotScene(
+            id: "mac.import.identify.musicbrainz-busy",
+            size: CGSize(width: 1_400, height: 900),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            try importPaneStage(
+                .found(northbound: .importing, opening: .lowTideHoursBusy),
+                size: CGSize(width: 1_400, height: 900)
+            )
+        },
+        ShotScene(
             id: "mac.import.identify.lookup-failed",
             size: CGSize(width: 1_400, height: 900),
             frame: .window(title: "bae", titleBar: .hidden)

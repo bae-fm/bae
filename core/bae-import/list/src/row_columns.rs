@@ -25,6 +25,9 @@ struct RowDocument {
     /// The last import's failure: its detail and its stored category.
     failure: Option<(String, String)>,
     facts: (Option<String>, Option<i64>, Option<String>, Option<String>),
+    /// Whether MusicBrainz keeps the release's identification waiting, as
+    /// SQLite states a truth.
+    musicbrainz_wait: i64,
     invalid: Option<InvalidDocument>,
     imported: Option<ImportedDocument>,
     provenance: Option<(String, Option<String>, Option<String>)>,
@@ -89,6 +92,8 @@ pub(super) struct ReleaseColumns {
     pub(super) block: (Option<String>, Option<String>, Option<String>),
     pub(super) failure: Option<bae_diagnostics::UiError>,
     pub(super) facts: RuntimeFactColumns,
+    /// Whether MusicBrainz keeps the release's identification waiting.
+    pub(super) musicbrainz_wait: bool,
     pub(super) invalid: Option<InvalidColumns>,
     pub(super) shown: ShownColumns,
 }
@@ -173,6 +178,7 @@ pub(super) fn release_columns(json: &str) -> Result<ReleaseColumns, DbError> {
             save_failure_error,
             import_step,
         ),
+        musicbrainz_wait: row.musicbrainz_wait != 0,
         invalid: row.invalid.map(invalid_columns).transpose()?,
         shown,
     })

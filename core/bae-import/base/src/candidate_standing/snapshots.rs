@@ -112,6 +112,9 @@ pub struct CandidateRuntimeView {
     /// Whether the shown verdict has any card, offered or set aside: whether
     /// the key's cards read returns any.
     pub has_cards: bool,
+    /// Whether MusicBrainz keeps one of the key's lookups waiting by turning
+    /// everyone away.
+    pub musicbrainz_busy: bool,
 }
 
 /// The identify state a key's pane shows.

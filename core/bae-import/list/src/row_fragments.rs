@@ -93,6 +93,7 @@ coven::fragment!(
             json_array(failure.failed_error, failure.failed_category)),
         'facts', json_array(st.identification, st.import_asked, st.save_failure_error,
             st.import_step),
+        'musicbrainz_wait', COALESCE(st.musicbrainz_wait, 0),
         'invalid', iif(scan.listed_invalid_reason IS NULL, NULL, json_object(
             'folder', hex(scan.listed_folder),
             'separable', scan.listed_grouping_key IS NOT NULL,

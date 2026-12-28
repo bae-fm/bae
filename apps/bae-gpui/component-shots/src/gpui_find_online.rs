@@ -80,6 +80,7 @@ fn board(state: Option<BridgeIdentifyState>, rows: Vec<BridgePressing>) -> Board
         runtime: Ok(BridgeCandidateRuntimeSnapshot {
             identify_state: BridgeShownIdentifyState::State { state },
             has_groups,
+            musicbrainz_busy: false,
         }),
         cards: Ok(BridgeCandidateCards { groups }),
         search: CandidateSearchRead {

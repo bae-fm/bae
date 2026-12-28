@@ -484,7 +484,7 @@ fn candidate_item(
         Some(false) | None => None,
     };
     let listed = ListedColumns::new(placement, super::actions::offered(&actions)?);
-    let ReleaseColumns { name, block, failure, facts, shown, .. } = columns;
+    let ReleaseColumns { name, block, failure, facts, musicbrainz_wait, shown, .. } = columns;
     let ListedRelease { basis, row: live_row } = listed.listed(&key)?;
     let facts = facts.facts(&key)?;
     let (blocked, subject, holder) = block;
@@ -537,6 +537,7 @@ fn candidate_item(
         import_status.as_ref(),
         shown.upload.as_ref(),
         facts.import,
+        musicbrainz_wait,
         live_row.standing.as_ref(),
     );
     let live = TriageListLiveState { identification: facts.identification, row: live_row, status };

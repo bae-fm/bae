@@ -95,6 +95,8 @@ pub enum FoundList {
     Matches,
     /// Low Tide Hours is open on its draft, so it waits on nothing.
     LowTideHoursOpen,
+    /// Low Tide Hours' identification waits on a MusicBrainz that turns everyone away.
+    LowTideHoursBusy,
     /// Identify runs over the selected folders.
     Identifying,
 }
@@ -328,10 +330,16 @@ pub(super) fn found(northbound: Northbound, list: FoundList) -> Vec<BridgeImport
     let low_tide_hours = match list {
         FoundList::Matches => needs_you(BridgeNeedsYouReason::Matches { count: 3 }),
         FoundList::LowTideHoursOpen => live(draft_offers()),
+        FoundList::LowTideHoursBusy => BridgeTriageListLiveState {
+            status: Some(BridgeTriageRowStatus::Line {
+                line: BridgeTriageStateLine::MusicBrainzBusy,
+            }),
+            ..identifying(BridgeIdentifyingStep::Running)
+        },
         FoundList::Identifying => identifying(BridgeIdentifyingStep::Running),
     };
     // A lookup that is still out has named no record for the folder.
-    let low_tide_hours_reading = if identifying_run {
+    let low_tide_hours_reading = if identifying_run || list == FoundList::LowTideHoursBusy {
         prefilled("Low Tide Hours", "Mara Quill")
     } else {
         identified("Low Tide Hours", "Mara Quill")

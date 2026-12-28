@@ -127,7 +127,8 @@ private func runtime(
 ) -> BridgeCandidateRuntimeSnapshot {
     BridgeCandidateRuntimeSnapshot(
         identifyState: .state(state: identifyState),
-        hasGroups: false
+        hasGroups: false,
+        musicbrainzBusy: false
     )
 }
 

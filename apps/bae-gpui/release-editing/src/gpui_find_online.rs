@@ -13,7 +13,7 @@ use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter, GpuiDivider, Presentations, WindowAction,
 };
-use bae_gpui_components::OpenWebPage;
+use bae_gpui_components::{GpuiProgressContainer, OpenWebPage};
 use bae_gpui_services::{
     candidate_pane_state::{CandidatePaneState, FindOnlineSection, PaneMove},
     settings_navigation::{SettingsNavigation, SettingsPage},
@@ -155,6 +155,8 @@ pub struct GpuiFindOnline<H: ImageCore> {
     form: Entity<ImportSearchFormView>,
     automatic: Entity<FindOnlineAutomaticSection<H>>,
     results: Option<Entity<FindOnlineSearchResults<H>>>,
+    /// The line that says MusicBrainz is busy, which shows while it keeps a lookup waiting.
+    busy: Entity<GpuiProgressContainer>,
     focus: Focus,
 }
 
@@ -214,6 +216,8 @@ impl<H: ImageCore> GpuiFindOnline<H> {
             automatic: cx.focus_handle(),
             search: cx.focus_handle(),
         };
+        let busy =
+            GpuiProgressContainer::musicbrainz_busy(parts.strings.clone(), parts.theme.clone(), cx);
         let mut view = Self {
             pane,
             host,
@@ -222,6 +226,7 @@ impl<H: ImageCore> GpuiFindOnline<H> {
             form,
             automatic,
             results: None,
+            busy,
             focus,
         };
         view.show(shown, window, cx);
@@ -346,8 +351,11 @@ impl<H: ImageCore> Render for GpuiFindOnline<H> {
                 }
                 .element(strings, &self.window.strings, theme, cx)
             });
-        // The Discogs notice and the failed command are one block above both sections.
-        let notices = (bar.is_some() || failure.is_some()).then(|| {
+        // Once for the whole page, whichever section's lookups wait.
+        let busy = self.shown.musicbrainz_busy().then(|| self.busy.clone());
+        // The Discogs notice, the failed command and a wait on MusicBrainz are one block above
+        // both sections.
+        let notices = (bar.is_some() || failure.is_some() || busy.is_some()).then(|| {
             div()
                 .flex_none()
                 .flex()
@@ -356,6 +364,7 @@ impl<H: ImageCore> Render for GpuiFindOnline<H> {
                 .p(ThemeSpace::GROUP)
                 .children(bar)
                 .children(failure)
+                .children(busy)
         });
         let glyph = FindOnlineSectionGlyph::of(self.shown.state(), self.shown.has_groups());
         let mut pane = div()

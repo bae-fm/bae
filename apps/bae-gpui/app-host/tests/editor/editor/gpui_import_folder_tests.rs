@@ -119,6 +119,7 @@ async fn match_lists_appear_inline_until_identity_settles(_cx: &mut TestAppConte
     stage.identify.owe_runtime(BridgeCandidateRuntimeSnapshot {
         identify_state: BridgeShownIdentifyState::State { state },
         has_groups: false,
+        musicbrainz_busy: false,
     });
     stage.identify.owe_cards(BridgeCandidateCards { groups: Vec::new() });
     stage.window.app.settle().unwrap();

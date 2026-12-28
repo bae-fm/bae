@@ -11,9 +11,9 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-/// What a row draws for the import that owns its candidate. The step the
-/// import is at is core's answer and core tests it; these are about what each
-/// step draws.
+/// What a row draws for the import that owns its candidate, and while
+/// MusicBrainz keeps the candidate waiting. Where the candidate stands is
+/// core's answer and core tests it; these are about what each answer draws.
 @Suite("Rows of an import in flight", .serialized)
 @MainActor
 struct ImportStandingRowTests {
@@ -35,11 +35,18 @@ struct ImportStandingRowTests {
         #expect(running.bars == 1)
     }
 
-    @Test("an import kept waiting says MusicBrainz is busy")
-    func busyMusicBrainzRow() async throws {
+    @Test(
+        "a row kept waiting says MusicBrainz is busy",
+        arguments: [
+            BridgeTriageStateLine.importing(
+                step: .preparing(step: .musicBrainzBusy)
+            ),
+            .musicBrainzBusy,
+        ]
+    )
+    func busyMusicBrainzRow(line: BridgeTriageStateLine) async throws {
         var row = PreviewData.triageRowDoneFromTags
-        let busy = BridgeImportStep.preparing(step: .musicBrainzBusy)
-        row.live.status = .line(line: .importing(step: busy))
+        row.live.status = .line(line: line)
 
         try await AppHostedWindow.with(
             MacImportRow(row: row, coverContent: nil, isGroupMember: false),

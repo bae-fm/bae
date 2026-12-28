@@ -55,7 +55,8 @@
             read.values.owe(
                 BridgeCandidateRuntimeSnapshot(
                     identifyState: .state(state: .idle),
-                    hasGroups: false
+                    hasGroups: false,
+                    musicbrainzBusy: false
                 )
             )
             return read

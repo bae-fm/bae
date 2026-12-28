@@ -771,6 +771,7 @@ extension PreviewData {
         signals: Signals? = nil,
         loadingPick: LoadingPick? = nil,
         needsYou: BridgeNeedsYouReason? = nil,
+        musicBrainzBusy: Bool = false,
         error: DisplayError? = nil,
         runFailure: DisplayError? = nil,
         matchesFailure: DisplayError? = nil,
@@ -779,7 +780,11 @@ extension PreviewData {
         ImportSearchState(
             identification: LibraryProjectionState(
                 value: identifyState.map {
-                    Identification(state: $0, hasGroups: !groups.isEmpty)
+                    Identification(
+                        state: $0,
+                        hasGroups: !groups.isEmpty,
+                        musicBrainzBusy: musicBrainzBusy
+                    )
                 },
                 delivered: identifyState != nil,
                 error: runFailure

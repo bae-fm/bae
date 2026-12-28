@@ -7,7 +7,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::BridgeText,
+    bridge_words::{bridge_musicbrainz_busy_line, BridgeText},
     strings::Strings,
     text,
     text_direction::TextDirection,
@@ -132,7 +132,9 @@ impl<H: ImageCore> GpuiImportRow<H> {
                 BridgeTriageRowStatus::QueuedToImport
                 | BridgeTriageRowStatus::Line {
                     line:
-                        BridgeTriageStateLine::QueuedToUpload | BridgeTriageStateLine::Error { .. },
+                        BridgeTriageStateLine::MusicBrainzBusy
+                        | BridgeTriageStateLine::QueuedToUpload
+                        | BridgeTriageStateLine::Error { .. },
                 },
             )
             | None => {
@@ -161,6 +163,9 @@ impl<H: ImageCore> GpuiImportRow<H> {
     /// The words of the state line that has no bar.
     fn state_text(&self, strings: &Strings) -> Option<SharedString> {
         match &self.row.live.status {
+            Some(BridgeTriageRowStatus::Line { line: BridgeTriageStateLine::MusicBrainzBusy }) => {
+                Some(strings.message(&bridge_musicbrainz_busy_line()).into_owned().into())
+            }
             Some(BridgeTriageRowStatus::Line { line: BridgeTriageStateLine::QueuedToUpload }) => {
                 Some(BridgeUploadStep::Queued.text(strings).into())
             }

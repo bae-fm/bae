@@ -104,6 +104,7 @@ bae_swift_library(
         "MotionRecorder+Facts.swift",
         "MotionRecorder+Stream.swift",
         "MotionRecorderHandle.swift",
+        "MusicBrainzBusyLine.swift",
         "NSAttributedString+AccessibilityWords.swift",
         "NSHostingView+Intrinsic.swift",
         "NSScrollView+ClipViewChanges.swift",

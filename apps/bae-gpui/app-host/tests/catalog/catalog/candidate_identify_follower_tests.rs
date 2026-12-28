@@ -74,6 +74,7 @@ impl Pane {
         self.reads.owe_runtime(BridgeCandidateRuntimeSnapshot {
             identify_state: BridgeShownIdentifyState::State { state },
             has_groups: false,
+            musicbrainz_busy: false,
         });
         self.hand_on(cx);
     }

@@ -68,6 +68,9 @@ extension PreviewData {
         /// Low Tide Hours on Find online's Automatic while its run still
         /// waits on lookups.
         case lowTideHoursSearching
+        /// Low Tide Hours on Find online's Automatic while MusicBrainz keeps
+        /// its run waiting.
+        case lowTideHoursBusy
         /// Low Tide Hours on Find online's Automatic after a lookup failed.
         case lowTideHoursLookupFailed
         /// Low Tide Hours on Find online's Automatic after its run found
@@ -174,7 +177,8 @@ extension PreviewData {
                 image: images.lookup.winterKitchen,
                 session: paneSession(presentation: .findOnline)
             )
-        case .lowTideHoursSearching, .lowTideHoursLookupFailed:
+        case .lowTideHoursSearching, .lowTideHoursBusy,
+            .lowTideHoursLookupFailed:
             fixture = lowTideHoursCandidate(
                 cover: images.lookup.lowTideHours,
                 session: paneSession(presentation: .findOnline),
@@ -218,6 +222,13 @@ extension PreviewData {
             [
                 BoardFolder.lowTideHours.key: try lowTideHoursLookupRuntime(
                     .searching
+                )
+            ]
+        case .found(_, .lowTideHoursBusy?):
+            [
+                BoardFolder.lowTideHours.key: try lowTideHoursLookupRuntime(
+                    .searching,
+                    musicbrainzBusy: true
                 )
             ]
         case .found(_, .lowTideHoursLookupFailed?):

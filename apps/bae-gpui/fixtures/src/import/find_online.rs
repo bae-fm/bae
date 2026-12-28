@@ -90,6 +90,7 @@ fn identified(state: BridgeIdentifyState, groups: Vec<BridgeReleaseGroup>) -> Fa
         runtime: BridgeCandidateRuntimeSnapshot {
             identify_state: BridgeShownIdentifyState::State { state },
             has_groups: !groups.is_empty(),
+            musicbrainz_busy: false,
         },
         cards: BridgeCandidateCards { groups },
         head: BridgeSearchHead { typed: None, signals: None },
@@ -217,6 +218,40 @@ pub fn low_tide_hours_matches(matches: Matches) -> FakeCandidate {
     };
     let mut folder = low_tide_hours_on_find_online();
     folder.identify = Some(identified(state, vec![low_tide_hours_group(matches)]));
+    folder
+}
+
+/// Low Tide Hours on Find online's Automatic while MusicBrainz keeps its run waiting: the Disc
+/// ID and the barcode have found releases, and the barcode and the catalog number still ask.
+pub fn low_tide_hours_busy() -> FakeCandidate {
+    let searching = |look| BridgeChipState { look, trailing: BridgeChipTrailing::Searching };
+    let mut run = low_tide_hours_run(Matches::Plain);
+    run.barcode = BridgeBarcodeStep::Rows {
+        rows: vec![BridgeSignalValueRow {
+            chip: searching(BridgeChipLook::Found),
+            ..value_row("0 41234 56789 2", BridgeChipLook::Found)
+        }],
+    };
+    run.catalog = BridgeCatalogStep::Numbers {
+        rows: vec![BridgeSignalValueRow {
+            chip: searching(BridgeChipLook::On),
+            ..value_row("HR-1042", BridgeChipLook::On)
+        }],
+        candidates: Vec::new(),
+        candidate_count: 0,
+    };
+    run.found_kinds = vec![BridgeIdentifierKind::DiscId, BridgeIdentifierKind::Barcode];
+    // The European pressing is the catalog number's, which has not answered.
+    let mut group = low_tide_hours_group(Matches::Plain);
+    let pressings = &mut group.sections[0].pressings;
+    pressings.remove(1);
+    pressings[0].chosen = false;
+    let state = BridgeIdentifyState::Triangulating { run, narrowed_out_count: 0 };
+    let mut identify = identified(state, vec![group]);
+    identify.runtime.musicbrainz_busy = true;
+    let mut folder = low_tide_hours_on_find_online();
+    folder.head.live.needs_you = None;
+    folder.identify = Some(identify);
     folder
 }
 

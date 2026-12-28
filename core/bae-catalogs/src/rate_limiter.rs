@@ -65,6 +65,13 @@ impl CallClass {
     pub fn of_work(priority: CallPriority, work: CallWork) -> Self {
         Self { priority, work: Some(work) }
     }
+
+    /// This class as part of a piece of work, with that work: its own, or
+    /// `new` where it is part of none.
+    pub fn in_work(self, new: impl FnOnce() -> CallWork) -> (Self, CallWork) {
+        let work = self.work.unwrap_or_else(new);
+        (Self::of_work(self.priority, work), work)
+    }
 }
 
 /// The longest a refusal holds the limiter, whatever wait the provider

@@ -102,6 +102,20 @@ async fn a_wide_table_takes_the_panes_width(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_busy_musicbrainz_shows_while_it_keeps_the_run_waiting(_cx: &mut TestAppContext) {
+    let line = "MusicBrainz is busy. Waiting…";
+    let cards = BridgeCandidateCards { groups: Vec::new() };
+    let mut stage = BrowserStage::open(BridgeIdentifyState::Idle, cards).await;
+
+    stage.answer_running(true);
+
+    assert_eq!(stage.times_painted(line), 1);
+    stage.answer_running(false);
+    assert_eq!(stage.times_painted(line), 0);
+    stage.finish();
+}
+
+#[gpui::test]
 async fn a_step_arriving_changes_its_rows_cells_alone(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(two_pressings()).await;
     stage.window.app.host.line.hold(SELECT);

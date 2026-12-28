@@ -182,3 +182,7 @@ pub(crate) fn start(
 #[cfg(test)]
 #[path = "identification_tests.rs"]
 pub(crate) mod tests;
+
+#[cfg(test)]
+#[path = "identification/musicbrainz_wait_tests.rs"]
+mod musicbrainz_wait_tests;

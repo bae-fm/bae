@@ -30,9 +30,11 @@ async fn queued_done_row(_cx: &mut TestAppContext) {
     rows.finish();
 }
 
-/// An import kept waiting says MusicBrainz is busy.
+/// An import or an identification kept waiting says MusicBrainz is busy: the import on its
+/// step's line, which has a bar, and the identification on a line of words.
 #[gpui::test]
 async fn busy_musicbrainz_row(_cx: &mut TestAppContext) {
+    let busy = "MusicBrainz is busy. Waiting…";
     let mut rows = ImportRows::open().await;
     rows.input.activate_accessibility();
     let view = rows.row(done_from_tags_row());
@@ -40,7 +42,12 @@ async fn busy_musicbrainz_row(_cx: &mut TestAppContext) {
     let mut row = done_from_tags_row();
     row.live = live(line(BridgeTriageStateLine::Importing { step }));
     rows.show(&view, row, false);
+    assert_eq!(rows.names("ProgressIndicator"), [busy]);
 
-    assert_eq!(rows.names("ProgressIndicator"), ["MusicBrainz is busy. Waiting…"]);
+    let mut row = done_from_tags_row();
+    row.live = live(line(BridgeTriageStateLine::MusicBrainzBusy));
+    rows.show(&view, row, false);
+    assert!(rows.names("ProgressIndicator").is_empty());
+    assert!(rows.input.painted_words().iter().any(|words| words == busy));
     rows.finish();
 }

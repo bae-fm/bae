@@ -83,6 +83,7 @@ pub fn owe_identify(identify: &FakeCandidateSearch) {
     identify.owe_runtime(BridgeCandidateRuntimeSnapshot {
         identify_state: BridgeShownIdentifyState::State { state },
         has_groups: true,
+        musicbrainz_busy: false,
     });
     identify.owe_cards(BridgeCandidateCards { groups });
     identify.owe_search_head(BridgeSearchHead { typed: None, signals: None });

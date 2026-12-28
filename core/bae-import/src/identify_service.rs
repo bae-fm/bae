@@ -262,6 +262,9 @@ impl IdentifyService {
 /// whose results come back as further events. Ends when the reducer stops
 /// moving: on the run's terminal state, or on cancellation.
 ///
+/// While MusicBrainz keeps one of the run's lookups waiting by turning
+/// everyone away, the run's rows say so.
+///
 /// The snapshots come off the watch the extraction handed out, which holds
 /// only the latest: the reducer turns each into lookups and a catalog filter,
 /// and every snapshot is the whole of what was read so far, so the latest is
@@ -282,8 +285,12 @@ async fn run_driver(
     mut snapshots: ExtractionWatch,
 ) {
     let (event_tx, mut event_rx) = mpsc::unbounded_channel::<IdentifyEvent>();
+    // The work the run's lookups are part of, which tells its wait on
+    // MusicBrainz from every other's.
+    let (class, work) = class.in_work(|| inner.catalogs.new_work());
     let driver = Driver { inner, run, key, subject, class, event_tx, token };
     let mut standing = RunStanding::NotStarted;
+    let mut waiting_on_musicbrainz = false;
 
     let mut state = IdentifyState::Idle;
     // The run's first step is its start, ahead of anything the extraction has
@@ -301,6 +308,11 @@ async fn run_driver(
             None => tokio::select! {
                 biased;
                 _ = driver.token.cancelled() => IdentifyEvent::Cancelled,
+                () = driver.inner.catalogs.musicbrainz_held_up(work, !waiting_on_musicbrainz) => {
+                    waiting_on_musicbrainz = !waiting_on_musicbrainz;
+                    driver.record_musicbrainz_wait(waiting_on_musicbrainz).await;
+                    continue;
+                }
                 changed = snapshots.changed(), if extracting => match changed {
                     Ok(()) => match snapshots.snapshot() {
                         Some(SignalsSnapshot {
@@ -545,6 +557,16 @@ impl Driver {
                     self.record_answer(state, standing).await;
                 }
             }
+        }
+    }
+
+    /// Store whether MusicBrainz keeps the run waiting.
+    async fn record_musicbrainz_wait(&self, waiting: bool) {
+        // No caller waits on the driver to hear it: a bug.
+        if let Err(error) =
+            self.inner.tables.set_candidate_run_musicbrainz_wait(&self.key, self.run, waiting).await
+        {
+            self.report_run_failure("Record a run's wait on MusicBrainz", &error);
         }
     }
 
