@@ -269,11 +269,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
         match &command {
             MenuCommand::Close => window.dispatch_action(Box::new(CloseWindow), cx),
             MenuCommand::Minimize => window.minimize_window(),
-            MenuCommand::Zoom(maximized) => {
-                if window.is_maximized() != *maximized {
-                    window_frame::toggle_maximize(window);
-                }
-            }
+            MenuCommand::Zoom(maximized) => window_frame::set_maximized(window, *maximized, cx),
             MenuCommand::FullScreen(full_screen) => {
                 if window.is_fullscreen() != *full_screen {
                     window.toggle_fullscreen();

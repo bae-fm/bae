@@ -1,21 +1,19 @@
 //! Keyboard actions shared by the desktop views.
 
-use gpui::{actions, App, Div, ElementId, FocusHandle, InteractiveElement, KeyBinding, Window};
+use gpui::{
+    actions, Action, App, Div, ElementId, FocusHandle, InteractiveElement, KeyBinding, Window,
+};
 
 use crate::PRESENTED_CONTEXT;
 
-actions!(
-    bae,
-    [
-        FocusNext,
-        FocusPrevious,
-        CloseWindow,
-        ToggleWindowMaximized,
-        ConfirmControl,
-        PressDefault,
-        Leaving
-    ]
-);
+actions!(bae, [FocusNext, FocusPrevious, CloseWindow, ConfirmControl, PressDefault, Leaving]);
+
+/// Maximizes the window or restores it, as `maximized` says.
+#[derive(Clone, Debug, PartialEq, Action)]
+#[action(namespace = bae, no_json)]
+pub struct SetWindowMaximized {
+    pub maximized: bool,
+}
 
 /// The key context of a window's root, which a window's shortcuts name.
 pub const WINDOW: &str = "BaeWindow";

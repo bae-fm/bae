@@ -214,6 +214,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/app/window_frame.rs::caption_toggles_once_and_leaves_the_title_bar_interactive",
     "apps/bae-gpui/app-host/tests/app/window_frame.rs::server_decorations_suppress_the_caption",
     "apps/bae-gpui/app-host/tests/app/window_frame.rs::the_frame_takes_no_room_from_the_window",
+    "apps/bae-gpui/app-host/tests/app/window_frame.rs::two_presses_of_maximize_before_a_redraw_leave_the_window_maximized",
 ]
 reason = "bae draws the frame and the window buttons of its Windows and Linux windows, and AppKit draws the Mac's."
 

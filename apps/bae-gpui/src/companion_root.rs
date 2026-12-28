@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased
 use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme};
 use bae_gpui_bae_kit_services::{ImageCore, LibraryBootstrapHost, LibraryCalls};
 use bae_gpui_bae_kit_views::{
-    focus::{CloseWindow, ToggleWindowMaximized},
+    focus::{CloseWindow, SetWindowMaximized},
     view_work_counter::ViewWorkCounter,
     Presentations,
 };
@@ -172,7 +172,9 @@ where
         div()
             .size_full()
             .on_action(cx.listener(|view, _: &CloseWindow, window, cx| view.close(window, cx)))
-            .on_action(|_: &ToggleWindowMaximized, window, _| window_frame::toggle_maximize(window))
+            .on_action(|action: &SetWindowMaximized, window, cx| {
+                window_frame::set_maximized(window, action.maximized, cx)
+            })
             .child(self.content.view())
     }
 }

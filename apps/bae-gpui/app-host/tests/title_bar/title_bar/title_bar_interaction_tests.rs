@@ -18,7 +18,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
-    focus::{self, ToggleWindowMaximized},
+    focus::{self, SetWindowMaximized},
     shot_elements::Role,
     view_work_counter::{ViewWorkCounter, WindowWork},
     Presentations, WindowAction,
@@ -78,7 +78,9 @@ impl Render for BarHost {
         let content = div().size_full().relative().child(bar).child(self.stack.clone());
         let asked = self.asked.clone();
         let root = focus::window_root(content, &self.root).on_action(
-            move |_: &ToggleWindowMaximized, _, _| asked.borrow_mut().push(Asked::Maximize),
+            move |action: &SetWindowMaximized, _, _| {
+                asked.borrow_mut().push(Asked::Maximize(action.maximized))
+            },
         );
         ViewWorkCounter::root(root, cx)
     }
@@ -91,7 +93,7 @@ enum Asked {
     AddDevice,
     Invite(BridgeStorageLocation),
     Settings,
-    Maximize,
+    Maximize(bool),
 }
 
 struct Bar {
@@ -669,6 +671,6 @@ async fn the_room_beside_the_search_field_drags_the_window_in_hebrew(_cx: &mut T
             first_mouse: false,
         });
     });
-    assert_eq!(*bar.asked.borrow(), [Asked::Maximize]);
+    assert_eq!(*bar.asked.borrow(), [Asked::Maximize(true)]);
     bar.finish();
 }

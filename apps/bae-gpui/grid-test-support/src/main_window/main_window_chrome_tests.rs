@@ -25,7 +25,7 @@ fn applied(
 ) -> (Bounds<Pixels>, (Limits, Bounds<Pixels>)) {
     let window: AnyWindowHandle = cx.open_window(size, |_, _| Empty).into();
     let (_, before) = read(cx, window);
-    window.update(cx, |_, window, _| limits.apply(window)).unwrap();
+    window.update(cx, |_, window, cx| limits.apply(window, cx)).unwrap();
     (before, read(cx, window))
 }
 

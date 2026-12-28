@@ -104,12 +104,28 @@ pub(super) fn normal_bounds(
     }
 }
 
-pub(super) fn toggle_maximize(window: &Window) -> Result<(), WindowPlacementError> {
-    #[cfg(target_os = "windows")]
-    if window.is_maximized() {
-        return windows::restore(window);
+pub(super) fn set_maximized(
+    window: &Window,
+    maximized: bool,
+    #[cfg_attr(
+        not(target_os = "linux"),
+        expect(unused_variables, reason = "Linux selects its display server through GPUI")
+    )]
+    cx: &App,
+) -> Result<(), WindowPlacementError> {
+    // GPUI's zoom toggles an X11 window, which a second request sent before the window manager
+    // answered the first would undo, so X11 takes the state itself.
+    #[cfg(target_os = "linux")]
+    if cx.compositor_name() == "X11" {
+        return x11::set_maximized(cx, window, maximized);
     }
-    window.zoom_window();
+    if window.is_maximized() != maximized {
+        #[cfg(target_os = "windows")]
+        if !maximized {
+            return windows::restore(window);
+        }
+        window.zoom_window();
+    }
     Ok(())
 }
 

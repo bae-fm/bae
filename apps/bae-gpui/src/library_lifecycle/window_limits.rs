@@ -34,8 +34,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
 
     pub(crate) fn follow_screen_limits(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(limits) = self.screen_limits() else { return };
-        // A window leaves full screen or maximized only by a toggle, which a second one sent
-        // before the desktop answers would undo, so the window takes limits as they change.
+        // A window leaves full screen only by a toggle, which a second one sent before the
+        // desktop answers would undo, so the window takes limits as they change.
         if self.limits == Some(limits) {
             return;
         }
@@ -45,7 +45,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 self.report_placement_failure(&error, window, cx);
             }
         } else {
-            limits.apply(window);
+            limits.apply(window, cx);
         }
         cx.notify();
     }

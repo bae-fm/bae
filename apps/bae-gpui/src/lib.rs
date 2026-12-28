@@ -92,7 +92,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::LaunchProblems;
 use bae_gpui_bae_kit_services::LibraryBootstrapHost;
 use bae_gpui_bae_kit_views::{
-    focus::{self, CloseWindow, ToggleWindowMaximized},
+    focus::{self, CloseWindow, SetWindowMaximized},
     GpuiSpinner, Presentations,
 };
 use bae_gpui_components::{ErrorAlert, GpuiWindow, WindowFrame};
@@ -250,9 +250,9 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Render for RootView<H> {
         // Drawn last, so that an alert covers the screen.
         let frame = frame.child(self.presentations.clone());
         let root = focus::window_root(frame, &self.focus)
-            .on_action(move |_: &ToggleWindowMaximized, window, _| {
+            .on_action(move |action: &SetWindowMaximized, window, cx| {
                 if !fixed {
-                    window_frame::toggle_maximize(window);
+                    window_frame::set_maximized(window, action.maximized, cx);
                 }
             })
             .on_action(

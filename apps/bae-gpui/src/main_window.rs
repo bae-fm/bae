@@ -60,13 +60,13 @@ impl MainWindowLimits {
 
     /// Gives `window` these limits, and sizes its content into them where its size falls
     /// outside them. The platforms that let an app place a window keep its top left corner.
-    pub fn apply(self, window: &mut Window) {
+    pub fn apply(self, window: &mut Window, cx: &App) {
         // A full screen or maximized window has the display's size, whatever its limits.
         if matches!(self, Self::Fixed(_)) {
             if window.is_fullscreen() {
                 window.toggle_fullscreen();
             } else if window.is_maximized() {
-                window_frame::toggle_maximize(window);
+                window_frame::set_maximized(window, false, cx);
             }
         }
         window.set_size_limits(self.min_size(), self.max_size());
@@ -99,7 +99,7 @@ pub(crate) fn open_library_size(window: &mut Window, cx: &App) -> Result<(), Win
             Ok(())
         }
         Err(error) => {
-            MainWindowLimits::Library.apply(window);
+            MainWindowLimits::Library.apply(window, cx);
             Err(error)
         }
     }

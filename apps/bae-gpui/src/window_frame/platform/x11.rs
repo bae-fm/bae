@@ -6,7 +6,10 @@ use x11rb::{
     connection::Connection,
     protocol::{
         randr::{Connection as OutputConnection, ConnectionExt as _},
-        xproto::{Atom, AtomEnum, ConnectionExt as _, MapState, Screen, Window as XWindow},
+        xproto::{
+            Atom, AtomEnum, ClientMessageEvent, ConnectionExt as _, EventMask, MapState, Screen,
+            Window as XWindow,
+        },
     },
     rust_connection::RustConnection,
     CURRENT_TIME,
@@ -178,17 +181,68 @@ fn work_area(
     }))
 }
 
+fn window_id(window: &Window) -> io::Result<XWindow> {
+    let raw = HasWindowHandle::window_handle(window).map_err(io::Error::other)?.as_raw();
+    let RawWindowHandle::Xcb(handle) = raw else {
+        return Err(io::Error::other("The window has no X11 handle"));
+    };
+    Ok(handle.window.get())
+}
+
+/// Asks the window manager to maximize `window` both ways, or to restore it, as `maximized` says.
+pub(super) fn set_maximized(
+    cx: &App,
+    window: &Window,
+    maximized: bool,
+) -> Result<(), WindowPlacementError> {
+    let ask = || -> io::Result<_> {
+        let id = window_id(window)?;
+        let (connection, _) = connect(cx)?;
+        let root = connection
+            .get_geometry(id)
+            .map_err(io::Error::other)?
+            .reply()
+            .map_err(io::Error::other)?
+            .root;
+        let named = |name: &[u8]| {
+            atom(&connection, name)?
+                .ok_or_else(|| io::Error::other("The X11 window manager does not maximize windows"))
+        };
+        // The window manager's specification numbers removing a state 0 and adding it 1, and
+        // names an application as the source of its request 1.
+        let message = ClientMessageEvent::new(
+            32,
+            id,
+            named(b"_NET_WM_STATE")?,
+            [
+                u32::from(maximized),
+                named(b"_NET_WM_STATE_MAXIMIZED_VERT")?,
+                named(b"_NET_WM_STATE_MAXIMIZED_HORZ")?,
+                1,
+                0,
+            ],
+        );
+        let sent = connection
+            .send_event(
+                false,
+                root,
+                EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY,
+                message,
+            )
+            .map_err(io::Error::other)?
+            .check();
+        sent.map_err(io::Error::other)
+    };
+    ask().map_err(WindowPlacementError::Desktop)
+}
+
 pub(super) fn window_bounds(
     cx: &App,
     window: &Window,
 ) -> Result<Option<Bounds<Pixels>>, WindowPlacementError> {
     let load = || -> io::Result<_> {
-        let raw = HasWindowHandle::window_handle(window).map_err(io::Error::other)?.as_raw();
-        let RawWindowHandle::Xcb(handle) = raw else {
-            return Err(io::Error::other("The window has no X11 handle"));
-        };
+        let id = window_id(window)?;
         let (connection, _) = connect(cx)?;
-        let id = handle.window.get();
         let attributes = connection
             .get_window_attributes(id)
             .map_err(io::Error::other)?

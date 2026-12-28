@@ -250,9 +250,10 @@ pub(super) fn usable_display(
     Ok(Display::preferred_or_primary(&displays, shown).cloned())
 }
 
-pub(super) fn toggle_maximize(window: &Window) {
+/// Maximizes `window` or restores it, as `maximized` says. A window that is already so stays.
+pub(super) fn set_maximized(window: &Window, maximized: bool, cx: &App) {
     if window.is_resizable() {
-        if let Err(error) = platform::toggle_maximize(window) {
+        if let Err(error) = platform::set_maximized(window, maximized, cx) {
             crate::diagnostics::log_failure("Change the window's maximized state", &error);
         }
     }

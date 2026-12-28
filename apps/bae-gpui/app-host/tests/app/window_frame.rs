@@ -15,7 +15,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::over,
-    focus::{self, ToggleWindowMaximized},
+    focus::{self, SetWindowMaximized},
     view_work_counter::ViewWorkCounter,
 };
 use bae_gpui_components::{GpuiWindow, WindowFrame, WindowToolbar};
@@ -575,9 +575,9 @@ impl Render for CaptionFixture {
             self.frame.frame(window_frame, content, theme, &self.strings, cx)
         };
         let root = focus::window_root(frame, &self.focus).on_action(cx.listener(
-            |view, _: &ToggleWindowMaximized, _, cx| {
+            |view, action: &SetWindowMaximized, _, cx| {
                 view.requests += 1;
-                view.maximized = !view.maximized;
+                view.maximized = action.maximized;
                 cx.notify();
             },
         ));
@@ -681,6 +681,22 @@ async fn caption_toggles_once_and_leaves_the_title_bar_interactive(_: &mut TestA
         .unwrap();
     assert!(!app.cx.read(|cx| window.read(cx).unwrap().maximized));
     assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().requests), 2);
+    input.visual.update(|window, _| window.remove_window());
+    app.finish();
+}
+
+#[gpui::test]
+async fn two_presses_of_maximize_before_a_redraw_leave_the_window_maximized(
+    _: &mut TestAppContext,
+) {
+    let app = framed_app().await;
+    let (_, window, mut input) = caption_fixture(&app, false).await;
+
+    input.click_twice_before_a_redraw("window-zoom");
+    app.settle().unwrap();
+
+    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().requests), 2);
+    assert!(app.cx.read(|cx| window.read(cx).unwrap().maximized));
     input.visual.update(|window, _| window.remove_window());
     app.finish();
 }

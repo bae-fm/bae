@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::Control,
-    focus::{CloseWindow, ToggleWindowMaximized},
+    focus::{CloseWindow, SetWindowMaximized},
     ButtonAction, GpuiDivider, WindowFrame,
 };
 use gpui::{
@@ -109,12 +109,11 @@ impl GpuiWindow {
         cx: &App,
     ) -> Div {
         let buttons = self.buttons(frame, inactive, theme, strings, cx);
-        let client = buttons.is_some();
         let WindowToolbar { tabs, search, controls, controls_room, search_place } = toolbar;
         let direction = TextDirection::translated(strings);
         let trailing = TitleTrailing {
             direction,
-            drag: drag_region(client).size_full().into_any_element(),
+            drag: drag_region(frame).size_full().into_any_element(),
             search: Some(search),
             controls,
             controls_room,
@@ -131,7 +130,7 @@ impl GpuiWindow {
             .items_stretch()
             .px(ThemeSpace::EDGE)
             .gap(ThemeSpace::GROUP)
-            .child(side().child(drag_region(client)))
+            .child(side().child(drag_region(frame)))
             .child(div().flex_none().flex().items_center().child(tabs))
             .child(
                 side()
@@ -176,7 +175,7 @@ impl GpuiWindow {
             return match bar {
                 TitleBar::Empty => body,
                 TitleBar::Titled(toolbar) => body.child(
-                    title_row(TitleBar::Titled(toolbar), None, direction)
+                    title_row(TitleBar::Titled(toolbar), frame, None, direction)
                         .h(TITLED_BAR)
                         .px(ThemeSpace::EDGE),
                 ),
@@ -187,7 +186,8 @@ impl GpuiWindow {
         let buttons = self.buttons(frame, false, theme, strings, cx);
         let titled = matches!(bar, TitleBar::Titled(_));
         let leading = if titled { ThemeSpace::EDGE } else { px(0.) };
-        let caption = direction.pad(title_row(bar, buttons, direction), leading, ThemeSpace::EDGE);
+        let row = title_row(bar, frame, buttons, direction);
+        let caption = direction.pad(row, leading, ThemeSpace::EDGE);
         let caption = if titled { caption.h(TITLED_BAR) } else { caption.py(ThemeSpace::RELATED) };
 
         Self::decorated(body.child(caption).child(content), frame, theme)
@@ -260,7 +260,10 @@ impl GpuiWindow {
         }
         .element(
             ButtonAction::Press,
-            |window, cx| window.dispatch_action(Box::new(ToggleWindowMaximized), cx),
+            move |window, cx| {
+                let action = SetWindowMaximized { maximized: !maximized };
+                window.dispatch_action(Box::new(action), cx)
+            },
             cx,
         );
         let close = GpuiIconButton {
@@ -304,41 +307,48 @@ fn after_the_bar(buttons: Div, direction: TextDirection) -> Div {
     direction.margin(buttons.items_center(), ThemeSpace::SECTION, px(0.))
 }
 
-fn title_row(bar: TitleBar, buttons: Option<Div>, direction: TextDirection) -> Div {
-    let client = buttons.is_some();
+fn title_row(
+    bar: TitleBar,
+    frame: WindowFrame,
+    buttons: Option<Div>,
+    direction: TextDirection,
+) -> Div {
     let row = div().flex().items_stretch().flex_none();
     match bar {
-        TitleBar::Empty => row.child(drag_region(true)).children(buttons),
+        TitleBar::Empty => row.child(drag_region(frame)).children(buttons),
         // The two sides are as wide as each other until one side's content needs more, which
         // moves the middle control aside.
         TitleBar::Titled(TitledToolbar { title, center, controls }) => row
             .gap(ThemeSpace::RELATED)
-            .child(drag_region(client).flex().items_center().child(title))
+            .child(drag_region(frame).flex().items_center().child(title))
             .child(div().flex_none().flex().items_center().child(center))
             .child(
                 div()
                     .flex_1()
                     .flex()
                     .items_stretch()
-                    .child(drag_region(client))
+                    .child(drag_region(frame))
                     .child(div().flex_none().flex().items_center().child(controls))
                     .children(buttons.map(|buttons| after_the_bar(buttons, direction))),
             ),
     }
 }
 
-fn drag_region(client: bool) -> Div {
+/// The part of a title bar that moves a window of `frame` and maximizes or restores it, where the
+/// app frames the window.
+fn drag_region(frame: WindowFrame) -> Div {
     let region = div().flex_1();
-    if !client {
+    let WindowFrame::Client { maximized, .. } = frame else {
         return region;
-    }
+    };
     if cfg!(target_os = "windows") {
         return region.window_control_area(WindowControlArea::Drag);
     }
     region
-        .on_mouse_down(MouseButton::Left, |event, window, cx| {
+        .on_mouse_down(MouseButton::Left, move |event, window, cx| {
             if event.click_count == 2 && window.is_resizable() {
-                window.dispatch_action(Box::new(ToggleWindowMaximized), cx);
+                let action = SetWindowMaximized { maximized: !maximized };
+                window.dispatch_action(Box::new(action), cx);
             } else {
                 window.start_window_move();
             }
