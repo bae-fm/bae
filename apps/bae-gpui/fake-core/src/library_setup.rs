@@ -207,11 +207,14 @@ impl LibrarySetup for FakeBridgeHost {
         setup.deliver_step(BridgeFastValue::SetupProgress {
             progress: BridgeSetupProgress::new(BridgeSetupStep::CreatingLibrary, 0, 0),
         });
+        let arguments = format!("{creator}, {device_name}");
         let result = self
             .line
-            .call("create_library", &format!("{creator}, {device_name}"), || {
-                let created = self.creations.answers.lock().unwrap().pop_front();
-                let library = created.expect("The fixture supplies a creation answer")?;
+            .call("create_library", &arguments, || {
+                let staged = self.creations.answers.lock().unwrap().pop_front();
+                let library = staged.unwrap_or_else(|| {
+                    self.line.unexpected(RecordedCall::new("create_library", &arguments))
+                })?;
                 self.creations.created.lock().unwrap().push(library.clone());
                 Ok(Arc::new(self.prepared(library)))
             })

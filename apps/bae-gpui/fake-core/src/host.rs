@@ -135,12 +135,10 @@ impl LibraryHost for FakeBridgeHost {
         self: Arc<Self>,
         id: String,
     ) -> Result<BridgeLibraryStanding, BridgeError> {
-        self.line
-            .call("library_standing", &id, || {
-                let library = self.library(&id).expect("The fixture supplies the selected library");
-                library.standing.clone()
-            })
-            .await
+        let Some(library) = self.library(&id) else {
+            self.line.unexpected(RecordedCall::new("library_standing", &id));
+        };
+        self.line.call("library_standing", &id, || library.standing.clone()).await
     }
 
     async fn finish_removals(self: Arc<Self>, setup: Arc<Self::Setup>) -> BridgeLibraryRemoval {

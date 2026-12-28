@@ -13,7 +13,9 @@ use bae_gpui_bae_kit_services::{
     UnfinishedSetup,
 };
 
-use crate::{FakeBridgeHost, FakeLibrarySetup, FakeOpening, FakePreparedLibrary, OwedAnswers};
+use crate::{
+    FakeBridgeHost, FakeLibrarySetup, FakeOpening, FakePreparedLibrary, OwedAnswers, RecordedCall,
+};
 
 type Outcome = Result<BootstrapOutcome<FakePreparedLibrary>, BridgeError>;
 
@@ -104,11 +106,8 @@ impl FakeBootstrap {
 
     async fn run(&self, line: &OwedAnswers, op: &str, arguments: &str) -> Outcome {
         line.call(op, arguments, || {
-            self.answers
-                .lock()
-                .unwrap()
-                .pop_front()
-                .expect("The fixture supplies a bootstrap answer")
+            let staged = self.answers.lock().unwrap().pop_front();
+            staged.unwrap_or_else(|| line.unexpected(RecordedCall::new(op, arguments)))
         })
         .await
     }
@@ -313,14 +312,13 @@ impl LibraryBootstrapHost for FakeBridgeHost {
         device_name: String,
         _setup: Arc<FakeLibrarySetup>,
     ) -> Result<String, BridgeError> {
+        let arguments = format!("{profile}, {device_name}");
         self.line
-            .call("dev_reset", &format!("{profile}, {device_name}"), || {
-                self.bootstrap
-                    .dev_resets
-                    .lock()
-                    .unwrap()
-                    .pop_front()
-                    .expect("The fixture supplies a dev reset answer")
+            .call("dev_reset", &arguments, || {
+                let staged = self.bootstrap.dev_resets.lock().unwrap().pop_front();
+                staged.unwrap_or_else(|| {
+                    self.line.unexpected(RecordedCall::new("dev_reset", &arguments))
+                })
             })
             .await
     }
