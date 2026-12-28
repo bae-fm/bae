@@ -80,17 +80,23 @@ impl CapturedShot {
 
             png.write_all(&bytes)?;
             let mut json = File::create_new(&json_path)?;
-            if let Err(error) = json.write_all(&self.json) {
-                std::fs::remove_file(&json_path)?;
-                return Err(error);
-            }
-            Ok(())
+            json.write_all(&self.json).map_err(|error| remove_partial(&json_path, error))
         })();
-        if let Err(error) = result {
-            std::fs::remove_file(&png_path)?;
-            return Err(error.into());
-        }
+        result.map_err(|error| remove_partial(&png_path, error))?;
         Ok(())
+    }
+}
+
+/// Removes the partly written file at `path` and gives back `error`, which stopped the write,
+/// with the error of a removal that failed too.
+#[expect(clippy::disallowed_methods, reason = "Bazel supplies the shot output directory")]
+fn remove_partial(path: &Path, error: io::Error) -> io::Error {
+    match std::fs::remove_file(path) {
+        Ok(()) => error,
+        Err(removal) => io::Error::new(
+            error.kind(),
+            format!("{error}. Removing the partly written {path:?} failed too: {removal}"),
+        ),
     }
 }
 

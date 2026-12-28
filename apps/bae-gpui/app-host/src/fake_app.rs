@@ -89,6 +89,22 @@ pub(crate) fn unanswered(window: WindowHandle<RootView<FakeBridgeHost>>, cx: &Ap
     window.read(cx).map_or(0, |root| root.unanswered_reads() + root.unanswered_images())
 }
 
+/// The shot that was `captured`, once its windows `closed` too. A capture that failed gives its
+/// own error, with the error of a close that failed after it.
+fn captured_then_closed(
+    captured: gpui::Result<CapturedShot>,
+    closed: gpui::Result<()>,
+) -> gpui::Result<CapturedShot> {
+    match (captured, closed) {
+        (Ok(shot), Ok(())) => Ok(shot),
+        (Err(error), Ok(())) | (Ok(_), Err(error)) => Err(error),
+        (Err(error), Err(closing)) => Err(std::io::Error::other(format!(
+            "{error:#}. Closing the windows failed too: {closing:#}"
+        ))
+        .into()),
+    }
+}
+
 /// A window that a scene opened beside the main one and draws.
 pub struct SceneWindow<'a, V> {
     cx: &'a mut HeadlessAppContext,
@@ -357,13 +373,16 @@ impl FakeApp {
             acted?;
             ShotRenderer::capture_settled(&mut cx, window.into(), name, board, look)
         })();
-        cx.update_window(window.into(), |_, window, _| window.remove_window())?;
-        for call in held_call.into_iter().chain(running.iter().map(String::as_str)) {
-            line.release(call);
-        }
-        settling.wait_for_shot(&mut cx, None, unanswered).map_err(std::io::Error::other)?;
+        let closed = (|| {
+            cx.update_window(window.into(), |_, window, _| window.remove_window())?;
+            for call in held_call.into_iter().chain(running.iter().map(String::as_str)) {
+                line.release(call);
+            }
+            settling.wait_for_shot(&mut cx, None, unanswered).map_err(std::io::Error::other)?;
+            Ok(())
+        })();
         line.close();
-        result
+        captured_then_closed(result, closed)
     }
 
     /// Draws the Settings window of `fixture`'s open library after `steps`, which
@@ -603,11 +622,14 @@ impl FakeApp {
             };
             ShotRenderer::capture_settled(&mut cx, drawn, name, board, look)
         })();
-        cx.update(|cx| window.update(cx, |_, window, _| window.remove_window()))?;
-        cx.update(|cx| main.update(cx, |_, window, _| window.remove_window()))?;
-        settling.wait_for_shot(&mut cx, None, &unanswered).map_err(std::io::Error::other)?;
+        let closed = (|| {
+            cx.update(|cx| window.update(cx, |_, window, _| window.remove_window()))?;
+            cx.update(|cx| main.update(cx, |_, window, _| window.remove_window()))?;
+            settling.wait_for_shot(&mut cx, None, &unanswered).map_err(std::io::Error::other)?;
+            Ok(())
+        })();
         line.close();
-        result
+        captured_then_closed(result, closed)
     }
 
     /// Selects the Settings window's `page` from outside it, as the Storage
