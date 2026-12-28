@@ -597,7 +597,8 @@ impl Render for GpuiStorageInspector {
             let error = error.display_error(self.services.strings.read(cx));
             return pane.children(error.map(|error| self.release_failure(error, window, cx)));
         }
-        // The release's read is local; nothing shows while it answers after a failure.
+        // The release's read is local; nothing shows while core owes the first answer about a
+        // selection, or the answer that follows a failed read.
         let Some(release) = self.inspector.read(cx).release() else { return pane };
         let Some(shown) = &self.shown else { return pane };
         let transfers = release.transfers.clone();
