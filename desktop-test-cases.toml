@@ -28,8 +28,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/screen_reads/screen_reads.rs::glide_at_60_hz",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_chip_tests.rs::chip_follows_its_own_release_at_120_hz",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_chip_tests.rs::chip_follows_its_own_release_at_60_hz",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/transfer_leaf_tests.rs::reused_file_slot_glides_at_120_hz",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/transfer_leaf_tests.rs::reused_file_slot_glides_at_60_hz",
     "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_interaction_tests.rs::the_floating_logo_draws_without_the_screen_around_it",
 ]
 reason = "Core Animation moves a layer through the Mac's glides, and GPUI computes and draws each frame of a glide."
