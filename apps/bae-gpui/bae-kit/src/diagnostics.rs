@@ -8,7 +8,11 @@ use std::{
     sync::Arc,
 };
 
-use crate::{BugReporter, CauseChain, ErrorFields, TypedError};
+use crate::{
+    bridge_words::{BridgeErrorDetails, DisplayError, LocalizedFailure},
+    strings::Strings,
+    BridgeError, BugReporter, CauseChain, ErrorFields, TypedError,
+};
 
 /// What the app's code says of a bug.
 pub struct AppBug {
@@ -97,6 +101,35 @@ impl BugReports {
         let backtrace = Backtrace::force_capture();
         tracing::error!(target: "bae_gpui", operation, detail = %bug, %backtrace, "The GPUI app reported a bug");
         self.0.report(operation, &bug.upload_description(), &bug.fields());
+    }
+
+    /// Reports `error`, which `operation` ended with, as the bug `detail`, as
+    /// [`report`](Self::report) does. A silent error is no bug, and this logs it at debug level.
+    pub fn report_bug_unless_silent(
+        &self,
+        operation: &'static str,
+        detail: &'static str,
+        error: &BridgeError,
+    ) {
+        if error.is_silent() {
+            DisplayError::log_silent(&format!("{operation} failed"), error);
+            return;
+        }
+        self.report(operation, AppBug::of_error(detail, error));
+    }
+
+    /// What to show of `error`, which
+    /// [`report_bug_unless_silent`](Self::report_bug_unless_silent) reports as a bug: none for a
+    /// silent error.
+    pub fn report_failure_as_bug(
+        &self,
+        operation: &'static str,
+        detail: &'static str,
+        error: &BridgeError,
+        strings: &Strings,
+    ) -> Option<DisplayError> {
+        self.report_bug_unless_silent(operation, detail, error);
+        error.display_error(strings)
     }
 }
 

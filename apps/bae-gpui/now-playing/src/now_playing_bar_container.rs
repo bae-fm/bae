@@ -4,7 +4,7 @@
 use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    diagnostics::{AppBug, BugReports},
+    diagnostics::BugReports,
     line_clock::LineNow,
     strings::Strings,
     theme::{GpuiWindowTheme, ThemeSize},
@@ -76,10 +76,6 @@ impl Calls {
     fn run(&self, call: impl Future<Output = Result<(), BridgeError>> + 'static, cx: &mut App) {
         let Self { ui, strings, unanswered, window } = self;
         ui_store::run_command(unanswered, ui, strings, *window, call, cx, |(), _| ()).detach();
-    }
-
-    fn show(&self, error: &BridgeError, cx: &mut App) {
-        ui_store::show_error(&self.ui, &self.strings, self.window, error, None, cx);
     }
 }
 
@@ -186,9 +182,17 @@ impl<P: Playback, C: Cast, H: ImageCore> GpuiNowPlayingBarContainer<P, C, H> {
                     unanswered,
                     move |error, cx| {
                         // Every way playback can fail to store a volume is a bug.
-                        let bug = AppBug::of_error("Playback did not store the volume", &error);
-                        bugs.report("set the volume", bug);
-                        calls.show(&error, cx);
+                        let shown = bugs.report_failure_as_bug(
+                            "set the volume",
+                            "Playback did not store the volume",
+                            &error,
+                            calls.strings.read(cx),
+                        );
+                        if let Some(shown) = shown {
+                            calls.ui.update(cx, |ui, cx| {
+                                ui.show_error(calls.window, shown, None, cx);
+                            });
+                        }
                     },
                     strings.clone(),
                     theme.clone(),

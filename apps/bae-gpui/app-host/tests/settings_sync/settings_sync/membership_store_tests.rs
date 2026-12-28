@@ -11,7 +11,7 @@ use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{
     FakeAddDevice, FakeBridgeHost, FakeMemberReads, FakeMemberSettings, OwedAnswers,
 };
-use bae_gpui_test_support::Settling;
+use bae_gpui_test_support::{logged, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Context, Entity, TestAppContext};
 
@@ -97,6 +97,23 @@ fn invite(id: &str) -> BridgeInvite {
 
 fn open(id: &str) -> BridgeInviteEntry {
     BridgeInviteEntry::Open { invite: invite(id) }
+}
+
+#[gpui::test]
+fn a_pairing_ended_by_the_close_is_no_bug(cx: &mut TestAppContext) {
+    let test = StoreTest::new(cx);
+
+    let ((), events) = logged(|| {
+        test.update(cx, |store, cx| {
+            store.end_add_device("1", async { Err(BridgeError::ShuttingDown) }, cx)
+        });
+    });
+
+    assert!(test.reporter.reports().is_empty(), "{:?}", test.reporter.reports());
+    // The end's answer reached the store.
+    let line = "DEBUG message=End adding a device failed, with nothing to show;error=ShuttingDown;";
+    assert!(events.iter().any(|event| event == line), "{events:?}");
+    assert!(!events.iter().any(|event| event.starts_with("ERROR")), "{events:?}");
 }
 
 #[gpui::test]

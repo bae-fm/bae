@@ -1,11 +1,10 @@
 //! Resetting a copy of a library that core found behind another installation of its device.
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::{BridgeErrorDetails, DisplayError},
-    strings::Strings,
-    BridgeCopyResetNotice, BridgeMessage, BridgeSyncResetCause,
+    bridge_words::DisplayError, strings::Strings, BridgeCopyResetNotice, BridgeMessage,
+    BridgeSyncResetCause,
 };
-use bae_gpui_bae_kit::{diagnostics::AppBug, unless_released::UpdateUnlessReleased};
 use bae_gpui_bae_kit_services::{LibraryBootstrapHost, LibraryCalls, ResetLibrary};
 use bae_gpui_services::desktop_services::DesktopServices;
 use bae_gpui_welcome_screen::{ResetCause, ResetPrompt};
@@ -63,14 +62,12 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                         root.reporter.bug_reports().report("Reset a copy that is behind", detail);
                     }
                 },
-                Err(error) if error.is_silent() => tracing::debug!(
-                    target: "bae_gpui",
-                    "The library closed or bae shut down before core decided on a copy reset"
+                // Silent when the library closed or bae shut down before core decided.
+                Err(error) => root.reporter.bug_reports().report_bug_unless_silent(
+                    "Wait for a copy reset",
+                    "Waiting for a copy reset failed",
+                    &error,
                 ),
-                Err(error) => {
-                    let bug = AppBug::of_error("Waiting for a copy reset failed", &error);
-                    root.reporter.bug_reports().report("Wait for a copy reset", bug);
-                }
             });
         })
     }

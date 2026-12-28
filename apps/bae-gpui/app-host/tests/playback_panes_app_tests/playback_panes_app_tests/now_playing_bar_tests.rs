@@ -21,7 +21,10 @@ use bae_gpui_bae_kit_views::MotionSettings;
 use bae_gpui_fake_core::{fake_current_track, FakeLibrary};
 use bae_gpui_now_playing::GpuiQueueAddBadge;
 use bae_gpui_services::drag_payload::AlbumDragPayload;
-use bae_gpui_test_support::test_strings::{english, strings_in};
+use bae_gpui_test_support::{
+    logged,
+    test_strings::{english, strings_in},
+};
 use bae_gpui_work_budgets::{
     answered_input, queue_add_badge_at_120_hz, queue_add_badge_at_60_hz, WorkBudget,
 };
@@ -288,6 +291,29 @@ async fn a_failed_volume_write_is_reported_and_shown(_cx: &mut TestAppContext) {
         stage.bugs.reports().into_iter().map(|(operation, _)| operation).collect();
     assert_eq!(operations, ["set the volume"]);
     assert!(stage.window.shown_error(&stage.alert).is_some());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_volume_write_ended_by_the_close_is_no_bug(_cx: &mut TestAppContext) {
+    let setup = BarSetup { write: Err(BridgeError::ShuttingDown), ..Default::default() };
+    let mut stage = BarWindow::open(setup).await;
+    let budget = WorkBudget::discrete("Click the volume slider")
+        .allow_draws(3, "GPUI draws the press, the release and the write's answer");
+    let calls = stage.calls.clone();
+    let input = &mut stage.window.input;
+    let ((), events) = logged(|| {
+        stage.window.app.counted(budget, move |app| {
+            let track =
+                input.visual.debug_bounds("volume-slider-track").expect("the slider").center();
+            input.visual.simulate_click(track, Modifiers::none());
+            app.cx.run_until_parked();
+            assert!(calls.hand_on_next(), "the write of the volume owes its answer");
+        });
+    });
+    assert!(stage.bugs.reports().is_empty(), "{:?}", stage.bugs.reports());
+    assert!(stage.window.shown_error(&stage.alert).is_none());
+    assert!(!events.iter().any(|event| event.starts_with("ERROR")), "{events:?}");
     stage.finish();
 }
 

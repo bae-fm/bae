@@ -6,10 +6,9 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    bridge_words::BridgeErrorDetails,
-    diagnostics::{AppBug, BugReports},
-    BridgeAddDeviceStatus, BridgeAdminChangePlace, BridgeAdminChanges, BridgeError, BridgeInvite,
-    BridgeInviteEntry, BridgeLibraryMember, BridgeMembersView,
+    bridge_words::BridgeErrorDetails, diagnostics::BugReports, BridgeAddDeviceStatus,
+    BridgeAdminChangePlace, BridgeAdminChanges, BridgeError, BridgeInvite, BridgeInviteEntry,
+    BridgeLibraryMember, BridgeMembersView,
 };
 use bae_gpui_bae_kit_store::{
     Delivery, PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount,
@@ -459,12 +458,12 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
                     }
                     end.await
                 });
-                match ended.await {
-                    Err(error) if !error.is_silent() => {
-                        let bug = AppBug::of_error("Ending the pairing failed", &error);
-                        reporter.report("End adding a device", bug);
-                    }
-                    Ok(()) | Err(_) => {}
+                if let Err(error) = ended.await {
+                    reporter.report_bug_unless_silent(
+                        "End adding a device",
+                        "Ending the pairing failed",
+                        &error,
+                    );
                 }
             })
             .detach();
