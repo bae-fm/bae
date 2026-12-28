@@ -55,7 +55,7 @@ fn listing_with_notice(
     BridgePersonListing { sections, notice }
 }
 
-/// [`listing`] with its rows, whose whole list of albums has Discogs' data notice.
+/// [`listing_with_notice`] with its rows, whose whole list of albums has Discogs' data notice.
 fn listed_fixtures(albums_shown: u64) -> FakePeopleFixtures {
     let mut fixtures = fixtures(Vec::new(), Vec::new());
     for tiles in 1..=12 {
