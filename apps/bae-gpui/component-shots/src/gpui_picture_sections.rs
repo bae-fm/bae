@@ -117,7 +117,6 @@ pub(super) fn services(
     window: &Window,
     cx: &mut App,
 ) -> PictureServices<FakePeople, FakeImages> {
-    let look = BaeShotLook::COMPONENT;
     let line = OwedAnswers::default();
     let images = Arc::new(FakeImages::new(line.clone()));
     let mut fixtures = FakePeopleFixtures::default();
@@ -193,8 +192,8 @@ pub(super) fn services(
         Arc::new(FakePeople::new(line, Arc::new(fixtures))),
         images,
         cx.new(|cx| UiStore::new(alert, cx)),
-        cx.new(|_| look.strings()),
-        GpuiWindowTheme::fixed(look.theme(), cx),
+        cx.new(|_| BaeShotLook::strings()),
+        GpuiWindowTheme::fixed(BaeShotLook::theme(), cx),
         panicking_bug_reports(),
         Rc::new(|error| unreachable!("a shot cancelled no read: {error}")),
         UnansweredCount::default(),
@@ -203,7 +202,7 @@ pub(super) fn services(
 
 /// The component on the face of the sheet that shows it.
 pub(super) fn on_sheet(component: impl IntoElement) -> AnyElement {
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     preview(
         GpuiThemeTextStyle::BODY
             .styled_div(true)

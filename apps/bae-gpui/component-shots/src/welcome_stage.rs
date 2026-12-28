@@ -21,7 +21,6 @@ pub(super) fn welcome_window_without_menu_bar(content: impl IntoElement, cx: &Ap
 }
 
 fn framed(menu_bar: Option<AnyElement>, content: impl IntoElement, cx: &App) -> Div {
-    let look = BaeShotLook::COMPONENT;
     let frame = WindowFrame::Client {
         maximized: false,
         tiling: Tiling::default(),
@@ -29,8 +28,8 @@ fn framed(menu_bar: Option<AnyElement>, content: impl IntoElement, cx: &App) -> 
         minimizable: true,
     };
     GpuiWelcomeWindow { chrome: &GpuiWindow::new(cx), frame, menu_bar, content }.element(
-        look.theme(),
-        &look.strings(),
+        BaeShotLook::theme(),
+        &BaeShotLook::strings(),
         cx,
     )
 }
@@ -42,7 +41,7 @@ pub(super) fn choose() -> WelcomeChoose {
 
 /// The words a welcome component reads.
 pub(super) fn strings(window: &mut Window, cx: &mut App) -> Entity<Strings> {
-    window.use_keyed_state("welcome-strings", cx, |_, _| BaeShotLook::COMPONENT.strings())
+    window.use_keyed_state("welcome-strings", cx, |_, _| BaeShotLook::strings())
 }
 
 /// The libraries the welcome boards list.

@@ -17,12 +17,11 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 ];
 
 fn draw(title: &'static str, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     table(
         &[],
         &[],
         |columns, window, cx| {
-            let art = GpuiReleaseCard::artwork(look.theme());
+            let art = GpuiReleaseCard::artwork(BaeShotLook::theme());
             let picture = board_picture("Low Tide Hours", art.side, window, cx);
             let card = GpuiReleaseCard {
                 title: title.into(),
@@ -31,7 +30,7 @@ fn draw(title: &'static str, window: &mut Window, cx: &mut App) -> AnyElement {
                 unread_links: Vec::new(),
             };
             vec![card
-                .element(columns, look.theme(), &look.strings(), window, cx)
+                .element(columns, BaeShotLook::theme(), &BaeShotLook::strings(), window, cx)
                 .into_any_element()]
         },
         window,

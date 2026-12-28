@@ -18,6 +18,6 @@ fn header(large: bool, cx: &App) -> AnyElement {
         subtitle: Some("Low Tide Hours · CD".into()),
         large,
         actions: vec![button("close", "Close", false, cx)],
-        theme: BaeShotLook::COMPONENT.theme(),
+        theme: BaeShotLook::theme(),
     })
 }

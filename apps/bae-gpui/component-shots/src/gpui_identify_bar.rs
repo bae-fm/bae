@@ -49,7 +49,7 @@ fn import(
     window: &mut Window,
     cx: &mut App,
 ) -> IdentifyBarEnd {
-    let strings = BaeShotLook::COMPONENT.strings();
+    let strings = BaeShotLook::strings();
     IdentifyBarEnd::Import(ImportCommit {
         untitled_tracks,
         destination: destination.map(|destination| GpuiImportDestination {
@@ -74,7 +74,6 @@ fn bar(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let bar = GpuiIdentifyBar {
         id: "identify-bar".into(),
         identify_enabled: reading.is_none(),
@@ -84,8 +83,8 @@ fn bar(
         metadata: Rc::new(|_, _, _| {}),
         stack: stack(window, cx),
         end,
-        theme: look.theme(),
+        theme: BaeShotLook::theme(),
     }
-    .element(&look.strings(), window, cx);
+    .element(&BaeShotLook::strings(), window, cx);
     preview(div().w(px(640.)).child(bar)).into_any_element()
 }

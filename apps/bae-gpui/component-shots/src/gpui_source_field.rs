@@ -51,7 +51,7 @@ fn pop_up(value: &'static str, open: bool, window: &mut Window, cx: &mut App) ->
             native: false,
             width: None,
             direction: TextDirection::LeftToRight,
-            theme: BaeShotLook::COMPONENT.theme(),
+            theme: BaeShotLook::theme(),
         },
         expanded: open,
     }
@@ -64,7 +64,7 @@ fn field(label: &'static str, value: &'static str, pop_up: AnyElement) -> gpui::
         label: label.into(),
         value: value.into(),
         pop_up,
-        theme: BaeShotLook::COMPONENT.theme(),
+        theme: BaeShotLook::theme(),
     };
     div().w(px(620.)).child(field)
 }
@@ -75,7 +75,7 @@ fn bio(menu: Menu, height: Pixels, window: &mut Window, cx: &mut App) -> AnyElem
     let pop_up = pop_up("Wikipedia", open, window, cx);
     let frame = field("Bio", BIO, pop_up);
     let Some(model) = model(menu) else { return preview(frame) };
-    let strings = BaeShotLook::COMPONENT.strings();
+    let strings = BaeShotLook::strings();
     let entries = source_menu_lines(
         PersonField::Bio,
         Some(model),

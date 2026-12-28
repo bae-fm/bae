@@ -24,9 +24,8 @@ fn draw(
     cx: &mut App,
 ) -> AnyElement {
     let shown = window.use_keyed_state("other-names", cx, |window, cx| {
-        let look = BaeShotLook::COMPONENT;
-        let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-        let strings = cx.new(|_| look.strings());
+        let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+        let strings = cx.new(|_| BaeShotLook::strings());
         let mut list = GpuiOtherNames::new(typed.into(), theme, strings, window, cx);
         let names: Vec<_> = names
             .iter()

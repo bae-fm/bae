@@ -62,18 +62,18 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 7] = [
 ];
 
 fn draw(column: Column, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let strings = cx.new(|_| look.strings());
+    let strings = cx.new(|_| BaeShotLook::strings());
     let tabs = GpuiImportTabs {
         tab: column.tab,
         counts: Some(BridgeTriageTabCounts { pending: 14, done: 31, skipped: 2 }),
-        theme: look.theme(),
+        theme: BaeShotLook::theme(),
         strings: strings.clone(),
         on_select: Rc::new(|_, _, _| {}),
     };
     let content = if column.no_matches {
         let content = ImportListContent::NoMatches;
-        ImportCandidateListSwitch { content, theme: look.theme(), strings }.into_any_element()
+        ImportCandidateListSwitch { content, theme: BaeShotLook::theme(), strings }
+            .into_any_element()
     } else {
         div()
             .p(bae_gpui_bae_kit::theme::ThemeSpace::GROUP)

@@ -329,7 +329,7 @@ fn files() -> Rc<[BridgeMappingFileRow]> {
 fn actions(row: Row) -> ReleaseEditorActionRow {
     if row.saves {
         let reading = row.reading.then(|| {
-            let strings = BaeShotLook::COMPONENT.strings();
+            let strings = BaeShotLook::strings();
             let names = "Northbound (2019 rip).flac";
             text!(strings, Core, "ui.release_edit.reading_files", names).into_owned().into()
         });
@@ -455,7 +455,6 @@ fn commands() -> ReleaseEditorCommands {
 }
 
 fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let stack = stack(window, cx);
     let shown_stack = stack.clone();
     let strings = strings(window, cx);
@@ -468,7 +467,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
             commands: EditingCommitCommands::new(cx),
             stack: stack.clone(),
             strings: strings.clone(),
-            theme: GpuiWindowTheme::fixed(look.theme(), cx),
+            theme: GpuiWindowTheme::fixed(BaeShotLook::theme(), cx),
         };
         let albums = AlbumSearchServices::new(
             Rc::new(|_| {
@@ -476,7 +475,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
                 let page = PulledValues::new(rows, || async { Ok(()) });
                 album_search_rows(page, BugReports::new(Arc::new(RecordingBugReporter::default())))
             }),
-            GpuiWindowTheme::fixed(look.theme(), cx),
+            GpuiWindowTheme::fixed(BaeShotLook::theme(), cx),
             strings,
             UnansweredCount::default(),
             Rc::new(|error| unreachable!("a shot cancelled no read: {error}")),

@@ -50,13 +50,12 @@ fn day_with_menu(window: &mut Window, cx: &mut App) -> AnyElement {
         action: false,
         entries: Rc::new(|_| Vec::new()),
         stack: stack(window, cx),
-        theme: BaeShotLook::COMPONENT.theme(),
+        theme: BaeShotLook::theme(),
     };
     section(QueueSectionKind::Day { menu: Some(menu) }, cx)
 }
 
 fn section(kind: QueueSectionKind<'_>, cx: &App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let section = GpuiQueueSection { title: TITLE.into(), kind, theme: look.theme() };
-    preview(div().w_full().child(section.element(&look.strings(), cx))).into_any_element()
+    let section = GpuiQueueSection { title: TITLE.into(), kind, theme: BaeShotLook::theme() };
+    preview(div().w_full().child(section.element(&BaeShotLook::strings(), cx))).into_any_element()
 }

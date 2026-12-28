@@ -19,7 +19,6 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 4] = [
 ];
 
 fn draw(current: Option<BridgeCurrentTrackState>, hover: bool, cx: &App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let actions = TrackLeadActions {
         focus: cx.focus_handle(),
         on_play: Rc::new(|_, _| ()),
@@ -27,5 +26,5 @@ fn draw(current: Option<BridgeCurrentTrackState>, hover: bool, cx: &App) -> AnyE
         on_resume: Rc::new(|_, _| ()),
     };
     let lead = GpuiTrackLead { number: "4".into(), current, hover, width: px(22.) };
-    preview(lead.element(actions, look.theme(), &look.strings(), cx))
+    preview(lead.element(actions, BaeShotLook::theme(), &BaeShotLook::strings(), cx))
 }

@@ -44,10 +44,9 @@ pub(super) fn settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> gp
 
 /// The playing track's bar with the parts in `held` on this computer, or with nothing playing.
 fn bar(held: Option<&'static [(f64, f64)]>, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let shown = window.use_keyed_state("seek-bar", cx, |_, cx| {
-        let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-        let strings = cx.new(|_| look.strings());
+        let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+        let strings = cx.new(|_| BaeShotLook::strings());
         let line = OwedAnswers::default();
         cx.set_global(Parts(line.clone()));
         let source = FakeStream::new(&line, "feed_track_buffered");

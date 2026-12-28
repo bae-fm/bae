@@ -80,7 +80,7 @@ fn draw_picked(step: BridgeCatalogApplyStep, window: &mut Window, cx: &mut App) 
 fn step_line(step: BridgeCatalogApplyStep, window: &mut Window, cx: &mut App) -> AnyView {
     let strings = actions(window, cx).strings;
     let line = window.use_keyed_state("pick-step", cx, |_, cx| {
-        let theme = GpuiWindowTheme::fixed(BaeShotLook::COMPONENT.theme(), cx);
+        let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
         let step = cx.new(|_| step);
         GpuiPickStep::new(&step, |step| Some(*step), theme, strings, cx)
     });
@@ -103,7 +103,6 @@ fn draw_read(
         BridgeIdentifierKind::Catalog,
     ];
     let actions = actions(window, cx);
-    let look = BaeShotLook::COMPONENT;
     table(
         &kinds,
         std::slice::from_ref(&row),
@@ -114,9 +113,9 @@ fn draw_read(
                 loading,
                 failure: None,
                 actions: &actions,
-                theme: look.theme(),
+                theme: BaeShotLook::theme(),
             };
-            vec![drawn.element(columns, &look.strings(), window, cx)]
+            vec![drawn.element(columns, &BaeShotLook::strings(), window, cx)]
         },
         window,
         cx,

@@ -11,7 +11,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
 
 fn draw(glow: bool, cx: &mut App) -> AnyElement {
     preview(
-        Logo { side: px(120.), bob: glow, glow, theme: BaeShotLook::COMPONENT.theme() }
+        Logo { side: px(120.), bob: glow, glow, theme: BaeShotLook::theme() }
             .element("component-logo".into(), cx),
     )
 }

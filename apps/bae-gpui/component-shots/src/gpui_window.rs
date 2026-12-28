@@ -10,8 +10,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 ];
 
 fn frame(maximized: bool, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let theme = look.theme();
+    let theme = BaeShotLook::theme();
     let content = div()
         .flex_1()
         .flex()
@@ -28,7 +27,7 @@ fn frame(maximized: bool, cx: &mut App) -> AnyElement {
             },
             content,
             theme,
-            &look.strings(),
+            &BaeShotLook::strings(),
             cx,
         )
         .into_any_element()

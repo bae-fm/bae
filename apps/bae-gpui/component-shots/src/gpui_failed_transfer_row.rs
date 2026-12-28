@@ -69,17 +69,16 @@ pub(super) fn download(kind: BridgeDownloadKind) -> FailedTransfer {
 
 /// The row of `transfer`, whose buttons do nothing.
 pub(super) fn row(transfer: FailedTransfer, window: &mut Window, cx: &mut App) -> Div {
-    let look = BaeShotLook::COMPONENT;
     let state = window.use_keyed_state("failed-transfer-row", cx, |window, cx| {
-        let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-        let strings = cx.new(|_| look.strings());
+        let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+        let strings = cx.new(|_| BaeShotLook::strings());
         let root = cx.focus_handle();
         let stack = cx.new(|cx| Presentations::new(root, theme, strings.clone(), true, window, cx));
         (FailedTransferFocus::new(cx), stack, strings)
     });
     let (focus, presentations, strings) = state.read(cx).clone();
     GpuiFailedTransferRow { transfer, focus, on_cancel: Rc::new(|_, _| ()), presentations }.element(
-        look.theme(),
+        BaeShotLook::theme(),
         &strings,
         window,
         cx,

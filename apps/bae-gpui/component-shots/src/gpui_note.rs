@@ -14,7 +14,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 1] =
         preview(
             div().pl(ThemeSpace::EDGE).child(
                 GpuiNote("A shared folder is required to invite people to the library.".into())
-                    .element(BaeShotLook::COMPONENT.theme(), cx),
+                    .element(BaeShotLook::theme(), cx),
             ),
         )
     })];

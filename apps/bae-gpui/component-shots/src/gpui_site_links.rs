@@ -37,5 +37,5 @@ fn draw(count: usize) -> AnyElement {
             open: Rc::new(|_, _| ()),
         })
         .collect();
-    preview(div().w(px(220.)).child(GpuiSiteLinks(links).element(BaeShotLook::COMPONENT.theme())))
+    preview(div().w(px(220.)).child(GpuiSiteLinks(links).element(BaeShotLook::theme())))
 }

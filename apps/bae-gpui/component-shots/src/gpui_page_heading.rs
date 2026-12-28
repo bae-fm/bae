@@ -12,15 +12,14 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 ];
 
 fn draw(title: &'static str, destination: Option<&'static str>, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let back = destination.map(|destination| PageBack {
         destination: destination.into(),
         focus: cx.focus_handle(),
         back: std::rc::Rc::new(|_, _| {}),
     });
     preview(GpuiPageHeading { title: title.into(), back }.element(
-        look.theme(),
-        &look.strings(),
+        BaeShotLook::theme(),
+        &BaeShotLook::strings(),
         cx,
     ))
     .into_any_element()

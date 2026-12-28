@@ -7,8 +7,7 @@ use crate::scenes::{component, preview, ComponentDraw};
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 1] =
     [component("gpui.component.info-tip.after-a-row-name", |window, cx| {
-        let look = BaeShotLook::COMPONENT;
-        let theme = look.theme();
+        let theme = BaeShotLook::theme();
         let focus = cx.focus_handle();
         let tip = GpuiInfoTip {
             control: Control::new("about-discogs", "About Discogs", &focus),
@@ -24,5 +23,5 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 1] =
         row.info = Some(tip.element(|_, _, _| (), cx));
         row.controls.push(switch.on_change(|_, _, _| (), cx));
         let rows = vec![BoxRow::Row(Box::new(row))];
-        preview(GpuiBox { rows, empty: None }.element(theme, &look.strings(), window, cx))
+        preview(GpuiBox { rows, empty: None }.element(theme, &BaeShotLook::strings(), window, cx))
     })];

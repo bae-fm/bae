@@ -17,7 +17,7 @@ fn draw(note: Option<&'static str>, cx: &App) -> AnyElement {
         "Who sees it",
         div().flex().child(preview_slot("Control", cx)),
         note.map(|note| FieldNote::Note(note.into())),
-        BaeShotLook::COMPONENT.theme(),
+        BaeShotLook::theme(),
         cx,
     )))
 }

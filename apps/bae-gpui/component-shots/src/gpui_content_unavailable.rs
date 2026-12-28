@@ -18,7 +18,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
 ];
 
 fn pane(description: Option<&'static str>, actions: bool, cx: &App) -> AnyElement {
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     let actions = if actions {
         [("import-folder", "Import folder…"), ("discogs-key", "Add Discogs key…")]
             .into_iter()

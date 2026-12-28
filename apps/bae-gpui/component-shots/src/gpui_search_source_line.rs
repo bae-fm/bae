@@ -22,10 +22,9 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
 ];
 
 fn draw(catalog: &'static str, status: SearchSourceStatus, cx: &App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     preview(GpuiSearchSourceLine { id: "source".into(), catalog: catalog.into(), status }.element(
-        look.theme(),
-        &look.strings(),
+        BaeShotLook::theme(),
+        &BaeShotLook::strings(),
         |_, _| {},
         cx,
     ))

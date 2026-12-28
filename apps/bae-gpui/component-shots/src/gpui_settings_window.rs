@@ -38,9 +38,8 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
 /// The Settings window on the Library pane, or a page inside it, with a stand-in
 /// for the pane's content.
 fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let theme = look.theme();
-    let strings = cx.new(|_| look.strings());
+    let theme = BaeShotLook::theme();
+    let strings = cx.new(|_| BaeShotLook::strings());
     let navigation = cx.new(|_| {
         let mut navigation = SettingsNavigation::default();
         navigation.select(SettingsPage::Library);
@@ -68,7 +67,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
         State::Pane | State::Status(_) => GpuiPageHeading { title: "Library".into(), back: None },
     };
     let pane = Some(preview_slot("Content", cx));
-    let strings = look.strings();
+    let strings = BaeShotLook::strings();
     let body =
         GpuiSettingsLayout { sidebar, heading: Some(heading), pane }.element(theme, &strings, cx);
     let frame = GpuiWindow::after_content(cx).frame(

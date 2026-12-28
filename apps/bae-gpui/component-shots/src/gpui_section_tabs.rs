@@ -21,9 +21,8 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 fn draw(section: MainSection, window: &mut Window, cx: &mut App) -> AnyElement {
     let tabs: Entity<Entity<GpuiSectionTabs>> =
         window.use_keyed_state("section-tabs", cx, |_, cx| {
-            let look = BaeShotLook::COMPONENT;
-            let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-            let strings = cx.new(|_| look.strings());
+            let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+            let strings = cx.new(|_| BaeShotLook::strings());
             let alert = cx.new(AppErrorAlert::new);
             let ui = cx.new(|cx| UiStore::new(alert, cx));
             ui.update(cx, |ui, cx| ui.switch_section(section, cx));

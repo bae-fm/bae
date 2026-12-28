@@ -10,8 +10,11 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 ];
 
 fn draw(expanded: bool, cx: &App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let line =
-        GpuiNarrowedOut { count: 3, expanded, focus: cx.focus_handle(), theme: look.theme() };
-    preview(line.element("narrowed-out", &look.strings(), |_, _, _| {}, cx))
+    let line = GpuiNarrowedOut {
+        count: 3,
+        expanded,
+        focus: cx.focus_handle(),
+        theme: BaeShotLook::theme(),
+    };
+    preview(line.element("narrowed-out", &BaeShotLook::strings(), |_, _, _| {}, cx))
 }

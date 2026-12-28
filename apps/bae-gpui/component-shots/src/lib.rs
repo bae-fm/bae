@@ -663,7 +663,7 @@ mod scenes {
     pub(super) fn preview(element: impl IntoElement) -> AnyElement {
         div()
             .size_full()
-            .bg(BaeShotLook::COMPONENT.theme().surfaces().elevated)
+            .bg(BaeShotLook::theme().surfaces().elevated)
             .flex()
             .items_center()
             .child(element)
@@ -714,7 +714,7 @@ mod scenes {
     /// A board's stand-in on `base`, which sets what differs between boards:
     /// its height, and its text where it does not take the text around it.
     pub(super) fn stand_in(base: Div, label: &'static str, cx: &App) -> AnyElement {
-        let theme = BaeShotLook::COMPONENT.theme();
+        let theme = BaeShotLook::theme();
         let slot = base
             .px(ThemeSpace::GROUP)
             .border_1()
@@ -735,7 +735,6 @@ mod scenes {
             return renderer.capture(
                 scene.name,
                 board,
-                BaeShotLook::COMPONENT,
                 |_, cx| ShotStaging::open_component(cx, scene.draw),
                 |cx, window| super::gpui_folder_picker::settle(scene.name, cx, window),
             );
@@ -744,7 +743,6 @@ mod scenes {
             return renderer.capture(
                 scene.name,
                 board,
-                BaeShotLook::COMPONENT,
                 |_, cx| cx.new(|_| super::gpui_storage_window::OwnFrame(scene.draw)),
                 |cx, window| super::gpui_storage_window::settle(scene.name, cx, window),
             );
@@ -753,7 +751,6 @@ mod scenes {
             return renderer.capture(
                 scene.name,
                 board,
-                BaeShotLook::COMPONENT,
                 |_, cx| ShotStaging::open_component(cx, scene.draw),
                 |cx, window| super::gpui_table::settle(scene.name, cx, window),
             );
@@ -839,7 +836,6 @@ mod scenes {
         renderer.capture(
             scene.name,
             board,
-            BaeShotLook::COMPONENT,
             |_, cx| ShotStaging::open_component(cx, scene.draw),
             settle,
         )

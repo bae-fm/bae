@@ -39,7 +39,7 @@ const VALUES: [(&str, &str); 8] = [
 ];
 
 fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     let between = match state {
         State::FileName => " ",
         State::TypedText => " - ",

@@ -14,6 +14,6 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 1] =
         preview(
             div()
                 .pl(ThemeSpace::EDGE)
-                .child(GpuiEyebrow("Side A".into()).element(BaeShotLook::COMPONENT.theme(), cx)),
+                .child(GpuiEyebrow("Side A".into()).element(BaeShotLook::theme(), cx)),
         )
     })];

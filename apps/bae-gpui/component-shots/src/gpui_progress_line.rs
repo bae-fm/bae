@@ -39,7 +39,7 @@ fn line(
     window: &Window,
     cx: &mut App,
 ) -> AnyElement {
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     let bar = GpuiProgress::bar("progress-line-track", phase.into(), fill, theme, |_, _, _| (), cx);
     let count = count.map(|count| {
         let style = GpuiThemeTextStyle::BODY;

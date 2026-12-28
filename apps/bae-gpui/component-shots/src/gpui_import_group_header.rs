@@ -23,9 +23,8 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 
 fn draw(expanded: bool, window: &mut Window, cx: &mut App) -> AnyElement {
     let environment = window.use_keyed_state("import-group-environment", cx, |window, cx| {
-        let look = BaeShotLook::COMPONENT;
-        let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-        let strings = cx.new(|_| look.strings());
+        let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+        let strings = cx.new(|_| BaeShotLook::strings());
         let root = cx.focus_handle();
         let menus =
             cx.new(|cx| Presentations::new(root, theme.clone(), strings.clone(), true, window, cx));

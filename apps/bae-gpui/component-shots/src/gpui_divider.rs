@@ -11,6 +11,6 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 1] =
             div()
                 .size_full()
                 .p(ThemeSpace::EDGE)
-                .child(GpuiDivider::horizontal().element(BaeShotLook::COMPONENT.theme(), window)),
+                .child(GpuiDivider::horizontal().element(BaeShotLook::theme(), window)),
         )
     })];

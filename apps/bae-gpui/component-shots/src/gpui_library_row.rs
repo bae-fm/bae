@@ -140,10 +140,9 @@ fn draw(
 
 /// The row with the boards' picture `art` in place of a loaded one.
 fn drawn(row: GpuiLibraryRow, art: &'static str, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let row = row.element(
-        look.theme(),
-        &look.strings(),
+        BaeShotLook::theme(),
+        &BaeShotLook::strings(),
         |_, cover, style, window, cx| {
             let picture = cover.map(|_| board_picture(art, style.side, window, cx));
             style.face(picture, None, cx)

@@ -90,7 +90,7 @@ pub(super) fn person(picture: bool, window: &mut Window, cx: &mut App) -> Person
     let avatar_version = picture.then(|| "1".to_owned());
     if let Some(version) = &avatar_version {
         let content = ImageContent::Avatar { member: "member-1".into(), version: version.clone() };
-        let art = GpuiAvatarButton::<FakeImages>::artwork(BaeShotLook::COMPONENT.theme());
+        let art = GpuiAvatarButton::<FakeImages>::artwork(BaeShotLook::theme());
         pictures.answer(&content, PICTURE, art, window);
     }
     let people = fake_alone(BridgeMemberRef {
@@ -148,7 +148,7 @@ pub(super) fn bar(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
         let ui = cx.new(|cx| UiStore::new(alert, cx));
         ui.update(cx, |ui, cx| ui.switch_section(row.section, cx));
         let projections = cx.new(|cx| {
-            let strings = Rc::new(BaeShotLook::COMPONENT.strings());
+            let strings = Rc::new(BaeShotLook::strings());
             LibraryProjectionStore::new(
                 UnansweredCount::default(),
                 strings,

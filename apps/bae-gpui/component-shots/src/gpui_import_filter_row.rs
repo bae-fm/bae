@@ -73,9 +73,8 @@ pub(super) fn filter_row(
     window: &mut Window,
     cx: &mut App,
 ) -> Entity<GpuiImportFilterRow> {
-    let look = BaeShotLook::COMPONENT;
-    let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-    let strings = cx.new(|_| look.strings());
+    let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+    let strings = cx.new(|_| BaeShotLook::strings());
     let root = cx.focus_handle();
     let stack =
         cx.new(|cx| Presentations::new(root, theme.clone(), strings.clone(), true, window, cx));

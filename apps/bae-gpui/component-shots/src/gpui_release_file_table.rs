@@ -74,10 +74,9 @@ fn draw(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let table = window.use_keyed_state("release-file-table", cx, |_, cx| {
-        let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-        let strings = cx.new(|_| look.strings());
+        let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+        let strings = cx.new(|_| BaeShotLook::strings());
         let mut table = GpuiReleaseFileTable::new(order, theme, strings, Rc::new(|_, _, _| ()), cx);
         table.show(files, cx);
         table

@@ -73,11 +73,11 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
             empty_mark: false,
         };
         let writes = SerialCommands::default();
-        let theme = GpuiWindowTheme::fixed(BaeShotLook::COMPONENT.theme(), cx);
+        let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
         let field = GpuiInlineField::new(
             options,
             row.value.into(),
-            cx.new(|_| BaeShotLook::COMPONENT.strings()),
+            cx.new(|_| BaeShotLook::strings()),
             theme,
             &EditingCommitCommands::new(cx),
             move |_, window, cx| writes.push(|_, _| Task::ready(Ok(())), window, cx),

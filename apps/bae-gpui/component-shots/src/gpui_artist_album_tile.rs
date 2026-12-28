@@ -17,9 +17,8 @@ const ALBUMS: [(&str, i32); 3] =
 /// The board's three tiles, of which the first is unplayable when `unplayable`
 /// is true.
 fn draw(unplayable: bool, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let theme = look.theme();
-    let strings = look.strings();
+    let theme = BaeShotLook::theme();
+    let strings = BaeShotLook::strings();
     let width = window.viewport_size().width;
     let grid = GpuiArtistAlbumGrid::new(width);
     let rows = (0..grid.rows(ALBUMS.len())).map(|row| {

@@ -25,6 +25,6 @@ pub(super) fn element(open: Option<usize>) -> GpuiMenuBar {
         open,
         anchors: titles.map(|_| AnchorBounds::default()).into(),
         press: Rc::new(|_, _, _| {}),
-        theme: BaeShotLook::COMPONENT.theme(),
+        theme: BaeShotLook::theme(),
     }
 }

@@ -5,6 +5,8 @@ use crate::scenes::{component, preview, ComponentDraw};
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 1] =
     [component("gpui.component.import-queued-line.queued", |_, cx| {
-        let look = BaeShotLook::COMPONENT;
-        preview(GpuiImportQueuedLine { theme: look.theme() }.element(&look.strings(), cx))
+        preview(
+            GpuiImportQueuedLine { theme: BaeShotLook::theme() }
+                .element(&BaeShotLook::strings(), cx),
+        )
     })];

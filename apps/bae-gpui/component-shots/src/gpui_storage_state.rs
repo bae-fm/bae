@@ -18,6 +18,5 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
 ];
 
 fn draw(state: BridgeReleaseStorageState, _: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    preview(GpuiStorageState(state).element(look.theme(), &look.strings(), cx))
+    preview(GpuiStorageState(state).element(BaeShotLook::theme(), &BaeShotLook::strings(), cx))
 }

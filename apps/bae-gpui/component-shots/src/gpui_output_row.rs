@@ -50,10 +50,9 @@ fn draw(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let shown = window.use_keyed_state("output-row", cx, |window, cx| {
-        let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-        let strings = cx.new(|_| look.strings());
+        let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+        let strings = cx.new(|_| BaeShotLook::strings());
         let outputs = cx.new(|_| OutputStore::default());
         let feed = outputs.read(cx).percents().fed(
             answered(RELEASE, BridgeTransfersFastValue::ExportPercent { percent: 62 }),
@@ -94,6 +93,6 @@ fn draw(
         on_cancel: Rc::new(|_, _| ()),
         presentations,
     }
-    .element(look.theme(), &strings, window, cx);
+    .element(BaeShotLook::theme(), &strings, window, cx);
     preview(div().w_full().child(row))
 }

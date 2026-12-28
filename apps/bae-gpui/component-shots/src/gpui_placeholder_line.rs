@@ -27,7 +27,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
 fn placeholder(width: f32, height: f32, radius: Pixels, cx: &App) -> AnyElement {
     preview(observed(
         GpuiPlaceholderLine { size: size(px(width), px(height)), radius }
-            .element(BaeShotLook::COMPONENT.theme()),
+            .element(BaeShotLook::theme()),
         Semantics::new(Role::Other, "Placeholder"),
         cx,
     ))

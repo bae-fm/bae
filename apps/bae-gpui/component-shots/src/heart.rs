@@ -9,6 +9,5 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 ];
 
 fn draw(on: bool, cx: &App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    preview(Heart::element(on, px(16.), look.theme(), &look.strings(), cx))
+    preview(Heart::element(on, px(16.), BaeShotLook::theme(), &BaeShotLook::strings(), cx))
 }

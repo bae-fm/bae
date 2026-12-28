@@ -124,8 +124,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 14] = [
         setup(GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Muted), cx)
     }),
     component("gpui.component.button.stage", |_, cx| {
-        let stage =
-            BaeShotLook::COMPONENT.theme().color(bae_gpui_bae_kit::theme::GpuiThemeColor::BACKDROP);
+        let stage = BaeShotLook::theme().color(bae_gpui_bae_kit::theme::GpuiThemeColor::BACKDROP);
         preview(div().bg(stage).p(px(8.)).child(draw(
             "set-up",
             "Set up",
@@ -167,7 +166,7 @@ fn setup(button: GpuiButton, cx: &App) -> AnyElement {
 fn set_up(button: GpuiButton, focus: &FocusHandle, cx: &App) -> AnyElement {
     button.element(
         Control::new("set-up", "Set up", focus),
-        BaeShotLook::COMPONENT.theme(),
+        BaeShotLook::theme(),
         ButtonAction::Press,
         |_, _| {},
         cx,
@@ -184,7 +183,7 @@ fn draw(
 ) -> AnyElement {
     button.element(
         Control::new(id, label, &cx.focus_handle()).enabled(enabled),
-        BaeShotLook::COMPONENT.theme(),
+        BaeShotLook::theme(),
         action,
         |_, _| {},
         cx,

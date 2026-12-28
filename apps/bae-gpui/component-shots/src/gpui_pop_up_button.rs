@@ -26,7 +26,7 @@ fn button(native: bool, enabled: bool, stack: Entity<Presentations>, cx: &App) -
         native,
         width: None,
         stack,
-        theme: BaeShotLook::COMPONENT.theme(),
+        theme: BaeShotLook::theme(),
     }
 }
 

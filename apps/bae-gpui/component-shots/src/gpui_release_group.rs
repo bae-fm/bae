@@ -75,12 +75,11 @@ fn draw(
     group.sections[0].discogs_page =
         discogs_page.map(|page| page.parse().expect("a fixed address parses"));
     let actions = actions(window, cx);
-    let look = BaeShotLook::COMPONENT;
     table(
         &kinds,
         &rows,
         |columns, window, cx| {
-            let art = GpuiReleaseCard::artwork(look.theme());
+            let art = GpuiReleaseCard::artwork(BaeShotLook::theme());
             let picture = board_picture("Low Tide Hours", art.side, window, cx);
             let drawn = GpuiReleaseGroup {
                 group: &group,
@@ -90,9 +89,9 @@ fn draw(
                 loading: None,
                 failure: None,
                 actions: &actions,
-                theme: look.theme(),
+                theme: BaeShotLook::theme(),
             };
-            drawn.element(columns, &look.strings(), window, cx).into_iter().collect()
+            drawn.element(columns, &BaeShotLook::strings(), window, cx).into_iter().collect()
         },
         window,
         cx,

@@ -37,7 +37,6 @@ fn draw(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let taken = |field| terms.iter().map(|term| term.0).filter(|&other| other != field).collect();
     let pills = terms
         .iter()
@@ -52,7 +51,7 @@ fn draw(
         .map(|&(field, _)| field)
         .filter(|field| !terms.iter().any(|term| term.0 == *field))
         .collect();
-    let strings = look.strings();
+    let strings = BaeShotLook::strings();
     let strings = cx.new(|_| strings);
     let row = GpuiSortCriteria {
         choices: SortCriterionChoices { pills, available_fields },
@@ -61,7 +60,7 @@ fn draw(
         on_set_direction: Rc::new(|_, _, _, _| {}),
         on_remove: Rc::new(|_, _, _| {}),
         stack: stack(window, cx),
-        theme: look.theme(),
+        theme: BaeShotLook::theme(),
     };
     preview(row.element(&strings, window, cx))
 }

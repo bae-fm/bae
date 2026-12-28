@@ -33,8 +33,8 @@ fn draw(_: &mut Window, cx: &mut App) -> AnyElement {
         matches,
         selected: Some("7d1c0e52".into()),
         pick: Rc::new(|_, _, _| ()),
-        strings: cx.new(|_| BaeShotLook::COMPONENT.strings()),
-        theme: BaeShotLook::COMPONENT.theme(),
+        strings: cx.new(|_| BaeShotLook::strings()),
+        theme: BaeShotLook::theme(),
     };
     preview(div().w(px(440.)).child(matches.into_any_element()))
 }

@@ -19,11 +19,8 @@ fn draw(width: Option<Pixels>) -> AnyElement {
             url: url::Url::parse("https://example.com/release").expect("a valid address"),
         })
         .into();
-    let links = GpuiRecordLinks {
-        records,
-        theme: BaeShotLook::COMPONENT.theme(),
-        open: Rc::new(|_, _, _| ()),
-    };
+    let links =
+        GpuiRecordLinks { records, theme: BaeShotLook::theme(), open: Rc::new(|_, _, _| ()) };
     let frame = div().flex().flex_col();
     preview(match width {
         Some(width) => frame.w(width).child(links),

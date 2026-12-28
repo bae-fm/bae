@@ -11,6 +11,6 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 1] =
     [component("gpui.component.welcome-actions.resting", draw)];
 
 fn draw(window: &mut Window, cx: &mut App) -> AnyElement {
-    let (strings, theme) = (strings(window, cx), BaeShotLook::COMPONENT.theme());
+    let (strings, theme) = (strings(window, cx), BaeShotLook::theme());
     preview(GpuiWelcomeActions { disabled: false, choose: choose(), theme, strings })
 }

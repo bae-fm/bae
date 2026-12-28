@@ -39,9 +39,8 @@ fn file(name: &str, size: u64) -> BridgeFile {
 }
 
 fn draw(file: BridgeFile, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let focus = kept_focus("file-details-close", window, cx);
     let details = GpuiFileDetails { file, close_focus: focus, on_close: Rc::new(|_, _| ()) }
-        .element(look.theme(), &look.strings(), window, cx);
+        .element(BaeShotLook::theme(), &BaeShotLook::strings(), window, cx);
     preview(div().w(px(440.)).child(details))
 }

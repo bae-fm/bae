@@ -13,6 +13,6 @@ fn draw(_: &mut Window, cx: &mut App) -> AnyElement {
     let rows = ["Name", "Language", "Bio"]
         .map(|label| stand_in(div().py(ThemeSpace::GROUP), label, cx))
         .into();
-    let form = GpuiEditForm { rows, theme: BaeShotLook::COMPONENT.theme() };
+    let form = GpuiEditForm { rows, theme: BaeShotLook::theme() };
     preview(div().w(px(700.)).child(form.into_any_element()))
 }

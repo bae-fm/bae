@@ -39,8 +39,7 @@ fn draw(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let strings = look.strings();
+    let strings = BaeShotLook::strings();
     let label = if kind == Search {
         text!(strings, Localizable, "Search")
     } else {
@@ -52,14 +51,14 @@ fn draw(
         placeholder: label.into(),
         input: InputKind::Text,
     };
-    let theme = GpuiWindowTheme::fixed(look.theme(), cx);
+    let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
     let field = cx.new(|cx| {
         GpuiSearchField::new(
             kind,
             options,
             value.to_owned(),
             theme,
-            cx.new(|_| look.strings()),
+            cx.new(|_| BaeShotLook::strings()),
             window,
             cx,
         )

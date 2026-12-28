@@ -16,10 +16,9 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 ];
 
 fn draw(invalid: bool, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let theme = look.theme();
+    let theme = BaeShotLook::theme();
     let window_theme = GpuiWindowTheme::fixed(theme, cx);
-    let strings = cx.new(|_| look.strings());
+    let strings = cx.new(|_| BaeShotLook::strings());
     let field = GpuiPortField::stored(
         "port",
         "4533".into(),

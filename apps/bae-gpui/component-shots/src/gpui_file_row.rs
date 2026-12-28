@@ -104,9 +104,8 @@ fn made(
 ) -> Entity<GpuiFileRow> {
     let id = gpui::SharedString::from(file.original_filename.clone());
     let row = window.use_keyed_state(id, cx, |_, cx| {
-        let look = BaeShotLook::COMPONENT;
-        let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-        let strings = cx.new(|_| look.strings());
+        let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+        let strings = cx.new(|_| BaeShotLook::strings());
         let shares: FileShares = Rc::new(move |_, ring, cx| {
             ring.update(cx, |ring, cx| ring.show(share, FastValueArrival::Current, cx));
         });

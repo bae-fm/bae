@@ -7,12 +7,11 @@ use crate::scenes::{component, preview, ComponentDraw};
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 1] =
     [component("gpui.component.accent-picker.resting", |window, cx| {
-        let look = BaeShotLook::COMPONENT;
-        let strings = cx.new(|_| look.strings());
+        let strings = cx.new(|_| BaeShotLook::strings());
         preview(GpuiAccentPicker::element(
             "accent",
             AccentChoice::Pink,
-            look.theme(),
+            BaeShotLook::theme(),
             &strings,
             |_, _, _| {},
             window,

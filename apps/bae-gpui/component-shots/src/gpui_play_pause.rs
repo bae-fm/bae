@@ -23,13 +23,9 @@ fn play_pause(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let focus = kept_focus("play-pause-focus", window, cx);
     preview(
-        GpuiPlayPause { focus: &focus, is_playing, waits_on_storage, theme: look.theme() }.element(
-            &look.strings(),
-            |_, _, _| {},
-            cx,
-        ),
+        GpuiPlayPause { focus: &focus, is_playing, waits_on_storage, theme: BaeShotLook::theme() }
+            .element(&BaeShotLook::strings(), |_, _, _| {}, cx),
     )
 }

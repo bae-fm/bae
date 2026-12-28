@@ -49,7 +49,6 @@ fn sized(
 }
 
 fn caption(sheet: BridgeSheetGroup, window: &mut Window, cx: &mut App) -> GpuiImportSheetCaption {
-    let look = BaeShotLook::COMPONENT;
     let stack = stack(window, cx);
     let strings = strings(window, cx);
     GpuiImportSheetCaption {
@@ -64,7 +63,7 @@ fn caption(sheet: BridgeSheetGroup, window: &mut Window, cx: &mut App) -> GpuiIm
         },
         stack,
         strings,
-        theme: look.theme(),
+        theme: BaeShotLook::theme(),
         enabled: true,
     }
 }

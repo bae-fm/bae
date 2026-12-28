@@ -28,6 +28,6 @@ fn draw(title: &'static str, subtitle: &'static str, off: bool, cx: &App) -> Any
             off,
             focus: &cx.focus_handle(),
         }
-        .element(BaeShotLook::COMPONENT.theme(), |_, _| {}, cx),
+        .element(BaeShotLook::theme(), |_, _| {}, cx),
     )
 }

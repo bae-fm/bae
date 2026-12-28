@@ -104,7 +104,7 @@ pub(super) fn popover_under(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     let window_theme = band_window(window, cx).theme;
     let content = window.use_keyed_state("identifier-values", cx, |_, cx| {
         GpuiIdentifierValuesPopover::new(values, window_theme, cx)
@@ -150,11 +150,10 @@ pub(super) fn actions() -> IdentifierBandActions {
 
 /// What the identifier components draw with in a shot.
 pub(super) fn band_window(window: &mut Window, cx: &mut App) -> IdentifierBandWindow {
-    let look = BaeShotLook::COMPONENT;
     let stack = stack(window, cx);
     let kept = window.use_keyed_state("identifier-window", cx, |_, cx| {
-        let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-        (theme, cx.new(|_| look.strings()))
+        let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+        (theme, cx.new(|_| BaeShotLook::strings()))
     });
     let (theme, strings) = kept.read(cx).clone();
     IdentifierBandWindow { theme, strings, stack }

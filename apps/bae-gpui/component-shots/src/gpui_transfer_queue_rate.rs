@@ -60,11 +60,10 @@ const RELEASE: &str = "rel-1";
 
 /// The look the storage bars' shots draw with.
 pub(super) fn look(cx: &mut App) -> StorageBarLook {
-    let look = BaeShotLook::COMPONENT;
-    let strings = cx.new(|_| look.strings());
+    let strings = cx.new(|_| BaeShotLook::strings());
     StorageBarLook {
         strings,
-        theme: GpuiWindowTheme::fixed(look.theme(), cx),
+        theme: GpuiWindowTheme::fixed(BaeShotLook::theme(), cx),
         report_bug: Rc::new(|bug| panic!("{bug}")),
     }
 }

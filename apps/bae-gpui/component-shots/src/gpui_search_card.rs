@@ -12,10 +12,9 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
             .grid()
             .h(px(240.) - ThemeSpace::RELATED * 2.)
             .child(preview_slot("Search results", cx));
-        preview(search_card_results(slot, BaeShotLook::COMPONENT.theme()))
+        preview(search_card_results(slot, BaeShotLook::theme()))
     }),
     component("gpui.component.search-card.no-results", |_, cx| {
-        let look = BaeShotLook::COMPONENT;
-        preview(search_card_no_matches(&look.strings(), look.theme(), cx))
+        preview(search_card_no_matches(&BaeShotLook::strings(), BaeShotLook::theme(), cx))
     }),
 ];

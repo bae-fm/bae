@@ -146,8 +146,7 @@ fn staged(
     window: &mut Window,
     cx: &mut App,
 ) -> Entity<GpuiCoverGallery<bae_gpui_fake_core::FakeImages>> {
-    let look = BaeShotLook::COMPONENT;
-    let fixed = look.theme();
+    let fixed = BaeShotLook::theme();
     let pictures = Pictures::install(cx);
     let (gallery, art) = release_gallery(sample.release);
     let tile = GpuiCoverTile::artwork(fixed, px(1000.));
@@ -166,7 +165,7 @@ fn staged(
             move |request| reads.open(&line, "subscribe_release_gallery", request)
         }),
     };
-    let strings = cx.new(|_| look.strings());
+    let strings = cx.new(|_| BaeShotLook::strings());
     let catalogs = sample.release.catalogs;
     let covers = cx.new(|cx| {
         CoverGalleryState::new(
@@ -214,7 +213,7 @@ fn draw(sample: Sample, window: &mut Window, cx: &mut App) -> AnyElement {
         .use_keyed_state("cover-gallery", cx, |window, cx| staged(sample, window, cx))
         .read(cx)
         .clone();
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     preview(
         div()
             .w_full()

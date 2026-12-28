@@ -27,5 +27,5 @@ fn draw(
 ) -> gpui::AnyElement {
     let color = StorageSegment { kind, bytes: 0, share: 0. }.accent().colors().selection;
     let key = GpuiUsageKey { color, title: title.into(), size: size.into() };
-    preview(key.element(BaeShotLook::COMPONENT.theme(), cx))
+    preview(key.element(BaeShotLook::theme(), cx))
 }

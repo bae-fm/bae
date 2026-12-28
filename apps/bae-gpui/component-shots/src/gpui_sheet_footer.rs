@@ -28,7 +28,7 @@ pub(super) fn button(id: &'static str, label: &'static str, primary: bool, cx: &
     let kind = if primary { ButtonKind::Primary } else { ButtonKind::Secondary };
     GpuiButton::new(kind, ButtonSize::Regular, ButtonTone::Inherited).element(
         Control::new(id, label, &cx.focus_handle()),
-        BaeShotLook::COMPONENT.theme(),
+        BaeShotLook::theme(),
         ButtonAction::Press,
         |_, _| {},
         cx,

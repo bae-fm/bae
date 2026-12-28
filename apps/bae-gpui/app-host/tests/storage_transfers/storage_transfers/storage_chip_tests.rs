@@ -57,7 +57,7 @@ fn uploaded(release: &str, fraction: f64) -> BridgeTransfersFastValueChange {
 /// How much of each chip's width its fill covers, left to right. The renderer may paint one
 /// rounded quad in several parts, so each chip is measured by what its parts span.
 fn fills(window: WindowHandle<Chips>, cx: &mut TestAppContext) -> Vec<f32> {
-    let accent = BaeShotLook::COMPONENT.theme().accent();
+    let accent = BaeShotLook::theme().accent();
     let quads =
         window.update(cx, |_, window, _| window.painted_quads()).expect("the window is open");
     let slot = CHIP_WIDTH * SCALE;
@@ -104,7 +104,7 @@ async fn check_follows(frame: Duration, draws: usize, cx: &mut TestAppContext) {
         outbox: outbox.clone(),
         downloads: cx.new(|_| DownloadStore::default()),
         strings: english().into_entity(cx),
-        theme: GpuiWindowTheme::fixed(BaeShotLook::COMPONENT.theme(), cx),
+        theme: GpuiWindowTheme::fixed(BaeShotLook::theme(), cx),
     });
     let window = cx.add_window(|_, cx| {
         Chips([(); 2].map(|()| {

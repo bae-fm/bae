@@ -39,9 +39,9 @@ fn draw(
         shown_release_can_become_primary: false,
         shows_release_choices: true,
     };
-    let strings = cx.new(|_| BaeShotLook::COMPONENT.strings());
+    let strings = cx.new(|_| BaeShotLook::strings());
     preview(GpuiReleasePicker { choices: &choices, select: Rc::new(|_, _, _| {}) }.element(
-        BaeShotLook::COMPONENT.theme(),
+        BaeShotLook::theme(),
         &strings,
         window,
         cx,

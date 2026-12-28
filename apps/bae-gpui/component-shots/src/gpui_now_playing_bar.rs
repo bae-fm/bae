@@ -125,9 +125,8 @@ fn build(
     window: &mut Window,
     cx: &mut App,
 ) -> (Entity<Bar>, bae_gpui_bae_kit_store::LatestFeed<BridgeTrackBuffered>) {
-    let look = BaeShotLook::COMPONENT;
-    let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-    let strings = cx.new(|_| look.strings());
+    let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+    let strings = cx.new(|_| BaeShotLook::strings());
     let line = OwedAnswers::default();
     let buffered = FakeStream::<BridgeTrackBufferedChange>::new(&line, "feed_track_buffered");
     let (track_buffered, feed) = LatestStream::track_buffered(

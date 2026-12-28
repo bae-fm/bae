@@ -23,7 +23,6 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 1] =
     [component("gpui.component.merge-preview.two-people", draw)];
 
 fn draw(window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let images = window.use_keyed_state("merge-preview-images", cx, |window, cx| {
         let line = OwedAnswers::default();
         let images = Arc::new(FakeImages::new(line.clone()));
@@ -40,10 +39,11 @@ fn draw(window: &mut Window, cx: &mut App) -> AnyElement {
         gpui_picture_sections::stage(line, images.clone(), cx);
         images
     });
-    let strings = window.use_keyed_state("merge-preview-strings", cx, |_, _| look.strings());
+    let strings =
+        window.use_keyed_state("merge-preview-strings", cx, |_, _| BaeShotLook::strings());
     let images = images.read(cx).clone();
     let preview_of_two =
-        MergePreview::new(two_people(), PICTURED.into(), images, strings, look.theme());
+        MergePreview::new(two_people(), PICTURED.into(), images, strings, BaeShotLook::theme());
     preview(div().w(px(420.)).child(preview_of_two).into_any_element())
 }
 

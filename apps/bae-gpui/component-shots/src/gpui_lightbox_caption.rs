@@ -15,7 +15,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
             id: "lightbox-discogs-data-notice".into(),
             page: Url::parse("https://www.discogs.com/release/1").expect("an address"),
             on_stage: true,
-            theme: BaeShotLook::COMPONENT.theme(),
+            theme: BaeShotLook::theme(),
             open: Rc::new(|_, _, _| {}),
         };
         draw(Some(CaptionDiscogsDataNotice::Shown(notice)), cx)
@@ -23,7 +23,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 ];
 
 fn draw(discogs: Option<CaptionDiscogsDataNotice>, cx: &App) -> AnyElement {
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     let caption = GpuiLightboxCaption::element("front.jpg".into(), discogs, theme, cx);
     preview(div().w_full().bg(theme.color(GpuiThemeColor::BACKDROP)).child(caption))
 }

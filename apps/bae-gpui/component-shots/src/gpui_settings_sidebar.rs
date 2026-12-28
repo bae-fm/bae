@@ -36,9 +36,8 @@ fn draw(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let theme = look.theme();
-    let strings = cx.new(|_| look.strings());
+    let theme = BaeShotLook::theme();
+    let strings = cx.new(|_| BaeShotLook::strings());
     let navigation = cx.new(|_| {
         let mut navigation = SettingsNavigation::default();
         navigation.select(selected);

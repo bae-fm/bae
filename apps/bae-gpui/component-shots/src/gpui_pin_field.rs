@@ -29,9 +29,8 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 7] = [
 ];
 
 fn draw(count: usize, value: &str, state: State, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-    let strings = cx.new(|_| look.strings());
+    let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+    let strings = cx.new(|_| BaeShotLook::strings());
     let field = GpuiPinField::new("pin", value.to_owned(), count, theme, &strings, window, cx);
     let invalid = matches!(state, State::Error | State::ErrorSelected);
     field.editor.update(cx, |editor, cx| {
@@ -45,5 +44,5 @@ fn draw(count: usize, value: &str, state: State, window: &mut Window, cx: &mut A
         }
     });
     let error = invalid.then(|| "That PIN did not match.".into());
-    preview(field.element(error, look.theme(), cx))
+    preview(field.element(error, BaeShotLook::theme(), cx))
 }

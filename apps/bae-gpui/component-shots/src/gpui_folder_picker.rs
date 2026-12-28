@@ -64,10 +64,9 @@ struct Staged {
 fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
     let stack = crate::gpui_presentations::stack(window, cx);
     let staged = window.use_keyed_state("folder-picker", cx, |window, cx| {
-        let look = BaeShotLook::COMPONENT;
         let browser = cx.new(|_| browser(state));
-        let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-        let strings = cx.new(|_| look.strings());
+        let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+        let strings = cx.new(|_| BaeShotLook::strings());
         let picker = cx.new(|cx| {
             let mut picker = GpuiFolderPicker::new(
                 browser.clone(),

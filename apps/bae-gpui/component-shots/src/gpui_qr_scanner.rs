@@ -34,9 +34,8 @@ fn scanner(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-    let strings = cx.new(|_| look.strings());
+    let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+    let strings = cx.new(|_| BaeShotLook::strings());
     let scanner = window.use_keyed_state(key, cx, |window, cx| {
         GpuiQrScanner::new(state(), theme, strings, window, cx)
     });

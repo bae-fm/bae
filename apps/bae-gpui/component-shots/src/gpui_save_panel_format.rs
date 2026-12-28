@@ -51,7 +51,7 @@ fn format_row(
     open: Option<(Vec<MenuEntry>, usize, Pixels, Pixels)>,
     cx: &mut App,
 ) -> AnyElement {
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     let button = GpuiPopUpButton {
         control: Control::new("format", "Format", &cx.focus_handle()),
         value: "FLAC".into(),

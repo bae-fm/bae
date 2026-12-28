@@ -21,25 +21,24 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 ];
 
 fn under_control(work: bool, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let face = GpuiTrackCreditsFace {
         credits: &credits(work),
         open_link: Rc::new(|_, _, _| {}),
         open_work: Rc::new(|_, _, _| {}),
-        theme: look.theme(),
+        theme: BaeShotLook::theme(),
     };
     let popover = GpuiPopover {
-        theme: look.theme(),
+        theme: BaeShotLook::theme(),
         width: px(420.),
         flush: false,
         arrow: PopoverArrow::FromRight { above_control: false, distance: px(40.) },
-        content: face.element(&look.strings(), window, cx),
+        content: face.element(&BaeShotLook::strings(), window, cx),
     };
     div()
         .relative()
         .w_full()
         .h(px(520.))
-        .bg(look.theme().surfaces().elevated)
+        .bg(BaeShotLook::theme().surfaces().elevated)
         .child(div().absolute().top(px(10.)).right_0().child(popover))
         .into_any_element()
 }

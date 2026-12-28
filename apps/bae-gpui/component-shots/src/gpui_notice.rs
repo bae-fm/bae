@@ -238,8 +238,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 18] = [
 ];
 
 fn draw(shown: Shown, cx: &App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let theme = look.theme();
+    let theme = BaeShotLook::theme();
     let heading = match shown.advice {
         Some(advice) => NoticeHeading::Titled {
             title: shown.title.into(),
@@ -272,7 +271,7 @@ fn draw(shown: Shown, cx: &App) -> AnyElement {
         tab_stop: true,
         open: Rc::new(|_, _| ()),
     });
-    let notice = notice.element(theme, &look.strings(), cx);
+    let notice = notice.element(theme, &BaeShotLook::strings(), cx);
     // The stage look sits on the picture viewer's backdrop.
     if shown.look == Look::CenteredOnStage {
         preview(

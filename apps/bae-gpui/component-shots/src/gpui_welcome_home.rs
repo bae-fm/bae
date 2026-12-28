@@ -37,7 +37,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 6] = [
 
 fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
     let (strings, stack) = (strings(window, cx), stack(window, cx));
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     let listed = match state {
         State::Empty => Vec::new(),
         State::Unreadable => libraries(fixtures::libraries_with_an_unreadable_one()),

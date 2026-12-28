@@ -7,7 +7,7 @@ use crate::scenes::{component, preview, ComponentDraw};
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 1] =
     [component("gpui.component.error-details.causes", |_, cx| {
-        let theme = BaeShotLook::COMPONENT.theme();
+        let theme = BaeShotLook::theme();
         let details = GpuiErrorDetails::new(
             "The sign-in settings file is missing.\nOAuthConfig: missing client id".into(),
             None,

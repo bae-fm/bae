@@ -37,15 +37,20 @@ fn notice(
     board: BoardSize,
     state: ShotUpdateNotice,
 ) -> gpui::Result<CapturedShot> {
-    let look = BaeShotLook::SCREEN;
     let mut cx = renderer.context();
     let settling = cx.update(|cx| Settling::install(cx, OwedAnswers::default()));
     let window = cx
         .open_window(board.viewport(), |window, cx| {
-            update_notice_for_shot(state, look.preferences(), look.strings(), window, cx)
+            update_notice_for_shot(
+                state,
+                BaeShotLook::preferences(),
+                BaeShotLook::strings(),
+                window,
+                cx,
+            )
         })?
         .into();
-    cx.simulate_window_scale_factor_change(window, look.scale);
+    cx.simulate_window_scale_factor_change(window, BaeShotLook::SCALE);
     settling.wait_for_shot(&mut cx, None, |_| 0).map_err(io::Error::other)?;
-    ShotRenderer::capture_settled(&mut cx, window, name, board, look)
+    ShotRenderer::capture_settled(&mut cx, window, name, board)
 }

@@ -37,9 +37,8 @@ pub(super) fn readout(
     cx: &mut App,
 ) -> Entity<GpuiTransferReadout> {
     let readout = window.use_keyed_state("transfer-readout", cx, |_, cx| {
-        let look = BaeShotLook::COMPONENT;
-        let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-        let strings = cx.new(|_| look.strings());
+        let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+        let strings = cx.new(|_| BaeShotLook::strings());
         cx.new(|cx| {
             let report = Rc::new(|bug| panic!("{bug}"));
             let mut readout = GpuiTransferReadout::new(kind, theme, strings, report, cx);

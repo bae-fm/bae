@@ -52,8 +52,7 @@ fn columns(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let theme = look.theme();
+    let theme = BaeShotLook::theme();
     let columns = columns
         .into_iter()
         .map(|column| {
@@ -76,8 +75,7 @@ fn row(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let strings = look.strings();
+    let strings = BaeShotLook::strings();
     let track = Track {
         id: format!("track-{position}"),
         title: title.into(),
@@ -96,6 +94,6 @@ fn row(
     let width = GpuiTrackLead::widest_number([track.position_text.as_str()], window);
     let id = gpui::ElementId::Name(format!("row-{position}").into());
     let row = GpuiTrackRow::album(id, &track, width, actions, &strings);
-    let row = row.album_element(look.theme(), &strings, window, cx);
+    let row = row.album_element(BaeShotLook::theme(), &strings, window, cx);
     div().w_full().h(px(40.)).child(row).into_any_element()
 }

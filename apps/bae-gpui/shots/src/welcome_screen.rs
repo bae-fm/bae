@@ -55,7 +55,7 @@ fn after(
     host: FakeBridgeHost,
     act: impl FnOnce(&mut SceneHands<'_>) -> gpui::Result<()>,
 ) -> gpui::Result<CapturedShot> {
-    let locale = || Ok(BaeShotLook::SCREEN.locale());
+    let locale = || Ok(BaeShotLook::locale());
     FakeApp::capture_after(renderer, name, board, host, None, locale, act)
 }
 

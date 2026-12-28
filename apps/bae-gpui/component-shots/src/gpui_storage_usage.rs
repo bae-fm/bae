@@ -35,7 +35,6 @@ fn draw(parts: &[(BridgeStorageKind, u64)], cx: &gpui::App) -> gpui::AnyElement 
         cache_limits: Vec::new(),
         before_reset: None,
     };
-    let look = BaeShotLook::COMPONENT;
     let usage = GpuiStorageUsage(StorageUsage::new(&storage));
-    preview(div().w_full().child(usage.element(look.theme(), &look.strings(), cx)))
+    preview(div().w_full().child(usage.element(BaeShotLook::theme(), &BaeShotLook::strings(), cx)))
 }

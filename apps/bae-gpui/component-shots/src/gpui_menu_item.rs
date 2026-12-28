@@ -41,7 +41,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 12] = [
         menu(vec![submenu("Downloads", Some(MenuAccessory::Problem(None)))], Some(0), cx)
     }),
     component("gpui.component.menu-item.submenu-scanning", |_, cx| {
-        let strings = BaeShotLook::COMPONENT.strings();
+        let strings = BaeShotLook::strings();
         let words = text!(strings, Core, "ui.import.scan.activity").into_owned().into();
         let scanning = MenuAccessory::Scanning { words, help: None };
         menu(vec![submenu("Music", Some(scanning))], None, cx)

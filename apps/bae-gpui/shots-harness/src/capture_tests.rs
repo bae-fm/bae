@@ -85,7 +85,6 @@ fn tile_shot(renderer: &ShotRenderer) -> CapturedShot {
         .capture(
             "gpui.capture-test",
             BoardSize { width: 160., height: 100. },
-            BaeShotLook::COMPONENT,
             |_, cx| {
                 cx.new(|_| Tiles {
                     scroll: scroll.clone(),
@@ -153,7 +152,6 @@ fn slots_of(renderer: &ShotRenderer, slotted: bool) -> Option<serde_json::Value>
         .capture(
             "gpui.capture-test",
             BoardSize { width: 160., height: 100. },
-            BaeShotLook::COMPONENT,
             |_, cx| cx.new(|_| Slots { slotted }),
             component_settle,
         )
@@ -205,7 +203,6 @@ fn gpui_capture_takes_the_scenes_after_failed_ones() {
             "gpui.test.b-panic" => renderer.capture(
                 scene.name,
                 size,
-                BaeShotLook::COMPONENT,
                 |_, cx| cx.new(|_| PanicsInPaint),
                 component_settle,
             ),

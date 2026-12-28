@@ -53,8 +53,8 @@ enum Row {
 }
 
 fn sheet(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
-    let theme = BaeShotLook::COMPONENT.theme();
-    let strings = cx.new(|_| BaeShotLook::COMPONENT.strings());
+    let theme = BaeShotLook::theme();
+    let strings = cx.new(|_| BaeShotLook::strings());
     let details = details(row);
     let done_focus = focus::kept_focus("done", window, cx);
     let mut picture = |_: ElementId,

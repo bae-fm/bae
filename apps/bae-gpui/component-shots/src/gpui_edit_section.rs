@@ -18,7 +18,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
             selected: Some("English".into()),
             enabled: true,
             direction: TextDirection::LeftToRight,
-            theme: BaeShotLook::COMPONENT.theme(),
+            theme: BaeShotLook::theme(),
         };
         let segments = ["English", "Svenska"]
             .map(|name| Segment { choice: Choice::new(name, name), icon: None })
@@ -33,5 +33,5 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 ];
 
 fn draw(opening: EditSectionOpening) -> AnyElement {
-    preview(GpuiEditSection { opening, theme: BaeShotLook::COMPONENT.theme() })
+    preview(GpuiEditSection { opening, theme: BaeShotLook::theme() })
 }

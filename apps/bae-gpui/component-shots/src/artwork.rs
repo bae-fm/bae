@@ -15,7 +15,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 6] = [
         draw(|art| Artwork { shadow: Some(ArtworkShadow::Bar), ..art }, window, cx)
     }),
     component("gpui.component.artwork.missing", |_, cx| {
-        preview(Artwork::square(px(120.), BaeShotLook::COMPONENT.theme()).face(None, None, cx))
+        preview(Artwork::square(px(120.), BaeShotLook::theme()).face(None, None, cx))
     }),
     component("gpui.component.artwork.round", |window, cx| {
         draw(|art| Artwork { mask: ArtworkMask::Round, ..art }, window, cx)
@@ -23,7 +23,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 6] = [
 ];
 
 fn draw(style: impl FnOnce(Artwork) -> Artwork, window: &mut Window, cx: &mut App) -> AnyElement {
-    let artwork = style(Artwork::square(px(120.), BaeShotLook::COMPONENT.theme()));
+    let artwork = style(Artwork::square(px(120.), BaeShotLook::theme()));
     let image = board_picture("Low Tide Hours", artwork.side, window, cx);
     preview(artwork.face(Some(image), None, cx))
 }

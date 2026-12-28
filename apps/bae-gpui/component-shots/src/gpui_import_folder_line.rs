@@ -11,7 +11,6 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 1] =
     [component("gpui.component.import-folder-line.default", draw)];
 
 fn draw(window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let line = GpuiImportFolderLine {
         id: "folder-line".into(),
         tab: Some(BridgeTriageTab::Pending),
@@ -20,8 +19,8 @@ fn draw(window: &mut Window, cx: &mut App) -> AnyElement {
         navigate: Rc::new(|_, _| unreachable!("a shot goes to no tab")),
         show_folder: Rc::new(|_, _, _| unreachable!("a shot shows no folder")),
         report: Rc::new(|_, _, _| unreachable!("a shot shows no folder")),
-        theme: look.theme(),
+        theme: BaeShotLook::theme(),
     };
-    let line = line.element(&look.strings(), window, cx);
+    let line = line.element(&BaeShotLook::strings(), window, cx);
     preview(div().w_full().px(ThemeSpace::EDGE).child(line))
 }

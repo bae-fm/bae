@@ -37,7 +37,7 @@ fn draw(cover: BridgePlaylistCover, window: &mut Window, cx: &mut App) -> AnyEle
         PlaylistPicture {
             side: px(120.),
             radius: ThemeRadius::ARTWORK,
-            theme: BaeShotLook::COMPONENT.theme(),
+            theme: BaeShotLook::theme(),
         }
         .element(&cover, |index, picture, style| {
             let image = picture.map(|_| board_picture(TITLES[index], style.side, window, cx));

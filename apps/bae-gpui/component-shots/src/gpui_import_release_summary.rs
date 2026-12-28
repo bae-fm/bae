@@ -92,7 +92,6 @@ fn source_audio(audio: Audio) -> BridgeSourceAudioSummary {
 }
 
 fn draw(shown: Shown, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let summary = ImportReleaseSummary {
         title: shown.title.map(Into::into),
         artist: shown.artist.map(Into::into),
@@ -109,8 +108,8 @@ fn draw(shown: Shown, cx: &mut App) -> AnyElement {
         summary,
         style: ImportReleaseSummaryStyle::Card,
         title_accessory: None,
-        theme: look.theme(),
+        theme: BaeShotLook::theme(),
     }
-    .element(&look.strings(), cx);
+    .element(&BaeShotLook::strings(), cx);
     preview(div().w(px(360.)).child(summary))
 }

@@ -29,7 +29,6 @@ fn draw(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let counts = keys
         .into_iter()
         .zip([
@@ -52,6 +51,6 @@ fn draw(
         cancel_focus: focus,
         on_cancel: Rc::new(|_, _| ()),
     }
-    .element(look.theme(), &look.strings(), window, cx);
+    .element(BaeShotLook::theme(), &BaeShotLook::strings(), window, cx);
     preview(div().w_full().child(summary))
 }

@@ -11,13 +11,12 @@ use crate::scenes::{component, preview, ComponentDraw};
 )]
 pub(super) const SCENES: [Scene<ComponentDraw>; 1] =
     [component("gpui.component.back-button.default", |_, cx| {
-        let look = BaeShotLook::COMPONENT;
         preview(div().pl(ThemeSpace::EDGE).child(GpuiBackButton::element(
             "back",
             Some("Playlists"),
             &cx.focus_handle(),
-            look.theme(),
-            &look.strings(),
+            BaeShotLook::theme(),
+            &BaeShotLook::strings(),
             |_, _| {},
             cx,
         )))

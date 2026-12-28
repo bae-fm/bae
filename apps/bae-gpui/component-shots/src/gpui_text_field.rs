@@ -39,7 +39,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 11] = [
 ];
 
 fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     let label_inside = matches!(state, State::LabelInside);
     let value = if matches!(state, State::Empty | State::Error | State::LabelInside) {
         ""

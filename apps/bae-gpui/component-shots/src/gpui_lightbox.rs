@@ -204,7 +204,6 @@ pub(super) fn settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> gp
 }
 
 fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let capture = window.use_keyed_state("capture", cx, |window, cx| {
         let scale = window.scale_factor();
         let executor = cx.background_executor().clone();
@@ -219,13 +218,14 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
         return preview(div());
     }
     let capture = capture.read(cx).clone();
-    let strings = window.use_keyed_state("strings", cx, |_, _| -> Strings { look.strings() });
+    let strings =
+        window.use_keyed_state("strings", cx, |_, _| -> Strings { BaeShotLook::strings() });
     let focus = kept_focus("focus", window, cx);
     let lightbox = GpuiLightbox::new(
         capture.place(),
         capture.gallery.images(),
         strings,
-        look.theme(),
+        BaeShotLook::theme(),
         focus,
         |_, _, _| (),
         |_, _| (),

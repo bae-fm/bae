@@ -116,13 +116,12 @@ fn pressing(row: Row) -> BridgeRawPressingEdit {
 fn fields(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
     let stack = stack(window, cx);
     let fields = window.use_keyed_state("release-fields", cx, |window, cx| {
-        let look = BaeShotLook::COMPONENT;
         let setup = ReleaseFieldsSetup {
             writer: ReleaseFieldWriter::new(|_, _, _| Task::ready(Ok(()))),
             commands: EditingCommitCommands::new(cx),
             stack,
-            strings: cx.new(|_| look.strings()),
-            theme: GpuiWindowTheme::fixed(look.theme(), cx),
+            strings: cx.new(|_| BaeShotLook::strings()),
+            theme: GpuiWindowTheme::fixed(BaeShotLook::theme(), cx),
         };
         let offers = BridgePressingOffers {
             media: vec![BridgeMedium::Cassette],

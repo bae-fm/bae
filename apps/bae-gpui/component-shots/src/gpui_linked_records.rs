@@ -42,8 +42,8 @@ fn draw(
         unlinked,
         open: Rc::new(|_, _, _| ()),
         link: Rc::new(|_, _, _| ()),
-        strings: cx.new(|_| BaeShotLook::COMPONENT.strings()),
-        theme: BaeShotLook::COMPONENT.theme(),
+        strings: cx.new(|_| BaeShotLook::strings()),
+        theme: BaeShotLook::theme(),
     };
     preview(div().w(px(560.)).child(records.into_any_element()))
 }

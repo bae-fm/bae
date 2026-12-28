@@ -10,6 +10,5 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 ];
 
 fn draw(level: AlbumSketchLevel) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    preview(GpuiAlbumSketch(level).element(look.theme(), &look.strings()))
+    preview(GpuiAlbumSketch(level).element(BaeShotLook::theme(), &BaeShotLook::strings()))
 }

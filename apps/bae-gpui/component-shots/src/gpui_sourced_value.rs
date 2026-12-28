@@ -19,11 +19,11 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 fn draw(values: &[(&str, &str)], cx: &App) -> AnyElement {
     let strong = GpuiThemeTextStyle::STRONG;
     let line = strong.styled_div(true).font(strong.tabular_font());
-    let look = BaeShotLook::COMPONENT;
     let values: Vec<StatedValue> = values
         .iter()
         .map(|&(value, catalogs)| StatedValue { value: value.into(), catalogs: catalogs.into() })
         .collect();
-    let value = GpuiSourcedValue::new(&values, &look.strings()).element(look.theme(), cx);
-    preview(line.text_color(look.theme().color(GpuiThemeColor::TEXT_PRIMARY)).child(value))
+    let value =
+        GpuiSourcedValue::new(&values, &BaeShotLook::strings()).element(BaeShotLook::theme(), cx);
+    preview(line.text_color(BaeShotLook::theme().color(GpuiThemeColor::TEXT_PRIMARY)).child(value))
 }

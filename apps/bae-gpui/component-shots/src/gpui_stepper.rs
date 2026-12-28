@@ -12,14 +12,13 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 ];
 
 fn draw(enabled: bool, cx: &App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let strings = look.strings();
+    let strings = BaeShotLook::strings();
     let label = text!(strings, Localizable, "Number of %@", "CD");
     preview(
         GpuiStepper {
             control: Control::new("cd-count", label, &cx.focus_handle()).enabled(enabled),
             value: 1,
-            theme: look.theme(),
+            theme: BaeShotLook::theme(),
         }
         .on_change(|_, _, _| {}, cx),
     )

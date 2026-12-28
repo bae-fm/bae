@@ -358,7 +358,6 @@ impl FakeApp {
             HeldCommand { call, work: RootView::<FakeBridgeHost>::SESSION_CHANGE_WORK }
         });
         let settling = cx.update(|cx| Settling::install(cx, line.clone()));
-        let look = BaeShotLook::SCREEN;
         let settings = crate::settings_directory();
         let sorts = BrowseSortPreferences::new(settings.path());
         let launch_problems = fixture.launch_problems.clone();
@@ -369,7 +368,7 @@ impl FakeApp {
             cx.set_global(GpuiAppearancePreferences::open(settings.path()));
             player_root_with_host(
                 cx,
-                look.theme(),
+                BaeShotLook::theme(),
                 preferences,
                 MessageBugs::new(|detail| panic!("{detail}")),
                 app_host,
@@ -384,7 +383,7 @@ impl FakeApp {
             )
         });
         let window = cx.open_window(board.viewport(), root)?;
-        report_desktop(&mut cx, window.into(), look.scale);
+        report_desktop(&mut cx, window.into(), BaeShotLook::SCALE);
         let unanswered = |cx: &App| unanswered(window, cx);
         let mut running = Vec::new();
         let result = (|| {
@@ -395,7 +394,7 @@ impl FakeApp {
             let acted = act(&mut hands);
             running = hands.into_running();
             acted?;
-            ShotRenderer::capture_settled(&mut cx, window.into(), name, board, look)
+            ShotRenderer::capture_settled(&mut cx, window.into(), name, board)
         })();
         let closed = (|| {
             cx.update_window(window.into(), |_, window, _| window.remove_window())?;
@@ -460,7 +459,7 @@ impl FakeApp {
             name,
             board,
             Arc::new(fixture),
-            BaeShotLook::SCREEN.preferences(),
+            BaeShotLook::preferences(),
             DrawnWindow::Main,
             |scene| steps.iter().try_for_each(|step| scene.step(*step)),
         )
@@ -484,7 +483,7 @@ impl FakeApp {
             host,
             preferences,
             |app, cx| {
-                let theme = cx.update(|cx| GpuiWindowTheme::fixed(BaeShotLook::SCREEN.theme(), cx));
+                let theme = cx.update(|cx| GpuiWindowTheme::fixed(BaeShotLook::theme(), cx));
                 let window = cx.open_window(board.viewport(), |window, cx| {
                     app.update(cx, |app, cx| app.settings_window(theme, window, cx))
                         .expect("a library is open")
@@ -510,9 +509,9 @@ impl FakeApp {
             name,
             board,
             Arc::new(fixture),
-            BaeShotLook::SCREEN.preferences(),
+            BaeShotLook::preferences(),
             |app, cx| {
-                let theme = cx.update(|cx| GpuiWindowTheme::fixed(BaeShotLook::SCREEN.theme(), cx));
+                let theme = cx.update(|cx| GpuiWindowTheme::fixed(BaeShotLook::theme(), cx));
                 let window = cx.open_window(board.viewport(), |window, cx| {
                     app.update(cx, |app, cx| {
                         app.storage_window(theme, Rc::new(|_, _| {}), window, cx)
@@ -547,10 +546,8 @@ impl FakeApp {
             host,
             preferences,
             |_, cx| {
-                let look = DevicesLook {
-                    theme: BaeShotLook::SCREEN.theme(),
-                    strings: BaeShotLook::SCREEN.strings(),
-                };
+                let look =
+                    DevicesLook { theme: BaeShotLook::theme(), strings: BaeShotLook::strings() };
                 let window = cx.open_window(board.viewport(), |window, cx| {
                     cx.new(|cx| DevicesWindow::new(session, unanswered, look, window, cx))
                 })?;
@@ -584,7 +581,6 @@ impl FakeApp {
         let line = host.line.clone();
         let launch_problems = host.launch_problems.clone();
         let settling = cx.update(|cx| Settling::install(cx, line.clone()));
-        let look = BaeShotLook::SCREEN;
         let settings = crate::settings_directory();
         let sorts = BrowseSortPreferences::new(settings.path());
         let restore = GpuiRestorePreference::open(settings.path());
@@ -594,8 +590,8 @@ impl FakeApp {
             cx.set_global(chosen);
             player_root_with_host(
                 cx,
-                look.theme(),
-                move || Ok(look.locale()),
+                BaeShotLook::theme(),
+                move || Ok(BaeShotLook::locale()),
                 MessageBugs::new(|detail| panic!("{detail}")),
                 host,
                 sorts,
@@ -613,12 +609,12 @@ impl FakeApp {
         settling.wait_for_shot(&mut cx, None, reads).map_err(std::io::Error::other)?;
         // A main window that the picture is of reads the size that the open library gave it.
         if matches!(drawn, DrawnWindow::Main) {
-            report_desktop(&mut cx, main.into(), look.scale);
+            report_desktop(&mut cx, main.into(), BaeShotLook::SCALE);
         }
         let app = cx.update(|cx| main.update(cx, |_, _, cx| cx.entity()))?;
         let (window, counted) = open(&app, &mut cx)?;
         let unanswered = move |cx: &App| reads(cx) + counted(cx);
-        report_desktop(&mut cx, window.into(), look.scale);
+        report_desktop(&mut cx, window.into(), BaeShotLook::SCALE);
         let result = (|| {
             settling.wait_for_shot(&mut cx, None, &unanswered).map_err(std::io::Error::other)?;
             // A window's first frame asks for the pictures it shows.
@@ -636,7 +632,7 @@ impl FakeApp {
             let drawn = match drawn {
                 DrawnWindow::Main => {
                     // The main window reads the size that its screen after `act` gave it.
-                    report_desktop(&mut cx, main.into(), look.scale);
+                    report_desktop(&mut cx, main.into(), BaeShotLook::SCALE);
                     settling
                         .wait_for_shot(&mut cx, None, &unanswered)
                         .map_err(std::io::Error::other)?;
@@ -644,7 +640,7 @@ impl FakeApp {
                 }
                 DrawnWindow::Beside => window.into(),
             };
-            ShotRenderer::capture_settled(&mut cx, drawn, name, board, look)
+            ShotRenderer::capture_settled(&mut cx, drawn, name, board)
         })();
         let closed = (|| {
             cx.update(|cx| window.update(cx, |_, window, _| window.remove_window()))?;

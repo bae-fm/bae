@@ -35,15 +35,19 @@ pub(super) fn header(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let strings = look.strings();
+    let strings = BaeShotLook::strings();
     let lead = (tab == SidePaneTab::Playlists).then(|| {
         let shown = if open {
             PlaylistsPaneShown::Playlist { on_back: Rc::new(|_, _| {}) }
         } else {
             PlaylistsPaneShown::List { can_create: true, on_new: Rc::new(|_, _| {}) }
         };
-        GpuiPlaylistsPaneLead { shown }.element(&cx.focus_handle(), look.theme(), &strings, cx)
+        GpuiPlaylistsPaneLead { shown }.element(
+            &cx.focus_handle(),
+            BaeShotLook::theme(),
+            &strings,
+            cx,
+        )
     });
     GpuiSidePaneHeader {
         tab,
@@ -51,7 +55,7 @@ pub(super) fn header(
         select: Rc::new(|_, _, _| {}),
         close: Rc::new(|_, _| {}),
         close_focus: &cx.focus_handle(),
-        theme: look.theme(),
+        theme: BaeShotLook::theme(),
     }
     .element(&strings, window, cx)
 }

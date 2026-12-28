@@ -20,7 +20,7 @@ fn draw(checked: bool, note: Option<&str>, cx: &App) -> AnyElement {
         Control::new("dropbox", "Dropbox", &cx.focus_handle()),
         note,
         checked,
-        BaeShotLook::COMPONENT.theme(),
+        BaeShotLook::theme(),
         |_, _| {},
         cx,
     ))

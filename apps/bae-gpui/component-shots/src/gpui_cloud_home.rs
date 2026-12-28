@@ -51,9 +51,8 @@ impl BugReporter for Unpressed {
 }
 
 fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let theme = look.theme();
-    let strings = look.strings();
+    let theme = BaeShotLook::theme();
+    let strings = BaeShotLook::strings();
     let account = Some("mara.quill@example.com".to_owned());
     let folder = Some(BridgeFolderLabel {
         name: "Music".into(),

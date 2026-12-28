@@ -5,9 +5,9 @@ use crate::scenes::{component, preview, ComponentDraw};
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
     component("gpui.component.spinner.alone", |_, _| {
-        preview(GpuiSpinner::named_only("Loading", BaeShotLook::COMPONENT.theme()))
+        preview(GpuiSpinner::named_only("Loading", BaeShotLook::theme()))
     }),
     component("gpui.component.spinner.with-words", |_, _| {
-        preview(GpuiSpinner::new("Looking for receivers…", BaeShotLook::COMPONENT.theme()))
+        preview(GpuiSpinner::new("Looking for receivers…", BaeShotLook::theme()))
     }),
 ];

@@ -37,7 +37,7 @@ fn player(
     host: FakeBridgeHost,
     held: Option<&str>,
 ) -> gpui::Result<CapturedShot> {
-    FakeApp::capture(renderer, name, board, host, held, || Ok(BaeShotLook::SCREEN.locale()), false)
+    FakeApp::capture(renderer, name, board, host, held, || Ok(BaeShotLook::locale()), false)
 }
 
 fn finding(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
@@ -228,22 +228,21 @@ fn launch(
     failure: ShotLaunchFailure<'_>,
     details: bool,
 ) -> gpui::Result<CapturedShot> {
-    let look = BaeShotLook::SCREEN;
     let mut cx = renderer.context();
     let settling = cx.update(|cx| Settling::install(cx, OwedAnswers::default()));
     let window = cx
         .open_window(board.viewport(), |window, cx| {
             launch_notice_for_shot(
                 failure,
-                look.preferences(),
-                &look.strings(),
+                BaeShotLook::preferences(),
+                &BaeShotLook::strings(),
                 details,
                 window,
                 cx,
             )
         })?
         .into();
-    cx.simulate_window_scale_factor_change(window, look.scale);
+    cx.simulate_window_scale_factor_change(window, BaeShotLook::SCALE);
     settling.wait_for_shot(&mut cx, None, |_| 0).map_err(io::Error::other)?;
-    ShotRenderer::capture_settled(&mut cx, window, name, board, look)
+    ShotRenderer::capture_settled(&mut cx, window, name, board)
 }

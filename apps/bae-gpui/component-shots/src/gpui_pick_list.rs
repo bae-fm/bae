@@ -46,15 +46,14 @@ enum Trail {
 }
 
 fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let theme = look.theme();
+    let theme = BaeShotLook::theme();
     let searched = matches!(state, State::Searching | State::LoadingAndANote);
     let list = window.use_keyed_state("pick-list", cx, |window, cx| {
         let list = GpuiPickList::new(
             "Find a thing, or type a new name".into(),
             "Thing".into(),
             |_, _| (),
-            cx.new(|_| look.strings()),
+            cx.new(|_| BaeShotLook::strings()),
             GpuiWindowTheme::fixed(theme, cx),
             window,
             cx,
@@ -97,7 +96,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
         width: GpuiPickList::WIDTH,
         flush: true,
         arrow: PopoverArrow::Middle,
-        content: list.element(content, &look.strings(), theme, cx).into_any_element(),
+        content: list.element(content, &BaeShotLook::strings(), theme, cx).into_any_element(),
     };
     // The preview's control is 22 high, and the dropdown hangs from the middle of its bottom.
     preview(
@@ -119,7 +118,7 @@ fn row(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     let artwork = Artwork {
         mask: ArtworkMask::Rounded(ThemeRadius::ARTWORK),
         ..Artwork::square(ThemeSize::LEAD, theme)
@@ -167,7 +166,7 @@ fn row(
 }
 
 fn loading_row() -> AnyElement {
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     let line = |width: f32, height: f32, radius| {
         GpuiPlaceholderLine { size: size(px(width), px(height)), radius }.element(theme)
     };

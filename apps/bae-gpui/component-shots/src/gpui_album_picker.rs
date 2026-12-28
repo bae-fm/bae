@@ -125,7 +125,6 @@ fn picker(
     window: &mut Window,
     cx: &mut App,
 ) -> Entity<GpuiAlbumPicker> {
-    let look = BaeShotLook::COMPONENT;
     let picker = window.use_keyed_state("album-picker", cx, |_, cx| {
         let open = Rc::new(|_| {
             let rows = || async { Ok(BridgeListRows::SearchAlbums { rows: Vec::new() }) };
@@ -134,8 +133,8 @@ fn picker(
         });
         let services = AlbumSearchServices::new(
             open,
-            GpuiWindowTheme::fixed(look.theme(), cx),
-            cx.new(|_| look.strings()),
+            GpuiWindowTheme::fixed(BaeShotLook::theme(), cx),
+            cx.new(|_| BaeShotLook::strings()),
             UnansweredCount::default(),
             Rc::new(|error| unreachable!("a shot cancelled no read: {error}")),
         );

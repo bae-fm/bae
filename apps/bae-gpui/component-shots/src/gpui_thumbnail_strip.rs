@@ -56,8 +56,7 @@ pub(super) fn settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> gp
 }
 
 fn draw(shown: Shown, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let theme = look.theme();
+    let theme = BaeShotLook::theme();
     let pictures = window.use_keyed_state("pictures", cx, |window, cx| {
         let executor = cx.background_executor().clone();
         let pictures = gallery(&GROUPS, shown, window.scale_factor(), executor);
@@ -73,6 +72,6 @@ fn draw(shown: Shown, window: &mut Window, cx: &mut App) -> AnyElement {
         |_, _, _| (),
         |_, _| (),
     )
-    .element("strip", &look.strings(), window, cx);
+    .element("strip", &BaeShotLook::strings(), window, cx);
     preview(div().w_full().bg(theme.color(GpuiThemeColor::BACKDROP)).child(strip))
 }

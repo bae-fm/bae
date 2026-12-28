@@ -120,12 +120,11 @@ fn chip_parts_on(
             .move_to_this_device_transfers()
             .fed(moving, reporter, failed, cx);
         cx.set_global(Transfers { line, _feeds: (upload_feed, pin_feed, move_feed) });
-        let look = BaeShotLook::COMPONENT;
         StorageChipParts {
             outbox: outbox_store,
             downloads: download_store,
-            strings: cx.new(|_| look.strings()),
-            theme: GpuiWindowTheme::fixed(look.theme(), cx),
+            strings: cx.new(|_| BaeShotLook::strings()),
+            theme: GpuiWindowTheme::fixed(BaeShotLook::theme(), cx),
         }
     });
     parts.read(cx).clone()

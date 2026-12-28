@@ -33,7 +33,6 @@ fn draw(
     cx: &mut App,
 ) -> AnyElement {
     let card = window.use_keyed_state("side-pause-card", cx, |_, cx| {
-        let look = BaeShotLook::COMPONENT;
         let now = SystemTime::UNIX_EPOCH;
         let prompt = BridgeSidePausePrompt {
             id: "pause".into(),
@@ -43,8 +42,8 @@ fn draw(
                 until: now + Duration::from_secs(12),
             }),
         };
-        let strings = cx.new(|_| look.strings());
-        let theme = GpuiWindowTheme::fixed(look.theme(), cx);
+        let strings = cx.new(|_| BaeShotLook::strings());
+        let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
         cx.new(|cx| {
             let mut card = GpuiSidePause::new(
                 prompt,

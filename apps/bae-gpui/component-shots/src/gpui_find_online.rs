@@ -584,7 +584,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 28] = [
 
 fn draw(key: &'static str, build: fn() -> Board, window: &mut Window, cx: &mut App) -> AnyElement {
     let view = pane(key, build, window, cx);
-    let surface = BaeShotLook::COMPONENT.theme().surfaces().surface;
+    let surface = BaeShotLook::theme().surfaces().surface;
     let room = div().w_full().when_some(build().height, |room, height| room.h(height));
     preview(room.overflow_hidden().rounded(ThemeRadius::CARD).bg(surface).child(view))
 }
@@ -649,7 +649,7 @@ fn pane(
         });
         let alert = cx.new(AppErrorAlert::new);
         let pictures = Pictures::install(cx);
-        let art = GpuiReleaseCard::artwork(BaeShotLook::COMPONENT.theme());
+        let art = GpuiReleaseCard::artwork(BaeShotLook::theme());
         let content = BridgeCoverImageSource::Remote { image: cover().image }.into();
         pictures.answer(&content, "Low Tide Hours", art, window);
         let window_parts = FindOnlineWindow::new(

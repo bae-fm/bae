@@ -71,7 +71,7 @@ fn lists_a_spinner_as_progress() {
 }
 
 fn secret_fields(window: &mut Window, cx: &mut App) -> AnyElement {
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     let mut field = |id: &'static str, label: &'static str, input, value: &str| {
         let options =
             EditorOptions { id: id.into(), label: label.into(), placeholder: "".into(), input };
@@ -131,7 +131,7 @@ fn every_box_lies_in_the_shot_and_every_parent_comes_first() {
 const SHEET_WIDTH: f32 = 400.;
 
 fn code_sheet(window: &mut Window, cx: &mut App) -> AnyElement {
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     let button = |id: &'static str, label: &'static str, enabled: bool, cx: &App| {
         GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited).element(
             Control::new(id, label, &cx.focus_handle()).enabled(enabled),

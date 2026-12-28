@@ -143,7 +143,6 @@ pub(super) fn page_services<T: 'static>(
     window: &mut Window,
     cx: &mut Context<T>,
 ) -> (LibraryPageServices<FakePeople, FakeImages>, Entity<Presentations>, FocusHandle) {
-    let look = BaeShotLook::COMPONENT;
     let handle = FakeBridgeHost::empty_device()
         .prepared(Arc::new(FakeLibrary::new("library-page")))
         .open(false)
@@ -172,8 +171,8 @@ pub(super) fn page_services<T: 'static>(
         cx,
     );
 
-    let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-    let strings = cx.new(|_| look.strings());
+    let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+    let strings = cx.new(|_| BaeShotLook::strings());
     let focus_handle = cx.focus_handle();
     let stack = cx.new(|cx| {
         Presentations::new(focus_handle.clone(), theme.clone(), strings.clone(), true, window, cx)

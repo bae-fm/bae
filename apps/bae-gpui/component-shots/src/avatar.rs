@@ -11,7 +11,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 ];
 
 fn style() -> Artwork {
-    Artwork { mask: ArtworkMask::Round, ..Artwork::square(px(32.), BaeShotLook::COMPONENT.theme()) }
+    Artwork { mask: ArtworkMask::Round, ..Artwork::square(px(32.), BaeShotLook::theme()) }
 }
 
 fn picture(window: &mut Window, cx: &mut App) -> AnyElement {

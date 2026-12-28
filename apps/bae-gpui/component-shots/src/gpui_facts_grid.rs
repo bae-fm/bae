@@ -34,5 +34,5 @@ fn draw(facts: &[(&'static str, &'static str)], wide: bool, cx: &App) -> AnyElem
             numeric: label == SIZE.0,
         })
         .collect();
-    preview(GpuiFactsGrid { facts, wide }.element(BaeShotLook::COMPONENT.theme(), cx).w_full())
+    preview(GpuiFactsGrid { facts, wide }.element(BaeShotLook::theme(), cx).w_full())
 }

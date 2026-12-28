@@ -12,7 +12,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
         labelled(ProgressFill::Counted(0.3), cx)
     }),
     component("gpui.component.progress.named-only", |_, cx| {
-        let theme = BaeShotLook::COMPONENT.theme();
+        let theme = BaeShotLook::theme();
         preview(div().w_full().child(GpuiProgress::bar(
             "upload-progress",
             "Uploading".into(),
@@ -25,7 +25,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
 ];
 
 fn labelled(progress: ProgressFill, cx: &App) -> AnyElement {
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     let label = "Uploading…";
     let bar = GpuiProgress::bar("upload-progress", label.into(), progress, theme, |_, _, _| (), cx);
     preview(GpuiProgress::labelled(label.into(), bar, theme, cx).w_full())

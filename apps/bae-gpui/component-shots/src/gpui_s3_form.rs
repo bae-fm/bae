@@ -45,15 +45,14 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 6] = [
 fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
     let stack = crate::gpui_presentations::stack(window, cx);
     let form = window.use_keyed_state("s3-form", cx, |window, cx| {
-        let look = BaeShotLook::COMPONENT;
         let mut fields = S3SetupFields::default();
         fields.endpoint = "https://s3.home.lan".into();
         fields.region = "us-east-1".into();
         fields.bucket = "my-bucket".into();
         fields.access_key = "a1b2c3d4e5f6".into();
         fields.secret_key = "abcdefghijkl".into();
-        let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-        let strings = cx.new(|_| look.strings());
+        let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+        let strings = cx.new(|_| BaeShotLook::strings());
         let mut form = GpuiS3Form::new(
             fields,
             Rc::new(|_, _, _| ()),

@@ -61,12 +61,11 @@ fn popover(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let stack = stack(window, cx);
     let (theme, strings, details) = window
         .use_keyed_state("cast-popover-look", cx, |_, cx| {
-            let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-            (theme, cx.new(|_| look.strings()), cx.focus_handle())
+            let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+            (theme, cx.new(|_| BaeShotLook::strings()), cx.focus_handle())
         })
         .read(cx)
         .clone();
@@ -86,7 +85,7 @@ fn popover(
     .element(window, cx)
     .into_any_element();
     let popover = GpuiPopover {
-        theme: look.theme(),
+        theme: BaeShotLook::theme(),
         width: GpuiCastPopover::WIDTH,
         flush: true,
         arrow: PopoverArrow::FromRight { above_control: true, distance: px(130.) },
@@ -96,7 +95,7 @@ fn popover(
         .relative()
         .w_full()
         .h(px(260.))
-        .bg(look.theme().surfaces().elevated)
+        .bg(BaeShotLook::theme().surfaces().elevated)
         .child(div().absolute().bottom(px(10.)).right_0().child(popover))
         .into_any_element()
 }

@@ -17,9 +17,8 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 ];
 
 fn draw(place: LibraryPagePlace, _: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let theme = look.theme();
-    let strings = look.strings();
+    let theme = BaeShotLook::theme();
+    let strings = BaeShotLook::strings();
     let page = GpuiLibraryPage { place, theme, direction: TextDirection::LeftToRight }
         .element(div().p(GpuiLibraryPage::INSET).child(preview_slot("The page", cx)));
     let frame = div().w_full().h(px(360.)).flex();

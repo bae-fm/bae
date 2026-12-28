@@ -25,9 +25,8 @@ pub(super) fn face(
     kind: MenuKind,
     cx: &mut App,
 ) -> GpuiMenuInPlace {
-    let look = BaeShotLook::COMPONENT;
-    let strings = cx.new(|_| look.strings());
-    GpuiMenuInPlace { entries, highlighted, kind, theme: look.theme(), strings }
+    let strings = cx.new(|_| BaeShotLook::strings());
+    GpuiMenuInPlace { entries, highlighted, kind, theme: BaeShotLook::theme(), strings }
 }
 
 pub(super) fn menu(

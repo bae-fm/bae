@@ -53,7 +53,7 @@ fn cloud_home(cx: &App) -> GpuiSheet {
         })),
         content: preview_slot("Content", cx),
         footer: Some(footer(&[], cx).into_any_element()),
-        theme: BaeShotLook::COMPONENT.theme(),
+        theme: BaeShotLook::theme(),
         dimmed: false,
     }
 }
@@ -64,13 +64,12 @@ fn large_sheet(dimmed: bool, cx: &App) -> GpuiSheet {
         layout: SheetLayout::Fixed { height: px(200.), name: None },
         content: preview_slot("Content", cx),
         footer: Some(footer(&[], cx).into_any_element()),
-        theme: BaeShotLook::COMPONENT.theme(),
+        theme: BaeShotLook::theme(),
         dimmed,
     }
 }
 
 pub(super) fn preview_window(cx: &App) -> Div {
-    let look = BaeShotLook::COMPONENT;
     GpuiWindow::new(cx).frame(
         WindowFrame::Client {
             maximized: false,
@@ -79,8 +78,8 @@ pub(super) fn preview_window(cx: &App) -> Div {
             minimizable: true,
         },
         div(),
-        look.theme(),
-        &look.strings(),
+        BaeShotLook::theme(),
+        &BaeShotLook::strings(),
         cx,
     )
 }

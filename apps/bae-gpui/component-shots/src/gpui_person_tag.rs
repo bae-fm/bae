@@ -10,7 +10,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 ];
 
 fn draw(strong: bool, cx: &App) -> AnyElement {
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     let style = Artwork {
         mask: ArtworkMask::Round,
         ..Artwork::square(GpuiPersonTag::picture_side(strong), theme)

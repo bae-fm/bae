@@ -14,7 +14,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 4] = [
 ];
 
 fn draw(weight: FontWeight, muted: bool, cx: &App) -> AnyElement {
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     let tones = [StatusTone::Info, StatusTone::Success, StatusTone::Warning, StatusTone::Danger];
     preview(div().flex().items_center().gap(px(16.)).children(tones.into_iter().filter_map(
         |tone| {

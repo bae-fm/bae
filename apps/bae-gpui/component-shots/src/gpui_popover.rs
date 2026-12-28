@@ -41,7 +41,7 @@ fn from_right(above_control: bool, distance: gpui::Pixels) -> PopoverArrow {
 
 fn popover(flush: bool, arrow: PopoverArrow, cx: &App) -> GpuiPopover {
     GpuiPopover {
-        theme: BaeShotLook::COMPONENT.theme(),
+        theme: BaeShotLook::theme(),
         width: px(280.),
         flush,
         arrow,
@@ -50,7 +50,7 @@ fn popover(flush: bool, arrow: PopoverArrow, cx: &App) -> GpuiPopover {
 }
 
 fn room() -> Div {
-    div().relative().w_full().h(px(160.)).bg(BaeShotLook::COMPONENT.theme().surfaces().elevated)
+    div().relative().w_full().h(px(160.)).bg(BaeShotLook::theme().surfaces().elevated)
 }
 
 fn under(popover: GpuiPopover) -> AnyElement {

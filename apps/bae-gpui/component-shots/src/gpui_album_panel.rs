@@ -58,7 +58,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 9] = [
             id: "album-panel-discogs-data-notice".into(),
             page: url::Url::parse("https://www.discogs.com/release/1").expect("an address"),
             on_stage: false,
-            theme: BaeShotLook::COMPONENT.theme(),
+            theme: BaeShotLook::theme(),
             open: Rc::new(|_, _, _| {}),
         };
         let panel = panel(Row::RESTING, true, Some(notice.into_any_element()), w, cx);
@@ -74,7 +74,7 @@ fn panel(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     let artwork = Artwork {
         shadow: Some(ArtworkShadow::Panel),
         ..Artwork::square(GpuiAlbumPanel::COVER, theme)

@@ -54,5 +54,5 @@ fn window(
 
 /// The appearance of a computer that follows the system's theme.
 fn system() -> GpuiAppearance {
-    GpuiAppearance { mode: GpuiAppearanceMode::System, ..BaeShotLook::SCREEN.preferences() }
+    GpuiAppearance { mode: GpuiAppearanceMode::System, ..BaeShotLook::preferences() }
 }

@@ -231,7 +231,7 @@ impl<'a> SceneHands<'a> {
         place: Bounds<Pixels>,
     ) -> gpui::Result<()> {
         let two_windows = self.two_windows()?;
-        let theme = self.cx.update(|cx| GpuiWindowTheme::fixed(BaeShotLook::SCREEN.theme(), cx));
+        let theme = self.cx.update(|cx| GpuiWindowTheme::fixed(BaeShotLook::theme(), cx));
         self.cx.update_window(self.window.into(), |_, window, cx| {
             let main = two_windows.read(cx).main.clone();
             let settings = main.update(cx, |main, cx| {

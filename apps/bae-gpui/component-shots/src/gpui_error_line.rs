@@ -14,10 +14,5 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 ];
 
 fn draw(message: &str, cx: &App) -> AnyElement {
-    preview(GpuiErrorLine::element(
-        "file-name-error",
-        message.to_owned(),
-        BaeShotLook::COMPONENT.theme(),
-        cx,
-    ))
+    preview(GpuiErrorLine::element("file-name-error", message.to_owned(), BaeShotLook::theme(), cx))
 }

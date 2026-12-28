@@ -42,8 +42,7 @@ fn row(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let strings = look.strings();
+    let strings = BaeShotLook::strings();
     let destination = destination.then(|| GpuiImportDestination {
         control: GpuiImportDestination::control("import-to", &cx.focus_handle(), &strings),
         destination: BridgeImportDestination::ThisDevice,
@@ -64,6 +63,6 @@ fn row(
         running: false,
         perform: Rc::new(|_, _, _| {}),
     }
-    .element(look.theme(), &strings, cx);
+    .element(BaeShotLook::theme(), &strings, cx);
     preview(div().w(px(440.)).child(row)).into_any_element()
 }

@@ -14,7 +14,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
 ];
 
 fn draw(width: Pixels, on_stage: bool) -> AnyElement {
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     let notice = GpuiDiscogsDataNotice {
         id: "discogs-data-notice".into(),
         page: url::Url::parse("https://www.discogs.com/release/1").expect("a fixed address"),

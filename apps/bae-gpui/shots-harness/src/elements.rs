@@ -2,7 +2,7 @@ use bae_gpui_bae_kit_views::shot_elements::{Paint, PaintedElement, Role};
 use gpui::{Bounds, Pixels, Rgba};
 use serde::Serialize;
 
-use crate::BoardSize;
+use crate::{BaeShotLook, BoardSize};
 
 #[derive(Default)]
 pub(crate) struct Frame {
@@ -29,7 +29,6 @@ impl Frame {
         &self,
         board: &str,
         size: BoardSize,
-        scale: f32,
         rem_size: Pixels,
     ) -> serde_json::Result<Vec<u8>> {
         let mut elements: Vec<Element<'_>> = Vec::new();
@@ -59,7 +58,7 @@ impl Frame {
             board,
             platform: "gpui",
             size: LogicalSize { width: size.width, height: size.height },
-            scale,
+            scale: BaeShotLook::SCALE,
             elements,
             slots: self.slots.iter().copied().map(Rect::from).collect(),
         })

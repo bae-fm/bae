@@ -35,9 +35,8 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
 ];
 
 fn transport(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let strings = window
-        .use_keyed_state("transport-strings", cx, |_, cx| cx.new(|_| look.strings()))
+        .use_keyed_state("transport-strings", cx, |_, cx| cx.new(|_| BaeShotLook::strings()))
         .read(cx)
         .clone();
     preview(GpuiTransport {
@@ -54,7 +53,7 @@ fn transport(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
         on_previous: Rc::new(|_, _| {}),
         on_set_shuffle: Rc::new(|_, _, _| {}),
         on_set_repeat_mode: Rc::new(|_, _, _| {}),
-        theme: look.theme(),
+        theme: BaeShotLook::theme(),
         strings,
     })
 }

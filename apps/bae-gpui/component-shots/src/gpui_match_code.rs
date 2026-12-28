@@ -17,6 +17,6 @@ fn draw(waiting: bool, dialog: bool) -> AnyElement {
             dialog,
             waiting: waiting.then(|| "Waiting for your other device…".into()),
         }
-        .element(BaeShotLook::COMPONENT.theme()),
+        .element(BaeShotLook::theme()),
     )
 }

@@ -20,9 +20,8 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 fn draw_avatar(picture: bool, window: &mut Window, cx: &mut App) -> AnyElement {
     let button: Entity<Entity<GpuiAvatarButton<FakeImages>>> =
         window.use_keyed_state("avatar-button", cx, |window, cx| {
-            let look = BaeShotLook::COMPONENT;
-            let theme = bae_gpui_bae_kit::theme::GpuiWindowTheme::fixed(look.theme(), cx);
-            let strings = cx.new(|_| look.strings());
+            let theme = bae_gpui_bae_kit::theme::GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+            let strings = cx.new(|_| BaeShotLook::strings());
             let alert = cx.new(AppErrorAlert::new);
             let ui = cx.new(|cx| UiStore::new(alert, cx));
             let person = person(picture, window, cx);

@@ -14,12 +14,11 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 ];
 
 fn draw(discogs_usable: bool, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let strings = cx.new(|_| look.strings());
+    let strings = cx.new(|_| BaeShotLook::strings());
     let config = cx.new(|_| BridgeConfig { discogs_usable, ..fake_config("library-1") });
     preview(div().w_full().h(px(380.)).child(GpuiImportEmptyState {
         config,
-        theme: look.theme(),
+        theme: BaeShotLook::theme(),
         strings,
         on_import_folder: Rc::new(|_, _| {}),
         on_add_discogs_key: Rc::new(|_, _| {}),

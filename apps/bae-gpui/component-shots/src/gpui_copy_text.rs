@@ -33,7 +33,7 @@ pub(super) fn settle_hovered(
 }
 
 fn draw(several: bool, window: &mut Window, cx: &mut App) -> AnyElement {
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     let strings = Strings::new(
         LocalePreferences { languages: vec!["en".into()], ..Default::default() }.resolve(),
         MessageBugs::new(|message| panic!("{message}")),
@@ -56,7 +56,7 @@ fn draw(several: bool, window: &mut Window, cx: &mut App) -> AnyElement {
         .child(details);
     preview(GpuiBox { rows: vec![BoxRow::Content(row.into_any_element())], empty: None }.element(
         theme,
-        &BaeShotLook::COMPONENT.strings(),
+        &BaeShotLook::strings(),
         window,
         cx,
     ))

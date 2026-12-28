@@ -47,9 +47,8 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 9] = [
     reason = "the preview places its parts from the left, as its board does"
 )]
 fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let theme = look.theme();
-    let strings = look.strings();
+    let theme = BaeShotLook::theme();
+    let strings = BaeShotLook::strings();
     let width = px(BridgeAlbumGridMetrics::new(842., true).card_width as f32);
     let tile = GpuiAlbumTile {
         title: "Low Tide Hours".into(),

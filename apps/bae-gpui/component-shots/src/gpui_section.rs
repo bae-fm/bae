@@ -7,7 +7,7 @@ use crate::scenes::{component, preview, preview_slot, ComponentDraw};
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 1] =
     [component("gpui.component.section.default", |_, cx| {
-        let theme = BaeShotLook::COMPONENT.theme();
+        let theme = BaeShotLook::theme();
         let section = GpuiSection {
             eyebrow: None,
             title: Some("People".into()),

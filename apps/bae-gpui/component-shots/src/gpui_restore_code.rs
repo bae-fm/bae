@@ -25,14 +25,13 @@ impl RestoreCodeCalls for Share {
 }
 
 fn draw(shown: bool, s3: bool, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let code = window.use_keyed_state("restore-code", cx, |_, cx| {
         let reveal = cx.new(|_| RestoreCodeReveal::default());
         reveal.update(cx, |reveal, cx| {
             reveal.open(Arc::new(Share), &UnansweredCount::default(), cx);
         });
-        let strings = cx.new(|_| look.strings());
-        let theme = GpuiWindowTheme::fixed(look.theme(), cx);
+        let strings = cx.new(|_| BaeShotLook::strings());
+        let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
         let shared = reveal.clone();
         let view = cx.new(|cx| {
             let mut view =

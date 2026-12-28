@@ -62,7 +62,7 @@ fn more(
         concealed: false,
         entries: Rc::new(|_| Vec::new()),
         stack,
-        theme: BaeShotLook::COMPONENT.theme(),
+        theme: BaeShotLook::theme(),
     }
 }
 

@@ -11,7 +11,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 1] =
 /// The preview's slots stand for the list and the page, inset as each insets itself. The list
 /// stands on the window's background.
 fn draw(_: &mut Window, cx: &mut App) -> AnyElement {
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     let list = div()
         .size_full()
         .bg(theme.surfaces().background)

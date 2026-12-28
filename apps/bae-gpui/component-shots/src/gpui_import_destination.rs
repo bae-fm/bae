@@ -28,9 +28,8 @@ fn destination(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let stack = stack(window, cx);
-    let strings = look.strings();
+    let strings = BaeShotLook::strings();
     let button = GpuiImportDestination {
         control: GpuiImportDestination::control("import-to", &cx.focus_handle(), &strings)
             .enabled(enabled),
@@ -38,6 +37,6 @@ fn destination(
         stack,
         select: Rc::new(|_, _, _| {}),
     }
-    .element(look.theme(), &strings);
+    .element(BaeShotLook::theme(), &strings);
     preview(div().flex().child(button)).into_any_element()
 }

@@ -52,7 +52,6 @@ pub(super) fn settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> gp
 }
 
 fn draw(files: &'static [(&str, &str)], window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let rows: Vec<BridgeMappingImage> = files
         .iter()
         .map(|(name, _)| BridgeMappingImage {
@@ -86,6 +85,6 @@ fn draw(files: &'static [(&str, &str)], window: &mut Window, cx: &mut App) -> An
         open: Rc::new(|_, _, _| {}),
     };
     let images = pictures.read(cx).images.clone();
-    let images = GpuiImportImages::new(list, images, strings(window, cx), look.theme());
+    let images = GpuiImportImages::new(list, images, strings(window, cx), BaeShotLook::theme());
     preview(div().w(px(842.)).child(images)).into_any_element()
 }

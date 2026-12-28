@@ -79,7 +79,7 @@ fn draw_info(window: &mut Window, cx: &mut App) -> AnyElement {
     let tip = GpuiInfoTip {
         control: Control::new("about-sync", "About Sync", &cx.focus_handle()),
         anchor: AnchorBounds::default(),
-        theme: BaeShotLook::COMPONENT.theme(),
+        theme: BaeShotLook::theme(),
     };
     let tip = tip.element(|_, _, _| (), cx);
     draw(|row| row.info = Some(tip), window, cx)
@@ -92,7 +92,7 @@ fn value(row: &mut GpuiRow, tone: Option<StatusTone>) {
 fn button(label: &'static str, enabled: bool, cx: &App) -> AnyElement {
     GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited).element(
         Control::new("set-up", label, &cx.focus_handle()).enabled(enabled),
-        BaeShotLook::COMPONENT.theme(),
+        BaeShotLook::theme(),
         ButtonAction::Press,
         |_, _| (),
         cx,
@@ -125,10 +125,9 @@ fn draw_nested(enabled: bool, window: &mut Window, cx: &mut App) -> AnyElement {
 }
 
 fn boxed(rows: Vec<BoxRow>, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     preview(
         GpuiBox { rows, empty: None }
-            .element(look.theme(), &look.strings(), window, cx)
+            .element(BaeShotLook::theme(), &BaeShotLook::strings(), window, cx)
             .into_any_element(),
     )
 }

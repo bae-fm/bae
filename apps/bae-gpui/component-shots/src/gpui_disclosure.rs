@@ -26,7 +26,7 @@ fn draw(expanded: bool, window: &mut Window, cx: &mut App) -> AnyElement {
         label: "Advanced".into_any_element(),
         expanded,
         direction: TextDirection::LeftToRight,
-        theme: BaeShotLook::COMPONENT.theme(),
+        theme: BaeShotLook::theme(),
     };
     let slot = || div().py(ThemeSpace::RELATED).child(preview_slot("", cx)).into_any_element();
     let slots = if expanded { vec![slot(), slot()] } else { Vec::new() };

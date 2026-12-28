@@ -250,7 +250,6 @@ pub(super) fn services(
     window: &Window,
     cx: &mut App,
 ) -> PeoplePickerServices<FakePeople, FakeImages> {
-    let look = BaeShotLook::COMPONENT;
     let line = OwedAnswers::default();
     let images = Arc::new(FakeImages::new(line.clone()));
     let pixels =
@@ -278,8 +277,8 @@ pub(super) fn services(
         people.clone(),
         images.clone(),
         cx.new(|cx| UiStore::new(alert, cx)),
-        cx.new(|_| look.strings()),
-        GpuiWindowTheme::fixed(look.theme(), cx),
+        cx.new(|_| BaeShotLook::strings()),
+        GpuiWindowTheme::fixed(BaeShotLook::theme(), cx),
         BugReports::new(Arc::new(RecordingBugReporter::default())),
         Rc::new(|error| unreachable!("a shot cancelled no read: {error}")),
         unanswered.clone(),
@@ -293,7 +292,7 @@ pub(super) fn services(
 }
 
 fn draw(sample: Sample, window: &mut Window, cx: &mut App) -> AnyElement {
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     let stack = stack(window, cx);
     let picker = window.use_keyed_state("people-picker", cx, |window, cx| {
         let suggestions = sample.suggested.then(|| {

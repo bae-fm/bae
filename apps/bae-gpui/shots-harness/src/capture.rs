@@ -26,34 +26,30 @@ use image::{codecs::png::PngEncoder, ExtendedColorType, ImageEncoder, RgbaImage}
 
 use crate::{elements::Frame, BoardSize, CapturePlan, Scene};
 
-#[derive(Clone, Copy)]
-pub struct BaeShotLook {
-    pub appearance: WindowAppearance,
-    pub scale: f32,
-}
+/// How a shot looks: the dark Midnight theme at twice the scale, in US English.
+pub struct BaeShotLook;
 
 impl BaeShotLook {
-    pub const COMPONENT: Self = Self { appearance: WindowAppearance::Dark, scale: 2. };
-    pub const SCREEN: Self = Self::COMPONENT;
+    pub const SCALE: f32 = 2.;
 
-    pub fn theme(self) -> GpuiTheme {
-        GpuiTheme::resolve(self.preferences(), self.appearance)
+    pub fn theme() -> GpuiTheme {
+        GpuiTheme::resolve(Self::preferences(), WindowAppearance::Dark)
     }
 
-    pub fn preferences(self) -> GpuiAppearance {
-        let mode = match self.appearance {
-            WindowAppearance::Dark | WindowAppearance::VibrantDark => GpuiAppearanceMode::Dark,
-            _ => GpuiAppearanceMode::Light,
-        };
-        GpuiAppearance { mode, tone: SurfaceTone::Midnight, ..Default::default() }
+    pub fn preferences() -> GpuiAppearance {
+        GpuiAppearance {
+            mode: GpuiAppearanceMode::Dark,
+            tone: SurfaceTone::Midnight,
+            ..Default::default()
+        }
     }
 
-    pub fn locale(self) -> LocalePreferences {
+    pub fn locale() -> LocalePreferences {
         LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }
     }
 
-    pub fn strings(self) -> Strings {
-        Strings::new(self.locale().resolve(), MessageBugs::new(|message| panic!("{message}")))
+    pub fn strings() -> Strings {
+        Strings::new(Self::locale().resolve(), MessageBugs::new(|message| panic!("{message}")))
     }
 }
 
@@ -144,15 +140,14 @@ impl ShotRenderer {
         &self,
         name: &str,
         board: BoardSize,
-        look: BaeShotLook,
         build: impl FnOnce(&mut Window, &mut App) -> Entity<V>,
         settle: impl FnOnce(&mut HeadlessAppContext, AnyWindowHandle) -> gpui::Result<()>,
     ) -> gpui::Result<CapturedShot> {
         let mut cx = self.context();
         let window = cx.open_window(board.viewport(), build)?.into();
-        cx.simulate_window_scale_factor_change(window, look.scale);
+        cx.simulate_window_scale_factor_change(window, BaeShotLook::SCALE);
         settle(&mut cx, window)?;
-        Self::capture_settled(&mut cx, window, name, board, look)
+        Self::capture_settled(&mut cx, window, name, board)
     }
 
     pub fn context(&self) -> HeadlessAppContext {
@@ -170,18 +165,17 @@ impl ShotRenderer {
         window: AnyWindowHandle,
         name: &str,
         board: BoardSize,
-        look: BaeShotLook,
     ) -> gpui::Result<CapturedShot> {
         let size = board.viewport();
         let frame = Rc::new(RefCell::new(Frame::default()));
         let collected = frame.clone();
         let rem_size = cx.update_window(window, |_, window, cx| {
-            if window.viewport_size() != size || window.scale_factor() != look.scale {
+            if window.viewport_size() != size || window.scale_factor() != BaeShotLook::SCALE {
                 return Err(io::Error::other(format!(
                     "{name} opened at {:?} × {}, expected {size:?} × {}",
                     window.viewport_size(),
                     window.scale_factor(),
-                    look.scale,
+                    BaeShotLook::SCALE,
                 )));
             }
             cx.set_global(ShotPaint::new(move |paint| collected.borrow_mut().observe(paint)));
@@ -191,12 +185,14 @@ impl ShotRenderer {
         })??;
 
         require_single_paint(name, &frame.borrow())?;
-        let json = frame.borrow().encode(name, board, look.scale, rem_size)?;
+        let json = frame.borrow().encode(name, board, rem_size)?;
         let pixels = cx.capture_screenshot(window)?;
         cx.update(|cx| cx.remove_global::<ShotPaint>());
         require_single_paint(name, &frame.borrow())?;
-        let expected =
-            ((board.width * look.scale).round() as u32, (board.height * look.scale).round() as u32);
+        let expected = (
+            (board.width * BaeShotLook::SCALE).round() as u32,
+            (board.height * BaeShotLook::SCALE).round() as u32,
+        );
         if pixels.dimensions() != expected {
             return Err(io::Error::other(format!(
                 "{name} produced {:?} pixels, expected {expected:?}",

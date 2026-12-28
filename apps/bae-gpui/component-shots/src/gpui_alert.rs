@@ -58,7 +58,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 11] = [
             control: Control::new("suppress", "Do not show this again", &cx.focus_handle()),
             checked: false,
             alert: true,
-            theme: BaeShotLook::COMPONENT.theme(),
+            theme: BaeShotLook::theme(),
         }
         .on_change(|_, _, _| {}, cx);
         alert(TITLE, MESSAGE, choices(cx), true, None, Some(suppression), cx)
@@ -76,7 +76,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 11] = [
     component("gpui.component.alert.spinner", |_, cx| {
         preview_window(cx)
             .child(GpuiAlert {
-                theme: BaeShotLook::COMPONENT.theme(),
+                theme: BaeShotLook::theme(),
                 title: TITLE.into(),
                 message: Some(MESSAGE.into()),
                 spinner: true,
@@ -89,7 +89,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 11] = [
             .into_any_element()
     }),
     component("gpui.component.alert.over-a-sheet", |window, cx| {
-        let theme = BaeShotLook::COMPONENT.theme();
+        let theme = BaeShotLook::theme();
         let sheet = GpuiSheet {
             width: px(600.),
             layout: SheetLayout::Fixed { height: px(280.), name: None },
@@ -146,7 +146,7 @@ fn alert(
 ) -> AnyElement {
     preview_window(cx)
         .child(GpuiAlert {
-            theme: BaeShotLook::COMPONENT.theme(),
+            theme: BaeShotLook::theme(),
             title: title.into(),
             message: Some(message.into()),
             spinner: false,

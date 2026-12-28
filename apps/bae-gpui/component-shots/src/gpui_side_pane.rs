@@ -116,7 +116,7 @@ fn pane(
     cx: &mut App,
 ) -> AnyElement {
     let header = header(tab, open, window, cx);
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     let direction = TextDirection::LeftToRight;
     let pane = GpuiSidePane { header, content, direction, theme }.element(window);
     preview(div().h(px(600.)).flex().child(pane))
@@ -134,7 +134,6 @@ fn other(
 }
 
 fn empty_history(shown: BridgeHistoryShown, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let strings = strings(window, cx);
     let (title, name) = {
         let strings = strings.read(cx);
@@ -145,9 +144,9 @@ fn empty_history(shown: BridgeHistoryShown, window: &mut Window, cx: &mut App) -
         action: true,
         entries: Rc::new(|_| Vec::new()),
         stack: stack(window, cx),
-        theme: look.theme(),
+        theme: BaeShotLook::theme(),
     };
-    let empty = GpuiHistoryEmpty { title: title.into(), menu }.element(look.theme(), cx);
+    let empty = GpuiHistoryEmpty { title: title.into(), menu }.element(BaeShotLook::theme(), cx);
     pane(SidePaneTab::History, false, empty, window, cx)
 }
 
@@ -160,15 +159,14 @@ struct Parts {
 }
 
 fn parts(cover: bool, window: &mut Window, cx: &mut App) -> Parts {
-    let look = BaeShotLook::COMPONENT;
     let line = OwedAnswers::default();
     let fake = FakeLibrary::new("side-pane");
     let preset: BridgeSavePreset =
         fake.seed.as_ref().expect("a new fake has a seed").saving.last_save_preset.clone();
     let host = FakeBridgeHost::empty_device();
     let handle = host.prepared(Arc::new(fake)).open(false).expect("the fake library opens");
-    let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-    let strings = cx.new(|_| look.strings());
+    let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+    let strings = cx.new(|_| BaeShotLook::strings());
     let unanswered = UnansweredCount::default();
     // The buffered feed has its own line: the card's strip buffers nothing.
     let (buffered, _feed) = LatestStream::track_buffered(
@@ -206,7 +204,7 @@ fn parts(cover: bool, window: &mut Window, cx: &mut App) -> Parts {
     let projections = cx.new(|cx| {
         LibraryProjectionStore::new(
             unanswered.clone(),
-            Rc::new(look.strings()),
+            Rc::new(BaeShotLook::strings()),
             panicking_bug_reports(),
             |error| panic!("{error}"),
             cx,

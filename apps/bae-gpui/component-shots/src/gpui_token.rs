@@ -11,7 +11,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 ];
 
 fn draw(name: &'static str, window: &Window) -> AnyElement {
-    let accent = BaeShotLook::COMPONENT.theme().accent();
+    let accent = BaeShotLook::theme().accent();
     let font = GpuiThemeTextStyle::BODY.font();
     preview(GpuiToken::new(name.into(), font, accent, window).element())
 }

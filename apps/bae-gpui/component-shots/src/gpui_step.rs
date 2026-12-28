@@ -9,7 +9,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 1] =
             GpuiStep {
                 title: "Tell Ana this code".into(),
                 text: None,
-                theme: BaeShotLook::COMPONENT.theme(),
+                theme: BaeShotLook::theme(),
             }
             .element("step-title", [preview_slot("Code", cx)]),
         )

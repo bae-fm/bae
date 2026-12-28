@@ -15,6 +15,5 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
 ];
 
 fn draw(stars: Stars, cx: &App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    preview(stars.element(px(16.), look.theme(), &look.strings(), cx))
+    preview(stars.element(px(16.), BaeShotLook::theme(), &BaeShotLook::strings(), cx))
 }

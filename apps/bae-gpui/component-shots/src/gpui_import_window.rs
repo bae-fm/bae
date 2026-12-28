@@ -48,16 +48,14 @@ struct Unselected;
 impl Render for Unselected {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let look = BaeShotLook::COMPONENT;
-        div().size_full().child(unselected_pane(&look.strings(), look.theme(), cx))
+        div().size_full().child(unselected_pane(&BaeShotLook::strings(), BaeShotLook::theme(), cx))
     }
 }
 
 fn section(pane: Pane, window: &mut Window, cx: &mut App) -> AnyElement {
     let split = window.use_keyed_state("import-window-preview", cx, |_, cx| {
-        let look = BaeShotLook::COMPONENT;
-        let strings = cx.new(|_| look.strings());
-        let theme = GpuiWindowTheme::fixed(look.theme(), cx);
+        let strings = cx.new(|_| BaeShotLook::strings());
+        let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
         let list = AnyView::from(cx.new(|_| Slot { label: "Candidate list", inset: Pixels::ZERO }));
         let pane = match pane {
             // A folder's pane insets its own parts.

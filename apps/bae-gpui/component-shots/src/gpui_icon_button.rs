@@ -98,7 +98,7 @@ fn button(
             help: None,
             value: None,
             look,
-            theme: BaeShotLook::COMPONENT.theme(),
+            theme: BaeShotLook::theme(),
         }
         .element(action, |_, _| {}, cx),
     )

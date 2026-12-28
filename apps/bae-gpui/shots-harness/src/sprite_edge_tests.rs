@@ -34,7 +34,6 @@ fn painted(paint: impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static) -> Rg
         .capture(
             "gpui.sprite-edges",
             BoardSize { width: 70., height: 40. },
-            BaeShotLook::COMPONENT,
             |_, cx| cx.new(|_| Painted(Rc::new(paint))),
             component_settle,
         )

@@ -5,12 +5,11 @@ use crate::scenes::{component, preview, ComponentDraw};
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 1] =
     [component("gpui.component.close-button.close", |_, cx| {
-        let look = BaeShotLook::COMPONENT;
         preview(GpuiCloseButton::element(
             "close",
             &cx.focus_handle(),
-            look.theme(),
-            &look.strings(),
+            BaeShotLook::theme(),
+            &BaeShotLook::strings(),
             |_, _| {},
             cx,
         ))

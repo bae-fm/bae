@@ -41,10 +41,9 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 6] = [
 ];
 
 fn slider(shown: Shown, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let slider = window.use_keyed_state("volume-slider", cx, |_, cx| {
-        let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-        let strings = cx.new(|_| look.strings());
+        let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+        let strings = cx.new(|_| BaeShotLook::strings());
         let store = store(cx);
         let cast = CastStore::new(cx);
         match shown {

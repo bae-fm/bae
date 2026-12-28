@@ -57,7 +57,6 @@ fn draw(window: &mut Window, cx: &mut App) -> AnyElement {
 
 /// The grid over the boards' albums.
 fn sheet(window: &mut Window, cx: &mut Context<Sheet>) -> Sheet {
-    let look = BaeShotLook::COMPONENT;
     let mut albums = fixture::albums();
     // The preview's Copper Sky has no year.
     albums[3].album.year = None;
@@ -90,8 +89,8 @@ fn sheet(window: &mut Window, cx: &mut Context<Sheet>) -> Sheet {
     );
     slot.update(cx, |slot, cx| slot.show(cx));
 
-    let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-    let strings = cx.new(|_| look.strings());
+    let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+    let strings = cx.new(|_| BaeShotLook::strings());
     let focus_handle = cx.focus_handle();
     let stack = cx.new(|cx| {
         Presentations::new(focus_handle.clone(), theme.clone(), strings.clone(), true, window, cx)

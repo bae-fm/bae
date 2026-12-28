@@ -145,7 +145,7 @@ fn album(change: impl FnOnce(&mut GpuiTrackRow), window: &mut Window, cx: &mut A
         on_pause: Rc::new(|_, _| ()),
         on_resume: Rc::new(|_, _| ()),
     };
-    let strings = BaeShotLook::COMPONENT.strings();
+    let strings = BaeShotLook::strings();
     let mut row = GpuiTrackRow::album("row", &track, px(22.), actions, &strings);
     change(&mut row);
     let height = if row.subtitle.is_some() { px(52.) } else { px(40.) };
@@ -199,7 +199,7 @@ pub(super) fn listed_row(
         duration_ms,
         rating: stars(None),
     };
-    let strings = BaeShotLook::COMPONENT.strings();
+    let strings = BaeShotLook::strings();
     let mut row = GpuiTrackRow::listed("row", &track, None, place, &strings);
     change(&mut row);
     drawn(row, window, cx)
@@ -207,11 +207,10 @@ pub(super) fn listed_row(
 
 /// The row with the boards' cover and person.
 fn drawn(row: GpuiTrackRow, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let theme = look.theme();
+    let theme = BaeShotLook::theme();
     row.element(
         theme,
-        &look.strings(),
+        &BaeShotLook::strings(),
         |cover, style, window, cx| {
             let picture = cover.map(|_| board_picture(ALBUM, style.side, window, cx));
             style.face(picture, None, cx)

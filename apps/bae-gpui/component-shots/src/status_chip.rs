@@ -14,10 +14,9 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 6] = [
 ];
 
 fn draw(tone: StatusTone, cx: &App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let strings = look.strings();
+    let strings = BaeShotLook::strings();
     preview(
         StatusChip { tone, label: text!(strings, Core, "core.sync.synced").into(), solid: false }
-            .element(look.theme(), &strings, cx),
+            .element(BaeShotLook::theme(), &strings, cx),
     )
 }

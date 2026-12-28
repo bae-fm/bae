@@ -33,9 +33,8 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 6] = [
         draw(ALBUM, false, 1, None, w, cx)
     }),
     component("gpui.component.cover-preview.no-picture", |_, cx| {
-        let look = BaeShotLook::COMPONENT;
         let focus = cx.focus_handle();
-        framed(GpuiCoverPreview::empty(&focus, look.theme(), &look.strings(), cx))
+        framed(GpuiCoverPreview::empty(&focus, BaeShotLook::theme(), &BaeShotLook::strings(), cx))
     }),
     component("gpui.component.cover-preview.from-discogs", |w, cx| {
         let page = Url::parse("https://www.discogs.com/release/1").expect("an address");
@@ -53,9 +52,8 @@ fn draw(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let theme = look.theme();
-    let strings = look.strings();
+    let theme = BaeShotLook::theme();
+    let strings = BaeShotLook::strings();
     // The preview's 400 points, less the padding of the well around it.
     let stage = px(400.) - ThemeSpace::SECTION * 2.;
     let staged: Entity<Pictures> = window.use_keyed_state("cover-preview", cx, |window, cx| {
@@ -106,7 +104,7 @@ fn draw(
 
 /// `shown` in the preview's 400 points of the gallery's well.
 fn framed(shown: AnyElement) -> AnyElement {
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     preview(
         div()
             .w(px(400.))

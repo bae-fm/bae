@@ -13,10 +13,10 @@ use crate::{
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 8] = [
     component("gpui.component.item.icon-text-trailing", |_, cx| {
-        preview(failed(cx).element(BaeShotLook::COMPONENT.theme()).w_full())
+        preview(failed(cx).element(BaeShotLook::theme()).w_full())
     }),
     component("gpui.component.item.empty-lead-keeps-the-edge", |_, cx| {
-        let theme = BaeShotLook::COMPONENT.theme();
+        let theme = BaeShotLook::theme();
         let mut warning = GpuiItem::new(shown_text("Dropbox signed this device out.", cx));
         warning.lead = Some(glyph("error.svg", theme.color(GpuiThemeColor::WARNING)));
         let mut file = GpuiItem::new(shown_text("01 Example Track.flac", cx));
@@ -32,7 +32,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 8] = [
         )
     }),
     component("gpui.component.item.two-lines", |_, cx| {
-        let theme = BaeShotLook::COMPONENT.theme();
+        let theme = BaeShotLook::theme();
         let content = div().child(shown_text("3 uploading", cx)).child(
             div()
                 .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
@@ -73,8 +73,7 @@ fn named(name: &str, size: u64) -> BridgeStorageInspectorFile {
 
 fn failed(cx: &App) -> GpuiItem {
     let mut item = GpuiItem::new(shown_text("Download failed", cx));
-    item.lead =
-        Some(glyph("error.svg", BaeShotLook::COMPONENT.theme().color(GpuiThemeColor::DANGER)));
+    item.lead = Some(glyph("error.svg", BaeShotLook::theme().color(GpuiThemeColor::DANGER)));
     item.trail = Some(shown_text("2m ago", cx));
     item
 }
@@ -82,7 +81,7 @@ fn failed(cx: &App) -> GpuiItem {
 fn variant(cx: &App, change: impl FnOnce(&mut GpuiItem)) -> AnyElement {
     let mut item = failed(cx);
     change(&mut item);
-    let row = item.element(BaeShotLook::COMPONENT.theme());
+    let row = item.element(BaeShotLook::theme());
     preview(row.w_full())
 }
 

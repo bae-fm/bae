@@ -38,9 +38,8 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
 ];
 
 fn draw(row: Row, _: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let theme = look.theme();
-    let strings = look.strings();
+    let theme = BaeShotLook::theme();
+    let strings = BaeShotLook::strings();
     let back = match row {
         Row::BackBesideAList => Some("Artists"),
         Row::BackAlone => Some("Low Tide Hours"),

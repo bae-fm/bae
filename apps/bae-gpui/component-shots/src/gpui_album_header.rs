@@ -138,7 +138,7 @@ impl Rating {
 
 pub(super) fn strings(window: &mut Window, cx: &mut App) -> Entity<Strings> {
     window
-        .use_keyed_state("strings", cx, |_, cx| cx.new(|_| BaeShotLook::COMPONENT.strings()))
+        .use_keyed_state("strings", cx, |_, cx| cx.new(|_| BaeShotLook::strings()))
         .read(cx)
         .clone()
 }
@@ -204,7 +204,7 @@ pub(super) fn page_header(row: Row, window: &mut Window, cx: &mut App) -> AnyEle
         open_artist: Rc::new(|_, _, _| {}),
         under: HeaderUnder::Page(Box::new(actions)),
     }
-    .element(BaeShotLook::COMPONENT.theme(), &strings, window, cx)
+    .element(BaeShotLook::theme(), &strings, window, cx)
 }
 
 fn header(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
@@ -248,7 +248,7 @@ fn details_head(window: &mut Window, cx: &mut App) -> AnyElement {
         open_artist: Rc::new(|_, _, _| {}),
         under: HeaderUnder::Details(&head),
     }
-    .element(BaeShotLook::COMPONENT.theme(), &strings, window, cx);
+    .element(BaeShotLook::theme(), &strings, window, cx);
     preview(div().w_full().child(header))
 }
 

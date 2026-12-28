@@ -41,12 +41,11 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 7] = [
 ];
 
 fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let theme = look.theme();
-    let strings = look.strings();
+    let theme = BaeShotLook::theme();
+    let strings = BaeShotLook::strings();
     let kept = window.use_keyed_state("sync-status", cx, |_, cx| {
-        let strings = cx.new(|_| look.strings());
-        let window_theme = GpuiWindowTheme::fixed(look.theme(), cx);
+        let strings = cx.new(|_| BaeShotLook::strings());
+        let window_theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
         let now = SystemTime::UNIX_EPOCH;
         let countdown = BridgeCountdown {
             key: "core.sync.cause.provider_wait.countdown".into(),

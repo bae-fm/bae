@@ -11,6 +11,6 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 1] =
             div()
                 .w_full()
                 .px(ThemeSpace::EDGE)
-                .child(GpuiQueueInsertLine::element(BaeShotLook::COMPONENT.theme())),
+                .child(GpuiQueueInsertLine::element(BaeShotLook::theme())),
         )
     })];

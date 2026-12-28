@@ -155,9 +155,8 @@ fn stores(window: &mut Window, cx: &mut App) -> Preview {
         |error, _: &mut App| panic!("{error}"),
         cx,
     );
-    let look = BaeShotLook::COMPONENT;
-    let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-    let strings = cx.new(|_| look.strings());
+    let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+    let strings = cx.new(|_| BaeShotLook::strings());
     let root = cx.focus_handle();
     let menus =
         cx.new(|cx| Presentations::new(root, theme.clone(), strings.clone(), true, window, cx));

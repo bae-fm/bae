@@ -16,7 +16,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
     reason = "the preview places its parts from the left, as its board does"
 )]
 fn help(text: Option<&'static str>, cx: &App) -> AnyElement {
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     let button = GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
         .element(
             Control::new("away", "Not on this device", &cx.focus_handle()).enabled(false),

@@ -28,9 +28,7 @@ fn draw(kinds: &[BridgeIdentifierKind], window: &mut Window, cx: &mut App) -> An
 /// What the previews' rows do when pressed: nothing.
 pub(super) fn actions(window: &mut Window, cx: &mut App) -> PressingActions {
     let strings = window
-        .use_keyed_state("pressing-strings", cx, |_, cx| {
-            cx.new(|_| BaeShotLook::COMPONENT.strings())
-        })
+        .use_keyed_state("pressing-strings", cx, |_, cx| cx.new(|_| BaeShotLook::strings()))
         .read(cx)
         .clone();
     PressingActions {
@@ -50,11 +48,10 @@ pub(super) fn table(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let strings = look.strings();
+    let strings = BaeShotLook::strings();
     let columns = PressingColumns::measure(kinds, pressings, &strings, window);
     let albums = albums(&columns, window, cx);
-    let table =
-        GpuiPressingTable { columns: &columns, theme: look.theme() }.element(albums, &strings, cx);
+    let table = GpuiPressingTable { columns: &columns, theme: BaeShotLook::theme() }
+        .element(albums, &strings, cx);
     preview(div().flex_none().w(px(900.)).child(table))
 }

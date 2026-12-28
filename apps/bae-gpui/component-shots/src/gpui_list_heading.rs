@@ -26,5 +26,5 @@ fn draw(count: Option<&'static str>, see_all: bool, cx: &mut App) -> AnyElement 
         direction: TextDirection::LeftToRight,
     };
     let width = if count.is_some() { px(480.) } else { px(60.) };
-    preview(div().w(width).child(heading.element(BaeShotLook::COMPONENT.theme(), cx)))
+    preview(div().w(width).child(heading.element(BaeShotLook::theme(), cx)))
 }

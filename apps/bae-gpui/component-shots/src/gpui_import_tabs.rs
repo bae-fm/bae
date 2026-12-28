@@ -16,12 +16,11 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 4] = [
 ];
 
 fn draw(tab: BridgeTriageTab, pending: u32, done: u32, skipped: u32, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let strings = cx.new(|_| look.strings());
+    let strings = cx.new(|_| BaeShotLook::strings());
     let tabs = GpuiImportTabs {
         tab,
         counts: Some(BridgeTriageTabCounts { pending, done, skipped }),
-        theme: look.theme(),
+        theme: BaeShotLook::theme(),
         strings,
         on_select: Rc::new(|_, _, _| {}),
     };

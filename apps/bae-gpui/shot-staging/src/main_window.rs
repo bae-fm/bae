@@ -33,7 +33,7 @@ impl MainWindowStage<'_> {
             board,
             host,
             None,
-            || Ok(BaeShotLook::SCREEN.locale()),
+            || Ok(BaeShotLook::locale()),
             |hands| {
                 if active {
                     hands.activate_window()?;

@@ -33,7 +33,7 @@ fn draw(
                 selected: Some(selected.into()),
                 enabled,
                 direction: TextDirection::LeftToRight,
-                theme: BaeShotLook::COMPONENT.theme(),
+                theme: BaeShotLook::theme(),
             },
             segments: labels
                 .iter()

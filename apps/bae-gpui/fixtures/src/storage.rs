@@ -814,7 +814,7 @@ impl StorageBoard {
     pub fn host(self) -> FakeBridgeHost {
         let mut library = FakeLibrary::new("library-1");
         // The side of the cover in a storage row.
-        let pixels = ImageStore::<()>::pixel_width(24., BaeShotLook::SCREEN.scale);
+        let pixels = ImageStore::<()>::pixel_width(24., BaeShotLook::SCALE);
         for release in &self.releases {
             let image = cover(release);
             let content = ImageContent::from(BridgeCoverImageSource::Library { image });

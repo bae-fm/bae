@@ -54,8 +54,8 @@ pub(super) fn open_failure(library_id: &str) -> LoadError {
 /// The row's line while its library leaves this computer.
 pub(super) fn leaving(window: &mut Window, cx: &mut App) -> Entity<GpuiProgressContainer> {
     let held = window.use_keyed_state("welcome-leaving", cx, |_, cx| {
-        let theme = GpuiWindowTheme::fixed(BaeShotLook::COMPONENT.theme(), cx);
-        let strings = cx.new(|_| BaeShotLook::COMPONENT.strings());
+        let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
+        let strings = cx.new(|_| BaeShotLook::strings());
         let view = cx.new(|cx| {
             GpuiProgressContainer::new(
                 strings,
@@ -95,7 +95,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
         libraries: listed,
         choose: choose(),
         stack,
-        theme: BaeShotLook::COMPONENT.theme(),
+        theme: BaeShotLook::theme(),
         strings,
     };
     preview(div().w_full().flex().justify_center().child(list))

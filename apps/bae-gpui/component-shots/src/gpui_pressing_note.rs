@@ -12,5 +12,5 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 
 fn draw(warning: bool, cx: &App) -> AnyElement {
     let note = GpuiPressingNote { text: "The release lists no tracks.".into(), warning };
-    preview(note.element(BaeShotLook::COMPONENT.theme(), TextDirection::LeftToRight, cx))
+    preview(note.element(BaeShotLook::theme(), TextDirection::LeftToRight, cx))
 }

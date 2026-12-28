@@ -54,8 +54,7 @@ pub(super) fn header(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let (theme, strings) = (look.theme(), look.strings());
+    let (theme, strings) = (BaeShotLook::theme(), BaeShotLook::strings());
     let cover = bae_gpui_bae_kit::BridgePlaylistCover::Grid {
         covers: TITLES
             .map(|title| {

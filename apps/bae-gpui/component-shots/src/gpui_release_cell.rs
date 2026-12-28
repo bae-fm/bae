@@ -31,10 +31,9 @@ fn draw(window: &mut Window, cx: &mut App) -> AnyElement {
         images
     });
     let images = images.read(cx).clone();
-    let look = BaeShotLook::COMPONENT;
     let cover = cover();
     let cell = GpuiReleaseCell { title: ALBUM.into(), cover: Some(&cover) };
-    let cell = cell.element(&images, &look.strings(), look.theme(), window, cx);
+    let cell = cell.element(&images, &BaeShotLook::strings(), BaeShotLook::theme(), window, cx);
     preview(div().w_full().px(ThemeSpace::EDGE).child(cell))
 }
 

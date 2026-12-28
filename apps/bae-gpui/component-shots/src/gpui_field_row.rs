@@ -27,8 +27,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
 ];
 
 fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let theme = look.theme();
+    let theme = BaeShotLook::theme();
     let direction = TextDirection::LeftToRight;
     let options = EditorOptions {
         id: "name".into(),
@@ -68,5 +67,5 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
         rows.push(BoxRow::Row(Box::new(GpuiRow::new("Home music"))));
     }
     rows.push(BoxRow::Control(row.into_any_element()));
-    preview(GpuiBox { rows, empty: None }.element(theme, &look.strings(), window, cx))
+    preview(GpuiBox { rows, empty: None }.element(theme, &BaeShotLook::strings(), window, cx))
 }

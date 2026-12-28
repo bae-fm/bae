@@ -95,7 +95,7 @@ fn thumbnail_alone(
     large: Result<Option<Vec<u8>>, BridgeError>,
 ) {
     // The strip asks for each picture at twice its height.
-    let pixels = ImageStore::<FakeImages>::pixel_width(112., BaeShotLook::SCREEN.scale);
+    let pixels = ImageStore::<FakeImages>::pixel_width(112., BaeShotLook::SCALE);
     let picture = board_picture_bytes(ALBUM);
     library.images.answer_picture(source.clone(), pixels, BridgePictureFit::Contain, Ok(picture));
     library.images.answer_picture_at_every_size(source, large);

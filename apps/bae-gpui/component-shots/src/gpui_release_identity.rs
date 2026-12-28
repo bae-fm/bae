@@ -102,29 +102,28 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 8] = [
 ];
 
 fn slots(row: Row) -> ReleaseIdentitySlots {
-    let look = BaeShotLook::COMPONENT;
     let cover: ReleaseSlot = Rc::new(move |window, cx| {
         let artwork = Artwork {
             mask: ArtworkMask::Rounded(bae_gpui_bae_kit::theme::ThemeRadius::ARTWORK),
-            ..Artwork::square(ReleaseMetadataLayout::COVER_SIZE, look.theme())
+            ..Artwork::square(ReleaseMetadataLayout::COVER_SIZE, BaeShotLook::theme())
         };
         if !row.cover {
             return artwork.face(None, None, cx);
         }
         // The editor's cover well opens the change of the cover.
         let picture = board_picture(TITLE, ReleaseMetadataLayout::COVER_SIZE, window, cx);
-        let name = text!(&look.strings(), Localizable, "Change cover").into_owned();
+        let name = text!(&BaeShotLook::strings(), Localizable, "Change cover").into_owned();
         let focus = kept_focus("change-cover", window, cx);
         let control = Control::new("change-cover", name, &focus).enabled(!row.cover_off);
         let face = div().child(artwork.face(Some(picture), None, cx));
-        let view = control.element(face, Role::Button, look.theme());
+        let view = control.element(face, Role::Button, BaeShotLook::theme());
         control.pressed_button(view, OnReturn::PassOn, |_, _| {}, cx).into_any_element()
     });
     let audio_facts: OptionalReleaseSlot = Rc::new(move |_, cx| {
         row.details.then(|| {
             GpuiThemeTextStyle::DETAIL
                 .styled_div(true)
-                .text_color(look.theme().color(GpuiThemeColor::TEXT_TERTIARY))
+                .text_color(BaeShotLook::theme().color(GpuiThemeColor::TEXT_TERTIARY))
                 .child(shown_text("FLAC · 44.1 kHz · 16-bit · Stereo", cx))
                 .into_any_element()
         })
@@ -138,13 +137,12 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
     let stack = stack(window, cx);
     let shown_stack = stack.clone();
     let identity = window.use_keyed_state("release-identity", cx, |window, cx| {
-        let look = BaeShotLook::COMPONENT;
         let setup = ReleaseFieldsSetup {
             writer: ReleaseFieldWriter::new(|_, _, _| Task::ready(Ok(()))),
             commands: EditingCommitCommands::new(cx),
             stack,
-            strings: cx.new(|_| look.strings()),
-            theme: GpuiWindowTheme::fixed(look.theme(), cx),
+            strings: cx.new(|_| BaeShotLook::strings()),
+            theme: GpuiWindowTheme::fixed(BaeShotLook::theme(), cx),
         };
         let values = BridgeRawReleaseEdit {
             album_title: row.title.into(),

@@ -114,9 +114,9 @@ fn draw(shown: Shown, window: &mut Window, cx: &mut App) -> AnyElement {
         side_pane: div().into_any_element(),
         playback_bar: playback_bar::view(shown.bar, window, cx).into_any_element(),
         direction: TextDirection::LeftToRight,
-        theme: BaeShotLook::COMPONENT.theme(),
+        theme: BaeShotLook::theme(),
     };
-    let theme = BaeShotLook::COMPONENT.theme();
+    let theme = BaeShotLook::theme();
     let frame = GpuiWindow::new(cx).bare_frame(
         WindowFrame::Client {
             maximized: false,

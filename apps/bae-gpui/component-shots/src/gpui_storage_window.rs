@@ -10,7 +10,7 @@ use bae_gpui_services::{
     app_error_alert::AppErrorAlert, desktop_services::DesktopServices, output_store::OutputStore,
     outputs::Outputs, settings_navigation::SettingsNavigation, ui_store::UiStore,
 };
-use bae_gpui_shots_harness::Scene;
+use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use bae_gpui_storage_manager::{
     ChooseFolder, GpuiStorageWindow, StorageWindowApp, StorageWindowLibrary,
 };
@@ -95,12 +95,11 @@ pub(super) fn settle(
 fn draw(board: Option<fn() -> StorageBoard>, window: &mut Window, cx: &mut App) -> AnyElement {
     let library = board.map(|board| preview_library(board, window, cx));
     let shown = window.use_keyed_state("storage-window", cx, |window, cx| {
-        let look = bae_gpui_shots_harness::BaeShotLook::COMPONENT;
         let (strings, theme) = match &library {
             Some(library) => (library.chips.strings.clone(), library.chips.theme.clone()),
             None => (
-                cx.new(|_| look.strings()),
-                bae_gpui_bae_kit::theme::GpuiWindowTheme::fixed(look.theme(), cx),
+                cx.new(|_| BaeShotLook::strings()),
+                bae_gpui_bae_kit::theme::GpuiWindowTheme::fixed(BaeShotLook::theme(), cx),
             ),
         };
         let alert = cx.new(AppErrorAlert::new);

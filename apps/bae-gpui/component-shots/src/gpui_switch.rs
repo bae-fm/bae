@@ -16,7 +16,7 @@ fn draw(on: bool, enabled: bool, cx: &App) -> AnyElement {
             control: Control::new("restore-on-launch", "Restore on launch", &cx.focus_handle())
                 .enabled(enabled),
             on,
-            theme: BaeShotLook::COMPONENT.theme(),
+            theme: BaeShotLook::theme(),
         }
         .on_change(|_, _, _| {}, cx),
     )

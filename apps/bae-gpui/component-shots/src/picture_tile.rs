@@ -45,8 +45,7 @@ fn draw(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let mut artwork = Artwork { selected, ..Artwork::square(px(72.), look.theme()) };
+    let mut artwork = Artwork { selected, ..Artwork::square(px(72.), BaeShotLook::theme()) };
     if round {
         artwork.mask = ArtworkMask::Round;
     }
@@ -60,11 +59,11 @@ fn draw(
             Control::new("source-picture", "Discogs", &cx.focus_handle()),
             |style| style.face(Some(image), None, cx),
             |_, _| {},
-            &look.strings(),
+            &BaeShotLook::strings(),
             cx,
         )
     } else {
-        tile.element(|style| style.face(Some(image), None, cx), &look.strings(), cx)
+        tile.element(|style| style.face(Some(image), None, cx), &BaeShotLook::strings(), cx)
     };
     preview(tile)
 }

@@ -105,9 +105,8 @@ pub(super) fn settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> gp
 }
 
 fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let theme = look.theme();
-    let strings = look.strings();
+    let theme = BaeShotLook::theme();
+    let strings = BaeShotLook::strings();
     let staged: Entity<Pictures> = window.use_keyed_state("cover-tile", cx, |window, cx| {
         let pictures = Pictures::install(cx);
         let art = GpuiCoverTile::artwork(theme, px(1000.));

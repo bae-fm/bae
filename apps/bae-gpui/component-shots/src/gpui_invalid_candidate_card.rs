@@ -46,7 +46,6 @@ pub(super) fn settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> gp
 }
 
 fn draw(tagged: bool, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let cover = BridgeCoverImageSource::Library {
         image: BridgeImageRef {
             id: "cover".into(),
@@ -88,7 +87,8 @@ fn draw(tagged: bool, window: &mut Window, cx: &mut App) -> AnyElement {
         }),
         cover: tagged.then_some(cover),
     };
-    let card = GpuiInvalidCandidateCard { id: "card".into(), candidate, theme: look.theme() }
-        .element(&images, &look.strings(), window, cx);
+    let card =
+        GpuiInvalidCandidateCard { id: "card".into(), candidate, theme: BaeShotLook::theme() }
+            .element(&images, &BaeShotLook::strings(), window, cx);
     preview(div().w(px(720.)).child(card))
 }

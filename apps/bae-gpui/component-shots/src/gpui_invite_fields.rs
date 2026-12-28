@@ -25,9 +25,8 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 4] = [
 ];
 
 fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let theme = look.theme();
-    let strings = look.strings();
+    let theme = BaeShotLook::theme();
+    let strings = BaeShotLook::strings();
     let fields = window.use_keyed_state("invite-fields", cx, |window, cx| {
         let storage = match state {
             State::S3TheirKey | State::S3MyKey => InviteStorage::S3,
@@ -36,7 +35,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
         };
         let mut fields = GpuiInviteFields::new(
             storage,
-            &cx.new(|_| look.strings()),
+            &cx.new(|_| BaeShotLook::strings()),
             GpuiWindowTheme::fixed(theme, cx),
             window,
             cx,
