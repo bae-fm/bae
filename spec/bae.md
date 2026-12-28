@@ -878,9 +878,9 @@ the grid is grouped by artist, the heading of the artist whose albums are at the
 screen stays pinned there while those albums scroll, as a slim strip of the artist's picture
 and name with no count; it opens the artist like the full heading, and the full heading's
 place in the grid is unchanged. On a Mac the strip stands under the library's heading, and
-the next artist's heading, as it comes up, pushes the strip up and then takes its place. The Albums section of a person's page lists their
-albums oldest first, an album of unknown year after every year, and albums of
-one year by title.
+the next artist's heading, as it comes up, pushes the strip up and then takes its place. The Albums section of a person's page lists the
+albums the library holds, then the ones it lacks (§2.3), each oldest first, an album
+of unknown year after every year, and albums of one year by title.
 
 On macOS, VoiceOver reads each tile's title, artist line and year in that
 order, then offers the tile's *Album options* button, which opens the tile's
@@ -1745,9 +1745,21 @@ is what the Works section lists. The role sections go in the order of Details'
 parts: musicians (performers, instruments, voices), then production roles, then
 any other role, each part by its roles' keys, and an album holding a role on
 several credits is listed once.
+*Albums*, *Works* and the role sections start with the albums and works that the
+library credits the person on. The ones that MusicBrainz or Discogs give the
+person and the library lacks follow, dimmed, by year, one of unknown year after
+every year, and those of one year by title, then by id. bae saves the lists of
+both catalogs with the person's data, so the page shows them offline. A work that
+the library lacks shows the empty cover, and a screen reader says *Not in your
+library* after the words of a row or tile for an album or work that the library
+lacks. A section ends with Discogs' data notice (§2.5, *Discogs' data notice*)
+when Discogs named an album or work that the library lacks among the rows the
+section shows, and the notice opens the Discogs record of the person whose page
+it is.
 Each section heading shows how many tiles or rows the section lists (*Works*
-counts works, not the parts beneath them), and nothing else shows a count but
-the merge preview (below). A section shows two rows of tiles; *Works* shows its
+counts works, not the parts beneath them) and, when the library lacks some of
+them, how many the library holds (*9, 2 in your library*). Nothing else shows a
+count but the merge preview (below). A section shows two rows of tiles; *Works* shows its
 first five works with the parts beneath them, and *Members* and *Member of*
 their first five rows. While the page reads a section's rows, the section keeps
 a place for each row or tile it is to show, as tall as that row or tile, so that
@@ -1756,7 +1768,9 @@ When a row arrives in or leaves a section, the page
 shows the change and the section's new last row in one step. On Windows and
 Linux, resizing the page changes how many tiles fill its two rows. Changing the device language refreshes the bio
 and links independently of the tiles. On a computer, a click on a tile of an *Albums* or role
-section opens that album in the Library's album grid, with its detail open.
+section opens that album in the Library's album grid, with its detail open, when
+the library holds the album. A click or tap on an album or work that the library
+lacks opens a page with what the catalogs say about it.
 When a section lists more, **See all** in its heading
 opens the whole list: on a phone a screen
 pushed over the page, on a computer the card, in the page's place, titled with the section's name and
@@ -1983,7 +1997,8 @@ title follows the person's name, and a failed search says why in the list's
 place, with **Details** and, when another read can help, **Retry**, until the
 read answers again. On iOS a failed search says why in a message. On a Mac a
 screen reader reads the picked person as selected. Picking one shows, before anything merges, both people, each with
-the sections their page has and how many tiles or rows each lists, the one page
+the sections their page has and how many of the library's albums, works or people
+each lists, the one page
 they become with its main picture (the survivor's, else the other's) and the
 sections of both, each counted once for what both list, and asks which of the
 two names the page keeps: on a Mac,
@@ -2368,7 +2383,10 @@ heading its group whether the person is credited on it or not, with its parts
 indented below it; a credited work part of none heads a group of its own, and a
 work is listed once in a group however many of its parts are credited. Groups
 sort by their heading work's title, its parts after it by title. Titles compare
-without case, as the album grid's do. A work shows the cover of its first
+without case, as the album grid's do. The works that the library lacks follow the
+last group in the order that §2.3 gives, and one that is part of a work the
+library holds is listed there too, not in that work's group. A work that an album
+of the library performs shows the cover of its first
 album by title, compared the same way, then by id, among the albums with a
 release that performs it: that album's primary release's cover when the release
 performs the work, otherwise that of the album's first release, in its order,

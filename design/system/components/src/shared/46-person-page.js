@@ -1,4 +1,8 @@
   // ---- Person pages ----
+  // The count after a section heading's title: how many the section lists and, when the library lacks some of them, how many it holds (`inLibrary`).
+  function sectionCount(props) { return props.inLibrary != null ? props.count + ', ' + props.inLibrary + ' in your library' : props.count; }
+  // The name a screen reader gives a row or tile: its words, then Not in your library for an album or work that the library lacks.
+  function rowName(words, notInLibrary) { return words.concat(notInLibrary ? 'Not in your library' : null).filter(Boolean).join(', '); }
 
   // The marks of the sites a page's links go to, each drawn in one colour. Every mark is scaled and centred so it covers the area of a 14-unit square and fits the 16-unit box, so wide marks and round ones look the same size. The globe is for every other site: MusicBrainz, the sites whose owner's terms do not allow their logo as bae draws it, and any other address, such as an artist's own website. apps/BaeKit/SiteMarks.md records each mark's source and terms.
   var SITE_MARKS = {
