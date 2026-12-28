@@ -12,6 +12,11 @@ public enum LibraryRoute: Hashable {
     /// One section of a person's page, whole.
     case personSection(personId: String, kind: BridgePersonSectionKind)
     case work(id: String)
+    /// The page of an album the library lacks, named by the id its catalogs'
+    /// lists give it.
+    case lackedAlbum(itemId: String)
+    /// The page of a work the library lacks, named by its MusicBrainz id.
+    case lackedWork(workKey: String)
     case libraries
     case history
     case playlists
@@ -41,7 +46,9 @@ extension LibraryRoute {
         case .settings: Text("Settings")
         case .settingsPage(let page): page.title
         case .pinning: Text("Pinning")
-        case .album, .albumTrack, .artist, .composer, .personSection, .work, .playlist: nil
+        case .album, .albumTrack, .artist, .composer, .personSection, .work, .lackedAlbum,
+            .lackedWork, .playlist:
+            nil
         // These screens' titles are too long for the back button, which says
         // Back, as the boards draw it.
         case .people, .person, .devices, .listeningHistory: nil

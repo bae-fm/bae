@@ -75,6 +75,7 @@ baekit_swift_library(
         "BridgeHistoryPlay+Identifiable.swift",
         "BridgeHost+InitialLibraries.swift",
         "BridgeInvite+Progress.swift",
+        "BridgeLackedAlbum+ArtistLine.swift",
         "BridgeLibrary+Identifiable.swift",
         "BridgeLibrary+State.swift",
         "BridgeLibraryListing+Stub.swift",

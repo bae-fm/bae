@@ -44,8 +44,9 @@
       });
     };
     var links = list(props.catalogs);
+    var lines = releaseLines(props.release);
     return h('div', { className: cx('bae-pd', 'bae-pd-' + p.platform) },
-      h('div', { className: 'bae-pd-facts' }, releaseLines(props.release).map(function (l) { return h('span', { key: l }, l); })),
+      lines.length ? h('div', { className: 'bae-pd-facts' }, lines.map(function (l) { return h('span', { key: l }, l); })) : null,
       sec('Musicians', musicians), sec('Works', works), sec('Production', roles(props.production)), sec('Other', roles(props.other)),
       links.length ? h('section', { className: 'bae-pd-links', 'aria-label': 'Links' }, links.map(function (l) { return phoneSiteLink(p.platform, l); })) : null,
       props.discogsNotice ? phoneDiscogsDataNotice(p.platform) : null);

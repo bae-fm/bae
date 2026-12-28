@@ -8,7 +8,7 @@ import SwiftUI
 extension ShotScene {
     /// `IosTrackRow`: an album's track, two in a run, the current track playing and paused, and with its artist; a
     /// listed track, two in a run and the current one; History's, with its
-    /// time and who played it; and one a move is writing. The long-pressed
+    /// time and who played it; one a move is writing; and one of an album the library lacks. The long-pressed
     /// row with its menu open has no shot: a shot draws no press.
     static let iosTrackRowScenes: [ShotScene] = [
         component("ios.component.track-row.default") {
@@ -34,6 +34,19 @@ extension ShotScene {
         },
         pictured("ios.component.track-row.no-cover") {
             listedRow(cover: .cover(nil))
+        },
+        // A track of an album the library lacks: no action and no menu.
+        component("ios.component.track-row.still") {
+            IosTrackRow(
+                lead: .position("4"),
+                cover: .none,
+                title: "Low Tide Hours",
+                line: nil,
+                duration: "5:03",
+                current: nil,
+                menu: nil,
+                tap: nil
+            )
         },
         pictured("ios.component.track-row.listed-playing") {
             listedRow(current: .playing)

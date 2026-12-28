@@ -11,16 +11,10 @@ extension View {
     ) -> some View {
         if isNotInLibrary {
             accessibilityLabel(
-                (words + [
-                    String(
-                        localized: "Not in your library",
-                        table: "Person",
-                        bundle: .baeKit
-                    )
-                ])
-                .compactMap { $0 }
-                .filter { !$0.isEmpty }
-                .commaLine
+                (words + [String.notInLibrary])
+                    .compactMap { $0 }
+                    .filter { !$0.isEmpty }
+                    .commaLine
             )
         }
         else {

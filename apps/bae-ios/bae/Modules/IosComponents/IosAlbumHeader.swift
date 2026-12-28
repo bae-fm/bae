@@ -32,7 +32,8 @@ public struct IosReleasePicker {
 /// long. Under them the page's actions, such as Play, span the page.
 /// `unplayable`: only another device holds the files, so Not on this device
 /// and the button that says where it is, which runs `unplayable`, stand where
-/// the page's actions stood.
+/// the page's actions stood. The page of an album the library lacks has
+/// `IosAlbumNotInLibrary` for its actions.
 public struct IosAlbumHeader<Actions: View>: View {
     @CountsBody(IosAlbumHeader.self)
     private var countsBody
@@ -116,7 +117,8 @@ public struct IosAlbumHeader<Actions: View>: View {
                 .foregroundStyle(Theme.textSecondary)
                 .lineLimit(1)
             if let year {
-                Text(verbatim: FactList.separator + year)
+                // An album whose catalog lists no artist shows its year alone.
+                Text(verbatim: artist.isEmpty ? year : FactList.separator + year)
                     .themeText(.body)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize()
@@ -193,6 +195,56 @@ public struct IosAlbumHeader<Actions: View>: View {
         case nil:
             EmptyView()
         }
+    }
+}
+
+/// The head of the page of an album the library lacks: its cover, title,
+/// artist and year, with no rating and no release to pick.
+extension IosAlbumHeader where Actions == IosAlbumNotInLibrary {
+    public init(
+        notInLibraryTitle title: String,
+        artist: String,
+        year: String?,
+        cover: ImageContent?,
+        onViewInLibrary: (() -> Void)?
+    ) {
+        self.init(
+            title: title,
+            artist: artist,
+            year: year,
+            rating: .hidden,
+            cover: cover
+        ) {
+            IosAlbumNotInLibrary(onViewInLibrary: onViewInLibrary)
+        }
+    }
+}
+
+/// Where Play would be on the page of an album the library lacks: Not in your
+/// library, or once the library holds the album, View in library, which runs
+/// `onViewInLibrary`.
+public struct IosAlbumNotInLibrary: View {
+    @CountsBody(IosAlbumNotInLibrary.self)
+    private var countsBody
+
+    let onViewInLibrary: (() -> Void)?
+
+    public var body: some View {
+        Group {
+            if let onViewInLibrary {
+                IosButton(
+                    Text(verbatim: .viewInLibrary),
+                    kind: .plain,
+                    action: onViewInLibrary
+                )
+            }
+            else {
+                Text.notInLibrary
+                    .themeText(.body)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        }
+        .countsLayout(countsBody)
     }
 }
 

@@ -8,8 +8,10 @@ public enum IosTrackLead {
     case none
     /// The track's number, as the album page leads its rows, starting at its
     /// column's start: on the current
-    /// track the speaker while it plays and play while it is paused.
-    case position(String)
+    /// track the speaker while it plays and play while it is paused. A list
+    /// whose numbers are longer than a track's gives the `column` that fits
+    /// its widest (``positionColumn(of:dynamicTypeSize:)``).
+    case position(String, column: CGFloat = ThemeSize.lead)
     /// The time the track played, right-aligned in a column before the cover,
     /// as History leads its rows.
     case time(String)
@@ -26,7 +28,9 @@ public enum IosTrackLead {
 /// or opens its album, as the list says. The title is in the accent on the
 /// row of the current track, whose `current` says what playback does with
 /// it. No line divides the rows. `dragging` draws the row a move is
-/// writing, raised over the rows on the elevated fill.
+/// writing, raised over the rows on the elevated fill. A row with no `tap`,
+/// as of a track of an album the library lacks, opens and plays nothing, and
+/// its words are plain texts.
 public struct IosTrackRow: View {
     @CountsBody(IosTrackRow.self)
     private var countsBody
@@ -40,7 +44,7 @@ public struct IosTrackRow: View {
     private let current: BridgeCurrentTrackState?
     private let isDragging: Bool
     private let menu: IosTrackMenuActions?
-    private let tap: () -> Void
+    private let tap: (() -> Void)?
 
     @Environment(\.trackMenuPresenter)
     private var presenter
@@ -68,7 +72,7 @@ public struct IosTrackRow: View {
         current: BridgeCurrentTrackState?,
         dragging: Bool = false,
         menu: IosTrackMenuActions?,
-        tap: @escaping () -> Void
+        tap: (() -> Void)?
     ) {
         self.lead = lead
         self.cover = cover
@@ -93,38 +97,33 @@ public struct IosTrackRow: View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
         let isOpen = presenter?.open?.row == rowId
-        let row = Button {
-            // The finger that opened the menu lifts over the row: not a tap.
-            if presenter?.open?.row != rowId { tap() }
-        } label: {
-            content
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .padding(.horizontal, ThemeSpace.edge)
-        .frame(minHeight: Self.height)
-        .background {
-            RoundedRectangle(cornerRadius: ThemeRadius.card)
-                .fill(Theme.surfaceElevated)
-                .padding(.horizontal, ThemeSpace.related)
-                .opacity(isOpen ? 1 : 0)
-        }
-        .background {
-            // The lifted row's box casts its one shadow: a shadow on the row
-            // itself would give each thing in it a shadow of its own.
-            Rectangle()
-                .fill(isDragging ? Theme.surfaceElevated : Theme.background)
-                .shadow(color: isDragging ? Theme.shadow : .clear, radius: 12, y: 8)
-        }
-        .background {
-            if let menu {
-                IosRowLongPress { frame in
-                    presenter?.show(row: rowId, actions: menu, frame: frame)
-                } moved: {
-                    presenter?.close(row: rowId)
+        let row =
+            tappable
+            .accessibilityElement(children: .combine)
+            .padding(.horizontal, ThemeSpace.edge)
+            .frame(minHeight: Self.height)
+            .background {
+                RoundedRectangle(cornerRadius: ThemeRadius.card)
+                    .fill(Theme.surfaceElevated)
+                    .padding(.horizontal, ThemeSpace.related)
+                    .opacity(isOpen ? 1 : 0)
+            }
+            .background {
+                // The lifted row's box casts its one shadow: a shadow on the row
+                // itself would give each thing in it a shadow of its own.
+                Rectangle()
+                    .fill(isDragging ? Theme.surfaceElevated : Theme.background)
+                    .shadow(color: isDragging ? Theme.shadow : .clear, radius: 12, y: 8)
+            }
+            .background {
+                if let menu {
+                    IosRowLongPress { frame in
+                        presenter?.show(row: rowId, actions: menu, frame: frame)
+                    } moved: {
+                        presenter?.close(row: rowId)
+                    }
                 }
             }
-        }
         Group {
             if let menu {
                 row
@@ -137,6 +136,24 @@ public struct IosTrackRow: View {
         // A lifted row's shadow draws over the rows after it in the stack.
         .zIndex(isDragging ? 1 : 0)
         .onDisappear { presenter?.close(row: rowId) }
+    }
+
+    /// The row's words, as the button that runs `tap` when there is one.
+    @ViewBuilder
+    private var tappable: some View {
+        if let tap {
+            Button {
+                // The finger that opened the menu lifts over the row: not a
+                // tap.
+                if presenter?.open?.row != rowId { tap() }
+            } label: {
+                content
+            }
+            .buttonStyle(.plain)
+        }
+        else {
+            content
+        }
     }
 
     private var content: some View {
@@ -184,7 +201,7 @@ public struct IosTrackRow: View {
         switch lead {
         case .none:
             EmptyView()
-        case .position(let position):
+        case .position(let position, let column):
             Group {
                 if let current {
                     // A track that loads draws as playing, as the transport
@@ -202,7 +219,7 @@ public struct IosTrackRow: View {
                         .foregroundStyle(Theme.textSecondary)
                 }
             }
-            .frame(width: ThemeSize.lead, alignment: .leading)
+            .frame(width: column, alignment: .leading)
         case .time(let time):
             Text(verbatim: time)
                 .themeText(.detail)

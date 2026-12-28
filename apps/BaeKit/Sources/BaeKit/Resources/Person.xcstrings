@@ -5182,6 +5182,352 @@
           }
         }
       }
+    },
+    "View in library" : {
+      "comment" : "The page of an album or work the library lacked: the link to it once the library holds it",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "العرض في المكتبة"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Преглед в библиотеката"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazit v knihovně"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vis i biblioteket"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View in library"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Bibliothek anzeigen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Προβολή στη βιβλιοθήκη"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver en la biblioteca"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Näytä kirjastossa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir dans la bibliothèque"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הצג בספרייה"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prikaži u fonoteci"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megtekintés a könyvtárban"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vedi nella libreria"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブラリで表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "라이브러리에서 보기"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vis i biblioteket"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weergeven in bibliotheek"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokaż w bibliotece"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver na biblioteca"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver na biblioteca"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vezi în bibliotecă"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobraziť v knižnici"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visa i biblioteket"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kitaplıkta görüntüle"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переглянути в бібліотеці"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在库中查看"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在資料庫中檢視"
+          }
+        }
+      }
+    },
+    "bae on this phone has no Discogs API key. Open this page in bae on a computer that has one." : {
+      "comment" : "A phone's page of an album the library lacks, listed on Discogs, which the phone cannot read",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يملك bae على هذا الهاتف مفتاح API لـ Discogs. افتح هذه الصفحة في bae على حاسوب لديه مفتاح."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae на този телефон няма API ключ за Discogs. Отворете тази страница в bae на компютър, който има ключ."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae v tomto telefonu nemá API klíč pro Discogs. Otevřete tuto stránku v bae na počítači, který ho má."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae på denne telefon har ingen API-nøgle til Discogs. Åbn denne side i bae på en computer, der har en."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae auf diesem Telefon hat keinen Discogs-API-Schlüssel. Öffne diese Seite in bae auf einem Computer, der einen hat."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το bae σε αυτό το τηλέφωνο δεν έχει κλειδί API του Discogs. Ανοίξτε αυτήν τη σελίδα στο bae σε υπολογιστή που έχει."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae on this phone has no Discogs API key. Open this page in bae on a computer that has one."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae en este teléfono no tiene una clave de API de Discogs. Abre esta página en bae en un ordenador que tenga una."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämän puhelimen baessa ei ole Discogsin API-avainta. Avaa tämä sivu baessa tietokoneella, jossa sellainen on."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae sur ce téléphone n’a pas de clé d’API Discogs. Ouvrez cette page dans bae sur un ordinateur qui en a une."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ל-bae בטלפון הזה אין מפתח API של Discogs. יש לפתוח את הדף הזה ב-bae במחשב שיש לו מפתח."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae na ovom telefonu nema API ključ za Discogs. Otvorite ovu stranicu u baeu na računalu koje ga ima."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A telefonon a bae-nek nincs Discogs API-kulcsa. Nyisd meg ezt az oldalt a bae-ben olyan számítógépen, amelyen van."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae su questo telefono non ha una chiave API di Discogs. Apri questa pagina in bae su un computer che ne ha una."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このスマートフォンの bae には Discogs の API キーがありません。キーを設定したコンピュータの bae でこのページを開いてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 휴대전화의 bae에는 Discogs API 키가 없습니다. 키가 있는 컴퓨터의 bae에서 이 페이지를 여세요."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae på denne telefonen har ingen API-nøkkel til Discogs. Åpne denne siden i bae på en datamaskin som har en."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae op deze telefoon heeft geen Discogs-API-sleutel. Open deze pagina in bae op een computer die er een heeft."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae na tym telefonie nie ma klucza API Discogs. Otwórz tę stronę w bae na komputerze, który go ma."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae neste telefone não tem uma chave de API do Discogs. Abra esta página no bae em um computador que tenha uma."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae neste telemóvel não tem uma chave de API do Discogs. Abra esta página no bae num computador que tenha uma."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae de pe acest telefon nu are o cheie API Discogs. Deschide această pagină în bae pe un computer care are una."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae v tomto telefóne nemá kľúč API pre Discogs. Otvorte túto stránku v bae na počítači, ktorý ho má."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae på den här telefonen har ingen API-nyckel till Discogs. Öppna den här sidan i bae på en dator som har en."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu telefondaki bae’de Discogs API anahtarı yok. Bu sayfayı, anahtarı olan bir bilgisayardaki bae’de açın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae на цьому телефоні не має ключа API Discogs. Відкрийте цю сторінку в bae на комп’ютері, який його має."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此手机上的 bae 没有 Discogs API 密钥。请在装有密钥的电脑上的 bae 中打开此页面。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此手機上的 bae 沒有 Discogs API 金鑰。請在具有金鑰的電腦上的 bae 中打開此頁面。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

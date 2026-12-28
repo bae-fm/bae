@@ -8,8 +8,8 @@ import SwiftUI
 extension ShotScene {
     /// `IosAlbumHeader` with the preview's slot for its actions: with its
     /// cover; with four stars, a heart, and a library that rates no albums;
-    /// for an album only another device holds; with no cover; with two
-    /// releases; and with long words.
+    /// for an album only another device holds; for an album the library lacks;
+    /// with no cover; with two releases; and with long words.
     static let iosAlbumHeaderScenes: [ShotScene] = [
         header("ios.component.album-header.default"),
         header("ios.component.album-header.rating", rating: .stars(mine: .four, raters: nil)),
@@ -30,6 +30,15 @@ extension ShotScene {
             ) {
                 EmptyView()
             }
+        },
+        pictured("ios.component.album-header.not-in-library") {
+            IosAlbumHeader(
+                notInLibraryTitle: "Low Tide Hours",
+                artist: "Mara Quill",
+                year: "1992",
+                cover: picture("Low Tide Hours"),
+                onViewInLibrary: nil
+            )
         },
         header("ios.component.album-header.no-cover", cover: false),
         header(

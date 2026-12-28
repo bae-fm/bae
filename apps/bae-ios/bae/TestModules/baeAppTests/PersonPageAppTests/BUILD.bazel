@@ -7,6 +7,8 @@ bae_ios_swift_test_library(
         "PersonMergeFinderTests.swift",
         "PersonPageTests.swift",
         "PersonPageTests+Discogs.swift",
+        "PersonPageTests+LackedPageLinks.swift",
+        "PersonPageTests+LackedPages.swift",
         "PersonPageTests+Listing.swift",
     ],
     module_name = "PersonPageAppTests",

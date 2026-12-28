@@ -145,7 +145,7 @@
   }
 
   // The row every iOS track list draws, configured by place: an album's tracks, a playlist's, the queue's, History's, search's and a work's recordings. One button plays or opens the track, as VoiceOver reads it, its words joined. The row has no More button: a long press opens the track menu (`menu` draws the row pressed with the menu open under it, and `menu: 'above'` over it, for a row near the screen's foot; `remove` adds the list's removal). iOS draws the open menu as a context menu, and VoiceOver reaches only the menu while it is open.
-  // The album page gives `position`: the lead is the track's number, or on the current track the speaker while it plays and play while it is paused, and the line under the title is the artist when it differs from the album's. Every other list gives no `position`: the album's cover (`album`) leads the row, set after the time it played in History (`time`), and the line under the title is the artist and the album joined by a comma. `current` draws the playing track's title in the accent. `who` adds the picture of the person who played it, before the length. `dragging` lifts the row off the list while a long press moves it.
+  // The album page gives `position`: the lead is the track's number, or on the current track the speaker while it plays and play while it is paused, and the line under the title is the artist when it differs from the album's. Every other list gives no `position`: the album's cover (`album`) leads the row, set after the time it played in History (`time`), and the line under the title is the artist and the album joined by a comma. `current` draws the playing track's title in the accent. `who` adds the picture of the person who played it, before the length. `dragging` lifts the row off the list while a long press moves it. `still` draws a row that plays nothing, as a track of an album that the library lacks: no button, its words plain text.
   function IosTrackRow(props) {
     var albumPage = props.position != null;
     var line = [props.artist, albumPage ? null : props.album].filter(Boolean).join(', ');
@@ -153,7 +153,7 @@
     var menuRef = React.useRef(null);
     useModalMenu(menuRef, !!props.menu);
     return h('div', { className: cx('bae-i-track', !albumPage && 'bae-i-track-listed', props.time && 'bae-i-track-timed', props.dragging && 'bae-i-track-dragging', props.menu && 'bae-i-track-pressed') },
-      h('div', { className: 'bae-i-track-tap', role: 'button', 'aria-label': [lead, props.title, line, props.who, props.duration].filter(Boolean).join(', ') },
+      h('div', { className: 'bae-i-track-tap', role: props.still ? null : 'button', 'aria-label': props.still ? null : [lead, props.title, line, props.who, props.duration].filter(Boolean).join(', ') },
         albumPage ? h(IosTrackLead, { position: props.position, current: props.current, playing: props.playing })
           : props.time ? h('span', { className: 'bae-i-track-timecol' }, props.time) : null,
         albumPage ? null : h(Artwork, { title: props.album || props.title, size: 'size-row-artwork-ios', radius: 'radius-artwork', missing: props.noCover }),
@@ -166,12 +166,12 @@
       props.menu ? h('span', { className: cx('bae-i-track-menu', props.menu === 'above' && 'bae-i-track-menu-above'), ref: menuRef }, iosTrackMenu({ context: true, goToAlbum: !albumPage, remove: props.remove, place: props.menu === 'above' ? { bottom: 0, right: 0 } : { top: 0, right: 0 } })) : null);
   }
 
-  // The album page's head, stacked and centred, so its buttons never move with the title's length: the 240-point cover, the title, then the artist and the year (" · " between them) with the rating after them (`rating`, `ratingSystem`). `release`, given when the album holds more than one release, names the release shown, as a tinted `IosPullDownButton` after the year that opens the menu of the album's releases; it wraps under the line, centred, when the line is long. Under them Play (the children, a `large` IosButton) spans the page. The album's other actions are in the bar's More menu. `unplayable`: only another device holds the files, so Not on this device and the button that names the device stand where Play stood.
+  // The album page's head, stacked and centred, so its buttons never move with the title's length: the 240-point cover (a button that opens the gallery, but not on the page of an album that the library lacks, `notInLibrary`), the title, then the artist and the year (" · " between them) with the rating after them (`rating`, `ratingSystem`). `release`, given when the album holds more than one release, names the release shown, as a tinted `IosPullDownButton` after the year that opens the menu of the album's releases; it wraps under the line, centred, when the line is long. Under them Play (the children, a `large` IosButton) spans the page. The album's other actions are in the bar's More menu. `unplayable`: only another device holds the files, so Not on this device and the button that names the device stand where Play stood.
   function IosAlbumHeader(props) {
     var artist = useIosTruncatedTextWidth();
     var mark = albumMark(props.rating, props.ratingSystem, 13, 'bae-i-albumhead-mark', 'ios');
     return h('div', { className: 'bae-i-albumhead' },
-      h('div', { className: 'bae-i-albumhead-cover', role: props.noCover ? null : 'button', 'aria-label': props.noCover ? null : props.title }, h(Artwork, { title: props.title, seed: props.album, size: 240, radius: 'radius-cover', missing: props.noCover })),
+      h('div', { className: 'bae-i-albumhead-cover', role: props.noCover || props.notInLibrary ? null : 'button', 'aria-label': props.noCover || props.notInLibrary ? null : props.title }, h(Artwork, { title: props.title, seed: props.album, size: 240, radius: 'radius-cover', missing: props.noCover })),
       h('div', { className: 'bae-i-albumhead-title' }, props.title),
       h('div', { className: 'bae-i-albumhead-byline' },
         h('div', { className: 'bae-i-albumhead-artist-line' },

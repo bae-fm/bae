@@ -6714,6 +6714,54 @@
    "x": 3374,
    "y": 137290
   },
+  "ios.library.person.lacked-album.dc.html": {
+   "h": 1800,
+   "page": "home",
+   "title": "Person, an album the library lacks",
+   "w": 402,
+   "x": 3856,
+   "y": 137290
+  },
+  "ios.library.person.lacked-album-fetching.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person, an album the library lacks on its first load",
+   "w": 402,
+   "x": 4338,
+   "y": 137290
+  },
+  "ios.library.person.lacked-album-unreachable.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person, an album the library lacks, offline",
+   "w": 402,
+   "x": 4820,
+   "y": 137290
+  },
+  "ios.library.person.lacked-work.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person, a work the library lacks",
+   "w": 402,
+   "x": 5302,
+   "y": 137290
+  },
+  "ios.library.person.lacked-work-fetching.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person, a work the library lacks on its first load",
+   "w": 402,
+   "x": 5784,
+   "y": 137290
+  },
+  "ios.library.person.lacked-work-unreachable.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person, a work the library lacks, offline",
+   "w": 402,
+   "x": 6266,
+   "y": 137290
+  },
   "ios.library.person.scrolled-half.dc.html": {
    "h": 874,
    "page": "home",
@@ -14912,6 +14960,12 @@
   "gpui.library.person.lacked-work.dc.html",
   "gpui.library.person.lacked-work-fetching.dc.html",
   "gpui.library.person.lacked-work-unreachable.dc.html",
+  "ios.library.person.lacked-album.dc.html",
+  "ios.library.person.lacked-album-fetching.dc.html",
+  "ios.library.person.lacked-album-unreachable.dc.html",
+  "ios.library.person.lacked-work.dc.html",
+  "ios.library.person.lacked-work-fetching.dc.html",
+  "ios.library.person.lacked-work-unreachable.dc.html",
   "gpui.library.person.scrolled.dc.html",
   "gpui.library.composers.dc.html",
   "gpui.library.composers.empty.dc.html",

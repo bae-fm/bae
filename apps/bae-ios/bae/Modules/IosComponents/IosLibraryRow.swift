@@ -95,9 +95,9 @@ public struct IosLibraryRow: View {
             if let action {
                 Button(action: action) { content }
                     .buttonStyle(IosLibraryRowPressStyle())
-            }
-            else if isNotInLibrary {
-                content.accessibilityElement(children: .combine)
+                    // The trailing words' priority orders them within the
+                    // row, so the row keeps its own place among its siblings.
+                    .accessibilitySortPriority(0)
             }
             else {
                 // The sort that reads the trailing words after the subtitle

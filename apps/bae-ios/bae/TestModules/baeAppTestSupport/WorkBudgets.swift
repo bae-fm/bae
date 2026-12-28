@@ -412,6 +412,7 @@ enum Interaction: Hashable {
     case openWorkFromPerson
     /// Tapping a part on a person’s page opens its work.
     case openPartFromPerson
+    case lackedPage(LackedPageInteraction)
     /// Choosing Edit opens the person’s editor.
     case openPersonEditor
     /// Tapping Cancel closes the editor without writing.
@@ -627,6 +628,10 @@ enum WorkBudgets: WorkBudgetTable {
             openTrackFromSearchExceptions,
             openWorkFromAlbumDetailsExceptions,
             openWorkFromPersonExceptions,
+            openLackedAlbumExceptions,
+            openLackedWorkExceptions,
+            openAlbumFromLackedAlbumExceptions,
+            tapOnLackedPageExceptions,
             openWorkFromSearchExceptions,
             pickAlbumPictureExceptions,
             pickAlbumReleaseExceptions,

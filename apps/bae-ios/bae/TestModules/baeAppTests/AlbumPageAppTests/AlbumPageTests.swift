@@ -278,6 +278,40 @@ final class AlbumPageTests: HostedTestCase {
 
 extension AlbumPageTests {
     @objc
+    func testAWorkInTheDetailsThatTheLibraryLacksOpensItsPage() async throws {
+        let fixture = AlbumPageFixture.page(extended: true)
+        var details = try XCTUnwrap(fixture.details)
+        details.creditSections = [
+            .works(
+                heading: .works,
+                works: [
+                    BridgeDetailsWork(
+                        workId: "harbor-study",
+                        title: "Harbor Study",
+                        depth: 0,
+                        page: .lacked(workKey: "harbor-study"),
+                        composers: nil,
+                        tracks: nil
+                    )
+                ]
+            )
+        ]
+        let (library, screen) = try await albumScreen(pages: [
+            FakeAlbumPage(
+                page: fixture.page,
+                storage: fixture.storage,
+                details: details,
+                credits: fixture.credits
+            )
+        ])
+        try await screen.scrollToEnd()
+        try await screen.checkWork(.lackedPage(.openLackedWorkFromHeldAlbum)) {
+            try await screen.tap(.any(starting: "Harbor Study"))
+        }
+        assertCall("lackedWork.setId", "harbor-study", in: library)
+    }
+
+    @objc
     func testTheDiscogsNoticeInTheDetailsOpensItsPage() async throws {
         let page = try XCTUnwrap(URL(string: "https://example.com/discogs"))
         var opened: [URL] = []

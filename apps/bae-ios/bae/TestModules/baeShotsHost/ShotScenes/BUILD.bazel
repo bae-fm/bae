@@ -30,6 +30,7 @@ bae_ios_swift_test_library(
         "ShotScene+Components.swift",
         "ShotScene+Gallery.swift",
         "ShotScene+History.swift",
+        "ShotScene+LackedPages.swift",
         "ShotScene+Library.swift",
         "ShotScene+LibraryPages.swift",
         "ShotScene+People.swift",

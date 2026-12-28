@@ -146,16 +146,12 @@ struct MacAlbumHeader: View {
             case .details(let release, _):
                 MacReleaseLines(release: release)
             case .notInLibrary:
-                Text(
-                    "Not in your library",
-                    tableName: "Person",
-                    bundle: .baeKit
-                )
-                .foregroundStyle(Theme.textSecondary)
-                .modifier(WhereActionsStand())
+                Text.notInLibrary
+                    .foregroundStyle(Theme.textSecondary)
+                    .modifier(WhereActionsStand())
             case .inLibrary(let view):
                 MacLinkText(
-                    text: String(localized: "View in library"),
+                    text: .viewInLibrary,
                     tint: Theme.accent,
                     action: view
                 )

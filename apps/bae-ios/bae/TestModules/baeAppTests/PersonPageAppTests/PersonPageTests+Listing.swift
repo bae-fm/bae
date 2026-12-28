@@ -16,8 +16,9 @@ extension PersonPageTests {
 
         XCTAssertNotNil(screen.find(.any(containing: "4, 3 in your library")))
         XCTAssertEqual(order(of: Self.albumTitles, on: screen), Self.albumTitles)
-        XCTAssertNotNil(screen.find(.any(starting: Self.lackedAlbumWords)))
-        XCTAssertNil(screen.find(.button(starting: Self.lackedAlbum.title)))
+        // A row of an album the library lacks reads as a button, which opens
+        // its page.
+        XCTAssertNotNil(screen.find(.button(starting: Self.lackedAlbumWords)))
         let held = try XCTUnwrap(screen.find(.button(starting: Self.albumTitles[0])))
         XCTAssertFalse(held.label.contains("Not in your library"))
     }
@@ -29,9 +30,8 @@ extension PersonPageTests {
         XCTAssertNotNil(screen.find(.any(containing: "3, 2 in your library")))
         XCTAssertEqual(order(of: Self.workTitles, on: screen), Self.workTitles)
         XCTAssertNotNil(
-            screen.find(.any(starting: "Unwritten Reach, Idrava Pellint, Not in your library"))
+            screen.find(.button(starting: "Unwritten Reach, Idrava Pellint, Not in your library"))
         )
-        XCTAssertNil(screen.find(.button(starting: "Unwritten Reach")))
         let catalogued = try XCTUnwrap(screen.find(.button(starting: "Tide Survey")))
         XCTAssertFalse(catalogued.label.contains("Not in your library"))
 
@@ -133,9 +133,8 @@ extension PersonPageTests {
         }
         try await screen.untilSettled()
 
-        XCTAssertNil(screen.find(.button(starting: item.title)))
         XCTAssertNil(screen.find(.any(containing: "Try loading the image again")))
-        XCTAssertNotNil(screen.find(.any(starting: Self.lackedAlbumWords)))
+        XCTAssertNotNil(screen.find(.button(starting: Self.lackedAlbumWords)))
     }
 
     /// The titles of the artist's albums, the library's three and then the one

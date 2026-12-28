@@ -182,7 +182,7 @@ enum BoardDetails {
         )
     }
 
-    private static func work(
+    static func work(
         _ title: String,
         depth: UInt32 = 0,
         composers: [String] = [],

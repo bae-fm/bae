@@ -96,6 +96,7 @@ bae_ios_swift_library(
         "IosTextField.swift",
         "IosThumbnailStrip.swift",
         "IosTrackCredits.swift",
+        "IosTrackLead+PositionColumn.swift",
         "IosTrackMenuLayer.swift",
         "IosTrackMore.swift",
         "IosTrackRow.swift",

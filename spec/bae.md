@@ -1952,21 +1952,31 @@ says why, naming the catalog that failed:
   the catalog did not answer or was busy, or the device has no usable network.
   bae reads again after a wait that grows, and once the device has a network.
 - *Discogs needs an API key. Add one in import settings.* when the album is
-  Discogs' and the device has no key.
-- *Discogs refused the API key. Change it in import settings.*
+  Discogs' and a computer has no key.
+- *Discogs refused the API key. Change it in import settings.* on a computer.
+- *bae on this phone has no Discogs API key. Open this page in bae on a
+  computer that has one.* in place of both on a phone, which stores no key and
+  has no import settings.
 - *MusicBrainz has no record of this album, so there are no tracks or credits.*
 - *bae could not read this album from MusicBrainz, so there are no tracks or
   credits.* when the answer is one bae cannot read or keep.
 
-Opening the page again reads it again.
+Opening the page again reads it again. When the catalogs stop listing an album
+while its page is open and bae has kept no reading of it, a phone's page says
+*MusicBrainz and Discogs no longer list this album.*
 
 **A lacked work's page.** A click or tap on a work that the library lacks opens
 its page. The page shows at once the work's title, *Not in your library* and the
 link to the work on MusicBrainz. Once the library holds the work, *View in
-library* takes those words' place and opens it. While the page is open, bae reads the work from
+library* takes those words' place and opens it. When MusicBrainz stops listing
+a work while its page is open and bae has kept no reading of it, a phone's page
+says *MusicBrainz no longer lists this work.* While the page is open, bae reads the work from
 MusicBrainz and keeps what it read (`lacked_works`). The page then shows the
-work's type above *Not in your library*, its writers under *Credits* and the
-works that are its parts under *Works*, each only where MusicBrainz states it.
+work's type above *Not in your library* (on a phone, on one line with those words
+under the title, as *Suite · Not in your library*; once the library holds the
+work, the type stays there alone, over *View in library*), its writers under *Credits*
+and the works that are its parts under *Works*, each only where MusicBrainz
+states it.
 The writers are artists of the library, whose pages open. A part opens the work's page when the library holds it, and its own
 lacked work's page when not; the parts are not dimmed. While bae reads, the page
 says *Fetching credits and parts…* beside a spinner. When the read fails, it

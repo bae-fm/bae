@@ -104,7 +104,7 @@ private struct MacLackedAlbumPage: View {
             VStack(alignment: .leading, spacing: ThemeSpace.section) {
                 MacAlbumHeader(
                     notInLibraryTitle: page.title,
-                    artists: artists,
+                    artists: page.artistLine,
                     year: page.year,
                     onOpenArtist: onOpen,
                     onViewInLibrary: onViewInLibrary
@@ -148,70 +148,15 @@ private struct MacLackedAlbumPage: View {
         .accessibilitySortPriority(1)
     }
 
-    /// The kept release's artists, else the line the lists print.
-    private var artists: BridgeCreditLine {
-        switch page.content {
-        case .kept(let album):
-            album.artistLine
-        case .fetching(let credit), .unread(let credit, _, _):
-            BridgeCreditLine(
-                names: credit.map {
-                    [BridgeCreditedName(name: $0, join: nil, link: nil)]
-                } ?? []
-            )
-        }
-    }
-
-    /// What the page says of why it has no tracks or credits of the album.
-    private func unreadLine(
-        _ failure: BridgeLackedFailure,
-        catalog: String
-    ) -> Text {
-        switch failure {
-        case .unreachable:
-            Text(
-                "bae cannot reach \(catalog), so there are no tracks or credits yet.",
-                tableName: "Person",
-                bundle: .baeKit
-            )
-        case .needsKey:
-            Text(verbatim: BridgeErrorCategory.discogsKeyMissing.localizedLine)
-        case .keyRefused:
-            Text(
-                "Discogs refused the API key. Change it in import settings.",
-                tableName: "Person",
-                bundle: .baeKit
-            )
-        case .noRecord:
-            Text(
-                "\(catalog) has no record of this album, so there are no tracks or credits.",
-                tableName: "Person",
-                bundle: .baeKit
-            )
-        case .unreadable:
-            Text(
-                "bae could not read this album from \(catalog), so there are no tracks or credits.",
-                tableName: "Person",
-                bundle: .baeKit
-            )
-        }
-    }
-
     @ViewBuilder
     private var content: some View {
         switch page.content {
         case .fetching:
-            MacSpinner(
-                Text(
-                    "Fetching tracks and credits…",
-                    tableName: "Person",
-                    bundle: .baeKit
-                )
-            )
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, ThemeSpace.page)
+            MacSpinner(.fetchingTracksAndCredits)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, ThemeSpace.page)
         case .unread(_, let catalog, let failure):
-            MacNote(unreadLine(failure, catalog: catalog))
+            MacNote(failure.albumLine(catalog: catalog))
         case .kept(let album):
             MacLackedTracks(groups: album.trackGroups)
             MacDetailsCredits(

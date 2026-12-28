@@ -118,72 +118,32 @@ private struct MacLackedWorkPage: View {
             }
             if let workId = page.heldWorkId {
                 MacLinkText(
-                    text: String(localized: "View in library"),
+                    text: .viewInLibrary,
                     tint: Theme.accent,
                     action: { uiStore.openWork(workId) }
                 )
             }
             else {
-                Text(
-                    "Not in your library",
-                    tableName: "Person",
-                    bundle: .baeKit
-                )
+                Text.notInLibrary
             }
         }
         .themeText(.body)
         .foregroundStyle(Theme.textSecondary)
     }
 
-    /// What the page says of why it has no credits or parts of the work.
-    private func unreadLine(_ failure: BridgeLackedFailure) -> Text {
-        let catalog = bridgeCatalogName(catalog: .musicBrainz)
-        return switch failure {
-        case .unreachable:
-            Text(
-                "bae cannot reach \(catalog), so there are no credits or parts yet.",
-                tableName: "Person",
-                bundle: .baeKit
-            )
-        // MusicBrainz takes no key, so only a Discogs page meets these.
-        case .needsKey:
-            Text(verbatim: BridgeErrorCategory.discogsKeyMissing.localizedLine)
-        case .keyRefused:
-            Text(
-                "Discogs refused the API key. Change it in import settings.",
-                tableName: "Person",
-                bundle: .baeKit
-            )
-        case .noRecord:
-            Text(
-                "\(catalog) has no record of this work, so there are no credits or parts.",
-                tableName: "Person",
-                bundle: .baeKit
-            )
-        case .unreadable:
-            Text(
-                "bae could not read this work from \(catalog), so there are no credits or parts.",
-                tableName: "Person",
-                bundle: .baeKit
-            )
-        }
-    }
-
     @ViewBuilder
     private var content: some View {
         switch page.content {
         case .fetching:
-            MacSpinner(
-                Text(
-                    "Fetching credits and parts…",
-                    tableName: "Person",
-                    bundle: .baeKit
+            MacSpinner(.fetchingCreditsAndParts)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, ThemeSpace.page)
+        case .unread(let failure):
+            MacNote(
+                failure.workLine(
+                    catalog: bridgeCatalogName(catalog: .musicBrainz)
                 )
             )
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, ThemeSpace.page)
-        case .unread(let failure):
-            MacNote(unreadLine(failure))
         case .kept(let work):
             if !work.writers.isEmpty {
                 writers(work.writers)

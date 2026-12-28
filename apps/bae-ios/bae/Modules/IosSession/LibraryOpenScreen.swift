@@ -106,6 +106,8 @@ public struct LibraryOpenScreen: View {
         case .personSection(let personId, let kind):
             PersonSectionScreen(personId: personId, kind: kind, back: back)
         case .work(let id): IosLibraryWork(workId: id, back: back).equatable()
+        case .lackedAlbum(let itemId): IosLibraryLackedAlbum(itemId: itemId, back: back)
+        case .lackedWork(let workKey): IosLibraryLackedWork(workKey: workKey, back: back)
         case .libraries: IosLibraryLibraries(back: back)
         case .history: IosHistoryPage(back: back)
         case .playlists: IosPlaylistsList(back: back)

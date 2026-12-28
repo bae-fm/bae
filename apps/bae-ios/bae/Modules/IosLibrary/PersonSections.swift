@@ -258,9 +258,9 @@ private struct IosMembershipDiscogsNotice: View {
     }
 }
 
-/// A section's albums, each a row: one the library holds, which opens it,
+/// A section's albums, each a row that opens its page: one the library holds,
 /// with its year, after the artists that made it on a role's section; or one
-/// the library lacks, dimmed, which opens nothing. Discogs' data notice ends
+/// the library lacks, dimmed. Discogs' data notice ends
 /// the section when Discogs named an album that the library lacks in it.
 private struct PersonAlbumRows: View {
     @CountsBody(PersonAlbumRows.self)
@@ -308,9 +308,10 @@ private struct PersonAlbumRows: View {
                 title: item.title,
                 subtitle: item.detailLine(),
                 art: .cover(item.coverUrl.map(ImageContent.catalogCover)),
-                notInLibrary: true,
-                action: nil
-            )
+                notInLibrary: true
+            ) {
+                open(.lackedAlbum(itemId: item.id))
+            }
         }
     }
 }
@@ -337,8 +338,7 @@ private struct IosListedDiscogsNotice: View {
 
 /// The works section's rows: each work the library's credits list, with its
 /// parts beneath it, then the works the catalogs list: the ones the library
-/// holds, which open their pages, and the ones it lacks, dimmed, which open
-/// nothing.
+/// holds and the ones it lacks, dimmed, each opening its page.
 private struct PersonWorkRows: View {
     @CountsBody(PersonWorkRows.self)
     private var countsBody
@@ -385,9 +385,10 @@ private struct PersonWorkRows: View {
                 title: lacked.title,
                 subtitle: lacked.credit,
                 art: .cover(nil),
-                notInLibrary: true,
-                action: nil
-            )
+                notInLibrary: true
+            ) {
+                open(.lackedWork(workKey: lacked.id))
+            }
         }
     }
 }

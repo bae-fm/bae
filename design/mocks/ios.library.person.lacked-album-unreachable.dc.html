@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Person, an album the library lacks, offline</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bae/tokens.css">
+<link rel="stylesheet" href="ds/bae/components/bundle.css">
+<script src="ds/bae/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<x-import component-from-global-scope="Bae.IosDetailScreen" height="874" back="Back" track-title="Glass Weather" track-artist="Juno Vale" track-album="Glass Weather" playing="{{yes}}" elapsed="1:12" duration="4:41"><x-import component-from-global-scope="Bae.IosAlbumHeader" title="Lantern Year" artist="Odile Fen" year="1968" not-in-library="{{yes}}"></x-import><x-import component-from-global-scope="Bae.IosNote" >bae cannot reach MusicBrainz, so there are no tracks or credits yet.</x-import><x-import component-from-global-scope="Bae.IosReleaseDetails" catalogs="MusicBrainz"></x-import></x-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  renderVals() { return { yes: true, no: false }; }
+}
+</script>
+</body>
+</html>
