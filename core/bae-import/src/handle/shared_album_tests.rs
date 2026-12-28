@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::handle::tests::*;
+use crate::identification::tests::live_until;
 use crate::{PendingStanding, ReleaseLink};
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::fake_catalogs::FakeCatalogs;
@@ -11,6 +12,8 @@ use bae_catalogs::records::{LookupRef, PayloadSource};
 use bae_catalogs::source_release::{SourceRelease, UnfetchedDocument, UnfetchedReason};
 use bae_catalogs::test_releases::mb_release_json_with_catalog;
 use bae_util::test_channels::HANG_GUARD;
+use bae_util::test_host::FakeHost;
+use std::sync::Arc;
 
 async fn link(handle: &ImportServiceHandle, hash: &str) -> Option<ReleaseLink> {
     let tables = handle.services.tables.clone();
@@ -185,5 +188,58 @@ async fn linking_the_album_without_several_pressings_is_refused() {
     let (handle, _tmp, key, hash) = pane_fixture().await;
     assert!(handle.link_candidate_shared_album(key.clone()).await.is_err());
     assert_eq!(link(&handle, &hash).await, None);
+    shut_down(handle).await;
+}
+
+/// While the servers turn everyone away, the candidate's pane says MusicBrainz
+/// is busy as *Not sure* reads the pressings' releases, and stops saying it
+/// once MusicBrainz answers.
+#[tokio::test(flavor = "multi_thread")]
+async fn linking_the_album_says_musicbrainz_is_busy_until_it_answers() {
+    /// The request for the first pressing's own document.
+    const FIRST: &str = "release/mb-pressing-1";
+    let host = FakeHost::start().await;
+    // Each wait between requests passes as it is armed.
+    let waits =
+        Arc::new(coven::PollingClock::new(Arc::new(coven::FixedClock::new(std::time::UNIX_EPOCH))));
+    let http = bae_util::http::Http::for_test()
+        .serve("musicbrainz.org", host.base_url())
+        .serve("coverartarchive.org", host.base_url())
+        .on_clock(waits);
+    for (release_id, number) in [("mb-pressing-1", "CAT-100"), ("mb-pressing-2", "CAT-200")] {
+        let release = mb_release_json_with_catalog(release_id, ALBUM, &[1000, 2000], number);
+        host.route(&format!("release/{release_id}"), 200, release);
+    }
+    host.route(&format!("ws/2/release-group/{ALBUM}"), 200, format!(r#"{{"id":"{ALBUM}"}}"#));
+    let answer = mb_release_json_with_catalog("mb-pressing-1", ALBUM, &[1000, 2000], "CAT-100");
+    host.reroute_with_headers(FIRST, 503, "x-ratelimit-zone: global\r\nretry-after: 1\r\n");
+    host.hold(FIRST);
+    let providers = FakeCatalogs::over(http.clone()).providers();
+    let (handle, _tmp, key, hash) = pane_fixture_with(providers, http).await;
+    store_two_pressings_read_as(&handle, &hash, Vec::new()).await;
+    let mut shown = handle.services.tables.subscribe_candidate_runtime(&key);
+
+    let (linking, linked) = (handle.clone(), key.clone());
+    let linking =
+        bae_util::test_spawn::task(
+            async move { linking.link_candidate_shared_album(linked).await },
+        );
+    // The first refusal begins the row, and the second goes on with it.
+    host.wait_for_request(FIRST, 1).await;
+    host.let_one_through();
+    host.wait_for_request(FIRST, 2).await;
+    live_until(&mut shown, |view| view.musicbrainz_busy).await;
+
+    host.reroute(FIRST, 200, answer);
+    host.let_one_through();
+    host.wait_for_request(FIRST, 3).await;
+    host.release();
+    live_until(&mut shown, |view| !view.musicbrainz_busy).await;
+
+    tokio::time::timeout(HANG_GUARD, linking)
+        .await
+        .expect("the link ends")
+        .expect("the link does not panic")
+        .expect("the link reads the releases");
     shut_down(handle).await;
 }

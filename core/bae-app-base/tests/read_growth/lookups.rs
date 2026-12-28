@@ -40,7 +40,8 @@ pub(crate) struct LookedUp {
 
 /// Search for `candidate` as the person does, with one catalog answering and
 /// the other failing, change its identification, fail to import it from its
-/// pane, and read the picture in its tags.
+/// pane, say that linking it to its album waits on a busy MusicBrainz, and read
+/// the picture in its tags.
 pub(crate) async fn look_up(library: &import::Library, candidate: &FolderCandidate) -> LookedUp {
     let (tables, key) = (library.tables(), candidate.key());
     let sources = LookupCatalog::ALL
@@ -62,6 +63,7 @@ pub(crate) async fn look_up(library: &import::Library, candidate: &FolderCandida
         error: UiError::diagnostic(UiErrorCategory::Internal, "it broke"),
     };
     tables.save_import_pane_failure(&key, Some(failure)).await.unwrap();
+    tables.set_album_link_waiting(&key, true).await.unwrap();
     let modified_at_ns = candidate.files.audio().next().unwrap().version.modified_at_ns;
     let picture = import::read_embedded_cover(&library.db, candidate, modified_at_ns).await;
     LookedUp { search: search.number(), picture: picture.hash }

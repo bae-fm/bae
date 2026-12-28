@@ -3596,15 +3596,16 @@ the refusal asks. While the servers turn everyone away, bae doubles its wait
 after each further refusal until MusicBrainz answers, from at least a second to
 at most a minute.
 
-A run of identification and a typed search wait on these refusals like any
-other caller, and the screen says so. While MusicBrainz turns everyone away and
-one of the run's lookups or the typed search waits on it, Find online says
-"MusicBrainz is busy. Waiting…" once, above the automatic lookups and the typed
-search. For the run's wait, the candidate's Found row says it on its line too
-(§3.3). Each of these lines goes away once MusicBrainz answers. Neither the run
-nor the search fails for this, however long the wait lasts. Whatever ends the
-run ends the run's wait, and a new search or switching MusicBrainz off ends the
-search's wait.
+A run of identification, a typed search and the release reads of *Not sure*
+wait on these refusals like any other caller, and the screen says so. While
+MusicBrainz turns everyone away and one of the run's lookups, the typed search
+or one of those reads waits on it, Find online says "MusicBrainz is busy.
+Waiting…" once, above the automatic lookups and the typed search. For the run's
+wait, the candidate's Found row says it on its line too (§3.3). Each of these
+lines goes away once MusicBrainz answers. No run, search or *Not sure* fails for
+this, however long the wait lasts. Whatever ends the run ends the run's wait, a
+new search or switching MusicBrainz off ends the search's wait, and the reads'
+wait ends with them.
 
 **Which lookups go first.** Each catalog's calls wait in three lines, and the
 next call allowed goes to the first line holding one, oldest first within it:

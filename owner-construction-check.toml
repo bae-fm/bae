@@ -1494,8 +1494,8 @@ task_types = [
     "bae_app_base::activity_bars::DownloadBarWatch",
     # The bridge's object a release editor's form is in, which the app holds.
     "bae_bridge_editing::form::BridgeReleaseEditForm",
-    # The step one apply of a catalog release started, and the row of a step or
-    # of a release editor's save while its work runs.
+    # The step one apply of a catalog release started, and the row of a step,
+    # of a release editor's save or of an album link while its work runs.
     "bae_import::release_reads::apply_step_writes::StartedStep",
     "bae_import::release_reads::undeleted_row::UndeletedRow",
     # One operation's view of the catalogs.
@@ -3319,6 +3319,15 @@ homes = [
     "core/bae-import/tables/src/release_save_waits.sql",
 ]
 tables = ["import_release_save_wait"]
+
+[[database.domains]]
+name = "album link waits"
+owner = "bae_import_tables::ImportTables"
+homes = [
+    "core/bae-import/tables/src/album_link_waits.rs",
+    "core/bae-import/tables/src/album_link_waits.sql",
+]
+tables = ["import_album_link_wait"]
 
 [[database.domains]]
 name = "credit resolutions"

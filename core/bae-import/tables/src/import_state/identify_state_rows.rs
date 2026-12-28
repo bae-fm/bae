@@ -64,7 +64,8 @@ coven::fragment!(
         state_key: bae_import_base::CandidateKey,
         shown: String,
         musicbrainz_wait: bool,
-        search_musicbrainz_wait: bool
+        search_musicbrainz_wait: bool,
+        link_musicbrainz_wait: bool
     },
     r#"
     WITH shown AS (
@@ -83,6 +84,8 @@ coven::fragment!(
                     ON part.search_run = typed.search_run
                 WHERE typed.candidate_key = keys.candidate_key AND part.musicbrainz_busy)
             AS search_musicbrainz_wait,
+        EXISTS (SELECT 1 FROM @crate::album_link_waits::WaitingAlbumLinks AS linking
+                WHERE linking.linking_key = keys.candidate_key) AS link_musicbrainz_wait,
         state.*, facts.*
     FROM keys
     CROSS JOIN shown ON shown.shown_key = keys.candidate_key
@@ -154,7 +157,9 @@ pub fn runtime_view_of(row: IdentifyStateRows) -> Result<CandidateRuntimeView, D
     Ok(CandidateRuntimeView {
         identify_state,
         has_cards: row.facts.as_ref().is_some_and(|facts| facts.has_cards),
-        musicbrainz_busy: row.musicbrainz_wait || row.search_musicbrainz_wait,
+        musicbrainz_busy: row.musicbrainz_wait
+            || row.search_musicbrainz_wait
+            || row.link_musicbrainz_wait,
     })
 }
 

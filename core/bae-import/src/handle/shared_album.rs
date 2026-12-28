@@ -78,33 +78,41 @@ impl ImportServiceHandle {
         // What picking each row would read, top-ranked first. A release that
         // fails to load, or cannot be read onto the folder's audio, fails the
         // whole, leaving the candidate as it was.
-        let mut offered = Vec::with_capacity(shared.leads.len());
-        let mut records = Vec::with_capacity(shared.leads.len());
-        let mut releases = Vec::with_capacity(shared.leads.len());
-        for lead in &shared.leads {
-            let prepared = self
-                .unless_stopped(self.release_reads.release(
-                    lead,
-                    bae_catalogs::payloads::ReadDepth::Identification,
-                    CallClass::AWAITED,
-                ))
-                .await??;
-            let release = &prepared.release;
-            records.push(bae_catalogs::search::MetadataResult::of_release(release));
-            let values = match release.read(&audio) {
-                Ok(values) => values,
-                Err(refusal) => {
-                    return Err(crate::ImportError::of_reading_refusal(
-                        &self.services.records,
-                        release,
-                        refusal,
-                    )
-                    .await)
-                }
-            };
-            offered.push(crate::shared_album::OfferedReading::of(release, &values));
-            releases.push(prepared.stored);
-        }
+        let (class, work) = CallClass::AWAITED.in_work(|| self.services.catalogs.new_work());
+        // Boxed, as each release read is, to keep this future's poll frames
+        // small.
+        let reads = Box::pin(async {
+            let mut offered = Vec::with_capacity(shared.leads.len());
+            let mut records = Vec::with_capacity(shared.leads.len());
+            let mut releases = Vec::with_capacity(shared.leads.len());
+            for lead in &shared.leads {
+                let prepared = self
+                    .unless_stopped(self.release_reads.release(
+                        lead,
+                        bae_catalogs::payloads::ReadDepth::Identification,
+                        class,
+                    ))
+                    .await??;
+                let release = &prepared.release;
+                records.push(bae_catalogs::search::MetadataResult::of_release(release));
+                let values = match release.read(&audio) {
+                    Ok(values) => values,
+                    Err(refusal) => {
+                        return Err(crate::ImportError::of_reading_refusal(
+                            &self.services.records,
+                            release,
+                            refusal,
+                        )
+                        .await)
+                    }
+                };
+                offered.push(crate::shared_album::OfferedReading::of(release, &values));
+                releases.push(prepared.stored);
+            }
+            Ok::<_, crate::ImportError>((offered, records, releases))
+        });
+        let (offered, records, releases) =
+            Box::pin(self.release_reads.during_album_link(&candidate_key, work, reads)).await?;
         let draft = crate::shared_album::shared_draft(
             &current.metadata.draft,
             &crate::audio_layout::audio_units(&candidate.files),

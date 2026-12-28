@@ -5,6 +5,7 @@
 //! runs them through the store for everything else.
 
 pub mod album_link_rows;
+pub mod album_link_waits;
 pub mod catalog_apply_steps;
 pub mod cover_labels;
 pub mod credit_resolutions;
