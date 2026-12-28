@@ -331,6 +331,7 @@ gpui.settings.import.discogs-info
 gpui.settings.import.key-rejected
 gpui.settings.import.key-unvalidated
 gpui.settings.import.musicbrainz-info
+gpui.settings.import.no-key
 gpui.settings.import.turn-off-discogs
 gpui.settings.invite.cancel
 gpui.settings.invite.code
