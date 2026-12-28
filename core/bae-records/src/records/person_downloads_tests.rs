@@ -14,6 +14,10 @@ const PERSON: &str = "1a000000-0000-4000-8000-000000000001";
 const DISCOGS_ID: &str = "4242";
 const PICTURE: &str = "https://img.example.test/person.png";
 const COMMONS_FILE: &str = "https://commons.wikimedia.org/wiki/Special:FilePath/Some_Picture.jpg";
+const OTHER_PERSON: &str = "2b000000-0000-4000-8000-000000000002";
+const OTHER_DISCOGS_ID: &str = "4343";
+/// A picture the image host never finishes serving.
+const HUNG_PICTURE: &str = "https://img.example.test/hung.png";
 
 /// The fakes as a session asks them, with a Discogs key, in English.
 struct FakeSources {
@@ -23,7 +27,7 @@ struct FakeSources {
 
 #[async_trait::async_trait]
 impl DownloadSources for FakeSources {
-    async fn session(&self) -> Result<CatalogSession, CategorizedError> {
+    async fn session(&self) -> Result<CatalogSession, DownloadSessionError> {
         Ok(CatalogSession::new(
             Some(Arc::new(self.fakes.discogs_client("test-discogs-token"))),
             vec![LookupCatalog::MusicBrainz, LookupCatalog::Discogs],
@@ -46,11 +50,19 @@ impl DownloadSources for FakeSources {
 
 /// An image host that serves a picture larger than bae stores, at
 /// [`PICTURE`] and at [`COMMONS_FILE`] asked at Commons' width.
-struct FakeImages;
+#[derive(Default)]
+struct FakeImages {
+    /// Told as a fetch of [`HUNG_PICTURE`] begins.
+    hung: tokio::sync::Notify,
+}
 
 #[async_trait::async_trait]
 impl PictureImages for FakeImages {
     async fn fetch(&self, url: &str) -> Result<Option<RemoteImage>, CategorizedError> {
+        if url == HUNG_PICTURE {
+            self.hung.notify_one();
+            std::future::pending::<()>().await;
+        }
         assert!(url == PICTURE || url == format!("{COMMONS_FILE}?width=960"), "{url}");
         let image = image::RgbImage::from_pixel(1200, 800, image::Rgb([90, 30, 160]));
         let mut bytes = std::io::Cursor::new(Vec::new());
@@ -66,6 +78,7 @@ struct Queued {
     store: bae_store::Store,
     records: Records,
     fakes: Arc<FakeCatalogs>,
+    images: Arc<FakeImages>,
     clock: Arc<coven::FixedClock>,
     _folder: bae_util::test_files::TestFolder,
 }
@@ -82,7 +95,8 @@ impl Queued {
             .unwrap();
         let clock = Arc::new(coven::FixedClock::new(std::time::UNIX_EPOCH));
         let fakes = Arc::new(FakeCatalogs::offline());
-        Self { store, records, fakes, clock, _folder: folder }
+        let images = Arc::new(FakeImages::default());
+        Self { store, records, fakes, images, clock, _folder: folder }
     }
 
     /// Start the downloads, as opening the library does.
@@ -94,7 +108,7 @@ impl Queued {
         PersonDownloads::start(
             self.records.clone(),
             Arc::new(FakeSources { fakes: self.fakes.clone(), providers: self.fakes.providers() }),
-            Arc::new(FakeImages),
+            self.images.clone(),
             Diagnostics::noop(),
             self.clock.clone(),
             tokio::runtime::Handle::current(),
@@ -208,7 +222,7 @@ async fn a_person_without_a_discogs_picture_takes_the_one_on_commons() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_source_that_was_down_is_asked_again_after_a_wait() {
     let library = Queued::new().await;
-    library.fakes.seed_discogs_artist_refused(DISCOGS_ID);
+    library.fakes.seed_discogs_artist_down(DISCOGS_ID);
     let downloads = library.start_downloads();
     let (_, end) = tokio::time::timeout(HANG_GUARD, library.clock.sleep_begun_after(0))
         .await
@@ -229,7 +243,7 @@ async fn a_source_that_was_down_is_asked_again_after_a_wait() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_library_opened_again_downloads_the_people_still_queued() {
     let library = Queued::new().await;
-    library.fakes.seed_discogs_artist_refused(DISCOGS_ID);
+    library.fakes.seed_discogs_artist_down(DISCOGS_ID);
     let downloads = library.start_downloads();
     tokio::time::timeout(HANG_GUARD, library.clock.sleep_begun_after(0))
         .await
@@ -241,5 +255,56 @@ async fn a_library_opened_again_downloads_the_people_still_queued() {
     library.downloaded().await;
 
     assert_eq!(library.bios().await, ["A person made up for tests."]);
+    downloads.close().await;
+}
+
+/// The person credited on the release looked at is downloaded while the one
+/// credited on the release looked at before is still being asked about.
+#[tokio::test(flavor = "multi_thread")]
+async fn looking_at_another_release_downloads_its_people_first() {
+    let library = Queued::new().await;
+    RecordsFixture::new()
+        .artist(OTHER_PERSON, "Other Name")
+        .album("3c000000-0000-4000-8000-000000000003", "Album Title", None, &[PERSON])
+        .release("3c000000-0000-4000-8000-000000000003", "5e000000-0000-4000-8000-000000000005")
+        .album("4d000000-0000-4000-8000-000000000004", "Other Title", None, &[OTHER_PERSON])
+        .release("4d000000-0000-4000-8000-000000000004", "6f000000-0000-4000-8000-000000000006")
+        .write(&library.records)
+        .await;
+    library
+        .records
+        .link_person_catalog_record(OTHER_PERSON, LookupCatalog::Discogs, OTHER_DISCOGS_ID)
+        .await
+        .unwrap();
+    library.fakes.seed_discogs_artist(
+        DISCOGS_ID,
+        serde_json::json!({
+            "id": 4242,
+            "name": "Some Name",
+            "images": [{ "type": "primary", "uri": HUNG_PICTURE }],
+        })
+        .to_string(),
+    );
+    library.fakes.seed_discogs_artist(
+        OTHER_DISCOGS_ID,
+        serde_json::json!({ "id": 4343, "name": "Other Name" }).to_string(),
+    );
+    let downloads = library.start_downloads();
+    let looked_at = downloads.looking_at_release();
+    looked_at.at(Some("5e000000-0000-4000-8000-000000000005"));
+    tokio::time::timeout(HANG_GUARD, library.images.hung.notified())
+        .await
+        .expect("the first person's picture is asked for");
+
+    looked_at.at(Some("6f000000-0000-4000-8000-000000000006"));
+
+    let mut queue = library.store.results(library.records.follow_download_queue());
+    tokio::time::timeout(HANG_GUARD, async {
+        while library.records.queued_downloads_for_test().await != [PERSON] {
+            queue.next().await.expect("the queue is followed");
+        }
+    })
+    .await
+    .expect("the other person is downloaded");
     downloads.close().await;
 }

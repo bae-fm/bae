@@ -18,7 +18,12 @@ pub(super) type WaitingLinks = Arc<tokio::sync::Mutex<HashMap<CandidateKey, BTre
 impl ReleaseReads {
     /// Run `reads`, whose catalog calls are part of `work`, for a link of
     /// `candidate_key` to its album. While MusicBrainz keeps a link of the
-    /// candidate waiting by turning everyone away, the candidate's row says so.
+    /// candidate waiting by turning everyone away, the candidate's row says
+    /// so, and each link's last write states the row anew as its reads answer.
+    ///
+    /// A failed write of the row gives `reads` up with its error. A task
+    /// makes the last write of a link that leaves it unmade: one that failed,
+    /// or one whose caller dropped this.
     pub(crate) async fn during_album_link<T, E: From<DbError>>(
         &self,
         candidate_key: &CandidateKey,
@@ -49,35 +54,13 @@ impl ReleaseReads {
                 }
             }
         };
-        self.in_wait_row::<_, E, _>("delete a dropped album link's wait", work, write, reads)
-            .await?
-    }
-
-    /// Run `asking`, whose catalog calls are part of `work`. While MusicBrainz
-    /// keeps one of them waiting by turning everyone away, `write(true)` says
-    /// so in a row, and `write(false)` says that it waits no more, also as
-    /// `asking` answers: each link's last write then states the row anew.
-    ///
-    /// A failed write of the row gives `asking` up with its error. A task
-    /// makes the last write of a call that leaves it unmade: one that failed,
-    /// or one whose caller dropped this, reported under `task` if it fails.
-    async fn in_wait_row<T, E: From<DbError>, Written>(
-        &self,
-        task: &'static str,
-        work: CallWork,
-        write: impl Fn(bool) -> Written,
-        asking: impl Future<Output = T>,
-    ) -> Result<T, E>
-    where
-        Written: Future<Output = Result<(), DbError>> + Send + 'static,
-    {
         // The guard exists before the first write, so a drop during a write
         // makes the last one after that write commits.
-        let mut row = UndeletedRow::new(self, task, write(false));
-        let answered: Result<(T, bool), DbError> =
-            self.catalogs.saying_musicbrainz_waits(work, asking, &write).await;
+        let mut row = UndeletedRow::new(self, "delete a dropped album link's wait", write(false));
+        let answered: Result<(Result<T, E>, bool), DbError> =
+            self.catalogs.saying_musicbrainz_waits(work, reads, &write).await;
         write(false).await?;
         row.forget_delete();
-        Ok(answered?.0)
+        answered?.0
     }
 }

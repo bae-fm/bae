@@ -15,7 +15,7 @@ use std::sync::Arc;
 
 /// The request for the release group of the picked release, which the pick
 /// could not have and the import asks for.
-pub(crate) const RELEASE_GROUP: &str = "ws/2/release-group/group-1";
+const RELEASE_GROUP: &str = "ws/2/release-group/group-1";
 
 const RELEASE_GROUP_DOCUMENT: &str = r#"{"id":"group-1"}"#;
 
@@ -174,8 +174,11 @@ async fn an_import_keeps_its_step_while_this_address_is_over_its_rate() {
     let pick = unread_link().await;
     pick.refuse_release("per-ip");
     pick.host.hold(RELEASE_GROUP);
+    let awaiting = pick.handle.hold_imports(crate::import_cancel::HoldPoint::AwaitingReleases);
     let mut events = pick.handle.every_event();
     let import_id = pick.handle.start_import(&pick.key).await.unwrap().expect_queued();
+    // The import watches for a busy MusicBrainz before the first refusal.
+    awaiting.reached().await;
 
     pick.host.wait_for_request(RELEASE_GROUP, pick.asked(1)).await;
     pick.host.let_one_through();
@@ -183,6 +186,7 @@ async fn an_import_keeps_its_step_while_this_address_is_over_its_rate() {
     pick.answer_release();
     pick.host.let_one_through();
     pick.host.wait_for_request(RELEASE_GROUP, pick.asked(3)).await;
+    awaiting.release();
     pick.host.release();
 
     let mut busy = false;

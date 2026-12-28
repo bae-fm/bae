@@ -135,7 +135,7 @@ impl Records {
                     if holder == current {
                         continue;
                     }
-                    current = merge_pair_on(&sql, &current, &holder)?;
+                    current = merge_pair_on(&sql, &current, &holder, now)?;
                 }
                 if takes {
                     queue_people_on(&sql, &[&current], &[&current], now)?;

@@ -92,6 +92,42 @@ impl PersonFillWrite {
         }
     }
 
+    /// Leave out the bios, links and other names that `gave` says an earlier
+    /// download gave, and answer the ones kept, each by its field and its
+    /// key: a bio's and a link's language, a name's folded form.
+    pub(super) fn leave_out_given(
+        &mut self,
+        gave: impl Fn(&str, &str) -> Result<bool, DbError>,
+    ) -> Result<Vec<(&'static str, String)>, DbError> {
+        let mut kept = Vec::new();
+        for text in &mut self.texts {
+            let language = text.language.as_str().to_owned();
+            if text.bio.is_some() {
+                if gave("bio", &language)? {
+                    text.bio = None;
+                } else {
+                    kept.push(("bio", language.clone()));
+                }
+            }
+            if !text.links.is_empty() {
+                if gave("links", &language)? {
+                    text.links.clear();
+                } else {
+                    kept.push(("links", language));
+                }
+            }
+        }
+        let mut names = Vec::new();
+        for name in std::mem::take(&mut self.other_names) {
+            if !gave("name", &name.key)? {
+                kept.push(("name", name.key.clone()));
+                names.push(name);
+            }
+        }
+        self.other_names = names;
+        Ok(kept)
+    }
+
     /// Store the fill for the artist `person_id`, an artist of its own: what
     /// MusicBrainz says of it where it keeps nothing said, in each language,
     /// the bio where it keeps no bio and the links where it keeps no link, and

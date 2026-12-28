@@ -3,8 +3,9 @@
 
 use bae_catalogs::providers::CatalogSession;
 use bae_catalogs::rate_limiter::CallWork;
+#[cfg(desktop)]
 use bae_diagnostics::CategorizedError;
-use bae_records::DownloadSources;
+use bae_records::{DownloadSessionError, DownloadSources};
 use bae_store::DbError;
 use std::collections::BTreeSet;
 
@@ -37,16 +38,18 @@ impl LibraryDownloadSources {
 
 #[async_trait::async_trait]
 impl DownloadSources for LibraryDownloadSources {
-    async fn session(&self) -> Result<CatalogSession, CategorizedError> {
+    async fn session(&self) -> Result<CatalogSession, DownloadSessionError> {
         #[cfg(desktop)]
         {
             self.catalogs.session().await.map_err(|error| {
                 use bae_import::CatalogSessionError as E;
-                let category = match &error {
-                    E::Preferences(error) => bae_diagnostics::database_category(error),
-                    E::Keyring(_) => bae_diagnostics::UiErrorCategory::Config,
-                };
-                CategorizedError::new(category, error)
+                match error {
+                    E::Preferences(error) => DownloadSessionError::Preferences(error),
+                    error @ E::Keyring(_) => DownloadSessionError::Keyring(CategorizedError::new(
+                        bae_diagnostics::UiErrorCategory::Config,
+                        error,
+                    )),
+                }
             })
         }
         #[cfg(not(desktop))]

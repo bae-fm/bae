@@ -355,7 +355,7 @@ fn edit_crediting_a_catalog_person() -> bae_import::ReleaseMetadataEdit {
 #[tokio::test]
 async fn an_edit_crediting_a_new_catalog_person_writes_and_queues_them() {
     let (manager, _temp_dir, album, release) = manager_with_release().await;
-    manager.fakes.seed_discogs_artist_refused("4242");
+    manager.fakes.seed_discogs_artist_down("4242");
 
     manager
         .library

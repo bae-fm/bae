@@ -24,6 +24,23 @@ final class PersonLinkPresentation {
     }
 }
 
+/// Whether the sheet's link runs: Link turns off while it does, and Return in
+/// the name field starts no search then.
+@MainActor
+@Observable
+private final class PersonLinkWrite {
+    private(set) var running = false
+
+    func begin() {
+        running = true
+    }
+
+    /// The write failed, so the sheet takes another link.
+    func failed() {
+        running = false
+    }
+}
+
 /// The sheet **Link <catalog>…** opens in the editor: a field that holds the
 /// person's name, the artists the catalog lists under it, and Link, which
 /// links the person to the one picked.
@@ -45,6 +62,8 @@ struct MacLibraryPersonLink: View {
     private var name: String
     @State
     private var search = AsyncSubscriptionReader<BridgeCatalogSearchState>()
+    @State
+    private var write = PersonLinkWrite()
     /// The match the person clicked, until the search starts again.
     @State
     private var pickedId: String?
@@ -74,7 +93,9 @@ struct MacLibraryPersonLink: View {
                 FieldColumn {
                     MacTextField("Name", labelHidden: true) {
                         BoxedField(placeholder: "Name", text: $name)
-                            .onFieldSubmit { startSearch() }
+                            .onFieldSubmit {
+                                if !write.running { startSearch() }
+                            }
                     }
                 }
                 ScrollView {
@@ -93,7 +114,8 @@ struct MacLibraryPersonLink: View {
                     catalog: catalog,
                     preselectedId: preselectedId,
                     pickedId: $pickedId,
-                    presentation: presentation
+                    presentation: presentation,
+                    write: write
                 )
             }
         }
@@ -172,9 +194,9 @@ private struct PersonLinkCancel: View {
 }
 
 /// Link, on once the search finds an artist and off while its write runs. It
-/// makes the write and keeps whether it runs itself, so the write's start or
-/// failure runs no view of the sheet around it. It reads the pick at the
-/// click, so a pick runs no view of Link.
+/// makes the write and is the one view that reads whether it runs, so the
+/// write's start or failure runs no view of the sheet around it. It reads the
+/// pick at the click, so a pick runs no view of Link.
 private struct PersonLinkSubmit: View {
     @CountsBody(PersonLinkSubmit.self)
     private var countsBody
@@ -187,8 +209,7 @@ private struct PersonLinkSubmit: View {
     @Binding
     var pickedId: String?
     let presentation: PersonLinkPresentation
-    @State
-    private var linking = false
+    let write: PersonLinkWrite
 
     @Environment(PersonWrites.self)
     private var writes
@@ -200,22 +221,22 @@ private struct PersonLinkSubmit: View {
     var body: some View {
         MacButton("Link", kind: .primary, action: link)
             .keyboardShortcut(.defaultAction)
-            .disabled(preselectedId == nil || linking)
+            .disabled(preselectedId == nil || write.running)
             .countsLayout(countsBody)
     }
 
     private func link() {
         guard let recordId = pickedId ?? preselectedId else { return }
         let (writes, personId, catalog) = (writes, personId, catalog)
-        let (uiStore, presentation) = (uiStore, presentation)
-        linking = true
+        let (uiStore, presentation, write) = (uiStore, presentation, write)
+        write.begin()
         UnansweredCommand.task(counting: commandCount) {
             do {
                 try await writes.linkRecord(personId, catalog, recordId)
                 presentation.close()
             }
             catch {
-                linking = false
+                write.failed()
                 uiStore.showError(error)
             }
         }

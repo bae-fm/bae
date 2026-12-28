@@ -219,6 +219,9 @@ impl GrownLibrary {
             // The run that identifies a folder.
             ("RunSignals", "key") => Value::Blob(key(IDENTIFYING)),
             ("RunSignals" | "RunSignalsId", "run") => Value::Integer(run(0).cast_signed()),
+            // A part of the named person's data that a download gave.
+            ("DownloadGavePart", "field") => text("picture"),
+            ("DownloadGavePart", "key") => text(""),
             // The release of a catalog that a folder is linked to.
             ("LinksClaimingReleases" | "ReleasesWithKeptAlbums", "releases") => {
                 list(&json!([["musicbrainz", linked_release(0)]]))
@@ -294,7 +297,7 @@ impl GrownLibrary {
 
             // The named person and their works.
             "shown" if parameter.ty == "i64" => Value::Integer(WINDOW),
-            "artist" | "person" | "band" | "shown" | "id" => text(person()),
+            "artist" | "person" | "person_id" | "band" | "shown" | "id" => text(person()),
             "first" if read.path.contains("people") => text(person()),
             "second" if read.path.contains("people") => text(band_member()),
             "people" if read.path.ends_with("UnheldCatalogPeople") => list(&json!([

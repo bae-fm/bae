@@ -220,9 +220,6 @@ impl ImportService {
         }
         let cover = ImportCover::selected(preparation.metadata.cover, file_tag_snapshot)?;
 
-        #[cfg(test)]
-        self.import_cancels.pass(crate::import_cancel::HoldPoint::Checked).await;
-
         // The records the link claims, as stored. A read that failed fails
         // the import before it writes anything. The import stores what was
         // read, which stores what the link claims again where a read is
@@ -230,8 +227,15 @@ impl ImportService {
         let records = match linked {
             Some(read) => {
                 let work = read.work;
+                let reading = async {
+                    #[cfg(test)]
+                    self.import_cancels
+                        .pass(crate::import_cancel::HoldPoint::AwaitingReleases)
+                        .await;
+                    read.releases().await
+                };
                 let releases = self
-                    .asking_catalogs(run, PrepareStep::ValidatingSourceFiles, work, read.releases())
+                    .asking_catalogs(run, PrepareStep::ValidatingSourceFiles, work, reading)
                     .await?;
                 self.tables.store_import_reads(&expected_content_hash, releases).await?
             }

@@ -5,7 +5,7 @@
 use super::*;
 use crate::handle::tests::*;
 use crate::identification::tests::*;
-use crate::service::catalog_wait::tests::{unread_link, RELEASE_GROUP};
+use crate::service::catalog_wait::tests::unread_link;
 use bae_catalogs::fake_catalogs::FakeCatalogs;
 use bae_catalogs::test_releases::mb_release_with_works;
 use bae_catalogs::test_releases::seed_two_track_discogs_release;
@@ -20,7 +20,7 @@ use bae_util::test_channels::HANG_GUARD;
 #[tokio::test(flavor = "multi_thread")]
 async fn a_file_changed_after_its_scan_fails_the_import_before_any_row() {
     let pick = unread_link().await;
-    let checked = pick.handle.hold_imports(crate::import_cancel::HoldPoint::Checked);
+    let checked = pick.handle.hold_imports(crate::import_cancel::HoldPoint::AwaitingReleases);
 
     let mut events = pick.handle.every_event();
     let import_id = pick.handle.start_import(&pick.key).await.unwrap().expect_queued();
@@ -130,17 +130,17 @@ async fn a_queued_folders_entry_is_read_while_the_folder_ahead_waits_for_its_own
 #[tokio::test(flavor = "multi_thread")]
 async fn a_pick_made_while_the_import_runs_is_refused() {
     let pick = unread_link().await;
-    pick.host.hold(RELEASE_GROUP);
+    let awaiting = pick.handle.hold_imports(crate::import_cancel::HoldPoint::AwaitingReleases);
 
     let mut events = pick.handle.every_event();
     let import_id = pick.handle.start_import(&pick.key).await.unwrap().expect_queued();
-    // The import has read its preparation by the time it asks for the group.
-    pick.host.wait_for_request(RELEASE_GROUP, pick.asked(1)).await;
+    // The import has read its preparation by the time it awaits its releases.
+    awaiting.reached().await;
 
     let refused = pick.handle.set_candidate_album(&pick.key, crate::AlbumPick::New).await;
     assert!(matches!(refused, Err(crate::ImportError::CandidateImportInProgress)), "{refused:?}");
 
-    pick.host.release();
+    awaiting.release();
     await_import_outcome(&mut events, &import_id)
         .await
         .unwrap_or_else(|error| panic!("import failed: {error}"));

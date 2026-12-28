@@ -1574,14 +1574,15 @@ The write that credits a person who links a record queues them in the same
 transaction (`person_download_queue`, Appendix A), unless bae has downloaded
 their data (`person_data_downloaded`). So a band's member whom the library holds
 with a name alone is queued when a release credits them. A write that gives a
-person a record queues them again, since that record's sources are still to be
-asked: a link (below, **Link <catalog>…**); an import, a release editor's save,
-the automation tool's release update or its metadata update whose credit names
-an existing person by one id and carries a MusicBrainz or Discogs id they
-lacked; and a merge such a write makes that gives the survivor an id of the
-person merged into them. A person who links no record, such as one entered by
-hand, is not queued. The queue is this device's own and outlasts a restart, so
-the device that wrote the credit downloads the data, which then syncs.
+person a record queues them again, since bae has not asked that record's
+sources: a link (below, **Link <catalog>…**); an import, a release editor's
+save, the automation tool's release update or its metadata update whose credit
+names an existing person by one id and carries a MusicBrainz or Discogs id they
+lacked; and a merge that gives the survivor an id of the person merged into
+them, whether the person asked for the merge, a link made it or one of those
+writes did. bae does not queue a person who links no record, such as one
+entered by hand. The queue is this device's own and outlasts a restart, so the
+device that wrote the credit downloads the data, which then syncs.
 
 While the library is open, bae downloads one person at a time, in the queue's
 order. The people credited on a release whose Details someone has open go
@@ -1614,22 +1615,29 @@ else the one Wikimedia Commons has for their Wikidata item, which it asks for
 at 960 pixels wide. The picture becomes their main picture and names the
 address it was copied from, so the person's Pictures sheet shows it as kept.
 bae takes Commons' only once Discogs has answered that it has none, or when it
-holds no key to ask Discogs, since a person keeps the first picture stored. What the person at bae typed
-or picked meanwhile stays: a field that has text keeps it, and a person who
-keeps a picture gets none. A Discogs record bae holds no key to ask about gives
-nothing.
+holds no key to ask Discogs, since a person keeps the first picture stored.
+What the person at bae typed or picked meanwhile stays: a field that has text
+keeps it, and a person who keeps a picture gets none. A Discogs record bae
+holds no key to ask about gives nothing.
 
 A source bae can't reach fails nothing. The download stores what the others
 gave, except a field that the missing source could have given a preferred value
 or added to, since a field that has text keeps it: the bio waits for Wikipedia,
 the links wait for MusicBrainz, Discogs and Wikipedia, and the members and
-bands wait for MusicBrainz. A person for whom a source, or a picture, could not
-be had, where asking again can pass, moves to the queue's end. bae asks about
-them again after a minute, twice as long after each further failure, up to an
-hour, and at once when the library next opens. A picture that is no image is
-left out. Once each source has answered, bae marks the person downloaded and
-takes them off the queue, and asks about them again when a write gives them a
-record.
+bands wait for MusicBrainz. When bae could not reach a source or fetch a
+picture, and asking again may succeed, bae moves the person to the queue's end.
+bae asks about them again after a minute, twice as long after each further
+failure, up to an hour, and at once when the library next opens. A later
+download stores no picture, bio, links or other name that an earlier one gave
+(`person_download_parts`), so what the person at bae removed in between stays
+removed. bae does not ask again after an answer that asking again cannot
+change, such as a request the source refuses, and it leaves out a picture that
+is no image. When Discogs asks for a key, because this device holds none or
+Discogs refused the one it holds, bae stores what the other sources gave and
+takes the person off the queue without marking them downloaded, so a later
+write that credits them queues them again. Once each source has answered, bae
+marks the person downloaded and takes them off the queue, and asks about them
+again when a write gives them a record.
 
 **An album's and a track's artists are each one ordered list.** No credit is
 the album's "own" artist with the others added: the first credit is position
@@ -4388,8 +4396,9 @@ Ana clicks Import. bae:
    shows under its form. Each notice stays until its read answers again.
 6. **Writes everything in one transaction**, from the draft as it stands, read
    from no source again: the album; the release, with a fresh random id, and
-   this device's record of the folder's hash it read (§2.7); its tracks, files, segments, scrub points, credits, roles, works, records,
-   cover, and the new artists' pictures. Each track row is made once its audio is bound, with the
+   this device's record of the folder's hash it read (§2.7); its tracks, files, segments, scrub points, credits, roles, works, records
+   and cover, and the queue of the credited people whose data is to download
+   (§2.3, *A person's data*). Each track row is made once its audio is bound, with the
    length that audio measures, so no track is ever stored without one, and
    with the length the draft's source lists for it, where it lists one. A track
    left untitled takes its file's name. The same write stores what the draft
@@ -12814,7 +12823,7 @@ All sync.
 | `person_merges` | artist absorbed into another (§2.3); the view `merged_person_survivors` follows each chain to the artist it shows as |
 | `labels` | record label: name, name key, MusicBrainz and Discogs ids (§2.3) |
 | `label_merges` | label absorbed into another (§2.3); the view `merged_label_survivors` follows each chain to the label it shows as, for the triggers that fill `label_shown_as` |
-| `person_images` | a picture kept for an artist, any number each (§2.3), with its own id: its artist, the coven file it references (`file`), with an index by it, its type, the address of the source picture a Keep or an import copied (none for a picked file) and its place among the artist's pictures. Owned by the records domain, with the artist |
+| `person_images` | a picture kept for an artist, any number each (§2.3), with its own id: its artist, the coven file it references (`file`), with an index by it, its type, the address of the source picture a Keep or a download of the person's data copied (none for a picked file) and its place among the artist's pictures. Owned by the records domain, with the artist |
 | `person_main_pictures` | the one kept picture an artist's page shows, keyed by the artist. Owned by the records domain |
 | `person_descriptions` | what MusicBrainz says of an artist in its short fields: its disambiguation, type, country, and the dates its life span begins and ends, as MusicBrainz writes them, keyed by the artist. A row says at least one of them. Owned by the records domain |
 | `person_texts` | an artist's bio in one language: the text and its source (Wikipedia, Discogs or MusicBrainz), and the source the language's links were picked from, keyed by the artist and the language tag. A row exists only while the artist keeps a bio or a link in that language. Owned by the records domain |
@@ -12855,6 +12864,7 @@ Beside them, device-local tables:
 | `person_shown_as` | artist, keyed by the artist: the artist it shows as (§2.3) |
 | `label_shown_as` | label, keyed by the label: the label it shows as (§2.3) |
 | `person_download_queue` | a person whose data this device is still to download, keyed by the person, with when they were queued, which with the id orders the queue through an index (§2.3, *A person's data*). Owned by the records domain |
+| `person_download_parts` | a part of a queued person's data that a download on this device gave them, keyed by the person, the part (picture, bio, links or name) and the part's language or folded name (§2.3, *A person's data*). Owned by the records domain |
 | `release_storage` | release, keyed by the release: its files' count and size, whether they are uploaded, how many of them this device keeps pinned and whole, how many wait in this device's upload queue and the place of the first, the name of the file whose original failed a move of it, with the text of the error behind that failure when coven kept it, and the name of the file whose missing original a move of it waits for, each from the move's pending record, and the other device that the album and release views name as holding its audio (§4.2) |
 | `name_sort` | one row: the language this device orders names in (`und`, the root order, until the app sets one) and the version of the collation data every stored name key was written with (§2.1) |
 

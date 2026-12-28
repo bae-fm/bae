@@ -1,6 +1,7 @@
 //! The changes a person makes to an artist from its page: its name and
 //! picture, and a merge with another artist they say is the same one.
 
+use super::person_download_queue::queue_people_on;
 use super::*;
 use crate::credits::OtherName;
 use bae_diagnostics::kind_only_error;
@@ -160,16 +161,22 @@ pub fn merge_survivor<'a>(this: &'a str, other: &'a str) -> &'a str {
 
 /// Merge the artists `this` and `other` into the one with the smaller id,
 /// which takes the catalog ids it lacks, and give its id. The survivor keeps
-/// its own name and sort name. Every merge points at the smaller id, so every
-/// chain ends.
+/// its own name and sort name. A survivor that takes a record is queued at
+/// `now`, so that bae downloads what the record's sources give. Every merge
+/// points at the smaller id, so every chain ends.
 pub(super) fn merge_pair_on(
     conn: &WriteContext<'_>,
     this: &str,
     other: &str,
+    now: time::UtcDateTime,
 ) -> Result<String, DbError> {
     let survivor = merge_survivor(this, other);
     let absorbed = if survivor == this { other } else { this };
     let ids = bae_store::statement_row(conn, &ArtistRecordsParams { artist: absorbed.to_owned() })?;
+    let held =
+        bae_store::statement_row(conn, &ArtistRecordsParams { artist: survivor.to_owned() })?;
+    let takes = (held.discogs_artist_id.is_none() && ids.discogs_artist_id.is_some())
+        || (held.musicbrainz_artist_id.is_none() && ids.musicbrainz_artist_id.is_some());
     super::identity_merges::merge_person_on(
         conn,
         &super::identity_merges::PersonMerge {
@@ -180,6 +187,9 @@ pub(super) fn merge_pair_on(
             sort_name: None,
         },
     )?;
+    if takes {
+        queue_people_on(conn, &[survivor], &[survivor], now)?;
+    }
     Ok(survivor.to_owned())
 }
 
@@ -201,6 +211,7 @@ impl Records {
             return Err(WriteError::Refused(PersonEditRefusal::SamePerson(person_id.to_owned())));
         }
         let (artist, other) = (person_id.to_owned(), other_id.to_owned());
+        let now = self.store.now_utc();
         self.store
             .write(move |sql| {
                 let this = person_to_edit_on(&sql, &artist)?;
@@ -212,7 +223,7 @@ impl Records {
                 let name = OtherName { key: named.name_key.clone(), name: named.name.clone() };
                 let sort_name = named.sort_name.clone();
                 let name_source = named.name_source.clone();
-                let survivor = merge_pair_on(&sql, &this.id, &other.id)?;
+                let survivor = merge_pair_on(&sql, &this.id, &other.id, now)?;
                 name_person_on(
                     &sql,
                     &survivor,

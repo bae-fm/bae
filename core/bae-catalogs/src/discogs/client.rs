@@ -141,12 +141,11 @@ impl Discogs {
         self.seed_response(&artist_url(artist_id), 404, String::new());
     }
 
-    /// Pre-populate the answer for `artist_id` as Discogs refusing the
-    /// request (400), a failure the client does not retry and the person's
-    /// sources read as Discogs out of reach.
+    /// Pre-populate the answer for `artist_id` as a Discogs that is down
+    /// (503), which the person's sources read as Discogs out of reach for now.
     #[cfg(any(test, feature = "test-utils"))]
-    pub fn seed_artist_refused(&self, artist_id: &str) {
-        self.seed_response(&artist_url(artist_id), 400, String::new());
+    pub fn seed_artist_down(&self, artist_id: &str) {
+        self.seed_response(&artist_url(artist_id), 503, String::new());
     }
 
     /// Pre-populate an artist document whose image list yields `image_url`.

@@ -97,10 +97,10 @@ impl FakeCatalogs {
         self.discogs.seed_artist_absent(artist_id);
     }
 
-    /// Discogs refuses to answer about artist `artist_id`, so the artist's
-    /// sources count Discogs as out of reach.
-    pub fn seed_discogs_artist_refused(&self, artist_id: &str) {
-        self.discogs.seed_artist_refused(artist_id);
+    /// Discogs is down for artist `artist_id`, so the artist's sources count
+    /// Discogs as out of reach for now.
+    pub fn seed_discogs_artist_down(&self, artist_id: &str) {
+        self.discogs.seed_artist_down(artist_id);
     }
 
     /// Discogs answers artist `artist_id` with the document `raw_json`.

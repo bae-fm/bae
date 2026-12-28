@@ -274,3 +274,14 @@ async fn a_save_that_keeps_the_name_keeps_its_source() {
         .unwrap();
     assert_eq!(rows[0].name_source, None);
 }
+
+/// A merge that gives the survivor a record queues the survivor.
+#[tokio::test]
+async fn a_merge_that_gives_the_survivor_a_record_queues_them() {
+    let (records, _temp) = two_people().await;
+    assert!(records.queued_downloads_for_test().await.is_empty());
+
+    records.merge_people(FIRST, SECOND, KeptName::This).await.unwrap();
+
+    assert_eq!(records.queued_downloads_for_test().await, [FIRST]);
+}

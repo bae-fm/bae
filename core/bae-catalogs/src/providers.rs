@@ -356,27 +356,6 @@ impl CatalogSession {
         .await;
     }
 
-    /// A piece of work no other catalog call is part of, whose wait on
-    /// MusicBrainz [`Self::saying_musicbrainz_waits`] follows.
-    pub fn new_work(&self) -> crate::rate_limiter::CallWork {
-        self.providers.new_work()
-    }
-
-    /// Drive `asking`, telling `say` as MusicBrainz comes to keep or stops
-    /// keeping one of `work`'s calls waiting
-    /// ([`Providers::saying_musicbrainz_waits`]).
-    pub async fn saying_musicbrainz_waits<T, E, Said>(
-        &self,
-        work: crate::rate_limiter::CallWork,
-        asking: impl std::future::Future<Output = T>,
-        say: impl FnMut(bool) -> Said,
-    ) -> Result<(T, bool), E>
-    where
-        Said: std::future::Future<Output = Result<(), E>>,
-    {
-        self.providers.saying_musicbrainz_waits(work, asking, say).await
-    }
-
     /// Ask one provider for releases matching `params`.
     pub async fn search_musicbrainz(
         &self,

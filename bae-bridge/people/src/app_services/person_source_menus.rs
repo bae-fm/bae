@@ -78,7 +78,7 @@ fn menu<V>(
         let state = match state {
             SourceState::Asking => MenuState::Asking,
             SourceState::NeedsKey => MenuState::NeedsKey,
-            SourceState::Unreachable => {
+            SourceState::Unreachable(_) => {
                 unreachable.push(source);
                 continue;
             }
@@ -179,7 +179,7 @@ impl SourcePictureSections {
         Self::picture_sources(snapshot)
             .flat_map(|(_, state)| match state {
                 SourceState::Answered(values) => values.pictures.clone(),
-                SourceState::Asking | SourceState::NeedsKey | SourceState::Unreachable => {
+                SourceState::Asking | SourceState::NeedsKey | SourceState::Unreachable(_) => {
                     Vec::new()
                 }
             })
@@ -210,7 +210,7 @@ impl SourcePictureSections {
                     continue;
                 }
                 SourceState::NeedsKey => PicturesState::NeedsKey,
-                SourceState::Unreachable => {
+                SourceState::Unreachable(_) => {
                     unreachable.push(*source);
                     continue;
                 }

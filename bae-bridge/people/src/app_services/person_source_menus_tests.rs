@@ -1,5 +1,5 @@
 use super::*;
-use bae_catalogs::person_sources::{PersonSourcesRequest, SourceLink, SourceValues};
+use bae_catalogs::person_sources::{PersonSourcesRequest, SourceFailure, SourceLink, SourceValues};
 
 fn snapshot(states: [SourceState; 4]) -> SourcesSnapshot {
     let mut snapshot = SourcesSnapshot::asking(&PersonSourcesRequest {
@@ -108,8 +108,8 @@ fn an_unreachable_source_is_named_in_one_line_not_listed() {
         &snapshot([
             gives("Music Name"),
             SourceState::NeedsKey,
-            SourceState::Unreachable,
-            SourceState::Unreachable,
+            SourceState::Unreachable(SourceFailure::MayPass),
+            SourceState::Unreachable(SourceFailure::MayPass),
         ]),
         "en",
         None,
@@ -148,10 +148,10 @@ fn an_unreachable_source_is_named_in_one_line_not_listed() {
 fn offline_a_menu_names_every_source_and_lists_none() {
     let offline = SourceMenus::of(
         &snapshot([
-            SourceState::Unreachable,
-            SourceState::Unreachable,
-            SourceState::Unreachable,
-            SourceState::Unreachable,
+            SourceState::Unreachable(SourceFailure::MayPass),
+            SourceState::Unreachable(SourceFailure::MayPass),
+            SourceState::Unreachable(SourceFailure::MayPass),
+            SourceState::Unreachable(SourceFailure::MayPass),
         ]),
         "en",
         None,
@@ -208,7 +208,7 @@ fn the_pictures_screen_lists_the_sources_with_pictures() {
         &snapshot([
             pictures(&["https://never.test/shown.jpg"]),
             pictures(&["https://img.test/one.jpg", "https://img.test/two.jpg"]),
-            SourceState::Unreachable,
+            SourceState::Unreachable(SourceFailure::MayPass),
             SourceState::Answered(SourceValues::default()),
         ]),
         &kept,
@@ -234,7 +234,7 @@ fn the_pictures_screen_lists_the_sources_with_pictures() {
             SourceState::Asking,
             SourceState::NeedsKey,
             SourceState::Asking,
-            SourceState::Unreachable,
+            SourceState::Unreachable(SourceFailure::MayPass),
         ]),
         &[],
         Some(&discogs_page),
@@ -262,10 +262,10 @@ fn the_pictures_screen_lists_the_sources_with_pictures() {
 
     let offline = SourcePictureSections::of(
         &snapshot([
-            SourceState::Unreachable,
-            SourceState::Unreachable,
-            SourceState::Unreachable,
-            SourceState::Unreachable,
+            SourceState::Unreachable(SourceFailure::MayPass),
+            SourceState::Unreachable(SourceFailure::MayPass),
+            SourceState::Unreachable(SourceFailure::MayPass),
+            SourceState::Unreachable(SourceFailure::MayPass),
         ]),
         &[],
         Some(&discogs_page),

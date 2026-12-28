@@ -104,7 +104,19 @@ pub enum SourceState {
     /// without a stored key.
     NeedsKey,
     /// The source could not be reached, or answered with an error.
-    Unreachable,
+    Unreachable(SourceFailure),
+}
+
+/// Why a source could not be asked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SourceFailure {
+    /// Asking again may get an answer: the network, or a busy service.
+    MayPass,
+    /// Asking again meets the same answer: one bae cannot read, or a request
+    /// the source refuses.
+    Lasting,
+    /// The source refused the stored key.
+    KeyRefused,
 }
 
 /// The records a person links, and the languages to ask the bio of.
@@ -157,11 +169,23 @@ impl SourcesSnapshot {
         })
     }
 
-    /// Whether `source` was asked and could not be reached.
-    pub(crate) fn unreachable(&self, source: FetchedSource) -> bool {
-        self.sources
-            .iter()
-            .any(|(known, state)| *known == source && *state == SourceState::Unreachable)
+    /// Whether `source` was asked, could not be, and may answer when asked
+    /// again.
+    pub(crate) fn may_answer_later(&self, source: FetchedSource) -> bool {
+        self.sources.iter().any(|(known, state)| {
+            *known == source && *state == SourceState::Unreachable(SourceFailure::MayPass)
+        })
+    }
+
+    /// Whether a source asked for a key: none is stored, or it refused the
+    /// stored one.
+    pub(crate) fn needs_key(&self) -> bool {
+        self.sources.iter().any(|(_, state)| {
+            matches!(
+                state,
+                SourceState::NeedsKey | SourceState::Unreachable(SourceFailure::KeyRefused)
+            )
+        })
     }
 
     fn publish(&mut self, source: FetchedSource, state: SourceState) {
@@ -174,42 +198,73 @@ impl SourcesSnapshot {
     }
 }
 
-/// Whether a failure is the source having nothing, not the source being out
-/// of reach.
-trait Absent {
+/// What a source's failed answer means.
+trait SourceError: std::fmt::Display + Sized {
+    /// Whether the source has nothing about the record, so it answered.
     fn is_absent(&self) -> bool;
+
+    /// Why the source could not be asked.
+    fn failure(self) -> SourceFailure;
 }
 
-impl Absent for MusicBrainzError {
+impl SourceError for MusicBrainzError {
     fn is_absent(&self) -> bool {
         matches!(self, Self::NotFound(_))
     }
+
+    fn failure(self) -> SourceFailure {
+        failure_of(self.into())
+    }
 }
 
-impl Absent for DiscogsError {
+impl SourceError for DiscogsError {
     fn is_absent(&self) -> bool {
         matches!(self, Self::NotFound)
     }
+
+    fn failure(self) -> SourceFailure {
+        match self {
+            Self::InvalidApiKey => SourceFailure::KeyRefused,
+            error => failure_of(error.into()),
+        }
+    }
 }
 
-impl Absent for WikidataError {
+impl SourceError for WikidataError {
     fn is_absent(&self) -> bool {
         matches!(self, Self::NotFound(_))
+    }
+
+    fn failure(self) -> SourceFailure {
+        failure_of(self.into())
+    }
+}
+
+/// Whether asking again can get past `error`. A source that refuses the
+/// request itself answers the same way each time, unless it timed the request
+/// out or asks bae to slow down.
+fn failure_of(error: crate::CatalogError) -> SourceFailure {
+    let refused = matches!(
+        crate::search::provider_failure(&error),
+        Some(crate::LookupFailure::Provider { status: Some(status) })
+            if (400..500).contains(&status) && status != 408 && status != 429
+    );
+    if !refused && error.category().retry_can_help() {
+        SourceFailure::MayPass
+    } else {
+        SourceFailure::Lasting
     }
 }
 
 /// `answer` as a state: a source without the record has nothing to give; any
 /// other failure leaves it out of reach.
-fn state_of<T: Absent + std::fmt::Display>(
-    source: &str,
-    answer: Result<SourceValues, T>,
-) -> SourceState {
+fn state_of<T: SourceError>(source: &str, answer: Result<SourceValues, T>) -> SourceState {
     match answer {
         Ok(values) => SourceState::Answered(values),
         Err(error) if error.is_absent() => SourceState::Answered(SourceValues::default()),
         Err(error) => {
             warn!("{source} could not be asked about a person: {error}");
-            SourceState::Unreachable
+            SourceState::Unreachable(error.failure())
         }
     }
 }
@@ -344,12 +399,12 @@ async fn answer_sources(
             // not be reached leaves the question open. A catalog that needs
             // a key is one bae does not ask, so the catalogs bae asks name no
             // page.
-            let unreachable = [musicbrainz.as_ref(), discogs_state.as_ref()]
+            let may_pass = [musicbrainz.as_ref(), discogs_state.as_ref()]
                 .into_iter()
                 .flatten()
-                .any(|state| matches!(state, SourceState::Unreachable));
-            let state = if unreachable {
-                SourceState::Unreachable
+                .any(|state| *state == SourceState::Unreachable(SourceFailure::MayPass));
+            let state = if may_pass {
+                SourceState::Unreachable(SourceFailure::MayPass)
             } else {
                 SourceState::Answered(SourceValues::default())
             };

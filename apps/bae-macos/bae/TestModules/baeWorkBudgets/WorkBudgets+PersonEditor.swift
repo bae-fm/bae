@@ -56,7 +56,6 @@ extension WorkBudgets {
                     [
                         "MacButton": [.body: 2],
                         "PersonLinkSubmit": [.body: 2],
-                        "PersonLinkWaitLine": [.body: 2],
                     ]
                 )
             ]

@@ -381,9 +381,14 @@ impl PictureImages for RemoteImageCache {
         &self,
         url: &str,
     ) -> Result<Option<RemoteImage>, bae_diagnostics::CategorizedError> {
-        RemoteImageCache::fetch(self, url)
-            .await
-            .map_err(|error| bae_diagnostics::CategorizedError::new(error.category(), error))
+        RemoteImageCache::fetch(self, url).await.map_err(|error| {
+            // The library's database failed, a fault that nothing else
+            // reports here.
+            if let ImageCacheError::Store(database) = &error {
+                self.diagnostics.report_failure("read or write the image cache", database);
+            }
+            bae_diagnostics::CategorizedError::new(error.category(), error)
+        })
     }
 }
 

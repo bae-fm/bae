@@ -30,12 +30,23 @@ use tokio_util::sync::CancellationToken;
 const RETRY: RetryPolicy =
     RetryPolicy::exponential(u32::MAX, Duration::from_secs(60), Duration::from_secs(60 * 60));
 
+/// Why this device has no catalog session now.
+#[derive(Debug, thiserror::Error)]
+pub enum DownloadSessionError {
+    /// The device's preferences could not be read.
+    #[error(transparent)]
+    Preferences(#[from] DbError),
+    /// The keychain could not be read.
+    #[error(transparent)]
+    Keyring(CategorizedError),
+}
+
 /// What a download asks with, which the library's composition root answers
 /// from the parts of the library it opens.
 #[async_trait::async_trait]
 pub trait DownloadSources: Send + Sync {
     /// The catalogs as this device may ask them now.
-    async fn session(&self) -> Result<CatalogSession, CategorizedError>;
+    async fn session(&self) -> Result<CatalogSession, DownloadSessionError>;
 
     /// The library's languages, canonical tags in the library's order.
     async fn languages(&self) -> Result<Vec<String>, DbError>;
@@ -175,10 +186,17 @@ enum Fetch {
     GiveWay,
 }
 
+/// Whom someone awaits while a person is asked about: that person, another
+/// queued person, both or neither.
+struct Awaited {
+    this: bool,
+    another: bool,
+}
+
 /// Why a download could not ask about its person.
 #[derive(Debug)]
 enum DownloadError {
-    Session(CategorizedError),
+    Session(DownloadSessionError),
     Languages(DbError),
 }
 
@@ -192,7 +210,7 @@ struct Worker {
     clock: coven::ClockRef,
     looked_at: watch::Receiver<LookedAt>,
     stop: CancellationToken,
-    /// Each person waiting out a backoff, by the id the queue holds them by.
+    /// Each person waiting out a backoff, by the id they show as.
     retries: HashMap<String, Retry>,
 }
 
@@ -204,7 +222,10 @@ impl Worker {
         let mut queue = store.results(query);
         let mut followed = Vec::new();
         while !self.stop.is_cancelled() {
-            let waiting = self.waiting();
+            // One reading of the clock says who waits in this turn and how
+            // long the turn waits, so a backoff that ends during it wakes it.
+            let now = self.clock.elapsed();
+            let waiting = self.waiting(now);
             if waiting != followed {
                 if requests.set(waiting.clone()).is_err() {
                     return;
@@ -217,13 +238,13 @@ impl Worker {
                     self.download(download, awaited, &mut queue).await;
                 }
                 Ok(None) => {
-                    if !self.wait(&mut queue).await {
+                    if !self.wait(&mut queue, now).await {
                         return;
                     }
                 }
                 Err(error) => {
                     self.diagnostics.report_failure("read the people to download", &error);
-                    if !self.wait(&mut queue).await {
+                    if !self.wait(&mut queue, now).await {
                         return;
                     }
                 }
@@ -231,9 +252,8 @@ impl Worker {
         }
     }
 
-    /// The people waiting out a backoff now, by id.
-    fn waiting(&self) -> Vec<String> {
-        let now = self.clock.elapsed();
+    /// The people waiting out a backoff at `now`, by id.
+    fn waiting(&self, now: Duration) -> Vec<String> {
         let mut waiting: Vec<String> = self
             .retries
             .iter()
@@ -244,13 +264,12 @@ impl Worker {
         waiting
     }
 
-    /// Wait until the queue, the releases looked at or a backoff may give the
-    /// worker someone to download. False once the worker has nothing more to
-    /// wait for.
-    async fn wait(&mut self, queue: &mut Queue) -> bool {
-        let now = self.clock.elapsed();
+    /// Wait until the queue, the releases looked at or a backoff that runs
+    /// past `now` may give the worker someone to download. False once the
+    /// worker has nothing more to wait for.
+    async fn wait(&mut self, queue: &mut Queue, now: Duration) -> bool {
         let due = self.retries.values().map(|retry| retry.due).filter(|due| *due > now).min();
-        let backoff = due.map(|due| self.clock.deadline(due - now));
+        let backoff = due.map(|due| self.clock.deadline(due.saturating_sub(self.clock.elapsed())));
         let backed_off = async {
             match backoff {
                 Some(backoff) => backoff.await,
@@ -289,12 +308,13 @@ impl Worker {
             }
             Ok(Err(error)) => {
                 match &error {
-                    // A keychain or a preference the device can't read now:
-                    // nothing of bae's is wrong, and the person waits.
-                    DownloadError::Session(error) => {
+                    // A keychain the device can't read now: nothing of bae's
+                    // is wrong, and the person waits.
+                    DownloadError::Session(DownloadSessionError::Keyring(error)) => {
                         tracing::warn!("a person is asked about later: {error}")
                     }
-                    DownloadError::Languages(error) => {
+                    DownloadError::Session(DownloadSessionError::Preferences(error))
+                    | DownloadError::Languages(error) => {
                         self.diagnostics.report_failure("ask about a person", error)
                     }
                 }
@@ -309,11 +329,11 @@ impl Worker {
         };
         if failed {
             let failures =
-                self.retries.get(&download.queued_id).map_or(0, |retry| retry.failures) + 1;
+                self.retries.get(&download.person_id).map_or(0, |retry| retry.failures) + 1;
             let due = self.clock.elapsed() + RETRY.drawn_wait(failures);
-            self.retries.insert(download.queued_id, Retry { failures, due });
+            self.retries.insert(download.person_id, Retry { failures, due });
         } else {
-            self.retries.remove(&download.queued_id);
+            self.retries.remove(&download.person_id);
         }
     }
 
@@ -344,22 +364,31 @@ impl Worker {
                 Some(_) = queue.next() => {}
                 Ok(()) = self.looked_at.changed() => {}
             }
-            let releases = self.looked_at.borrow_and_update().releases();
-            let waiting = self.waiting();
-            match self.records.next_download(&releases, &waiting).await {
-                Ok(Some((next, true))) if next.queued_id != download.queued_id => {
-                    if !awaited {
+            match self.awaited(&download.person_id).await {
+                Ok(Awaited { this, another }) => {
+                    awaited = this;
+                    if another && !this {
                         return Fetch::GiveWay;
                     }
                 }
-                Ok(Some((_, true))) => awaited = true,
-                Ok(_) => awaited = false,
                 Err(error) => {
                     self.diagnostics.report_failure("read the people to download", &error);
                 }
             }
             self.await_work(awaited.then_some(work));
         }
+    }
+
+    /// Whom the releases looked at now credit, `person_id` being the person
+    /// asked about.
+    async fn awaited(&mut self, person_id: &str) -> Result<Awaited, DbError> {
+        let releases = self.looked_at.borrow_and_update().releases();
+        let waiting = self.waiting(self.clock.elapsed());
+        let next = self.records.next_download(&releases, &waiting).await?;
+        Ok(Awaited {
+            this: self.records.credited_on(&releases, person_id).await?,
+            another: next.is_some_and(|(next, awaited)| awaited && next.person_id != person_id),
+        })
     }
 
     /// Say which of the downloads' work a person awaits: `work`, or none.

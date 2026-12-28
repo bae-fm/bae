@@ -521,6 +521,7 @@ const GROW: &[Grows] = &[
             "bae_import_tables::import_state::preparation_rows::LeftOutAudioOf",
             "bae_import_tables::release_sheet_decisions::OneReleaseSheetDecisions",
             "bae_records::records::editor_files::EditorFileRows",
+            "bae_records::records::person_download_queue::CreditedOnReleases",
             "bae_records::records::person_download_queue::NextOnReleases",
         ],
     },

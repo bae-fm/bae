@@ -183,7 +183,7 @@ async fn a_link_writes_the_record_while_its_source_is_unreachable() {
         .store_discogs_key("test-discogs-token", bae_preferences::DiscogsValidation::Valid)
         .await
         .unwrap();
-    fakes.seed_discogs_artist_refused("4242");
+    fakes.seed_discogs_artist_down("4242");
     let services = PeopleServices::new(
         bae_app_base::test_libraries::start_services(&library)
             .await

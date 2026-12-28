@@ -1,6 +1,6 @@
 use super::*;
 use crate::catalog::LookupCatalog;
-use crate::person_sources::{SourceLink, SourceState};
+use crate::person_sources::{SourceFailure, SourceLink, SourceState};
 use std::collections::BTreeMap;
 
 fn languages() -> Vec<String> {
@@ -247,7 +247,7 @@ fn all_but(unreachable: FetchedSource) -> SourcesSnapshot {
             .into_iter()
             .map(|source| {
                 let state = if source == unreachable {
-                    SourceState::Unreachable
+                    SourceState::Unreachable(SourceFailure::MayPass)
                 } else {
                     SourceState::Answered(values(source))
                 };
@@ -303,7 +303,7 @@ fn an_unreachable_commons_keeps_nothing_back() {
                 ..SourceValues::default()
             }),
         ),
-        (FetchedSource::Commons, SourceState::Unreachable),
+        (FetchedSource::Commons, SourceState::Unreachable(SourceFailure::MayPass)),
     ]);
 
     let fill = PersonFill::of(&answered, &languages());
@@ -311,10 +311,10 @@ fn an_unreachable_commons_keeps_nothing_back() {
     assert_eq!(fill.texts.len(), 3);
 }
 
-/// Asking for a picture again can get it after a failed download, and not
-/// when the source serves no image bae can read.
+/// A failed download of a picture is tried again, and bytes that are no image
+/// count as no picture.
 #[test]
-fn only_a_picture_that_can_be_had_is_asked_for_again() {
+fn only_bytes_that_are_no_image_count_as_no_picture() {
     let unavailable = crate::remote_image::RemoteImageError::at(
         "https://i.discogs.com/person.jpg",
         crate::remote_image::RemoteImageFailure::Status {
@@ -326,11 +326,11 @@ fn only_a_picture_that_can_be_had_is_asked_for_again() {
         unavailable.category(),
         unavailable,
     ));
-    assert!(download.retry_can_help());
+    assert!(!download.says_no_picture());
 
     let unreadable =
         PictureFetchError::Resize(ResizeError::Image { detail: "not an image".to_string() });
-    assert!(!unreadable.retry_can_help());
+    assert!(unreadable.says_no_picture());
 }
 
 /// A person's other names are MusicBrainz' aliases, then Discogs' name

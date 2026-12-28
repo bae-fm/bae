@@ -127,8 +127,8 @@ END;
 
 -- The pictures kept for an artist, any number each. `id` is the picture's
 -- own id. `file` is the picture's coven file (`coven_files`). `origin_url`
--- is the address of the source picture a Keep or an import copied, NULL for
--- a picture the person added from a file; a source picture is kept once its
+-- is the address of the source picture a Keep or a download of the person's
+-- data copied, NULL for a picture the person added from a file; a source picture is kept once its
 -- address is here.
 CREATE TABLE IF NOT EXISTS person_images (
     id TEXT PRIMARY KEY,
@@ -231,7 +231,8 @@ CREATE INDEX IF NOT EXISTS idx_person_members_member ON person_members (member_i
 -- records (§2.3, "A person's data"). A write that credits a person who links a
 -- record, or gives a person a record, adds the row in its own transaction,
 -- unless `person_data_downloaded` has the person; the download that stores
--- everything the person's sources give deletes it. The table is this device's
+-- everything the person's sources give deletes it, as does one that a
+-- source's key kept something back from. The table is this device's
 -- own, so one device downloads what its writes asked for. `id` is the
 -- person's id.
 CREATE TABLE IF NOT EXISTS person_download_queue (
@@ -243,6 +244,20 @@ CREATE TABLE IF NOT EXISTS person_download_queue (
 -- The order the queue is downloaded in.
 CREATE INDEX IF NOT EXISTS idx_person_download_queue_order
     ON person_download_queue (queued_at, id);
+
+-- The parts of a queued person's data that a download on this device gave
+-- them: their picture, the bio or the links of a language, or another name.
+-- A later download of them gives no part twice, so what the person removed
+-- stays removed. The download that stores everything the person's sources
+-- give deletes their rows. `key` is the language of a bio or of links, the
+-- folded form of a name, and empty for the picture.
+CREATE TABLE IF NOT EXISTS person_download_parts (
+    person_id TEXT NOT NULL,
+    field TEXT NOT NULL CHECK (field IN ('picture', 'bio', 'links', 'name')),
+    key TEXT NOT NULL,
+    PRIMARY KEY (person_id, field, key),
+    FOREIGN KEY (person_id) REFERENCES people (id) ON DELETE CASCADE
+) STRICT;
 
 -- The people whose data bae has downloaded from every source of their
 -- records, so that a later credit asks nothing about them again. A record

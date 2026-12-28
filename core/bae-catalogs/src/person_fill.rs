@@ -1,8 +1,8 @@
 //! What bae stores of a person it downloads the data of (§2.3, "A person's
 //! data"): the bio and links of each library language and the person's band
 //! memberships, taken from what the person's linked sources say
-//! (`person_sources`). A source that can't be reached keeps back the fields it
-//! decides, and the fill says that it is to be asked again.
+//! (`person_sources`). A source that may answer when asked again keeps back
+//! the fields it decides, and the fill says that it is to be asked again.
 
 use bae_diagnostics::{ResizeError, UiErrorCategory};
 use bae_types::person_link::PersonLink;
@@ -99,7 +99,7 @@ impl PersonFill {
         let musicbrainz = answered(FetchedSource::MusicBrainz);
         let discogs = answered(FetchedSource::Discogs);
         let wikipedia = answered(FetchedSource::Wikipedia);
-        let unreachable = |source| snapshot.unreachable(source);
+        let unreachable = |source| snapshot.may_answer_later(source);
         let links_decided = !FILL_SOURCES.into_iter().any(unreachable);
 
         let texts = languages
@@ -170,8 +170,8 @@ impl PersonFill {
 }
 
 /// The records a person links in the catalogs, which bae asks the sources
-/// about and finds what it fetched for the person by.
-#[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// about.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PersonRecords {
     pub musicbrainz: Option<String>,
     pub discogs: Option<String>,
@@ -217,6 +217,9 @@ pub struct FetchedPerson {
     /// Whether a source, or a picture, could not be had and may be when asked
     /// again.
     pub unanswered: bool,
+    /// Whether a source asked for a key, which this device has none of or
+    /// which the source refused.
+    pub needs_key: bool,
 }
 
 /// Why a source's picture of a person could not be had.
@@ -231,14 +234,19 @@ pub enum PictureFetchError {
 }
 
 impl PictureFetchError {
-    /// Whether asking for the picture again can get it: not when the source
-    /// serves no image bae can read.
-    fn retry_can_help(&self) -> bool {
+    /// Whether the failure says the source serves no picture bae can keep:
+    /// an answer bae cannot read, or bytes that are no image. Any other
+    /// failure may pass, or is bae's own, so bae asks again.
+    fn says_no_picture(&self) -> bool {
         match self {
-            Self::Catalog(error) => error.category().retry_can_help(),
-            Self::Image(error) => error.category.retry_can_help(),
-            Self::Resize(ResizeError::Image { .. }) => false,
-            Self::Resize(ResizeError::Unfinished(_)) => UiErrorCategory::Internal.retry_can_help(),
+            Self::Catalog(error) => {
+                matches!(error.category(), UiErrorCategory::CatalogAnswerUnreadable { .. })
+            }
+            Self::Image(error) => {
+                matches!(error.category, UiErrorCategory::CatalogAnswerUnreadable { .. })
+            }
+            Self::Resize(ResizeError::Image { .. }) => true,
+            Self::Resize(ResizeError::Unfinished(_)) => false,
         }
     }
 }
@@ -291,7 +299,8 @@ impl PersonFetcher {
         self.session.ask_person_sources(request, &states, self.class).await;
         let snapshot = states.borrow().clone();
         let fill = PersonFill::of(&snapshot, &self.languages);
-        let mut unanswered = FILL_SOURCES.into_iter().any(|source| snapshot.unreachable(source));
+        let mut unanswered =
+            FILL_SOURCES.into_iter().any(|source| snapshot.may_answer_later(source));
         let picture = match picture {
             true => self.picture(records, &snapshot).await,
             false => Ok(None),
@@ -300,7 +309,7 @@ impl PersonFetcher {
             unanswered = true;
             None
         });
-        FetchedPerson { fill, picture, unanswered }
+        FetchedPerson { fill, picture, unanswered, needs_key: snapshot.needs_key() }
     }
 
     /// The picture of the person: Discogs' where it has one, else the one
@@ -313,17 +322,19 @@ impl PersonFetcher {
         snapshot: &SourcesSnapshot,
     ) -> Result<Option<FetchedPicture>, PictureLater> {
         if let Some(discogs_id) = records.discogs.as_deref() {
-            // A Discogs that answered nothing about the person is not asked
-            // a second time.
-            if snapshot.unreachable(FetchedSource::Discogs) {
+            if snapshot.may_answer_later(FetchedSource::Discogs) {
                 return Err(PictureLater);
             }
-            let fetched = self.discogs_picture(discogs_id).await;
-            if let Some(picture) = had("Discogs", discogs_id, fetched)? {
-                return Ok(Some(picture));
+            // A Discogs that answered nothing about the person is not asked
+            // a second time.
+            if snapshot.answered(FetchedSource::Discogs).is_some() {
+                let fetched = self.discogs_picture(discogs_id).await;
+                if let Some(picture) = had("Discogs", discogs_id, fetched)? {
+                    return Ok(Some(picture));
+                }
             }
         }
-        if snapshot.unreachable(FetchedSource::Commons) {
+        if snapshot.may_answer_later(FetchedSource::Commons) {
             return Err(PictureLater);
         }
         let commons = snapshot.answered(FetchedSource::Commons);
@@ -374,8 +385,7 @@ impl PersonFetcher {
 /// A source may have a picture of the person when asked again.
 struct PictureLater;
 
-/// What `source`'s fetch of the picture `of` came to. A failure that asking
-/// again cannot pass counts as no picture.
+/// What `source`'s fetch of the picture `of` came to.
 fn had(
     source: &str,
     of: &str,
@@ -383,9 +393,9 @@ fn had(
 ) -> Result<Option<FetchedPicture>, PictureLater> {
     fetched.or_else(|error| {
         warn!("{source}'s picture of a person, {of}, could not be had: {error}");
-        match error.retry_can_help() {
-            true => Err(PictureLater),
-            false => Ok(None),
+        match error.says_no_picture() {
+            true => Ok(None),
+            false => Err(PictureLater),
         }
     })
 }

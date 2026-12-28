@@ -54,25 +54,6 @@ coven::read!(
 "#
 );
 
-// Whether the artist `artist` keeps a picture.
-coven::read!(
-    PersonKeepsPicture(artist: String) { kept: bool },
-    r#"
-    SELECT EXISTS (
-        SELECT 1 FROM person_images AS image WHERE image.person_id = :artist
-    ) AS kept
-"#
-);
-
-/// Whether the artist `artist` keeps a picture.
-pub(super) fn keeps_person_picture(
-    sql: &impl bae_store::ReadStatements,
-    artist: &str,
-) -> Result<bool, DbError> {
-    let statement = PersonKeepsPictureParams { artist: artist.to_owned() };
-    Ok(bae_store::statement_row(sql, &statement)?.kept)
-}
-
 /// Keep a picture for the artist `image.person_id`, in the coven file its
 /// write staged, under the id `id`, naming the source picture it copies
 /// when it copies one. The artist's first picture is its main picture.

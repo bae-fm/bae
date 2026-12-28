@@ -3,16 +3,18 @@
 //!
 //! A write that credits a person who links a catalog record, or gives a
 //! person a record, queues them in its own transaction, so the library says
-//! that their data is to come from the moment it holds them. The download
-//! that stores everything the person's sources give takes them off the queue
-//! and marks them downloaded; one that a source kept something back from
-//! moves them to the queue's end.
+//! that their data is to come from the moment it holds them. A download that
+//! a source may answer later for moves them to the queue's end. One that
+//! stored everything the person's sources give takes them off the queue and
+//! marks them downloaded; one that a source's key kept something back from
+//! takes them off and marks nothing, so a later credit queues them again.
 
-use super::image_writes::{keep_person_picture_row, keeps_person_picture};
+use super::image_writes::keep_person_picture_row;
 use super::person_fill::PersonFillWrite;
-use super::person_resolution::ResolvedPeople;
+use super::person_resolution::{IdentityRefusal, ResolvedPeople};
 use super::*;
-use bae_catalogs::person_fill::{FetchedPerson, PersonRecords};
+use bae_catalogs::person_fill::{FetchedPerson, FetchedPicture, PersonRecords};
+use bae_diagnostics::kind_only_error;
 use bae_store::WriteStatements as _;
 use bae_util::timestamp::StoredTimestamp as _;
 
@@ -22,6 +24,39 @@ coven::write!(
     r#"
     DELETE FROM person_data_downloaded
     WHERE id IN (SELECT given.value FROM json_each(:people) AS given)
+"#
+);
+
+// A part of a queued artist's data that a download gave: their `picture`, a
+// language's `bio` or `links`, or another `name`.
+coven::write!(
+    RecordDownloadedPart(person_id: &'p str, field: &'p str, key: &'p str),
+    r#"
+    INSERT INTO person_download_parts (person_id, field, key)
+    VALUES (:person_id, :field, :key)
+    ON CONFLICT (person_id, field, key) DO NOTHING
+"#
+);
+
+// Whether an earlier download gave the artist `person_id` that part.
+coven::read!(
+    DownloadGavePart(person_id: String, field: String, key: String) { gave: bool },
+    r#"
+    SELECT EXISTS (
+        SELECT 1 FROM person_shown_as AS shown
+        JOIN person_download_parts AS part ON part.person_id = shown.person_id
+        WHERE shown.shown_person_id = :person_id AND part.field = :field AND part.key = :key
+    ) AS gave
+"#
+);
+
+coven::write!(
+    ForgetDownloadedParts(person_id: &'p str),
+    r#"
+    DELETE FROM person_download_parts
+    WHERE person_id IN (
+        SELECT shown.person_id FROM person_shown_as AS shown
+        WHERE shown.shown_person_id = :person_id)
 "#
 );
 
@@ -89,8 +124,26 @@ coven::read!(
 "#
 );
 
-// The first queued artist that the JSON array `waiting` doesn't name, by the
-// queue's order. CROSS JOIN keeps the queue the outer loop, so the read walks
+// Whether the artist the queued artist `queued` shows as takes a downloaded
+// picture: they keep none, and no earlier download gave them one.
+coven::read!(
+    QueuedPersonTakesPicture(queued: String) { takes: bool },
+    r#"
+    SELECT NOT EXISTS (
+               SELECT 1 FROM person_images AS image
+               WHERE image.person_id = shown.shown_person_id)
+           AND NOT EXISTS (
+               SELECT 1 FROM person_shown_as AS same
+               JOIN person_download_parts AS part ON part.person_id = same.person_id
+               WHERE same.shown_person_id = shown.shown_person_id AND part.field = 'picture')
+           AS takes
+    FROM person_shown_as AS shown
+    WHERE shown.person_id = :queued
+"#
+);
+
+// The first queued artist, as it shows, that the JSON array `waiting` doesn't
+// name, by the queue's order. CROSS JOIN keeps the queue the outer loop, so the read walks
 // the queue's index and stops at that artist.
 coven::read!(
     NextInLine(waiting: String) {
@@ -109,7 +162,7 @@ coven::read!(
     FROM person_download_queue AS queued
     CROSS JOIN person_shown_as AS shown ON shown.person_id = queued.id
     CROSS JOIN people AS person ON person.id = shown.shown_person_id
-    WHERE queued.id NOT IN (SELECT held.value FROM json_each(:waiting) AS held)
+    WHERE person.id NOT IN (SELECT held.value FROM json_each(:waiting) AS held)
     ORDER BY queued.queued_at, queued.id
     LIMIT 1
 "#
@@ -123,7 +176,8 @@ coven::read!(
     r#"
     SELECT queued.id AS queued_id, queued.rowid AS queued_order
     FROM person_download_queue AS queued
-    WHERE queued.id NOT IN (SELECT held.value FROM json_each(:waiting) AS held)
+    CROSS JOIN person_shown_as AS shown ON shown.person_id = queued.id
+    WHERE shown.shown_person_id NOT IN (SELECT held.value FROM json_each(:waiting) AS held)
     ORDER BY queued.rowid DESC
     LIMIT 1
 "#
@@ -150,9 +204,23 @@ coven::read!(
     CROSS JOIN person_shown_as AS same ON same.shown_person_id = shown.shown_person_id
     CROSS JOIN person_download_queue AS queued ON queued.id = same.person_id
     CROSS JOIN people AS person ON person.id = shown.shown_person_id
-    WHERE queued.id NOT IN (SELECT held.value FROM json_each(:waiting) AS held)
+    WHERE person.id NOT IN (SELECT held.value FROM json_each(:waiting) AS held)
     ORDER BY queued.queued_at, queued.id
     LIMIT 1
+"#
+);
+
+// Whether a release of the JSON array `releases` credits the artist
+// `person_id`, as it shows.
+coven::read!(
+    CreditedOnReleases(releases: String, person_id: String) { credited: bool },
+    r#"
+    SELECT EXISTS (
+        SELECT 1
+        FROM @crate::records::emptied::CreditedByReleases(releases: :releases) AS credited
+        JOIN person_shown_as AS shown ON shown.person_id = credited.person_id
+        WHERE shown.shown_person_id = :person_id
+    ) AS credited
 "#
 );
 
@@ -185,6 +253,37 @@ impl QueuedDownload {
             picture: !keeps_picture,
         }
     }
+}
+
+/// Why storing a download did not commit.
+#[derive(Debug, thiserror::Error)]
+pub(super) enum DownloadRefusal {
+    #[error(transparent)]
+    Identity(#[from] IdentityRefusal),
+    /// The write staged a picture for a person who takes none.
+    #[error("the person takes no downloaded picture")]
+    PictureNotTaken,
+}
+
+kind_only_error!(DownloadRefusal { Identity, PictureNotTaken });
+
+/// Why a download's store did not commit.
+pub(super) type DownloadWriteError = WriteError<DownloadRefusal>;
+
+/// Whether an earlier download gave the artist `person_id` the part of their
+/// data that `field` and `key` name.
+fn gave_part_on(
+    sql: &impl bae_store::ReadStatements,
+    person_id: &str,
+    field: &str,
+    key: &str,
+) -> Result<bool, DbError> {
+    let statement = DownloadGavePartParams {
+        person_id: person_id.to_owned(),
+        field: field.to_owned(),
+        key: key.to_owned(),
+    };
+    Ok(bae_store::statement_row(sql, &statement)?.gave)
 }
 
 /// The artists `ids` as a statement's JSON array.
@@ -260,6 +359,24 @@ impl Records {
             .await
     }
 
+    /// Whether a release of `releases` credits the artist `person_id`.
+    pub(super) async fn credited_on(
+        &self,
+        releases: &[String],
+        person_id: &str,
+    ) -> Result<bool, DbError> {
+        if releases.is_empty() {
+            return Ok(false);
+        }
+        let statement = CreditedOnReleasesParams {
+            releases: id_array(releases),
+            person_id: person_id.to_owned(),
+        };
+        self.store
+            .read_coven(move |sql| Ok(bae_store::statement_row(&sql, &statement)?.credited))
+            .await
+    }
+
     /// Follow the newest entry of the queue outside the people of the
     /// request, by its id and its order: it answers again as one is queued.
     pub(super) fn follow_download_queue(
@@ -278,21 +395,59 @@ impl Records {
     /// queued person shows as: what MusicBrainz says of them where they keep
     /// nothing said, each language's bio and links where they keep none,
     /// their other names, their members and bands, and the picture while they
-    /// keep none. A person whose sources gave everything, and who links the
-    /// records that were asked, leaves the queue downloaded; any other moves
-    /// to the queue's end. A person the library no longer holds stores
-    /// nothing.
+    /// keep none. A part that an earlier download of them gave is not stored
+    /// again, so what the person removed stays removed. A person whom a source
+    /// may answer later for, or who links other records than were asked, moves
+    /// to the queue's end. Any other leaves the queue: downloaded, unless a
+    /// source's key kept something back. A person the library no longer holds
+    /// stores nothing.
     pub(super) async fn store_download(
         &self,
         download: &QueuedDownload,
         fetched: FetchedPerson,
-    ) -> Result<(), IdentityWriteError> {
+    ) -> Result<(), DownloadWriteError> {
+        // A file that a write stages and no row names fails the write, so the
+        // picture is staged only for a person who takes one.
+        let picture = match &fetched.picture {
+            Some(picture) if self.takes_picture(&download.queued_id).await? => {
+                Some(picture.clone())
+            }
+            _ => None,
+        };
+        match self.write_download(download, &fetched, picture).await {
+            // The person gained a picture between that read and the write,
+            // which stored nothing: it is written again without the picture.
+            Err(WriteError::Refused(DownloadRefusal::PictureNotTaken)) => {
+                self.write_download(download, &fetched, None).await
+            }
+            written => written,
+        }
+    }
+
+    /// Whether the artist the queued person `queued` shows as takes a
+    /// downloaded picture.
+    async fn takes_picture(&self, queued: &str) -> Result<bool, DbError> {
+        let statement = QueuedPersonTakesPictureParams { queued: queued.to_owned() };
+        let row =
+            self.store.read(move |sql| bae_store::statement_optional(&sql, &statement)).await?;
+        Ok(row.is_some_and(|row| row.takes))
+    }
+
+    /// [`Self::store_download`]'s write, which keeps `picture`, one of
+    /// `fetched`'s that the person took as it was read.
+    async fn write_download(
+        &self,
+        download: &QueuedDownload,
+        fetched: &FetchedPerson,
+        picture: Option<FetchedPicture>,
+    ) -> Result<(), DownloadWriteError> {
         let now = self.store.now_utc();
-        let fill = PersonFillWrite::new(fetched.fill, &*self.ids, now);
-        let picture = fetched
-            .picture
+        let fill = PersonFillWrite::new(fetched.fill.clone(), &*self.ids, now);
+        let offers_picture = fetched.picture.is_some();
+        let picture = picture
             .map(|picture| (self.ids.new_id().to_string(), picture.source_url, picture.jpeg));
         let unanswered = fetched.unanswered;
+        let needs_key = fetched.needs_key;
         let asked = download.records.clone();
         let queued = download.queued_id.clone();
         self.store
@@ -308,22 +463,44 @@ impl Records {
                     }))
                 },
                 move |sql, picture| {
+                    let statement = QueuedPersonTakesPictureParams { queued: queued.clone() };
+                    let takes_picture = bae_store::statement_optional(&sql, &statement)?
+                        .is_some_and(|row| row.takes);
                     let statement = QueuedPersonNowParams { queued };
                     let Some(person) = bae_store::statement_optional(&sql, &statement)? else {
-                        return Ok(());
+                        // The staged picture is of nobody, which refuses the
+                        // write; the one that stages none stores nothing.
+                        return match picture {
+                            Some(_) => Err(WriteError::Refused(DownloadRefusal::PictureNotTaken)),
+                            None => Ok(()),
+                        };
                     };
                     let person_id = person.person_id;
-                    fill.write_on(&sql, &person_id)?;
                     if let Some((id, source_url, file)) = &picture {
-                        if !keeps_person_picture(&sql, &person_id)? {
-                            let image = DbPersonImage::copied_from(&person_id, source_url);
-                            keep_person_picture_row(&sql, id, &image, file)?;
+                        if !takes_picture {
+                            return Err(WriteError::Refused(DownloadRefusal::PictureNotTaken));
                         }
+                        let image = DbPersonImage::copied_from(&person_id, source_url);
+                        keep_person_picture_row(&sql, id, &image, file)?;
+                    }
+                    let mut fill = fill;
+                    let mut given = fill
+                        .leave_out_given(|field, key| gave_part_on(&sql, &person_id, field, key))?;
+                    fill.write_on(&sql, &person_id)
+                        .map_err(|error| error.map_refusal(DownloadRefusal::Identity))?;
+                    if offers_picture {
+                        given.push(("picture", String::new()));
+                    }
+                    for (field, key) in &given {
+                        sql.run(&RecordDownloadedPartParams { person_id: &person_id, field, key })?;
                     }
                     let records =
                         PersonRecords { musicbrainz: person.musicbrainz, discogs: person.discogs };
                     if !unanswered && records == asked {
-                        sql.run(&MarkDownloadedParams { person_id: &person_id })?;
+                        if !needs_key {
+                            sql.run(&MarkDownloadedParams { person_id: &person_id })?;
+                            sql.run(&ForgetDownloadedPartsParams { person_id: &person_id })?;
+                        }
                         sql.run(&TakeOffQueueParams { person_id: &person_id })?;
                     } else {
                         sql.run(&MoveToQueueEndParams {

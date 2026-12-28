@@ -4,7 +4,10 @@
 use super::*;
 use crate::records::identity_merges::{merge_person_on, PersonMerge};
 use crate::test_fixtures::library::RecordsFixture;
-use bae_catalogs::person_fill::{FilledMemberships, PersonFill};
+use crate::test_fixtures::person_fills::{picture_ids_of, texts_of};
+use bae_catalogs::person_fill::{
+    BioSource, FetchedPicture, FilledBio, FilledMemberships, FilledText, PersonFill,
+};
 use bae_catalogs::person_sources::CatalogMembership;
 
 const FIRST: &str = "1a000000-0000-4000-8000-000000000001";
@@ -101,6 +104,66 @@ async fn a_person_a_source_kept_something_from_moves_to_the_queues_end() {
     assert_eq!(records.queued_downloads_for_test().await, [SECOND, FIRST]);
 }
 
+/// What a person removed while a source was down stays removed: a later
+/// download gives no part of their data twice.
+#[tokio::test]
+async fn what_a_person_removed_between_two_downloads_stays_removed() {
+    let (records, _temp) = library().await;
+    queue(&records, &[FIRST], &[], 1).await;
+    let text = FilledText {
+        language: "en".to_string(),
+        bio: Some(FilledBio { text: "A bio.".to_string(), source: BioSource::Discogs }),
+        links: vec!["https://example.test/a".to_string()],
+    };
+    let fill = PersonFill {
+        texts: vec![text],
+        other_names: vec!["Another Name".to_string()],
+        ..PersonFill::default()
+    };
+    let picture = FetchedPicture {
+        source_url: "https://img.example.test/a.jpg".to_string(),
+        jpeg: vec![1, 2, 3],
+    };
+    let fetched = FetchedPerson { fill, picture: Some(picture), ..FetchedPerson::default() };
+    download_next(&records, FetchedPerson { unanswered: true, ..fetched.clone() }).await;
+
+    let name = crate::credits::OtherName::of("Another Name");
+    let edit = crate::PersonEdit {
+        name_changes: std::collections::BTreeMap::from([(name.key, crate::NameChange::Remove)]),
+        texts: vec![crate::LanguageTextEdit {
+            language: "en".to_string(),
+            bio: Some(crate::BioEdit { text: String::new(), picked: None }),
+            links: Some(crate::LinksEdit { urls: Vec::new(), source: None }),
+        }],
+        ..crate::PersonEdit::default()
+    };
+    records.edit_person(FIRST, edit).await.unwrap();
+    for picture_id in picture_ids_of(&records.store, FIRST).await {
+        records.remove_person_picture(FIRST, &picture_id).await.unwrap();
+    }
+    download_next(&records, fetched).await;
+
+    assert!(records.queued_downloads_for_test().await.is_empty());
+    let texts = texts_of(&records.store, FIRST).await;
+    assert!(texts.iter().all(|text| text.bio.is_none() && text.links.is_empty()), "{texts:?}");
+    assert!(picture_ids_of(&records.store, FIRST).await.is_empty());
+    assert_eq!(other_names(&records, FIRST).await, Vec::<String>::new());
+}
+
+/// A person a source asked a key for leaves the queue, and a later credit
+/// queues them again.
+#[tokio::test]
+async fn a_person_a_source_asked_a_key_for_is_queued_by_a_later_credit() {
+    let (records, _temp) = library().await;
+    queue(&records, &[FIRST], &[], 1).await;
+
+    download_next(&records, FetchedPerson { needs_key: true, ..FetchedPerson::default() }).await;
+    assert!(records.queued_downloads_for_test().await.is_empty());
+
+    queue(&records, &[FIRST], &[], 2).await;
+    assert_eq!(records.queued_downloads_for_test().await, [FIRST]);
+}
+
 /// The people credited on a release whose details are open come first, and a
 /// person waiting out a backoff is passed over.
 #[tokio::test]
@@ -176,4 +239,16 @@ async fn a_member_who_joins_the_library_is_queued_only_once_credited() {
         .unwrap();
     queue(&records, &[joined[0].as_str()], &[], 2).await;
     assert_eq!(records.queued_downloads_for_test().await, joined);
+}
+
+/// The other names `person` shows with.
+async fn other_names(records: &Records, person: &str) -> Vec<String> {
+    let statement =
+        crate::records::person_names::OtherNamesOfPersonParams { artist: person.to_string() };
+    let (names, _count) = records
+        .store
+        .read(move |sql| Ok(bae_store::statement_row(&sql, &statement)?.listed.into_names()))
+        .await
+        .unwrap();
+    names.into_iter().map(|name| name.credit.name).collect()
 }

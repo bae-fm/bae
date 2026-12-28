@@ -278,9 +278,8 @@ impl ReleaseEditor {
     /// what the save does. The same write reads the release as this save
     /// wrote it, and the method returns the form opened on that.
     ///
-    /// Before the write, the save fetches what the sources give each person
-    /// it creates who links a catalog record, and the write stores it (§2.3,
-    /// "A person's data"). A picture that can't be fetched fails the save.
+    /// The write queues the people it credits whose data is to download
+    /// (§2.3, "A person's data"), and the save asks no source about a person.
     ///
     /// Refused with [`ReleaseEditError::TrackDataWouldBeLost`], writing nothing
     /// and before it reads any audio, when `lost` refuses and the save

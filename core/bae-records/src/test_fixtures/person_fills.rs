@@ -68,6 +68,13 @@ pub async fn picture_origins_of(store: &bae_store::Store, person: &str) -> Vec<O
     rows.into_iter().map(|row| row.picture.picture_origin_url).collect()
 }
 
+/// The ids of the pictures kept for the person `person`.
+pub async fn picture_ids_of(store: &bae_store::Store, person: &str) -> Vec<String> {
+    let rows =
+        store.read_rows(FilledPicturesOfParams { person: person.to_string() }).await.unwrap();
+    rows.into_iter().map(|row| row.picture.picture_id).collect()
+}
+
 /// The ids of the bands the person `person` is a member of.
 pub async fn bands_of(store: &bae_store::Store, person: &str) -> Vec<String> {
     let rows = store

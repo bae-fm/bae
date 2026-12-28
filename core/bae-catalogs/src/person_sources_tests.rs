@@ -253,19 +253,19 @@ async fn discogs_without_a_key_leaves_wikipedia_with_nothing() {
     assert_eq!(answered(&last, FetchedSource::Commons), SourceValues::default());
 }
 
-/// A source that fails other than by lacking the record is unreachable, and
-/// a Wikipedia that cannot be told of is unreachable too, as the question of
-/// its page stays open.
+/// A catalog that refuses the request is unreachable for good, and it names
+/// no page, so Wikipedia and Commons have nothing to give.
 #[tokio::test]
-async fn a_failing_catalog_is_unreachable() {
+async fn a_refusing_catalog_is_unreachable_for_good() {
     let origin = routed_server(vec![("/ws/2/artist/mb-1", 400, String::new())]).await;
     let providers = FakeCatalogs::over(http_over(&origin)).providers();
     let last = ask(&providers, None, request(true, false)).await;
-    assert_eq!(last.sources.len(), 3);
 
-    for (_, state) in &last.sources {
-        assert_eq!(*state, SourceState::Unreachable);
-    }
+    assert!(last
+        .sources
+        .contains(&(FetchedSource::MusicBrainz, SourceState::Unreachable(SourceFailure::Lasting))));
+    assert_eq!(answered(&last, FetchedSource::Wikipedia), SourceValues::default());
+    assert_eq!(answered(&last, FetchedSource::Commons), SourceValues::default());
 }
 
 /// A Wikidata item in a list of links is found whatever the page's form.

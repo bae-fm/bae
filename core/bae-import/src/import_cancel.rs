@@ -286,9 +286,9 @@ pub(crate) enum HoldPoint {
     /// The worker has taken the import up and done none of its work, so a
     /// cancel finds it running.
     Run,
-    /// The import has checked its files against their scan and not yet taken
-    /// the releases its draft links.
-    Checked,
+    /// The import has checked its files against their scan, and awaits the
+    /// releases its draft links while it watches for a busy MusicBrainz.
+    AwaitingReleases,
     /// The import has done every step but its release's write, and its
     /// standing says it is finalizing.
     Write,
