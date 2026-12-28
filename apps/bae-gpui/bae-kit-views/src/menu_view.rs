@@ -73,6 +73,12 @@ pub enum MenuEvent {
     Beside(bool),
 }
 
+/// The letters typed to find a line since the last pause.
+struct Typed {
+    words: String,
+    last_at: Instant,
+}
+
 struct Level {
     entries: Rc<[MenuEntry]>,
     highlighted: Option<usize>,
@@ -223,8 +229,7 @@ pub struct GpuiMenu {
     focus: FocusHandle,
     /// The menu is one of a menu bar's, whose other menus its arrows reach.
     in_bar: bool,
-    typed: String,
-    typed_at: Option<Instant>,
+    typed: Option<Typed>,
     /// The wait before a submenu under the pointer opens.
     hover: Option<Task<()>>,
     _theme_changes: Subscription,
@@ -257,8 +262,7 @@ impl GpuiMenu {
             strings,
             focus: cx.focus_handle(),
             in_bar: false,
-            typed: String::new(),
-            typed_at: None,
+            typed: None,
             hover: None,
             _theme_changes: changes,
         }
@@ -425,10 +429,10 @@ impl GpuiMenu {
         cx.stop_propagation();
         self.hover = None;
         let now = cx.background_executor().now();
-        if self.typed_at.is_some_and(|at| now.saturating_duration_since(at) > TYPING_PAUSE) {
-            self.typed.clear();
-            self.typed_at = None;
-        }
+        self.typed = self
+            .typed
+            .take()
+            .filter(|typed| now.saturating_duration_since(typed.last_at) <= TYPING_PAUSE);
         let rtl = self.rtl(cx);
         let depth = self.levels.len() - 1;
         let level = &mut self.levels[depth];
@@ -463,7 +467,7 @@ impl GpuiMenu {
                     cx.emit(MenuEvent::Beside(false));
                 }
             }
-            "space" if self.typed.is_empty() => self.activate(cx),
+            "space" if self.typed.is_none() => self.activate(cx),
             _ => {
                 let modifiers = event.keystroke.modifiers;
                 if modifiers.control || modifiers.alt || modifiers.platform {
@@ -472,9 +476,11 @@ impl GpuiMenu {
                 let Some(characters) = &event.keystroke.key_char else {
                     return;
                 };
-                self.typed.push_str(&characters.to_lowercase());
-                self.typed_at = Some(now);
-                if let Some(row) = level.starting_with(&self.typed) {
+                let typed =
+                    self.typed.get_or_insert_with(|| Typed { words: String::new(), last_at: now });
+                typed.words.push_str(&characters.to_lowercase());
+                typed.last_at = now;
+                if let Some(row) = level.starting_with(&typed.words) {
                     level.highlight(row);
                 }
             }
