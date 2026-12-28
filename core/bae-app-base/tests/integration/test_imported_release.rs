@@ -310,7 +310,7 @@ async fn editing_an_imported_candidate_is_refused_and_leaves_its_release() {
 // ── The artists an import creates ───────────────────────────────────────────
 
 /// The library's name lookup finds the track artist that a Discogs import
-/// creates, with the picture the import fetched and stored.
+/// creates, with the picture that the library downloads after the import.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_imported_artist_has_its_picture() {
     let images = bae_catalogs::test_image_host::RemoteImageHost::start().await;
@@ -378,7 +378,10 @@ async fn an_imported_artist_has_its_picture() {
     fakes.seed_discogs_artist_image(&album_person_id.to_string(), None);
     fakes.seed_discogs_artist_image(&track_person_id.to_string(), Some(picture_url));
 
+    let downloads = fixture.library.start_person_downloads();
     fixture.import(&key).await.unwrap_or_else(|error| panic!("import failed: {error}"));
+    fixture.library.records().people_downloaded_for_test().await;
+    downloads.close().await;
 
     let found = fixture.library.records().people_going_by("Track Artist").await.unwrap();
     let artist = found

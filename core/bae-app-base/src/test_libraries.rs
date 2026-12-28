@@ -400,6 +400,27 @@ impl TestLibrary {
         .await
     }
 
+    /// The downloads of people's data alone, asking what the library's
+    /// catalog sessions ask, ending as the library closes.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "test code: it takes the runtime the test runs on"
+    )]
+    pub fn start_person_downloads(&self) -> bae_records::PersonDownloads {
+        bae_records::PersonDownloads::start(
+            self.records.clone(),
+            Arc::new(crate::download_sources::LibraryDownloadSources::new(
+                self.catalogs.clone(),
+                self.profiles.clone(),
+            )),
+            Arc::new(self.remote_images.clone()),
+            self.diagnostics.clone(),
+            self.clock.clone(),
+            tokio::runtime::Handle::current(),
+            self.closing.child_token(),
+        )
+    }
+
     /// [`Self::start_import`] with the Discogs key stored that seeded Discogs
     /// fixtures are asked for with.
     pub async fn start_discogs_import(&self) -> ImportServiceHandle {

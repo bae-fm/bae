@@ -130,21 +130,6 @@ impl Queued {
         );
     }
 
-    /// Wait until the queue holds nobody.
-    async fn downloaded(&self) {
-        let mut queue = self.store.results(self.records.follow_download_queue());
-        tokio::time::timeout(HANG_GUARD, async {
-            loop {
-                let event = queue.next().await.expect("the queue is followed");
-                if event.result.expect("the queue reads").is_none() {
-                    return;
-                }
-            }
-        })
-        .await
-        .expect("the person is downloaded");
-    }
-
     async fn bios(&self) -> Vec<String> {
         crate::test_fixtures::person_fills::texts_of(&self.store, PERSON)
             .await
@@ -160,7 +145,7 @@ async fn a_queued_persons_data_is_downloaded_and_stored() {
     library.answer();
 
     let downloads = library.start_downloads();
-    library.downloaded().await;
+    library.records.people_downloaded_for_test().await;
 
     assert_eq!(library.bios().await, ["A person made up for tests."]);
     let picture = library
@@ -208,7 +193,7 @@ async fn a_person_without_a_discogs_picture_takes_the_one_on_commons() {
     );
 
     let downloads = library.start_downloads();
-    library.downloaded().await;
+    library.records.people_downloaded_for_test().await;
 
     assert_eq!(
         crate::test_fixtures::person_fills::picture_origins_of(&library.store, PERSON).await,
@@ -232,7 +217,7 @@ async fn a_source_that_was_down_is_asked_again_after_a_wait() {
 
     library.answer();
     library.clock.advance(end - coven::Clock::elapsed(&*library.clock));
-    library.downloaded().await;
+    library.records.people_downloaded_for_test().await;
 
     assert_eq!(library.bios().await, ["A person made up for tests."]);
     downloads.close().await;
@@ -252,7 +237,7 @@ async fn a_library_opened_again_downloads_the_people_still_queued() {
 
     library.answer();
     let downloads = library.start_downloads();
-    library.downloaded().await;
+    library.records.people_downloaded_for_test().await;
 
     assert_eq!(library.bios().await, ["A person made up for tests."]);
     downloads.close().await;

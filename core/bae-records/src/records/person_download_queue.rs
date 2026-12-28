@@ -576,6 +576,21 @@ impl Records {
         self.store_download(&download, fetched).await.expect("the download is stored");
     }
 
+    /// Wait until the queue holds nobody, for a library whose downloads run.
+    pub async fn people_downloaded_for_test(&self) {
+        let mut queue = self.store.results(self.follow_download_queue());
+        tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
+            loop {
+                let event = queue.next().await.expect("the queue is followed");
+                if event.result.expect("the queue reads").is_none() {
+                    return;
+                }
+            }
+        })
+        .await
+        .expect("the queued people are downloaded");
+    }
+
     /// The people the queue holds, in its order.
     pub async fn queued_downloads_for_test(&self) -> Vec<String> {
         self.store
