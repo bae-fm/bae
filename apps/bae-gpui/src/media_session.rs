@@ -1,4 +1,6 @@
 use std::{cell::Cell, io, sync::Arc};
+#[cfg(target_os = "linux")]
+use std::{env, path::PathBuf};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessClosed;
 use bae_gpui_bae_kit::{bridge_words::BridgeText, strings::Strings, text, AppHandle};
@@ -21,16 +23,26 @@ pub(super) use linux::DesktopSession;
 #[cfg(target_os = "windows")]
 pub(super) use windows::DesktopSession;
 
+#[derive(Clone)]
 pub(super) struct DesktopMedia {
     edition: Edition,
     occurrences: MediaOccurrences,
+    /// Where bae writes the cover of what plays for the desktop to read.
+    #[cfg(target_os = "linux")]
+    cover_directory: PathBuf,
 }
 
 impl Global for DesktopMedia {}
 
 impl DesktopMedia {
     pub(super) fn install(edition: Edition, cx: &mut App) {
-        cx.set_global(Self { edition, occurrences: MediaOccurrences::default() });
+        cx.set_global(Self {
+            edition,
+            occurrences: MediaOccurrences::default(),
+            #[cfg(target_os = "linux")]
+            cover_directory: env::var_os("XDG_RUNTIME_DIR")
+                .map_or_else(env::temp_dir, PathBuf::from),
+        });
     }
 }
 
@@ -44,16 +56,15 @@ pub(super) fn open(
     window: AnyWindowHandle,
     cx: &mut App,
 ) -> DesktopSession {
-    let media = cx.global::<DesktopMedia>();
-    let occurrences = media.occurrences.clone();
+    let media = cx.global::<DesktopMedia>().clone();
     let edition = media.edition;
     let (sender, events) = async_channel::unbounded();
-    let desktop = DesktopSession::open(edition, window, sender, cx);
+    let desktop = DesktopSession::open(&media, window, sender, cx);
     let publish = desktop.publisher();
     let report_strings = strings.clone();
     let reported = Cell::new(false);
     service.activate_media_controls(
-        occurrences,
+        media.occurrences,
         events,
         move |next, cx| publish(DesktopPublication::new(next, strings.read(cx)), cx),
         move |cx| {

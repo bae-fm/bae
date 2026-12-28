@@ -32,7 +32,7 @@ use windows::{
     },
 };
 
-use super::{encode_cover, report_async, DesktopPublication, DesktopTrack, Edition};
+use super::{encode_cover, report_async, DesktopMedia, DesktopPublication, DesktopTrack};
 use crate::windows_handle;
 
 pub(crate) struct DesktopSession {
@@ -51,7 +51,7 @@ struct State {
 
 impl DesktopSession {
     pub(super) fn open(
-        _: Edition,
+        _: &DesktopMedia,
         window: AnyWindowHandle,
         events: async_channel::Sender<MediaEvent>,
         cx: &mut App,

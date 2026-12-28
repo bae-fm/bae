@@ -1,6 +1,6 @@
 use std::{
-    env, io,
-    path::PathBuf,
+    io,
+    path::{Path, PathBuf},
     sync::{Arc, RwLock},
 };
 
@@ -16,7 +16,7 @@ use mpris_server::{
 use tempfile::NamedTempFile;
 use url::Url;
 
-use super::{encode_cover, report_async, DesktopPublication, DesktopTrack, Edition};
+use super::{encode_cover, report_async, DesktopMedia, DesktopPublication, DesktopTrack, Edition};
 
 #[cfg(test)]
 mod tests;
@@ -28,14 +28,16 @@ pub(crate) struct DesktopSession {
 
 impl DesktopSession {
     pub(super) fn open(
-        edition: Edition,
+        media: &DesktopMedia,
         _: AnyWindowHandle,
         events: async_channel::Sender<MediaEvent>,
         cx: &mut App,
     ) -> Self {
         let (publish, read) = async_channel::unbounded();
+        let edition = media.edition;
+        let cover_directory = media.cover_directory.clone();
         let work = cx.background_executor().spawn(async move {
-            if let Err(error) = serve(edition, read, events.clone()).await {
+            if let Err(error) = serve(edition, cover_directory, read, events.clone()).await {
                 report_async(&events, error);
             }
         });
@@ -129,6 +131,7 @@ impl Published {
 
 async fn serve(
     edition: Edition,
+    cover_directory: PathBuf,
     read: async_channel::Receiver<DesktopPublication>,
     events: async_channel::Sender<MediaEvent>,
 ) -> Result<(), MediaError> {
@@ -152,7 +155,7 @@ async fn serve(
         let old_cover = if cover_changed {
             let old = cover.take();
             if let Some(image) = image {
-                match Cover::write(image.clone()) {
+                match Cover::write(image.clone(), &cover_directory) {
                     Ok(next) => cover = Some(next),
                     Err(error) => report_async(&events, error),
                 }
@@ -186,12 +189,9 @@ impl Cover {
         clippy::disallowed_methods,
         reason = "the desktop reads this temporary cover outside the library"
     )]
-    fn write(image: Arc<RenderImage>) -> Result<Self, MediaError> {
-        let runtime_dir = env::var_os("XDG_RUNTIME_DIR").map_or_else(env::temp_dir, PathBuf::from);
-        let mut file = tempfile::Builder::new()
-            .prefix("bae-cover-")
-            .suffix(".png")
-            .tempfile_in(runtime_dir)?;
+    fn write(image: Arc<RenderImage>, directory: &Path) -> Result<Self, MediaError> {
+        let mut file =
+            tempfile::Builder::new().prefix("bae-cover-").suffix(".png").tempfile_in(directory)?;
         encode_cover(&image, &mut file)?;
         let uri = Url::from_file_path(file.path()).map_err(|()| {
             io::Error::other(format!(
