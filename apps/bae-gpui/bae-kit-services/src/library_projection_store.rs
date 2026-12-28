@@ -259,17 +259,20 @@ impl LibraryProjectionStore {
         &mut self,
         answer: Result<BridgeLibrarySearchSnapshot, BridgeError>,
     ) -> Delivery {
-        let Some(target) = self.search.target.as_ref() else { return Delivery::Unchanged };
-        let result = match answer {
-            Ok(snapshot) => {
+        let result = match (self.search.target.as_ref(), answer) {
+            (Some(target), Ok(snapshot)) => {
                 if target.0 != snapshot.query || target.1 != snapshot.request_revision {
                     return Delivery::Stale;
                 }
                 let Some(query) = snapshot.query else { return Delivery::Unchanged };
                 Ok(Some(SearchResults { query, results: snapshot.results }))
             }
-            Err(error) if target.0.is_some() => Err(error),
-            Err(_) => return Delivery::Unchanged,
+            (Some((Some(_), _)), Err(error)) => Err(error),
+            (_, Err(error)) => {
+                tracing::warn!(?error, "A search read failed while it had no text to search");
+                return Delivery::Unchanged;
+            }
+            (None, Ok(_)) => return Delivery::Unchanged,
         };
         let changed = apply(&mut self.search.state, result, &self.strings);
         if self.search.visible {

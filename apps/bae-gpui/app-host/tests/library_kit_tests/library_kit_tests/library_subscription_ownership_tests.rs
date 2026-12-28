@@ -12,7 +12,7 @@ use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{
     FakeAppHandle, FakeBridgeHost, FakeLibrary, FakePlaylists, OwedAnswers, RecordedCall,
 };
-use bae_gpui_test_support::Settling;
+use bae_gpui_test_support::{logged, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity, TestAppContext};
 
@@ -188,6 +188,22 @@ fn typing_again_moves_the_search_once(cx: &mut TestAppContext) {
     page.wait(cx);
     assert_eq!(page.shown(cx), Some(("first".into(), true)));
     assert_eq!(page.line.call_count("subscribe_library_search"), 1);
+}
+
+#[gpui::test]
+fn a_failure_after_the_field_is_cleared_is_logged(cx: &mut TestAppContext) {
+    let page = Projection::new(cx);
+    page.type_query("first", cx);
+    Projection::advance(cx, 300);
+    page.answer("first", 1, true);
+    page.wait(cx);
+    page.type_query("", cx);
+    page.wait(cx);
+
+    page.fail();
+    let (_, events) = logged(|| page.wait(cx));
+    assert!(events.iter().any(|event| event.contains("The search failed")), "{events:?}");
+    assert!(!page.failed(cx));
 }
 
 #[gpui::test]
