@@ -2,7 +2,7 @@ use std::{
     cell::RefCell,
     collections::VecDeque,
     rc::Rc,
-    sync::{mpsc::SyncSender, Arc},
+    sync::mpsc::SyncSender,
     time::{Duration, Instant},
 };
 
@@ -10,8 +10,7 @@ use async_channel::Sender;
 use bae_gpui_fake_core::{FakeBridgeHost, OwedAnswers};
 use gpui::{
     canvas, div, fill, point, prelude::*, px, rgb, size, AnyWindowHandle, App, AsyncApp, Bounds,
-    Context, Entity, GpuSpecs, MouseMoveEvent, PlatformInput, Render, Window, WindowBounds,
-    WindowOptions,
+    Context, GpuSpecs, MouseMoveEvent, PlatformInput, Render, Window, WindowBounds, WindowOptions,
 };
 use serde::Serialize;
 
@@ -49,23 +48,22 @@ impl Scene {
     }
 }
 
-pub struct SceneScript {
-    pub name: &'static str,
-    pub fixture_name: &'static str,
-    pub fixture: fn() -> FakeBridgeHost,
-    pub initial_width: u32,
-    pub initial_height: u32,
-    pub steps: Vec<Step>,
-    pub observe_native_change: fn(Viewport, Viewport) -> bool,
-    pub final_condition: fn(Viewport, Viewport, bool) -> bool,
+struct SceneScript {
+    name: &'static str,
+    fixture_name: &'static str,
+    fixture: fn() -> FakeBridgeHost,
+    initial_width: u32,
+    initial_height: u32,
+    steps: Vec<Step>,
+    observe_native_change: fn(Viewport, Viewport) -> bool,
+    final_condition: fn(Viewport, Viewport, bool) -> bool,
 }
 
 /// One input, which the recorder dispatches on the refresh callback that `slot`
 /// counts to.
-pub struct Step {
-    pub slot: u32,
-    pub revision: u64,
-    pub input: PlatformInput,
+struct Step {
+    slot: u32,
+    input: PlatformInput,
 }
 
 impl Scene {
@@ -98,7 +96,6 @@ impl Scene {
             steps: (1..=SAMPLES)
                 .map(|slot| Step {
                     slot,
-                    revision: u64::from(slot),
                     input: PlatformInput::MouseMove(MouseMoveEvent {
                         position: point(px(RECTANGLE_START + 3.0 * slot as f32), px(72.0)),
                         ..MouseMoveEvent::default()
@@ -216,24 +213,8 @@ impl SceneRun {
         previous: Option<AnyWindowHandle>,
         cx: &mut AsyncApp,
     ) -> gpui::Result<(AnyWindowHandle, SceneResult)> {
-        Self::record_script(scene.script(), rate, events, previous, cx, |window, cx, _, run| {
-            window.set_window_title("bae motion recorder");
-            cx.new(|_| Rectangle { revision: 0, run })
-        })
-        .await
-    }
-
-    /// [`Self::record`] for a script and a root view of the caller's.
-    pub async fn record_script<V: Render + 'static>(
-        script: SceneScript,
-        rate: RefreshRate,
-        events: SyncSender<DriverEvent>,
-        previous: Option<AnyWindowHandle>,
-        cx: &mut AsyncApp,
-        root: impl FnOnce(&mut Window, &mut App, Arc<FakeBridgeHost>, Rc<RefCell<Self>>) -> Entity<V>
-            + 'static,
-    ) -> gpui::Result<(AnyWindowHandle, SceneResult)> {
-        let fixture = Arc::new((script.fixture)());
+        let script = scene.script();
+        let fixture = (script.fixture)();
         let action = Action {
             name: script.name.to_owned(),
             rate,
@@ -275,7 +256,10 @@ impl SceneRun {
             ..WindowOptions::default()
         });
         let window = cx
-            .open_window(options, move |window, cx| root(window, cx, fixture, run_in_window))
+            .open_window(options, move |window, cx| {
+                window.set_window_title("bae motion recorder");
+                cx.new(|_| Rectangle { revision: 0, run: run_in_window })
+            })
             .await?;
         // The previous window closes only now, so that the recorder stays in
         // front between scenes: Windows gives a new window focus when the
@@ -376,7 +360,7 @@ fn arm(window: &Window, handle: gpui::AnyWindowHandle, run: Rc<RefCell<SceneRun>
                     let due = started.at + Duration::from_nanos(change.due_ns);
                     change.dispatch = Some(Dispatch {
                         at_ns: dispatch_ns,
-                        pose: viewport.pose(step.revision),
+                        pose: viewport.pose(u64::from(step.slot)),
                         request: window
                             .motion_request()
                             .expect("an input dispatches in a frame request"),
