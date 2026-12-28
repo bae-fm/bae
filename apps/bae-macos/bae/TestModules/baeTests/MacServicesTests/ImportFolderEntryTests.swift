@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import FakeCore
 import Foundation
 import Testing
@@ -149,5 +150,77 @@ struct ImportFolderEntryTests {
         #expect(entry.take(dropped: providers))
         try await Wait.until { added.all.count == folders.count }
         #expect(Set(added.all) == Set(folders.map(\.pathBytes)))
+    }
+
+    /// The completion of a provider's load, which the provider waits for.
+    private typealias Answer = @Sendable (Data?, (any Error)?) -> Void
+
+    /// A dropped file URL whose load answers when the test calls the
+    /// completion that `loads` gives.
+    private func heldDrop() -> (
+        provider: NSItemProvider, loads: AsyncStream<Answer>
+    ) {
+        let (loads, asked) = AsyncStream.makeStream(of: Answer.self)
+        let provider = NSItemProvider()
+        provider.registerDataRepresentation(
+            forTypeIdentifier: UTType.fileURL.identifier,
+            visibility: .all
+        ) { answer in
+            asked.yield(answer)
+            return nil
+        }
+        return (provider, loads)
+    }
+
+    @Test("a drop counts as work until its folder is added")
+    func aDropCountsWhileItLoads() async throws {
+        let url = try folder()
+        let unanswered = UnansweredCount()
+        let added = CallLog<Data>()
+        let entry = ImportFolderEntry(
+            importer: Importer(
+                counting: unanswered,
+                addWatchedFolder: { added.record($0) }
+            ),
+            uiStore: UiStore()
+        )
+        let drop = heldDrop()
+
+        #expect(entry.take(dropped: [drop.provider]))
+        var loads = drop.loads.makeAsyncIterator()
+        let answer = try #require(await loads.next())
+        #expect(unanswered.value == 1)
+        #expect(added.all == [])
+
+        answer(url.dataRepresentation, nil)
+        try await Wait.until { unanswered.value == 0 }
+        #expect(added.all == [url.pathBytes])
+    }
+
+    @Test("a dropped item that fails to load says so, with why")
+    func aFailedLoadSaysWhy() async throws {
+        let unanswered = UnansweredCount()
+        let uiStore = UiStore()
+        let entry = ImportFolderEntry(
+            importer: Importer(
+                counting: unanswered,
+                addWatchedFolder: { _ in
+                    Issue.record("an item that did not load is never added")
+                }
+            ),
+            uiStore: uiStore
+        )
+        let drop = heldDrop()
+
+        #expect(entry.take(dropped: [drop.provider]))
+        var loads = drop.loads.makeAsyncIterator()
+        let answer = try #require(await loads.next())
+        answer(nil, NSError(domain: "fm.bae.refused-load", code: 7))
+        try await Wait.until { unanswered.value == 0 }
+
+        let shown = try #require(uiStore.lastError)
+        #expect(shown.line == "Could not read dropped item")
+        let detail = try #require(shown.detail)
+        #expect(detail.contains("fm.bae.refused-load"), "\(detail)")
     }
 }

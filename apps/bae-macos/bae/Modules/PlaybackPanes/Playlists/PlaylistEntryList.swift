@@ -127,7 +127,8 @@ struct PlaylistEntryList: View {
                 dropping: $dropping,
                 drop: drop,
                 failed: { uiStore.showError($0) },
-                bugReporter: bugReports
+                bugReporter: bugReports,
+                commandCount: commandCount
             )
         )
         // Each in its own overlay: two views of one overlay share a stack that
@@ -276,6 +277,8 @@ private struct PlaylistDropDelegate: DropDelegate {
     let failed: @MainActor (DisplayError) -> Void
     /// Where a drop's items that fail to load are reported as a bug.
     let bugReporter: BugReports
+    /// Where a drop counts while its items load.
+    let commandCount: UnansweredCount?
 
     /// Where tracks at `y` would go: nowhere on a list that accepts none.
     private func target(at y: CGFloat) -> PlaylistDropTarget? {
@@ -311,8 +314,11 @@ private struct PlaylistDropDelegate: DropDelegate {
         let target = target(at: info.location.y)
         dropping = nil
         guard let target else { return false }
-        info.loadPlainText(bugReporter: bugReporter, failed: failed) {
-            dropped in
+        info.loadPlainText(
+            counting: commandCount,
+            bugReporter: bugReporter,
+            failed: failed
+        ) { dropped in
             drop(dropped, target)
         }
         return true

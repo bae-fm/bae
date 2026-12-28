@@ -172,12 +172,8 @@ struct MacPlaybackQueue: View {
             description: "Drag tracks here or play an album"
         )
         .frame(maxHeight: .infinity)
-        .dropDestination(for: String.self) { dropped, _ in
-            guard !dropped.isEmpty else {
-                return false
-            }
+        .takesDroppedText { dropped in
             onInsertTracks(dropped, 0)
-            return true
         }
     }
 

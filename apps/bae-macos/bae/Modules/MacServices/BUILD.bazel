@@ -59,6 +59,7 @@ bae_swift_library(
         "LibraryRemovalConfirmation.swift",
         "LightboxPlace.swift",
         "LoadError.swift",
+        "NSItemProvider+Dropped.swift",
         "NetworkNames.swift",
         "NewPlaylistSheetState.swift",
         "NowPlayingNavigationAction.swift",

@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitStore
+import MacServices
 import OSLog
 import SwiftUI
 import UniformTypeIdentifiers
@@ -6,46 +8,57 @@ import UniformTypeIdentifiers
 private let logger = Logger.bae("DropInfo")
 
 extension DropInfo {
-    /// Read each plain-text string the drop carries, in no order, and hand
-    /// them to `receive` on the main queue once every item has loaded. bae's
-    /// own drags carry only text, so an item that fails to load, or loads as
-    /// something else, is a bug: the drop reports it to `bugReporter`,
-    /// logs it, hands `failed` the line that says something went wrong, and
-    /// writes none of what it carried.
+    /// `loadPlainText` of the plain-text items the drop carries.
     public func loadPlainText(
+        counting unanswered: UnansweredCount?,
         bugReporter: BugReports,
         failed: @escaping @MainActor (DisplayError) -> Void,
         then receive: @escaping @MainActor ([String]) -> Void
     ) {
-        let providers = itemProviders(for: [UTType.plainText])
-        let serialQueue = DispatchQueue(label: "bae.drop-plain-text")
-        nonisolated(unsafe) var strings: [String] = []
-        nonisolated(unsafe) var failures: [String] = []
-        let group = DispatchGroup()
-        for provider in providers {
-            group.enter()
-            provider.loadItem(forTypeIdentifier: UTType.plainText.identifier) {
-                item,
-                error in
-                if let data = item as? Data,
-                    let string = String(data: data, encoding: .utf8)
-                {
-                    serialQueue.sync { strings.append(string) }
-                }
-                else if let string = item as? String {
-                    serialQueue.sync { strings.append(string) }
+        itemProviders(for: [UTType.plainText])
+            .loadPlainText(
+                counting: unanswered,
+                bugReporter: bugReporter,
+                failed: failed,
+                then: receive
+            )
+    }
+}
+
+extension [NSItemProvider] {
+    /// Read each provider's plain-text string, and hand them to `receive`, in
+    /// the providers' order, on the main actor once every item has loaded.
+    /// The drop counts in `unanswered` until then, as `loadDropped` counts
+    /// it. bae's own drags carry only text, so an item that fails to load, or
+    /// loads as something else, is a bug: the drop reports it to
+    /// `bugReporter`, logs it, hands `failed` the line that says something
+    /// went wrong, and writes none of what it carried.
+    public func loadPlainText(
+        counting unanswered: UnansweredCount?,
+        bugReporter: BugReports,
+        failed: @escaping @MainActor (DisplayError) -> Void,
+        then receive: @escaping @MainActor ([String]) -> Void
+    ) {
+        loadDropped(
+            .plainText,
+            counting: unanswered,
+            read: { item in
+                if let data = item as? Data {
+                    String(data: data, encoding: .utf8)
                 }
                 else {
-                    let failure =
-                        error.map { String(reflecting: $0) }
-                        ?? "loaded as \(String(describing: item.map { type(of: $0) }))"
-                    serialQueue.sync { failures.append(failure) }
+                    item as? String
                 }
-                group.leave()
-            }
-        }
-        group.notify(queue: .main) {
-            MainActor.assumeIsolated {
+            },
+            then: { loaded in
+                var strings: [String] = []
+                var failures: [String] = []
+                for item in loaded {
+                    switch item {
+                    case .success(let string): strings.append(string)
+                    case .failure(let unread): failures.append(unread.reason)
+                    }
+                }
                 guard failures.isEmpty else {
                     logger.reportBug(
                         operation: "load a drop's text",
@@ -66,6 +79,6 @@ extension DropInfo {
                 }
                 receive(strings)
             }
-        }
+        )
     }
 }

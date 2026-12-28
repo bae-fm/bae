@@ -142,6 +142,7 @@ bae_swift_library(
         "TiledPictureView.swift",
         "UiTestEvent.swift",
         "View+AccessibilityBox.swift",
+        "View+DroppedText.swift",
         "View+HoverPlate.swift",
         "View+OpensWithoutFieldFocus.swift",
         "View+PictureArrowKeys.swift",

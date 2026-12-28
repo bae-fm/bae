@@ -72,26 +72,34 @@ public struct ImportFolderEntry {
         else {
             return false
         }
-        for provider in providers {
-            provider.loadItem(forTypeIdentifier: fileURL, options: nil) {
-                data,
-                _ in
-                guard let data = data as? Data,
-                    let url = URL(dataRepresentation: data, relativeTo: nil)
-                else {
-                    DispatchQueue.main.async {
-                        uiStore.showError(
-                            String(localized: "Could not read dropped item")
-                        )
+        providers.loadDropped(
+            .fileURL,
+            counting: importer.unanswered,
+            read: { item in
+                (item as? Data)
+                    .flatMap { URL(dataRepresentation: $0, relativeTo: nil) }
+            },
+            then: { loaded in
+                for item in loaded {
+                    switch item {
+                    case .success(let url): take(url)
+                    case .failure(let unread): report(dropped: unread)
                     }
-                    return
-                }
-                DispatchQueue.main.async {
-                    take(url)
                 }
             }
-        }
+        )
         return true
+    }
+
+    /// Says that a dropped item can't be read, with why as the details.
+    private func report(dropped unread: UnreadDroppedItem) {
+        logger.error("could not read a dropped item: \(unread.reason)")
+        uiStore.showError(
+            DisplayError(
+                line: String(localized: "Could not read dropped item"),
+                detail: unread.reason
+            )
+        )
     }
 
     /// Says why the path at `url` can't be read, with the system's error for

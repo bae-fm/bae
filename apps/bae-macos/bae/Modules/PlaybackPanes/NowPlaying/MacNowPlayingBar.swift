@@ -270,15 +270,8 @@ private struct NowPlayingQueueButtonContainer: View {
         ) {
             setPresented(!presented)
         }
-        .dropDestination(for: String.self) { droppedIds, _ in
-            dropTargeted = false
-            guard !droppedIds.isEmpty else {
-                return false
-            }
+        .takesDroppedText(isTargeted: $dropTargeted) { droppedIds in
             onDrop(droppedIds)
-            return true
-        } isTargeted: { targeted in
-            dropTargeted = targeted
         }
         .overlay(alignment: .topTrailing) {
             QueueAddBadge(

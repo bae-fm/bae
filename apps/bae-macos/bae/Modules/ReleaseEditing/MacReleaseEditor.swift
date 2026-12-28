@@ -693,14 +693,15 @@ struct ReleaseCoverWell: View, @MainActor Equatable {
                     lineWidth: dropTargeted ? 3 : 0
                 )
         }
-        .dropDestination(for: String.self) { fileIds, _ in
-            guard let drop, drop.enabled(), let fileId = fileIds.first else {
-                return false
-            }
+        .takesDroppedText(
+            isTargeted: Binding(
+                get: { dropTargeted },
+                set: { dropTargeted = $0 && drop?.enabled() == true }
+            ),
+            accepts: { drop?.enabled() == true }
+        ) { fileIds in
+            guard let drop, let fileId = fileIds.first else { return }
             drop.send(fileId)
-            return true
-        } isTargeted: {
-            dropTargeted = $0 && drop?.enabled() == true
         }
         .countsLayout(countsBody)
     }

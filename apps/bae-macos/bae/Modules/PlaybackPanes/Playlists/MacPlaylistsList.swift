@@ -151,12 +151,14 @@ private struct PlaylistListEntry: View, Equatable {
             action: { uiStore.openPlaylist(playlist.id) }
         )
         // Only the person's own playlists change.
-        .dropDestination(for: String.self) { dropped, _ in
-            guard row.yours, !dropped.isEmpty else { return false }
+        .takesDroppedText(
+            isTargeted: Binding(
+                get: { dropTargeted },
+                set: { dropTargeted = $0 && row.yours }
+            ),
+            accepts: { row.yours }
+        ) { dropped in
             append(dropped, to: playlist.id)
-            return true
-        } isTargeted: { over in
-            dropTargeted = over && row.yours
         }
         .countsLayout(countsBody)
     }

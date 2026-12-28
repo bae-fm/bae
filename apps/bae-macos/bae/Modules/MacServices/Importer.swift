@@ -21,6 +21,7 @@ public final class Importer: Sendable, Observable {
     public let unanswered: UnansweredCount?
 
     public init(
+        counting unanswered: UnansweredCount? = nil,
         candidateSourceFolders:
             @escaping @Sendable (Data) async throws -> [Data] = { _ in
                 throw StubError.notImplemented
@@ -184,7 +185,7 @@ public final class Importer: Sendable, Observable {
             @escaping @MainActor @Sendable (BridgeImportDestination)
             async throws -> Void = { _ in }
     ) {
-        unanswered = nil
+        self.unanswered = unanswered
         operations = ImportOperations(
             candidateSourceFolders: candidateSourceFolders,
             combineFolder: combineFolder,
