@@ -1,18 +1,27 @@
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme};
+use bae_gpui_bae_kit::{
+    bridge_words::LocalizedFailure,
+    strings::Strings,
+    theme::{GpuiWindowTheme, ThemeSpace},
+};
 use bae_gpui_bae_kit_services::StorageInspector;
-use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_bae_kit_views::{
+    view_work_counter::ViewWorkCounter, FailedReadNotice, GpuiDivider, Presentations,
+};
 use gpui::{div, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled, Window};
 
 use super::StorageInspectorServices;
 use crate::GpuiFileDetails;
 
-/// The details of the selected file, under the inspector's list, once a read has answered.
+/// The details of the selected file, under the inspector's list, once a read has answered, or
+/// why that read failed.
 pub(super) struct SelectedFileDetails {
     inspector: Entity<StorageInspector>,
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
+    /// Where the *Details* of a failed read open.
+    presentations: Entity<Presentations>,
     close: FocusHandle,
 }
 
@@ -29,6 +38,7 @@ impl SelectedFileDetails {
             inspector,
             theme: services.theme.clone(),
             strings: services.strings.clone(),
+            presentations: services.presentations.clone(),
             close: cx.focus_handle(),
         }
     }
@@ -49,6 +59,24 @@ impl Render for SelectedFileDetails {
             }
             .element(theme, self.strings.read(cx), window, cx)
         });
-        div().w_full().children(details)
+        let error = self.inspector.read(cx).file_failure();
+        let error = error.and_then(|error| error.display_error(self.strings.read(cx)));
+        let failure = error.map(|error| {
+            let inspector = self.inspector.clone();
+            let notice = FailedReadNotice {
+                id: "storage-file-failed",
+                error,
+                retry: Rc::new(move |_, cx| {
+                    inspector.update(cx, |inspector, cx| inspector.retry_file(cx));
+                }),
+            };
+            let notice =
+                notice.quiet_element(&self.presentations, &self.strings, theme, window, cx);
+            div()
+                .w_full()
+                .child(GpuiDivider::horizontal().element(theme, window))
+                .child(div().p(ThemeSpace::EDGE).child(notice))
+        });
+        div().w_full().children(details).children(failure)
     }
 }

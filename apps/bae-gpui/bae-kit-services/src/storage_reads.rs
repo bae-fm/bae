@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeFile, BridgeReleaseFilesRequest, BridgeReleaseStorageBand,
     BridgeStorageInspector,
 };
-use bae_gpui_bae_kit_store::{Delivery, PulledValues, UnansweredCount};
+use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
 use gpui::{Context, Entity, Subscription};
 
 use crate::{
@@ -84,20 +84,34 @@ pub struct SelectedFile {
     pub position: usize,
 }
 
-/// The release on the pane, core's answer about it once one has arrived, and the file selected
-/// among its files.
+/// The release on the pane, what core answered about it last, and the file selected among its
+/// files.
 struct InspectedRelease {
     id: String,
-    answer: Option<BridgeStorageInspector>,
+    read: ReleaseRead,
     file: Option<InspectedFile>,
 }
 
-/// The file selected among the shown release's files, and the details the pane shows.
+/// What core answered the read of the release on the pane last.
+enum ReleaseRead {
+    /// The release. `None` while core owes the first answer, and where the library holds no
+    /// such release.
+    Answer(Option<BridgeStorageInspector>),
+    Failed(BridgeError),
+}
+
+/// The file selected among the shown release's files, and what the pane shows under the list.
 struct InspectedFile {
     selected: SelectedFile,
-    /// The selected file as core last answered, or the file selected before it until core answers
-    /// for this one. `None` until the first answer and after a failed read.
-    details: Option<BridgeFile>,
+    /// The selected file as core last answered, or why that read failed. Until core answers for
+    /// this file, the details of the file selected before it. `None` until the first answer.
+    read: Option<FileRead>,
+}
+
+/// What core answered the read of the selected file's details.
+enum FileRead {
+    Details(BridgeFile),
+    Failed(BridgeError),
 }
 
 /// The inspector exists while the pane shows. It follows the release core names, and keeps the
@@ -105,7 +119,7 @@ struct InspectedFile {
 pub struct StorageInspector {
     reads: StorageReads,
     count: UnansweredCount,
-    on_error: Rc<dyn Fn(BridgeError)>,
+    on_cancel_error: Rc<dyn Fn(BridgeError)>,
     release_read: DetailReader<BridgeStorageInspector>,
     file_read: DetailReader<BridgeFile>,
     /// The release the selection names, which `release_read` follows.
@@ -115,11 +129,13 @@ pub struct StorageInspector {
 }
 
 impl StorageInspector {
+    /// `on_cancel_error` hears why a read could not be cancelled. The pane shows why a read
+    /// failed.
     pub fn new(
         manager: &Entity<StorageManagerStore>,
         reads: StorageReads,
         count: UnansweredCount,
-        on_error: impl Fn(BridgeError) + 'static,
+        on_cancel_error: impl Fn(BridgeError) + 'static,
         cx: &mut Context<Self>,
     ) -> Self {
         let selection = cx.observe(manager, |inspector, manager, cx| {
@@ -129,7 +145,7 @@ impl StorageInspector {
         let mut inspector = Self {
             reads,
             count,
-            on_error: Rc::new(on_error),
+            on_cancel_error: Rc::new(on_cancel_error),
             release_read: DetailReader::default(),
             file_read: DetailReader::default(),
             named: None,
@@ -146,7 +162,18 @@ impl StorageInspector {
     }
 
     pub fn release(&self) -> Option<&BridgeStorageInspector> {
-        self.shown.as_ref()?.answer.as_ref()
+        match &self.shown.as_ref()?.read {
+            ReleaseRead::Answer(release) => release.as_ref(),
+            ReleaseRead::Failed(_) => None,
+        }
+    }
+
+    /// Why the last read of the release on the pane failed.
+    pub fn release_failure(&self) -> Option<&BridgeError> {
+        match &self.shown.as_ref()?.read {
+            ReleaseRead::Failed(error) => Some(error),
+            ReleaseRead::Answer(_) => None,
+        }
     }
 
     /// The file selected among the release's files, whose details may not have answered yet.
@@ -157,7 +184,18 @@ impl StorageInspector {
     /// The details on the pane, which are of the file selected before until core answers for the
     /// selected one.
     pub fn file(&self) -> Option<&BridgeFile> {
-        self.inspected_file()?.details.as_ref()
+        match self.inspected_file()?.read.as_ref()? {
+            FileRead::Details(details) => Some(details),
+            FileRead::Failed(_) => None,
+        }
+    }
+
+    /// Why the last read of the selected file's details failed.
+    pub fn file_failure(&self) -> Option<&BridgeError> {
+        match self.inspected_file()?.read.as_ref()? {
+            FileRead::Failed(error) => Some(error),
+            FileRead::Details(_) => None,
+        }
     }
 
     /// Where the list shows the selected file.
@@ -203,53 +241,55 @@ impl StorageInspector {
         };
         // An answered release stays on the pane until core answers for this one.
         if self.release().is_none() {
-            self.inspect(id.clone(), None, cx);
+            self.inspect(id.clone(), ReleaseRead::Answer(None));
+            cx.notify();
         }
-        let on_cancel = self.on_error.clone();
-        if let Err(error) = self.release_read.show_with_context(
+        let on_cancel = self.on_cancel_error.clone();
+        if let Err(error) = self.release_read.show(
             id.clone(),
             |id| (self.reads.inspector)().start_at(id.clone()),
             &self.count,
             cx,
-            |inspector, id, answer, cx| match answer {
-                Ok(answer) => {
-                    inspector.inspect(id, answer, cx);
-                    Delivery::Changed
-                }
-                Err(error) => {
-                    inspector.inspect_unread(id, cx);
-                    (inspector.on_error)(error);
-                    Delivery::Changed
-                }
-            },
+            Self::release_answered,
             move |error| on_cancel(error),
         ) {
-            self.inspect_unread(id, cx);
-            (self.on_error)(error);
+            self.release_answered(id, Err(error));
+            cx.notify();
         }
+    }
+
+    /// Read the release on the pane again, after its read failed.
+    pub fn retry_release(&mut self, cx: &mut Context<Self>) {
+        let Some(id) = self.release_id().map(str::to_owned) else { return };
+        let on_cancel = self.on_cancel_error.clone();
+        if let Err(error) = self.release_read.retry(
+            |id| (self.reads.inspector)().start_at(id.clone()),
+            &self.count,
+            cx,
+            Self::release_answered,
+            move |error| on_cancel(error),
+        ) {
+            self.release_answered(id, Err(error));
+            cx.notify();
+        }
+    }
+
+    fn release_answered(
+        &mut self,
+        id: String,
+        answer: Result<Option<BridgeStorageInspector>, BridgeError>,
+    ) {
+        self.inspect(id, answer.map_or_else(ReleaseRead::Failed, ReleaseRead::Answer));
     }
 
     /// Put the release `id` on the pane. A file selected in another release goes with it.
-    fn inspect(
-        &mut self,
-        id: String,
-        answer: Option<BridgeStorageInspector>,
-        cx: &mut Context<Self>,
-    ) {
+    fn inspect(&mut self, id: String, read: ReleaseRead) {
         match &mut self.shown {
-            Some(shown) if shown.id == id => shown.answer = answer,
+            Some(shown) if shown.id == id => shown.read = read,
             _ => {
                 drop(self.file_read.close());
-                self.shown = Some(InspectedRelease { id, answer, file: None });
+                self.shown = Some(InspectedRelease { id, read, file: None });
             }
-        }
-        cx.notify();
-    }
-
-    /// The read of `id` failed, so the pane leaves a release it kept from before.
-    fn inspect_unread(&mut self, id: String, cx: &mut Context<Self>) {
-        if self.release_id() != Some(id.as_str()) {
-            self.inspect(id, None, cx);
         }
     }
 
@@ -258,27 +298,25 @@ impl StorageInspector {
         if shown.file.as_ref().map(|file| &file.selected) == selected.as_ref() {
             return;
         }
-        // The details shown stay until core answers for the file selected now.
-        let details = shown.file.take().and_then(|file| file.details);
-        shown.file = selected.clone().map(|selected| InspectedFile { selected, details });
+        // The details shown stay until core answers for the file selected now. A failure says
+        // nothing of that file.
+        let read = shown
+            .file
+            .take()
+            .and_then(|file| file.read)
+            .filter(|read| matches!(read, FileRead::Details(_)));
+        shown.file = selected.clone().map(|selected| InspectedFile { selected, read });
         if let Some(SelectedFile { id, .. }) = selected {
-            let on_cancel = self.on_error.clone();
+            let on_cancel = self.on_cancel_error.clone();
             if let Err(error) = self.file_read.show(
                 id,
                 |id| (self.reads.file)().start_at(id.clone()),
                 &self.count,
                 cx,
-                |inspector, _, answer| match answer {
-                    Ok(value) => inspector.detail(value),
-                    Err(error) => {
-                        inspector.detail(None);
-                        (inspector.on_error)(error);
-                    }
-                },
+                |inspector, _, answer| inspector.file_answered(answer),
                 move |error| on_cancel(error),
             ) {
-                self.detail(None);
-                (self.on_error)(error);
+                self.file_answered(Err(error));
             }
         } else {
             drop(self.file_read.close());
@@ -286,9 +324,27 @@ impl StorageInspector {
         cx.notify();
     }
 
-    /// Put `details` of the selected file on the pane.
-    fn detail(&mut self, details: Option<BridgeFile>) {
+    /// Read the selected file's details again, after their read failed.
+    pub fn retry_file(&mut self, cx: &mut Context<Self>) {
+        let on_cancel = self.on_cancel_error.clone();
+        if let Err(error) = self.file_read.retry(
+            |id| (self.reads.file)().start_at(id.clone()),
+            &self.count,
+            cx,
+            |inspector, _, answer| inspector.file_answered(answer),
+            move |error| on_cancel(error),
+        ) {
+            self.file_answered(Err(error));
+            cx.notify();
+        }
+    }
+
+    fn file_answered(&mut self, answer: Result<Option<BridgeFile>, BridgeError>) {
+        let read = match answer {
+            Ok(details) => details.map(FileRead::Details),
+            Err(error) => Some(FileRead::Failed(error)),
+        };
         let file = self.shown.as_mut().and_then(|shown| shown.file.as_mut());
-        file.expect("a file's read ends with its selection").details = details;
+        file.expect("a file's read ends with its selection").read = read;
     }
 }

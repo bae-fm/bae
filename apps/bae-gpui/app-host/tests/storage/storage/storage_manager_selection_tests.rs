@@ -97,21 +97,36 @@ async fn a_release_that_cannot_be_read_empties_the_inspector(_cx: &mut TestAppCo
     let storage = stage.storage.clone();
     let line = stage.window.app.host.line.clone();
     let budget = WorkBudget::discrete("Click a release that cannot be read")
-        .allow_draws(6, "The press, the release, the selection, the failure and its alert");
+        .allow_draws(6, "The press, the release, the selection and why the read failed");
     stage.window.counted(budget, |input| {
         WindowStage::press(input, at, Modifiers::none(), 1);
         input.visual.run_until_parked();
         storage.selection_read().owe(Ok(answered(&[2])));
         hand_on(input, &line);
-        let failure = BridgeError::diagnostic(BridgeErrorCategory::Database, "The read failed");
+        let failure = BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "The read failed");
         storage.inspector_read().owe(Err(failure));
     });
 
     let painted = stage.window.input.painted_words();
     assert!(!painted.iter().any(|words| words == "rel-row-1.flac"), "{painted:?}");
+    // The centred notice leaves out the line's period.
+    let why = "Something went wrong reading your library";
+    assert!(painted.iter().any(|words| words == why), "{painted:?}");
+
+    let budget = WorkBudget::discrete("Read the release again")
+        .allow_draws(4, "The press, the release and the release's files");
+    stage.window.counted(budget, |input| {
+        input.click("storage-release-failed-retry");
+        input.visual.run_until_parked();
+        WindowStage::owe_inspector(&storage, id(2));
+        hand_on(input, &line);
+    });
+    let painted = stage.window.input.painted_words();
+    assert!(painted.iter().any(|words| words == "rel-row-2.flac"), "{painted:?}");
+    assert!(!painted.iter().any(|words| words == why), "{painted:?}");
     stage.window.input.activate_accessibility();
     stage.window.app.settle().unwrap();
-    assert!(stage.window.input.alert_message().is_some());
+    assert!(stage.window.input.alert_message().is_none());
     stage.finish();
 }
 

@@ -9,7 +9,7 @@ use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 use super::Draw;
 use crate::shot;
 
-pub(super) const SCENES: [Scene<Draw>; 21] = [
+pub(super) const SCENES: [Scene<Draw>; 23] = [
     shot("gpui.storage.move-to-cloud", move_to_cloud),
     shot("gpui.storage.release-menu", release_menu),
     shot("gpui.storage.release-menu.move-failed", release_menu_move_failed),
@@ -17,8 +17,10 @@ pub(super) const SCENES: [Scene<Draw>; 21] = [
     shot("gpui.storage.window", window),
     shot("gpui.storage.window.cloud-only", cloud_only),
     shot("gpui.storage.window.every-row-state", every_row_state),
+    shot("gpui.storage.window.file-failed", file_failed),
     shot("gpui.storage.window.file-selected", file_selected),
     shot("gpui.storage.window.filter-no-match", filter_no_match),
+    shot("gpui.storage.window.inspector-failed", inspector_failed),
     shot("gpui.storage.window.loading", loading),
     shot("gpui.storage.window.move-failed", move_failed),
     shot("gpui.storage.window.move-to-this-device-failed", move_to_this_device_failed),
@@ -31,6 +33,13 @@ pub(super) const SCENES: [Scene<Draw>; 21] = [
     shot("gpui.storage.window.upload-queued", upload_queued),
     shot("gpui.storage.window.upload-waiting", upload_waiting),
     shot("gpui.storage.window.uploading-inspector", uploading_inspector),
+];
+
+/// Opens the inspector on Field Recordings and selects its last file.
+const RIP_LOG: [WindowStep; 3] = [
+    WindowStep::DoublePress("Field Recordings"),
+    WindowStep::ScrollToEnd("01 Harbor Lights.flac"),
+    WindowStep::Press("Field Recordings.log"),
 ];
 
 /// Opens the inspector on Glass Harbor.
@@ -117,17 +126,29 @@ fn every_row_state(
     shown(renderer, name, board, StorageBoard::every_row_state(), &[])
 }
 
+fn file_failed(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    shown(renderer, name, board, StorageBoard::file_unread(), &RIP_LOG)
+}
+
 fn file_selected(
     renderer: &ShotRenderer,
     name: &str,
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
-    let steps = [
-        WindowStep::DoublePress("Field Recordings"),
-        WindowStep::ScrollToEnd("01 Harbor Lights.flac"),
-        WindowStep::Press("Field Recordings.log"),
-    ];
-    shown(renderer, name, board, StorageBoard::uploading(), &steps)
+    shown(renderer, name, board, StorageBoard::uploading(), &RIP_LOG)
+}
+
+fn inspector_failed(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let steps = [WindowStep::DoublePress("Field Recordings")];
+    shown(renderer, name, board, StorageBoard::inspector_unread(), &steps)
 }
 
 fn filter_no_match(

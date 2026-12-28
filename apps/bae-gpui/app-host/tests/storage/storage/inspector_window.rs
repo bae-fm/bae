@@ -7,12 +7,12 @@ use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     diagnostics::BugReports,
     theme::{AccentChoice, GpuiWindowTheme},
-    BridgeDownloadKind, BridgeDownloadOp, BridgeDownloadState, BridgeError, BridgeFile,
-    BridgeFileKind, BridgeFileUpload, BridgeInspectedRelease, BridgeMoveFailure, BridgeOutputKind,
-    BridgeOutputOp, BridgeOutputState, BridgeQueuedRelease, BridgeReleaseUpload,
-    BridgeStorageFilter, BridgeStorageInspector, BridgeStorageInspectorFile,
-    BridgeStorageInspectorTransfer, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
-    BridgeUploadFileState, BridgeUploadStep, RecordingBugReporter,
+    BridgeDownloadKind, BridgeDownloadOp, BridgeDownloadState, BridgeFile, BridgeFileKind,
+    BridgeFileUpload, BridgeInspectedRelease, BridgeMoveFailure, BridgeOutputKind, BridgeOutputOp,
+    BridgeOutputState, BridgeQueuedRelease, BridgeReleaseUpload, BridgeStorageFilter,
+    BridgeStorageInspector, BridgeStorageInspectorFile, BridgeStorageInspectorTransfer,
+    BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadFileState,
+    BridgeUploadStep, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     KeyedDetailDelivery, LibrarySessionHandle, PreparedLibrary, StorageInspector,
@@ -83,14 +83,6 @@ pub(super) struct InspectorTest {
 impl InspectorTest {
     /// The window with [`RELEASE`] selected, whose read `value` answered.
     pub(super) async fn open(value: BridgeStorageInspector) -> Self {
-        Self::reporting(value, |error| panic!("{error}")).await
-    }
-
-    /// [`Self::open`], with an inspector that reports its errors to `on_error`.
-    pub(super) async fn reporting(
-        value: BridgeStorageInspector,
-        on_error: impl Fn(BridgeError) + 'static,
-    ) -> Self {
         let mut app = FakeApp::open(bae_gpui_fake_core::FakeBridgeHost::empty_device()).await;
         let line = app.host.line.clone();
         let library = Arc::new(FakeLibrary::new("storage"));
@@ -106,7 +98,8 @@ impl InspectorTest {
             })
         });
         let inspector = app.cx.new(|cx| {
-            StorageInspector::new(&manager, storage.reads(), count.clone(), on_error, cx)
+            let failed = |error| panic!("{error}");
+            StorageInspector::new(&manager, storage.reads(), count.clone(), failed, cx)
         });
         let outbox = app.cx.new(|_| OutboxStore::new(false));
         // The outbox's other streams feed nothing the inspector reads here.

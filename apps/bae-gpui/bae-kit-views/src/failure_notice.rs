@@ -37,6 +37,20 @@ impl FailedReadNotice {
         self.drawn(look, presentations, strings, theme, window, cx)
     }
 
+    /// The notice quiet, for part of a view that stays around it, whose *Details* alert opens
+    /// over `presentations`.
+    pub fn quiet_element(
+        self,
+        presentations: &Entity<Presentations>,
+        strings: &Entity<Strings>,
+        theme: GpuiTheme,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        let look = NoticeLook::Quiet(Default::default());
+        self.drawn(look, presentations, strings, theme, window, cx)
+    }
+
     /// The notice centred and quiet, for a view that failed whole, whose *Details* alert opens
     /// over `presentations`.
     pub fn centered_element(

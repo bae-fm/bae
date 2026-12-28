@@ -2738,6 +2738,22 @@
    "x": 4720,
    "y": 1380
   },
+  "mac.storage.window.file-failed.dc.html": {
+   "h": 660,
+   "page": "storage",
+   "title": "macOS: a file that cannot be read",
+   "w": 1100,
+   "x": 4720,
+   "y": 240
+  },
+  "mac.storage.window.inspector-failed.dc.html": {
+   "h": 660,
+   "page": "storage",
+   "title": "macOS: a release that cannot be read",
+   "w": 1100,
+   "x": 5900,
+   "y": 240
+  },
   "mac.storage.window.file-selected.dc.html": {
    "h": 660,
    "page": "storage",
@@ -9122,6 +9138,22 @@
    "x": 1180,
    "y": 2500
   },
+  "gpui.storage.window.file-failed.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: a file that cannot be read",
+   "w": 1100,
+   "x": 3540,
+   "y": 2500
+  },
+  "gpui.storage.window.inspector-failed.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: a release that cannot be read",
+   "w": 1100,
+   "x": 4720,
+   "y": 2500
+  },
   "gpui.storage.window.file-selected.dc.html": {
    "h": 660,
    "page": "gpui-storage",
@@ -13655,6 +13687,8 @@
   "mac.storage.window.columns-narrowed.dc.html",
   "mac.storage.window.columns-narrow.dc.html",
   "mac.storage.window.file-selected.dc.html",
+  "mac.storage.window.inspector-failed.dc.html",
+  "mac.storage.window.file-failed.dc.html",
   "mac.storage.window.pinning.dc.html",
   "mac.storage.release-menu.dc.html",
   "mac.storage.move-to-cloud.dc.html",
@@ -14502,6 +14536,8 @@
   "gpui.storage.window.inspector-empty.dc.html",
   "gpui.storage.window.release-selected.dc.html",
   "gpui.storage.window.file-selected.dc.html",
+  "gpui.storage.window.inspector-failed.dc.html",
+  "gpui.storage.window.file-failed.dc.html",
   "gpui.storage.release-menu.dc.html",
   "gpui.storage.release-menu.move-failed.dc.html",
   "gpui.storage.move-to-cloud.dc.html",

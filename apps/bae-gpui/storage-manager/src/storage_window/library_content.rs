@@ -218,12 +218,12 @@ impl LibraryContent {
             let report = report.clone();
             let inspector = cx.new(|cx| {
                 let failed = cx.to_async();
-                let on_error = move |error| {
+                let on_cancel_error = move |error| {
                     let report = report.clone();
                     // The reader hands on its failure while it is being updated.
                     failed.spawn(async move |cx| cx.update(|cx| report(error, cx))).detach();
                 };
-                StorageInspector::new(&inspected, reads, count, on_error, cx)
+                StorageInspector::new(&inspected, reads, count, on_cancel_error, cx)
             });
             let services = services.clone();
             cx.new(|cx| GpuiStorageInspector::new(inspector, services, window, cx))

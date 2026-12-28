@@ -110,6 +110,11 @@ fn cover(release: &Listed) -> BridgeImageRef {
     }
 }
 
+/// The failure of a read of a library that is busy.
+fn unread() -> BridgeError {
+    BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "The library file is busy.")
+}
+
 /// The failure of a transfer that the storage provider refused.
 fn refused() -> BridgeError {
     BridgeError::diagnostic(
@@ -440,6 +445,8 @@ pub struct StorageBoard {
     unread: usize,
     inspected: Option<BridgeStorageInspector>,
     file_details: Option<BridgeFile>,
+    inspector_failure: Option<BridgeError>,
+    file_failure: Option<BridgeError>,
     /// The values the transfers push, beside the footer's two rates.
     transfers: FakeTransferValues,
     /// Whether the download queue runs a move, which reports no rate.
@@ -455,6 +462,8 @@ impl StorageBoard {
             unread: 0,
             inspected: None,
             file_details: None,
+            inspector_failure: None,
+            file_failure: None,
             transfers: FakeTransferValues::default(),
             moving: false,
             queues: true,
@@ -566,6 +575,16 @@ impl StorageBoard {
     /// The inspector of each release at rest, which the boards with a release selected show.
     pub fn at_rest(title: &str) -> Self {
         Self::releases().inspecting(inspector(Vec::new(), files(files_of(title), |_| FileAt::Rest)))
+    }
+
+    /// The releases, where the inspector's read of each one fails.
+    pub fn inspector_unread() -> Self {
+        Self { inspector_failure: Some(unread()), ..Self::releases() }
+    }
+
+    /// [`Self::uploading`], where the read of a selected file's details fails.
+    pub fn file_unread() -> Self {
+        Self { file_failure: Some(unread()), ..Self::uploading() }
     }
 
     /// Field Recordings on its way to the cloud.
@@ -752,6 +771,8 @@ impl StorageBoard {
         storage.selections = Some(Arc::new(move |ids| selection(&rows, ids)));
         storage.inspected.clone_from(&self.inspected);
         storage.file_details.clone_from(&self.file_details);
+        storage.inspector_failure.clone_from(&self.inspector_failure);
+        storage.file_failure.clone_from(&self.file_failure);
         storage.transfers = self.transfers.clone();
         if self.queues {
             self.stock_queues(storage);

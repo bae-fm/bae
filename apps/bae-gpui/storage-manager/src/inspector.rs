@@ -3,8 +3,8 @@ mod selected_file_details;
 
 use std::{collections::HashMap, ops::Range, rc::Rc, time::SystemTime};
 
-use bae_gpui_bae_kit::{diagnostics::AppBug, unless_released::UpdateUnlessReleased};
 use bae_gpui_bae_kit::{
+    bridge_words::{DisplayError, LocalizedFailure},
     strings::Strings,
     text,
     theme::{GpuiWindowTheme, ThemeSpace},
@@ -12,9 +12,12 @@ use bae_gpui_bae_kit::{
     BridgeOutputState, BridgeStorageInspectorFile, BridgeStorageInspectorTransfer,
     BridgeUploadStep,
 };
+use bae_gpui_bae_kit::{diagnostics::AppBug, unless_released::UpdateUnlessReleased};
 use bae_gpui_bae_kit_services::{SelectedFile, StorageInspector};
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
-use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, Presentations, WindowAction};
+use bae_gpui_bae_kit_views::{
+    view_work_counter::ViewWorkCounter, FailedReadNotice, Presentations, WindowAction,
+};
 use bae_gpui_components::GpuiContentUnavailable;
 use bae_gpui_services::{
     output_store::OutputStore,
@@ -124,8 +127,8 @@ struct ShownRelease {
     download_readout: Option<(StorageTransferKind, Entity<GpuiTransferReadout>)>,
     upload_readout: Option<Entity<GpuiTransferReadout>>,
     export_percent: Option<Entity<ExportPercentLabel>>,
-    /// The file whose details are open under the list.
-    detailed: Option<String>,
+    /// What is open under the list, which takes its height from the list.
+    below: Option<BelowList>,
     sheet: Option<Entity<RestoreFileSheet>>,
     scroll: UniformListScrollHandle,
 }
@@ -138,11 +141,20 @@ impl ShownRelease {
             download_readout: None,
             upload_readout: None,
             export_percent: None,
-            detailed: None,
+            below: None,
             sheet: None,
             scroll: UniformListScrollHandle::new(),
         }
     }
+}
+
+/// What is open under the file list.
+#[derive(PartialEq)]
+enum BelowList {
+    /// The details of the file of this id.
+    Details(String),
+    /// Why the read of the selected file's details failed.
+    Failure,
 }
 
 /// The selected release's transfers, its files and the details of the file selected among them.
@@ -201,14 +213,17 @@ impl GpuiStorageInspector {
         let Some(release) = inspector.release() else { return };
         let selected = inspector.file_id().map(str::to_owned);
         let waiting = inspector.waiting_file().is_some();
-        // The details open under the list and shrink it, which can leave the selected row, and
-        // the keys it has, out of view.
-        let detailed = inspector.file().map(|file| file.id.clone());
-        if detailed != shown.detailed {
-            if let Some(index) = inspector.file_position().filter(|_| detailed.is_some()) {
+        // What opens under the list shrinks it, which can leave the selected row, and the keys
+        // it has, out of view.
+        let below = match inspector.file() {
+            Some(file) => Some(BelowList::Details(file.id.clone())),
+            None => inspector.file_failure().map(|_| BelowList::Failure),
+        };
+        if below != shown.below {
+            if let Some(index) = inspector.file_position().filter(|_| below.is_some()) {
                 shown.scroll.scroll_to_item(index, ScrollStrategy::Nearest);
             }
-            shown.detailed = detailed;
+            shown.below = below;
         }
         let mut files: HashMap<_, _> = release
             .files
@@ -431,6 +446,26 @@ impl GpuiStorageInspector {
         }
     }
 
+    /// Why the release's read failed, in place of its transfers and files.
+    fn release_failure(
+        &self,
+        error: DisplayError,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let theme = self.services.theme.read(cx).theme();
+        let inspector = self.inspector.clone();
+        let notice = FailedReadNotice {
+            id: "storage-release-failed",
+            error,
+            retry: Rc::new(move |_, cx| {
+                inspector.update(cx, |inspector, cx| inspector.retry_release(cx));
+            }),
+        };
+        let services = &self.services;
+        notice.centered_element(&services.presentations, &services.strings, theme, window, cx)
+    }
+
     /// The row of the transfer that stopped.
     fn failed(
         &self,
@@ -558,6 +593,10 @@ impl Render for GpuiStorageInspector {
             let empty = GpuiContentUnavailable { title, description: None, actions: Vec::new() };
             return pane.child(empty.element(theme, cx));
         };
+        if let Some(error) = self.inspector.read(cx).release_failure() {
+            let error = error.display_error(self.services.strings.read(cx));
+            return pane.children(error.map(|error| self.release_failure(error, window, cx)));
+        }
         // The release's read is local; nothing shows until it answers.
         let Some(release) = self.inspector.read(cx).release() else { return pane };
         let transfers = release.transfers.clone();

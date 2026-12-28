@@ -448,8 +448,10 @@ gpui.storage.unpin-several
 gpui.storage.window
 gpui.storage.window.cloud-only
 gpui.storage.window.every-row-state
+gpui.storage.window.file-failed
 gpui.storage.window.file-selected
 gpui.storage.window.filter-no-match
+gpui.storage.window.inspector-failed
 gpui.storage.window.loading
 gpui.storage.window.move-failed
 gpui.storage.window.move-to-this-device-failed

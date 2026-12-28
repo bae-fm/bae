@@ -1,4 +1,4 @@
-use std::{any::type_name, cell::RefCell, rc::Rc};
+use std::any::type_name;
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
@@ -18,6 +18,8 @@ use super::inspector_window::{
 use super::window_stage::hand_on;
 
 const FULL_DISK_CAUSE: &str = "No space left on device (os error 28)";
+/// What the app says of a read of the library that failed, under a list.
+const DATABASE_WORDS: &str = "Something went wrong reading your library.";
 
 /// A transfer's failure for a full disk.
 fn full_disk() -> BridgeError {
@@ -116,23 +118,32 @@ async fn the_file_details_stay_until_the_next_file_answers(_cx: &mut TestAppCont
 
 #[gpui::test]
 async fn a_file_that_cannot_be_read_drops_the_details(_cx: &mut TestAppContext) {
-    let failures = Rc::new(RefCell::new(Vec::new()));
-    let reported = failures.clone();
-    let value = inspector(Vec::new(), vec![file("one"), file("two")]);
-    let mut test =
-        InspectorTest::reporting(value, move |error| reported.borrow_mut().push(error)).await;
+    let mut test = InspectorTest::open(inspector(Vec::new(), vec![file("one"), file("two")])).await;
     select(&mut test, "Select a file", |input| input.click("file:one"), "one");
     let (line, storage) = (test.view.app.host.line.clone(), test.storage.clone());
     let budget = WorkBudget::discrete("Select a file that cannot be read")
-        .allow_draws(4, "GPUI draws the press, the release and the details that leave");
+        .allow_draws(4, "GPUI draws the press, the release and why the read failed");
     test.view.counted(budget, |input| {
         input.click("file:two");
-        let failure = BridgeError::diagnostic(BridgeErrorCategory::Database, "The read failed");
+        let failure = BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "The read failed");
         storage.file_read().owe(Err(failure));
         hand_on(input, &line);
     });
     assert!(test.view.input.visual.debug_bounds("storage-file-close").is_none());
-    assert_eq!(failures.borrow().len(), 1);
+    assert!(test.view.paints(DATABASE_WORDS));
+    assert!(test.view.input.visual.debug_bounds("file:one").is_some(), "the list stays");
+
+    let budget = WorkBudget::discrete("Read the file again")
+        .allow_draws(4, "GPUI draws the press, the release and the file's details");
+    test.view.counted(budget, |input| {
+        input.click("storage-file-failed-retry");
+        storage
+            .file_read()
+            .owe(Ok(KeyedDetailDelivery { id: Some("two".into()), value: Some(details("two")) }));
+        hand_on(input, &line);
+    });
+    assert!(test.view.input.visual.debug_bounds("storage-file-close").is_some());
+    assert!(!test.view.paints(DATABASE_WORDS));
     test.finish();
 }
 
