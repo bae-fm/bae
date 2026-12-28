@@ -2141,6 +2141,7 @@ dependencies = [
  "bae-gpui-settings-window",
  "bae-gpui-shot-staging",
  "bae-gpui-shots-harness",
+ "bae-gpui-storage-cells",
  "bae-gpui-test-support",
  "gpui",
 ]

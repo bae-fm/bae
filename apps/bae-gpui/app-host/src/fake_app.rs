@@ -1,7 +1,7 @@
 use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
-    path::PathBuf,
+    path::{Path, PathBuf},
     rc::Rc,
     sync::Arc,
     time::Duration,
@@ -32,6 +32,7 @@ use bae_gpui_settings_window::{BuildStamp, ChoosePicture, GpuiSettingsWindow};
 use bae_gpui_shots_harness::{
     bundled_text_system, BaeShotLook, BoardSize, CapturedShot, ShotRenderer,
 };
+use bae_gpui_storage_cells::{StorageTableLayout, StorageTableLayoutFile};
 use bae_gpui_test_support::{HeldCommand, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
@@ -477,6 +478,7 @@ impl FakeApp {
         act: impl FnOnce(&mut SceneWindow<'_, GpuiSettingsWindow>) -> gpui::Result<()>,
     ) -> gpui::Result<CapturedShot> {
         Self::capture_second_window(
+            crate::settings_directory().path(),
             renderer,
             name,
             board,
@@ -495,16 +497,21 @@ impl FakeApp {
         )
     }
 
-    /// Draws the Storage Manager window over `fixture` after `steps`. A device with no
-    /// open library draws the window that says so.
+    /// Draws the Storage Manager window over `fixture` after `steps`, on a computer that
+    /// keeps `columns` as the table's layout. A device with no open library draws the window
+    /// that says so.
     pub fn capture_storage(
         renderer: &ShotRenderer,
         name: &str,
         board: BoardSize,
         fixture: FakeBridgeHost,
+        columns: &StorageTableLayout,
         steps: &[WindowStep],
     ) -> gpui::Result<CapturedShot> {
+        let settings = crate::settings_directory();
+        StorageTableLayoutFile::new(settings.path()).write(columns)?;
         Self::capture_second_window(
+            settings.path(),
             renderer,
             name,
             board,
@@ -540,6 +547,7 @@ impl FakeApp {
         let unanswered = UnansweredCount::default();
         let awaited = unanswered.clone();
         Self::capture_second_window(
+            crate::settings_directory().path(),
             renderer,
             name,
             board,
@@ -561,6 +569,7 @@ impl FakeApp {
     /// Opens with `open` a window beside the main one of `host`'s computer, does `act` on it,
     /// and draws `drawn`. `open` also counts what its window has asked and not been answered.
     fn capture_second_window<V, U>(
+        settings: &Path,
         renderer: &ShotRenderer,
         name: &str,
         board: BoardSize,
@@ -581,10 +590,9 @@ impl FakeApp {
         let line = host.line.clone();
         let launch_problems = host.launch_problems.clone();
         let settling = cx.update(|cx| Settling::install(cx, line.clone()));
-        let settings = crate::settings_directory();
-        let sorts = BrowseSortPreferences::new(settings.path());
-        let restore = GpuiRestorePreference::open(settings.path());
-        let mut chosen = GpuiAppearancePreferences::open(settings.path());
+        let sorts = BrowseSortPreferences::new(settings);
+        let restore = GpuiRestorePreference::open(settings);
+        let mut chosen = GpuiAppearancePreferences::open(settings);
         chosen.change(|appearance| *appearance = preferences)?;
         let root = cx.update(|cx| {
             cx.set_global(chosen);

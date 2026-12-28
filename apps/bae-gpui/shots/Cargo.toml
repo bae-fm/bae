@@ -23,6 +23,7 @@ bae-gpui-services = { workspace = true }
 bae-gpui-settings-window = { workspace = true }
 bae-gpui-shot-staging = { workspace = true }
 bae-gpui-shots-harness = { workspace = true }
+bae-gpui-storage-cells = { workspace = true }
 bae-gpui-test-support = { workspace = true }
 gpui = { workspace = true }
 

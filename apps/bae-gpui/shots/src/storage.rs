@@ -5,21 +5,26 @@ use bae_gpui_app_test_support::WindowStep;
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_fixtures::storage::StorageBoard;
 use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
+use bae_gpui_storage_cells::{StorageTableColumn, StorageTableLayout};
 
 use super::Draw;
 use crate::shot;
 
-pub(super) const SCENES: [Scene<Draw>; 23] = [
+pub(super) const SCENES: [Scene<Draw>; 28] = [
     shot("gpui.storage.move-to-cloud", move_to_cloud),
     shot("gpui.storage.release-menu", release_menu),
     shot("gpui.storage.release-menu.move-failed", release_menu_move_failed),
     shot("gpui.storage.unpin-several", unpin_several),
     shot("gpui.storage.window", window),
     shot("gpui.storage.window.cloud-only", cloud_only),
+    shot("gpui.storage.window.columns-narrow", columns_narrow),
+    shot("gpui.storage.window.columns-narrowed", columns_narrowed),
+    shot("gpui.storage.window.compact", compact),
     shot("gpui.storage.window.every-row-state", every_row_state),
     shot("gpui.storage.window.file-failed", file_failed),
     shot("gpui.storage.window.file-selected", file_selected),
     shot("gpui.storage.window.filter-no-match", filter_no_match),
+    shot("gpui.storage.window.inspector-empty", inspector_empty),
     shot("gpui.storage.window.inspector-failed", inspector_failed),
     shot("gpui.storage.window.loading", loading),
     shot("gpui.storage.window.move-failed", move_failed),
@@ -30,6 +35,7 @@ pub(super) const SCENES: [Scene<Draw>; 23] = [
     shot("gpui.storage.window.pin-failed", pin_failed),
     shot("gpui.storage.window.pin-queued", pin_queued),
     shot("gpui.storage.window.pinning", pinning),
+    shot("gpui.storage.window.release-selected", release_selected),
     shot("gpui.storage.window.upload-queued", upload_queued),
     shot("gpui.storage.window.upload-waiting", upload_waiting),
     shot("gpui.storage.window.uploading-inspector", uploading_inspector),
@@ -45,6 +51,18 @@ const RIP_LOG: [WindowStep; 3] = [
 /// Opens the inspector on Glass Harbor.
 const GLASS_HARBOR: WindowStep = WindowStep::DoublePress("Glass Harbor");
 
+/// The columns of a table the person narrowed: the artist, the media and the date added
+/// hidden.
+fn narrowed_columns() -> StorageTableLayout {
+    StorageTableLayout::standard()
+        .setting(StorageTableColumn::Artist, true)
+        .setting(StorageTableColumn::Media, true)
+        .setting(StorageTableColumn::DateAdded, true)
+        .resizing(StorageTableColumn::Storage, 240.)
+        .resizing(StorageTableColumn::Files, 44.)
+        .resizing(StorageTableColumn::Size, 76.)
+}
+
 fn shown(
     renderer: &ShotRenderer,
     name: &str,
@@ -52,7 +70,8 @@ fn shown(
     releases: StorageBoard,
     steps: &[WindowStep],
 ) -> gpui::Result<CapturedShot> {
-    FakeApp::capture_storage(renderer, name, board, releases.host(), steps)
+    let columns = StorageTableLayout::standard();
+    FakeApp::capture_storage(renderer, name, board, releases.host(), &columns, steps)
 }
 
 fn move_to_cloud(
@@ -118,6 +137,30 @@ fn cloud_only(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Re
     shown(renderer, name, board, StorageBoard::cloud_only(), &steps)
 }
 
+fn columns_narrow(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let host = StorageBoard::at_rest("Copper Sky").host();
+    let steps = [WindowStep::DoublePress("Copper Sky")];
+    FakeApp::capture_storage(renderer, name, board, host, &narrowed_columns(), &steps)
+}
+
+fn columns_narrowed(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let host = StorageBoard::releases().host();
+    FakeApp::capture_storage(renderer, name, board, host, &narrowed_columns(), &[])
+}
+
+fn compact(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    let steps = [WindowStep::Press("Copper Sky")];
+    shown(renderer, name, board, StorageBoard::releases(), &steps)
+}
+
 fn every_row_state(
     renderer: &ShotRenderer,
     name: &str,
@@ -140,6 +183,15 @@ fn file_selected(
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
     shown(renderer, name, board, StorageBoard::uploading(), &RIP_LOG)
+}
+
+fn inspector_empty(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let steps = [WindowStep::Click("Inspector")];
+    shown(renderer, name, board, StorageBoard::releases(), &steps)
 }
 
 fn inspector_failed(
@@ -201,7 +253,8 @@ fn moving_to_this_device(
 }
 
 fn no_library(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
-    FakeApp::capture_storage(renderer, name, board, FakeBridgeHost::empty_device(), &[])
+    let host = FakeBridgeHost::empty_device();
+    FakeApp::capture_storage(renderer, name, board, host, &StorageTableLayout::standard(), &[])
 }
 
 fn pin_failed(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
@@ -215,6 +268,15 @@ fn pin_queued(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Re
 fn pinning(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
     let steps = [WindowStep::DoublePress("Late Arrivals")];
     shown(renderer, name, board, StorageBoard::pinning(), &steps)
+}
+
+fn release_selected(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let steps = [WindowStep::DoublePress("Copper Sky")];
+    shown(renderer, name, board, StorageBoard::at_rest("Copper Sky"), &steps)
 }
 
 fn upload_queued(

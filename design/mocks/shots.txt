@@ -452,10 +452,14 @@ gpui.storage.release-menu.move-failed
 gpui.storage.unpin-several
 gpui.storage.window
 gpui.storage.window.cloud-only
+gpui.storage.window.columns-narrow
+gpui.storage.window.columns-narrowed
+gpui.storage.window.compact
 gpui.storage.window.every-row-state
 gpui.storage.window.file-failed
 gpui.storage.window.file-selected
 gpui.storage.window.filter-no-match
+gpui.storage.window.inspector-empty
 gpui.storage.window.inspector-failed
 gpui.storage.window.loading
 gpui.storage.window.move-failed
@@ -466,6 +470,7 @@ gpui.storage.window.no-library
 gpui.storage.window.pin-failed
 gpui.storage.window.pin-queued
 gpui.storage.window.pinning
+gpui.storage.window.release-selected
 gpui.storage.window.upload-queued
 gpui.storage.window.upload-waiting
 gpui.storage.window.uploading-inspector

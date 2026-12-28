@@ -391,6 +391,7 @@ deny = [
         "bae-gpui-app-host",
         "bae-gpui-grid-test-support",
         "bae-gpui-component-shots",
+        "bae-gpui-shots",
     ] },
     { crate = "bae-gpui-import-confirmation", wrappers = [
         "bae-gpui",

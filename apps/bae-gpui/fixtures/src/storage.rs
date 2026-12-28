@@ -266,6 +266,20 @@ const BLUE_ROOM_SESSIONS: [Named; 12] = [
     ("cover.jpg", tenths(12)),
 ];
 
+const COPPER_SKY: [Named; 11] = [
+    ("01 Copper Sky.flac", tenths(430)),
+    ("02 Salt Road.flac", tenths(421)),
+    ("03 Long Way Down.flac", tenths(418)),
+    ("04 Slow Fire.flac", tenths(442)),
+    ("05 Wire Fence.flac", tenths(409)),
+    ("06 Open Water.flac", tenths(437)),
+    ("07 Last Light.flac", tenths(425)),
+    ("08 Paper Boats.flac", tenths(433)),
+    ("09 Copper Sky (Reprise).flac", tenths(453)),
+    ("cover.jpg", tenths(12)),
+    ("Copper Sky.cue", kilobytes(2)),
+];
+
 const NORTHBOUND: [Named; 12] = [
     ("01 Northbound.flac", tenths(382)),
     ("02 Signal Fires.flac", tenths(410)),
@@ -431,6 +445,7 @@ fn download(
 fn files_of(title: &str) -> &'static [Named] {
     match title {
         "Blue Room Sessions" => &BLUE_ROOM_SESSIONS,
+        "Copper Sky" => &COPPER_SKY,
         "Northbound" => &NORTHBOUND,
         "Late Arrivals" => &LATE_ARRIVALS,
         "Glass Harbor" => &GLASS_HARBOR,
