@@ -120,9 +120,9 @@ impl<K: PartialEq + Debug + Clone, V: Clone + PartialEq + Send + 'static> ReadFi
         line: &OwedAnswers,
         name: &str,
         key: K,
-        fallback: V,
+        fallback: Result<V, BridgeError>,
     ) -> Arc<PulledValues<V>> {
-        let answers = self.fixtures.get(name, &key).unwrap_or_else(|_| vec![Ok(fallback)]);
+        let answers = self.fixtures.get(name, &key).unwrap_or_else(|_| vec![fallback]);
         let queue = PullQueue::with_arguments(line, name, &format!("{key:?}"));
         for answer in answers {
             queue.owe(answer);
@@ -583,7 +583,7 @@ impl MembershipReads for FakeMemberSettings {
             &self.line,
             "subscribe_invite",
             id,
-            None,
+            Ok(None),
         );
         match self.line.take_refusal("subscribe_invite") {
             Some(error) => Err(error),
@@ -600,7 +600,7 @@ impl MembershipReads for FakeMemberSettings {
             &self.line,
             "subscribe_waiting_join_request",
             closed,
-            None,
+            Ok(None),
         ))
     }
 
@@ -609,11 +609,13 @@ impl MembershipReads for FakeMemberSettings {
         id: String,
     ) -> Result<Arc<PulledValues<Option<BridgeLibraryMember>>>, BridgeError> {
         let people = self.people.lock().unwrap();
-        let fallback = people
-            .current
-            .as_ref()
-            .and_then(|answer| answer.as_ref().ok())
-            .and_then(|view| member_in(view, &id));
+        // A member the test says nothing about is read from the members view, whose failure is
+        // this read's too.
+        let fallback = match &people.current {
+            Some(Ok(view)) => Ok(member_in(view, &id)),
+            Some(Err(error)) => Err(error.clone()),
+            None => Ok(None),
+        };
         Ok(self.member_details.lock().unwrap().subscribe(
             &self.line,
             "subscribe_member",
@@ -630,7 +632,7 @@ impl MembershipReads for FakeMemberSettings {
             &self.line,
             "subscribe_admin_changes",
             place,
-            BridgeAdminChanges { changes: Vec::new(), any: false },
+            Ok(BridgeAdminChanges { changes: Vec::new(), any: false }),
         ))
     }
 
