@@ -10,7 +10,7 @@ use gpui::{
     Styled, Window,
 };
 
-use crate::{css_shadow::css_shadow, PopoverRequest};
+use crate::{css_shadow::css_shadow, modal_overlay::face_shadow, PopoverRequest};
 
 /// How far the arrow's middle stands from a popover's trailing edge.
 const ARROW_INSET: Pixels = px(40.);
@@ -78,10 +78,17 @@ impl RenderOnce for GpuiPopover {
             // GPUI draws a later shadow over an earlier one, the reverse of a
             // board's `box-shadow` list: the hairline goes last, over the
             // shadow.
-            .shadow(vec![
-                css_shadow(theme.color(GpuiThemeColor::SHADOW), px(10.), px(30.), px(0.)),
-                css_shadow(theme.color(GpuiThemeColor::HAIRLINE), px(0.), px(0.), px(1.)),
-            ])
+            .shadow(
+                face_shadow(theme)
+                    .into_iter()
+                    .chain([css_shadow(
+                        theme.color(GpuiThemeColor::HAIRLINE),
+                        px(0.),
+                        px(0.),
+                        px(1.),
+                    )])
+                    .collect(),
+            )
             .when(!self.flush, |face| face.pt(ThemeSpace::INLINE).px(side).pb(side))
             .child(div().max_h(Self::BODY_HEIGHT).overflow_hidden().child(self.content))
             .child(
