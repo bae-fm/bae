@@ -64,7 +64,7 @@
           props.pausable ? h(P.IconButton, { icon: props.paused ? 'play' : 'pause', size: 'medium', small: true, boxed: true, label: props.paused ? 'Resume' : 'Pause' }) : null)),
         h(P.Progress, { name: props.label, value: props.progress }));
     }
-    // The panel lists problems first. A queue wait replaces its count, and Pinning and Moving share the download queue.
+    // The panel lists problems first. A queue wait replaces its count, and Pinning and Moving share the download queue. Downloading metadata counts people and has no Pause.
     function Activity(props) {
       var sec = function (title, body) { return h(P.Section, { title: title }, h(P.Box, null, body)); };
       var row = function (key, body) { return h('div', { key: key, className: 'bae-m-actrow' }, body); };
@@ -78,11 +78,12 @@
         props.attention ? row('f', h(P.Notice, { quiet: true, dismiss: true, opens: true, tone: 'warning', title: props.attention, action: 'Open sync settings', buttons: 'below' })) : null,
         ].filter(Boolean));
       if (problems.length) out.push(h(React.Fragment, { key: 'a' }, sec('Needs attention', problems)));
-      if (props.syncing || props.uploads || props.pins || props.movingToThisDevice) out.push(h(React.Fragment, { key: 't' }, sec('Transfers', [
+      if (props.syncing || props.uploads || props.pins || props.movingToThisDevice || props.metadata) out.push(h(React.Fragment, { key: 't' }, sec('Transfers', [
         props.syncing ? xfer('s', 'Syncing changes', null, null) : null,
         props.uploads ? xfer('u', 'Uploading', props.uploadsWait || props.uploads, props.uploadProgress != null ? props.uploadProgress : 0.4, props.uploadsWait === 'Paused') : null,
         props.pins ? xfer('p', 'Pinning', props.downloadsWait || props.pins, props.pinProgress != null ? props.pinProgress : 0.3, props.downloadsWait === 'Paused') : null,
-        props.movingToThisDevice ? xfer('m', 'Moving to ' + P.localDevice, props.downloadsWait || props.movingToThisDevice, props.moveToThisDeviceProgress != null ? props.moveToThisDeviceProgress : 0.2, props.downloadsWait === 'Paused') : null].filter(Boolean))));
+        props.movingToThisDevice ? xfer('m', 'Moving to ' + P.localDevice, props.downloadsWait || props.movingToThisDevice, props.moveToThisDeviceProgress != null ? props.moveToThisDeviceProgress : 0.2, props.downloadsWait === 'Paused') : null,
+        props.metadata ? xfer('d', 'Downloading metadata', props.metadataWait || props.metadata, props.metadataProgress != null ? props.metadataProgress : 0.25) : null].filter(Boolean))));
       // Under Transfers, Open storage manager for the detail.
       if (props.uploads || props.pins || props.movingToThisDevice) out.push(h('div', { key: 'k', className: 'bae-m-actfoot' }, h(P.Button, { size: 'small' }, 'Open storage manager')));
       if (!out.length) out.push(h(React.Fragment, { key: 'i' }, sec(null, row('i', h('div', { className: 'bae-m-actline bae-muted' }, 'Everything is up to date.')))));
