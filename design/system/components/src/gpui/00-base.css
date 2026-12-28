@@ -11,6 +11,8 @@
 .bae-g, .bae-g * { text-wrap-style: auto !important; }
 .bae-g .bae-m-alert-title, .bae-g .bae-errdis-chain { text-wrap-style: pretty !important; }
 .bae-g .bae-m-step-title, .bae-g .bae-m-step-text { text-wrap-style: balance !important; }
+/* The app kerns a field's placeholder as it kerns its other text. The Mac sheets turn kerning off for it, as AppKit draws it. */
+.bae-g .bae-m-input::placeholder { font-kerning: normal; }
 /* Code fields, restore codes and file name examples use Inter at the monospaced type sizes. */
 .bae-g.bae-m-field, .bae-g.bae-m-restore, .bae-g.bae-m-filename { --font-mono: var(--font-gpui); }
 .bae-g.bae-m-sitelinks, .bae-g.bae-m-persontag { font-family: var(--font-sans); }
