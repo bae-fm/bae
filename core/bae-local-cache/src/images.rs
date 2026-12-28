@@ -325,7 +325,7 @@ impl RemoteImageCache {
                 }
 
                 debug!("Downloading remote image from {owned_url}");
-                const OPERATION: &str = "Cover art download";
+                const OPERATION: &str = "Picture download";
                 let answer = send_image_request(&http, &owned_url, OPERATION)
                     .await
                     .inspect_err(|error| error.report_own_fault(OPERATION, &diagnostics))?;

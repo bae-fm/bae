@@ -953,3 +953,19 @@ async fn a_redirect_loop_is_musicbrainz_s_failure() {
     assert_eq!(requests.load(Ordering::SeqCst), 11);
     assert_eq!(reported(&bugs), []);
 }
+
+#[tokio::test]
+async fn a_redirect_to_no_web_address_is_musicbrainz_s_failure() {
+    let hop = "HTTP/1.1 302 Found\r\nLocation: ftp://files.example/release\r\n\
+               Content-Length: 0\r\n\r\n";
+    let (url, _, _) = raw_server(vec![hop.to_string()]).await;
+    let (diagnostics, bugs) = recording_diagnostics();
+    let musicbrainz =
+        MusicBrainz::new(Http::for_test().serve("musicbrainz.org", &url), diagnostics);
+
+    let error =
+        musicbrainz.lookup_release_by_id("release-1", CallClass::REQUESTED).await.unwrap_err();
+
+    assert!(matches!(&error, MusicBrainzError::Redirected(_)), "{error}");
+    assert_eq!(reported(&bugs), []);
+}

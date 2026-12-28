@@ -1,6 +1,9 @@
 import Foundation
 import OSLog
-import os
+
+#if DEBUG
+    import os
+#endif
 
 /// Local, on-device logging. Writes to OSLog only — nothing here ships to
 /// Datadog. Shipped telemetry is the typed catalog the Rust core emits; host
@@ -39,31 +42,35 @@ public struct BaeLogger: Sendable {
     /// names, and the capture a test bound to the task that logs.
     private func keep(_ level: String, _ message: String) {
         launchLogFile?.append(level, category, message)
-        LogCapture.current?.append("\(level) [\(category)] \(message)")
+        #if DEBUG
+            LogCapture.current?.append("\(level) [\(category)] \(message)")
+        #endif
     }
 }
 
-/// The lines logged by a task that a test binds this to, and by the tasks that
-/// task starts:
-///
-///     let logged = LogCapture()
-///     await LogCapture.$current.withValue(logged) { … }
-public final class LogCapture: Sendable {
-    /// The capture of the task that logs; nil unless a test bound one.
-    @TaskLocal
-    public static var current: LogCapture?
+#if DEBUG
+    /// The lines logged by a task that a test binds this to, and by the tasks that
+    /// task starts:
+    ///
+    ///     let logged = LogCapture()
+    ///     await LogCapture.$current.withValue(logged) { … }
+    public final class LogCapture: Sendable {
+        /// The capture of the task that logs; nil unless a test bound one.
+        @TaskLocal
+        public static var current: LogCapture?
 
-    private let kept = OSAllocatedUnfairLock<[String]>(initialState: [])
+        private let kept = OSAllocatedUnfairLock<[String]>(initialState: [])
 
-    public init() {}
+        public init() {}
 
-    /// Each line logged so far, as `level [category] message`.
-    public var lines: [String] { kept.withLock { $0 } }
+        /// Each line logged so far, as `level [category] message`.
+        public var lines: [String] { kept.withLock { $0 } }
 
-    fileprivate func append(_ line: String) {
-        kept.withLock { $0.append(line) }
+        fileprivate func append(_ line: String) {
+            kept.withLock { $0.append(line) }
+        }
     }
-}
+#endif
 
 /// The file a UI test names in `BAE_UI_TESTING_LOG` when it launches the
 /// app, which every logger appends every message to, at every level; nil when

@@ -166,9 +166,9 @@ pub enum MusicBrainzError {
     /// again fails the same way.
     #[error("MusicBrainz request could not be made: {}", CauseChain(.0))]
     Request(#[source] reqwest::Error),
-    /// MusicBrainz redirected the request in a loop, or more times than bae
-    /// follows.
-    #[error("MusicBrainz redirected the request too many times: {}", CauseChain(.0))]
+    /// MusicBrainz redirected the request where bae does not follow: in a
+    /// loop, or to no web address.
+    #[error("MusicBrainz redirected the request where bae does not follow: {}", CauseChain(.0))]
     Redirected(#[source] reqwest::Error),
     /// The request timed out before a response arrived.
     #[error("MusicBrainz request timed out")]

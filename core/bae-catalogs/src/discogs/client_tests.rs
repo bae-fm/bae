@@ -935,3 +935,21 @@ async fn a_refusal_a_lost_connection_and_a_missing_release_are_not_discogs_bugs(
 
     assert_eq!(reported(&bugs), []);
 }
+
+#[test]
+fn a_discogs_cover_at_no_web_address_is_left_out() {
+    let page = url::Url::parse("https://www.discogs.com/release/1").expect("the page parses");
+
+    let cover = crate::discogs::remote_cover_from_urls(
+        Some("front.jpg"),
+        Some("https://images.example/front-150.jpg"),
+        page.clone(),
+    )
+    .expect("the thumbnail stands");
+
+    assert_eq!(
+        cover.image,
+        RemoteImageSet::original("https://images.example/front-150.jpg".to_string())
+    );
+    assert!(crate::discogs::remote_cover_from_urls(Some("front.jpg"), None, page).is_none());
+}

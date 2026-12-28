@@ -3,10 +3,11 @@
 //! the artist to link.
 
 use super::*;
-use crate::catalog::LookupCatalog;
+use crate::catalog::{Catalog, LookupCatalog};
 use crate::discogs::documents::without_suffix;
 use crate::discogs::markup::shown_text;
 use crate::person_sources::CatalogMembership;
+use crate::remote_image::served_address;
 use serde::Deserialize;
 
 /// One Discogs artist as a person's fields read it.
@@ -140,7 +141,9 @@ impl DiscogsClient {
                 .into_iter()
                 .filter_map(|image| {
                     let primary = image.kind.as_deref() == Some("primary");
-                    image.uri.map(|uri| (primary, uri))
+                    let uri = image.uri?;
+                    served_address(&uri, Catalog::Discogs)?;
+                    Some((primary, uri))
                 })
                 .collect();
             // The primary picture first, the rest as Discogs lists them.
@@ -202,7 +205,9 @@ impl DiscogsClient {
                 .map(|found| DiscogsArtistMatch {
                     id: found.id.to_string(),
                     name: without_suffix(&found.title),
-                    thumbnail: found.thumb,
+                    thumbnail: found
+                        .thumb
+                        .filter(|thumb| served_address(thumb, Catalog::Discogs).is_some()),
                 })
                 .collect())
         })

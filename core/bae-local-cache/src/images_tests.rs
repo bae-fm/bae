@@ -336,5 +336,5 @@ async fn a_download_that_cannot_be_asked_for_is_reported_once() {
 
     assert!(cache.fetch("not a URL").await.is_err());
     let operations: Vec<_> = bugs.reports().into_iter().map(|(operation, _)| operation).collect();
-    assert_eq!(operations, ["Cover art download"]);
+    assert_eq!(operations, ["Picture download"]);
 }

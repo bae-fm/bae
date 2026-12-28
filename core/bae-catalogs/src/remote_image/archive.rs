@@ -1,10 +1,12 @@
 //! Complete Cover Art Archive galleries, fetched only when a picker opens.
 
+use super::covers::served_address;
 use super::fetch::send_artwork_request;
 use super::{
     push_unique_cover, CoverImageType, CoverLabel, CoverService, CoverStanding, DownscaledCopy,
     RemoteCover, RemoteImageError, RemoteImageFailure, RemoteImageSet, ARCHIVE,
 };
+use crate::catalog::Catalog;
 use crate::CatalogError;
 use bae_util::http::Http;
 use serde::Deserialize;
@@ -73,6 +75,9 @@ fn parse_gallery(bytes: &[u8]) -> Result<Vec<RemoteCover>, RemoteImageFailure> {
     gallery.images.sort_by_key(|image| !image.front);
     let mut covers = Vec::new();
     for image in gallery.images {
+        if served_address(&image.image, Catalog::MusicBrainz).is_none() {
+            continue;
+        }
         let copies = downscaled_copies(&image.thumbnails);
         if copies.is_empty() {
             tracing::debug!(url = %image.image, "Archive image lists no downscaled copies; every slot reads its original");
@@ -97,16 +102,20 @@ fn parse_gallery(bytes: &[u8]) -> Result<Vec<RemoteCover>, RemoteImageFailure> {
 /// 500 one. An edge-named entry is the one read; an older name stands in only
 /// for an edge the map does not name.
 fn downscaled_copies(thumbnails: &HashMap<String, String>) -> Vec<DownscaledCopy> {
-    let mut copies: Vec<DownscaledCopy> = thumbnails
+    let served: HashMap<&str, &str> = thumbnails
+        .iter()
+        .filter_map(|(key, url)| Some((key.as_str(), served_address(url, Catalog::MusicBrainz)?)))
+        .collect();
+    let mut copies: Vec<DownscaledCopy> = served
         .iter()
         .filter_map(|(key, url)| {
-            Some(DownscaledCopy { url: url.clone(), max_edge: key.parse().ok()? })
+            Some(DownscaledCopy { url: url.to_string(), max_edge: key.parse().ok()? })
         })
         .collect();
     for (alias, max_edge) in [("small", 250), ("large", 500)] {
-        if let Some(url) = thumbnails.get(alias) {
+        if let Some(url) = served.get(alias) {
             if !copies.iter().any(|copy| copy.max_edge == max_edge) {
-                copies.push(DownscaledCopy { url: url.clone(), max_edge });
+                copies.push(DownscaledCopy { url: url.to_string(), max_edge });
             }
         }
     }

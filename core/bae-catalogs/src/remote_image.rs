@@ -11,6 +11,7 @@ mod covers;
 mod fetch;
 
 pub use archive::{musicbrainz_gallery, musicbrainz_group_gallery};
+pub(crate) use covers::served_address;
 pub use covers::{musicbrainz_album_cover, musicbrainz_release_cover, push_unique_cover};
 pub use covers::{
     offered_covers, preferred_cover, served_by_discogs, service_of, CoverImageType, CoverLabel,
@@ -75,11 +76,11 @@ pub enum RemoteImageFailure {
     #[error("cover art failed: {detail}")]
     Unusable { detail: String },
 
-    /// An artwork request got no answer: the connection, DNS, TLS, a timeout
-    /// or a dropped body failed — or bae could not make the request at all (a
-    /// URL reqwest would not build, a redirect loop), which whoever classifies
-    /// the failure tells apart by reading the error. `context` names what was
-    /// being fetched.
+    /// An artwork request got no answer: the connection, DNS, TLS, a timeout,
+    /// a dropped body or a redirect bae does not follow — or reqwest would not
+    /// build the request, which alone is bae's own fault. Whoever classifies
+    /// the failure tells these apart by reading the error. `context` names
+    /// what was being fetched.
     #[error("{context}: {}", bae_util::error_text::CauseChain(error))]
     Transport {
         context: &'static str,

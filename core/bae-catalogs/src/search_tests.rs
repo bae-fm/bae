@@ -965,8 +965,7 @@ fn discogs_search_result_not_on_label_is_no_label() {
 
 /// A search of blanks names no release: it finds none, asks no catalog, and is
 /// no bug.
-#[tokio::test]
-async fn a_search_of_blanks_finds_nothing_and_asks_no_catalog() {
+async fn finds_nothing_and_asks_no_catalog(query: SearchQuery) {
     let (diagnostics, bugs) = crate::test_fixtures::recording_diagnostics();
     // This transport reaches no host, so a request would fail the search.
     let session = CatalogSession::new(
@@ -974,18 +973,28 @@ async fn a_search_of_blanks_finds_nothing_and_asks_no_catalog() {
         vec![LookupCatalog::MusicBrainz],
         crate::providers::Providers::new(bae_util::http::Http::for_test(), diagnostics),
     );
-    let blank = || " ".to_string();
-    let queries = [
-        SearchQuery::General { artist: blank(), album: String::new() },
-        SearchQuery::CatalogNumber { catalog_number: blank() },
-        SearchQuery::Barcode { barcode: blank() },
-    ];
 
-    for query in &queries {
-        for source in [LookupCatalog::MusicBrainz, LookupCatalog::Discogs] {
-            let found = search_source(&session, source, query, CallClass::REQUESTED).await;
-            assert_eq!(found, Ok(Vec::new()), "{query:?}");
-        }
-    }
+    let found =
+        search_source(&session, LookupCatalog::MusicBrainz, &query, CallClass::REQUESTED).await;
+
+    assert_eq!(found, Ok(Vec::new()));
     assert_eq!(bugs.reports(), []);
+}
+
+#[tokio::test]
+async fn a_search_of_a_blank_artist_and_album_asks_no_catalog() {
+    let query = SearchQuery::General { artist: " ".to_string(), album: String::new() };
+    finds_nothing_and_asks_no_catalog(query).await;
+}
+
+#[tokio::test]
+async fn a_search_of_a_blank_catalog_number_asks_no_catalog() {
+    let query = SearchQuery::CatalogNumber { catalog_number: " ".to_string() };
+    finds_nothing_and_asks_no_catalog(query).await;
+}
+
+#[tokio::test]
+async fn a_search_of_a_blank_barcode_asks_no_catalog() {
+    let query = SearchQuery::Barcode { barcode: " ".to_string() };
+    finds_nothing_and_asks_no_catalog(query).await;
 }

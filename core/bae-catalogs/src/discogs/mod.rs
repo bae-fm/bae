@@ -13,8 +13,10 @@ pub const API_NOTICE: &str = "This application uses Discogs’ API but is not af
 /// with a link to the page that has the data, in the words the terms give.
 /// Each app shows it in English.
 pub const DATA_NOTICE: &str = "Data provided by Discogs.";
+use crate::catalog::Catalog;
 use crate::remote_image::{
-    CoverLabel, CoverService, CoverStanding, DownscaledCopy, RemoteCover, RemoteImageSet,
+    served_address, CoverLabel, CoverService, CoverStanding, DownscaledCopy, RemoteCover,
+    RemoteImageSet,
 };
 pub use models::*;
 use tracing::debug;
@@ -41,7 +43,8 @@ pub fn remote_cover_from_urls(
     thumb: Option<&str>,
     page: url::Url,
 ) -> Option<RemoteCover> {
-    let image = match (cover_image, thumb) {
+    let served = |address| served_address(address, Catalog::Discogs);
+    let image = match (cover_image.and_then(served), thumb.and_then(served)) {
         (Some(url), Some(thumb)) => RemoteImageSet::with_copies(
             url.to_string(),
             vec![DownscaledCopy { url: thumb.to_string(), max_edge: DISCOGS_THUMBNAIL_EDGE }],

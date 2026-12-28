@@ -57,3 +57,37 @@ fn an_answer_that_is_no_verdict_is_a_failure_not_offline() {
         assert_eq!(kept.to_string(), reason);
     }
 }
+
+#[test]
+fn a_gallery_request_that_cannot_be_made_is_reported_once() {
+    let (diagnostics, bugs) = crate::test_fixtures::recording_diagnostics();
+    let providers = Providers::new(Http::for_test(), diagnostics);
+    let unmakeable = crate::remote_image::RemoteImageError::at(
+        crate::remote_image::ARCHIVE,
+        crate::remote_image::RemoteImageFailure::Transport {
+            context: "Failed to fetch image",
+            error: bae_util::http::unbuildable_request_error(),
+        },
+    );
+
+    assert!(providers.reporting_gallery(Err(unmakeable.into())).is_err());
+
+    assert_eq!(
+        crate::test_fixtures::reported(&bugs),
+        [(
+            "Cover Art Archive gallery".to_string(),
+            "RemoteImageError > RemoteImageFailure::Transport".to_string()
+        )]
+    );
+}
+
+#[tokio::test]
+async fn a_gallery_that_loses_its_connection_is_no_bug() {
+    let (diagnostics, bugs) = crate::test_fixtures::recording_diagnostics();
+    let providers = Providers::new(Http::for_test(), diagnostics);
+    let session = CatalogSession::new(None, vec![LookupCatalog::MusicBrainz], providers);
+
+    assert!(session.musicbrainz_group_gallery("group-1").await.is_err());
+
+    assert_eq!(bugs.reports(), []);
+}

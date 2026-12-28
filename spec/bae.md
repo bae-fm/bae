@@ -11088,15 +11088,17 @@ the editor shows the read's error.
   the names of the person's music stay on the device, while bae's log line
   there has the path and the whole error. bae reports a panic while reading
   an input once, as it does every panic.
-- **A catalog request bae cannot make is a bug.** A request to MusicBrainz,
-  Discogs or Wikidata, or for a cover, that cannot be built, and a MusicBrainz
-  search with nothing to search by, are faults in bae's own code. bae reports
-  each where it makes the request, and the event names the kind of request,
-  with its catalog, and nothing the person typed and no address. The app that
-  shows the failure logs it and sends no second event. A catalog's refusal, a
-  lost connection and a release the catalog does not have are no bugs. Nor is
-  a catalog that redirects a request in a loop, which shows as that catalog's
-  error.
+- **A catalog request bae cannot make is a bug.** bae reports a bug when its
+  code makes a request to MusicBrainz, Discogs or Wikidata, or for a picture,
+  that bae cannot build, and when its code asks MusicBrainz to search with
+  nothing to search by. bae reports it where it makes the request. The event
+  names the kind of request and, except for a picture's download, the
+  catalog. It has nothing the person typed and no address. The app that shows
+  the failure logs it and sends no second event. bae reports no bug when a
+  catalog refuses a request, the connection drops or the catalog does not have
+  the release. It reports none when a catalog redirects a request in a loop or
+  to no web address, and shows that as the catalog's error. bae leaves out an
+  image address in a catalog's answer that is not a web address.
 - **Windows and Linux crash reports.** The primary process of the full release
   sends native crash dumps and non-fatal bug reports to the same crash
   reporter. A bug report includes the operation, its description, the fields of

@@ -265,16 +265,31 @@ pub struct DownscaledCopy {
     pub max_edge: u32,
 }
 
+/// Whether `address` is an http or https address, the only kind bae can ask
+/// for an image at.
+fn is_web_address(address: &str) -> bool {
+    url::Url::parse(address).is_ok_and(|parsed| matches!(parsed.scheme(), "http" | "https"))
+}
+
+/// The image address `address`, which `catalog` answered with, when bae can
+/// ask for it. A catalog's answers are read through this, so one that is no
+/// web address is left out, with a warning, where it enters.
+pub(crate) fn served_address(address: &str, catalog: Catalog) -> Option<&str> {
+    let served = is_web_address(address);
+    if !served {
+        let catalog = catalog.display_name();
+        tracing::warn!("{catalog} answered with no web address for an image: {address:?}");
+    }
+    served.then_some(address)
+}
+
 impl RemoteImageSet {
     /// The first of the set's addresses that is no web address, for a set a
     /// person or an agent gives.
     pub fn non_web_address(&self) -> Option<&str> {
         std::iter::once(self.url.as_str())
             .chain(self.downscaled.iter().map(|copy| copy.url.as_str()))
-            .find(|address| {
-                !url::Url::parse(address)
-                    .is_ok_and(|parsed| matches!(parsed.scheme(), "http" | "https"))
-            })
+            .find(|address| !is_web_address(address))
     }
 
     /// An image the catalog serves at one size only.

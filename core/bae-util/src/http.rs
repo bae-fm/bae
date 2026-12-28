@@ -129,16 +129,32 @@ pub fn response_key(url: &str) -> String {
 }
 
 /// A `reqwest` client builder pre-set with bae's outbound HTTP policy: its
-/// user agent, its redirect limit, and the time it gives a connection and
+/// user agent, its redirect policy, and the time it gives a connection and
 /// each read. Callers add their endpoint's settings and call `.build()`
 /// themselves, so each keeps its own error handling.
 pub fn client_builder() -> reqwest::ClientBuilder {
     untimed_client_builder().connect_timeout(CONNECT_TIMEOUT).read_timeout(READ_TIMEOUT)
 }
 
-/// bae's user agent and redirect limit, with no timeout of any kind.
+/// bae's user agent and redirect policy, with no timeout of any kind.
 fn untimed_client_builder() -> reqwest::ClientBuilder {
-    reqwest::Client::builder().user_agent(USER_AGENT).redirect(Policy::limited(MAX_REDIRECTS))
+    reqwest::Client::builder().user_agent(USER_AGENT).redirect(redirect_policy())
+}
+
+/// Follow at most [`MAX_REDIRECTS`] redirects, and only to web addresses.
+/// reqwest reports a redirect to another scheme as a request it could not
+/// build, which reads as bae's own fault, so the policy refuses it first, as a
+/// redirect.
+fn redirect_policy() -> Policy {
+    Policy::custom(|attempt| {
+        if attempt.previous().len() > MAX_REDIRECTS {
+            attempt.error("too many redirects")
+        } else if !matches!(attempt.url().scheme(), "http" | "https") {
+            attempt.error("a redirect to an address that is not a web address")
+        } else {
+            attempt.follow()
+        }
+    })
 }
 
 /// How bae's outbound requests reach the network: one client with bae's user
@@ -416,8 +432,9 @@ pub enum TransportFailure {
     /// The request could not be made: reqwest would not build it, such as
     /// from a URL that does not parse. Asking again fails the same way.
     Unmakeable,
-    /// The host redirected the request in a loop, or more times than bae
-    /// follows, so no answer arrived. Asking again fails the same way.
+    /// The host redirected the request in a loop, more times than bae
+    /// follows, or to no web address, so no answer arrived. Asking again fails
+    /// the same way.
     Redirected,
     /// The request timed out before a response arrived.
     Timeout,

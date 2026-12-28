@@ -137,3 +137,33 @@ async fn gallery_interrupted_body_is_a_transport_failure() {
 fn malformed_gallery_is_an_error_not_an_empty_gallery() {
     assert!(parse_gallery(br#"{"message":"unavailable"}"#).is_err());
 }
+
+/// An address in the archive's answer that bae cannot ask for is left out, so
+/// no download of it is ever tried.
+#[test]
+fn an_archive_image_at_no_web_address_is_left_out() {
+    let covers = parse_gallery(
+        &serde_json::to_vec(&serde_json::json!({
+            "images": [
+                {"image":"front.jpg", "thumbnails":{}, "types":[], "comment":"", "front":true},
+                {"image":"https://images.example/back.jpg",
+                 "thumbnails":{"250":"", "500":"https://images.example/back-500.jpg"},
+                 "types":[], "comment":"", "front":false}
+            ]
+        }))
+        .expect("fixture serializes"),
+    )
+    .expect("gallery parses");
+
+    let images: Vec<_> = covers.iter().map(|cover| &cover.image).collect();
+    assert_eq!(
+        images,
+        [&RemoteImageSet {
+            url: "https://images.example/back.jpg".to_string(),
+            downscaled: vec![DownscaledCopy {
+                url: "https://images.example/back-500.jpg".to_string(),
+                max_edge: 500,
+            }],
+        }]
+    );
+}

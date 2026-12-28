@@ -77,9 +77,9 @@ pub enum WikidataError {
     /// again fails the same way.
     #[error("Wikidata request could not be made: {}", CauseChain(.0))]
     Request(#[source] reqwest::Error),
-    /// Wikidata redirected the request in a loop, or more times than bae
-    /// follows.
-    #[error("Wikidata redirected the request too many times: {}", CauseChain(.0))]
+    /// Wikidata redirected the request where bae does not follow: in a loop,
+    /// or to no web address.
+    #[error("Wikidata redirected the request where bae does not follow: {}", CauseChain(.0))]
     Redirected(#[source] reqwest::Error),
     /// The request timed out before a response arrived.
     #[error("Wikidata request timed out")]
