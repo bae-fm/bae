@@ -86,7 +86,13 @@ class CoreWaitsTest {
         )
         assertEquals(
             "each synchronous people call that can throw",
-            setOf("subscribeListCount", "subscribeListView", "subscribePersonShownText"),
+            setOf(
+                "subscribeListCount",
+                "subscribeListView",
+                "subscribePersonListingCount",
+                "subscribePersonListingView",
+                "subscribePersonShownText",
+            ),
             throwingCalls(BridgePeople::class.java),
         )
         assertEquals(

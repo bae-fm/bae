@@ -9,10 +9,12 @@ import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.ListCountSubscription
 import uniffi.bae_bridge.ListViewSubscription
+import uniffi.bae_bridge_people.BridgeCataloguedSection
 import uniffi.bae_bridge_people.BridgePeopleInterface
 import uniffi.bae_bridge_people.BridgePeopleList
 import uniffi.bae_bridge_people.PeopleListCountSubscription
 import uniffi.bae_bridge_people.PeopleListViewSubscription
+import uniffi.bae_bridge_people.PersonListingViewSubscription
 import uniffi.bae_bridge_people.PersonShownTextSubscription
 import uniffi.bae_bridge_playback.BridgePlaybackInterface
 import uniffi.bae_bridge_playlists.BridgePlaylistsInterface
@@ -209,6 +211,23 @@ class BridgeCallsInFlight {
 
                 override fun subscribeListCount(list: BridgePeopleList): PeopleListCountSubscription =
                     whileRunning("subscribeListCount") { people.subscribeListCount(list) }
+
+                override fun subscribePersonListingView(
+                    personId: String,
+                    section: BridgeCataloguedSection,
+                    rows: BridgeRowsOnScreen,
+                ): PersonListingViewSubscription =
+                    whileRunning("subscribePersonListingView") {
+                        people.subscribePersonListingView(personId, section, rows)
+                    }
+
+                override fun subscribePersonListingCount(
+                    personId: String,
+                    section: BridgeCataloguedSection,
+                ): PeopleListCountSubscription =
+                    whileRunning("subscribePersonListingCount") {
+                        people.subscribePersonListingCount(personId, section)
+                    }
             }
         }
 
