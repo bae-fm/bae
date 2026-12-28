@@ -22,7 +22,7 @@ use gpui::{
 };
 
 use super::zoom::{Frame, Zoom};
-use crate::{selectable_text::selection_mark, PictureLoad};
+use crate::PictureLoad;
 use picture_text::{PictureText, Screen};
 
 mod picture_text;
@@ -416,7 +416,8 @@ impl<H: ImageCore> PictureView<H> {
         let (images, report_bug) = (self.images.clone(), self.report_bug.clone());
         let unpainted = self.picture.clone();
         let (lined, marked) = (self.picture.clone(), self.picture.clone());
-        let mark = selection_mark(self.theme);
+        // The mark over the picture's selected text shows the picture under it.
+        let mark = self.theme.accent().opacity(0.25);
         let pixels = canvas(
             // A place for each line of text, where the pointer is a text cursor.
             move |whole, window, cx| {

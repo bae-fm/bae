@@ -1543,6 +1543,12 @@ reason = "macOS itself ends the text of a Mac field without the keyboard with \"
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/text/selected_text.rs::selected_read_only_text_is_marked_as_a_fields_is",
+]
+reason = "macOS marks the selected words of the Mac's read-only text and fields, and the GPUI app draws each mark itself."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs::an_alert_in_a_centered_parent_starts_its_text_at_the_right_in_hebrew",
 ]
 reason = "The Mac's alert is macOS's NSAlert, in a window of its own that takes no alignment from the view that opens it, and GPUI's alert is bae's own view in that window."
