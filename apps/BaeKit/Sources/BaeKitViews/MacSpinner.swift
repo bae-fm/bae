@@ -91,8 +91,15 @@ public struct MacSpinner: View {
 }
 
 #if canImport(AppKit)
+    /// A native view that turns something while a window holds it, and holds
+    /// it still in a window whose spinners hold still, which tells the view
+    /// as that changes.
+    public protocol SpinningView: NSView {
+        func syncAnimation()
+    }
+
     extension MacSpinner {
-        final class NativeIndicator: NSProgressIndicator {
+        final class NativeIndicator: NSProgressIndicator, SpinningView {
             /// Whether AppKit was last told to animate. AppKit has no way to
             /// ask.
             private(set) var animating = false
@@ -177,7 +184,7 @@ public struct MacSpinner: View {
 
     extension NSView {
         fileprivate func syncSpinners() {
-            (self as? MacSpinner.NativeIndicator)?.syncAnimation()
+            (self as? any SpinningView)?.syncAnimation()
             for view in subviews {
                 view.syncSpinners()
             }

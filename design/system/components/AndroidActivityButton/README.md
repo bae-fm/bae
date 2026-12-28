@@ -2,7 +2,7 @@
 
 The library header's Activity button, which opens Activity. `state` says what the sync queue does:
 
-- `moving`: a spinner, while bae moves files or downloads metadata.
+- `moving`: a progress ring (`AndroidProgressRing`), while bae moves files or downloads metadata. It fills as far as `progress` (0 to 1), the share of the first line that moves in Activity: Uploading, Pinning, Moving to this device, then Downloading metadata. Without a share it turns its arc.
 - `attention`: the warning mark, while something needs the person.
 - `paused`: a pause symbol, while the queue is held with nothing moving, so the person can see the hold.
 

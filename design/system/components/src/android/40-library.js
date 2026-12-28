@@ -77,9 +77,9 @@
         props.search ? h(AndroidInlineIconButton, { icon: 'close', label: 'Clear search' }) : null));
   }
 
-  // The Activity button, by what the sync queue does (`state`): moving spins, attention shows the warning mark, and paused (a queue held with nothing moving) shows a pause symbol so the hold can be seen. With nothing moving or held there is no button. Every state is one button named Activity, as Activity.kt's AndroidIconButton is; the moving spinner inside it stays a progress indicator, as TalkBack reads it.
+  // The Activity button, by what the sync queue does (`state`): moving shows a ring filled as far as `progress`, or turns its arc without one, attention shows the warning mark, and paused (a queue held with nothing moving) shows a pause symbol so the hold can be seen. With nothing moving or held there is no button. Every state is one button named Activity, as Activity.kt's AndroidIconButton is; what it shows inside is drawing only.
   function AndroidActivityButton(props) {
-    if (props.state === 'moving') return h('button', { type: 'button', className: 'bae-a-iconbtn', 'aria-label': 'Activity' }, h(AndroidSpinner, { size: 16 }));
+    if (props.state === 'moving') return h('button', { type: 'button', className: 'bae-a-iconbtn', 'aria-label': 'Activity' }, h(AndroidProgressRing, { value: props.progress, turns: props.progress == null }));
     if (props.state === 'attention') return h(AndroidIconButton, { icon: 'warning', label: 'Activity', tone: 'warning' });
     if (props.state === 'paused') return h(AndroidIconButton, { icon: 'pause', label: 'Activity' });
     return null;
@@ -92,7 +92,7 @@
     return h('header', { className: cx('bae-a-libheader', collapsed && 'bae-a-libheader-collapsed') },
       h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-a-libhead-title' }, h('span', null, props.view || 'Albums'), h(Glyph, { name: 'down', size: collapsed ? 'small' : 'medium', className: 'bae-a-libhead-chevron' })),
       h(AndroidIconButton, { icon: 'search', label: 'Search' }),
-      h(AndroidActivityButton, { state: props.sync }),
+      h(AndroidActivityButton, { state: props.sync, progress: props.syncProgress }),
       h(AndroidIconButton, { icon: 'more', label: 'More options' }),
       // The person's picture, or initials, ends the bar and opens their menu: Add device, Invite someone, Playlists, History, Settings. `avatar`: their name (the boards' person is Ana); `avatarImage`: their picture.
       h('button', { type: 'button', 'aria-haspopup': 'menu', 'aria-label': 'Your menu', className: 'bae-a-iconbtn' }, h(Avatar, { name: props.avatar || 'Ana', image: props.avatarImage, size: 32, android: true })));
@@ -101,7 +101,7 @@
   function AndroidLibraryScreen(props) {
     var split = splitOverlays(props.children);
     return h('div', { className: 'bae-a-screen bae-a-libscreen', style: { width: Number(props.width || 412), height: Number(props.height || 916) } },
-      h(AndroidLibraryHeader, { view: props.view, collapsed: props.collapsed, searching: props.searching, search: props.search, sync: props.sync, avatar: props.avatar, avatarImage: props.avatarImage }),
+      h(AndroidLibraryHeader, { view: props.view, collapsed: props.collapsed, searching: props.searching, search: props.search, sync: props.sync, syncProgress: props.syncProgress, avatar: props.avatar, avatarImage: props.avatarImage }),
       h('main', { className: 'bae-a-libbody' }, split.content),
       h(AndroidNowPlayingBar, { title: props.trackTitle, visibleTitle: props.trackVisibleTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, held: props.held, elapsed: props.elapsed, duration: props.duration, casting: props.casting, repeat: props.repeat, error: props.barError }),
       split.over);

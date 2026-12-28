@@ -923,6 +923,7 @@
             "components": [
               "AndroidSpinner",
               "AndroidProgress",
+              "AndroidProgressRing",
               "AndroidPlaceholderLine",
               "AndroidSnackbar",
               "AndroidContentUnavailable"
@@ -1296,6 +1297,7 @@
           "IosNotice",
           "IosSpinner",
           "IosProgress",
+          "IosProgressRing",
           "IosErrorDetails",
           "IosContentUnavailable",
           "IosActivity",

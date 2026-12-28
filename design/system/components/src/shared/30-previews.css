@@ -37,3 +37,6 @@
 .bae-spinner-spokes { animation-duration: 0.8s; animation-timing-function: steps(8); }
 @keyframes bae-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .bae-spinner { animation-duration: 2.4s; } }
+/* A progress ring's turning arc, which steps with reduced motion. */
+.bae-ringturn { animation: bae-spin 0.8s linear infinite; flex: none; }
+@media (prefers-reduced-motion: reduce) { .bae-ringturn { animation-duration: 2.4s; animation-timing-function: steps(8); } }

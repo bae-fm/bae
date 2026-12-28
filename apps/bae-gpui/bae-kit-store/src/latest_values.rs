@@ -705,6 +705,11 @@ pub struct LatestSource<V> {
 }
 
 impl<V: Clone + PartialEq + 'static> LatestSource<V> {
+    /// Whether `other` names the same key of the same stream.
+    pub fn is_same(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.stream.0, &other.stream.0) && self.key == other.key
+    }
+
     /// Attach a leaf and return what the key holds so it can present it immediately. `receive`
     /// hears each value the stream pushes after that.
     pub fn follow(

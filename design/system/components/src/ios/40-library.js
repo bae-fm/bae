@@ -18,13 +18,13 @@
       props.error ? null : h('div', { className: 'bae-i-np-line', 'aria-hidden': true }, h('div', { className: 'bae-i-np-played', style: { width: (played * 100) + '%' } })));
   }
 
-  // The Activity button in a library screen's bar, by what the sync queue does (`state`): moving turns a spinner, attention shows the warning mark, and paused shows pause. `attention` adds the warning mark beside the spinner or the pause while a problem needs the person, as the Android button draws them together. With nothing moving, held or wrong there is no button.
+  // The Activity button in a library screen's bar, by what the sync queue does (`state`): moving shows a ring filled as far as `progress`, or turns its arc without one, attention shows the warning mark, and paused shows pause. `attention` adds the warning mark beside the ring or the pause while a problem needs the person, as the Android button draws them together. With nothing moving, held or wrong there is no button.
   function IosActivityButton(props) {
     var queue = props.state === 'moving' || props.state === 'paused' ? props.state : null;
     var attention = props.state === 'attention' || !!props.attention;
     if (!queue && !attention) return null;
     return h('button', { type: 'button', className: 'bae-i-barbtn bae-i-activity', 'aria-label': 'Activity' },
-      queue === 'moving' ? h(IosSpinner) : queue === 'paused' ? iosGlyph('pause', 'icon-large') : null,
+      queue === 'moving' ? h(IosProgressRing, { value: props.progress, turns: props.progress == null }) : queue === 'paused' ? iosGlyph('pause', 'icon-large') : null,
       attention ? h(StatusGlyph, { tone: 'warning', set: 'mac', size: tokenPoints('icon-large-ios'), weight: 'semibold' }) : null);
   }
 
@@ -64,7 +64,7 @@
           h('span', { className: 'bae-i-navbar-spacer' }),
           collapsed ? title : null,
           h('span', { className: 'bae-i-navbar-trailing' },
-            h(IosActivityButton, { state: props.sync }),
+            h(IosActivityButton, { state: props.sync, progress: props.syncProgress }),
             h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-i-barbtn', 'aria-label': 'More' }, iosGlyph('ellipsis', 'icon-large')),
             h('button', { type: 'button', 'aria-haspopup': 'menu', className: cx('bae-i-barbtn', props.avatarMenuOpen && 'bae-i-avatar-menu-open'), 'aria-label': 'Your menu' }, h(Avatar, { name: props.avatar || 'Ana', image: props.avatarImage, size: 32 })))),
         collapsed ? null : title,

@@ -7,7 +7,9 @@ import fm.bae.app.data.SyncActivityStore
 import fm.bae.app.ui.AppProblem
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.activity.AndroidActivityButton
+import fm.bae.fastvalues.LatestStream
 import org.junit.Test
+import uniffi.bae_bridge.BridgeActivityLine
 
 /** The component shots of `AndroidActivityButton`, one for each row of its preview. */
 class AndroidActivityButtonShots : BaeBoardShot() {
@@ -28,16 +30,20 @@ class AndroidActivityButtonShots : BaeBoardShot() {
         }
 }
 
-/** The Activity button over [activity], as the library's header holds it, after a status read failed with [error]. */
+/**
+ * The Activity button over [activity], as the library's header holds it, after a status read failed with [error], with
+ * the share [uploaded] of the Uploading line's batch done.
+ */
 @Composable
 internal fun ActivityButton(
     activity: PreviewActivity,
     app: List<AppProblem> = emptyList(),
     error: DisplayError? = null,
+    uploaded: Double = 0.49,
 ) {
     val store =
         remember {
-            SyncActivityStore().also {
+            SyncActivityStore(LatestStream.activityBars(mapOf(BridgeActivityLine.UPLOADS to uploaded))).also {
                 it.applyIndicator(activity.indicator)
                 it.applySyncing(activity.lines.syncing)
                 it.applyUploads(activity.lines.uploads)

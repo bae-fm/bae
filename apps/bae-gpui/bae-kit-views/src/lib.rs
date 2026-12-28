@@ -135,7 +135,7 @@ pub use row::{spoken_row_name, GpuiRow, RowPress, RowPressKind, RowText, RowValu
 pub use search_failure::search_failure;
 pub use section::GpuiSection;
 pub use side_pause::{GpuiSidePause, SidePauseAnswer};
-pub use spinner::GpuiSpinner;
+pub use spinner::{turning, GpuiSpinner};
 pub use stars::Stars;
 pub use status_chip::StatusChip;
 pub use status_glyph::StatusGlyph;

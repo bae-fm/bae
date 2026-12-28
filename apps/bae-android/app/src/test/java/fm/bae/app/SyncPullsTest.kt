@@ -24,6 +24,7 @@ import uniffi.bae_bridge.FastValueStream
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeSyncTone
+import uniffi.bae_bridge_sync.BridgeActivityRing
 import uniffi.bae_bridge_sync.BridgeSyncIndicator
 import uniffi.bae_bridge_sync.BridgeTransferBatch
 import uniffi.bae_bridge_sync.BridgeUploadQueueActivity
@@ -73,7 +74,8 @@ class SyncPullsTest {
         assertEquals(null, store.indicator.value)
         assertEquals(null, store.uploads.value)
 
-        val moving = BridgeSyncIndicator(spins = true, held = false, metadataWaiting = false, failure = null, fullDisk = null)
+        val moving =
+            BridgeSyncIndicator(ring = BridgeActivityRing.Turns, held = false, metadataWaiting = false, failure = null, fullDisk = null)
         handle.syncIndicator.deliver(moving)
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(moving, store.indicator.value)

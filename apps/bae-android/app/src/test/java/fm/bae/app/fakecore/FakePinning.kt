@@ -9,7 +9,9 @@ import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeQueueWait
 import uniffi.bae_bridge_shared.BridgeReleaseStorageAction
 import uniffi.bae_bridge_shared.BridgeRowsOnScreen
+import uniffi.bae_bridge_sync.BridgeActivityRing
 import uniffi.bae_bridge_sync.BridgeDownloadQueueActivity
+import uniffi.bae_bridge_sync.BridgeRingLine
 import uniffi.bae_bridge_sync.BridgeSyncIndicator
 import uniffi.bae_bridge_sync.BridgeTransferBatch
 import uniffi.bae_bridge_transfers.BridgeDownloadCounts
@@ -76,7 +78,7 @@ internal class FakePinning(
 
     private val owedCounts = OweOnChange(BridgeFixtures.downloadCounts()) { downloadCounts.pulls.deliver(it) }
     private val owedIndicator =
-        OweOnChange(BridgeSyncIndicator(spins = false, held = false, metadataWaiting = false, failure = null, fullDisk = null)) {
+        OweOnChange(BridgeSyncIndicator(ring = null, held = false, metadataWaiting = false, failure = null, fullDisk = null)) {
             syncIndicator.deliver(it)
         }
     private val owedPinningLine = OweOnChange<BridgeDownloadQueueActivity?>(null) { pinningLine.deliver(it) }
@@ -243,7 +245,10 @@ internal class FakePinning(
     private fun indicator(): BridgeSyncIndicator =
         synchronized(lock) {
             BridgeSyncIndicator(
-                spins = !paused && queue.any { it.state == BridgeDownloadState.Active },
+                ring =
+                    BridgeActivityRing
+                        .Fills(BridgeRingLine.PINNING)
+                        .takeIf { !paused && queue.any { it.state == BridgeDownloadState.Active } },
                 held = paused && queue.isNotEmpty(),
                 metadataWaiting = false,
                 failure = null,

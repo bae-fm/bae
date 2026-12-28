@@ -52,11 +52,14 @@ coven::fragment!(
 );
 
 // Whether this process is sending a file now, of any kind: a release's, or a
-// cover's, an artist picture's or an avatar's. One row always.
+// cover's, an artist picture's or an avatar's. `release_file_sending` says
+// whether one of those it sends is a release's. One row always.
 coven::fragment!(
-    UploadSending complete { upload_sending: bool },
+    UploadSending complete { upload_sending: bool, release_file_sending: bool },
     r#"
-    SELECT EXISTS (SELECT 1 FROM coven_sending) AS upload_sending
+    SELECT EXISTS (SELECT 1 FROM coven_sending) AS upload_sending,
+           EXISTS (SELECT 1 FROM @crate::records::queued_uploads::ReleaseSending AS releases)
+               AS release_file_sending
 "#
 );
 

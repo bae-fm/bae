@@ -63,7 +63,7 @@ async fn metadata_that_waits_keeps_the_open_panel_and_its_button(_cx: &mut TestA
     activity.metadata(None);
     activity.open_panel();
     assert!(activity.words().contains(&"3 of 12 people".to_owned()));
-    assert!(activity.shows("activity-button-spinner"));
+    assert!(activity.shows("activity-button-ring"));
 
     activity.metadata(Some(BridgeMetadataWait::MusicBrainzBusy));
     let words = activity.words();
@@ -71,7 +71,7 @@ async fn metadata_that_waits_keeps_the_open_panel_and_its_button(_cx: &mut TestA
     assert!(words.contains(&"MusicBrainz is busy".to_owned()), "{words:?}");
     assert!(activity.shows("popover"));
     assert!(activity.shows("activity-button-pause"));
-    assert!(!activity.shows("activity-button-spinner"));
+    assert!(!activity.shows("activity-button-ring"));
 
     activity
         .layers
@@ -298,7 +298,7 @@ async fn a_full_disk_opens_its_line_and_causes(_cx: &mut TestAppContext) {
     let full = BridgeError::diagnostic(BridgeErrorCategory::DiskFull, "os error 28");
     activity.push("Deliver the full disk", |sync| {
         sync.indicator.owe(Ok(BridgeSyncIndicator {
-            spins: false,
+            ring: None,
             held: false,
             metadata_waiting: false,
             failure: None,

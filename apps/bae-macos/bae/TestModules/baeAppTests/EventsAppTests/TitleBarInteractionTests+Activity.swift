@@ -215,7 +215,7 @@ extension TitleBarInteractionTests {
         try await Self.open { app, run in
             app.handle.deliverSyncIndicator(
                 BridgeSyncIndicator(
-                    spins: false,
+                    ring: nil,
                     held: false,
                     metadataWaiting: false,
                     failure: nil,
@@ -276,7 +276,7 @@ extension TitleBarInteractionTests {
         try await Self.open { app, run in
             app.handle.deliverSyncIndicator(
                 BridgeSyncIndicator(
-                    spins: false,
+                    ring: nil,
                     held: false,
                     metadataWaiting: true,
                     failure: nil,
@@ -305,7 +305,7 @@ extension TitleBarInteractionTests {
             try await run.withKeyFocus {
                 try await Self.openActivity(run)
                 #expect(try Self.panelWords(run).contains("3 of 12 people"))
-                #expect(try Self.spins(run))
+                #expect(try Self.drawsRing(run))
 
                 try await run.checkBudget(.activity(.metadataStartsWaiting)) {
                     try await Self.deliverMetadata(
@@ -317,10 +317,10 @@ extension TitleBarInteractionTests {
                 let words = try Self.panelWords(run)
                 #expect(words.contains("Downloading metadata"), "\(words)")
                 #expect(words.contains("MusicBrainz is busy"), "\(words)")
-                // With no problem listed, a button that doesn't spin shows
+                // With no problem listed, a button without a ring shows
                 // the pause symbol.
                 #expect(try run.element(named: "Activity", as: .button) != nil)
-                #expect(try !Self.spins(run))
+                #expect(try !Self.drawsRing(run))
 
                 try run.key(.escape)
                 try await run.settled("the panel and its button to leave") {
@@ -457,7 +457,7 @@ extension TitleBarInteractionTests {
     ) async throws {
         app.handle.deliverSyncIndicator(
             BridgeSyncIndicator(
-                spins: false,
+                ring: nil,
                 held: held,
                 metadataWaiting: false,
                 failure: failing
@@ -490,7 +490,8 @@ extension TitleBarInteractionTests {
     ) async throws {
         app.handle.deliverSyncIndicator(
             BridgeSyncIndicator(
-                spins: wait == nil,
+                ring: wait == nil
+                    ? .fills(line: .downloadingMetadata) : nil,
                 held: false,
                 metadataWaiting: wait != nil,
                 failure: nil,
@@ -507,11 +508,10 @@ extension TitleBarInteractionTests {
         try await run.settled("the downloads' new state")
     }
 
-    /// Whether the main window draws a spinner: the Activity button's.
-    private static func spins(_ run: GridWindow) throws -> Bool {
+    /// Whether the main window draws a progress ring: the Activity button's.
+    private static func drawsRing(_ run: GridWindow) throws -> Bool {
         let content = try #require(run.window.contentView)
-        return content.firstDescendant(ofType: MacSpinner.NativeIndicator.self)
-            != nil
+        return content.firstDescendant(ofType: ProgressRingNSView.self) != nil
     }
 
     private static func panelWords(_ run: GridWindow) throws -> [String] {

@@ -140,7 +140,10 @@ extension ShotScene {
                     )
                     : nothingPlayed(),
                 images: images,
-                syncActivity: activityStore(activity),
+                syncActivity: activityStore(
+                    activity,
+                    bars: [.uploads: 0.49]
+                ),
                 size: CGSize(width: 1100, height: 520),
                 window: AnyView(
                     // The board draws the window around the section with no

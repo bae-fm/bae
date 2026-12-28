@@ -7,6 +7,7 @@ mod latest_values;
 mod outbox_store;
 #[cfg(debug_assertions)]
 mod recorded;
+mod ring_share;
 mod screen_subscription;
 mod unanswered_count;
 
@@ -17,6 +18,7 @@ pub use latest_values::{
     FastStream, FastValueArrival, LatestFeed, LatestSource, LatestStream, ValueFollowing,
 };
 pub use outbox_store::OutboxStore;
+pub use ring_share::RingShare;
 pub use screen_subscription::{Delivery, ScreenSubscription, SubscriptionEnd};
 pub use unanswered_count::{await_answer, PendingAnswer, UnansweredCommand, UnansweredCount};
 

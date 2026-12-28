@@ -14,11 +14,11 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit::{diagnostics::AppBug, unless_released::UpdateUnlessReleased};
 use bae_gpui_bae_kit_services::{SelectedFile, StorageInspector};
-use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
+use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, RingShare, UnansweredCount};
 use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter, FailedReadNotice, Presentations, WindowAction,
 };
-use bae_gpui_components::GpuiContentUnavailable;
+use bae_gpui_components::{GpuiContentUnavailable, GpuiProgressRing};
 use bae_gpui_services::{
     output_store::OutputStore,
     ui_store::{show_error, UiStore},
@@ -502,7 +502,9 @@ impl GpuiStorageInspector {
                 | FilePlace::QueuedUpload
                 | FilePlace::QueuedDownload(_) => return,
             };
-            ring.update(cx, |ring, cx| ring.follow(&source, cx));
+            ring.update(cx, |ring, cx| {
+                ring.show(RingShare::Followed { source, turns_without_share: false }, cx)
+            });
         })
     }
 

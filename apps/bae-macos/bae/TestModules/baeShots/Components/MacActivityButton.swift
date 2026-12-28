@@ -30,7 +30,9 @@ extension ShotScene {
     ) -> ShotScene {
         component(id, width: 64, height: 60) {
             MacActivityButton()
-                .environment(activityStore(activity))
+                .environment(
+                    activityStore(activity, bars: [.uploads: 0.49])
+                )
                 .environment(SubsonicStore())
                 .environment(SettingsNavigation())
         }

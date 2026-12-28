@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
@@ -76,8 +77,7 @@ struct IdentificationProgressIndicator: View {
         Button {
             lineShown = true
         } label: {
-            ring
-                .foregroundStyle(Theme.textSecondary)
+            MacProgressRing(.fixed(progress.fraction))
                 .filterBarControl()
         }
         .buttonStyle(.accentPlain)
@@ -96,29 +96,6 @@ struct IdentificationProgressIndicator: View {
             .padding(ThemeSpace.group)
         }
         .countsLayout(countsBody)
-    }
-
-    /// The ring's stroke, and its diameter down the stroke's middle: the
-    /// board's 14-point drawing of a 16-unit ring 12 across and 2 wide.
-    private static let ringStroke: CGFloat = 1.75
-    private static let ringDiameter: CGFloat = 10.5
-
-    private var ring: some View {
-        ZStack {
-            Circle()
-                .stroke(Theme.hairlineStrong, lineWidth: Self.ringStroke)
-            Circle()
-                .trim(from: 0, to: progress.fraction)
-                .stroke(
-                    Theme.accent,
-                    style: StrokeStyle(
-                        lineWidth: Self.ringStroke,
-                        lineCap: .round
-                    )
-                )
-                .rotationEffect(.degrees(-90))
-        }
-        .frame(width: Self.ringDiameter, height: Self.ringDiameter)
     }
 }
 

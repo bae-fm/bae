@@ -200,6 +200,8 @@ export interface AndroidProgressProps { label?: string; value?: number }
 export declare function AndroidProgress(props: AndroidProgressProps): React.ReactElement;
 export interface AndroidSpinnerProps { label?: string; size?: number }
 export declare function AndroidSpinner(props: AndroidSpinnerProps): React.ReactElement;
+/** MacProgressRing at 16dp, the Activity button's. */
+export declare function AndroidProgressRing(props: { value?: number | string; turns?: boolean }): React.ReactElement;
 
 // ---- Both ----
 
@@ -226,7 +228,7 @@ export declare function StatusGlyph(props: { tone: StatusTone; set?: 'mac' | 'ri
 export interface ArtworkProps { title?: string; seed?: string; size?: number; radius?: number; round?: boolean; missing?: boolean; shadow?: 'tile' | 'bar'; ring?: boolean; /** The picture's name, for one that is itself what a screen shows (a gallery's image). Without it the picture is decorative, as beside its title. */ label?: string; children?: React.ReactNode }
 export declare function Artwork(props: ArtworkProps): React.ReactElement;
 export interface NowPlayingProps { trackTitle?: string; trackArtist?: string; trackAlbum?: string; playing?: boolean; waiting?: boolean; position?: number; held?: number | string; elapsed?: string; duration?: string; repeat?: boolean; casting?: string }
-export interface MacMainWindowProps extends NowPlayingProps { section?: 'Library' | 'Import'; search?: string; searchFocused?: boolean; sync?: 'moving' | 'attention' | 'paused'; shuffle?: boolean; queueOpen?: boolean; inactive?: boolean; width?: number; height?: number; children?: React.ReactNode }
+export interface MacMainWindowProps extends NowPlayingProps { section?: 'Library' | 'Import'; search?: string; searchFocused?: boolean; sync?: 'moving' | 'attention' | 'paused'; syncProgress?: number | string; shuffle?: boolean; queueOpen?: boolean; inactive?: boolean; width?: number; height?: number; children?: React.ReactNode }
 export declare function MacMainWindow(props: MacMainWindowProps): React.ReactElement;
 export interface MacNowPlayingBarProps { title?: string; artist?: string; album?: string; playing?: boolean; waiting?: boolean; position?: number; held?: number | string; elapsed?: string; duration?: string; shuffle?: boolean; repeat?: boolean; casting?: string; queueOpen?: boolean; volume?: number; noCover?: boolean; /** Windows and Linux: why bae can't read what plays, in the track's place. */ error?: string }
 export declare function MacNowPlayingBar(props: MacNowPlayingBarProps): React.ReactElement;
@@ -251,7 +253,7 @@ export interface MacPlaylistPageProps { name: string; covers?: string; owner: st
 export declare function MacPlaylistPage(props: MacPlaylistPageProps): React.ReactElement;
 /** The round back button before a page's heading, named Back to and where it goes (to). */
 export declare function MacBackButton(props: { to: string }): React.ReactElement;
-export interface AndroidLibraryScreenProps extends NowPlayingProps { view?: 'Albums' | 'Artists' | 'Composers'; collapsed?: boolean; searching?: boolean; search?: string; sync?: 'moving' | 'attention' | 'paused'; width?: number; height?: number; children?: React.ReactNode }
+export interface AndroidLibraryScreenProps extends NowPlayingProps { view?: 'Albums' | 'Artists' | 'Composers'; collapsed?: boolean; searching?: boolean; search?: string; sync?: 'moving' | 'attention' | 'paused'; syncProgress?: number | string; width?: number; height?: number; children?: React.ReactNode }
 export declare function AndroidLibraryScreen(props: AndroidLibraryScreenProps): React.ReactElement;
 export interface AndroidDetailScreenProps extends NowPlayingProps { back?: string; menu?: boolean; menuLabel?: string; width?: number; height?: number; children?: React.ReactNode }
 export declare function AndroidDetailScreen(props: AndroidDetailScreenProps): React.ReactElement;
@@ -477,8 +479,8 @@ export interface MacSavePanelFormatProps { value: string; open?: boolean; items?
 export declare function MacSavePanelFormat(props: MacSavePanelFormatProps): React.ReactElement;
 /** A search or filter field: the magnifier, then the text. kind search is the title bar's rounded field, filter a toolbar's 160pt field, inline a field with no box that fills the rest of its row. label names it and shows while it is empty. off dims a field that has nothing to filter. */
 export declare function MacSearchField(props: { kind?: 'search' | 'filter' | 'inline'; label?: string; value?: string; focused?: boolean; off?: boolean }): React.ReactElement;
-/** A ring that fills clockwise from the top with value, from 0 to 1, in the accent, for a file's transfer. label names it for VoiceOver. */
-export declare function MacProgressRing(props: { value: number | string; label?: string }): React.ReactElement;
+/** A ring that fills clockwise from the top with value, from 0 to 1, in the accent, or turns a quarter arc with turns. label names it for VoiceOver. */
+export declare function MacProgressRing(props: { value?: number | string; turns?: boolean; label?: string }): React.ReactElement;
 /** Found, Imported and Skipped, each a tab with its count; tab is the open one. */
 export declare function MacImportTabs(props: { tab?: 'Found' | 'Imported' | 'Skipped'; found?: string; imported?: string; skipped?: string }): React.ReactElement;
 /** The import list's filter row: the Filter field, the narrowed count, the identifying ring, importing, scanning and the ⋯ menu with its filter dot. */
@@ -518,9 +520,9 @@ export declare function MacBulkActionRow(props: { icon: string; label: string; c
 export declare function MacTransport(props: { playing?: boolean; waiting?: boolean; shuffle?: boolean; repeat?: boolean }): React.ReactElement;
 export declare function MacVolumeSlider(props: { volume?: number; /** The receiver that sets the volume, when it takes none from bae. */ noVolume?: string }): React.ReactElement;
 export declare function MacSectionTabs(props: { section?: 'Library' | 'Import' }): React.ReactElement;
-export declare function MacActivityButton(props: { state?: 'moving' | 'attention' | 'paused' }): React.ReactElement | null;
+export declare function MacActivityButton(props: { state?: 'moving' | 'attention' | 'paused'; progress?: number | string }): React.ReactElement | null;
 export declare function MacAvatarButton(props: { name?: string; image?: string }): React.ReactElement;
-export interface MacTitleBarProps { section?: 'Library' | 'Import'; search?: string; searchFocused?: boolean; sync?: 'moving' | 'attention' | 'paused'; avatar?: string; avatarImage?: string }
+export interface MacTitleBarProps { section?: 'Library' | 'Import'; search?: string; searchFocused?: boolean; sync?: 'moving' | 'attention' | 'paused'; syncProgress?: number | string; avatar?: string; avatarImage?: string }
 export declare function MacTitleBar(props: MacTitleBarProps): React.ReactElement;
 export declare function MacTrackLead(props: { position?: string; hover?: boolean; current?: boolean; playing?: boolean }): React.ReactElement;
 export declare function MacReleasePicker(props: { releases?: string; selected?: string }): React.ReactElement | null;
@@ -537,10 +539,10 @@ export declare function MacCoverTile(props: { name: string; image?: string; deta
 export declare function MacCoverPreview(props: { name?: string; image?: string; ratio?: number; source?: string; position?: number; count?: number; saved?: boolean; empty?: boolean }): React.ReactElement;
 export declare function MacThumbnailStrip(props: { /** `Source:picture,picture;Other source:picture`, in the Change cover sheet's order; a picture is its name, and a name with "booklet" is a 2:1 spread. */ groups?: string; /** The shown picture, `Source:name` (the first unless given). */ selected?: string; /** The release's cover, `Source:name`, drawn as artwork seeded by `album`. */ cover?: string; album?: string; /** Each picture's artwork seed, in order, where a board's other lists draw the same files under their own seeds. */ seeds?: string; /** Sources whose picture list this device has not stored: each a name and a spinner. */ unknown?: string; /** Sources whose pictures are still downloading: grey tiles that pulse. */ loading?: string }): React.ReactElement;
 export declare function MacStorageState(props: { state?: 'local' | 'pinned' | 'cloud' }): React.ReactElement;
-export interface AndroidLibraryHeaderProps { view?: string; collapsed?: boolean; searching?: boolean; search?: string; sync?: 'moving' | 'attention' | 'paused'; avatar?: string; avatarImage?: string }
+export interface AndroidLibraryHeaderProps { view?: string; collapsed?: boolean; searching?: boolean; search?: string; sync?: 'moving' | 'attention' | 'paused'; syncProgress?: number | string; avatar?: string; avatarImage?: string }
 export declare function AndroidLibraryHeader(props: AndroidLibraryHeaderProps): React.ReactElement;
 export declare function AndroidSearchBar(props: { search?: string }): React.ReactElement;
-export declare function AndroidActivityButton(props: { state?: 'moving' | 'attention' | 'paused' }): React.ReactElement | null;
+export declare function AndroidActivityButton(props: { state?: 'moving' | 'attention' | 'paused'; progress?: number | string }): React.ReactElement | null;
 export declare function AndroidTransport(props: { playing?: boolean; waiting?: boolean; /** The full player's. */ large?: boolean }): React.ReactElement;
 export declare function AndroidNowPlayingTrack(props: { title: string; artist?: string; album?: string; noCover?: boolean }): React.ReactElement;
 export declare function AndroidTrackLead(props: { position?: string; time?: string; current?: boolean; playing?: boolean }): React.ReactElement;

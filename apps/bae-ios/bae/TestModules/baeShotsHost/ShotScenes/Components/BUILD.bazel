@@ -54,6 +54,7 @@ bae_ios_swift_test_library(
         "IosPinsAtOnce.swift",
         "IosPlaylistHeader.swift",
         "IosProgress.swift",
+        "IosProgressRing.swift",
         "IosPullDownButton.swift",
         "IosQRScanner.swift",
         "IosQueueSection.swift",

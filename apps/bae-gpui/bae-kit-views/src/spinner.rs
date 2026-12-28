@@ -10,15 +10,15 @@ use bae_gpui_bae_kit::{
 };
 use gpui::{
     div, px, radians, svg, App, IntoElement, ParentElement, Pixels, RenderOnce, SharedString,
-    Styled, Task, TimedTransformation, Transformation, Window,
+    Styled, Svg, Task, TimedTransformation, Transformation, Window,
 };
 
 use crate::{progress_indicator, shot_elements::shown_text, MotionSettings};
 
 const SPOKES: u128 = 8;
-/// One turn of the spokes.
+/// One turn.
 const TURN: Duration = Duration::from_millis(800);
-/// How long the bright spoke stays in place with reduced motion.
+/// How long each step of a turn stays in place with reduced motion.
 const REDUCED_STEP: Duration = Duration::from_millis(300);
 const SIDE: Pixels = px(16.);
 /// Eight spokes, the top one the brightest and each one anticlockwise from it fainter, so that
@@ -80,20 +80,7 @@ impl RenderOnce for GpuiSpinner {
             .size(self.side)
             .flex_shrink_0()
             .text_color(self.theme.color(GpuiThemeColor::TEXT_PRIMARY));
-        let spokes = if MotionSettings::fixed_in(window, cx) {
-            spokes
-        } else if cx.reduce_motion() {
-            // GPUI holds its timed transformations still with reduced motion, so the spinner
-            // steps itself.
-            let eighths = reduced_step(window, cx) as f32;
-            spokes
-                .with_transformation(Transformation::rotate(radians(eighths * TAU / SPOKES as f32)))
-        } else {
-            spokes.with_timed_transformation(TimedTransformation::rotation(
-                TURN,
-                Transformation::default(),
-            ))
-        };
+        let spokes = turning(spokes, window, cx);
         let (name, shown) = match self.label {
             SpinnerLabel::Shown(name) => {
                 let words = GpuiThemeTextStyle::DETAIL
@@ -117,13 +104,31 @@ impl RenderOnce for GpuiSpinner {
     }
 }
 
+/// `drawing` turning as a spinner does: steadily, once in 800 ms, in eight steps over 2.4 s
+/// with reduced motion, and at rest in a shot.
+pub fn turning(drawing: Svg, window: &mut Window, cx: &mut App) -> Svg {
+    if MotionSettings::fixed_in(window, cx) {
+        drawing
+    } else if cx.reduce_motion() {
+        // GPUI holds its timed transformations still with reduced motion, so the drawing
+        // steps itself.
+        let eighths = reduced_step(window, cx) as f32;
+        drawing.with_transformation(Transformation::rotate(radians(eighths * TAU / SPOKES as f32)))
+    } else {
+        drawing.with_timed_transformation(TimedTransformation::rotation(
+            TURN,
+            Transformation::default(),
+        ))
+    }
+}
+
 struct Cadence {
     began: Instant,
     wake: Option<(Instant, Task<()>)>,
 }
 
-/// How many spokes on from the top the bright one of a spinner with reduced motion is now. Wakes
-/// the view that contains the spinner when the next step is due.
+/// How many eighths of a turn a drawing with reduced motion has turned by now. Wakes the view
+/// that contains the drawing when the next step is due.
 fn reduced_step(window: &mut Window, cx: &mut App) -> u128 {
     let now = cx.background_executor().now();
     let state =

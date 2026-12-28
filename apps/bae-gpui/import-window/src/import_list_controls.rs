@@ -14,22 +14,23 @@ use bae_gpui_bae_kit::{
     },
     BridgeFolderScans, BridgeImportCounts, BridgePendingFilter, BridgeScanningFolder,
 };
+use bae_gpui_bae_kit_store::RingShare;
 use bae_gpui_bae_kit_views::{
     control::{help_tip, symbol, Control, OnReturn},
+    leaf,
     view_work_counter::ViewWorkCounter,
     AnchorBounds, ButtonAction, GpuiSpinner, MenuKind, MenuPlacement, MenuRequest,
     PopoverPlacement, PopoverRequest, PresentationId, Presentations, WindowAction,
 };
-use bae_gpui_components::{GpuiIconButton, IconButtonLook};
+use bae_gpui_components::{GpuiIconButton, GpuiProgressRing, IconButtonLook, PROGRESS_RING_SIDE};
 use gpui::{
-    div, prelude::FluentBuilder, px, AnyElement, App, AppContext, Context, Entity, FocusHandle,
-    InteractiveElement, IntoElement, ParentElement, Pixels, Render, Role, SharedString,
-    StatefulInteractiveElement, Styled, Window,
+    div, prelude::FluentBuilder, px, size, AnyElement, App, AppContext, Context, Entity,
+    FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels, Render, Role,
+    SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
 use crate::{
     candidate_list_menu::{entries, CandidateListMenuActions, CandidateListMenuState},
-    identification_ring::identification_ring,
     running_work_details::{PopoverCounts, RunningWorkDetails},
 };
 
@@ -109,6 +110,8 @@ pub struct ImportListControls {
     pub(crate) strings: Entity<Strings>,
     stack: Entity<Presentations>,
     identification: Trigger,
+    /// The ring of how much of the batch is identified, on the identifying button.
+    identification_ring: Entity<GpuiProgressRing>,
     imports: Trigger,
     scans: Trigger,
     menu: Trigger,
@@ -130,18 +133,29 @@ impl ImportListControls {
         cx.observe(&theme, |_, _, cx| cx.notify()).detach();
         cx.observe(&strings, |_, _, cx| cx.notify()).detach();
         cx.observe(&stack, |_, _, cx| cx.notify()).detach();
-        Self {
+        let identification_ring = cx.new(|cx| GpuiProgressRing::new(theme.clone(), cx));
+        let mut controls = Self {
             state,
             actions,
             theme,
             strings,
             stack,
             identification: Trigger::new(cx),
+            identification_ring,
             imports: Trigger::new(cx),
             scans: Trigger::new(cx),
             menu: Trigger::new(cx),
             details: None,
             open_menu: None,
+        };
+        controls.show_identification_ring(cx);
+        controls
+    }
+
+    fn show_identification_ring(&mut self, cx: &mut Context<Self>) {
+        if let Some(counts) = &self.state.counts {
+            let share = RingShare::Fixed(counts.identified_fraction);
+            self.identification_ring.update(cx, |ring, cx| ring.show(share, cx));
         }
     }
 
@@ -173,6 +187,7 @@ impl ImportListControls {
         let menu_changed =
             self.state.menu != state.menu || self.state.folder_scans != state.folder_scans;
         self.state = state;
+        self.show_identification_ring(cx);
         if let Some((work, _)) = self.details {
             if !self.state.runs(work) {
                 self.close_details(window, cx);
@@ -280,16 +295,15 @@ impl ImportListControls {
     fn work_button(&self, work: Work, theme: GpuiTheme, cx: &mut Context<Self>) -> AnyElement {
         let strings = self.strings.read(cx);
         let (id, label, trigger, glyph): (_, SharedString, _, AnyElement) = match work {
-            Work::Identification => {
-                let counts = self.state.counts.as_ref().expect("a running batch has its counts");
-                let fraction = counts.identified_fraction as f32;
-                (
-                    "import-identifying",
-                    text!(strings, Localizable, "Identifying").into_owned().into(),
-                    &self.identification,
-                    identification_ring(fraction, theme),
-                )
-            }
+            Work::Identification => (
+                "import-identifying",
+                text!(strings, Localizable, "Identifying").into_owned().into(),
+                &self.identification,
+                leaf(
+                    self.identification_ring.clone(),
+                    size(PROGRESS_RING_SIDE, PROGRESS_RING_SIDE),
+                ),
+            ),
             Work::Imports => (
                 "import-importing",
                 text!(strings, Localizable, "Importing…").into_owned().into(),

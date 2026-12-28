@@ -15,7 +15,7 @@
     W('Default', h(B.IosLibraryScreen, screen({ view: 'Albums' }), slot())),
     W('Collapsed', h(B.IosLibraryScreen, screen({ view: 'Albums', collapsed: true }), slot())),
     W('Activity', h(B.IosLibraryScreen, screen({ view: 'Albums', sync: 'attention' }), slot())),
-    W('Activity, moving', h(B.IosLibraryScreen, screen({ view: 'Albums', sync: 'moving' }), slot())),
+    W('Activity, moving', h(B.IosLibraryScreen, screen({ view: 'Albums', sync: 'moving', syncProgress: 0.49 }), slot())),
     W('Activity, paused', h(B.IosLibraryScreen, screen({ view: 'Albums', sync: 'paused' }), slot())),
     W('Nothing playing', h(B.IosLibraryScreen, { view: 'Albums', height: 520 }, slot())),
     W('Casting', h(B.IosLibraryScreen, screen({ view: 'Albums', casting: 'Living Room' }), slot())),

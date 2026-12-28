@@ -4,8 +4,9 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui::{GpuiAvatarButton, GpuiTitleBar, PersonMenuHandlers, PersonParts, TitleBarParts};
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports, BridgeCloudHome, BridgeMemberRef, BridgeSyncIndicator,
-    BridgeSyncStatusSnapshot, BridgeSyncTone, RecordingBugReporter,
+    diagnostics::BugReports, BridgeActivityLine, BridgeActivityRing, BridgeCloudHome,
+    BridgeMemberRef, BridgeRingLine, BridgeSyncIndicator, BridgeSyncStatusSnapshot, BridgeSyncTone,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     ImageContent, Library, LibraryProjectionStore, PreparedLibrary, SyncStatusStore,
@@ -119,6 +120,8 @@ pub(super) fn person(picture: bool, window: &mut Window, cx: &mut App) -> Person
 }
 
 struct Stage {
+    /// The activity store and its bars' feed.
+    _activity: Shown,
     bar: GpuiTitleBar<FakeImages>,
     buttons: GpuiWindow,
 }
@@ -131,9 +134,11 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
 /// The title bar that says `row`.
 pub(super) fn bar(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
     let staged: Entity<Stage> = window.use_keyed_state("title-bar", cx, |window, cx| {
-        let shown = Shown::new(|_, _| {}, &[], cx);
+        let shown = Shown::new(|_, _| {}, &[(BridgeActivityLine::Uploads, 0.49)], cx);
         let indicator = BridgeSyncIndicator {
-            spins: row.moving,
+            ring: row
+                .moving
+                .then_some(BridgeActivityRing::Fills { line: BridgeRingLine::Uploading }),
             held: row.held,
             metadata_waiting: false,
             failure: row.attention.then(|| {
@@ -183,7 +188,7 @@ pub(super) fn bar(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
         if row.searching {
             bar.focus_search(window, cx);
         }
-        Stage { bar, buttons: GpuiWindow::new(cx) }
+        Stage { _activity: shown, bar, buttons: GpuiWindow::new(cx) }
     });
     let stage = staged.read(cx);
     let frame = WindowFrame::Client {

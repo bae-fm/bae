@@ -29,8 +29,8 @@ class SyncActivityStore(
     private val mutableIndicator = MutableStateFlow<BridgeSyncIndicator?>(null)
 
     /**
-     * What the indicator shows: sync's failure, whether it spins, whether it shows the pause symbol and whether
-     * metadata only waits.
+     * What the indicator shows: sync's failure, its ring, whether it shows the pause symbol and whether metadata
+     * only waits.
      */
     val indicator: StateFlow<BridgeSyncIndicator?> = mutableIndicator.asStateFlow()
 

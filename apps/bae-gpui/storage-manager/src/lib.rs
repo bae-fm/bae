@@ -10,7 +10,6 @@ mod move_failure_notice;
 mod move_to_cloud_confirmation;
 mod output_folder_file;
 mod output_row;
-mod progress_ring;
 mod queue_pause_button;
 mod queue_row;
 mod storage_action_runner;
@@ -36,7 +35,6 @@ pub use move_failure_notice::MoveFailureNotice;
 pub use move_to_cloud_confirmation::move_to_cloud_confirmation;
 pub use output_folder_file::OutputFolderFile;
 pub use output_row::{ExportPercentLabel, GpuiOutputRow};
-pub use progress_ring::GpuiProgressRing;
 pub use queue_pause_button::{
     QueuePauseButton, QueuePausePlacement, QueuePauses, StorageQueueKind,
 };

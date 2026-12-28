@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme, BridgeDownloadKind, BridgeFileDownload, BridgeFileProblem,
     BridgeFileUpload, BridgeStorageInspectorFile, BridgeUploadFileState,
 };
-use bae_gpui_bae_kit_store::FastValueArrival;
+use bae_gpui_bae_kit_store::RingShare;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use bae_gpui_storage_manager::{FileShares, GpuiFileRow};
 use gpui::{div, AnyElement, App, AppContext, Entity, ParentElement, Styled, Window};
@@ -107,7 +107,10 @@ fn made(
         let theme = GpuiWindowTheme::fixed(BaeShotLook::theme(), cx);
         let strings = cx.new(|_| BaeShotLook::strings());
         let shares: FileShares = Rc::new(move |_, ring, cx| {
-            ring.update(cx, |ring, cx| ring.show(share, FastValueArrival::Current, cx));
+            // Without a share the ring stays empty.
+            if let Some(share) = share {
+                ring.update(cx, |ring, cx| ring.show(RingShare::Fixed(share), cx));
+            }
         });
         cx.new(|cx| GpuiFileRow::new(file, selected, theme, strings, shares, |_, _| (), cx))
     });

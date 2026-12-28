@@ -1,0 +1,16 @@
+<!-- @dsCard section="Android" group="Waits, notices and errors" height=150 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>AndroidProgressRing</title></head>
+<body class="bae-preview bae-preview-android" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    N('Progress', h(B.AndroidProgressRing, { value: 0.4 })),
+    N('Turning', h(B.AndroidProgressRing, { turns: true }))));
+</script>
+</body>
+</html>

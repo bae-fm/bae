@@ -82,7 +82,9 @@ extension ShotScene {
             .environment(focus.requests)
             .environment(uiStore)
             .environment(backing.projectionStore())
-            .environment(activityStore(activity))
+            .environment(
+                activityStore(activity, bars: [.uploads: 0.49])
+            )
             .environment(SubsonicStore())
             .environment(SettingsNavigation())
             // Ana, whose picture ends the bar.

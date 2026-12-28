@@ -66,6 +66,7 @@ bae_ios_swift_library(
         "IosPlayedLine.swift",
         "IosPlaylistHeader.swift",
         "IosProgress.swift",
+        "IosProgressRing.swift",
         "IosPullDownButton.swift",
         "IosPullToClose.swift",
         "IosQRScanner.swift",

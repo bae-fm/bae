@@ -17,14 +17,14 @@ use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter,
     GpuiItem, StatusGlyph, WindowAction,
 };
-use bae_gpui_components::LineCut;
+use bae_gpui_components::{GpuiProgressRing, LineCut, PROGRESS_RING_SIDE};
 use gpui::{
     canvas, div, point, prelude::FluentBuilder, px, AnyElement, App, AppContext, Context, Entity,
     FocusHandle, IntoElement, ParentElement, PathBuilder, Pixels, Render, Role, SharedString,
     StatefulInteractiveElement, StyleRefinement, Styled, Window,
 };
 
-use crate::{progress_ring::RING_SIDE, GpuiProgressRing, StorageTransferKind};
+use crate::StorageTransferKind;
 
 /// Gives the ring a row has just made the share of the file in `FilePlace`.
 pub type FileShares = Rc<dyn Fn(&FilePlace, &Entity<GpuiProgressRing>, &mut App)>;
@@ -193,7 +193,7 @@ impl GpuiFileRow {
             }
             FilePlace::Sending { .. } | FilePlace::Downloading { .. } => {
                 self.ring.as_ref().map(|(_, ring)| {
-                    let size = StyleRefinement::default().size(RING_SIDE);
+                    let size = StyleRefinement::default().size(PROGRESS_RING_SIDE);
                     ring.clone().cached(size).into_any_element()
                 })
             }
@@ -282,7 +282,7 @@ fn queued_mark(theme: GpuiTheme) -> impl IntoElement {
     canvas(
         |_, _, _| (),
         move |bounds, (), window, _| {
-            let scale = bounds.size.width / RING_SIDE;
+            let scale = bounds.size.width / PROGRESS_RING_SIDE;
             let radius = px(6. * scale);
             let center = bounds.center();
             let radii = point(radius, radius);

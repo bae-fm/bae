@@ -265,9 +265,9 @@ pub use bae_bridge_shared::{
 };
 
 pub use bae_bridge_sync::{
-    bridge_activity_mark, BridgeActivityMark, BridgeCloudHome, BridgeDownloadQueueActivity,
-    BridgeMetadataActivity, BridgeSyncIndicator, BridgeSyncStatusSnapshot, BridgeSyncing,
-    BridgeTransferBatch, BridgeUploadQueueActivity,
+    bridge_activity_mark, BridgeActivityMark, BridgeActivityRing, BridgeCloudHome,
+    BridgeDownloadQueueActivity, BridgeMetadataActivity, BridgeRingLine, BridgeSyncIndicator,
+    BridgeSyncStatusSnapshot, BridgeSyncing, BridgeTransferBatch, BridgeUploadQueueActivity,
 };
 
 pub use bae_bridge_albums::bridge_release_playability_line;

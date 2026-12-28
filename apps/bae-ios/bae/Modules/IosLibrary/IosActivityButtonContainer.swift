@@ -71,8 +71,15 @@ struct IosActivityButtonContainer: View {
     /// The button's look: core's mark, and the warning mark beside it, or
     /// alone, while a problem needs the person.
     private func state(_ problems: ActivityProblems) -> IosActivityState {
-        IosActivityState(
-            mark: store.mark(panel: panel),
+        let mark: IosActivityState.Mark? = store.mark(panel: panel)
+            .map {
+                switch $0 {
+                case .ring(let ring): .ring(store.share(of: ring))
+                case .pause: .pause
+                }
+            }
+        return IosActivityState(
+            mark: mark,
             needsAttention: problems.needsAttention
         )
     }

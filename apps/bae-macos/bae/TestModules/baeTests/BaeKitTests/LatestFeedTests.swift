@@ -4,6 +4,7 @@ import BaeKitServices
 import BaeKitStore
 import FakeCore
 import Foundation
+import MacComponents
 import Observation
 import Testing
 import baeTestSupport
@@ -355,6 +356,94 @@ struct LatestFeedTests {
 
         try await read(.pins, 0.3, from: handle, into: store)
         #expect(store.error == nil)
+    }
+
+    @Test(
+        "the Activity button's ring shows the share of the line it fills by"
+    )
+    func theRingShowsTheShareOfTheLineItFillsBy() async throws {
+        let handle = ActivityBarsHandle()
+        let store = SyncActivityStore()
+        let feed = store.feedBars(from: handle, bugReporter: .recording())
+        defer { feed.cancel() }
+        let lines: [(BridgeRingLine, BridgeActivityLine, Double)] = [
+            (.uploading, .uploads, 0.1),
+            (.pinning, .pins, 0.2),
+            (.movingToThisDevice, .movingToThisDevice, 0.3),
+        ]
+        for (_, bar, share) in lines {
+            try await read(bar, share, from: handle, into: store)
+        }
+        for (line, _, share) in lines {
+            guard
+                case .followed(let source, turnsWithoutShare: true) =
+                    store.share(of: .fills(line: line))
+            else {
+                Issue.record("\(line) follows no bar, or does not turn")
+                continue
+            }
+            #expect(current(source) == share)
+        }
+
+        let metadata = BridgeActivityRing.fills(line: .downloadingMetadata)
+        guard case .turning = store.share(of: metadata) else {
+            Issue.record("metadata with no line yet turns")
+            return
+        }
+        store.apply(
+            metadata: BridgeMetadataActivity(
+                batch: BridgeTransferBatch(done: 3, total: 12),
+                share: 0.25,
+                wait: nil
+            )
+        )
+        guard case .fixed(0.25) = store.share(of: metadata) else {
+            Issue.record("metadata shows its line's share")
+            return
+        }
+        guard case .turning = store.share(of: .turns) else {
+            Issue.record("what counts in no line turns")
+            return
+        }
+    }
+
+    @Test("the ring turns its arc after its line's bar fails to read")
+    func theRingTurnsAfterItsLinesBarFailsToRead() async throws {
+        let handle = ActivityBarsHandle()
+        let store = SyncActivityStore()
+        let feed = store.feedBars(from: handle, bugReporter: .recording())
+        defer { feed.cancel() }
+        try await read(.pins, 0.2, from: handle, into: store)
+        let ring = ProgressRingNSView(color: .black)
+        ring.show(store.share(of: .fills(line: .pinning)))
+        defer { ring.stopFollowing() }
+        let stroke = try #require(
+            ring.layer?.sublayers?.last as? CAShapeLayer
+        )
+        #expect(stroke.strokeEnd == 0.2)
+        #expect(stroke.animationKeys()?.contains("turn") != true)
+
+        deliver(
+            .pins,
+            .failed(
+                error: .Diagnostic(category: .database, detail: "no bar")
+            ),
+            from: handle
+        )
+        // The store records the failure as it hands the view no share.
+        try await Wait.until { store.error != nil }
+        #expect(stroke.animationKeys()?.contains("turn") == true)
+        #expect(stroke.strokeEnd == 0.25)
+    }
+
+    /// What `source` holds now.
+    private func current(_ source: LatestSource<Double>) -> Double? {
+        let shown = ShownShare()
+        let following = ValueFollowing<Double> { value, _ in shown.last = value
+        }
+        defer { following.stop() }
+        following.follow(source)
+        return shown.last
     }
 
     @Test("one line's new bar leaves another line's failure listed")

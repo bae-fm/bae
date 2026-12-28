@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The progress ring's turning arc in a 16-unit box: a quarter circle from the top, 1.75 wide with round ends, its
+     radius 6.25, turning clockwise once in 800ms. AndroidProgressRingView sizes and tints it. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="16dp"
+            android:height="16dp"
+            android:viewportWidth="16"
+            android:viewportHeight="16">
+            <group
+                android:name="turn"
+                android:pivotX="8"
+                android:pivotY="8">
+                <path
+                    android:pathData="M8,1.75 A6.25,6.25 0 0,1 14.25,8"
+                    android:strokeColor="#FFFFFFFF"
+                    android:strokeLineCap="round"
+                    android:strokeWidth="1.75" />
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="turn">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="800"
+                android:interpolator="@android:anim/linear_interpolator"
+                android:propertyName="rotation"
+                android:repeatCount="infinite"
+                android:valueFrom="0"
+                android:valueTo="360"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+</animated-vector>

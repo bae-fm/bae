@@ -22,7 +22,7 @@ enum TransferTestLibrary {
     static func showActivity(paused: Bool = false, in library: FakeLibrary) {
         library.handle.fakeSync.syncIndicator.values.owe(
             BridgeSyncIndicator(
-                spins: !paused,
+                ring: paused ? nil : .fills(line: .pinning),
                 held: paused,
                 metadataWaiting: false,
                 failure: nil,

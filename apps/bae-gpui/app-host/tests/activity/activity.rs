@@ -7,10 +7,11 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui::{ActivityParts, GpuiActivityButton};
 use bae_gpui_bae_kit::{
-    strings::DesktopTimeZone, BridgeActivityBar, BridgeActivityLine, BridgeDownloadQueueActivity,
-    BridgeError, BridgeErrorCategory, BridgeFastValue, BridgeFastValueChange,
-    BridgeMetadataActivity, BridgeMetadataWait, BridgeQueueWait, BridgeSyncIndicator,
-    BridgeTransferBatch, BridgeUploadQueueActivity, BridgeUploadQueueWait,
+    strings::DesktopTimeZone, BridgeActivityBar, BridgeActivityLine, BridgeActivityRing,
+    BridgeDownloadQueueActivity, BridgeError, BridgeErrorCategory, BridgeFastValue,
+    BridgeFastValueChange, BridgeMetadataActivity, BridgeMetadataWait, BridgeQueueWait,
+    BridgeRingLine, BridgeSyncIndicator, BridgeTransferBatch, BridgeUploadQueueActivity,
+    BridgeUploadQueueWait,
 };
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, LaunchProblems, LibrarySessionHandle, PreparedLibrary,
@@ -160,7 +161,7 @@ impl Activity {
     fn indicator(&mut self, held: bool, failure: Option<BridgeError>) {
         self.push("Deliver the sync indicator", |sync| {
             sync.indicator.owe(Ok(BridgeSyncIndicator {
-                spins: false,
+                ring: None,
                 held,
                 metadata_waiting: false,
                 failure,
@@ -181,7 +182,9 @@ impl Activity {
     fn metadata(&mut self, wait: Option<BridgeMetadataWait>) {
         self.push("Deliver the sync indicator", |sync| {
             sync.indicator.owe(Ok(BridgeSyncIndicator {
-                spins: wait.is_none(),
+                ring: wait.is_none().then_some(BridgeActivityRing::Fills {
+                    line: BridgeRingLine::DownloadingMetadata,
+                }),
                 held: false,
                 metadata_waiting: wait.is_some(),
                 failure: None,

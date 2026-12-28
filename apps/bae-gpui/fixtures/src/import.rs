@@ -8,24 +8,24 @@ mod rows;
 use std::sync::{Arc, Mutex};
 
 use bae_gpui_bae_kit::{
-    BridgeCandidateAction, BridgeCoverImageSource, BridgeDiscogsTokenStatus, BridgeError,
-    BridgeErrorCategory, BridgeFolderScanStatus, BridgeFolderScans, BridgeImportCounts,
-    BridgeImportFastValue, BridgeImportFastValueChange, BridgeImportListCount,
-    BridgeImportListFolds, BridgeImportListItem, BridgeImportListOpening, BridgeImportListOrder,
-    BridgeImportListRequest, BridgeImportListView, BridgeImportListViewChange,
-    BridgeImportQueueSummary, BridgeLookupCatalog, BridgePendingFilter, BridgePendingFilterEntry,
-    BridgePictureFit, BridgeReleaseUploadTransfer, BridgeSelectionActionProgress,
-    BridgeSelectionOffer, BridgeSelectionSummary, BridgeSingleSelection, BridgeSourceAvailability,
-    BridgeSyncIndicator, BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeTriageTab,
-    BridgeTriageTabCounts, BridgeUnwatchedCause, BridgeUnwatchedReason, BridgeUploadBar,
-    BridgeWatchedFolder, BridgeWatchedFolderScanStatus,
+    BridgeActivityLine, BridgeActivityRing, BridgeCandidateAction, BridgeCoverImageSource,
+    BridgeDiscogsTokenStatus, BridgeError, BridgeErrorCategory, BridgeFolderScanStatus,
+    BridgeFolderScans, BridgeImportCounts, BridgeImportFastValue, BridgeImportFastValueChange,
+    BridgeImportListCount, BridgeImportListFolds, BridgeImportListItem, BridgeImportListOpening,
+    BridgeImportListOrder, BridgeImportListRequest, BridgeImportListView,
+    BridgeImportListViewChange, BridgeImportQueueSummary, BridgeLookupCatalog, BridgePendingFilter,
+    BridgePendingFilterEntry, BridgePictureFit, BridgeReleaseUploadTransfer, BridgeRingLine,
+    BridgeSelectionActionProgress, BridgeSelectionOffer, BridgeSelectionSummary,
+    BridgeSingleSelection, BridgeSourceAvailability, BridgeSyncIndicator, BridgeTransfersFastValue,
+    BridgeTransfersFastValueChange, BridgeTriageTab, BridgeTriageTabCounts, BridgeUnwatchedCause,
+    BridgeUnwatchedReason, BridgeUploadBar, BridgeWatchedFolder, BridgeWatchedFolderScanStatus,
 };
 use bae_gpui_fake_core::{
     FakeBridgeHost, FakeCandidate, FakeCandidates, FakeImportListPage, FakeLibrary,
 };
 
 use crate::{
-    board_picture_bytes, main_window,
+    activity, board_picture_bytes, main_window,
     settings::import::{set_catalogs, set_key_status, sync_to_s3},
 };
 
@@ -308,14 +308,17 @@ pub fn publish_progress(host: &FakeBridgeHost) {
 
 /// Has core say that bytes are moving, as they do while an imported release uploads.
 pub fn publish_upload(host: &FakeBridgeHost) {
+    let ring = BridgeActivityRing::Fills { line: BridgeRingLine::Uploading };
     let moving = BridgeSyncIndicator {
-        spins: true,
+        ring: Some(ring),
         held: false,
         metadata_waiting: false,
         failure: None,
         full_disk: None,
     };
-    host.opened_library().sync().indicator.owe(Ok(moving));
+    let session = host.opened_library();
+    session.sync().indicator.owe(Ok(moving));
+    activity::progress(&session.sync(), &[(BridgeActivityLine::Uploads, 0.43)]);
 }
 
 /// Has core say that it watches Music, and Downloads past the system's limit on watched

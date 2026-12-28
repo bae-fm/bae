@@ -3,17 +3,21 @@ use std::{
     rc::Rc,
 };
 
+use bae_gpui_app_host::component_window::dark_theme;
 use bae_gpui_bae_kit::{
-    BridgeActivityBar, BridgeActivityLine, BridgeError, BridgeErrorCategory, BridgeFastValue,
-    BridgeFastValueChange, BridgeSyncIndicator, BridgeTransferBatch, BridgeUploadQueueActivity,
+    theme::{AccentChoice, GpuiWindowTheme},
+    BridgeActivityBar, BridgeActivityLine, BridgeActivityRing, BridgeError, BridgeErrorCategory,
+    BridgeFastValue, BridgeFastValueChange, BridgeMetadataActivity, BridgeRingLine,
+    BridgeSyncIndicator, BridgeTransferBatch, BridgeUploadQueueActivity,
 };
 use bae_gpui_bae_kit_services::SyncActivityStore;
-use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_bae_kit_store::{RingShare, UnansweredCount};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_components::GpuiProgressRing;
 use bae_gpui_fake_core::{FakeSync, OwedAnswers};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::TestAppContext;
+use gpui::{AppContext, TestAppContext};
 
 use crate::followed_stores::{follow_library, idle_sources, no_failure, stopped_sources, Followed};
 
@@ -129,11 +133,11 @@ fn uploading_line_and_bar_deliver_independently(cx: &mut TestAppContext) {
 #[gpui::test]
 fn pulled_indicator_reaches_the_store(cx: &mut TestAppContext) {
     let test = ActivityTest::before_the_first_answers(cx);
-    let spins = |cx: &TestAppContext| {
-        test.activity.indicator().read_with(cx, |read, _| read.as_ref().unwrap().spins)
+    let ring = |cx: &TestAppContext| {
+        test.activity.indicator().read_with(cx, |read, _| read.as_ref().unwrap().ring)
     };
-    let indicator = |spins| BridgeSyncIndicator {
-        spins,
+    let indicator = |ring| BridgeSyncIndicator {
+        ring,
         held: false,
         metadata_waiting: false,
         failure: None,
@@ -142,12 +146,12 @@ fn pulled_indicator_reaches_the_store(cx: &mut TestAppContext) {
     assert!(test.activity.indicator().read_with(cx, |read, _| read.is_none()));
     test.settle(cx);
 
-    test.fake.indicator.owe(Ok(indicator(true)));
+    test.fake.indicator.owe(Ok(indicator(Some(BridgeActivityRing::Turns))));
     test.settle(cx);
-    assert!(spins(cx));
-    test.fake.indicator.owe(Ok(indicator(false)));
+    assert_eq!(ring(cx), Some(BridgeActivityRing::Turns));
+    test.fake.indicator.owe(Ok(indicator(None)));
     test.settle(cx);
-    assert!(!spins(cx));
+    assert_eq!(ring(cx), None);
 
     test.finish("Deliver the sync indicator", cx);
 }
@@ -193,6 +197,57 @@ fn a_failed_line_read_shows_until_that_line_is_read_again(cx: &mut TestAppContex
     assert_eq!(shown(cx), None);
 
     test.finish("Show a transfer line's failed read", cx);
+}
+
+/// The button's ring follows the bar of the line it fills by, shows the Downloading metadata
+/// line's share, and turns its arc while it has neither, as after a failed read of the bar.
+#[gpui::test]
+fn the_ring_shows_the_share_of_the_line_it_fills_by(cx: &mut TestAppContext) {
+    let test = ActivityTest::new(cx);
+    let fills = |line| BridgeActivityRing::Fills { line };
+    let share_of = |cx: &TestAppContext, ring| cx.read(|cx| test.activity.share(ring, cx));
+
+    assert!(matches!(share_of(cx, BridgeActivityRing::Turns), RingShare::Turning));
+    let metadata = fills(BridgeRingLine::DownloadingMetadata);
+    assert!(matches!(share_of(cx, metadata), RingShare::Turning));
+    cx.update(|cx| {
+        let batch = BridgeTransferBatch { done: 3, total: 12 };
+        let line = BridgeMetadataActivity { batch, share: 0.25, wait: None };
+        test.activity.apply_metadata(Some(line), cx)
+    });
+    assert!(matches!(share_of(cx, metadata), RingShare::Fixed(share) if share == 0.25));
+
+    let RingShare::Followed { source, turns_without_share: true } =
+        share_of(cx, fills(BridgeRingLine::Uploading))
+    else {
+        panic!("the ring follows a transfer line's bar, and turns while it has no share")
+    };
+    assert!(source.is_same(&test.activity.bar(BridgeActivityLine::Uploads)));
+
+    let ring = cx.update(|cx| {
+        let theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::Mint), cx);
+        let ring = cx.new(|cx| GpuiProgressRing::new(theme, cx));
+        let share = test.activity.share(fills(BridgeRingLine::Uploading), cx);
+        ring.update(cx, |ring, cx| ring.show(share, cx));
+        ring
+    });
+    let turns = |cx: &TestAppContext| ring.read_with(cx, |ring, _| ring.turns());
+    let push =
+        |value| test.fake.bars.owe(Ok(vec![BridgeFastValueChange { key: b"0".to_vec(), value }]));
+    assert!(turns(cx));
+    push(Some(share(0.5)));
+    test.settle(cx);
+    assert!(!turns(cx));
+    let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "the read failed");
+    push(Some(BridgeFastValue::ActivityBar {
+        bar: BridgeActivityBar::Failed { error: error.clone() },
+    }));
+    test.settle(cx);
+    assert!(turns(cx));
+    assert_eq!(test.failures.take(), [error]);
+
+    drop(ring);
+    test.finish("Show the ring's share", cx);
 }
 
 /// A line's bar with `fraction` of its batch done.

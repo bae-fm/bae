@@ -5,10 +5,10 @@ use bae_gpui_bae_kit::{
     theme::{AccentChoice, GpuiThemeColor, GpuiWindowTheme},
     BridgeTransfersFastValueChange, RecordingBugReporter,
 };
-use bae_gpui_bae_kit_store::{LatestFeed, LatestSource, OutboxStore};
+use bae_gpui_bae_kit_store::{LatestFeed, OutboxStore, RingShare};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_components::GpuiProgressRing;
 use bae_gpui_fake_core::{FakeOutbox, FakeStream, OwedAnswers};
-use bae_gpui_storage_manager::GpuiProgressRing;
 use bae_gpui_work_budgets::{WorkBudget, GLIDE_AT_60_HZ_DRAWS};
 use gpui::{
     div, point, px, size, App, AppContext, Background, Context, Entity, IntoElement, ParentElement,
@@ -43,8 +43,7 @@ impl Render for RingWindow {
 /// keeps this.
 struct FileShares {
     pushed: Arc<FakeStream<BridgeTransfersFastValueChange>>,
-    source: LatestSource<f64>,
-    _store: Entity<OutboxStore>,
+    store: Entity<OutboxStore>,
     _feed: LatestFeed<f64>,
 }
 
@@ -58,8 +57,13 @@ impl FileShares {
             |error, _| panic!("{error}"),
             cx,
         );
-        let source = store.read(cx).file_share("file");
-        Self { pushed: files, source, _store: store, _feed: feed }
+        Self { pushed: files, store, _feed: feed }
+    }
+
+    /// The ring of the file's transfer, as the Storage manager shows it.
+    fn ring(&self, cx: &App) -> RingShare {
+        let source = self.store.read(cx).file_share("file");
+        RingShare::Followed { source, turns_without_share: false }
     }
 }
 
@@ -74,7 +78,8 @@ mod a_ring_glides {
         let file = view.app.cx.update(|cx| FileShares::new(&line, cx));
         view.app.cx.update(|cx| cx.set_reduce_motion(false));
         view.update("Follow one file", |view, _, cx| {
-            view.ring.update(cx, |ring, cx| ring.follow(&file.source, cx));
+            let share = file.ring(cx);
+            view.ring.update(cx, |ring, cx| ring.show(share, cx));
         });
 
         let draws = |view: &mut ComponentWindow<RingWindow>, label, share| {
@@ -100,7 +105,7 @@ mod a_ring_glides {
 
         let quarter = paint_pushed_share(&mut painter, &line, &file, 0.25);
         assert!(
-            quarter.ends.iter().all(|end| end.x >= -EDGE && end.y <= EDGE),
+            quarter.ends.iter().all(|end| end.x >= -PAST && end.y <= PAST),
             "a quarter stays in the upper right: {quarter:?}"
         );
         assert!(
@@ -110,7 +115,7 @@ mod a_ring_glides {
 
         let three_quarters = paint_pushed_share(&mut painter, &line, &file, 0.75);
         assert!(
-            !three_quarters.ends.iter().any(|end| end.x < -EDGE && end.y < -EDGE),
+            !three_quarters.ends.iter().any(|end| end.x < -PAST && end.y < -PAST),
             "three quarters leave the upper left empty: {three_quarters:?}"
         );
         assert!(
@@ -122,6 +127,9 @@ mod a_ring_glides {
 
 /// How far a painted point may be from where the ring puts it, in device pixels.
 const EDGE: f32 = 0.5;
+/// How far a point of the share may be past where the share starts or ends: the stroke's round
+/// ends reach half its width past them, 1.75 device pixels at the painter's scale of two.
+const PAST: f32 = 1.75 + EDGE;
 
 /// What a new ring paints of the share of a file.
 #[derive(Debug)]
@@ -150,7 +158,8 @@ fn paint_pushed_share(
         size(px(100.), px(100.)),
         |_, cx| {
             let window = RingWindow::new(cx);
-            window.ring.update(cx, |ring, cx| ring.follow(&file.source, cx));
+            let share = file.ring(cx);
+            window.ring.update(cx, |ring, cx| ring.show(share, cx));
             cx.new(|_| window)
         },
         |_| {

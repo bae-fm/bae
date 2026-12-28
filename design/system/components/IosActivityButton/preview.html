@@ -12,10 +12,10 @@
   var track = { trackTitle: 'Low Tide Hours', trackArtist: 'Mara Quill', trackAlbum: 'Low Tide Hours', playing: true, elapsed: '1:42', duration: '5:03' };
   function screen(extra) { return Object.assign({ height: 520 }, track, extra); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    N('Moving', h(B.IosActivityButton, { state: 'moving' })),
+    N('Moving', h(B.IosActivityButton, { state: 'moving', progress: 0.49 })),
     N('Attention', h(B.IosActivityButton, { state: 'attention' })),
     N('Paused', h(B.IosActivityButton, { state: 'paused' })),
-    N('Moving, attention', h(B.IosActivityButton, { state: 'moving', attention: true }))));
+    N('Moving, attention', h(B.IosActivityButton, { state: 'moving', progress: 0.49, attention: true }))));
 </script>
 </body>
 </html>

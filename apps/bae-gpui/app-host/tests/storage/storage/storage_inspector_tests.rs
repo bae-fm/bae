@@ -7,8 +7,9 @@ use bae_gpui_bae_kit::{
     BridgeStorageInspectorTransfer, BridgeUploadFileState,
 };
 use bae_gpui_bae_kit_services::KeyedDetailDelivery;
+use bae_gpui_components::GpuiProgressRing;
 use bae_gpui_fake_core::FakeDownloadAnswers;
-use bae_gpui_storage_manager::{GpuiFileRow, GpuiProgressRing};
+use bae_gpui_storage_manager::GpuiFileRow;
 use bae_gpui_work_budgets::{WorkBudget, GLIDE_AT_60_HZ_DRAWS};
 use gpui::TestAppContext;
 

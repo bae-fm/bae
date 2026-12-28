@@ -79,7 +79,7 @@ impl FakeSync {
         status.owe(current_status.clone());
         let indicator = PullQueue::new(line, "subscribe_sync_indicator");
         indicator.owe(Ok(BridgeSyncIndicator {
-            spins: false,
+            ring: None,
             held: false,
             metadata_waiting: false,
             failure: None,

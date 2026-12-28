@@ -155,7 +155,7 @@ fn sync_needs_you(activity: &SyncActivityStore, cx: &mut App) {
     let failure = Some(BridgeError::diagnostic(category, "the token was revoked"));
     activity.apply_indicator(
         BridgeSyncIndicator {
-            spins: false,
+            ring: None,
             held: false,
             metadata_waiting: false,
             failure,

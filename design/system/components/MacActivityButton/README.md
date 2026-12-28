@@ -2,7 +2,7 @@
 
 The title bar's Activity button, which opens the Activity panel. `state` says what the sync queue does:
 
-- `moving`: a spinner, while bae moves files or downloads metadata.
+- `moving`: a progress ring (`MacProgressRing`), while bae moves files or downloads metadata. It fills as far as `progress` (0 to 1), the share of the first line that moves in the panel: Uploading, Pinning, Moving to This Mac, then Downloading metadata. Without a share it turns its arc.
 - `attention`: the warning mark, while something needs the person.
 - `paused`: a pause symbol, while the queue is held (Paused, or Waiting for network) with nothing moving, so the person can see the hold.
 

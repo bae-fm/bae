@@ -17,7 +17,9 @@ pub async fn storage_library_within(
 ) -> (super::TestLibrary, Arc<MemoryStorage>) {
     let sources =
         super::TestSources::on_budget(&(Arc::new(coven::SystemClock) as coven::ClockRef), files);
-    storage_library_on(directory, providers, http, sources).await
+    let (library, storage, _installation) =
+        storage_library_on(directory, providers, http, sources).await;
+    (library, storage)
 }
 
 /// Create a store in its own installation, with an injected provider, before
@@ -27,6 +29,18 @@ pub async fn storage_library(
     providers: Providers,
     http: bae_util::http::Http,
 ) -> (super::TestLibrary, Arc<MemoryStorage>) {
+    let (library, storage, _installation) =
+        storage_library_with_installation(directory, providers, http).await;
+    (library, storage)
+}
+
+/// [`storage_library`] with the installation that runs it, through which a
+/// test changes the device's network.
+pub async fn storage_library_with_installation(
+    directory: &std::path::Path,
+    providers: Providers,
+    http: bae_util::http::Http,
+) -> (super::TestLibrary, Arc<MemoryStorage>, coven::Coven) {
     storage_library_on(directory, providers, http, super::TestSources::system()).await
 }
 
@@ -36,11 +50,11 @@ async fn storage_library_on(
     providers: Providers,
     http: bae_util::http::Http,
     sources: super::TestSources,
-) -> (super::TestLibrary, Arc<MemoryStorage>) {
+) -> (super::TestLibrary, Arc<MemoryStorage>, coven::Coven) {
     let app_dir = bae_app_dir::AppDir::under_home(directory).unwrap();
     let storage =
         Arc::new(MemoryStorage::builder().clock(sources.clock().clone()).build().unwrap());
-    let (_installation, handle) = bae_store::test_fixtures::kept_store::blank_store_in(
+    let (installation, handle) = bae_store::test_fixtures::kept_store::blank_store_in(
         crate::SCHEMA,
         &app_dir.coven_app_dir(),
         &sources,
@@ -50,7 +64,7 @@ async fn storage_library_on(
     let library =
         super::test_library_from_handle(handle, directory, providers, http, &sources).await;
     library.manager().start().unwrap();
-    (library, storage)
+    (library, storage, installation)
 }
 
 /// Set up storage and wait for its first pass to end synced, then pause

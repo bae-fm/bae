@@ -8,7 +8,7 @@ extension ShotScene {
     /// `IosActivityButton` in each of its looks.
     static let iosActivityButtonScenes: [ShotScene] = [
         component("ios.component.activity-button.moving") {
-            IosActivityButton(IosActivityState(mark: .spinner)) {}
+            IosActivityButton(IosActivityState(mark: .ring(.fixed(0.49)))) {}
         },
         component("ios.component.activity-button.attention") {
             IosActivityButton(IosActivityState(needsAttention: true)) {}
@@ -17,7 +17,7 @@ extension ShotScene {
             IosActivityButton(IosActivityState(mark: .pause)) {}
         },
         component("ios.component.activity-button.moving-attention") {
-            IosActivityButton(IosActivityState(mark: .spinner, needsAttention: true)) {}
+            IosActivityButton(IosActivityState(mark: .ring(.fixed(0.49)), needsAttention: true)) {}
         },
     ]
 }

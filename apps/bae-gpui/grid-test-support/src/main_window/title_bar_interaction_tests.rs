@@ -2,7 +2,9 @@
 //! does on the title bar and the menu bar of the main window.
 
 use bae_gpui_app_host::FakeApp;
-use bae_gpui_bae_kit::{BridgeSyncIndicator, BridgeTransferBatch, BridgeUploadQueueActivity};
+use bae_gpui_bae_kit::{
+    BridgeActivityRing, BridgeSyncIndicator, BridgeTransferBatch, BridgeUploadQueueActivity,
+};
 use bae_gpui_fake_core::RecordedCall;
 use bae_gpui_fixtures::settings::sync_page::dropbox_location;
 use bae_gpui_work_budgets::{
@@ -73,7 +75,7 @@ async fn open_uploading() -> FakeApp {
     let app = open(|_| {}).await;
     let sync = app.host.opened_settings().sync();
     sync.indicator.owe(Ok(BridgeSyncIndicator {
-        spins: true,
+        ring: Some(BridgeActivityRing::Turns),
         held: false,
         metadata_waiting: false,
         failure: None,

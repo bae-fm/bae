@@ -1,0 +1,55 @@
+import BaeKit
+import BaeKitStore
+import SwiftUI
+
+/// The progress ring: it fills as far as a stream of shares has come or as a
+/// plain share says, or turns its arc, in the window's accent. SwiftUI hands
+/// the ring what it shows and its colour, never a stream's value.
+public struct MacProgressRing: NSViewRepresentable {
+    @Environment(\.accentChoice)
+    private var accent
+    @Environment(\.colorScheme)
+    private var colorScheme
+    @Environment(\.accessibilityReduceMotion)
+    private var reducesMotion
+    private let content: RingShare
+
+    public init(_ content: RingShare) {
+        self.content = content
+    }
+
+    public func makeNSView(context _: Context) -> ProgressRingNSView {
+        let view = ProgressRingNSView(color: color)
+        view.reducesMotion = reducesMotion
+        view.show(content)
+        return view
+    }
+
+    public func updateNSView(_ view: ProgressRingNSView, context _: Context) {
+        view.color = color
+        view.reducesMotion = reducesMotion
+        view.show(content)
+    }
+
+    public static func dismantleNSView(
+        _ view: ProgressRingNSView,
+        coordinator _: ()
+    ) {
+        view.stopFollowing()
+    }
+
+    public func sizeThatFits(
+        _: ProposedViewSize,
+        nsView _: ProgressRingNSView,
+        context _: Context
+    ) -> CGSize? {
+        CGSize(
+            width: ProgressRingLayers.side,
+            height: ProgressRingLayers.side
+        )
+    }
+
+    private var color: NSColor {
+        NSColor(accent.color(in: colorScheme))
+    }
+}

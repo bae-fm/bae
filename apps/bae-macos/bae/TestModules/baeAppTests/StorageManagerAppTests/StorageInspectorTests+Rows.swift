@@ -4,6 +4,7 @@ import FakeCore
 import Foundation
 import Testing
 
+@testable import MacComponents
 @testable import ShotsHarness
 @testable import StorageManager
 @testable import baeAppHost
@@ -122,11 +123,11 @@ extension StorageInspectorTests {
 
     /// The rings of the files being sent, from top to bottom.
     private static func rings(in run: HarnessWindow) throws
-        -> [TransferRingNSView]
+        -> [ProgressRingNSView]
     {
         let content = try #require(run.window.contentView)
         return SnapshotTestSupport.descendants(of: content)
-            .compactMap { $0 as? TransferRingNSView }
+            .compactMap { $0 as? ProgressRingNSView }
             .sorted {
                 $0.convert($0.bounds, to: nil).midY
                     > $1.convert($1.bounds, to: nil).midY
@@ -134,7 +135,7 @@ extension StorageInspectorTests {
     }
 
     /// How far round `ring` is filled.
-    private static func filled(_ ring: TransferRingNSView) -> CGFloat? {
+    private static func filled(_ ring: ProgressRingNSView) -> CGFloat? {
         ring.layer?.sublayers?.compactMap { $0 as? CAShapeLayer }.last?
             .strokeEnd
     }

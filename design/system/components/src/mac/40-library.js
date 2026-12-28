@@ -88,10 +88,10 @@
         return h('span', { key: s, role: 'tab', 'aria-selected': s === section, className: cx('bae-m-section-tab', s === section && 'bae-m-section-tab-on') }, s);
       }));
     }
-    // The title bar's Activity button, by what the sync queue does (`state`): moving spins, attention shows the warning mark, and paused (a queue held, Paused or Waiting for network, with nothing moving) shows a pause symbol so the hold can be seen. With nothing moving or held there is no button.
+    // The title bar's Activity button, by what the sync queue does (`state`): moving shows a ring filled as far as `progress`, or turns its arc without one, attention shows the warning mark, and paused (a queue held, Paused or Waiting for network, with nothing moving) shows a pause symbol so the hold can be seen. With nothing moving or held there is no button.
     function ActivityButton(props) {
       // Every state is one button named Activity, as VoiceOver reads it in the app; what it shows inside is drawing only.
-      if (props.state === 'moving') return h('button', { type: 'button', className: 'bae-m-iconbtn', title: 'Activity', 'aria-label': 'Activity' }, h('span', { 'aria-hidden': true, style: { display: 'flex' } }, h(P.Spinner, { size: 14 })));
+      if (props.state === 'moving') return h('button', { type: 'button', className: 'bae-m-iconbtn', title: 'Activity', 'aria-label': 'Activity' }, h('span', { 'aria-hidden': true, style: { display: 'flex' } }, h(P.ProgressRing, { value: props.progress, turns: props.progress == null })));
       if (props.state === 'attention') return h('button', { type: 'button', className: 'bae-m-iconbtn', title: 'Activity', 'aria-label': 'Activity' }, h(StatusGlyph, { tone: 'warning', set: P.glyphs, size: 'large', weight: 'medium' }));
       if (props.state === 'paused') return h(P.IconButton, { icon: 'pause', label: 'Activity' });
       return null;
@@ -107,7 +107,7 @@
         h('div', { className: 'bae-m-titlebar-center' }, h(P.SectionTabs, { section: props.section })),
         h('div', { className: 'bae-m-titlebar-trail' },
           h(P.SearchField, { value: props.search, focused: props.searchFocused }),
-          h(P.ActivityButton, { state: props.sync }),
+          h(P.ActivityButton, { state: props.sync, progress: props.syncProgress }),
           h(P.AvatarButton, { name: props.avatar, image: props.avatarImage }),
           P.windowControls === 'buttons' ? windowButtons(P, props.inactive) : null));
     }
@@ -126,7 +126,7 @@
         return h('div', { key: key, style: { display: 'contents' } }, child);
       };
       return h('div', { className: 'bae-m-mainwin', style: { width: Number(props.width || 1200), height: Number(props.height || 760), flex: 'none' } }, P.windowControls === 'lights' ? macLights(false, props.inactive) : null,
-        behind('bar', h(P.TitleBar, { inactive: props.inactive, section: props.section, search: props.search, searchFocused: props.searchFocused, sync: props.sync, avatar: props.avatar, avatarImage: props.avatarImage })),
+        behind('bar', h(P.TitleBar, { inactive: props.inactive, section: props.section, search: props.search, searchFocused: props.searchFocused, sync: props.sync, syncProgress: props.syncProgress, avatar: props.avatar, avatarImage: props.avatarImage })),
         P.MenuBar ? behind('menu', h(P.MenuBar, null)) : null,
         behind('body', h('div', { className: 'bae-m-main-body' }, h('div', { className: 'bae-m-main-content' }, content), pane)),
         behind('player', h(P.NowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, held: props.held, elapsed: props.elapsed, duration: props.duration, shuffle: props.shuffle, repeat: props.repeat, casting: props.casting, noVolume: props.noVolume, queueOpen: props.queueOpen })),

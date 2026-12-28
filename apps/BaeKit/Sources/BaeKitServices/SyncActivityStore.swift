@@ -13,8 +13,8 @@ private let logger = Logger.bae("SyncActivityStore")
 @MainActor
 @Observable
 public final class SyncActivityStore {
-    /// What the indicator shows: sync's failure, whether it spins, whether it
-    /// shows the pause symbol and whether metadata only waits.
+    /// What the indicator shows: sync's failure, its ring, whether it shows
+    /// the pause symbol and whether metadata only waits.
     public private(set) var indicator: BridgeSyncIndicator?
     /// Whether coven's sync state is syncing: the panel's Syncing changes
     /// line shows while it is.
@@ -73,6 +73,31 @@ public final class SyncActivityStore {
         -> LatestSource<Double>
     {
         bars.source(for: line.streamKey())
+    }
+
+    /// What the Activity button's ring shows for core's `ring`: the share of
+    /// the line it names, from the stream that line's bar follows, or from the
+    /// line's own read for Downloading metadata, and a turning arc while there
+    /// is none.
+    public func share(of ring: BridgeActivityRing) -> RingShare {
+        let line: BridgeRingLine
+        switch ring {
+        case .turns: return .turning
+        case .fills(let filled): line = filled
+        }
+        switch line {
+        case .uploading:
+            return .followed(bar(.uploads), turnsWithoutShare: true)
+        case .pinning:
+            return .followed(bar(.pins), turnsWithoutShare: true)
+        case .movingToThisDevice:
+            return .followed(
+                bar(.movingToThisDevice),
+                turnsWithoutShare: true
+            )
+        case .downloadingMetadata:
+            return metadata.map { .fixed($0.share) } ?? .turning
+        }
     }
 
     public func apply(indicator: BridgeSyncIndicator) {

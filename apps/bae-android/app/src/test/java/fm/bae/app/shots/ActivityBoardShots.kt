@@ -104,7 +104,9 @@ private fun ActivityOverLibrary(
     glyph: PreviewActivity? = null,
 ) = ScreenScene {
     Box(modifier = Modifier.fillMaxSize()) {
-        PlayingLibraryScreen(syncActivity = { ActivityButton(glyph ?: activity ?: idleActivity, app, error) })
+        PlayingLibraryScreen(
+            syncActivity = { ActivityButton(glyph ?: activity ?: idleActivity, app, error, uploaded = uploads) },
+        )
         // Opening a problem's details closes the sheet, so the dialog stands over the library alone.
         if (dialog == null) {
             SheetOverScrim { ActivityContent(activity, uploads, pins, words, error, app) }
@@ -120,7 +122,7 @@ private const val SIGN_IN_ERROR = "The sign-in settings file is missing.\nOAuthC
 private val unsentUploads =
     PreviewData.syncActivity(needsAttention = false).let {
         it.copy(
-            indicator = it.indicator.copy(spins = false),
+            indicator = it.indicator.copy(ring = null),
             lines =
                 it.lines.copy(
                     syncing = false,

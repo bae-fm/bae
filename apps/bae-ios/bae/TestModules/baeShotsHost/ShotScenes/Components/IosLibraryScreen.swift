@@ -22,7 +22,7 @@ extension ShotScene {
             ),
             libraryScreen(
                 "ios.component.library-screen.activity-moving",
-                activity: IosActivityState(mark: .spinner)
+                activity: IosActivityState(mark: .ring(.fixed(0.49)))
             ),
             libraryScreen(
                 "ios.component.library-screen.activity-paused",

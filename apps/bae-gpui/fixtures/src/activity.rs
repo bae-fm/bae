@@ -4,11 +4,12 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeActivityBar, BridgeActivityLine, BridgeCloudProvider, BridgeDownloadQueueActivity,
-    BridgeError, BridgeErrorCategory, BridgeFastValue, BridgeFastValueChange,
-    BridgeMetadataActivity, BridgeNotRunningTone, BridgeOpenError, BridgeQueueWait,
-    BridgeSubsonicNotRunning, BridgeSubsonicStatus, BridgeSubsonicView, BridgeSyncIndicator,
-    BridgeSyncing, BridgeTransferBatch, BridgeUploadQueueActivity, BridgeUploadQueueWait,
+    BridgeActivityBar, BridgeActivityLine, BridgeActivityRing, BridgeCloudProvider,
+    BridgeDownloadQueueActivity, BridgeError, BridgeErrorCategory, BridgeFastValue,
+    BridgeFastValueChange, BridgeMetadataActivity, BridgeNotRunningTone, BridgeOpenError,
+    BridgeQueueWait, BridgeRingLine, BridgeSubsonicNotRunning, BridgeSubsonicStatus,
+    BridgeSubsonicView, BridgeSyncIndicator, BridgeSyncing, BridgeTransferBatch,
+    BridgeUploadQueueActivity, BridgeUploadQueueWait,
 };
 use bae_gpui_bae_kit_services::LaunchProblems;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, FakeSync};
@@ -57,7 +58,8 @@ pub fn subsonic_not_running() -> FakeBridgeHost {
 /// Sync runs, one release uploads, one downloads to stay and one moves to this device, and bae
 /// downloads metadata, three of twelve people done.
 pub fn moving(sync: &FakeSync) {
-    say(sync, true, false, None);
+    let ring = BridgeActivityRing::Fills { line: BridgeRingLine::Uploading };
+    say(sync, Some(ring), false, None);
     sync.syncing.owe(Ok(BridgeSyncing { syncing: true }));
     sync.uploading.owe(Ok(Some(uploads(1, 2, false))));
     sync.pinning.owe(Ok(Some(downloads(1, 3, false))));
@@ -69,13 +71,13 @@ pub fn moving(sync: &FakeSync) {
 /// Dropbox refuses sync, with three releases to upload.
 pub fn signed_out(sync: &FakeSync) {
     let provider = BridgeCloudProvider::Dropbox;
-    say(sync, false, false, Some(failure(BridgeErrorCategory::SignedOut { provider })));
+    say(sync, None, false, Some(failure(BridgeErrorCategory::SignedOut { provider })));
     waiting_uploads(sync);
 }
 
 /// The person paused the uploads and the downloads.
 pub fn paused(sync: &FakeSync) {
-    say(sync, false, true, None);
+    say(sync, None, true, None);
     sync.uploading.owe(Ok(Some(uploads(1, 4, true))));
     sync.pinning.owe(Ok(Some(downloads(0, 2, true))));
 }
@@ -106,9 +108,14 @@ fn failure(category: BridgeErrorCategory) -> BridgeError {
     BridgeError::diagnostic(category, "The fixture fails it")
 }
 
-fn say(sync: &FakeSync, spins: bool, held: bool, failure: Option<BridgeError>) {
+fn say(
+    sync: &FakeSync,
+    ring: Option<BridgeActivityRing>,
+    held: bool,
+    failure: Option<BridgeError>,
+) {
     sync.indicator.owe(Ok(BridgeSyncIndicator {
-        spins,
+        ring,
         held,
         metadata_waiting: false,
         failure,

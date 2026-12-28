@@ -112,10 +112,15 @@ struct FastValueGlideTests {
     @Test("a ring glides its stroke to each pushed share")
     func aRingGlides() throws {
         let shares = LatestStream<Double>.written()
-        let ring = TransferRingNSView(color: .systemBlue)
+        let ring = ProgressRingNSView(color: .systemBlue)
         ring.frame = NSRect(x: 0, y: 0, width: 16, height: 16)
         ring.layoutSubtreeIfNeeded()
-        ring.follow(shares.stream.source(for: "file"))
+        ring.show(
+            .followed(
+                shares.stream.source(for: "file"),
+                turnsWithoutShare: false
+            )
+        )
         let fill = try #require(
             ring.layer?.sublayers?.compactMap { $0 as? CAShapeLayer }.last
         )

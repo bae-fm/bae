@@ -1,17 +1,23 @@
 import BaeKit
-import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import SwiftUI
 
-/// What the Activity button shows: core's mark for what this device is doing,
-/// a spinner or pause, and the warning mark while a problem needs the person.
-/// The warning shows beside the other mark, as Android draws them.
+/// What the Activity button shows: its mark for what this device is doing, a
+/// progress ring or pause, and the warning mark while a problem needs the
+/// person. The warning shows beside the other mark, as Android draws them.
 public struct IosActivityState {
-    var mark: BridgeActivityMark?
+    /// Core's mark, with what its ring shows.
+    public enum Mark {
+        case ring(RingShare)
+        case pause
+    }
+
+    var mark: Mark?
     var needsAttention = false
 
     public init(
-        mark: BridgeActivityMark? = nil,
+        mark: Mark? = nil,
         needsAttention: Bool = false
     ) {
         self.mark = mark
@@ -23,9 +29,9 @@ public struct IosActivityState {
     var isShown: Bool { mark != nil || needsAttention }
 }
 
-/// The Activity button in a library screen's bar, by core's mark for what
-/// this device is doing and whether a problem needs the person. With neither
-/// the bar shows no button.
+/// The Activity button in a library screen's bar, by its mark for what this
+/// device is doing and whether a problem needs the person. With neither the
+/// bar shows no button.
 public struct IosActivityButton: View {
     @CountsBody(IosActivityButton.self)
     private var countsBody
@@ -42,26 +48,12 @@ public struct IosActivityButton: View {
         Group {
             if state.isShown {
                 Button(action: action) {
-                    // The marks, unseen, give the button their width: a clear
-                    // colour would take all the width the bar has to spare.
                     marks
-                        .hidden()
                         .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.hitTarget)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(verbatim: localizedCoreString("core.activity.title")))
-                // VoiceOver reads the button before its spinner.
-                .accessibilitySortPriority(1)
-                // What the button shows is drawn over it, so a spinner is its
-                // own element beside the button, as the board lists it.
-                .overlay {
-                    marks.allowsHitTesting(false)
-                }
-                // The button and its spinner read together, before the bar's
-                // other buttons, as the board lists them; read by position, the
-                // spinner would come after them.
-                .accessibilityElement(children: .contain)
             }
         }
         .countsLayout(countsBody)
@@ -71,8 +63,9 @@ public struct IosActivityButton: View {
     private var marks: some View {
         HStack(spacing: ThemeSpace.inline) {
             switch state.mark {
-            case .spinner:
-                IosSpinner()
+            case .ring(let share):
+                IosProgressRing(share)
+                    .accessibilityHidden(true)
             case .pause:
                 Image(systemName: "pause.fill")
                     .themeIcon(.large)

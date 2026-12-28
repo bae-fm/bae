@@ -179,7 +179,7 @@ struct ActivityProblemsTests {
 
     private func indicator(failure: BridgeError?) -> BridgeSyncIndicator {
         BridgeSyncIndicator(
-            spins: false,
+            ring: nil,
             held: false,
             metadataWaiting: false,
             failure: failure,

@@ -8077,14 +8077,24 @@ files, downloading offline copies or downloading metadata, which is the data
 bae downloads about people (§2.3, *A person's data*). It also indicates any
 problem the person has not dismissed from the Activity panel, even when files
 are moving. Dismissing every problem clears that indication. The button shows a
-spinner while files move or bae downloads metadata, whatever holds the queues.
-When it does not spin, it shows a pause symbol while the upload or download
+progress ring while files move or bae downloads metadata, whatever holds the
+queues. The ring fills as far as the first transfer line that moves, in the
+panel's order: *Uploading*, while a file of a release is being sent and nothing
+holds the upload queue; *Pinning* or *Moving to This Mac*, while the release the
+download queue downloads is of that kind and nothing holds that queue; and
+*Downloading metadata*, while people's data downloads. For the three transfer
+lines the ring follows the source of the line's bar, and for *Downloading
+metadata* it shows the share of the line's query. While files move and no line
+does, as while a cover is being uploaded, and while the named line has no share
+yet or its bar's read failed, a quarter arc turns in the ring in place of a
+share. The ring is drawing only: a screen reader reads the button by its name.
+When the button shows no ring, it shows a pause symbol while the upload or download
 queue is held with at least one waiting release. A queue is held while the
 Activity panel shows *Paused*, *Waiting for network*, *Waiting for Wi-Fi* or
 its retry time in place of its count. Metadata that waits is no held queue and
 does not make the button appear: the button shows the pause symbol for it only
 while Activity is open. The button shows the warning mark while a problem needs
-the person, beside the spinner or the pause when both hold, on every platform.
+the person, beside the ring or the pause when both hold, on every platform.
 The button is absent when none of these conditions holds. A sync pass alone
 does not make the button appear. On desktops an open Activity panel closes when
 the button goes. Waiting metadata keeps the button of an open panel, so the
@@ -8093,11 +8103,12 @@ close it while the person reads it.
 
 The button and each line of the Activity panel come from a live query of their
 own, and each query returns what its view shows. The indicator's query returns
-sync's failure, the full disk that stopped a write, whether the button spins (a
-file is being sent, the download queue downloads a release, or people are left
-to download and nothing makes the downloads wait), whether it shows the pause
-symbol (it does not spin, and a queue with a wait has a line) and whether
-metadata waits. The panel lists sync's failure and the full disk under *Needs
+sync's failure, the full disk that stopped a write, the button's ring, whether
+it shows the pause symbol (nothing moves, and a queue with a wait has a line) and
+whether metadata waits. There is a ring while a file is being sent, the download
+queue downloads a release, or people are left to download and nothing makes the
+downloads wait, and the query names the line it fills by, or none, when the arc
+turns. The panel lists sync's failure and the full disk under *Needs
 attention* from that query. A second query returns whether coven's sync state
 says Syncing, which the Syncing changes line shows. The Uploading, Pinning and
 Moving to This Mac lines each have a query that returns a row only while the
@@ -10387,9 +10398,11 @@ downloading picture's pulsing tile in the gallery's strip and the arc that
 turns around play/pause while a track waits on storage hold still when the
 system turns animations off.
 On Android 12L and earlier, they also hold still during Battery Saver.
+A progress ring's turning arc advances in steps in both cases instead.
 Android's render thread plays a moving progress bar's piece, the logo's float,
-the tile's pulse and the arc's turn, so the app runs no work on each frame
-while they move, and the system's animator scale sets their speed.
+the tile's pulse, the arc around play/pause and a progress ring's arc, so the
+app runs no work on each frame while they turn or move, and the system's
+animator scale sets their speed.
 On Android 12L and earlier, a change of the animator scale from one speed to
 another while one of them moves can leave it moving at the earlier speed until
 it starts again.
@@ -13541,7 +13554,8 @@ start without a desktop setting. With reduced motion, progress
 fills change immediately and the pill on a track with unknown length holds
 still. A spinner turns steadily, once in 800 milliseconds. With reduced motion
 it advances instead in eight steps over 2.4 seconds. An unnamed spinner
-announces “Loading”.
+announces “Loading”. A progress ring's turning arc turns as a spinner does, on
+every platform.
 Shots freeze the indicators. On Windows and Linux, spinners,
 progress fills and the logo also rest in a window that the desktop does not
 show. The window draws again each time the desktop starts showing it, the

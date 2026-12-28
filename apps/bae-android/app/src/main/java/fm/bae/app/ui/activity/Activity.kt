@@ -39,8 +39,8 @@ import fm.bae.app.ui.components.AndroidDivider
 import fm.bae.app.ui.components.AndroidEyebrow
 import fm.bae.app.ui.components.AndroidIconButton
 import fm.bae.app.ui.components.AndroidNotice
+import fm.bae.app.ui.components.AndroidProgressRing
 import fm.bae.app.ui.components.AndroidSheet
-import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.ErrorAction
 import fm.bae.app.ui.components.ErrorDetails
 import fm.bae.app.ui.components.ErrorDetailsDialog
@@ -48,6 +48,7 @@ import fm.bae.app.ui.components.IconTone
 import fm.bae.app.ui.components.NoticeButtons
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.NoticeTextInset
+import fm.bae.app.ui.components.RingShare
 import fm.bae.app.ui.components.StatusGlyph
 import fm.bae.app.ui.components.StatusGlyphSet
 import fm.bae.app.ui.components.StatusTone
@@ -56,12 +57,62 @@ import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge.BridgeActivityLine
 import uniffi.bae_bridge_sync.BridgeActivityMark
+import uniffi.bae_bridge_sync.BridgeActivityRing
+import uniffi.bae_bridge_sync.BridgeMetadataActivity
+import uniffi.bae_bridge_sync.BridgeRingLine
 import uniffi.bae_bridge_sync.bridgeActivityMark
+
+/** The button's mark for what this device is doing: core's, with what its ring shows. */
+private sealed interface ActivityButtonMark {
+    data class Ring(
+        val share: RingShare,
+    ) : ActivityButtonMark
+
+    data object Pause : ActivityButtonMark
+}
+
+/**
+ * What the Activity button's ring shows for core's [ring]: the share of the line it names, from the stream [bar] that
+ * line's bar follows, or from [metadata], the Downloading metadata line's own read, and a turning arc while there is
+ * none.
+ */
+fun ringShare(
+    ring: BridgeActivityRing,
+    bar: (BridgeActivityLine) -> LatestSource<Double>,
+    metadata: BridgeMetadataActivity?,
+): RingShare {
+    fun followed(line: BridgeActivityLine) = RingShare.Followed(bar(line), turnsWithoutShare = true)
+    return when (ring) {
+        BridgeActivityRing.Turns -> {
+            RingShare.Turning
+        }
+
+        is BridgeActivityRing.Fills -> {
+            when (ring.line) {
+                BridgeRingLine.UPLOADING -> {
+                    followed(BridgeActivityLine.UPLOADS)
+                }
+
+                BridgeRingLine.PINNING -> {
+                    followed(BridgeActivityLine.PINS)
+                }
+
+                BridgeRingLine.MOVING_TO_THIS_DEVICE -> {
+                    followed(BridgeActivityLine.MOVING_TO_THIS_DEVICE)
+                }
+
+                BridgeRingLine.DOWNLOADING_METADATA -> {
+                    metadata?.let { RingShare.Fixed(it.share) } ?: RingShare.Turning
+                }
+            }
+        }
+    }
+}
 
 /** The button's icon for what the library does or needs: a warning alone when only a problem is listed. */
 @Composable
 private fun ActivityButton(
-    mark: BridgeActivityMark?,
+    mark: ActivityButtonMark?,
     needsAttention: Boolean,
     onClick: () -> Unit,
 ) {
@@ -89,7 +140,7 @@ private fun ActivityButton(
 
 /**
  * The Activity sheet's place in the library's top bar: core's mark for what this device is doing, a
- * small spinner or a pause symbol, a warning symbol while a problem the person hasn't dismissed is
+ * progress ring or a pause symbol, a warning symbol while a problem the person hasn't dismissed is
  * listed, both, or nothing. Tapping it opens the sheet.
  *
  * The sheet stays open once the last thing that showed the button is gone, saying everything is up to
@@ -109,11 +160,24 @@ fun AndroidActivityButton(
     // no more.
     val indicator = store.indicator.collectAsState()
     val error = store.error.collectAsState()
+    val metadata = store.metadata.collectAsState()
     var listShown by rememberSaveable { mutableStateOf(false) }
     val look by remember(app, dismissed) {
         derivedStateOf {
+            val mark =
+                indicator.value?.let { bridgeActivityMark(it, listShown) }?.let {
+                    when (it) {
+                        is BridgeActivityMark.Ring -> {
+                            ActivityButtonMark.Ring(ringShare(it.ring, store::bar, metadata.value))
+                        }
+
+                        BridgeActivityMark.Pause -> {
+                            ActivityButtonMark.Pause
+                        }
+                    }
+                }
             ActivityLook(
-                mark = indicator.value?.let { bridgeActivityMark(it, listShown) },
+                mark = mark,
                 needsAttention = activityProblems(app, indicator.value, error.value, dismissed).needsAttention,
             )
         }
@@ -151,14 +215,14 @@ fun AndroidActivityButton(
 
 /** What the Activity button shows: core's mark and whether a problem waits. */
 private data class ActivityLook(
-    val mark: BridgeActivityMark?,
+    val mark: ActivityButtonMark?,
     val needsAttention: Boolean,
 )
 
-/** The spinner or the pause symbol, the warning, or both. */
+/** The ring or the pause symbol, the warning, or both. */
 @Composable
 private fun ActivityGlyph(
-    mark: BridgeActivityMark?,
+    mark: ActivityButtonMark?,
     needsAttention: Boolean,
 ) {
     Row(
@@ -167,11 +231,11 @@ private fun ActivityGlyph(
         modifier = Modifier.countsLayout("ActivityGlyph"),
     ) {
         when (mark) {
-            BridgeActivityMark.SPINNER -> {
-                AndroidSpinner(size = ThemeIcon.small)
+            is ActivityButtonMark.Ring -> {
+                AndroidProgressRing(mark.share)
             }
 
-            BridgeActivityMark.PAUSE -> {
+            ActivityButtonMark.Pause -> {
                 Icon(
                     imageVector = SymbolIcons.Pause,
                     contentDescription = null,

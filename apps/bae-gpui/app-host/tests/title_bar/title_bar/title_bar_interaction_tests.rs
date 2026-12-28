@@ -8,9 +8,10 @@ use bae_gpui::{
     PersonMenuHandlers, PersonParts, TitleBarParts,
 };
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports, strings::DesktopTimeZone, theme::ThemeSpace, BridgeCloudHome,
-    BridgeMemberRef, BridgeMemberRole, BridgeMembersView, BridgeSearchResults,
-    BridgeStorageLocation, BridgeSyncIndicator, BridgeSyncStatusSnapshot, RecordingBugReporter,
+    diagnostics::BugReports, strings::DesktopTimeZone, theme::ThemeSpace, BridgeActivityRing,
+    BridgeCloudHome, BridgeMemberRef, BridgeMemberRole, BridgeMembersView, BridgeRingLine,
+    BridgeSearchResults, BridgeStorageLocation, BridgeSyncIndicator, BridgeSyncStatusSnapshot,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, ImageStore, LaunchProblems, Library, LibraryProjectionStore,
@@ -321,7 +322,7 @@ impl Bar {
         let sync = &self.sync;
         self.layers.component.app.counted(activity_push("Start moving bytes"), |_| {
             sync.indicator.owe(Ok(BridgeSyncIndicator {
-                spins: true,
+                ring: Some(BridgeActivityRing::Turns),
                 held: false,
                 metadata_waiting: false,
                 failure: None,
@@ -515,10 +516,10 @@ fn renders_of<View: 'static>(work: &HashMap<WindowId, WindowWork>) -> usize {
 async fn a_change_of_activity_renders_the_button_alone(_cx: &mut TestAppContext) {
     let mut bar = Bar::open().await;
     let sync = bar.sync.clone();
-    let push = |bar: &mut Bar, label, spins, held| {
+    let push = |bar: &mut Bar, label, ring, held| {
         bar.layers.component.app.counted(activity_push(label), |_| {
             sync.indicator.owe(Ok(BridgeSyncIndicator {
-                spins,
+                ring,
                 held,
                 metadata_waiting: false,
                 failure: None,
@@ -527,12 +528,12 @@ async fn a_change_of_activity_renders_the_button_alone(_cx: &mut TestAppContext)
         })
     };
     // The button that appears moves the search field, which leaves it room.
-    let work = push(&mut bar, "Start moving bytes", true, false);
+    let work = push(&mut bar, "Start moving bytes", Some(BridgeActivityRing::Turns), false);
     assert_eq!(renders_of::<GpuiActivityButton>(&work), 1);
     assert_eq!(renders_of::<GpuiSectionTabs>(&work), 0);
     assert_eq!(renders_of::<GpuiAvatarButton<FakeImages>>(&work), 0);
 
-    let work = push(&mut bar, "Hold the queues", false, true);
+    let work = push(&mut bar, "Hold the queues", None, true);
     assert_eq!(renders_of::<GpuiActivityButton>(&work), 1);
     assert_eq!(renders_of::<GpuiSectionTabs>(&work), 0);
     assert_eq!(renders_of::<GpuiSearchField>(&work), 0);

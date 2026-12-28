@@ -210,7 +210,7 @@ extension ShotScene {
         ShotScene(id: "ios.activity.sheet.moving", touches: "Activity") {
             activitySheet(
                 ActivityShot(
-                    moving: true,
+                    ring: .fills(line: .uploading),
                     held: false,
                     failure: nil,
                     syncing: true,
@@ -260,7 +260,7 @@ extension ShotScene {
         ShotScene(id: "ios.activity.sheet.paused", touches: "Activity") {
             activitySheet(
                 ActivityShot(
-                    moving: false,
+                    ring: nil,
                     held: true,
                     failure: nil,
                     syncing: false,
@@ -315,7 +315,7 @@ extension ShotScene {
     /// fails with `failure`.
     private static func waitingUploads(failure: BridgeError?) -> ActivityShot {
         ActivityShot(
-            moving: false,
+            ring: nil,
             held: false,
             failure: failure,
             syncing: false,
@@ -414,7 +414,7 @@ extension ShotScene {
 /// What the Activity sheet and button read in a shot, as the store's reads
 /// hold it: the indicator's values and each transfer line.
 struct ActivityShot {
-    let moving: Bool
+    let ring: BridgeActivityRing?
     let held: Bool
     let failure: BridgeError?
     let syncing: Bool
@@ -425,7 +425,7 @@ struct ActivityShot {
 
     var indicator: BridgeSyncIndicator {
         BridgeSyncIndicator(
-            spins: moving,
+            ring: ring,
             held: held,
             metadataWaiting: metadata?.wait != nil,
             failure: failure,

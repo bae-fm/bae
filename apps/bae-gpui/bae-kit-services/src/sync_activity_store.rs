@@ -1,10 +1,11 @@
 use std::{collections::BTreeMap, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports, BridgeActivityLine, BridgeDownloadQueueActivity, BridgeError,
-    BridgeFastValueChange, BridgeMetadataActivity, BridgeSyncIndicator, BridgeUploadQueueActivity,
+    diagnostics::BugReports, BridgeActivityLine, BridgeActivityRing, BridgeDownloadQueueActivity,
+    BridgeError, BridgeFastValueChange, BridgeMetadataActivity, BridgeRingLine,
+    BridgeSyncIndicator, BridgeUploadQueueActivity,
 };
-use bae_gpui_bae_kit_store::{FastStream, LatestFeed, LatestSource, LatestStream};
+use bae_gpui_bae_kit_store::{FastStream, LatestFeed, LatestSource, LatestStream, RingShare};
 use gpui::{App, AppContext, Entity};
 
 use crate::playback_store::write;
@@ -54,8 +55,8 @@ impl SyncActivityStore {
         }
     }
 
-    /// What the indicator shows: sync's failure, whether it spins, whether it shows the pause
-    /// symbol and whether metadata only waits.
+    /// What the indicator shows: sync's failure, its ring, whether it shows the pause symbol and
+    /// whether metadata only waits.
     pub fn indicator(&self) -> &Entity<Option<BridgeSyncIndicator>> {
         &self.indicator
     }
@@ -99,6 +100,28 @@ impl SyncActivityStore {
     /// its bar.
     pub fn bar(&self, line: BridgeActivityLine) -> LatestSource<f64> {
         self.bars.bar(line)
+    }
+
+    /// What the indicator's `ring` shows: the source of the bar of the line it fills by, the
+    /// Downloading metadata line's share, or the turning arc while it has neither.
+    pub fn share(&self, ring: BridgeActivityRing, cx: &App) -> RingShare {
+        let line = match ring {
+            BridgeActivityRing::Turns => return RingShare::Turning,
+            BridgeActivityRing::Fills { line } => line,
+        };
+        let line = match line {
+            BridgeRingLine::Uploading => BridgeActivityLine::Uploads,
+            BridgeRingLine::Pinning => BridgeActivityLine::Pins,
+            BridgeRingLine::MovingToThisDevice => BridgeActivityLine::MovingToThisDevice,
+            BridgeRingLine::DownloadingMetadata => {
+                return self
+                    .metadata
+                    .read(cx)
+                    .as_ref()
+                    .map_or(RingShare::Turning, |metadata| RingShare::Fixed(metadata.share));
+            }
+        };
+        RingShare::Followed { source: self.bar(line), turns_without_share: true }
     }
 
     pub fn apply_indicator(&self, indicator: BridgeSyncIndicator, cx: &mut App) {

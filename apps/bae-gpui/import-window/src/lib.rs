@@ -13,7 +13,6 @@ mod gpui_import_row;
 mod gpui_import_sidebar;
 mod gpui_import_tabs;
 mod gpui_import_window;
-mod identification_ring;
 mod import_bulk;
 mod import_candidate_commands;
 mod import_candidate_list_switch;

@@ -296,12 +296,9 @@
         h('div', { className: 'bae-m-filedet-head' }, h('span', { className: 'bae-ellipsis' }, props.name), h(Glyph, { set: P.glyphs, name: 'xcircle', size: 'medium', className: 'bae-muted', button: 'Close file details' })),
         h(P.FactsGrid, { facts: [['Folder', props.folder], ['Kind', props.kind], ['Format', props.format], ['Size', props.size]], numeric: 'Size' }));
     }
-    // A file's transfer ring in the Storage Manager's inspector, filling clockwise from the top in the accent over a hairline: `value` from 0 to 1, for a file moving to or from storage or one bae is pinning. `label` names the ring for VoiceOver; without one, the row around it names it.
+    // The progress ring: a file's transfer in the Storage Manager's inspector, the title bar's Activity button and the import list's identifying button. `value` from 0 to 1 fills it clockwise from the top in the accent over a hairline; `turns` turns a quarter arc in place of a share; with neither, the track alone shows. `label` names the ring for VoiceOver; without one, what surrounds it names it.
     function ProgressRing(props) {
-      var C = 2 * Math.PI * 6;
-      return h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', className: 'bae-accent', role: props.label ? 'img' : null, 'aria-label': props.label || null, 'aria-hidden': props.label ? null : true },
-        h('circle', { cx: 8, cy: 8, r: 6, fill: 'none', stroke: 'var(--hairline)', strokeWidth: 2 }),
-        h('circle', { cx: 8, cy: 8, r: 6, fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeDasharray: (C * Number(props.value)) + ' ' + C, transform: 'rotate(-90 8 8)' }));
+      return progressRing(16, props);
     }
     return {
       StorageWindow: StorageWindow, StorageToolbar: StorageToolbar, Table: Table, ReleaseCell: ReleaseCell,

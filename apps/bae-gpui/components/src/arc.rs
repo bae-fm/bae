@@ -5,7 +5,7 @@ use std::f32::consts::TAU;
 use gpui::{point, px, Background, PathBuilder, PathStyle, Pixels, Point, StrokeOptions, Window};
 
 /// Paints `share` of a circle's outline, clockwise from its top, as `stroke` says.
-pub fn paint_arc(
+pub(crate) fn paint_arc(
     center: Point<Pixels>,
     radius: Pixels,
     share: f32,

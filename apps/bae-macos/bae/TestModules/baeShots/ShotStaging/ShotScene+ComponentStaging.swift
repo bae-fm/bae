@@ -824,7 +824,7 @@ struct ActivityShot {
 
     var indicator: BridgeSyncIndicator {
         BridgeSyncIndicator(
-            spins: moving,
+            ring: moving ? .fills(line: .uploading) : nil,
             held: held,
             metadataWaiting: metadata?.wait != nil,
             failure: failure,

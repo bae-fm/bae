@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitStore
 import BaeKitViews
+import MacComponents
 import SwiftUI
 
 /// One file in the storage inspector, on one line: a mark for where its
@@ -187,11 +188,11 @@ private struct StorageFileMark: View {
                 StatusGlyph(problem.tone, name: Text(verbatim: problem.words))
             case .queued(let label):
                 Circle()
-                    .inset(by: TransferRingNSView.lineWidth)
+                    .inset(by: ProgressRingLayers.lineWidth)
                     .stroke(
                         Theme.textSecondary,
                         style: StrokeStyle(
-                            lineWidth: TransferRingNSView.lineWidth,
+                            lineWidth: ProgressRingLayers.lineWidth,
                             dash: [2, 2]
                         )
                     )
@@ -199,10 +200,12 @@ private struct StorageFileMark: View {
                     .accessibilityAddTraits(.isImage)
                     .accessibilityLabel(label)
             case .moving(let label, let source):
-                MacProgressRing(source: source)
-                    .accessibilityElement()
-                    .accessibilityAddTraits(.isImage)
-                    .accessibilityLabel(label)
+                MacProgressRing(
+                    .followed(source, turnsWithoutShare: false)
+                )
+                .accessibilityElement()
+                .accessibilityAddTraits(.isImage)
+                .accessibilityLabel(label)
             }
         }
         .countsLayout(countsBody)

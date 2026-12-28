@@ -44,13 +44,6 @@
       var counts = { Found: props.found || '0', Imported: props.imported || '0', Skipped: props.skipped || '0' };
       return h('div', { className: 'bae-m-isb-tabs', role: 'tablist' }, ['Found', 'Imported', 'Skipped'].map(function (t) { var on = t === tab; return h('span', { key: t, role: 'tab', 'aria-selected': on, 'aria-label': t + ', ' + counts[t], className: cx('bae-m-isb-tab', on && 'bae-m-isb-tab-on') }, h('span', null, t), h(StatusChip, { tone: on ? 'accent' : 'neutral' }, counts[t])); }));
     }
-    // The identifying ring: how much of the batch is identified (`value`, 0 to 1) in the accent, with round ends, over a strong hairline.
-    function identifyingRing(value) {
-      var C = 2 * Math.PI * 6;
-      return h('svg', { width: 14, height: 14, viewBox: '0 0 16 16', 'aria-hidden': true },
-        h('circle', { cx: 8, cy: 8, r: 6, fill: 'none', stroke: 'var(--hairline-strong)', strokeWidth: 2 }),
-        h('circle', { cx: 8, cy: 8, r: 6, fill: 'none', stroke: 'var(--accent)', strokeWidth: 2, strokeLinecap: 'round', strokeDasharray: (C * Number(value)) + ' ' + C, transform: 'rotate(-90 8 8)' }));
-    }
     // The import list's filter row: the Filter field, the narrowed count, then its buttons: the identifying ring (`identifying`, how far it has got), importing and scanning, each opening what it stands for, and the ⋯ menu with its dot while a filter is on (`filtered`).
     function ImportFilterRow(props) {
       var ind = function (label, className, child, extra) { return h('button', Object.assign({ type: 'button', className: cx('bae-plainbtn', 'bae-m-isb-ind', className), 'aria-label': label, title: label }, extra), child); };
@@ -59,7 +52,7 @@
         props.narrowed ? h('span', { className: 'bae-muted bae-num bae-m-detail' }, props.narrowed) : null,
         // Once text is typed, ⓧ empties the field.
         props.filter ? ind('Clear filter', 'bae-m-tertiary', h(Glyph, { set: P.glyphs, name: 'removefill', size: 'medium' })) : null,
-        props.identifying ? ind('Identifying', null, identifyingRing(props.identifying)) : null,
+        props.identifying ? ind('Identifying', null, h(P.ProgressRing, { value: props.identifying })) : null,
         props.importing ? ind('Importing…', 'bae-muted', h(Glyph, { set: P.glyphs, name: 'saveAs', size: 'medium' })) : null,
         // The button's name says what the spinner shows, so the spinner is not read on its own, as the app's button reads.
         props.scanning ? ind('Scanning folders', null, h('span', { 'aria-hidden': true, style: { display: 'flex' } }, h(P.Spinner, { size: 12 }))) : null,

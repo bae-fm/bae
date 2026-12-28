@@ -1,12 +1,13 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
 import SwiftUI
 
 /// The Activity button in the title bar: core's mark for what this device is
-/// doing, a small spinner or a pause symbol, a warning symbol while a problem
+/// doing, a progress ring or a pause symbol, a warning symbol while a problem
 /// the person hasn't dismissed is listed, both, or no button. Clicking it
 /// opens the Activity panel in a popover.
 struct MacActivityButton: View {
@@ -131,7 +132,7 @@ struct MacActivityButton: View {
     }
 }
 
-/// The spinner or the pause symbol, the warning, or both.
+/// The ring or the pause symbol, the warning, or both.
 private struct ActivityGlyph: View {
     @CountsBody(ActivityGlyph.self)
     private var countsBody
@@ -142,8 +143,8 @@ private struct ActivityGlyph: View {
     var body: some View {
         HStack(spacing: ThemeSpace.inline) {
             switch mark {
-            case .spinner:
-                MacSpinner.sized(14)
+            case .ring(let ring):
+                ActivityRing(ring: ring)
             case .pause:
                 Image(systemName: "pause.fill")
                     .themeIcon(.large)
@@ -156,6 +157,23 @@ private struct ActivityGlyph: View {
             }
         }
         .countsLayout(countsBody)
+    }
+}
+
+/// The button's ring. It reads the line core names, so a change of what that
+/// line's read says redraws the ring alone.
+private struct ActivityRing: View {
+    @CountsBody(ActivityRing.self)
+    private var countsBody
+
+    @Environment(SyncActivityStore.self)
+    private var store
+
+    let ring: BridgeActivityRing
+
+    var body: some View {
+        MacProgressRing(store.share(of: ring))
+            .countsLayout(countsBody)
     }
 }
 

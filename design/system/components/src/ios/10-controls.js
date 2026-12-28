@@ -1,6 +1,7 @@
   // ---- iOS ----
   var IosSpinner = Spinner('bae-i', 20);
   var IosProgress = Progress('bae-i');
+  function IosProgressRing(props) { return progressRing(20, props); }
 
   // The symbols SwiftUI on iPhone lays out in frames narrow or wide enough, against the Mac's, to move what is beside them: by name and size, in SF's `frames` form, measured at 3 pixels a point.
   var IOS_FRAMES = { forward: { 13: [29 / 3, 41 / 3, -0.03, 0.14] } };

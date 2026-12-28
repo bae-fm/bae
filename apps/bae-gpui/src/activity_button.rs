@@ -9,16 +9,16 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeIcon, ThemeRadius, ThemeSize, ThemeSpace},
-    BridgeActivityMark,
+    BridgeActivityMark, BridgeActivityRing,
 };
 use bae_gpui_bae_kit_services::ActivityProblems;
 use bae_gpui_bae_kit_views::{
     control::{help_tip, symbol, Control, OnReturn},
     leaf,
     view_work_counter::ViewWorkCounter,
-    AnchorBounds, GpuiSpinner, PopoverPlacement, PopoverRequest, PresentationId, StatusGlyph,
-    WindowAction,
+    AnchorBounds, PopoverPlacement, PopoverRequest, PresentationId, StatusGlyph, WindowAction,
 };
+use bae_gpui_components::{GpuiProgressRing, PROGRESS_RING_SIDE};
 use bae_gpui_storage_manager::QueuePauses;
 use gpui::{
     div, px, size, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
@@ -29,16 +29,17 @@ use crate::activity::{activity_problems, ActivityParts, GpuiActivity};
 
 /// The panel's width inside its popover, whose padding makes the face 360 wide.
 const PANEL_WIDTH: Pixels = px(332.);
-const SPINNER: Pixels = px(14.);
 
-/// A spinner while bytes move or metadata downloads, a pause symbol while a queue is held and it
-/// doesn't spin, or while metadata only waits and the panel is open, a warning symbol while a
-/// problem the person hasn't dismissed is listed, and no button otherwise. A press opens the
+/// A progress ring while bytes move or metadata downloads, a pause symbol while a queue is held
+/// and nothing moves, or while metadata only waits and the panel is open, a warning symbol while
+/// a problem the person hasn't dismissed is listed, and no button otherwise. A press opens the
 /// Activity panel under it.
 pub struct GpuiActivityButton {
     parts: ActivityParts,
     pauses: QueuePauses,
     problems: Entity<ActivityProblems>,
+    /// The ring of core's indicator, which keeps the share of the line it last filled by.
+    ring: Entity<GpuiProgressRing>,
     focus: FocusHandle,
     anchor: AnchorBounds,
     /// The popover this button opened last.
@@ -58,7 +59,7 @@ impl Glyphs {
     /// How wide the button is with these.
     fn width(self) -> Pixels {
         let mark = self.mark.map(|mark| match mark {
-            BridgeActivityMark::Spinner => SPINNER,
+            BridgeActivityMark::Ring { .. } => PROGRESS_RING_SIDE,
             BridgeActivityMark::Pause => GpuiThemeIcon::LARGE.symbol_size(),
         });
         let glyphs = [mark, self.attention.then(|| GpuiThemeIcon::LARGE.circle_symbol_size())];
@@ -71,10 +72,12 @@ impl Glyphs {
 }
 
 impl GpuiActivityButton {
-    /// How wide the button is at its widest, with the pause, which is wider than the spinner,
-    /// and the warning together.
+    /// How wide the button is at its widest, with the wider of the two marks and the warning
+    /// together.
     pub(crate) fn widest() -> Pixels {
-        Glyphs { mark: Some(BridgeActivityMark::Pause), attention: true }.width()
+        let width = |mark| Glyphs { mark: Some(mark), attention: true }.width();
+        let ring = BridgeActivityMark::Ring { ring: BridgeActivityRing::Turns };
+        width(ring).max(width(BridgeActivityMark::Pause))
     }
 
     /// `button` as a view of the width of what it shows and of the gap after it, which GPUI
@@ -100,10 +103,14 @@ impl GpuiActivityButton {
         cx: &mut Context<Self>,
     ) -> Self {
         let problems = activity_problems(&parts, cx);
+        let ring = cx.new(|cx| GpuiProgressRing::new(parts.look.theme.clone(), cx));
         cx.observe_in(parts.activity.indicator(), window, |button, _, window, cx| {
+            button.show_ring(cx);
             button.changed(window, cx)
         })
         .detach();
+        // The ring fills by this line's share while the indicator names it.
+        cx.observe(parts.activity.metadata(), |button, _, cx| button.show_ring(cx)).detach();
         cx.observe_in(&problems, window, |button, _, window, cx| button.changed(window, cx))
             .detach();
         cx.observe(&parts.look.strings, |_, _, cx| cx.notify()).detach();
@@ -113,15 +120,28 @@ impl GpuiActivityButton {
         })
         .detach();
         cx.on_release_in(window, Self::close).detach();
-        Self {
+        let mut button = Self {
             parts,
             pauses,
             problems,
+            ring,
             focus: cx.focus_handle(),
             anchor: AnchorBounds::default(),
             presented: None,
             panel_open: false,
-        }
+        };
+        button.show_ring(cx);
+        button
+    }
+
+    /// Give the ring what the indicator's ring now shows.
+    fn show_ring(&mut self, cx: &mut Context<Self>) {
+        let indicator = self.parts.activity.indicator().read(cx).as_ref();
+        let Some(ring) = indicator.and_then(|indicator| indicator.ring) else {
+            return;
+        };
+        let share = self.parts.activity.share(ring, cx);
+        self.ring.update(cx, |ring, cx| ring.show(share, cx));
     }
 
     /// What the button shows, or `None` when there is no button.
@@ -205,21 +225,22 @@ impl GpuiActivityButton {
             .justify_center()
             .gap(ThemeSpace::INLINE)
             .rounded(ThemeRadius::CONTROL)
-            .children(glyphs.mark.map(|mark| {
-                match mark {
-                    BridgeActivityMark::Spinner => div()
-                        .debug_selector(|| "activity-button-spinner".into())
-                        .child(GpuiSpinner::unread(theme).sized(SPINNER)),
-                    BridgeActivityMark::Pause => {
-                        let primary = theme.color(GpuiThemeColor::TEXT_PRIMARY);
-                        let pause = symbol(
-                            "pause.svg",
-                            GpuiThemeIcon::LARGE.symbol_size(),
-                            theme.color(GpuiThemeColor::TEXT_SECONDARY),
-                        )
-                        .group_hover("activity-button", move |style| style.text_color(primary));
-                        div().debug_selector(|| "activity-button-pause".into()).child(pause)
-                    }
+            .children(glyphs.mark.map(|mark| match mark {
+                BridgeActivityMark::Ring { .. } => {
+                    let room = size(PROGRESS_RING_SIDE, PROGRESS_RING_SIDE);
+                    div()
+                        .debug_selector(|| "activity-button-ring".into())
+                        .child(leaf(self.ring.clone(), room))
+                }
+                BridgeActivityMark::Pause => {
+                    let primary = theme.color(GpuiThemeColor::TEXT_PRIMARY);
+                    let pause = symbol(
+                        "pause.svg",
+                        GpuiThemeIcon::LARGE.symbol_size(),
+                        theme.color(GpuiThemeColor::TEXT_SECONDARY),
+                    )
+                    .group_hover("activity-button", move |style| style.text_color(primary));
+                    div().debug_selector(|| "activity-button-pause".into()).child(pause)
                 }
             }))
             .children(warning);

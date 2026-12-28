@@ -6,8 +6,10 @@ import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeMetadataWait
+import uniffi.bae_bridge_sync.BridgeActivityRing
 import uniffi.bae_bridge_sync.BridgeDownloadQueueActivity
 import uniffi.bae_bridge_sync.BridgeMetadataActivity
+import uniffi.bae_bridge_sync.BridgeRingLine
 import uniffi.bae_bridge_sync.BridgeSyncIndicator
 import uniffi.bae_bridge_sync.BridgeTransferBatch
 import uniffi.bae_bridge_sync.BridgeUploadQueueActivity
@@ -21,7 +23,7 @@ internal data class PreviewActivity(
 /** Sync with nothing moving, held or failing. */
 internal val idleActivity =
     PreviewActivity(
-        indicator = BridgeSyncIndicator(spins = false, held = false, metadataWaiting = false, failure = null, fullDisk = null),
+        indicator = BridgeSyncIndicator(ring = null, held = false, metadataWaiting = false, failure = null, fullDisk = null),
         lines = TransferLines(syncing = false, uploads = null, pins = null, metadata = null),
     )
 
@@ -31,7 +33,7 @@ internal fun PreviewData.syncActivity(needsAttention: Boolean): PreviewActivity 
     PreviewActivity(
         indicator =
             BridgeSyncIndicator(
-                spins = true,
+                ring = BridgeActivityRing.Fills(BridgeRingLine.UPLOADING),
                 held = false,
                 metadataWaiting = false,
                 failure =
@@ -69,7 +71,13 @@ internal fun PreviewActivity.withFailure(failure: BridgeException?) = copy(indic
 /** The activity with the Downloading metadata line, three of twelve people done, waiting for [wait] when it names one. */
 internal fun PreviewActivity.withMetadata(wait: BridgeMetadataWait? = null) =
     copy(
-        indicator = indicator.copy(spins = indicator.spins || wait == null, metadataWaiting = wait != null),
+        indicator =
+            indicator.copy(
+                ring =
+                    indicator.ring
+                        ?: BridgeActivityRing.Fills(BridgeRingLine.DOWNLOADING_METADATA).takeIf { wait == null },
+                metadataWaiting = wait != null,
+            ),
         lines = lines.copy(metadata = BridgeMetadataActivity(BridgeTransferBatch(done = 3u, total = 12u), share = 0.25, wait = wait)),
     )
 

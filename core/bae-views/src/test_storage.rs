@@ -11,9 +11,22 @@ pub fn run_on_library_with_storage(
         + Send
         + 'static,
 ) {
+    let clock: coven::ClockRef = std::sync::Arc::new(coven::SystemClock);
+    run_on_library_with_storage_on(clock, schema, test);
+}
+
+/// [`run_on_library_with_storage`] on `clock`, such as a stopped one, so that
+/// a file's retry never comes.
+pub fn run_on_library_with_storage_on(
+    clock: coven::ClockRef,
+    schema: &'static bae_store::Schema,
+    test: impl AsyncFnOnce(&bae_store::Store, &coven::MemoryStorage, &bae_util::test_files::TestFolder)
+        + Send
+        + 'static,
+) {
     bae_store::test_devices::on_device_runtime(async move || {
         let dir = bae_util::test_files::TestFolder::new();
-        let sources = bae_store::TestSources::system();
+        let sources = bae_store::TestSources::on(&clock);
         let storage = std::sync::Arc::new(
             coven::MemoryStorage::builder().clock(sources.clock().clone()).build().unwrap(),
         );

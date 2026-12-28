@@ -3,7 +3,7 @@
 //! panel's Syncing changes line, and the Uploading, Pinning, Moving to this
 //! device and Downloading metadata lines.
 
-use crate::types::BridgeDownloadQueueActivity;
+use crate::types::{BridgeActivityRing, BridgeDownloadQueueActivity, BridgeRingLine};
 use bae_bridge_shared::BridgeError;
 use bae_bridge_shared::BridgeMetadataWait;
 use bae_bridge_shared::{BridgeQueueWait, BridgeUploadQueueWait};
@@ -14,19 +14,40 @@ use bae_sync_status::full_disk::FullDiskCauses;
 use bae_sync_status::sync_status::fragments::CurrentSyncStatus;
 use bae_transfers::DownloadKind;
 
-// Whether the indicator spins, whether a queue is held with its line showing,
-// and whether metadata only waits: one row. It spins while this process sends
-// a file, the download queue downloads a release or people's data downloads,
-// which it does while anyone is left to download and nothing makes the
-// downloads wait. A queue is held while it has a wait, a line of its own shows
-// (the upload batch or a download batch holds a release) and the indicator
-// doesn't spin.
+// Whether anything moves, the first transfer line that does, whether a queue is
+// held with its line showing, and whether metadata only waits: one row.
+// Something moves while this process sends a file, the download queue downloads
+// a release or people's data downloads, which it does while anyone is left to
+// download and nothing makes the downloads wait. `moving_line` names the first
+// line that moves in the panel's order, NULL while what moves counts in no
+// line: Uploading while a release's file is being sent and nothing holds the
+// upload queue; Pinning or Moving to this device while the release downloading
+// is of that kind and nothing holds the download queue; Downloading metadata
+// while people's data downloads. A queue is held while it has a wait, a line of
+// its own shows (the upload batch or a download batch holds a release) and
+// nothing moves.
 coven::fragment!(
-    TransferMovement { spins: bool, held: bool, metadata_waiting: bool },
+    TransferMovement {
+        moves: bool,
+        moving_line: Option<String>,
+        held: bool,
+        metadata_waiting: bool,
+    },
     r#"
-    SELECT (sending.upload_sending OR downloads.download_moving
-            OR (people.metadata_queued AND people.metadata_wait IS NULL)) AS spins,
-           NOT (sending.upload_sending OR downloads.download_moving
+    SELECT (sending.upload_sending OR downloads.download_active_kind IS NOT NULL
+            OR (people.metadata_queued AND people.metadata_wait IS NULL)) AS moves,
+           CASE
+               WHEN sending.release_file_sending AND uploads.upload_wait IS NULL
+                   THEN 'uploading'
+               WHEN downloads.download_active_kind = 'pin' AND downloads.download_wait IS NULL
+                   THEN 'pinning'
+               WHEN downloads.download_active_kind = 'move_to_this_device'
+                    AND downloads.download_wait IS NULL
+                   THEN 'moving_to_this_device'
+               WHEN people.metadata_queued AND people.metadata_wait IS NULL
+                   THEN 'downloading_metadata'
+           END AS moving_line,
+           NOT (sending.upload_sending OR downloads.download_active_kind IS NOT NULL
                 OR (people.metadata_queued AND people.metadata_wait IS NULL))
                AND ((uploads.upload_wait IS NOT NULL AND batch.upload_total > 0)
                     OR (downloads.download_wait IS NOT NULL
@@ -44,19 +65,20 @@ coven::fragment!(
 );
 
 // What the activity indicator shows: sync's failure, the full disk that
-// stopped a write, whether it spins, whether it shows the pause symbol and
-// whether metadata only waits, which keeps an open panel's indicator there.
+// stopped a write, its ring, whether it shows the pause symbol and whether
+// metadata only waits, which keeps an open panel's indicator there.
 // The Activity panel lists the failure and the full disk under Needs attention
 // from this read too. Each line's bar is not part of it: the bar changes with
 // each part a provider confirms or a download receives, and travels on the
-// Activity bars' stream. The indicator spins while bytes move or metadata
+// Activity bars' stream. The ring shows while bytes move or metadata
 // downloads, not while a queue only holds work: a pass alone doesn't count,
 // since one runs every half minute while idle and would blink the indicator
 // for nothing.
 coven::read!(
     SyncIndicatorShown
     record Option<BridgeSyncIndicator> {
-        spins = movement.spins,
+        ring: Option<crate::BridgeActivityRing> =
+            crate::reads::sync_activity::ring(movement.moves, movement.moving_line)?,
         held = movement.held,
         metadata_waiting = movement.metadata_waiting,
         failure: Option<bae_bridge_shared::BridgeError> =
@@ -172,6 +194,27 @@ coven::read!(
     WHERE batch.total > 0
 "#
 );
+
+/// The indicator's ring while something `moves`: it fills as far as
+/// `moving_line`'s bar, or turns while what moves counts in no line.
+pub(crate) fn ring(
+    moves: bool,
+    moving_line: Option<String>,
+) -> Result<Option<BridgeActivityRing>, DbError> {
+    let line = moving_line
+        .map(|name| match name.as_str() {
+            "uploading" => Ok(BridgeRingLine::Uploading),
+            "pinning" => Ok(BridgeRingLine::Pinning),
+            "moving_to_this_device" => Ok(BridgeRingLine::MovingToThisDevice),
+            "downloading_metadata" => Ok(BridgeRingLine::DownloadingMetadata),
+            _ => Err(DbError::unreadable("the activity ring's line", &name)),
+        })
+        .transpose()?;
+    Ok(moves.then(|| match line {
+        Some(line) => BridgeActivityRing::Fills { line },
+        None => BridgeActivityRing::Turns,
+    }))
+}
 
 /// Sync's failure, such as being offline; `None` while sync has none.
 pub(crate) fn failure(current: CurrentSyncStatus) -> Result<Option<BridgeError>, DbError> {

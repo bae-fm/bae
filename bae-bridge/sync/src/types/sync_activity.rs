@@ -46,12 +46,33 @@ pub struct BridgeDownloadQueueActivity {
     pub paused: bool,
 }
 
+/// A transfer line of the Activity panel whose share the Activity button's ring
+/// can show, in the panel's order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeRingLine {
+    Uploading,
+    Pinning,
+    MovingToThisDevice,
+    DownloadingMetadata,
+}
+
+/// The ring the Activity button shows while files move or metadata downloads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeActivityRing {
+    /// It fills as far as `line`'s bar in the Activity panel, the first line
+    /// that moves.
+    Fills { line: BridgeRingLine },
+    /// Its arc turns: what moves counts in no line, as a cover being uploaded
+    /// does.
+    Turns,
+}
+
 /// The mark the Activity button shows for what this device is doing, beside
 /// the warning mark of a problem.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeActivityMark {
     /// Files move or metadata downloads.
-    Spinner,
+    Ring { ring: BridgeActivityRing },
     /// A queue is held, or metadata only waits while the Activity panel is
     /// open.
     Pause,
@@ -66,8 +87,8 @@ pub fn bridge_activity_mark(
     indicator: BridgeSyncIndicator,
     panel_open: bool,
 ) -> Option<BridgeActivityMark> {
-    if indicator.spins {
-        Some(BridgeActivityMark::Spinner)
+    if let Some(ring) = indicator.ring {
+        Some(BridgeActivityMark::Ring { ring })
     } else if indicator.held || (panel_open && indicator.metadata_waiting) {
         Some(BridgeActivityMark::Pause)
     } else {

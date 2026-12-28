@@ -30,6 +30,8 @@ kt_jvm_library(
         "AndroidPlaceholderRow.kt",
         "AndroidProgress.kt",
         "AndroidProgressBarView.kt",
+        "AndroidProgressRing.kt",
+        "AndroidProgressRingView.kt",
         "AndroidQRScanner.kt",
         "AndroidRadio.kt",
         "AndroidRow.kt",

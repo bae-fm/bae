@@ -25,8 +25,8 @@ pulled_read! {
 }
 
 pulled_read! {
-    /// What the activity indicator shows: sync's failure, whether it spins
-    /// and whether it shows the pause symbol.
+    /// What the activity indicator shows: sync's failure, its ring and whether
+    /// it shows the pause symbol.
     SyncIndicatorSubscription:
         LiveValues<BridgeSyncIndicator> => BridgeSyncIndicator,
     converted by std::convert::identity,

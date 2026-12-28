@@ -34,7 +34,7 @@ pub use records::{
 pub(crate) use storage::download_queue_until;
 pub use storage::{
     connect_storage, move_to_this_device_and_wait, remove_uploaded_file, storage_library,
-    storage_library_within,
+    storage_library_with_installation, storage_library_within,
 };
 
 use crate::{CancellationToken, LibraryManager};

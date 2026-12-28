@@ -57,6 +57,7 @@ extension ShotScene {
             iosPinsAtOnceScenes,
             iosPlaylistHeaderScenes,
             iosProgressScenes,
+            iosProgressRingScenes,
             iosPullDownButtonScenes,
             iosQRScannerScenes,
             iosQueueSectionScenes,

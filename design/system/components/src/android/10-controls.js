@@ -1,6 +1,7 @@
   // ---- macOS ----
   var AndroidSpinner = Spinner('bae-a', 24);
   var AndroidProgress = Progress('bae-a');
+  function AndroidProgressRing(props) { return progressRing(16, props); }
   var AndroidAccentPicker = accentPicker('bae-a-accents', false);
 
   // ---- Android ----

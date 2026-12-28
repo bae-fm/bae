@@ -10,6 +10,7 @@ baekit_swift_library(
         "FastValueGlide.swift",
         "LatestValues.swift",
         "OutboxStore.swift",
+        "ProgressRingLayers.swift",
         "QueuePlaybackContext.swift",
         "Recorded.swift",
         "ReleaseDetail.swift",

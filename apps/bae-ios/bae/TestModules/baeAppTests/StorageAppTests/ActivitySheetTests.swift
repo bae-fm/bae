@@ -60,7 +60,7 @@ final class ActivitySheetTests: HostedTestCase {
     /// The indicator while metadata downloads, or while the downloads wait.
     private func metadataIndicator(waits: Bool) -> BridgeSyncIndicator {
         BridgeSyncIndicator(
-            spins: !waits,
+            ring: waits ? nil : .fills(line: .downloadingMetadata),
             held: false,
             metadataWaiting: waits,
             failure: nil,
@@ -206,7 +206,7 @@ final class ActivitySheetTests: HostedTestCase {
         let library = FakeLibrary()
         library.handle.fakeSync.syncIndicator.values.owe(
             BridgeSyncIndicator(
-                spins: false,
+                ring: nil,
                 held: false,
                 metadataWaiting: false,
                 failure: nil,
@@ -257,7 +257,7 @@ final class ActivitySheetTests: HostedTestCase {
     private func showSyncFailure(in library: FakeLibrary) {
         library.handle.fakeSync.syncIndicator.values.owe(
             BridgeSyncIndicator(
-                spins: false,
+                ring: nil,
                 held: false,
                 metadataWaiting: false,
                 failure: .Diagnostic(
