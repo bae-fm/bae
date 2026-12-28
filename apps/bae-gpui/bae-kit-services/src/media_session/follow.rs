@@ -26,14 +26,21 @@ pub struct MediaPublication {
 type Publish = dyn FnMut(MediaPublication, &mut App);
 type Report = dyn Fn(MediaError, &mut App);
 
+/// The cover of the play that the session shows.
+struct Cover {
+    occurrence: u64,
+    image: BridgeImageRef,
+    /// None until the image store answers, and when it has no picture to give.
+    picture: Option<Arc<RenderImage>>,
+    _load: Task<()>,
+}
+
 /// Projects what the playback store shows onto the system session.
 pub struct MediaSession {
     playback: MediaControlService,
     publish: Box<Publish>,
     report: Box<Report>,
-    artwork: Option<Arc<RenderImage>>,
-    cover: Option<(u64, BridgeImageRef)>,
-    artwork_task: Option<Task<()>>,
+    cover: Option<Cover>,
     commands: Option<Task<()>>,
     reads: Vec<Subscription>,
     now: Box<dyn Fn() -> i64>,
@@ -114,9 +121,7 @@ impl MediaSession {
                 playback: MediaControlService::new(occurrences),
                 publish: Box::new(publish),
                 report: Box::new(report),
-                artwork: None,
                 cover: None,
-                artwork_task: None,
                 commands: Some(commands),
                 reads: Vec::new(),
                 now: Box::new(now),
@@ -179,36 +184,33 @@ impl MediaSession {
             }
             _ => None,
         });
-        if self.cover == next {
+        let shown = self.cover.as_ref().map(|cover| (cover.occurrence, &cover.image));
+        if shown == next.as_ref().map(|(occurrence, image)| (*occurrence, image)) {
             return;
         }
-        self.artwork_task = None;
-        self.artwork = None;
-        self.cover = next.clone();
-        if let Some(cover) = next {
-            let source = BridgeCoverImageSource::Library { image: cover.1.clone() };
+        self.cover = next.map(|(occurrence, image)| {
+            let source = BridgeCoverImageSource::Library { image: image.clone() };
             // The system's media controls get the whole picture.
             let request =
                 images.request(source.into(), 512, BridgePictureFit::Contain, ImageTurn::Visible);
-            self.artwork_task = Some(request.present(cx, move |session, result, cx| {
-                if session.cover.as_ref() != Some(&cover) {
-                    return;
-                }
+            let load = request.present(cx, |session: &mut Self, result, cx| {
                 // A cover that can't be loaded is no error of the system's session, which
                 // shows the track with no picture. The image store logs the failure.
-                if let Ok(Some(image)) = result {
-                    session.artwork = Some(image);
+                if let Ok(Some(picture)) = result {
+                    let cover = session.cover.as_mut().expect("a cover's load is dropped with it");
+                    cover.picture = Some(picture);
                     session.publish(false, cx);
                 }
-            }));
-        }
+            });
+            Cover { occurrence, image, picture: None, _load: load }
+        });
     }
 
     fn publish(&mut self, timeline_changed: bool, cx: &mut App) {
         (self.publish)(
             MediaPublication {
                 playback: self.playback.current().cloned(),
-                artwork: self.artwork.clone(),
+                artwork: self.cover.as_ref().and_then(|cover| cover.picture.clone()),
                 timeline_changed,
             },
             cx,
@@ -219,8 +221,6 @@ impl MediaSession {
         self.commands = None;
         self.reads.clear();
         self.cover = None;
-        self.artwork_task = None;
-        self.artwork = None;
         self.playback = MediaControlService::default();
         self.publish(false, cx);
     }
