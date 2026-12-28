@@ -6,7 +6,7 @@ load("@rules_java//java:java_library.bzl", "java_library")
 load("@rules_python//python:defs.bzl", "py_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//bazel:check_packages.bzl", "PACKAGES")
-load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:check_srcs.bzl", "check_srcs", "ignored_by_git")
 load("//bazel:gpui_theme_assets.bzl", "gpui_theme_assets")
 load("//bazel/deps:third_party_notices.bzl", "third_party_fonts")
 load("//bazel:mac.bzl", "mac_sh_binary")
@@ -341,7 +341,7 @@ py_test(
 # (@shots_take) and of a shots selection (@shots_selection) name it.
 filegroup(
     name = "shots_inputs",
-    srcs = glob(["design/**"]) + [
+    srcs = glob(["design/**"], exclude = ignored_by_git()) + [
         ".shots",
         "//apps/bae-android/app:shots_declared",
         "//apps/bae-gpui/component-shots:check_srcs_rs",

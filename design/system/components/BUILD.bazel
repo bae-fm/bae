@@ -1,4 +1,4 @@
-load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:check_srcs.bzl", "check_srcs", "ignored_by_git")
 
 # The package exists so that a file here reaches only the checks of its kind,
 # not every check that reads a kind the root package holds.
@@ -10,6 +10,6 @@ check_srcs()
 # (//:shots_inputs).
 filegroup(
     name = "files",
-    srcs = glob(["**"], exclude = ["BUILD.bazel"]),
+    srcs = glob(["**"], exclude = ["BUILD.bazel"] + ignored_by_git()),
     visibility = ["//:__pkg__"],
 )

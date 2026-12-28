@@ -159,13 +159,18 @@ def _within(patterns, package):
             within.append(pattern[len(package) + 1:])
     return within
 
+def ignored_by_git():
+    """The files of the calling package that git ignores, as globs within it,
+    for the `exclude` of a glob that would take in what a checkout generates."""
+    return _within(IGNORED, native.package_name())
+
 def check_srcs():
     """Declares `check_srcs_<kind>` for each kind of file the package holds:
     its files of that kind that git does not ignore. It fails when
     bazel/check_packages.bzl names other kinds for the package, since the
     aggregates read that list."""
     package = native.package_name()
-    ignored = _within(IGNORED, package)
+    ignored = ignored_by_git()
     tracked_folders = _within(TRACKED_UNDER_IGNORED, package)
     held = []
     for kind, patterns in KINDS.items():
