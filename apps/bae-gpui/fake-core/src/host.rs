@@ -304,9 +304,8 @@ pub struct FakeLibrary {
     pub upcoming_given: FakeUpcoming,
     /// What each other write of a playlist answers.
     pub playlist_write: Option<Result<(), BridgeError>>,
-    /// What each command of the download queue answers: a pin, an unpin, a pause, a cancel and a
-    /// retry. Without it such a command fails the test.
-    pub download_write: Option<Result<(), BridgeError>>,
+    /// What each command of the download queue answers.
+    pub download_answers: Mutex<crate::FakeDownloadAnswers>,
     /// Whether each release an unpin names stopped offering it before core's write, so the
     /// unpin runs on none.
     pub unpin_runs_on_nothing: bool,
@@ -342,6 +341,11 @@ impl FakeLibrary {
             library.name = Some(name);
         }
         library
+    }
+
+    /// Supply the answers of the download commands that the test runs.
+    pub fn answer_downloads(&self, supply: impl FnOnce(&mut crate::FakeDownloadAnswers)) {
+        supply(&mut self.download_answers.lock().unwrap());
     }
 
     /// Core's answer to the read of the download counts: an empty queue that
@@ -444,7 +448,7 @@ impl FakeLibrary {
             playlist_create: None,
             upcoming_given: FakeUpcoming::default(),
             playlist_write: None,
-            download_write: None,
+            download_answers: Mutex::default(),
             unpin_runs_on_nothing: false,
             up_next: Ok(Vec::new()),
             repeat_mode: BridgeRepeatMode::Off,

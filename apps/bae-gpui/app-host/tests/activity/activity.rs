@@ -65,6 +65,8 @@ enum Asked {
 
 struct Activity {
     layers: LayerWindow<ActivityHost>,
+    /// The library, through which a test answers its commands.
+    library: Arc<FakeLibrary>,
     /// The library's sync, which its pauses reach too.
     sync: Arc<FakeSync>,
     subsonic: Entity<SubsonicStore>,
@@ -75,9 +77,8 @@ impl Activity {
     /// The button over a library that is up to date, or over one whose switch to another library
     /// failed with `load`.
     async fn open(load: Option<LoadError>) -> Self {
-        let mut library = FakeLibrary::new("library-1");
-        library.download_write = Some(Ok(()));
-        let host = Arc::new(FakeBridgeHost::with_library(library));
+        let host = Arc::new(FakeBridgeHost::with_library(FakeLibrary::new("library-1")));
+        let answered = host.libraries[0].clone();
         // The window's app answers on the library's line, so that it settles the pause calls.
         let mut screen = FakeBridgeHost::empty_device();
         screen.line = host.line.clone();
@@ -145,7 +146,7 @@ impl Activity {
         .await;
         layers.component.app.also_await(move |_| unanswered.value());
         layers.component.app.settle().unwrap();
-        Self { layers, sync, subsonic, asked }
+        Self { layers, library: answered, sync, subsonic, asked }
     }
 
     /// Hand on one answer core pushes, and hold the window to the draws that show it.

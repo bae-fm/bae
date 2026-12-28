@@ -139,7 +139,9 @@ pub use {
         StockStorage,
     },
     track_lists::FakeTrackLists,
-    transfers::{FakeAppHandleDownloads, FakeDownloads, FakeOutbox, FakeReleaseEditor},
+    transfers::{
+        FakeAppHandleDownloads, FakeDownloadAnswers, FakeDownloads, FakeOutbox, FakeReleaseEditor,
+    },
     works::FakeWorkReads,
 };
 

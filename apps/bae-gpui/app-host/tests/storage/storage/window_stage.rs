@@ -122,6 +122,8 @@ pub(super) struct WindowStage {
     /// The failures the store reported, which the window's alert shows.
     pub errors: Rc<RefCell<Vec<BridgeError>>>,
     _feeds: Box<dyn std::any::Any>,
+    /// The library that the window reaches, through which a test answers its commands.
+    pub library: Arc<FakeLibrary>,
     /// Where the window keeps its columns, deleted with the test.
     preferences: tempfile::TempDir,
 }
@@ -247,10 +249,10 @@ impl WindowStage {
         let selected: BTreeSet<String> = selected.iter().map(|index| id(*index)).collect();
         let errors: Rc<RefCell<Vec<BridgeError>>> = Rc::default();
         let reported = errors.clone();
-        let mut library = FakeLibrary::new("storage");
-        library.download_write = Some(Ok(()));
+        let library = FakeLibrary::new("storage");
         let save_preset = library.seed.as_ref().unwrap().saving.last_save_preset.clone();
-        let handle = window.app.host.prepared(Arc::new(library)).open(false).unwrap();
+        let library = Arc::new(library);
+        let handle = window.app.host.prepared(library.clone()).open(false).unwrap();
         let count = UnansweredCount::default();
         let awaited = count.clone();
         window.app.also_await(move |_| awaited.value());
@@ -337,6 +339,7 @@ impl WindowStage {
             uploads,
             errors,
             _feeds,
+            library,
             preferences,
         }
     }

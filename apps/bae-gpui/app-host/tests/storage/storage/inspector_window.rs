@@ -73,6 +73,8 @@ impl Render for InspectorWindow {
 pub(super) struct InspectorTest {
     pub(super) view: ComponentWindow<InspectorWindow>,
     pub(super) handle: Arc<FakeAppHandle>,
+    /// The library that the window reaches, through which a test answers its commands.
+    pub(super) library: Arc<FakeLibrary>,
     pub(super) storage: FakeStorage,
     pub(super) inspector: Entity<StorageInspector>,
     /// The shares of the files being sent.
@@ -85,10 +87,9 @@ impl InspectorTest {
     pub(super) async fn open(value: BridgeStorageInspector) -> Self {
         let mut app = FakeApp::open(bae_gpui_fake_core::FakeBridgeHost::empty_device()).await;
         let line = app.host.line.clone();
-        let mut library = FakeLibrary::new("storage");
-        library.download_write = Some(Ok(()));
-        let library = Arc::new(library);
-        let handle = app.host.prepared(library).open(false).expect("the fake library opens");
+        let library = Arc::new(FakeLibrary::new("storage"));
+        let handle =
+            app.host.prepared(library.clone()).open(false).expect("the fake library opens");
         let mut storage = FakeStorage::new(line.clone());
         storage.rows = vec![storage_row(RELEASE)];
         let count = UnansweredCount::default();
@@ -153,7 +154,8 @@ impl InspectorTest {
             InspectorWindow { root, stack, _error_alert: error_alert, pane }
         })
         .await;
-        let mut test = Self { view, handle, storage, inspector, shares, _share_feed: share_feed };
+        let mut test =
+            Self { view, handle, library, storage, inspector, shares, _share_feed: share_feed };
         test.view.app.counted(
             WorkBudget::discrete("Select a release")
                 .allow_draws(4, "The pane draws as the selection and then the release answer"),

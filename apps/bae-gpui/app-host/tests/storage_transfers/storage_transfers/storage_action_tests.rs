@@ -92,6 +92,7 @@ async fn cancelled_move_to_cloud_moves_nothing(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn pins_the_selection_in_one_call(_cx: &mut TestAppContext) {
     let mut actions = Actions::open(|_, _| {}).await;
+    actions.library.answer_downloads(|answers| answers.pin = Some(Ok(())));
     let selected = actions.selected(&["a", "b"], BridgeReleaseStorageAction::Pin);
     actions.run_on(BridgeReleaseStorageAction::Pin, selected.targets());
     assert_eq!(
@@ -245,13 +246,9 @@ async fn cancels_each_releases_transition(_cx: &mut TestAppContext) {
 const RAN_ON_NOTHING: Option<&str> =
     Some("Nothing changed. This action no longer applies to what you chose.");
 
-/// A storage runner whose core finds that each release stopped offering its action.
+/// A storage runner whose core finds that each release stopped offering its move.
 async fn open_actions_that_run_on_nothing() -> Actions {
-    Actions::open(|library, editor| {
-        library.unpin_runs_on_nothing = true;
-        editor.runs_on_nothing = true;
-    })
-    .await
+    Actions::open(|_, editor| editor.runs_on_nothing = true).await
 }
 
 #[gpui::test]
@@ -265,7 +262,8 @@ async fn a_move_to_cloud_that_ran_on_no_release_says_so(_cx: &mut TestAppContext
 
 #[gpui::test]
 async fn an_unpin_that_ran_on_no_release_says_so(_cx: &mut TestAppContext) {
-    let mut actions = open_actions_that_run_on_nothing().await;
+    let mut actions = Actions::open(|library, _| library.unpin_runs_on_nothing = true).await;
+    actions.library.answer_downloads(|answers| answers.unpin = Some(Ok(())));
     actions.run(BridgeReleaseStorageAction::Unpin, "a", "Low Tide Hours");
     actions.stage.input("Unpin", |window| window.click("alert-answer-0"));
     assert_eq!(actions.error().as_deref(), RAN_ON_NOTHING);

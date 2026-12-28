@@ -63,8 +63,8 @@ async fn pausing_uploads_shows_the_uploads_badge(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn pausing_downloads_shows_the_downloads_badge(_cx: &mut TestAppContext) {
-    let mut library = FakeLibrary::new("library-1");
-    library.download_write = Some(Ok(()));
+    let library = FakeLibrary::new("library-1");
+    library.answer_downloads(|answers| answers.pause = Some(Ok(())));
     let mut settings = pane_over(library).await;
 
     let budget = WorkBudget::discrete("pausing_downloads_shows_the_downloads_badge")

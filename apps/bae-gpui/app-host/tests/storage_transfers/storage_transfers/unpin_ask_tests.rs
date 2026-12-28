@@ -18,6 +18,7 @@ fn unpinned(releases: &str) -> RecordedCall {
 #[gpui::test]
 async fn asks_only_while_the_setting_is_on(_cx: &mut TestAppContext) {
     let mut actions = Actions::open(|_, _| {}).await;
+    actions.library.answer_downloads(|answers| answers.unpin = Some(Ok(())));
     actions.run(BridgeReleaseStorageAction::Unpin, "a", "Low Tide Hours");
     assert!(actions.calls(UNPINNING).is_empty());
     actions.stage.input("Cancel", |window| window.click("alert-answer-1"));
@@ -35,6 +36,7 @@ async fn asks_only_while_the_setting_is_on(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn ticked_box_turns_the_setting_off_and_then_unpins(_cx: &mut TestAppContext) {
     let mut actions = Actions::open(|_, _| {}).await;
+    actions.library.answer_downloads(|answers| answers.unpin = Some(Ok(())));
     let selected = actions.selected(&["a", "b"], BridgeReleaseStorageAction::Unpin);
     actions.run_on(BridgeReleaseStorageAction::Unpin, selected.targets());
     actions.stage.input("Tick the box", |window| window.click("alert-suppression"));
@@ -64,6 +66,7 @@ async fn failed_setting_stops_the_unpin(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn alert_has_its_names_and_starts_on_unpin(_cx: &mut TestAppContext) {
     let mut actions = Actions::open(|_, _| {}).await;
+    actions.library.answer_downloads(|answers| answers.unpin = Some(Ok(())));
     actions.stage.input.activate_accessibility();
     actions.run(BridgeReleaseStorageAction::Unpin, "a", "Low Tide Hours");
     let message = actions.stage.input.alert_message().expect("the alert is open");

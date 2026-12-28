@@ -78,6 +78,7 @@ async fn a_pause_sends_the_opposite_of_what_the_line_shows(_cx: &mut TestAppCont
 #[gpui::test]
 async fn a_pin_or_move_line_pauses_downloads(_cx: &mut TestAppContext) {
     let mut activity = Activity::open(None).await;
+    activity.library.answer_downloads(|answers| answers.pause = Some(Ok(())));
     activity.indicator(true, None);
     activity.push("Deliver the Pinning line", |sync| sync.pinning.owe(Ok(Some(downloads(false)))));
     activity.open_panel();

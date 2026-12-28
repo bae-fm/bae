@@ -48,9 +48,7 @@ struct Footer {
 impl Footer {
     /// A footer over `queues`, whose pauses reach a fake library of its own.
     async fn open(queues: StorageQueues) -> Self {
-        let mut library = FakeLibrary::new("library-1");
-        library.download_write = Some(Ok(()));
-        let host = Arc::new(FakeBridgeHost::with_library(library));
+        let host = Arc::new(FakeBridgeHost::with_library(FakeLibrary::new("library-1")));
         // The window's app answers on the library's line, so that it settles the pause calls.
         let mut screen = FakeBridgeHost::empty_device();
         screen.line = host.line.clone();
@@ -145,6 +143,7 @@ fn has_control(footer: &mut Footer, name: &str) -> bool {
 #[gpui::test]
 async fn a_pause_sends_one_call_and_shows_paused_in_place_of_the_rate(_cx: &mut TestAppContext) {
     let mut footer = Footer::open(moving()).await;
+    footer.host.libraries[0].answer_downloads(|answers| answers.pause = Some(Ok(())));
     assert!(footer.words().contains(&SUMMARY.to_owned()), "{:?}", footer.words());
 
     footer.test.input("Pause uploads", |input| input.click("pause-uploads"));

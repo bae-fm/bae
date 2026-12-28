@@ -37,6 +37,7 @@ fn pin_queued() -> BridgeReleaseStorageBand {
 #[gpui::test]
 async fn pin_queues_the_release(_cx: &mut TestAppContext) {
     let mut sheet = Sheet::open(band(CLOUD, &[BridgeReleaseStorageAction::Pin])).await;
+    sheet.actions.library.answer_downloads(|answers| answers.pin = Some(Ok(())));
     sheet.click("Press Pin", "storage-pin");
     assert_eq!(sheet.arguments("queue_pin_releases"), [RELEASES]);
     sheet.answer_band(Some(pin_queued()));
@@ -48,6 +49,7 @@ async fn pin_queues_the_release(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn cancel_pinning_ends_the_queued_pin(_cx: &mut TestAppContext) {
     let mut sheet = Sheet::open(pin_queued()).await;
+    sheet.actions.library.answer_downloads(|answers| answers.cancel = Some(Ok(())));
     sheet.click("Press Cancel pinning", "storage-cancel-pinning");
     assert_eq!(sheet.arguments("cancel_download"), ["release-1"]);
     sheet.answer_band(Some(band(CLOUD, &[BridgeReleaseStorageAction::Pin])));
@@ -94,6 +96,7 @@ async fn cancel_upload_in_the_sheet_ends_the_move(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn unpin_on_the_question_unpins(_cx: &mut TestAppContext) {
     let mut sheet = Sheet::open(band(PINNED, &[BridgeReleaseStorageAction::Unpin])).await;
+    sheet.actions.library.answer_downloads(|answers| answers.unpin = Some(Ok(())));
     sheet.click("Press Unpin", "storage-unpin");
     sheet.click("Confirm the unpin", "alert-answer-0");
     assert!(!sheet.shows("alert-answer-0"), "the question is still open");
@@ -135,6 +138,7 @@ async fn pin_retries_the_failed_pin(_cx: &mut TestAppContext) {
     let error = BridgeError::diagnostic(BridgeErrorCategory::Internal, "The download stopped");
     let failed = BridgeReleaseDownloadStatus::Failed { error };
     let mut sheet = Sheet::open(pin_standing_at(failed)).await;
+    sheet.actions.library.answer_downloads(|answers| answers.pin = Some(Ok(())));
     assert!(sheet.words().iter().any(|word| word == "Could not pin"));
     sheet.click("Press Pin", "storage-pin");
     assert_eq!(sheet.arguments("queue_pin_releases"), [RELEASES]);

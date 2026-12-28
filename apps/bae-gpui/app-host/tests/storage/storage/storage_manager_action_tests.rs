@@ -29,6 +29,7 @@ async fn asks_before_unpinning(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn unpins_release(_cx: &mut TestAppContext) {
     let mut stage = menu_of("Album 03", 3).await;
+    stage.library.answer_downloads(|answers| answers.unpin = Some(Ok(())));
     stage.choose("Ask to unpin", "Unpin", 1);
 
     stage.answer_question("Unpin", "alert-answer-0");
@@ -60,6 +61,7 @@ fn pinned(releases: &[usize]) -> BridgeStorageSelection {
 #[gpui::test]
 async fn unpins_several_releases(_cx: &mut TestAppContext) {
     let mut stage = with_two_pinned().await;
+    stage.library.answer_downloads(|answers| answers.unpin = Some(Ok(())));
     stage.click_release("Album 03", Modifiers::none(), pinned(&[3]), 2);
     stage.click_release("Album 05", Modifiers::control(), pinned(&[3, 5]), 2);
     let at = stage.point_of("Album 05");
@@ -135,6 +137,7 @@ async fn moves_to_cloud(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn pins_release(_cx: &mut TestAppContext) {
     let mut stage = menu_of("Album 02", 2).await;
+    stage.library.answer_downloads(|answers| answers.pin = Some(Ok(())));
 
     stage.choose("Pin", "Pin", 0);
 

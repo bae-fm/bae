@@ -132,6 +132,8 @@ pub struct Actions {
     panels: OpenPanels,
     alert: Entity<AppErrorAlert>,
     pub count: UnansweredCount,
+    /// The library that the actions reach, through which a test answers its commands.
+    pub library: Arc<FakeLibrary>,
     /// Where the runner keeps the output folder, deleted with the test.
     preferences: tempfile::TempDir,
 }
@@ -161,10 +163,10 @@ impl Actions {
         let line = stage.app.host.line.clone();
         let mut library = FakeLibrary::new("actions");
         seed_formats(&mut library);
-        library.download_write = Some(Ok(()));
         let mut release_editor = FakeReleaseEditor::new(line);
         script(&mut library, &mut release_editor);
-        let handle = stage.app.host.prepared(Arc::new(library)).open(false).unwrap();
+        let library = Arc::new(library);
+        let handle = stage.app.host.prepared(library.clone()).open(false).unwrap();
         let preferences = tempfile::tempdir().unwrap();
         let panels = Rc::new(RefCell::new(Vec::new()));
         let choose_folder = panels_into(&panels);
@@ -202,7 +204,7 @@ impl Actions {
             })
             .unwrap();
         stage.app.settle().unwrap();
-        Self { stage, runner, config, panels, alert, count: unanswered, preferences }
+        Self { stage, runner, config, panels, alert, count: unanswered, library, preferences }
     }
 
     /// The Storage Manager's store over the stage's fake core, and the fake that answers it.

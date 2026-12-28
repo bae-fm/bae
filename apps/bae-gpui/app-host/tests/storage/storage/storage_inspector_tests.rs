@@ -7,6 +7,7 @@ use bae_gpui_bae_kit::{
     BridgeStorageInspectorTransfer, BridgeUploadFileState,
 };
 use bae_gpui_bae_kit_services::KeyedDetailDelivery;
+use bae_gpui_fake_core::FakeDownloadAnswers;
 use bae_gpui_storage_manager::{GpuiFileRow, GpuiProgressRing};
 use bae_gpui_work_budgets::{WorkBudget, GLIDE_AT_60_HZ_DRAWS};
 use gpui::TestAppContext;
@@ -292,8 +293,13 @@ async fn an_up_arrow_picks_the_file_before(_cx: &mut TestAppContext) {
 
 /// Press the control `id` of the inspector that shows `transfer`, which sends `command` about
 /// the release once.
-async fn press(transfer: BridgeStorageInspectorTransfer, id: &'static str, command: &str) {
-    pressed(transfer, id, command).await.finish();
+async fn press(
+    transfer: BridgeStorageInspectorTransfer,
+    id: &'static str,
+    command: &str,
+    answers: FakeDownloadAnswers,
+) {
+    pressed(transfer, id, command, answers).await.finish();
 }
 
 /// [`press`] that returns the window, for a test that checks more after the press.
@@ -301,8 +307,10 @@ async fn pressed(
     transfer: BridgeStorageInspectorTransfer,
     id: &'static str,
     command: &str,
+    answers: FakeDownloadAnswers,
 ) -> InspectorTest {
     let mut test = InspectorTest::open(inspector(vec![transfer], vec![file("track")])).await;
+    test.library.answer_downloads(|supplied| *supplied = answers);
     let line = test.view.app.host.line.clone();
     test.view.input("Press a transfer's button", |window| window.click(id));
     let sent = line.arguments(command);
@@ -314,31 +322,35 @@ async fn pressed(
 #[gpui::test]
 async fn cancel_cancels_a_running_pin(_cx: &mut TestAppContext) {
     let active = pin(BridgeDownloadState::Active);
-    press(active, "storage-cancel-download", "cancel_download").await;
+    let answers = FakeDownloadAnswers { cancel: Some(Ok(())), ..Default::default() };
+    press(active, "storage-cancel-download", "cancel_download", answers).await;
 }
 
 #[gpui::test]
 async fn retry_retries_a_failed_pin(_cx: &mut TestAppContext) {
     let failed = pin(BridgeDownloadState::Failed { error: full_disk() });
-    press(failed, "storage-failed-download-action", "retry_download").await;
+    let answers = FakeDownloadAnswers { retry: Some(Ok(())), ..Default::default() };
+    press(failed, "storage-failed-download-action", "retry_download", answers).await;
 }
 
 #[gpui::test]
 async fn cancel_removes_a_failed_pin(_cx: &mut TestAppContext) {
     let failed = pin(BridgeDownloadState::Failed { error: full_disk() });
-    press(failed, "storage-failed-download-cancel", "cancel_download").await;
+    let answers = FakeDownloadAnswers { cancel: Some(Ok(())), ..Default::default() };
+    press(failed, "storage-failed-download-cancel", "cancel_download", answers).await;
 }
 
 #[gpui::test]
 async fn cancel_removes_a_failed_export(_cx: &mut TestAppContext) {
     let failed = export(BridgeOutputState::Failed { error: full_disk() });
-    press(failed, "storage-cancel-output", "cancel_output").await;
+    press(failed, "storage-cancel-output", "cancel_output", Default::default()).await;
 }
 
 #[gpui::test]
 async fn failed_export_cancels_from_its_notice(_cx: &mut TestAppContext) {
     let failed = export(BridgeOutputState::Failed { error: full_disk() });
-    let mut test = pressed(failed, "storage-output-notice-cancel", "cancel_output").await;
+    let mut test =
+        pressed(failed, "storage-output-notice-cancel", "cancel_output", Default::default()).await;
     test.counted_delivery("The export is cancelled", inspector(Vec::new(), vec![file("track")]));
     assert!(!test.view.paints("Export failed"));
     assert!(!test.view.paints("Cancel it, then try again."));
@@ -385,13 +397,15 @@ async fn details_keep_a_pressed_row_in_view(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn cancel_cancels_an_upload(_cx: &mut TestAppContext) {
-    press(upload(None), "storage-cancel-upload", "cancel_release_transition").await;
+    press(upload(None), "storage-cancel-upload", "cancel_release_transition", Default::default())
+        .await;
 }
 
 #[gpui::test]
 async fn cancel_upload_ends_a_failed_move(_cx: &mut TestAppContext) {
     let failed = move_failed("Track.flac");
-    press(failed, "storage-failed-move-action", "cancel_release_transition").await;
+    press(failed, "storage-failed-move-action", "cancel_release_transition", Default::default())
+        .await;
 }
 
 #[gpui::test]

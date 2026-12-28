@@ -96,6 +96,17 @@ impl ReleaseEditor for FakeReleaseEditor {
     }
 }
 
+/// What each command of the download queue answers. A command without an answer fails the test.
+#[derive(Default)]
+pub struct FakeDownloadAnswers {
+    pub pin: Option<Result<(), BridgeError>>,
+    pub unpin: Option<Result<(), BridgeError>>,
+    /// A pause and a resume.
+    pub pause: Option<Result<(), BridgeError>>,
+    pub cancel: Option<Result<(), BridgeError>>,
+    pub retry: Option<Result<(), BridgeError>>,
+}
+
 /// The fake library's [`Downloads`]: it records each command, and the two settings change the
 /// fake's config as the bridge's settings do.
 pub struct FakeAppHandleDownloads {
@@ -107,16 +118,23 @@ impl FakeAppHandleDownloads {
         Self { settings }
     }
 
-    /// A command of the download queue named `name`, which answers as the test said.
-    async fn command(&self, name: &str, arguments: &str) -> Result<(), BridgeError> {
-        let answer = &self.settings.library.download_write;
-        self.settings.line.write_answer(name, arguments, answer).await
+    /// A command of the download queue named `name`, which answers as the test said: `answer`
+    /// picks what the test supplied for it.
+    async fn command(
+        &self,
+        name: &str,
+        arguments: &str,
+        answer: fn(&FakeDownloadAnswers) -> &Option<Result<(), BridgeError>>,
+    ) -> Result<(), BridgeError> {
+        let answer = answer(&self.settings.library.download_answers.lock().unwrap()).clone();
+        self.settings.line.write_answer(name, arguments, &answer).await
     }
 }
 
 impl Downloads for FakeAppHandleDownloads {
     async fn queue_pins(self: Arc<Self>, release_ids: Vec<String>) -> Result<(), BridgeError> {
-        self.command("queue_pin_releases", &format!("{release_ids:?}")).await
+        let asked = format!("{release_ids:?}");
+        self.command("queue_pin_releases", &asked, |answers| &answers.pin).await
     }
 
     async fn unpin_releases(
@@ -126,14 +144,15 @@ impl Downloads for FakeAppHandleDownloads {
         let asked = format!("{release_ids:?}");
         let nothing = self.settings.library.unpin_runs_on_nothing;
         let unpinned = if nothing { Vec::new() } else { release_ids };
-        self.command("unpin_releases", &asked).await.map(|()| unpinned)
+        self.command("unpin_releases", &asked, |answers| &answers.unpin).await.map(|()| unpinned)
     }
 
     async fn set_downloads_paused(self: Arc<Self>, paused: bool) -> Result<(), BridgeError> {
         let (line, library) = (&self.settings.line, &self.settings.library);
         let arguments = paused.to_string();
         line.write("set_downloads_paused", &arguments, || {
-            line.supplied("set_downloads_paused", &arguments, &library.download_write)?;
+            let answer = library.download_answers.lock().unwrap().pause.clone();
+            line.supplied("set_downloads_paused", &arguments, &answer)?;
             library.download_counts.lock().unwrap().change(|counts| {
                 counts.wait = paused.then_some(BridgeQueueWait::Paused);
                 counts.paused = paused;
@@ -144,11 +163,11 @@ impl Downloads for FakeAppHandleDownloads {
     }
 
     async fn cancel_download(self: Arc<Self>, release_id: String) -> Result<(), BridgeError> {
-        self.command("cancel_download", &release_id).await
+        self.command("cancel_download", &release_id, |answers| &answers.cancel).await
     }
 
     async fn retry_download(self: Arc<Self>, release_id: String) -> Result<(), BridgeError> {
-        self.command("retry_download", &release_id).await
+        self.command("retry_download", &release_id, |answers| &answers.retry).await
     }
 
     async fn set_ask_before_unpinning(self: Arc<Self>, enabled: bool) -> Result<(), BridgeError> {
