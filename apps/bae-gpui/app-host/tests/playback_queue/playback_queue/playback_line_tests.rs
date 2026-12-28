@@ -41,6 +41,23 @@ fn fills() {
 }
 
 #[test]
+fn wakes_at_each_pixel_of_a_long_track() {
+    let mut playing = line(0);
+    playing.duration_ms = Some(3 * 60 * 60 * 1_000);
+    // A width of a part of a pixel, whose pixel edges fall between the line's milliseconds.
+    let width = 1_201.5_f32;
+    let edge = |at| (playing.fill_at(at) as f32 * width).round();
+    let (mut now, mut wakes) = (START, 0);
+    while let Some(at) = playing.next_pixel_at(now, width) {
+        assert_eq!(edge(at), edge(now) + 1., "from {now}");
+        (now, wakes) = (at, wakes + 1);
+    }
+    assert_eq!(wakes, width.round() as usize);
+    playing.moving = false;
+    assert_eq!(playing.next_pixel_at(START, width), None);
+}
+
+#[test]
 fn drop() {
     let mut playing = line(45_000);
     playing.seeks = 3;

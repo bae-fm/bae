@@ -131,12 +131,14 @@ async fn moving_line(_cx: &mut TestAppContext) {
     let width = stage.along("seek-bar-track", 1.).x - stage.along("seek-bar-track", 0.).x;
     let pixel = |position_ms: f32| (f32::from(width) * position_ms / 180_000.).round() as usize;
 
-    stage.run(Duration::from_millis(500));
+    // The bar draws once at each pixel that the fill's edge reaches, and asks for no frame.
+    stage.run(Duration::from_millis(900));
+    assert_eq!(stage.draws_and_callbacks(), (pixel(45_900.) - pixel(45_000.), 0));
     assert_eq!(stage.shown().words, ["0:45", "3:00"]);
-    assert!(stage.drawn() <= pixel(45_500.) - pixel(45_000.));
 
-    stage.run(Duration::from_millis(500));
-    assert!(stage.drawn() <= pixel(46_000.) - pixel(45_500.) + 1);
+    // The clock's next second draws once more.
+    stage.run(Duration::from_millis(100));
+    assert_eq!(stage.draws_and_callbacks(), (pixel(46_000.) - pixel(45_900.) + 1, 0));
     let shown = stage.shown();
     assert_eq!(shown.words, ["0:46", "3:00"]);
     assert_eq!(shown.percent("Position"), "26");

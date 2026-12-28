@@ -1,7 +1,6 @@
 use std::{cell::RefCell, rc::Rc};
 
 use crate::next_frame::on_next_frame;
-use bae_gpui_bae_kit::playback_line::PlaybackLine;
 use bae_gpui_bae_kit_store::FastValueGlide;
 use gpui::{App, Pixels, WeakEntity, Window};
 
@@ -10,15 +9,6 @@ struct Frame {
     pending: bool,
     width: f32,
     edges: Vec<f32>,
-}
-
-/// The share of its track that `line` fills at `now_ms`, and whether the fill then moves on.
-/// With reduced motion it stands where the line says it was.
-pub fn playback_fill(line: &PlaybackLine, now_ms: i64, cx: &App) -> (f64, bool) {
-    if cx.reduce_motion() {
-        return (line.fill_at(line.at_ms), false);
-    }
-    line.fill_sample(now_ms)
 }
 
 /// The scheduled frame sample for a progress leaf.
@@ -77,34 +67,6 @@ impl GlideFrames {
             window,
             cx,
         );
-    }
-
-    /// Return the fill to paint and schedule the next sample when the line moves.
-    pub fn paint_playback<T: 'static>(
-        &self,
-        width: Pixels,
-        view: WeakEntity<T>,
-        timeline: for<'a> fn(&'a T, &App) -> Option<(&'a PlaybackLine, i64)>,
-        window: &Window,
-        cx: &App,
-    ) -> Option<f32> {
-        let fill = move |view: &T, cx: &App| {
-            let (line, now_ms) = timeline(view, cx)?;
-            let (fill, moving) = playback_fill(line, now_ms, cx);
-            Some((fill as f32, moving))
-        };
-        let shown = view.upgrade().and_then(|view| fill(view.read(cx), cx));
-        let fraction = shown.map(|(fraction, _)| fraction);
-        self.paint_sampled(
-            width,
-            fraction.as_slice(),
-            shown.is_some_and(|(_, moving)| moving),
-            view,
-            move |view, cx| fill(view, cx).map(|(fraction, moving)| (vec![fraction], moving)),
-            window,
-            cx,
-        );
-        fraction
     }
 
     fn paint_sampled<T: 'static>(

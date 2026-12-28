@@ -1002,11 +1002,8 @@ tests = [
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::one_addition_at_120_hz",
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::one_addition_at_60_hz",
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::with_motion_off_the_badge_goes_when_its_time_is_up",
-    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/playback_motion_tests.rs::follows_each_pixel_at_120_hz",
-    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/playback_motion_tests.rs::follows_each_pixel_at_60_hz",
-    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/playback_motion_tests.rs::reduced_motion_requests_no_playback_frames",
 ]
-reason = "Core Animation plays the motion of the Mac's queue badge and progress fill, and GPUI draws each frame of them itself, and none when the person turned animations off."
+reason = "Core Animation plays the motion of the Mac's queue badge, and GPUI draws each frame of it itself, and none when the person turned animations off."
 
 [[one_app]]
 tests = [
@@ -1051,6 +1048,19 @@ tests = [
     "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/history_store_tests.rs::plays_shown_again_forget_where_the_last_page_was",
 ]
 reason = "The GPUI app's list keeps the place of the row at its top, and a SwiftUI list that shows again starts at its first row."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/playback_line_tests.rs::wakes_at_each_pixel_of_a_long_track",
+    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/playback_motion_tests.rs::a_new_width_replaces_the_pending_wake",
+    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/playback_motion_tests.rs::a_paused_line_asks_for_nothing",
+    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/playback_motion_tests.rs::a_seek_replaces_the_pending_wake",
+    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/playback_motion_tests.rs::follows_each_pixel_at_120_hz",
+    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/playback_motion_tests.rs::follows_each_pixel_at_60_hz",
+    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/playback_motion_tests.rs::reduced_motion_requests_no_playback_frames",
+    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/playback_motion_tests.rs::wakes_at_the_time_of_the_next_pixel",
+]
+reason = "Core Animation plays the motion of the Mac's progress fill, and the GPUI app wakes at each pixel that its fill's edge reaches and draws it there."
 
 [[one_app]]
 tests = [

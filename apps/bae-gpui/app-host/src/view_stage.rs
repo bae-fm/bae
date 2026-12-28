@@ -306,8 +306,9 @@ impl<View: Render> ViewStage<View> {
         self.cx.run_until_parked();
     }
 
-    /// Run the window's frames for `time`, as a 60 Hz display does. A line that moves never lets
-    /// the window settle, so a test of one steps its frames.
+    /// Let `time` pass a frame of a 60 Hz display at a time, running the frame callbacks that the
+    /// window asked for. A moving line wakes its views from timers that settling does not wait
+    /// for, so a test of one lets the time pass this way.
     pub fn run(&mut self, time: Duration) {
         self.run_at(FRAME, time);
     }
@@ -320,7 +321,8 @@ impl<View: Render> ViewStage<View> {
             left -= step;
             self.advance(step);
             self.window.visual.update(|window, cx| {
-                window.simulate_next_frame(cx);
+                let callbacks = window.simulate_next_frame(cx);
+                ViewWorkCounter::callbacks(window, cx, callbacks);
             });
             self.cx.run_until_parked();
         }
@@ -329,6 +331,15 @@ impl<View: Render> ViewStage<View> {
     /// The draws since the last check, without waiting for the window to settle.
     pub fn drawn(&self) -> usize {
         self.work.take().values().map(|window| window.draws).sum()
+    }
+
+    /// The draws and the frame callbacks since the last check, without waiting for the window to
+    /// settle.
+    pub fn draws_and_callbacks(&self) -> (usize, usize) {
+        let work = self.work.take();
+        work.values().fold((0, 0), |(draws, callbacks), window| {
+            (draws + window.draws, callbacks + window.callbacks)
+        })
     }
 
     pub fn now(&self) -> i64 {

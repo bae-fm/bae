@@ -47,6 +47,7 @@ pub mod next_frame;
 mod notice;
 mod pasteboard;
 mod play_pause_control;
+mod playback_wake;
 mod pop_up_button;
 mod popover;
 mod presentations;
@@ -90,7 +91,7 @@ pub use error_line::GpuiErrorLine;
 pub use eyebrow::GpuiEyebrow;
 pub use faded::Faded;
 pub use failure_notice::{FailedReadNotice, FailureNotice, LibraryReadFailure};
-pub use fast_value_glide::{playback_fill, GlideFrames};
+pub use fast_value_glide::GlideFrames;
 pub use floating_logo::{FloatingLogo, LogoSlot};
 pub use heart::Heart;
 pub use help_tag::GpuiHelpTag;
@@ -120,6 +121,7 @@ pub use notice::{
 };
 pub use pasteboard::Pasteboard;
 pub use play_pause_control::{PlayPauseControl, PlayPauseLook};
+pub use playback_wake::{playback_fill, PixelWake};
 pub use pop_up_button::{GpuiPopUpButton, PopUpButtonFace, PopUpFace, POP_UP_HEIGHT};
 pub use popover::{GpuiPopover, PopoverArrow, PopoverPlacement};
 pub use presentations::{

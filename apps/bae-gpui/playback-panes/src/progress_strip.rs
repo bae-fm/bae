@@ -12,17 +12,18 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{GpuiWindowTheme, ThemeSpace},
+    unless_released::UpdateUnlessReleased,
 };
 use bae_gpui_bae_kit_services::PlaybackStore;
 use bae_gpui_bae_kit_views::{
-    playback_fill, view_work_counter::ViewWorkCounter, GlideFrames, TickingLabel,
+    playback_fill, view_work_counter::ViewWorkCounter, PixelWake, TickingLabel,
 };
 use bae_gpui_components::{
     clock_color, clock_label, clock_words, measure_clock, GpuiProgress, ProgressFill,
 };
 use gpui::{
-    div, px, AnyView, App, Context, Entity, IntoElement, ParentElement, Pixels, Render,
-    StyleRefinement, Styled, ViewElement, Window,
+    div, px, AnyView, Context, Entity, IntoElement, ParentElement, Pixels, Render, StyleRefinement,
+    Styled, ViewElement, Window,
 };
 
 pub struct GpuiProgressStrip {
@@ -31,7 +32,7 @@ pub struct GpuiProgressStrip {
     now: LineNow,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
-    frames: GlideFrames,
+    wake: PixelWake,
     elapsed: Entity<TickingLabel>,
     ticker: LineTicker,
 }
@@ -72,7 +73,7 @@ impl GpuiProgressStrip {
             now,
             strings,
             theme,
-            frames: GlideFrames::default(),
+            wake: PixelWake::default(),
             elapsed,
             ticker: LineTicker::default(),
         };
@@ -119,10 +120,6 @@ impl GpuiProgressStrip {
             },
         );
     }
-
-    fn timeline(&self, _: &App) -> Option<(&PlaybackLine, i64)> {
-        Some((self.line.as_ref()?, (self.now)()))
-    }
 }
 
 impl Render for GpuiProgressStrip {
@@ -130,17 +127,21 @@ impl Render for GpuiProgressStrip {
         ViewWorkCounter::render(window, cx);
         let strings = self.strings.read(cx);
         let name = text!(strings, Localizable, "Playback position").into_owned().into();
-        let fill = self.timeline(cx).map_or(ProgressFill::Empty, |(line, now)| {
-            ProgressFill::Counted(playback_fill(line, now, cx).0 as f32)
+        let now = (self.now)();
+        let fill = self.line.as_ref().map_or(ProgressFill::Empty, |line| {
+            ProgressFill::Counted(playback_fill(line, now, cx) as f32)
         });
-        let (frames, view) = (self.frames.clone(), cx.weak_entity());
+        let view = cx.weak_entity();
         let bar = GpuiProgress::bar(
             "playing-track-position",
             name,
             fill,
             self.theme.read(cx).theme(),
             move |bounds, window, cx| {
-                frames.paint_playback(bounds.size.width, view, Self::timeline, window, cx);
+                view.update_unless_released(cx, |strip, cx| {
+                    let timeline = strip.line.as_ref().map(|line| (line, now));
+                    strip.wake.paint(timeline, bounds.size.width, window, cx);
+                });
             },
             cx,
         );

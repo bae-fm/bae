@@ -16,7 +16,7 @@ use bae_gpui_bae_kit_views::{
     playback_fill,
     shot_elements::{Role as ShotRole, Semantics},
     view_work_counter::ViewWorkCounter,
-    GlideFrames,
+    GlideFrames, PixelWake,
 };
 use gpui::{
     accesskit::ActionData, canvas, div, fill, point, prelude::FluentBuilder, px, size,
@@ -76,7 +76,7 @@ pub struct GpuiSlimTrack {
     enabled: bool,
     held: Vec<HeldStretch>,
     following: Option<ValueFollowing<BridgeTrackBuffered>>,
-    fill_frames: GlideFrames,
+    fill_wake: PixelWake,
     held_frames: GlideFrames,
 }
 
@@ -100,7 +100,7 @@ impl GpuiSlimTrack {
             enabled: true,
             held: Vec::new(),
             following: None,
-            fill_frames: GlideFrames::default(),
+            fill_wake: PixelWake::default(),
             held_frames: GlideFrames::default(),
         }
     }
@@ -188,16 +188,19 @@ impl GpuiSlimTrack {
     fn share(&self, cx: &App) -> f64 {
         match (self.drag, &self.level) {
             (Some(share), _) | (None, &TrackLevel::Stands(share)) => share,
-            (None, TrackLevel::Follows(line, now)) => playback_fill(line, now(), cx).0,
+            (None, TrackLevel::Follows(line, now)) => playback_fill(line, now(), cx),
         }
     }
 
-    /// The line the fill moves along, while no drag holds it.
-    fn timeline<'a>(&'a self, _: &App) -> Option<(&'a PlaybackLine, i64)> {
-        match (self.drag, &self.level) {
+    /// The share to paint on a track `width` wide. While the fill follows its line, which a drag
+    /// stops, the track also wakes at the fill's next pixel.
+    fn paint_share(&mut self, width: Pixels, window: &Window, cx: &mut Context<Self>) -> f64 {
+        let timeline = match (self.drag, &self.level) {
             (None, TrackLevel::Follows(line, now)) => Some((line, now())),
             _ => None,
-        }
+        };
+        let followed = self.fill_wake.paint(timeline, width, window, cx);
+        followed.map_or_else(|| self.share(cx), f64::from)
     }
 
     /// Where each held stretch ends now, and whether one still glides.
@@ -314,16 +317,9 @@ impl Render for GpuiSlimTrack {
             |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
             move |bounds, hitbox, window, cx| {
                 let Some(entity) = track.upgrade() else { return };
-                let frames = entity.read(cx).fill_frames.clone();
-                let followed = frames.paint_playback(
-                    bounds.size.width,
-                    track.clone(),
-                    Self::timeline,
-                    window,
-                    cx,
-                );
+                let share =
+                    entity.update(cx, |track, cx| track.paint_share(bounds.size.width, window, cx));
                 let state = entity.read(cx);
-                let share = followed.map_or_else(|| state.share(cx), f64::from);
                 state.paint(&hitbox, share, window, cx);
                 state.held_frames.paint_edges(
                     bounds.size.width,

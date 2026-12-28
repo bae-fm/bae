@@ -54,22 +54,41 @@ impl PlaybackLine {
         self.duration_ms.map_or(reached, |length| reached.min(signed_millis(length)))
     }
 
+    /// When, on the line's clock, a moving line reaches `position_ms`.
+    pub fn time_at(&self, position_ms: i64) -> i64 {
+        self.at_ms.saturating_add(position_ms.saturating_sub(self.position_ms))
+    }
+
     /// The position `share` of the way along the track, once its length is known.
     pub fn position_of(&self, share: f64) -> Option<i64> {
         Some((share * self.duration_ms? as f64) as i64)
     }
 
     pub fn fill_at(&self, now_ms: i64) -> f64 {
-        self.fill_sample(now_ms).0
+        let Some(length) = self.duration_ms.filter(|length| *length > 0) else {
+            return 0.;
+        };
+        (self.position_at(now_ms) as f64 / length as f64).clamp(0., 1.)
     }
 
-    pub fn fill_sample(&self, now_ms: i64) -> (f64, bool) {
-        let Some(length) = self.duration_ms.filter(|length| *length > 0) else {
-            return (0., false);
-        };
-        let position = self.position_at(now_ms);
-        let fill = (position as f64 / length as f64).clamp(0., 1.);
-        (fill, self.moving && position >= 0 && fill < 1.)
+    /// When, on the line's clock, the fill's edge next leaves the pixel it is on at `now_ms`, on
+    /// a track `width` physical pixels wide. `None` while the line stands, and once the edge is
+    /// on the track's last pixel.
+    pub fn next_pixel_at(&self, now_ms: i64, width: f32) -> Option<i64> {
+        let length = self.duration_ms.filter(|length| *length > 0)?;
+        let edge = |at| (self.fill_at(at) as f32 * width).round();
+        let shown = edge(now_ms);
+        if !self.moving || shown >= width.round() {
+            return None;
+        }
+        // The position at which the edge rounds up to the next pixel.
+        let position = (f64::from(shown + 0.5) / f64::from(width) * length as f64).ceil() as i64;
+        let mut at = self.time_at(position).max(now_ms + 1);
+        // The edge rounds an `f32`, which can reach the next pixel a little after that position.
+        while edge(at) <= shown {
+            at += 1;
+        }
+        Some(at)
     }
 }
 
