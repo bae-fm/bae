@@ -89,7 +89,11 @@ pub(super) async fn send_artwork_request(
 /// failure, or a redirect loop bottoming out. Network, timeout, and connection
 /// errors remain retryable.
 fn is_permanent_request_error(error: &reqwest::Error) -> bool {
-    bae_util::http::TransportFailure::of(error) == bae_util::http::TransportFailure::Unmakeable
+    use bae_util::http::TransportFailure;
+    matches!(
+        TransportFailure::of(error),
+        TransportFailure::Unmakeable | TransportFailure::Redirected
+    )
 }
 
 pub(super) fn artwork_body_error(

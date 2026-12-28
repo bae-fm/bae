@@ -25,6 +25,7 @@ use crate::remote_image::RemoteCover;
 use crate::search::MetadataResult;
 use crate::wikidata::Wikidata;
 use crate::CatalogError;
+use bae_diagnostics::Diagnostics;
 use bae_util::http::Http;
 use tracing::warn;
 
@@ -40,17 +41,33 @@ pub struct Providers {
     /// The number the next piece of work these providers' limiters tell apart
     /// is known by.
     next_work: Arc<AtomicU64>,
+    /// Hears of a gallery request that fails on a fault in bae's own code;
+    /// each provider reports its own requests.
+    diagnostics: Diagnostics,
 }
 
 impl Providers {
-    pub fn new(http: Http) -> Self {
+    pub fn new(http: Http, diagnostics: Diagnostics) -> Self {
         Self {
-            musicbrainz: Arc::new(MusicBrainz::new(http.clone())),
-            discogs: Arc::new(Discogs::new(http.clone())),
-            wikidata: Arc::new(Wikidata::new(http.clone())),
+            musicbrainz: Arc::new(MusicBrainz::new(http.clone(), diagnostics.clone())),
+            discogs: Arc::new(Discogs::new(http.clone(), diagnostics.clone())),
+            wikidata: Arc::new(Wikidata::new(http.clone(), diagnostics.clone())),
             http,
             next_work: Arc::default(),
+            diagnostics,
         }
+    }
+
+    /// `gallery`, once a request of it that could not be made is reported as a
+    /// bug.
+    fn reporting_gallery(
+        &self,
+        gallery: Result<Vec<RemoteCover>, CatalogError>,
+    ) -> Result<Vec<RemoteCover>, CatalogError> {
+        if let Err(CatalogError::RemoteImage(error)) = &gallery {
+            error.report_own_fault("Cover Art Archive gallery", &self.diagnostics);
+        }
+        gallery
     }
 
     /// Providers asking the services a test built and keeps: fakes it seeds
@@ -64,7 +81,8 @@ impl Providers {
         discogs: Arc<Discogs>,
         wikidata: Arc<Wikidata>,
     ) -> Self {
-        Self { http, musicbrainz, discogs, wikidata, next_work: Arc::default() }
+        let diagnostics = Diagnostics::noop();
+        Self { http, musicbrainz, discogs, wikidata, next_work: Arc::default(), diagnostics }
     }
 
     /// What MusicBrainz says of the artist `artist_id`.
@@ -410,14 +428,19 @@ impl CatalogSession {
         release_id: &str,
         group_id: Option<&str>,
     ) -> Result<Vec<RemoteCover>, CatalogError> {
-        crate::remote_image::musicbrainz_gallery(&self.providers.http, release_id, group_id).await
+        let gallery =
+            crate::remote_image::musicbrainz_gallery(&self.providers.http, release_id, group_id)
+                .await;
+        self.providers.reporting_gallery(gallery)
     }
 
     pub async fn musicbrainz_group_gallery(
         &self,
         group_id: &str,
     ) -> Result<Vec<RemoteCover>, CatalogError> {
-        crate::remote_image::musicbrainz_group_gallery(&self.providers.http, group_id).await
+        let gallery =
+            crate::remote_image::musicbrainz_group_gallery(&self.providers.http, group_id).await;
+        self.providers.reporting_gallery(gallery)
     }
 
     /// Every image one pick's releases offer, the primary's first.
@@ -426,7 +449,10 @@ impl CatalogSession {
         primary: &crate::source_release::SourceRelease,
         partners: &[crate::source_release::SourceRelease],
     ) -> Result<Vec<RemoteCover>, CatalogError> {
-        crate::source_release::pick_gallery_covers(&self.providers.http, primary, partners).await
+        let gallery =
+            crate::source_release::pick_gallery_covers(&self.providers.http, primary, partners)
+                .await;
+        self.providers.reporting_gallery(gallery)
     }
 
     /// What Discogs says of the stored key, or `None` without one to ask

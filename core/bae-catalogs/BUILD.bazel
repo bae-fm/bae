@@ -564,6 +564,7 @@ rust_test(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "//core/bae-util:bae-util",
             "@crates//:axum-0.8.9",
@@ -574,6 +575,7 @@ rust_test(
             "@crates//:tokio-1.53.3",
         ],
         "//bazel/config:dev_baeium": [
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "//core/bae-util:bae-util",
             "@crates//:axum-0.8.9",
@@ -584,6 +586,7 @@ rust_test(
             "@crates//:tokio-1.53.3",
         ],
         "//bazel/config:dev_linux": [
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "//core/bae-util:bae-util",
             "@crates//:axum-0.8.9",
@@ -594,6 +597,7 @@ rust_test(
             "@crates//:tokio-1.53.3",
         ],
         "//bazel/config:dev_windows": [
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "//core/bae-util:bae-util",
             "@crates//:axum-0.8.9",
@@ -604,6 +608,7 @@ rust_test(
             "@crates//:tokio-1.53.3",
         ],
         "//bazel/config:dev_windows_baeium": [
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "//core/bae-util:bae-util",
             "@crates//:axum-0.8.9",

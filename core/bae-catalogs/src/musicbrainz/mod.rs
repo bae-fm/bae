@@ -14,6 +14,7 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use crate::rate_limiter::{CallClass, CallWork, RateAnswer, RateLimiter, RowChange};
+use bae_diagnostics::{error_kind, Diagnostics, ErrorFields, TypedError};
 use bae_util::error_text::CauseChain;
 use bae_util::http::{is_cacheable, CachedResponse, Http, TransportFailure};
 use bae_util::session_cache::{SessionCache, PROVIDER_RESPONSE_CAPACITY};
@@ -39,6 +40,8 @@ pub struct MusicBrainz {
     limiter: RateLimiter,
     /// Every answer kept, keyed by the full request URL.
     responses: SessionCache<CachedResponse>,
+    /// Hears of a request that fails on a fault in bae's own code.
+    diagnostics: Diagnostics,
 }
 
 /// One web-service URL. `path` is everything after `ws/2/`, query string
@@ -146,8 +149,9 @@ fn without_error_document(body: String) -> Result<String, MusicBrainzError> {
 /// needs in order to localize: a transport failure that produced no HTTP
 /// response, a timeout, or an HTTP error *response* carrying a status. The status
 /// is kept structured — flattening it into a formatted string here would destroy
-/// it for every consumer. `Request` and `Other` are bae's own failures, never
-/// a provider verdict.
+/// it for every consumer. `Request`, `NothingAsked` and `Other` are failures
+/// on bae's side, never a provider verdict: the first two are faults in bae's
+/// code, which the client reports as bugs.
 #[derive(Error)]
 pub enum MusicBrainzError {
     /// No release matched the DiscID (404 or an empty result set).
@@ -158,10 +162,14 @@ pub enum MusicBrainzError {
     /// text, which names none of them.
     #[error("MusicBrainz network error: {}", CauseChain(.0))]
     Network(#[source] reqwest::Error),
-    /// The request could not be made: a URL reqwest would not build, or a
-    /// redirect loop. Asking again fails the same way.
+    /// The request could not be made: reqwest would not build it. Asking
+    /// again fails the same way.
     #[error("MusicBrainz request could not be made: {}", CauseChain(.0))]
     Request(#[source] reqwest::Error),
+    /// MusicBrainz redirected the request in a loop, or more times than bae
+    /// follows.
+    #[error("MusicBrainz redirected the request too many times: {}", CauseChain(.0))]
+    Redirected(#[source] reqwest::Error),
     /// The request timed out before a response arrived.
     #[error("MusicBrainz request timed out")]
     Timeout,
@@ -192,12 +200,43 @@ impl std::fmt::Debug for MusicBrainzError {
     }
 }
 
+impl TypedError for MusicBrainzError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            MusicBrainzError {
+                NotFound,
+                Network,
+                Request,
+                Redirected,
+                Timeout,
+                Provider,
+                Other,
+                ErrorAnswer,
+                NothingAsked
+            }
+        ));
+        match self {
+            Self::Network(error) | Self::Request(error) | Self::Redirected(error) => {
+                fields.cause(error)
+            }
+            Self::NotFound(_)
+            | Self::Timeout
+            | Self::Provider { .. }
+            | Self::Other(_)
+            | Self::ErrorAnswer(_)
+            | Self::NothingAsked(_) => {}
+        }
+    }
+}
+
 impl MusicBrainzError {
     /// Keep a request bae could not make apart from transport, timeout and
     /// HTTP status failures, each holding reqwest's error as its cause.
     fn from_reqwest(e: reqwest::Error) -> Self {
         match TransportFailure::of(&e) {
             TransportFailure::Unmakeable => MusicBrainzError::Request(e),
+            TransportFailure::Redirected => MusicBrainzError::Redirected(e),
             TransportFailure::Timeout => MusicBrainzError::Timeout,
             TransportFailure::Status(status) => {
                 MusicBrainzError::Provider { status: Some(status), told_wait: None }
@@ -293,9 +332,10 @@ fn quoted(value: &str) -> String {
 }
 
 impl MusicBrainz {
-    pub fn new(http: Http) -> Self {
+    pub fn new(http: Http, diagnostics: Diagnostics) -> Self {
         let clock = http.clock().clone();
-        Self::with_limiter(http, RateLimiter::counted(REQUEST_INTERVAL, RATE_WINDOW, clock))
+        let limiter = RateLimiter::counted(REQUEST_INTERVAL, RATE_WINDOW, clock);
+        Self::with_limiter(http, limiter, diagnostics)
     }
 
     /// One whose requests are not spaced and whose window holds nothing: a
@@ -303,7 +343,8 @@ impl MusicBrainz {
     #[cfg(any(test, feature = "test-utils"))]
     pub fn for_test(http: Http) -> Self {
         let clock = http.clock().clone();
-        Self::with_limiter(http, RateLimiter::counted(Duration::ZERO, Duration::ZERO, clock))
+        let limiter = RateLimiter::counted(Duration::ZERO, Duration::ZERO, clock);
+        Self::with_limiter(http, limiter, Diagnostics::noop())
     }
 
     /// The requests waiting in `priority`'s queue once at least `count` are,
@@ -323,12 +364,22 @@ impl MusicBrainz {
         self.limiter.admitted_tickets()
     }
 
-    fn with_limiter(http: Http, limiter: RateLimiter) -> Self {
+    fn with_limiter(http: Http, limiter: RateLimiter, diagnostics: Diagnostics) -> Self {
         Self {
             http,
             limiter,
             responses: SessionCache::new("MusicBrainz response cache", PROVIDER_RESPONSE_CAPACITY),
+            diagnostics,
         }
+    }
+
+    /// The refusal of a call that names nothing to search by, which makes no
+    /// request. Callers ask only with something to search by, so this is a
+    /// fault in bae's code, reported as a bug under `operation`.
+    fn nothing_asked(&self, operation: &'static str, why: &'static str) -> MusicBrainzError {
+        let error = MusicBrainzError::NothingAsked(why);
+        self.diagnostics.report_bug(operation, &error);
+        error
     }
 
     /// Admit the calls of `works` ahead of every other, and no other work's.
@@ -577,7 +628,10 @@ impl MusicBrainz {
     ) -> Result<Vec<SearchRecording>, MusicBrainzError> {
         // Outside the retry: no request is made, so repeating cannot help.
         if isrcs.is_empty() {
-            return Err(MusicBrainzError::NothingAsked("An ISRC search needs at least one code"));
+            return Err(self.nothing_asked(
+                "MusicBrainz ISRC search",
+                "An ISRC search needs at least one code",
+            ));
         }
         let query = format!("isrc:({})", isrcs.join(" OR "));
         let mut recordings = Vec::new();
@@ -629,7 +683,8 @@ impl MusicBrainz {
     ) -> Result<Vec<SearchRelease>, MusicBrainzError> {
         // Outside the retry: no request is made, so repeating cannot help.
         if !params.has_any_field() {
-            return Err(MusicBrainzError::NothingAsked(
+            return Err(self.nothing_asked(
+                "MusicBrainz search",
                 "At least one search field must be provided",
             ));
         }

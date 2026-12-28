@@ -1,4 +1,5 @@
 use super::*;
+use crate::test_fixtures::{recording_diagnostics, reported, response_server};
 
 /// One item's entity document, shaped the way `Special:EntityData` answers: a
 /// single entity under `entities`, its claims keyed by property, each statement
@@ -329,4 +330,38 @@ async fn a_network_failure_names_its_cause() {
         .expect_err("nothing answers there");
     assert!(matches!(error, WikidataError::Network(_)), "{error}");
     assert!(error.to_string().contains("dns error"), "{error}");
+}
+
+#[tokio::test]
+async fn a_request_wikidata_cannot_be_asked_is_reported_once() {
+    let (diagnostics, bugs) = recording_diagnostics();
+    let wikidata = Wikidata::new(Http::for_test(), diagnostics);
+
+    let error = wikidata
+        .retried("Wikidata entity fetch", || wikidata.get("not a URL", CallClass::REQUESTED))
+        .await
+        .unwrap_err();
+
+    assert!(matches!(&error, WikidataError::Request(_)), "{error}");
+    assert_eq!(
+        reported(&bugs),
+        [("Wikidata entity fetch".to_string(), "WikidataError::Request".to_string())]
+    );
+}
+
+#[tokio::test]
+async fn a_refusal_a_lost_connection_and_a_missing_item_are_not_wikidata_bugs() {
+    let (diagnostics, bugs) = recording_diagnostics();
+    let unreached = Wikidata::new(Http::for_test(), diagnostics.clone());
+    let lost = unreached.fetch_entity("Q1", CallClass::REQUESTED).await;
+    assert!(matches!(lost, Err(WikidataError::Network(_))));
+
+    let (url, _) = response_server(vec![(400, String::new()), (404, String::new())]).await;
+    let answered = Wikidata::new(Http::for_test().serve("www.wikidata.org", &url), diagnostics);
+    let refused = answered.fetch_entity("Q1", CallClass::REQUESTED).await;
+    assert!(matches!(refused, Err(WikidataError::Provider { status: Some(400), .. })));
+    let missing = answered.fetch_entity("Q2", CallClass::REQUESTED).await;
+    assert!(matches!(missing, Err(WikidataError::NotFound(_))));
+
+    assert_eq!(reported(&bugs), []);
 }

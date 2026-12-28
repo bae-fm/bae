@@ -2,8 +2,9 @@
 //! behind each cover with its downscaled copies, and the download of an image
 //! from its host.
 
-use bae_diagnostics::{error_kind, ErrorFields, TypedError};
+use bae_diagnostics::{error_kind, Diagnostics, ErrorFields, TypedError};
 use bae_util::content_type::ContentType;
+use bae_util::http::TransportFailure;
 
 mod archive;
 mod covers;
@@ -45,6 +46,18 @@ impl RemoteImageError {
     /// The failure to read what is at `url`.
     pub fn at(url: &str, failure: RemoteImageFailure) -> Self {
         Self { service: service_of(url), failure }
+    }
+
+    /// Report this failure as a bug, under `operation`, which names what was
+    /// asked for, when its request could not be made: a fault in the code
+    /// that asked for the address. Any other failure is the host's or the
+    /// network's, and reports nothing.
+    pub fn report_own_fault(&self, operation: &'static str, diagnostics: &Diagnostics) {
+        if let RemoteImageFailure::Transport { error, .. } = &self.failure {
+            if TransportFailure::of(error) == TransportFailure::Unmakeable {
+                diagnostics.report_bug(operation, self);
+            }
+        }
     }
 
     /// No image is served at `url`, where the caller needs one.

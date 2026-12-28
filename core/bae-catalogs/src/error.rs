@@ -65,9 +65,9 @@ impl TypedError for CatalogError {
             }
         ));
         match self {
-            Self::MusicBrainz(error) => fields.cause(error),
-            Self::Wikidata(error) => fields.cause(error),
-            Self::Discogs(error) => fields.cause(error),
+            Self::MusicBrainz(error) => error.record(fields),
+            Self::Wikidata(error) => error.record(fields),
+            Self::Discogs(error) => error.record(fields),
             Self::InvalidKey(error) => fields.cause(error),
             Self::RemoteImage(error) => error.record(fields),
             Self::DiscogsNotConfigured | Self::SourceData { .. } => {}

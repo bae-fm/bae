@@ -311,3 +311,30 @@ async fn a_failed_image_update_leaves_no_row_for_a_removed_file() {
     assert_eq!(held(&store).await, (0, 0));
     assert!(!directory.exists(&path));
 }
+
+/// The download of an address no request can be made of is a bug, reported
+/// once; a refusal, a lost connection and an address with no image are not.
+#[tokio::test]
+async fn a_download_that_cannot_be_asked_for_is_reported_once() {
+    let bugs = Arc::new(bae_diagnostics::RecordingBugReporter::default());
+    let diagnostics = bae_diagnostics::Diagnostics::noop().reporting_bugs_to(bugs.clone());
+    let host = RemoteImageHost::start().await;
+    let refused = host.fail_image("/refused.png", 400);
+    let missing = host.fail_image("/missing.png", 404);
+    let (store, _store_dir) = test_store().await;
+    let cache = RemoteImageCache::for_test(
+        host.route(Http::for_test()),
+        store.clone(),
+        diagnostics.clone(),
+    );
+    let unreached = RemoteImageCache::for_test(Http::for_test(), store, diagnostics);
+
+    assert!(cache.fetch(&refused).await.is_err());
+    assert!(cache.fetch(&missing).await.unwrap().is_none());
+    assert!(unreached.fetch("https://images.example/front").await.is_err());
+    assert_eq!(bugs.reports(), []);
+
+    assert!(cache.fetch("not a URL").await.is_err());
+    let operations: Vec<_> = bugs.reports().into_iter().map(|(operation, _)| operation).collect();
+    assert_eq!(operations, ["Cover art download"]);
+}

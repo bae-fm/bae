@@ -279,7 +279,17 @@ impl Automation {
         cover: AutomationCoverSelection,
     ) -> Result<EmptyResponse, AutomationError> {
         let key = self.known_key(candidate_key).await?;
-        self.import.set_candidate_cover(&key, cover_selection(cover)).await?;
+        let cover = cover_selection(cover);
+        // An agent types the address, so it is refused here when no request
+        // can be made of it.
+        if let CoverSelection::Remote(image, _) = &cover {
+            if let Some(address) = image.non_web_address() {
+                return Err(AutomationError::Validation(format!(
+                    "{address:?} is not a web address"
+                )));
+            }
+        }
+        self.import.set_candidate_cover(&key, cover).await?;
         Ok(EmptyResponse {})
     }
 

@@ -40,6 +40,8 @@ async-trait = { workspace = true }
 tracing = { workspace = true }
 
 [dev-dependencies]
+# The bug reporter the image tests read reports from.
+bae-diagnostics = { workspace = true, features = ["recording-bug-reporter"] }
 # The test stores the cache's rows are kept in.
 bae-store = { workspace = true, features = ["test-utils"] }
 # The test folders and transport.

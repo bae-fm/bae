@@ -1,9 +1,29 @@
 //! Values the catalog tests build the same way.
 
 use crate::musicbrainz::{MbRecording, MbTrack};
+use bae_diagnostics::{Diagnostics, RecordingBugReporter};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+/// A diagnostics sink, and the reporter that keeps each bug reported to it.
+pub(crate) fn recording_diagnostics() -> (Diagnostics, Arc<RecordingBugReporter>) {
+    let bugs = Arc::new(RecordingBugReporter::default());
+    (Diagnostics::noop().reporting_bugs_to(bugs.clone()), bugs)
+}
+
+/// What each bug `bugs` was told of broke, and its error's kind.
+pub(crate) fn reported(bugs: &RecordingBugReporter) -> Vec<(String, String)> {
+    bugs.reports()
+        .into_iter()
+        .zip(bugs.report_fields())
+        .map(|((operation, _), fields)| {
+            let (_, kind) =
+                fields.iter().find(|(name, _)| *name == "kind").expect("a report names a kind");
+            (operation, kind)
+        })
+        .collect()
+}
 
 /// `raw`, a whole HTTP response, with `Connection: close` added: a scripted
 /// server that drops the connection after one answer says so, so a client

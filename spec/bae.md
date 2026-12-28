@@ -3513,7 +3513,8 @@ says so in a notice above its two sections, whose *Open settings* opens
 Settings on Import; the person can put the notice away until the library
 closes.
 When Discogs rejects a key, Import settings shows *Invalid key* beside the key
-field. If Discogs answers with no verdict on the key (an error status or an
+field. bae rejects a key that no request can carry, such as one with a line
+break in it, the same way, without asking Discogs. If Discogs answers with no verdict on the key (an error status or an
 unreadable reply), bae stores no verdict and reports the error. A call
 with the stored key that Discogs answers 401 marks it rejected, and one it
 answers confirms a key not yet checked. What a check or a call says of
@@ -3977,7 +3978,8 @@ picked. The person then:
   release's documents. *Search*
   is disabled while what it searches by is empty: both Artist and Album, the
   catalog number, or the barcode, and Return in a field searches as *Search*
-  does. The form keeps what the person typed when they leave a field, change
+  does. A search of only spaces finds nothing, and bae asks no catalog for it.
+  The form keeps what the person typed when they leave a field, change
   what they search by, or search, so a search that fails loses none of it.
   Artist and Album complete what the person types from the text bae read in
   the folder, and the catalog number from the catalog numbers among it: the
@@ -11086,6 +11088,15 @@ the editor shows the read's error.
   the names of the person's music stay on the device, while bae's log line
   there has the path and the whole error. bae reports a panic while reading
   an input once, as it does every panic.
+- **A catalog request bae cannot make is a bug.** A request to MusicBrainz,
+  Discogs or Wikidata, or for a cover, that cannot be built, and a MusicBrainz
+  search with nothing to search by, are faults in bae's own code. bae reports
+  each where it makes the request, and the event names the kind of request,
+  with its catalog, and nothing the person typed and no address. The app that
+  shows the failure logs it and sends no second event. A catalog's refusal, a
+  lost connection and a release the catalog does not have are no bugs. Nor is
+  a catalog that redirects a request in a loop, which shows as that catalog's
+  error.
 - **Windows and Linux crash reports.** The primary process of the full release
   sends native crash dumps and non-fatal bug reports to the same crash
   reporter. A bug report includes the operation, its description, the fields of
@@ -13386,7 +13397,7 @@ Each is served at `/rest/<name>` and `/rest/<name>.view`.
 | `import_candidate_barcode_change` | add a barcode row with its barcode, set one row's barcode, or remove one row; a change or a removal names its row by the id `import_candidate_get` gives, and the other rows stay |
 | `import_candidate_album_set` | pick the library album it joins, or leave it to its records |
 | `import_candidate_pressing_fact_set` | choose its area, status or packaging, add or remove one Discogs detail, or set one medium's count: zero removes the medium, a medium the draft lacks is added after the others, and the other counts stay |
-| `import_candidate_cover_set` | choose its cover |
+| `import_candidate_cover_set` | choose its cover; a catalog cover whose address is not an http or https address is refused |
 | `import_start` | import a candidate as stored, or once the pick its run is reading is stored |
 | `release_detail_get` | read a library release, with its failed move to the cloud |
 | `release_export` | queue an export of a release's files |

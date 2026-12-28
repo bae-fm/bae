@@ -1,6 +1,8 @@
 use super::*;
 use crate::musicbrainz::rate::RETRY;
-use crate::test_fixtures::{recording_server, response_server};
+use crate::test_fixtures::{
+    raw_server, recording_diagnostics, recording_server, reported, response_server,
+};
 use std::collections::HashMap;
 use std::sync::atomic::Ordering;
 
@@ -866,4 +868,88 @@ async fn an_isrc_search_answered_with_an_error_fails_and_is_asked_again() {
         .expect("the second answer is the search's results");
     assert!(recordings.is_empty());
     assert_eq!(requests.load(Ordering::SeqCst), 2);
+}
+
+#[tokio::test]
+async fn a_request_musicbrainz_cannot_be_asked_is_reported_once() {
+    let (diagnostics, bugs) = recording_diagnostics();
+    let musicbrainz = MusicBrainz::new(Http::for_test(), diagnostics);
+
+    let error = musicbrainz
+        .retried("MusicBrainz release fetch", CallClass::REQUESTED, || {
+            musicbrainz.get("not a URL", CallClass::REQUESTED)
+        })
+        .await
+        .unwrap_err();
+
+    assert!(matches!(&error, MusicBrainzError::Request(_)), "{error}");
+    assert_eq!(
+        reported(&bugs),
+        [("MusicBrainz release fetch".to_string(), "MusicBrainzError::Request".to_string())]
+    );
+}
+
+#[tokio::test]
+async fn a_call_with_nothing_to_search_by_is_reported_once() {
+    let (diagnostics, bugs) = recording_diagnostics();
+    let musicbrainz = MusicBrainz::new(Http::for_test(), diagnostics);
+
+    let search = musicbrainz
+        .search_releases_with_params(&ReleaseSearchParams::default(), CallClass::REQUESTED)
+        .await;
+    assert!(matches!(search, Err(MusicBrainzError::NothingAsked(_))));
+    let isrcs = musicbrainz.search_recordings_by_isrcs(&[], CallClass::REQUESTED).await;
+    assert!(matches!(isrcs, Err(MusicBrainzError::NothingAsked(_))));
+
+    let kind = "MusicBrainzError::NothingAsked".to_string();
+    assert_eq!(
+        reported(&bugs),
+        [
+            ("MusicBrainz search".to_string(), kind.clone()),
+            ("MusicBrainz ISRC search".to_string(), kind)
+        ]
+    );
+}
+
+#[tokio::test]
+async fn a_refusal_a_lost_connection_and_a_missing_release_are_not_musicbrainz_bugs() {
+    let (diagnostics, bugs) = recording_diagnostics();
+    let unreached = MusicBrainz::new(Http::for_test(), diagnostics.clone());
+    let lost = unreached.lookup_release_by_id("release-1", CallClass::REQUESTED).await;
+    assert!(matches!(lost, Err(MusicBrainzError::Network(_))));
+
+    let (url, _) = response_server(vec![(400, String::new()), (404, String::new())]).await;
+    let answered = MusicBrainz::new(Http::for_test().serve("musicbrainz.org", &url), diagnostics);
+    let refused = answered.lookup_release_by_id("release-1", CallClass::REQUESTED).await;
+    assert!(matches!(refused, Err(MusicBrainzError::Provider { status: Some(400), .. })));
+    let missing = answered.lookup_release_by_id("release-2", CallClass::REQUESTED).await;
+    assert!(matches!(missing, Err(MusicBrainzError::NotFound(_))));
+
+    assert_eq!(reported(&bugs), []);
+}
+
+/// A redirect loop is MusicBrainz's doing: its failed lookup, asked once, and
+/// no bug of bae's.
+#[tokio::test]
+async fn a_redirect_loop_is_musicbrainz_s_failure() {
+    let hop = "HTTP/1.1 302 Found\r\nLocation: /again\r\nContent-Length: 0\r\n\r\n";
+    // The request and the ten redirects followed; the eleventh is refused.
+    let (url, requests, _) = raw_server(vec![hop.to_string(); 11]).await;
+    let (diagnostics, bugs) = recording_diagnostics();
+    let musicbrainz =
+        MusicBrainz::new(Http::for_test().serve("musicbrainz.org", &url), diagnostics);
+
+    let error =
+        musicbrainz.lookup_release_by_id("release-1", CallClass::REQUESTED).await.unwrap_err();
+
+    assert!(matches!(&error, MusicBrainzError::Redirected(_)), "{error}");
+    assert_eq!(
+        crate::CatalogError::from(error).category(),
+        bae_diagnostics::UiErrorCategory::CatalogLookupFailed {
+            catalog: "MusicBrainz".to_string(),
+            failure: bae_diagnostics::LookupFailure::Provider { status: None },
+        }
+    );
+    assert_eq!(requests.load(Ordering::SeqCst), 11);
+    assert_eq!(reported(&bugs), []);
 }

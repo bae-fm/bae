@@ -2,6 +2,7 @@ use super::*;
 use crate::catalog::Catalog;
 use crate::discogs::documents::parse_discogs_master_covers;
 use crate::remote_image::{CoverLabel, DownscaledCopy, RemoteImageSet};
+use crate::test_fixtures::{recording_diagnostics, reported, response_server};
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -826,6 +827,7 @@ fn discogs_load(others: Vec<Duration>) -> crate::rate_limiter::load_model::Load 
 async fn sustained_load_stays_inside_discogs_minute() {
     let discogs = Discogs::new(
         Http::for_test().on_clock(Arc::new(crate::rate_limiter::tokio_clock::TokioClock::new())),
+        bae_diagnostics::Diagnostics::noop(),
     );
     let limiter = Arc::new(discogs.limiter);
     let load = discogs_load(Vec::new());
@@ -856,6 +858,7 @@ async fn sustained_load_stays_inside_discogs_minute() {
 async fn sustained_load_yields_discogs_minute_to_another_client() {
     let discogs = Discogs::new(
         Http::for_test().on_clock(Arc::new(crate::rate_limiter::tokio_clock::TokioClock::new())),
+        bae_diagnostics::Diagnostics::noop(),
     );
     let limiter = Arc::new(discogs.limiter);
     let others = (0..300).map(|second| Duration::from_secs(second * 2)).collect();
@@ -877,4 +880,58 @@ async fn sustained_load_yields_discogs_minute_to_another_client() {
         "took {:?}: slowed past the share another client leaves",
         outcome.elapsed
     );
+}
+
+#[tokio::test]
+async fn a_request_discogs_cannot_be_asked_is_reported_once() {
+    let (diagnostics, bugs) = recording_diagnostics();
+    let discogs = Arc::new(Discogs::new(Http::for_test(), diagnostics));
+    let client = DiscogsClient::new(discogs, "test-token".to_string());
+
+    let error = client
+        .retried("Discogs release fetch", || {
+            client.get_cached(client.get("not a URL"), CallClass::REQUESTED)
+        })
+        .await
+        .unwrap_err();
+
+    assert!(matches!(&error, DiscogsError::Transport(cause) if cause.is_builder()), "{error}");
+    assert_eq!(
+        reported(&bugs),
+        [("Discogs release fetch".to_string(), "DiscogsError::Transport".to_string())]
+    );
+}
+
+/// A key typed with a line break is one Discogs turns down, and no bug.
+#[tokio::test]
+async fn a_key_no_header_can_carry_is_rejected() {
+    let (diagnostics, bugs) = recording_diagnostics();
+    let discogs = Arc::new(Discogs::new(Http::for_test(), diagnostics));
+    let client = DiscogsClient::new(discogs, "test\ntoken".to_string());
+
+    let checked = client.validate_token(CallClass::REQUESTED).await;
+
+    assert!(matches!(checked, Err(DiscogsError::InvalidApiKey)), "{checked:?}");
+    assert_eq!(reported(&bugs), []);
+}
+
+#[tokio::test]
+async fn a_refusal_a_lost_connection_and_a_missing_release_are_not_discogs_bugs() {
+    let (diagnostics, bugs) = recording_diagnostics();
+    let unreached = Arc::new(Discogs::new(Http::for_test(), diagnostics.clone()));
+    let lost = DiscogsClient::new(unreached, "test-token".to_string())
+        .get_release("1", CallClass::REQUESTED)
+        .await;
+    assert!(matches!(lost, Err(DiscogsError::Transport(_))));
+
+    let (url, _) = response_server(vec![(400, String::new()), (404, String::new())]).await;
+    let http = Http::for_test().serve("api.discogs.com", &url);
+    let answered =
+        DiscogsClient::new(Arc::new(Discogs::new(http, diagnostics)), "test-token".to_string());
+    let refused = answered.get_release("1", CallClass::REQUESTED).await;
+    assert!(matches!(refused, Err(DiscogsError::Provider { status: StatusCode::BAD_REQUEST, .. })));
+    let missing = answered.get_release("2", CallClass::REQUESTED).await;
+    assert!(matches!(missing, Err(DiscogsError::NotFound)));
+
+    assert_eq!(reported(&bugs), []);
 }

@@ -20,6 +20,7 @@ use tracing::{debug, warn};
 use crate::catalog::{Catalog, CatalogPage};
 use crate::rate_limiter::{CallClass, CallWork, RateLimiter};
 use crate::records::MetadataRef;
+use bae_diagnostics::{error_kind, Diagnostics, ErrorFields, TypedError};
 use bae_util::error_text::CauseChain;
 use bae_util::http::{is_cacheable, CachedResponse, Http, TransportFailure};
 use bae_util::retry::{Repeat, RetryPolicy};
@@ -52,12 +53,15 @@ pub struct Wikidata {
     limiter: RateLimiter,
     /// Every stable answer kept, keyed by the full request URL.
     responses: SessionCache<CachedResponse>,
+    /// Hears of a request that fails on a fault in bae's own code.
+    diagnostics: Diagnostics,
 }
 
 /// A Wikidata lookup failure, keeping the same wire-level distinctions the
 /// MusicBrainz client keeps: a transport failure that produced no HTTP
 /// response, a timeout, or an HTTP error *response* carrying a status.
-/// `Request` and `Other` are bae's own failures, never Wikidata's verdict.
+/// `Request` and `Other` are failures on bae's side, never Wikidata's verdict:
+/// `Request` is a fault in bae's code, which the client reports as a bug.
 #[derive(Error)]
 pub enum WikidataError {
     /// Wikidata has no such item — a 404, which is its answer for an id that
@@ -69,10 +73,14 @@ pub enum WikidataError {
     /// names none of them.
     #[error("Wikidata network error: {}", CauseChain(.0))]
     Network(#[source] reqwest::Error),
-    /// The request could not be made: a URL reqwest would not build, or a
-    /// redirect loop. Asking again fails the same way.
+    /// The request could not be made: reqwest would not build it. Asking
+    /// again fails the same way.
     #[error("Wikidata request could not be made: {}", CauseChain(.0))]
     Request(#[source] reqwest::Error),
+    /// Wikidata redirected the request in a loop, or more times than bae
+    /// follows.
+    #[error("Wikidata redirected the request too many times: {}", CauseChain(.0))]
+    Redirected(#[source] reqwest::Error),
     /// The request timed out before a response arrived.
     #[error("Wikidata request timed out")]
     Timeout,
@@ -94,6 +102,21 @@ impl std::fmt::Debug for WikidataError {
     }
 }
 
+impl TypedError for WikidataError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            WikidataError { NotFound, Network, Request, Redirected, Timeout, Provider, Other }
+        ));
+        match self {
+            Self::Network(error) | Self::Request(error) | Self::Redirected(error) => {
+                fields.cause(error)
+            }
+            Self::NotFound(_) | Self::Timeout | Self::Provider { .. } | Self::Other(_) => {}
+        }
+    }
+}
+
 impl WikidataError {
     /// Classify a `reqwest::Error` from a build, a send or a body read. A
     /// request that could not be made is `Request`; a timeout is its own
@@ -102,6 +125,7 @@ impl WikidataError {
     fn from_reqwest(e: reqwest::Error) -> Self {
         match TransportFailure::of(&e) {
             TransportFailure::Unmakeable => WikidataError::Request(e),
+            TransportFailure::Redirected => WikidataError::Redirected(e),
             TransportFailure::Timeout => WikidataError::Timeout,
             TransportFailure::Status(status) => {
                 WikidataError::Provider { status: Some(status), told_wait: None }
@@ -114,7 +138,7 @@ impl WikidataError {
 /// Retry only what a retry can fix. `NotFound` is Wikidata's answer about an
 /// item, not a fault. `Request` and `Other` are local (a request reqwest would
 /// not build, a JSON parse): the same request fails, and the same bytes parse,
-/// the same way.
+/// the same way, and the same request walks a `Redirected` loop again.
 /// A transient status is repeated after the wait the response asked for, when
 /// it asked for one.
 fn repeat(error: &WikidataError) -> Repeat {
@@ -123,9 +147,10 @@ fn repeat(error: &WikidataError) -> Repeat {
         WikidataError::Provider { status, told_wait } => {
             Repeat::for_recorded_status(*status, *told_wait)
         }
-        WikidataError::NotFound(_) | WikidataError::Request(_) | WikidataError::Other(_) => {
-            Repeat::Never
-        }
+        WikidataError::NotFound(_)
+        | WikidataError::Request(_)
+        | WikidataError::Redirected(_)
+        | WikidataError::Other(_) => Repeat::Never,
     }
 }
 
@@ -138,13 +163,20 @@ impl Wikidata {
     /// Wrap one request in the client's own retry policy — a caller shouldn't
     /// have to know which of these failures are worth repeating. (MusicBrainz
     /// and Discogs do the same.)
-    async fn retried<F, Fut, T>(&self, label: &str, f: F) -> Result<T, WikidataError>
+    ///
+    /// A request that could not be made is a fault in bae's code, reported
+    /// here as a bug under `label`, which names the kind of request.
+    async fn retried<F, Fut, T>(&self, label: &'static str, f: F) -> Result<T, WikidataError>
     where
         F: Fn() -> Fut,
         Fut: std::future::Future<Output = Result<T, WikidataError>>,
     {
         let clock = self.http.clock().as_ref();
-        bae_util::retry::retry_with_backoff_if(clock, RETRY, label, repeat, f).await
+        let answer = bae_util::retry::retry_with_backoff_if(clock, RETRY, label, repeat, f).await;
+        if let Err(error @ WikidataError::Request(_)) = &answer {
+            self.diagnostics.report_bug(label, error);
+        }
+        answer
     }
 }
 
@@ -161,22 +193,23 @@ fn wikidata_body(
 }
 
 impl Wikidata {
-    pub fn new(http: Http) -> Self {
-        Self::with_interval(http, REQUEST_INTERVAL)
+    pub fn new(http: Http, diagnostics: Diagnostics) -> Self {
+        Self::with_interval(http, REQUEST_INTERVAL, diagnostics)
     }
 
     /// One whose requests are not spaced: a test's fake service has no rate
     /// to keep to.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn for_test(http: Http) -> Self {
-        Self::with_interval(http, Duration::ZERO)
+        Self::with_interval(http, Duration::ZERO, Diagnostics::noop())
     }
 
-    fn with_interval(http: Http, interval: Duration) -> Self {
+    fn with_interval(http: Http, interval: Duration, diagnostics: Diagnostics) -> Self {
         Self {
             limiter: RateLimiter::new(interval, http.clock().clone()),
             http,
             responses: SessionCache::new("Wikidata response cache", PROVIDER_RESPONSE_CAPACITY),
+            diagnostics,
         }
     }
 

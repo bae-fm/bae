@@ -413,9 +413,12 @@ pub fn unbuildable_request_error() -> reqwest::Error {
 /// What a request that got no usable answer failed as.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TransportFailure {
-    /// The request could not be made: a URL reqwest would not build, or a
-    /// redirect loop. Asking again fails the same way.
+    /// The request could not be made: reqwest would not build it, such as
+    /// from a URL that does not parse. Asking again fails the same way.
     Unmakeable,
+    /// The host redirected the request in a loop, or more times than bae
+    /// follows, so no answer arrived. Asking again fails the same way.
+    Redirected,
     /// The request timed out before a response arrived.
     Timeout,
     /// The error carries an HTTP status.
@@ -427,8 +430,10 @@ pub enum TransportFailure {
 impl TransportFailure {
     /// How `error`, from a build, a send or a body read, failed.
     pub fn of(error: &reqwest::Error) -> Self {
-        if error.is_builder() || error.is_redirect() {
+        if error.is_builder() {
             Self::Unmakeable
+        } else if error.is_redirect() {
+            Self::Redirected
         } else if error.is_timeout() {
             Self::Timeout
         } else if let Some(status) = error.status() {

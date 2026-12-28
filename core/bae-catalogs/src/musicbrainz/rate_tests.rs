@@ -159,8 +159,10 @@ async fn back_to_back_lookups_wait_the_request_interval_between_them() {
         response_server(ids.iter().map(|id| (200, format!(r#"{{"id":"{id}"}}"#))).collect()).await;
     let clock =
         Arc::new(coven::PollingClock::new(Arc::new(coven::FixedClock::new(std::time::UNIX_EPOCH))));
-    let musicbrainz =
-        MusicBrainz::new(Http::for_test().serve("musicbrainz.org", &url).on_clock(clock.clone()));
+    let musicbrainz = MusicBrainz::new(
+        Http::for_test().serve("musicbrainz.org", &url).on_clock(clock.clone()),
+        bae_diagnostics::Diagnostics::noop(),
+    );
 
     for id in ids {
         musicbrainz
@@ -256,6 +258,7 @@ impl crate::rate_limiter::load_model::Window for MusicBrainzSecond {
 async fn sustained_load_keeps_a_second_between_arrivals() {
     let musicbrainz = MusicBrainz::new(
         Http::for_test().on_clock(Arc::new(crate::rate_limiter::tokio_clock::TokioClock::new())),
+        bae_diagnostics::Diagnostics::noop(),
     );
     let limiter = Arc::new(musicbrainz.limiter);
     let requests = 200;

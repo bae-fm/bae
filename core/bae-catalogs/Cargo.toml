@@ -43,6 +43,8 @@ image = { workspace = true, features = ["png"], optional = true }
 rand = { workspace = true, optional = true }
 
 [dev-dependencies]
+# The bug reporter the tests read reports from.
+bae-diagnostics = { workspace = true, features = ["recording-bug-reporter"] }
 # The test transport, whose waits between requests pass as they are armed.
 bae-util = { workspace = true, features = ["test-utils"] }
 # The clocks the tests' transports wait on.

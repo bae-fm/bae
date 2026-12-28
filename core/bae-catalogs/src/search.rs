@@ -558,13 +558,18 @@ pub struct SourceFailure {
 }
 
 /// Ask one provider a typed query, in the provider's own error type — for a
-/// caller that reports the provider's error as it is.
+/// caller that reports the provider's error as it is. A query with nothing but
+/// blanks in it names no release: it finds none, and asks no provider.
 pub async fn search_provider(
     session: &CatalogSession,
     source: LookupCatalog,
     query: &impl ProviderQuery,
     class: CallClass,
 ) -> Result<Vec<MetadataResult>, CatalogError> {
+    // MusicBrainz's params hold every field a query can state.
+    if !query.musicbrainz_params().has_any_field() {
+        return Ok(Vec::new());
+    }
     let mut results = match source {
         LookupCatalog::MusicBrainz => {
             session.search_musicbrainz(query.musicbrainz_params(), class).await?

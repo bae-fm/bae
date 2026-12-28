@@ -153,12 +153,21 @@ impl Fixture {
         // Production request spacing, on a clock that passes each wait as it
         // is armed until a test holds the waits: admission order is part of
         // what these tests measure.
-        let musicbrainz = Arc::new(bae_catalogs::musicbrainz::MusicBrainz::new(http.clone()));
+        let musicbrainz = Arc::new(bae_catalogs::musicbrainz::MusicBrainz::new(
+            http.clone(),
+            bae_diagnostics::Diagnostics::noop(),
+        ));
         let providers = bae_catalogs::providers::Providers::for_test(
             http.clone(),
             musicbrainz.clone(),
-            Arc::new(bae_catalogs::discogs::client::Discogs::new(http.clone())),
-            Arc::new(bae_catalogs::wikidata::Wikidata::new(http.clone())),
+            Arc::new(bae_catalogs::discogs::client::Discogs::new(
+                http.clone(),
+                bae_diagnostics::Diagnostics::noop(),
+            )),
+            Arc::new(bae_catalogs::wikidata::Wikidata::new(
+                http.clone(),
+                bae_diagnostics::Diagnostics::noop(),
+            )),
         );
         // No Discogs key, so lookups ask MusicBrainz alone unless a test calls
         // `use_discogs`.

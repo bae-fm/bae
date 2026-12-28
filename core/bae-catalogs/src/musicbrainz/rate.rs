@@ -29,9 +29,10 @@ pub(super) const RATE_WINDOW: Duration = Duration::from_secs(2);
 /// `ErrorAnswer` is what MusicBrainz said under a success status, not a server
 /// or network fault, so the client gives it to its caller unrepeated; the
 /// response cache does not keep it, so a caller that asks again asks
-/// MusicBrainz. `Request` and `Other` are local (a request reqwest would not
-/// build, a JSON parse, a missing search field): either no request was made, or
-/// the same bytes will parse the same way.
+/// MusicBrainz. `Request`, `NothingAsked` and `Other` are local (a request
+/// reqwest would not build, a missing search field, a JSON parse): either no
+/// request was made, or the same bytes will parse the same way. `Redirected`
+/// is a loop, which the same request walks again.
 ///
 /// A transient status is repeated after the wait the response asked for, when
 /// it asked for one.
@@ -43,6 +44,7 @@ pub(super) fn repeat_mb(error: &MusicBrainzError) -> Repeat {
         }
         MusicBrainzError::NotFound(_)
         | MusicBrainzError::Request(_)
+        | MusicBrainzError::Redirected(_)
         | MusicBrainzError::Other(_)
         | MusicBrainzError::ErrorAnswer(_)
         | MusicBrainzError::NothingAsked(_) => Repeat::Never,
@@ -68,9 +70,12 @@ impl MusicBrainz {
     ///
     /// The request counts as one call of `class` waiting for MusicBrainz's
     /// answer from here to its end, its repeats included.
+    ///
+    /// A request that could not be made is a fault in bae's code, reported
+    /// here as a bug under `label`, which names the kind of request.
     pub(super) async fn retried<F, Fut, T>(
         &self,
-        label: &str,
+        label: &'static str,
         class: CallClass,
         f: F,
     ) -> Result<T, MusicBrainzError>
@@ -86,7 +91,12 @@ impl MusicBrainz {
             );
         }
         let clock = self.http.clock().as_ref();
-        bae_util::retry::retry_with_backoff_if(clock, RETRY, label, repeat_mb, f).await
+        let answer =
+            bae_util::retry::retry_with_backoff_if(clock, RETRY, label, repeat_mb, f).await;
+        if let Err(error @ MusicBrainzError::Request(_)) = &answer {
+            self.diagnostics.report_bug(label, error);
+        }
+        answer
     }
 }
 

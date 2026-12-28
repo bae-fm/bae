@@ -965,3 +965,23 @@ mod pick_record_catalog {
         assert_eq!(refused.kind(), "validation");
     }
 }
+
+/// An agent's cover address that no request can be made of is refused as what
+/// the agent typed, before anything asks for it.
+#[tokio::test]
+async fn a_cover_address_that_is_no_web_address_is_refused() {
+    let fixture = automation_over().await;
+    let key = scan(&fixture, "Album").await;
+    let cover = AutomationCoverSelection::Remote {
+        image: AutomationRemoteImageSet { url: "cover.jpg".to_string(), downscaled: Vec::new() },
+        source: AutomationCatalog::MusicBrainz,
+    };
+
+    let refused = fixture.automation.set_candidate_cover(key, cover).await;
+
+    assert!(
+        matches!(&refused, Err(AutomationError::Validation(message))
+            if message == "\"cover.jpg\" is not a web address"),
+        "{refused:?}"
+    );
+}

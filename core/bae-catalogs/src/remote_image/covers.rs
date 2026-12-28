@@ -266,6 +266,17 @@ pub struct DownscaledCopy {
 }
 
 impl RemoteImageSet {
+    /// The first of the set's addresses that is no web address, for a set a
+    /// person or an agent gives.
+    pub fn non_web_address(&self) -> Option<&str> {
+        std::iter::once(self.url.as_str())
+            .chain(self.downscaled.iter().map(|copy| copy.url.as_str()))
+            .find(|address| {
+                !url::Url::parse(address)
+                    .is_ok_and(|parsed| matches!(parsed.scheme(), "http" | "https"))
+            })
+    }
+
     /// An image the catalog serves at one size only.
     pub fn original(url: String) -> Self {
         Self { url, downscaled: Vec::new() }

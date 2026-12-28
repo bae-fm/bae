@@ -962,3 +962,30 @@ fn discogs_search_result_not_on_label_is_no_label() {
     result.label = Some(vec!["Not On Label".to_string()]);
     assert!(discogs_search_result_to_metadata(result).labels.is_empty());
 }
+
+/// A search of blanks names no release: it finds none, asks no catalog, and is
+/// no bug.
+#[tokio::test]
+async fn a_search_of_blanks_finds_nothing_and_asks_no_catalog() {
+    let (diagnostics, bugs) = crate::test_fixtures::recording_diagnostics();
+    // This transport reaches no host, so a request would fail the search.
+    let session = CatalogSession::new(
+        None,
+        vec![LookupCatalog::MusicBrainz],
+        crate::providers::Providers::new(bae_util::http::Http::for_test(), diagnostics),
+    );
+    let blank = || " ".to_string();
+    let queries = [
+        SearchQuery::General { artist: blank(), album: String::new() },
+        SearchQuery::CatalogNumber { catalog_number: blank() },
+        SearchQuery::Barcode { barcode: blank() },
+    ];
+
+    for query in &queries {
+        for source in [LookupCatalog::MusicBrainz, LookupCatalog::Discogs] {
+            let found = search_source(&session, source, query, CallClass::REQUESTED).await;
+            assert_eq!(found, Ok(Vec::new()), "{query:?}");
+        }
+    }
+    assert_eq!(bugs.reports(), []);
+}

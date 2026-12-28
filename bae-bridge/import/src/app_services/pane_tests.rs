@@ -39,9 +39,18 @@ impl Library {
             .serve("api.discogs.com", provider.base_url());
         let providers = bae_catalogs::providers::Providers::for_test(
             http.clone(),
-            Arc::new(bae_catalogs::musicbrainz::MusicBrainz::new(http.clone())),
-            Arc::new(bae_catalogs::discogs::client::Discogs::new(http.clone())),
-            Arc::new(bae_catalogs::wikidata::Wikidata::new(http)),
+            Arc::new(bae_catalogs::musicbrainz::MusicBrainz::new(
+                http.clone(),
+                bae_diagnostics::Diagnostics::noop(),
+            )),
+            Arc::new(bae_catalogs::discogs::client::Discogs::new(
+                http.clone(),
+                bae_diagnostics::Diagnostics::noop(),
+            )),
+            Arc::new(bae_catalogs::wikidata::Wikidata::new(
+                http,
+                bae_diagnostics::Diagnostics::noop(),
+            )),
         );
         let library = bae_app_base::test_libraries::TestLibrary::open(
             db.clone(),

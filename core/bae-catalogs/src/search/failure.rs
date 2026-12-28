@@ -62,6 +62,9 @@ pub(crate) fn musicbrainz_failure(error: &MusicBrainzError) -> RequestFailure {
             RequestFailure::Catalog(LookupFailure::Provider { status: None })
         }
         MusicBrainzError::Request(_) => RequestFailure::Other(UiErrorCategory::Internal),
+        MusicBrainzError::Redirected(_) => {
+            RequestFailure::Catalog(LookupFailure::Provider { status: None })
+        }
         MusicBrainzError::NothingAsked(_) => RequestFailure::Other(UiErrorCategory::Internal),
         MusicBrainzError::Other(_) => RequestFailure::Unreadable,
     }
@@ -79,6 +82,9 @@ pub(crate) fn wikidata_failure(error: &WikidataError) -> RequestFailure {
             RequestFailure::Catalog(LookupFailure::Provider { status: Some(404) })
         }
         WikidataError::Request(_) => RequestFailure::Other(UiErrorCategory::Internal),
+        WikidataError::Redirected(_) => {
+            RequestFailure::Catalog(LookupFailure::Provider { status: None })
+        }
         WikidataError::Other(_) => RequestFailure::Unreadable,
     }
 }
@@ -116,10 +122,13 @@ pub(crate) fn artwork_failure(error: &RemoteImageError) -> RequestFailure {
 }
 
 /// Whose failure a request that got no usable answer is. bae's own is a
-/// request it could not make: a URL reqwest would not build, a redirect loop.
+/// request reqwest would not build; a redirect loop is the host's.
 fn transport_failure(error: &reqwest::Error) -> RequestFailure {
     match TransportFailure::of(error) {
         TransportFailure::Unmakeable => RequestFailure::Other(UiErrorCategory::Internal),
+        TransportFailure::Redirected => {
+            RequestFailure::Catalog(LookupFailure::Provider { status: None })
+        }
         TransportFailure::Timeout => RequestFailure::Catalog(LookupFailure::Timeout),
         TransportFailure::Status(status) => {
             RequestFailure::Catalog(LookupFailure::Provider { status: Some(status) })

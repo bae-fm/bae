@@ -692,7 +692,7 @@ fn open_library(
     let http = outbound_http(&clock)?;
     #[cfg(bae_phone)]
     let http = bae_util::http::Http::for_test();
-    let providers = bae_catalogs::providers::Providers::new(http.clone());
+    let providers = bae_catalogs::providers::Providers::new(http.clone(), diagnostics.clone());
 
     // The library's store, opened once; each part of the open library is
     // built from it here, once, and handed to what holds it.

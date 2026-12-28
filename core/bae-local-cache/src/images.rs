@@ -244,6 +244,8 @@ pub struct RemoteImageCache {
     http: Http,
     in_flight: Arc<Mutex<InFlightImages>>,
     disk: Arc<DiskImageCache>,
+    /// Hears of a download that fails on a fault in bae's own code.
+    diagnostics: Diagnostics,
     #[cfg(any(test, feature = "test-utils"))]
     _owned_dir: Option<Arc<bae_util::test_files::TestFolder>>,
 }
@@ -290,7 +292,8 @@ impl RemoteImageCache {
         Self {
             http,
             in_flight: Arc::new(Mutex::new(HashMap::new())),
-            disk: Arc::new(DiskImageCache::new(dir, budget, store, diagnostics)),
+            disk: Arc::new(DiskImageCache::new(dir, budget, store, diagnostics.clone())),
+            diagnostics,
             #[cfg(any(test, feature = "test-utils"))]
             _owned_dir: None,
         }
@@ -311,6 +314,7 @@ impl RemoteImageCache {
                 .clone()
         };
         let http = self.http.clone();
+        let diagnostics = self.diagnostics.clone();
         let disk = Arc::clone(&self.disk);
         let owned_url = url.to_string();
 
@@ -321,16 +325,19 @@ impl RemoteImageCache {
                 }
 
                 debug!("Downloading remote image from {owned_url}");
-                let entry =
-                    match send_image_request(&http, &owned_url, "Cover art download").await? {
-                        ImageResponse::Body { bytes, content_type } => {
-                            DiskImageEntry::Image(RemoteImage { bytes, content_type })
-                        }
-                        ImageResponse::Nothing => {
-                            debug!("No image is served at {owned_url}");
-                            DiskImageEntry::Nothing
-                        }
-                    };
+                const OPERATION: &str = "Cover art download";
+                let answer = send_image_request(&http, &owned_url, OPERATION)
+                    .await
+                    .inspect_err(|error| error.report_own_fault(OPERATION, &diagnostics))?;
+                let entry = match answer {
+                    ImageResponse::Body { bytes, content_type } => {
+                        DiskImageEntry::Image(RemoteImage { bytes, content_type })
+                    }
+                    ImageResponse::Nothing => {
+                        debug!("No image is served at {owned_url}");
+                        DiskImageEntry::Nothing
+                    }
+                };
                 let image = entry.clone().into_image();
                 disk.put(&owned_url, entry).await?;
                 Ok(image)

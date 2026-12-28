@@ -588,6 +588,7 @@ rust_test(
     deps = select({
         "//bazel/config:dev": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-store:bae-store",
             "//core/bae-util:bae-util",
             "@crates//:png-0.18.1",
@@ -596,6 +597,7 @@ rust_test(
         ],
         "//bazel/config:dev_baeium": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-store:bae-store",
             "//core/bae-util:bae-util",
             "@crates//:png-0.18.1",
@@ -604,6 +606,7 @@ rust_test(
         ],
         "//bazel/config:dev_linux": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-store:bae-store",
             "//core/bae-util:bae-util",
             "@crates//:png-0.18.1",
@@ -612,6 +615,7 @@ rust_test(
         ],
         "//bazel/config:dev_windows": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-store:bae-store",
             "//core/bae-util:bae-util",
             "@crates//:png-0.18.1",
@@ -620,6 +624,7 @@ rust_test(
         ],
         "//bazel/config:dev_windows_baeium": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-store:bae-store",
             "//core/bae-util:bae-util",
             "@crates//:png-0.18.1",

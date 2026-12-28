@@ -7,11 +7,12 @@ use crate::discogs::remote_cover_from_urls;
 use crate::rate_limiter::{CallClass, CallWork, RateAnswer, RateLimiter, WindowCount};
 use crate::records::MetadataRef;
 use crate::remote_image::RemoteCover;
+use bae_diagnostics::{error_kind, Diagnostics, ErrorFields, TypedError};
 use bae_util::error_text::CauseChain;
-use bae_util::http::{is_cacheable, CachedResponse, Http};
+use bae_util::http::{is_cacheable, CachedResponse, Http, TransportFailure};
 use bae_util::retry::{retry_with_backoff_if, Repeat, RetryPolicy};
 use bae_util::session_cache::{SessionCache, PROVIDER_RESPONSE_CAPACITY};
-use reqwest::header::HeaderMap;
+use reqwest::header::{HeaderMap, HeaderValue};
 use reqwest::StatusCode;
 use serde::Deserialize;
 use std::sync::Arc;
@@ -59,15 +60,15 @@ pub struct Discogs {
     limiter: RateLimiter,
     /// Every stable answer kept, keyed by the full request URL.
     responses: SessionCache<CachedResponse>,
+    /// Hears of a request that fails on a fault in bae's own code.
+    diagnostics: Diagnostics,
 }
 
 impl Discogs {
-    pub fn new(http: Http) -> Self {
+    pub fn new(http: Http, diagnostics: Diagnostics) -> Self {
         let clock = http.clock().clone();
-        Self::with_limiter(
-            http,
-            RateLimiter::counted(DISCOGS_REQUEST_INTERVAL, DISCOGS_WINDOW, clock),
-        )
+        let limiter = RateLimiter::counted(DISCOGS_REQUEST_INTERVAL, DISCOGS_WINDOW, clock);
+        Self::with_limiter(http, limiter, diagnostics)
     }
 
     /// One whose requests are not spaced and whose window holds nothing: a
@@ -75,14 +76,16 @@ impl Discogs {
     #[cfg(any(test, feature = "test-utils"))]
     pub fn for_test(http: Http) -> Self {
         let clock = http.clock().clone();
-        Self::with_limiter(http, RateLimiter::counted(Duration::ZERO, Duration::ZERO, clock))
+        let limiter = RateLimiter::counted(Duration::ZERO, Duration::ZERO, clock);
+        Self::with_limiter(http, limiter, Diagnostics::noop())
     }
 
-    fn with_limiter(http: Http, limiter: RateLimiter) -> Self {
+    fn with_limiter(http: Http, limiter: RateLimiter, diagnostics: Diagnostics) -> Self {
         Self {
             http,
             limiter,
             responses: SessionCache::new("Discogs response cache", PROVIDER_RESPONSE_CAPACITY),
+            diagnostics,
         }
     }
 
@@ -211,7 +214,30 @@ impl std::fmt::Debug for DiscogsError {
     }
 }
 
+impl TypedError for DiscogsError {
+    fn record(&self, fields: &mut ErrorFields) {
+        fields.kind(error_kind!(
+            self,
+            DiscogsError { Transport, Provider, InvalidApiKey, NotFound, Serialization }
+        ));
+        match self {
+            Self::Transport(error) => fields.cause(error),
+            Self::Provider { .. }
+            | Self::InvalidApiKey
+            | Self::NotFound
+            | Self::Serialization(_) => {}
+        }
+    }
+}
+
 impl DiscogsError {
+    /// Whether this is a request that could not be made, which is a fault in
+    /// bae's code.
+    fn is_unmakeable_request(&self) -> bool {
+        matches!(self, Self::Transport(error)
+            if TransportFailure::of(error) == TransportFailure::Unmakeable)
+    }
+
     /// An HTTP 401 — the configured token is bad. Callers mark the stored key
     /// `Rejected` on this, so the UI can prompt for a new one.
     pub fn is_invalid_api_key(&self) -> bool {
@@ -240,14 +266,20 @@ fn classify_discogs_response(
 }
 
 /// Retry only what a retry can fix: transport failures and Discogs server
-/// errors. A 4xx `Provider` status is the server's permanent
+/// errors. A request that could not be made and a redirect loop fail the same
+/// way again. A 4xx `Provider` status is the server's permanent
 /// answer to this exact request — retrying it burns a round trip and a
 /// rate-limit wait per try to hear the same 4xx again.
 ///
 /// Each repeat waits as long as the response asked, when it asked.
 fn repeat_discogs(error: &DiscogsError) -> Repeat {
     match error {
-        DiscogsError::Transport(_) => Repeat::AfterBackoff,
+        DiscogsError::Transport(error) => match TransportFailure::of(error) {
+            TransportFailure::Unmakeable | TransportFailure::Redirected => Repeat::Never,
+            TransportFailure::Timeout | TransportFailure::Status(_) | TransportFailure::Network => {
+                Repeat::AfterBackoff
+            }
+        },
         DiscogsError::Provider { status, told_wait } => Repeat::for_status(*status, *told_wait),
         DiscogsError::InvalidApiKey | DiscogsError::NotFound | DiscogsError::Serialization(_) => {
             Repeat::Never
@@ -396,13 +428,22 @@ impl DiscogsClient {
     /// Wrap one request in the client's own retry policy — a caller shouldn't
     /// have to know which of these failures are worth repeating. (MusicBrainz
     /// does the same.)
-    async fn retried<F, Fut, T>(&self, label: &str, f: F) -> Result<T, DiscogsError>
+    ///
+    /// A request that could not be made is a fault in bae's code, reported
+    /// here as a bug under `label`, which names the kind of request.
+    async fn retried<F, Fut, T>(&self, label: &'static str, f: F) -> Result<T, DiscogsError>
     where
         F: Fn() -> Fut,
         Fut: std::future::Future<Output = Result<T, DiscogsError>>,
     {
-        retry_with_backoff_if(self.discogs.http.clock().as_ref(), RETRY, label, repeat_discogs, f)
-            .await
+        let clock = self.discogs.http.clock().as_ref();
+        let answer = retry_with_backoff_if(clock, RETRY, label, repeat_discogs, f).await;
+        if let Err(error) = &answer {
+            if error.is_unmakeable_request() {
+                self.discogs.diagnostics.report_bug(label, error);
+            }
+        }
+        answer
     }
 
     /// A 401 is the only error that proves the key is bad, and a success confirms it.
@@ -429,11 +470,13 @@ impl DiscogsClient {
         result
     }
 
+    /// The `Authorization` header's value, which carries the key.
+    fn authorization(&self) -> String {
+        format!("Discogs token={}", self.api_key)
+    }
+
     fn get(&self, url: &str) -> reqwest::RequestBuilder {
-        self.discogs
-            .http
-            .get(url)
-            .header("Authorization", format!("Discogs token={}", self.api_key))
+        self.discogs.http.get(url).header("Authorization", self.authorization())
     }
 
     /// One request, straight to the wire: wait for the rate-limit slot, send,
@@ -500,6 +543,11 @@ impl DiscogsClient {
 
     /// Check the API token with a request cheap enough to throw away.
     pub async fn validate_token(&self, class: CallClass) -> Result<(), DiscogsError> {
+        // A key is checked here before it is stored. One that no header can
+        // carry, such as one with a line break in it, is no key Discogs knows.
+        if HeaderValue::from_str(&self.authorization()).is_err() {
+            return Err(DiscogsError::InvalidApiKey);
+        }
         let url = format!("{API_BASE_URL}/database/search");
         let query_params = [("per_page", "1")];
 
