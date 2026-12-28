@@ -8,7 +8,9 @@ use crate::types::{
     BridgePendingWait, BridgeStorageInspector, BridgeStorageInspectorTransfer,
     BridgeUploadFileState,
 };
-use bae_bridge_shared::{BridgeReleaseUpload, BridgeTransferCount, BridgeUploadStep};
+use bae_bridge_shared::{
+    BridgeMoveFailure, BridgeReleaseUpload, BridgeTransferCount, BridgeUploadStep,
+};
 use bae_records::release_storage::ReleaseStorage;
 use bae_store::{at_most_one, DbError, Store};
 use bae_transfers::file_downloads::FileDownloadStage;
@@ -211,12 +213,9 @@ fn transfers_of(release_id: &str, row: InspectedReleaseRow) -> Result<InspectedT
         }
         transfers.push(BridgeStorageInspectorTransfer::Upload { release: release.clone(), upload });
     }
-    if let Some((changed, detail)) = storage.failed_move() {
-        transfers.push(BridgeStorageInspectorTransfer::MoveFailed {
-            release,
-            changed: changed.to_string(),
-            detail: detail.map(str::to_string),
-        });
+    if let Some(failure) = storage.failed_move() {
+        let failure = BridgeMoveFailure::from_core(failure);
+        transfers.push(BridgeStorageInspectorTransfer::MoveFailed { release, failure });
     }
     Ok(InspectedTransfers { transfers, waiting_file, has_files })
 }

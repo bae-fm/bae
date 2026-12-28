@@ -70,6 +70,7 @@ struct MacAlbumStorageTests {
                 onAction: { _ in },
                 onUnpinConfirmed: { _ in },
                 onCancelPin: {},
+                onCancelUpload: {},
                 onExport: {},
                 onSaveAs: {},
                 onDone: {}

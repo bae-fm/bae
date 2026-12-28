@@ -6,6 +6,7 @@ mod failed_transfer_row;
 mod file_details;
 mod file_row;
 mod inspector;
+mod move_failure_notice;
 mod move_to_cloud_confirmation;
 mod output_folder_file;
 mod output_row;
@@ -31,6 +32,7 @@ pub use failed_transfer_row::{
 pub use file_details::GpuiFileDetails;
 pub use file_row::{FilePlace, FileShares, GpuiFileRow};
 pub use inspector::{GpuiStorageInspector, StorageInspectorServices};
+pub use move_failure_notice::MoveFailureNotice;
 pub use move_to_cloud_confirmation::move_to_cloud_confirmation;
 pub use output_folder_file::OutputFolderFile;
 pub use output_row::{ExportPercentLabel, GpuiOutputRow};

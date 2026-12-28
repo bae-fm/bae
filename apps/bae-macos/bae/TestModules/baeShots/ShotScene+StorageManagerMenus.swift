@@ -135,8 +135,7 @@ extension ShotScene {
                         fileCount: 12,
                         totalSize: 415_000_000
                     ),
-                    changed: changed,
-                    detail: nil
+                    failure: BridgeMoveFailure(changed: changed, detail: nil)
                 )
             ],
             waitingFile: nil,

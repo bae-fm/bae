@@ -3,8 +3,8 @@ use std::rc::Rc;
 use bae_gpui_album_page::{GpuiStorageBand, StorageBandActions};
 use bae_gpui_bae_kit::{
     BridgeDownloadEntryStep, BridgeError, BridgeErrorCategory, BridgeMessage, BridgeMessageArg,
-    BridgeReleaseDownloadStatus, BridgeReleaseStorageBand, BridgeReleaseStorageState,
-    BridgeStorageRowStatus, BridgeUploadStep,
+    BridgeMoveFailure, BridgeReleaseDownloadStatus, BridgeReleaseStorageBand,
+    BridgeReleaseStorageState, BridgeStorageRowStatus, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_fixtures::album::storage::resting;
@@ -21,7 +21,7 @@ fn failure() -> BridgeError {
     BridgeError::diagnostic(BridgeErrorCategory::Internal, FAILURE)
 }
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 13] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 14] = [
     component("gpui.component.storage-band.in-cloud", |window, cx| draw(cloud(), window, cx)),
     component("gpui.component.storage-band.local", |window, cx| {
         draw(resting(BridgeReleaseStorageState::OnOneDevice), window, cx)
@@ -67,6 +67,9 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 13] = [
         let move_to_this_device_error = Some(failure());
         draw(BridgeReleaseStorageBand { move_to_this_device_error, ..cloud() }, window, cx)
     }),
+    component("gpui.component.storage-band.could-not-move-to-the-cloud", |window, cx| {
+        draw(move_failed(), window, cx)
+    }),
     component("gpui.component.storage-band.why", |window, cx| {
         let line = BridgeMessage {
             key: "core.release.on_device".to_owned(),
@@ -75,6 +78,16 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 13] = [
         draw(BridgeReleaseStorageBand { unplayable_line: Some(line), ..cloud() }, window, cx)
     }),
 ];
+
+/// A local release whose move to the cloud failed, which offers no storage action.
+fn move_failed() -> BridgeReleaseStorageBand {
+    let move_failure = Some(BridgeMoveFailure {
+        changed: "01 Harbor Lights.flac".to_owned(),
+        detail: Some("The original changed after the move began.".to_owned()),
+    });
+    let state = BridgeReleaseStorageState::OnOneDevice;
+    BridgeReleaseStorageBand { move_failure, storage_actions: Vec::new(), ..resting(state) }
+}
 
 fn cloud() -> BridgeReleaseStorageBand {
     resting(BridgeReleaseStorageState::InStorage { pinned: false })
@@ -113,6 +126,7 @@ fn draw(storage: BridgeReleaseStorageBand, window: &mut Window, cx: &mut App) ->
         let actions = StorageBandActions {
             run: Rc::new(|_, _, _| ()),
             cancel_pin: Rc::new(|_, _| ()),
+            cancel_upload: Rc::new(|_, _| ()),
             export: Rc::new(|_, _| ()),
             save_as: Rc::new(|_, _| ()),
         };

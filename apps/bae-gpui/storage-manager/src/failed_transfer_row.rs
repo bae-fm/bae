@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeDownloadKind, BridgeDownloadOp, BridgeError, BridgeInspectedRelease,
+    BridgeDownloadKind, BridgeDownloadOp, BridgeError, BridgeInspectedRelease, BridgeMoveFailure,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, error_details_opener, GpuiDivider, GpuiNotice, NoticeAction, NoticeButtons,
@@ -17,7 +17,7 @@ use gpui::{
     Styled, Window,
 };
 
-use crate::{queue_row::row_line, QueueRow};
+use crate::{queue_row::row_line, MoveFailureNotice, QueueRow};
 
 /// A transfer that stopped.
 pub enum FailedTransfer {
@@ -26,10 +26,8 @@ pub enum FailedTransfer {
     /// An upload of `release` that waits for the file `missing`, whose original is gone, and
     /// what Restore source file does.
     UploadWaiting { release: BridgeInspectedRelease, missing: String, restore: WindowAction },
-    /// A move of `release` to the cloud that failed because the original of the file `changed`
-    /// is no longer what was imported, with the text of the error behind the failure when coven
-    /// kept one.
-    MoveFailed { release: BridgeInspectedRelease, changed: String, detail: Option<String> },
+    /// A move of `release` to the cloud that failed.
+    MoveFailed { release: BridgeInspectedRelease, failure: BridgeMoveFailure },
 }
 
 /// The controls of one failed row, which keep their focus from one draw to the next.
@@ -124,6 +122,7 @@ impl GpuiFailedTransferRow {
         cx: &App,
     ) -> AnyElement {
         let strings = entity.read(cx);
+        let look: fn(NoticeRow) -> NoticeLook = NoticeLook::Quiet;
         let button = |label: std::borrow::Cow<'static, str>, press: WindowAction| {
             let control = Control::new(
                 SharedString::from(format!("{id}-action")),
@@ -159,22 +158,19 @@ impl GpuiFailedTransferRow {
                     None,
                 )
             }
-            FailedTransfer::MoveFailed { changed, detail, .. } => {
-                let title = text!(strings, Localizable, "Could not move to the cloud");
-                let mut reason = DisplayError::new(title.clone().into_owned());
-                reason.detail = detail.clone();
-                let cancel = text!(strings, Localizable, "Cancel upload");
-                (
-                    title,
-                    Some(SharedString::from(
-                        text!(strings, Localizable, "%@ changed since import.", changed.as_str())
-                            .into_owned(),
-                    )),
-                    StatusTone::Danger,
-                    NoticeButtons::Below,
-                    button(cancel, self.on_cancel.clone()),
-                    Some(reason),
-                )
+            FailedTransfer::MoveFailed { failure, .. } => {
+                let notice = MoveFailureNotice {
+                    id,
+                    failure,
+                    cancel: &self.focus.action,
+                    details: &self.focus.details,
+                    on_cancel: self.on_cancel.clone(),
+                    presentations: &self.presentations,
+                };
+                return notice
+                    .notice(look, entity, cx)
+                    .element(theme, strings, cx)
+                    .into_any_element();
             }
         };
         let title: SharedString = title.into_owned().into();
@@ -192,7 +188,7 @@ impl GpuiFailedTransferRow {
             SharedString::from(format!("{id}-notice")),
             NoticeHeading::Titled { title, advice, listed: Vec::new() },
             tone,
-            NoticeLook::Quiet(NoticeRow { buttons, dismiss: None }),
+            look(NoticeRow { buttons, dismiss: None }),
         );
         notice.action = Some(action);
         notice.details = details;

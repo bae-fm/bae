@@ -12,6 +12,10 @@
         public let pinningLine: FakePinningLine
         public let movingToThisDeviceLine: FakeMovingToThisDeviceLine
         public let syncing: FakeSyncing
+        /// What a write that changes the storage of a release runs, which the
+        /// `FakeAppHandle` sets as it does for its transfer calls.
+        public let storageChanged =
+            Recorded<@Sendable (String) -> Void>({ _ in })
         /// What a reconnect fails with, when a test sets it.
         public let reconnectError = Recorded<BridgeError?>(nil)
         /// What a retry of the failed uploads fails with, when a test sets it.
@@ -105,7 +109,9 @@
             try await line.cancellableWrite(
                 "cancelReleaseTransition",
                 releaseId
-            ) {}
+            ) { [storageChanged] in
+                storageChanged.value(releaseId)
+            }
         }
 
         public override func setUnmeteredOnly(unmeteredOnly: Bool) async throws

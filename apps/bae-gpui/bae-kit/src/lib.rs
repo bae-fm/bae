@@ -300,8 +300,8 @@ pub use bae_bridge_people::{
 };
 pub use bae_bridge_shared::BridgeOtherDevice;
 pub use bae_bridge_shared::{
-    bridge_upload_step_key, BridgeDownloadEntryStep, BridgeReleaseUpload, BridgeStorageRowStatus,
-    BridgeUploadStep,
+    bridge_upload_step_key, BridgeDownloadEntryStep, BridgeMoveFailure, BridgeReleaseUpload,
+    BridgeStorageRowStatus, BridgeUploadStep,
 };
 pub use bae_bridge_shared::{
     BridgeAlbum, BridgeAlbumAppearance, BridgeArtistSummary, BridgeComposerSummary,

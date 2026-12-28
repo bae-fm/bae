@@ -2,6 +2,7 @@
 //! because an original file changed, and what Cancel does then.
 
 use super::*;
+use bae_types::release_storage::ReleaseStorageAction;
 
 /// When a move fails because an original changed, the release's storage row
 /// shows Move failed with the file's name, and the row sorts first. The
@@ -66,12 +67,41 @@ async fn a_failed_moves_storage_row_names_the_file_its_pending_record_names() {
     assert_eq!(stored().await, (None, None));
 }
 
-/// Moving a selection moves each release in a write of its own. A release
-/// whose earlier move failed is still in that move, so coven refuses to move
-/// it again: the other releases move, and the outcome names that release with
-/// coven's reason.
+/// A release whose move failed offers no storage action, and only Cancel,
+/// since coven refuses another move until the person cancels that one. Cancel
+/// ends the move, and the release offers Upload again.
 #[tokio::test]
-async fn a_release_in_a_failed_move_is_named_and_the_rest_of_the_selection_moves() {
+async fn a_release_in_a_failed_move_offers_no_upload_until_cancelled() {
+    use crate::manager::listed_releases_tests::listed_releases;
+    let (manager, temp, release, _file_id) = queued_upload_fixture("failed-offer").await;
+    let library = manager.library.manager();
+    let transfers = manager.library.transfers();
+    let offered = || async {
+        let listed = listed_releases(library).await;
+        let [listed] = listed.as_slice() else {
+            panic!("the library holds one release");
+        };
+        listed.actions.offered
+    };
+    temp.write("failed-offer/a.flac", b"changed after the move");
+    transfers.drain_uploads_expecting_work().await.unwrap();
+
+    let failed = offered().await;
+    assert_eq!(failed.list(), Vec::new(), "a failed move offers no storage action");
+    assert!(failed.cancel_only);
+
+    transfers.cancel_release_transition(&release.id).await.unwrap();
+
+    let cancelled = offered().await;
+    assert_eq!(cancelled.list(), vec![ReleaseStorageAction::Upload]);
+    assert!(!cancelled.cancel_only);
+}
+
+/// A move of a selection runs on the releases that still offer Upload, so it
+/// passes over one whose earlier move failed: the other releases move, and no
+/// refusal comes back.
+#[tokio::test]
+async fn a_move_of_a_selection_passes_over_a_release_in_a_failed_move() {
     let (manager, temp, failed, _file_id) = queued_upload_fixture("failed").await;
     let library = manager.library.manager();
     let transfers = manager.library.transfers();
@@ -100,12 +130,7 @@ async fn a_release_in_a_failed_move_is_named_and_the_rest_of_the_selection_moves
         .expect("the selection returns what it did");
 
     assert_eq!(outcome.release_ids, vec![first.id.clone(), last.id.clone()]);
-    let [refusal] = outcome.refusals.as_slice() else {
-        panic!("one release is refused: {:?}", outcome.refusals);
-    };
-    assert_eq!(refusal.release_id, failed.id);
-    let bae_diagnostics::UiError::Diagnostic { detail, .. } = &refusal.error;
-    assert!(detail.contains(" is in move "), "the refusal gives coven's reason: {detail}");
+    assert!(outcome.refusals.is_empty(), "{:?}", outcome.refusals);
     for release in [&first, &last] {
         assert_eq!(moving_file_count(library, &release.id).await, 1);
     }

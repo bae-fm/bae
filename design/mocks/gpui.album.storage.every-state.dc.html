@@ -52,6 +52,11 @@ body{margin:0;background:var(--elevated)}
       <x-import component-from-global-scope="Bae.GpuiStorageBand" state="waiting" missing="01 Harbor Lights.flac"></x-import>
       <x-import component-from-global-scope="Bae.GpuiDivider"></x-import>
     </div>
+    <div style="display:flex;flex-direction:column;gap:0">
+      <div style="padding:0 16px;font:var(--type-cell-weight) var(--type-cell-size)/var(--type-cell-line-height) var(--font-sans);color:var(--text-secondary)">Could not move to the cloud</div>
+      <x-import component-from-global-scope="Bae.GpuiStorageBand" state="local" changed="01 Harbor Lights.flac"></x-import>
+      <x-import component-from-global-scope="Bae.GpuiDivider"></x-import>
+    </div>
   </div>
   <div style="display:flex;flex-direction:column;gap:8px">
     <div style="padding:8px 20px 0;font:var(--type-strong-weight) var(--type-strong-size)/var(--type-strong-line-height) var(--font-sans);color:var(--text-secondary)">Moving to This computer</div>

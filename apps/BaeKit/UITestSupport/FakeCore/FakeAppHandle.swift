@@ -143,8 +143,7 @@
                 ratingChanged: Self.ratingChange(albumArea, playlists)
             )
             playlistState = playlists
-            fakeSync = FakeSync(line: line)
-            fakeTransfers = Self.transfers(
+            (fakeSync, fakeTransfers) = Self.storageCalls(
                 line,
                 transfers,
                 albumChange,
@@ -485,23 +484,39 @@
                 albums.changedRating(target: target, playlists: playlists)
             }
         }
+    }
 
-        private static func transfers(
+    extension FakeAppHandle {
+        /// The fake's sync and transfer calls. A write of theirs that changes
+        /// the storage of a release delivers the storage the test supplies to
+        /// the album page's reads.
+        fileprivate static func storageCalls(
             _ line: OwedAnswers,
             _ fixture: FakeTransfers.Fixture,
             _ change: FakeAlbumChange?,
             albums: FakeAlbums?
-        ) -> FakeTransfers {
-            guard case .storage(let band) = change else {
-                return FakeTransfers(line: line, fixture: fixture) { _ in }
+        ) -> (FakeSync, FakeTransfers) {
+            var storageChanged: @Sendable (String) -> Void = { _ in }
+            if case .storage(let band) = change {
+                if let albums {
+                    storageChanged = { releaseId in
+                        albums.changedStorage(releaseId: releaseId, band: band)
+                    }
+                }
+                else {
+                    line.fail("A fake storage change requires album rows.")
+                }
             }
-            guard let albums else {
-                line.fail("A fake storage change requires album rows.")
-                return FakeTransfers(line: line, fixture: fixture) { _ in }
+            let sync = FakeSync(line: line)
+            sync.storageChanged.change { [storageChanged] in
+                $0 = storageChanged
             }
-            return FakeTransfers(line: line, fixture: fixture) { releaseId in
-                albums.changedStorage(releaseId: releaseId, band: band)
-            }
+            let transfers = FakeTransfers(
+                line: line,
+                fixture: fixture,
+                storageChanged: storageChanged
+            )
+            return (sync, transfers)
         }
     }
 

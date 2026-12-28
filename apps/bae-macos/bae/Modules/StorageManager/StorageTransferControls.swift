@@ -80,18 +80,14 @@ struct StorageTransferControls: View {
             }
         case .upload(let release, let upload):
             uploadTransfer(release, upload)
-        case .moveFailed(let release, let changed, let detail):
+        case .moveFailed(let release, let failure):
             moveFailedTransfer(
                 release.id,
                 MacFailedTransferRow.Entry.moveFailed(
                     title: release.title,
                     fileCount: release.fileCount,
                     totalSize: release.totalSize,
-                    changed: changed,
-                    reason: DisplayError(
-                        line: String(localized: "Could not move to the cloud"),
-                        detail: detail
-                    )
+                    failure: failure
                 )
             )
         }

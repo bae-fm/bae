@@ -8,10 +8,11 @@ use bae_gpui_bae_kit::{
     diagnostics::BugReports,
     theme::{AccentChoice, GpuiWindowTheme},
     BridgeDownloadKind, BridgeDownloadOp, BridgeDownloadState, BridgeFile, BridgeFileKind,
-    BridgeFileUpload, BridgeInspectedRelease, BridgeOutputKind, BridgeOutputOp, BridgeOutputState,
-    BridgeQueuedRelease, BridgeReleaseUpload, BridgeStorageFilter, BridgeStorageInspector,
-    BridgeStorageInspectorFile, BridgeStorageInspectorTransfer, BridgeTransfersFastValue,
-    BridgeTransfersFastValueChange, BridgeUploadFileState, BridgeUploadStep, RecordingBugReporter,
+    BridgeFileUpload, BridgeInspectedRelease, BridgeMoveFailure, BridgeOutputKind, BridgeOutputOp,
+    BridgeOutputState, BridgeQueuedRelease, BridgeReleaseUpload, BridgeStorageFilter,
+    BridgeStorageInspector, BridgeStorageInspectorFile, BridgeStorageInspectorTransfer,
+    BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadFileState,
+    BridgeUploadStep, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     KeyedDetailDelivery, LibrarySessionHandle, PreparedLibrary, StorageInspector,
@@ -261,8 +262,7 @@ pub(super) fn export(state: BridgeOutputState) -> BridgeStorageInspectorTransfer
 pub(super) fn move_failed(changed: &str) -> BridgeStorageInspectorTransfer {
     BridgeStorageInspectorTransfer::MoveFailed {
         release: release(),
-        changed: changed.into(),
-        detail: None,
+        failure: BridgeMoveFailure { changed: changed.into(), detail: None },
     }
 }
 

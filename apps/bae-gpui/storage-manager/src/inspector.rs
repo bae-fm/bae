@@ -420,12 +420,11 @@ impl GpuiStorageInspector {
                     FailedTransfer::UploadWaiting { release: release.clone(), missing, restore };
                 self.failed(waiting, &self.focus.upload, cancel, window, cx)
             }
-            BridgeStorageInspectorTransfer::MoveFailed { release, changed, detail } => {
+            BridgeStorageInspectorTransfer::MoveFailed { release, failure } => {
                 let cancel = self.send(&commands.cancel_release_transition, &release.id);
                 let failed = FailedTransfer::MoveFailed {
                     release: release.clone(),
-                    changed: changed.clone(),
-                    detail: detail.clone(),
+                    failure: failure.clone(),
                 };
                 self.failed(failed, &self.focus.moved, cancel, window, cx)
             }

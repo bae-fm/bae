@@ -14,7 +14,7 @@ use gpui::{point, px};
 
 use crate::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 19] = [
+pub(super) const SCENES: [Scene<Draw>; 20] = [
     shot("gpui.album.change-cover", change_cover),
     shot("gpui.album.change-cover.no-linked-release", change_cover_no_linked_release),
     shot("gpui.album.delete-album", delete_album),
@@ -30,6 +30,7 @@ pub(super) const SCENES: [Scene<Draw>; 19] = [
     shot("gpui.album.menu", menu),
     shot("gpui.album.record-sides", record_sides),
     shot("gpui.album.storage", storage_in_the_cloud),
+    shot("gpui.album.storage.move-failed", storage_move_failed),
     shot("gpui.album.storage.on-another-mac", storage_on_another_device),
     shot("gpui.album.storage.unpin", storage_unpin),
     shot("gpui.album.storage.uploading", storage_uploading),
@@ -228,6 +229,14 @@ fn storage_in_the_cloud(
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
     open_storage(renderer, name, board, storage::cloud())
+}
+
+fn storage_move_failed(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    open_storage(renderer, name, board, storage::move_failed())
 }
 
 fn storage_on_another_device(

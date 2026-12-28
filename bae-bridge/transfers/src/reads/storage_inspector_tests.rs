@@ -192,17 +192,17 @@ async fn a_failed_move_shows_with_its_changed_file_until_cancelled() {
 
     let failed = shown_until(&mut inspector, |_| true).await;
 
-    let [BridgeStorageInspectorTransfer::MoveFailed { changed, release: inspected, detail, .. }] =
+    let [BridgeStorageInspectorTransfer::MoveFailed { failure, release: inspected }] =
         failed.transfers.as_slice()
     else {
         panic!("the failed move is the release's only transfer: {:?}", failed.transfers);
     };
-    assert_eq!(changed, "a.flac");
+    assert_eq!(failure.changed, "a.flac");
     assert_eq!(
         (inspected.title.as_str(), inspected.file_count, inspected.total_size),
         ("Album Title", 1, 1000)
     );
-    assert!(detail.is_some(), "the move's error is shown");
+    assert!(failure.detail.is_some(), "the move's error is shown");
     assert_eq!(
         failed.files.iter().map(|file| file.problem).collect::<Vec<_>>(),
         vec![Some(BridgeFileProblem::OriginalChanged)]

@@ -5376,7 +5376,7 @@ release is pinned afterwards like any other (§4.3).
 If an original goes missing before its upload, the move waits for it, the
 release's row in Storage Manager naming the file. If one changed, its upload stops before a
 changed byte is sent and the move fails: none of its files switches, and the
-release's row names the file and offers Cancel upload.
+release's row and its Storage sheet name the file and offer *Cancel upload*.
 
 **Cancelling an upload** while any of its files is still queued, or after its
 move failed, cancels the release's move in one write. Nothing was switched, so
@@ -5523,7 +5523,9 @@ holds it, the release offers no storage action but cancelling, which would
 race it otherwise. A release offers each action its place allows (upload, pin,
 unpin, move to this device), and when coven refuses one, the app shows coven's
 reason. Upload alone also waits for storage to be connected, since coven
-queues a move with no storage rather than refusing it. The Storage Manager's
+queues a move with no storage rather than refusing it, and a release whose
+move to storage failed offers no Upload until the person cancels that move,
+since coven refuses another until then. The Storage Manager's
 selection offers an action when every selected release does, and only
 cancelling when a selected release is moving or its move failed. The desktop menu waits for the current selection's actions before offering them. When
 the selection holds exactly one release the list shows, the inspector shows it
@@ -5531,10 +5533,9 @@ and the Unpin alert names its album's title. The write that moves releases to
 storage, unpins them or queues them to move to this device runs on each release
 the person picked that still offers the action, and passes over the rest: a
 release that someone deleted meanwhile, one that is moving, one whose place no
-longer allows the action, and for a move to storage each release once no
-storage is connected. A release whose move to storage failed is not passed
-over: coven refuses to move it again until the person cancels that move, and
-the app shows coven's reason. When the write runs on no release,
+longer allows the action, and for a move to storage one whose earlier move
+failed, and each release once no storage is connected. When the write runs on
+no release,
 the app says "Nothing changed. This action no longer applies to what you
 chose." A release in a download is the download queue's
 entry for it (§4.3, §4.4), a pin or a move-to-this-device, ended in the write
@@ -5590,8 +5591,11 @@ runs. The footer shows a queue exactly while its read returns a row.
 On desktop, a release's Storage sheet says where its files are (*Local*,
 *Pinned* or *In cloud*), with at most one chip for the change on its way: an
 upload, a pin or a move to this computer, waiting or running. A notice names an
-original that the upload waits for, and another says that a pin or a move
-failed, with the reason behind *Details*. The sheet says why this computer can't
+original that the upload waits for, and another says that a pin or a move to
+this computer failed, with the reason behind *Details*. For a failed move to
+the cloud the notice is the Storage Manager's: *Could not move to the cloud*,
+naming the file whose original changed since import, with *Details* when coven
+kept the error and *Cancel upload*, which ends the move. The sheet says why this computer can't
 play the release, offers the storage actions that apply to it, and *Export…*
 and *Save as…*, and hides them all while a change is under way, except that a
 pin waiting its turn keeps them, with *Cancel pinning* in *Pin*'s place. Under

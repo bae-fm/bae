@@ -60,8 +60,8 @@ coven::fragment!(
 );
 
 // What a release's storage read and the album page take of its storage row:
-// whether it is in storage and pinned, its files in the upload queue and the
-// other device its audio is on (see [`ReleaseStorage`]).
+// whether it is in storage and pinned, its files in the upload queue, its
+// failed move and the other device its audio is on (see [`ReleaseStorage`]).
 coven::fragment!(
     ReleaseBandStorage complete {
         pinned: bool,
@@ -73,6 +73,7 @@ coven::fragment!(
     r#"
     SELECT storage.release_id, storage.stored, storage.pinned, storage.queued_count,
            storage.waiting_files, storage.sending_files, storage.stored_files,
+           storage.failed_move_file, storage.failed_move_cause,
            storage.missing_original_file, storage.elsewhere
     FROM @crate::release_storage::ReleaseStorage AS storage
 "#
@@ -169,8 +170,7 @@ impl ReleaseStorage {
     /// and the text of the error behind the failure when coven kept it; `None`
     /// while no move failed.
     pub fn failed_move(&self) -> Option<(&str, Option<&str>)> {
-        let file = self.failed_move_file.as_deref()?;
-        Some((file, self.failed_move_cause.as_deref()))
+        failed_move(&self.failed_move_file, &self.failed_move_cause)
     }
 }
 
@@ -185,11 +185,26 @@ impl ReleaseBandStorage {
         stored_flag(self.stored)
     }
 
+    /// The release's failed move, as [`ReleaseStorage::failed_move`] reads
+    /// it.
+    pub fn failed_move(&self) -> Option<(&str, Option<&str>)> {
+        failed_move(&self.failed_move_file, &self.failed_move_cause)
+    }
+
     /// The other device the release's audio is on; `None` when no other
     /// device alone holds an audio file of it.
     pub fn other_device(&self) -> Result<Option<bae_store::OtherDevice>, bae_store::DbError> {
         crate::records::release_detail::elsewhere_of_json(&self.elsewhere)
     }
+}
+
+/// A storage row's `failed_move_file` and `failed_move_cause` columns as the
+/// failed move they record.
+fn failed_move<'row>(
+    file: &'row Option<String>,
+    cause: &'row Option<String>,
+) -> Option<(&'row str, Option<&'row str>)> {
+    Some((file.as_deref()?, cause.as_deref()))
 }
 
 /// A storage row's `stored` column as a flag.

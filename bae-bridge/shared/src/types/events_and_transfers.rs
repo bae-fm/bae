@@ -10,6 +10,23 @@ pub enum BridgeUploadStep {
     Queued,
 }
 
+/// A release's move to the cloud that failed because the original of the file
+/// named `changed` changed since import, with the text of the error behind the
+/// failure when coven kept it.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeMoveFailure {
+    pub changed: String,
+    pub detail: Option<String>,
+}
+
+impl BridgeMoveFailure {
+    /// From a storage row's failed move: the changed file's name and the
+    /// error's text.
+    pub fn from_core((changed, detail): (&str, Option<&str>)) -> Self {
+        Self { changed: changed.to_string(), detail: detail.map(str::to_string) }
+    }
+}
+
 /// A release's storage state, as its Storage Manager row shows it: where its
 /// files are, in the order the list sorts by storage, or what its queues hold
 /// of it. Its Storage sheet states the change on its way as one of these.

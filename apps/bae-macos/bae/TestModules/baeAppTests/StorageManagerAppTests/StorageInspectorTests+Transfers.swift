@@ -62,8 +62,7 @@ extension StorageInspectorTests {
             "Cancel upload",
             on: .moveFailed(
                 release: StorageManagerFixture.inspectedLocal,
-                changed: "Track.flac",
-                detail: nil
+                failure: BridgeMoveFailure(changed: "Track.flac", detail: nil)
             ),
             sends: "cancelReleaseTransition",
             counting: .cancelFailedMove

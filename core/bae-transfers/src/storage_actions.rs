@@ -14,8 +14,7 @@ pub struct DbStorageActionFlags {
     pub move_to_this_device: bool,
     /// Whether the Storage Manager offers only Cancel: a release is
     /// mid-transition, or its move to storage failed and cancelling ends the
-    /// move. A release in a failed move still offers `upload` on the album
-    /// page and to MCP, which coven refuses until the move is cancelled.
+    /// move.
     pub cancel_only: bool,
 }
 
@@ -47,11 +46,13 @@ pub struct DbStorageActions {
 // by `actions_release_id`: a release mid-transition (files waiting in the
 // upload queue, or its download entry running or a move to this device
 // waiting) offers none. A release not in storage offers Upload while storage
-// is connected, and a release in storage offers Pin or Unpin by whether this
-// device keeps every file, and Move to This Device. Nothing here asks what coven would refuse: coven refuses a move of a
-// file another device holds, or a pin or a move to this device with no storage,
-// and the app shows coven's reason. coven queues a move with no storage
-// connected rather than refusing it, so the offer of Upload waits for storage.
+// is connected, unless its move to storage failed: coven refuses another move
+// until the person cancels that one. A release in storage offers Pin or Unpin
+// by whether this device keeps every file, and Move to This Device. The other
+// refusals are coven's to give, and the app shows its reason: a move of a file
+// another device holds, or a pin or a move to this device with no storage.
+// coven queues a move with no storage connected rather than refusing it, so
+// the offer of Upload waits for storage.
 coven::fragment!(
     ReleaseStorageActions {
         can_upload: bool,
@@ -74,7 +75,7 @@ coven::fragment!(
         LEFT JOIN @crate::download_entry::QueuedDownloadEntry AS queued
                ON queued.release_id = storage.release_id)
     SELECT offered.offered_release_id AS actions_release_id,
-           NOT offered.moving
+           NOT offered.moving AND NOT offered.move_failed
                AND (SELECT sync.storage = 'connected' FROM coven_sync_status AS sync)
                AND NOT offered.in_storage AS can_upload,
            NOT offered.moving AND offered.in_storage AND NOT offered.pinned AS can_pin,
@@ -103,7 +104,8 @@ impl ReleaseStorageActions {
 }
 
 // The releases of `releases`, a JSON array of ids, that offer the action
-// `action` names, in the array's order. A release mid-transition offers none.
+// `action` names, in the array's order. A release mid-transition offers none,
+// and one whose move to storage failed offers no Upload.
 coven::read!(
     ReleasesOffering(releases: String, action: String) { release: String },
     r#"

@@ -9,12 +9,12 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeErrorCategory, BridgeFile, BridgeFileDownload, BridgeFileKind,
     BridgeFileProblem, BridgeFileUpload, BridgeHeldStorageSelection, BridgeImageRef,
     BridgeInspectedRelease, BridgeLibraryImageType, BridgeMediaCount, BridgeMedium,
-    BridgeMoveToThisDeviceFileProgress, BridgeMoveToThisDeviceProgress, BridgePictureFit,
-    BridgeQueuedRelease, BridgeReleaseQueueRun, BridgeReleaseStorageAction, BridgeReleaseUpload,
-    BridgeReleaseUploadTransfer, BridgeStorageInspector, BridgeStorageInspectorFile,
-    BridgeStorageInspectorTransfer, BridgeStorageRow, BridgeStorageRowStatus,
-    BridgeStorageSelection, BridgeStorageSoleRelease, BridgeTransferCount, BridgeTransferStage,
-    BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadBar,
+    BridgeMoveFailure, BridgeMoveToThisDeviceFileProgress, BridgeMoveToThisDeviceProgress,
+    BridgePictureFit, BridgeQueuedRelease, BridgeReleaseQueueRun, BridgeReleaseStorageAction,
+    BridgeReleaseUpload, BridgeReleaseUploadTransfer, BridgeStorageInspector,
+    BridgeStorageInspectorFile, BridgeStorageInspectorTransfer, BridgeStorageRow,
+    BridgeStorageRowStatus, BridgeStorageSelection, BridgeStorageSoleRelease, BridgeTransferCount,
+    BridgeTransferStage, BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadBar,
     BridgeUploadFileState, BridgeUploadQueueRun, BridgeUploadStep, BridgeUploadTransfer,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
@@ -631,8 +631,10 @@ impl StorageBoard {
         let names = files_of(title);
         let transfers = vec![BridgeStorageInspectorTransfer::MoveFailed {
             release: inspected_release(&release),
-            changed: names[0].0.into(),
-            detail: Some("The file is 33.9 MB now and was 34.1 MB at import".into()),
+            failure: BridgeMoveFailure {
+                changed: names[0].0.into(),
+                detail: Some("The file is 33.9 MB now and was 34.1 MB at import".into()),
+            },
         }];
         let files = files(names, |place| match place {
             0 => FileAt::Changed,

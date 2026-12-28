@@ -276,7 +276,8 @@ final class AlbumPinActionsTests: HostedTestCase {
             unplayableLine: nil,
             showsTransferLines: false,
             downloadStatus: nil,
-            moveToThisDeviceError: nil
+            moveToThisDeviceError: nil,
+            moveFailure: nil
         )
         let library = FakeLibrary(albums: [
             FakeAlbumPage(

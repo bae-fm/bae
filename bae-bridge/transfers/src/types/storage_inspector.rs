@@ -68,13 +68,10 @@ pub enum BridgeStorageInspectorTransfer {
         release: BridgeInspectedRelease,
         upload: super::BridgeReleaseUpload,
     },
-    /// The release's move to the cloud, which failed because the original of
-    /// the file named `changed` changed since import, with the album's title
-    /// and its files' count and total size, and the text of the error behind
-    /// the failure when coven kept it.
+    /// The release's move to the cloud that failed, with the album's title and
+    /// its files' count and total size.
     MoveFailed {
         release: BridgeInspectedRelease,
-        changed: String,
-        detail: Option<String>,
+        failure: bae_bridge_shared::BridgeMoveFailure,
     },
 }

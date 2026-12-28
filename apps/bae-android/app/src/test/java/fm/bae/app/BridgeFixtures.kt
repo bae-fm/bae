@@ -132,6 +132,7 @@ object BridgeFixtures {
             showsTransferLines = showsTransferLines,
             downloadStatus = null,
             moveToThisDeviceError = null,
+            moveFailure = null,
         )
 
     internal fun albumDetail(

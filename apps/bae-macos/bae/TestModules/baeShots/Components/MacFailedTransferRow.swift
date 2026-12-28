@@ -37,9 +37,8 @@ extension ShotScene {
                 title: "Glass Harbor",
                 fileCount: 9,
                 totalSize: 356_000_000,
-                changed: "01 Harbor Lights.flac",
-                reason: DisplayError(
-                    line: "Could not move to the cloud",
+                failure: BridgeMoveFailure(
+                    changed: "01 Harbor Lights.flac",
                     detail: "The original changed after the move began."
                 )
             ),

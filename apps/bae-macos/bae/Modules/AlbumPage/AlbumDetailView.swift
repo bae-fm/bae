@@ -31,6 +31,8 @@ public struct AlbumDetailView: View, Equatable {
     var releaseEditor
     @Environment(Downloads.self)
     var downloads
+    @Environment(Sync.self)
+    private var sync
     @Environment(Outputs.self)
     var outputs
     @Environment(ConfigStore.self)
@@ -362,6 +364,7 @@ extension AlbumDetailView {
                         )
                     },
                     onCancelPin: { cancelPin(releaseId: releaseId) },
+                    onCancelUpload: { cancelUpload(releaseId: releaseId) },
                     onExport: { exportRelease(releaseId: releaseId) },
                     onSaveAs: { saveReleaseAs(releaseId: releaseId) },
                     onDone: close,
@@ -514,6 +517,14 @@ extension AlbumDetailView {
         let downloads = downloads
         runStorageTransition {
             try await downloads.cancelDownload(releaseId)
+        }
+    }
+
+    /// End a failed move to the cloud.
+    private func cancelUpload(releaseId: String) {
+        let sync = sync
+        runStorageTransition {
+            try await sync.cancelReleaseTransition(releaseId)
         }
     }
 

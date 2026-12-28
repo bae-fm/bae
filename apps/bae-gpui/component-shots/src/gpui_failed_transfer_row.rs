@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme, BridgeDownloadKind, BridgeDownloadOp, BridgeDownloadState, BridgeError,
-    BridgeErrorCategory, BridgeInspectedRelease, BridgeQueuedRelease,
+    BridgeErrorCategory, BridgeInspectedRelease, BridgeMoveFailure, BridgeQueuedRelease,
 };
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
@@ -25,8 +25,10 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 4] = [
     component("gpui.component.failed-transfer-row.move-to-the-cloud-failed", |window, cx| {
         let failed = FailedTransfer::MoveFailed {
             release: release(),
-            changed: "01 Harbor Lights.flac".into(),
-            detail: Some("The file's contents differ from the imported ones.".into()),
+            failure: BridgeMoveFailure {
+                changed: "01 Harbor Lights.flac".into(),
+                detail: Some("The file's contents differ from the imported ones.".into()),
+            },
         };
         draw(failed, window, cx)
     }),

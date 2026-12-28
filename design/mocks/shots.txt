@@ -207,6 +207,7 @@ gpui.album.save-as.edit-formats-adding
 gpui.album.save-as.format-menu
 gpui.album.save-as.new-format-chosen
 gpui.album.storage
+gpui.album.storage.move-failed
 gpui.album.storage.on-another-mac
 gpui.album.storage.unpin
 gpui.album.storage.uploading
@@ -550,6 +551,7 @@ mac.album.lightbox.no-stored-list
 mac.album.lightbox.zoom-failed
 mac.album.record-sides
 mac.album.storage
+mac.album.storage.move-failed
 mac.album.storage.on-another-mac
 mac.album.storage.unpin
 mac.album.storage.uploading

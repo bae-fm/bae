@@ -209,6 +209,7 @@ extension BridgeReleaseStorageBand {
         unplayableLine: nil,
         showsTransferLines: false,
         downloadStatus: nil,
-        moveToThisDeviceError: nil
+        moveToThisDeviceError: nil,
+        moveFailure: nil
     )
 }

@@ -4,10 +4,11 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeFile, BridgeFileKind, BridgeMessage, BridgeMessageArg, BridgeOtherDevice,
-    BridgeReleasePlayability, BridgeReleaseStorageAction, BridgeReleaseStorageBand,
-    BridgeReleaseStorageState, BridgeReleaseUploadTransfer, BridgeStorageRowStatus,
-    BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadBar, BridgeUploadStep,
+    BridgeFile, BridgeFileKind, BridgeMessage, BridgeMessageArg, BridgeMoveFailure,
+    BridgeOtherDevice, BridgeReleasePlayability, BridgeReleaseStorageAction,
+    BridgeReleaseStorageBand, BridgeReleaseStorageState, BridgeReleaseUploadTransfer,
+    BridgeStorageRowStatus, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
+    BridgeUploadBar, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_store::AlbumDetail;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
@@ -48,6 +49,18 @@ pub fn uploading() -> FakeBridgeHost {
         value: Some(BridgeTransfersFastValue::ReleaseUpload { transfer }),
     };
     stocked(library_showing(page()), band, Some(sent))
+}
+
+/// The open album with its release on this computer only, after its move to the cloud failed
+/// because its first file changed since import.
+pub fn move_failed() -> FakeBridgeHost {
+    let mut band = resting(BridgeReleaseStorageState::OnOneDevice);
+    band.storage_actions = Vec::new();
+    band.move_failure = Some(BridgeMoveFailure {
+        changed: files().remove(0).name,
+        detail: Some("The original changed after the move began.".into()),
+    });
+    stocked(library_showing(page()), band, None)
 }
 
 /// The open album with its release's files on another device of the person's, so that
@@ -104,6 +117,7 @@ pub fn resting(state: BridgeReleaseStorageState) -> BridgeReleaseStorageBand {
         shows_transfer_lines: false,
         download_status: None,
         move_to_this_device_error: None,
+        move_failure: None,
     }
 }
 

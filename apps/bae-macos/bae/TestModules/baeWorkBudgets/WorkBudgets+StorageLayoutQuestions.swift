@@ -11,6 +11,7 @@ extension WorkBudgets {
         .storageAction(.confirmMoveReleaseToCloud): 212,
         .storageAction(.retryFailedPin): 417,
         .storageAction(.showPinFailureDetails): 8,
+        .storageAction(.cancelFailedMove): 47,
         .storageAction(.askWhereToMoveToThisMac): 0,
         .storageAction(.askWhereToExport): 0,
         .storageAction(.askWhichFormat): 0,

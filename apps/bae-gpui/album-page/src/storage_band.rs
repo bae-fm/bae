@@ -18,7 +18,7 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_storage_cells::{
     transfer_chip_box, GpuiStorageChip, StorageChipParts, StorageChipRelease,
 };
-use bae_gpui_storage_manager::notice_details;
+use bae_gpui_storage_manager::{notice_details, MoveFailureNotice};
 use gpui::{
     div, AnyElement, App, AppContext, AvailableSpace, Context, Entity, FocusHandle, IntoElement,
     ParentElement, Pixels, Render, SharedString, Size, Styled, Subscription, Window,
@@ -34,6 +34,8 @@ pub(crate) type RunStorageAction = Rc<dyn Fn(BridgeReleaseStorageAction, &mut Wi
 pub struct StorageBandActions {
     pub run: RunStorageAction,
     pub cancel_pin: WindowAction,
+    /// End the release's failed move to the cloud.
+    pub cancel_upload: WindowAction,
     pub export: WindowAction,
     pub save_as: WindowAction,
 }
@@ -47,6 +49,8 @@ struct BandFocus {
     save_as: FocusHandle,
     pin_failure: FocusHandle,
     move_failure: FocusHandle,
+    cancel_upload: FocusHandle,
+    upload_failure: FocusHandle,
 }
 
 /// The state a release rests in and at most one chip for the change on its way, a notice for
@@ -86,6 +90,8 @@ impl GpuiStorageBand {
             save_as: cx.focus_handle(),
             pin_failure: cx.focus_handle(),
             move_failure: cx.focus_handle(),
+            cancel_upload: cx.focus_handle(),
+            upload_failure: cx.focus_handle(),
         };
         let mut band = Self {
             release_id,
@@ -169,6 +175,18 @@ impl GpuiStorageBand {
 
     fn notices(&self, theme: GpuiTheme, strings: &Strings, cx: &App) -> Vec<AnyElement> {
         let mut notices = Vec::new();
+        if let Some(failure) = &self.storage.move_failure {
+            let notice = MoveFailureNotice {
+                id: "storage-upload-failed",
+                failure,
+                cancel: &self.focus.cancel_upload,
+                details: &self.focus.upload_failure,
+                on_cancel: self.actions.cancel_upload.clone(),
+                presentations: &self.presentations,
+            };
+            let notice = notice.notice(NoticeLook::Filled, &self.chips.strings, cx);
+            notices.push(notice.element(theme, strings, cx).into_any_element());
+        }
         if let Some(BridgeStorageRowStatus::Uploading {
             step: BridgeUploadStep::WaitingForFile { file_name: missing },
         }) = &self.storage.change

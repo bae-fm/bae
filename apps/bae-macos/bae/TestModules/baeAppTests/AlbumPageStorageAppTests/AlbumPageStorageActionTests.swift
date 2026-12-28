@@ -127,6 +127,42 @@ struct AlbumPageStorageActionTests {
         }
     }
 
+    @Test("Cancel upload ends the release's failed move to the cloud")
+    func cancelUploadInTheSheetEndsTheMove() async throws {
+        var failed = band(.onOneDevice, actions: [])
+        failed.moveFailure = BridgeMoveFailure(
+            changed: "01 Harbor Lights.flac",
+            detail: nil
+        )
+        try await Self.open(
+            failed,
+            then: band(.onOneDevice, actions: [.upload])
+        ) { run, sheet in
+            let words = try run.layerWords(in: sheet)
+            #expect(words.contains("Could not move to the cloud"), "\(words)")
+            #expect(!words.contains("Move to cloud"), "\(words)")
+            let cancel = try await run.layerControl(
+                containing: "Cancel upload",
+                "Cancel upload"
+            )
+            let over = try await run.overBudget(
+                .storageAction(.cancelFailedMove),
+                settling: "the move to end",
+                until: { !run.calls("cancelReleaseTransition").isEmpty }
+            ) {
+                try run.press(cancel)
+            }
+            #expect(
+                run.calls("cancelReleaseTransition") == [PageAlbum.releaseId]
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            _ = try await run.layerControl(
+                named: "Move to cloud",
+                "Move to cloud"
+            )
+        }
+    }
+
     @Test("Unpin on the question unpins the release")
     func unpinOnTheQuestionUnpins() async throws {
         try await Self.open(

@@ -123,7 +123,7 @@
       var s = props.state || 'cloud';
       return h('span', { className: 'bae-m-sband-rest' }, { local: 'Local', pinned: 'Pinned', cloud: 'In cloud' }[s]);
     }
-    // The Storage sheet shows the release's resting state and its current transfer, if present. A notice explains a missing original or a failed operation. The reason the release can't play precedes its actions. A queued pin shows Cancel pinning in place of Pin.
+    // The Storage sheet shows the release's resting state and its current transfer, if present. A notice explains a missing original or a failed operation. `changed`: the file whose original changed since import, so the release's move to the cloud failed; its notice offers Cancel upload, and the release offers no storage action until then. The reason the release can't play precedes its actions. A queued pin shows Cancel pinning in place of Pin.
     function StorageBand(props) {
       var s = props.state || 'cloud';
       var d = props.download, m = props.moveToThisDevice;
@@ -137,12 +137,14 @@
         : m === 'moving' ? h(P.StorageChip, { state: 'detaching', progress: props.progress, long: true })
         : null;
       var missing = s === 'waiting' && props.missing ? h(P.Notice, { tone: 'warning', title: props.missing + ' is missing', subtitle: 'Restore it to finish uploading.' }) : null;
+      var moveFailure = props.changed ? h(P.Notice, { tone: 'danger', title: 'Could not move to the cloud', subtitle: props.changed + ' changed since import.', secondary: 'Details', action: 'Cancel upload', buttons: 'below' }) : null;
       var failed = d === 'failed' ? 'Could not pin' : m === 'failed' ? 'Could not move to ' + P.localDevice : null;
       var still = s === 'uploading' || s === 'waiting' || d === 'downloading' || m === 'queued' || m === 'moving';
-      var actions = props.actions || 'Pin,Move to ' + P.localDevice + '…,Export…,Save as…';
+      var actions = props.actions || (props.changed ? 'Export…,Save as…' : 'Pin,Move to ' + P.localDevice + '…,Export…,Save as…');
       return h('div', { className: 'bae-m-sband' },
         h('div', { className: 'bae-m-sband-line' }, restLabel, pill),
         missing,
+        moveFailure,
         failed ? h(P.Notice, { tone: 'danger', title: failed, secondary: 'Details' }) : null,
         props.why ? h('div', { className: 'bae-muted bae-m-detail' }, props.why) : null,
         still ? null : h('div', { style: { display: 'flex', gap: 'var(--space-related)', flexWrap: 'wrap' } }, list(actions).map(function (a) { return d === 'queued' && a === 'Pin' ? 'Cancel pinning' : a; }).map(function (a) { return h(P.Button, { key: a }, a); })));

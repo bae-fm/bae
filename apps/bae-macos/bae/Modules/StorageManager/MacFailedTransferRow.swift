@@ -33,17 +33,13 @@ struct MacFailedTransferRow: View {
             missing: String,
             onRestore: () -> Void
         )
-        /// A move to the cloud that failed because the original of the file
-        /// `changed` is no longer what was imported, with the release's
-        /// album title and its files' count and size, and the failure
-        /// Details opens, whose detail is the text of the error behind it
-        /// when coven kept one.
+        /// A move to the cloud that failed, with the release's album title
+        /// and its files' count and size.
         case moveFailed(
             title: String,
             fileCount: UInt64,
             totalSize: UInt64,
-            changed: String,
-            reason: DisplayError
+            failure: BridgeMoveFailure
         )
     }
 
@@ -92,7 +88,7 @@ struct MacFailedTransferRow: View {
         switch entry {
         case .download(let op, _): op.titleText
         case .uploadWaiting(let title, _, _, _, _): title
-        case .moveFailed(let title, _, _, _, _): title
+        case .moveFailed(let title, _, _, _): title
         }
     }
 
@@ -101,7 +97,7 @@ struct MacFailedTransferRow: View {
         case .download(let op, _):
             op.detailText
         case .uploadWaiting(_, let fileCount, let totalSize, _, _),
-            .moveFailed(_, let fileCount, let totalSize, _, _):
+            .moveFailed(_, let fileCount, let totalSize, _):
             BridgeQueuedRelease.filesText(
                 fileCount: fileCount,
                 totalSize: totalSize
@@ -137,16 +133,11 @@ struct MacFailedTransferRow: View {
                 ),
                 buttons: .below
             )
-        case .moveFailed(_, _, _, let changed, let reason):
+        case .moveFailed(_, _, _, let failure):
             MacNotice(
-                title: String(localized: "Could not move to the cloud"),
-                advice: String(
-                    localized: "\(changed) changed since import."
-                ),
-                error: reason,
+                moveFailure: failure,
                 look: .quiet,
-                action: ErrorAction("Cancel upload", perform: onCancel),
-                buttons: .below
+                onCancel: onCancel
             )
         }
     }

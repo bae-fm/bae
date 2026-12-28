@@ -319,8 +319,7 @@ extension ShotScene {
             transfers: [
                 .moveFailed(
                     release: inspectedGlassHarbor,
-                    changed: changed,
-                    detail: nil
+                    failure: BridgeMoveFailure(changed: changed, detail: nil)
                 )
             ],
             files: glassHarborFiles.map {

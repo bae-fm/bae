@@ -234,7 +234,9 @@ async fn upload_failure_keeps_attachment_and_pending_work() {
 /// An original changed since import fails its release's move: the move
 /// queues without reading any original, and its upload finds the change
 /// before sending a byte. Nothing is stored, the move's record names the
-/// changed original, and the source files remain untouched.
+/// changed original, and the source files remain untouched. The release's
+/// Storage sheet names the failed move and offers no storage action until the
+/// move is cancelled.
 #[tokio::test]
 async fn truncated_source_fails_its_move_without_sending() {
     let tmp = TestFolder::new();
@@ -271,6 +273,24 @@ async fn truncated_source_fails_its_move_without_sending() {
         assert!(tmp.exists(source_dir.join(name)));
     }
     assert_eq!(crate::release_storage(&db, &release_id).await, ReleaseStorageState::OnOneDevice);
+
+    let sheet = || async {
+        bae_bridge_albums::reads::release_storage::find_release_storage_band(&db, &release_id)
+            .await
+            .unwrap()
+            .expect("the library holds the release")
+    };
+    let failed = sheet().await;
+    assert_eq!(failed.move_failure.expect("the move failed").changed, "a.flac");
+    assert_eq!(failed.storage_actions, Vec::new());
+
+    mgr.transfers().cancel_release_transition(&release_id).await.unwrap();
+    let cancelled = sheet().await;
+    assert_eq!(cancelled.move_failure, None);
+    assert_eq!(
+        cancelled.storage_actions,
+        vec![bae_bridge_shared::BridgeReleaseStorageAction::Upload]
+    );
 }
 
 // ---------------------------------------------------------------------------

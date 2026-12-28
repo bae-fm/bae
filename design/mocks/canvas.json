@@ -210,6 +210,14 @@
    "x": 2560,
    "y": 7324
   },
+  "mac.album.storage.move-failed.dc.html": {
+   "h": 1020,
+   "page": "album",
+   "title": "MacOS: Storage\u2026, after a failed move",
+   "w": 1200,
+   "x": 18712,
+   "y": 7324
+  },
   "android.settings.appearance.dc.html": {
    "h": 916,
    "page": "settings",
@@ -9482,6 +9490,14 @@
    "x": 1280,
    "y": 8540
   },
+  "gpui.album.storage.move-failed.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Storage\u2026, after a failed move",
+   "w": 1200,
+   "x": 9352,
+   "y": 8540
+  },
   "gpui.album.storage.on-another-mac.dc.html": {
    "h": 1020,
    "page": "gpui-album",
@@ -13033,7 +13049,7 @@
   },
   "row-gpui-album-storage": {
    "kind": "title1",
-   "maxW": 9272,
+   "maxW": 10552,
    "text": "Storage and deletion",
    "w": 240,
    "x": 0,
@@ -13698,6 +13714,7 @@
   "mac.album.save-as.new-format-chosen.dc.html",
   "mac.album.storage.every-state.dc.html",
   "mac.album.storage.unpin.dc.html",
+  "mac.album.storage.move-failed.dc.html",
   "android.errors.snackbar.retry.dc.html",
   "android.errors.snackbar.play-failed.dc.html",
   "android.errors.snackbar.bug.dc.html",
@@ -14500,6 +14517,7 @@
   "gpui.album.storage.uploading.dc.html",
   "gpui.album.storage.on-another-mac.dc.html",
   "gpui.album.storage.unpin.dc.html",
+  "gpui.album.storage.move-failed.dc.html",
   "gpui.album.storage.every-state.dc.html",
   "gpui.album.delete-release.dc.html",
   "gpui.album.delete-album.dc.html",

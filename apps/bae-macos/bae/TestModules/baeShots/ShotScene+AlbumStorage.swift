@@ -34,6 +34,13 @@ extension ShotScene {
             albumStorageStage(.uploading)
         },
         ShotScene(
+            id: "mac.album.storage.move-failed",
+            size: albumStorageSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumStorageStage(.moveFailed)
+        },
+        ShotScene(
             id: "mac.album.storage.unpin",
             size: albumStorageSize,
             frame: .window(title: "bae", titleBar: .hidden)
@@ -46,6 +53,7 @@ extension ShotScene {
         case cloud
         case onAnotherMac
         case uploading
+        case moveFailed
         case askingToUnpin
     }
 
@@ -74,6 +82,7 @@ extension ShotScene {
                 onAction: { _ in },
                 onUnpinConfirmed: { _ in },
                 onCancelPin: {},
+                onCancelUpload: {},
                 onExport: {},
                 onSaveAs: {},
                 onDone: {}
@@ -133,6 +142,11 @@ extension ShotScene {
         case .uploading:
             storage.change = .uploading(step: .sending)
             storage.transitioning = true
+        case .moveFailed:
+            storage.moveFailure = BridgeMoveFailure(
+                changed: PreviewData.lowTideHoursTracks[0].file,
+                detail: "The original changed after the move began."
+            )
         case .askingToUnpin:
             storage.storageState = .inStorage(pinned: true)
             storage.storageActions = [.unpin, .moveToThisDevice]

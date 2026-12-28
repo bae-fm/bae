@@ -23,6 +23,7 @@ struct MacAlbumStorage: View {
     /// Unpin, after the alert asked: `dontShowAgain` is its box.
     let onUnpinConfirmed: (_ dontShowAgain: Bool) -> Void
     let onCancelPin: () -> Void
+    let onCancelUpload: () -> Void
     let onExport: () -> Void
     let onSaveAs: () -> Void
     let onDone: () -> Void
@@ -40,6 +41,7 @@ struct MacAlbumStorage: View {
                 onAction: onAction,
                 onUnpinConfirmed: onUnpinConfirmed,
                 onCancelPin: onCancelPin,
+                onCancelUpload: onCancelUpload,
                 onExport: onExport,
                 onSaveAs: onSaveAs
             )
@@ -73,6 +75,7 @@ private struct ReleaseStorageSheetBand: View {
     let onAction: (BridgeReleaseStorageAction) -> Void
     let onUnpinConfirmed: (_ dontShowAgain: Bool) -> Void
     let onCancelPin: () -> Void
+    let onCancelUpload: () -> Void
     let onExport: () -> Void
     let onSaveAs: () -> Void
 
@@ -107,6 +110,7 @@ private struct ReleaseStorageSheetBand: View {
                     storage: storage,
                     onAction: act,
                     onCancelPin: onCancelPin,
+                    onCancelUpload: onCancelUpload,
                     onExport: onExport,
                     onSaveAs: onSaveAs
                 )

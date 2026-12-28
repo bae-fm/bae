@@ -6,7 +6,9 @@
 use crate::types::{
     BridgeReleaseDownloadStatus, BridgeReleaseStorageAction, BridgeReleaseStorageState,
 };
-use bae_bridge_shared::{BridgeError, BridgeMessage, BridgeOtherDevice, BridgeStorageRowStatus};
+use bae_bridge_shared::{
+    BridgeError, BridgeMessage, BridgeMoveFailure, BridgeOtherDevice, BridgeStorageRowStatus,
+};
 use bae_records::release_storage::ReleaseBandStorage;
 use bae_records::UploadStep;
 use bae_store::{DbError, Store};
@@ -36,6 +38,8 @@ coven::read!(
             crate::reads::release_storage::download_status(storage, actions, download)?,
         move_to_this_device_error: Option<bae_bridge_shared::BridgeError> =
             crate::reads::release_storage::move_to_this_device_error(download)?,
+        move_failure: Option<bae_bridge_shared::BridgeMoveFailure> =
+            crate::reads::release_storage::move_failure(storage),
     },
     r#"
     SELECT storage.*, download.*, actions.*
@@ -120,6 +124,12 @@ pub(crate) fn move_to_this_device_error(
     download: Option<QueuedDownloadEntry>,
 ) -> Result<Option<BridgeError>, DbError> {
     Ok(failed_move_error(entry(download)?.as_ref()))
+}
+
+/// The release's failed move to the cloud, which the Storage sheet states and
+/// offers to cancel.
+pub(crate) fn move_failure(storage: ReleaseBandStorage) -> Option<BridgeMoveFailure> {
+    storage.failed_move().map(BridgeMoveFailure::from_core)
 }
 
 /// Whether a transfer line shows for a release that has files in this device's

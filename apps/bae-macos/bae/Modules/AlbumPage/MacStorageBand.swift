@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitViews
 import StorageCells
+import StorageManager
 import SwiftUI
 
 /// What the storage band shows of a release, from its Storage sheet's read.
@@ -16,6 +17,8 @@ struct StorageBandValues: Sendable {
     let downloadStatus: BridgeReleaseDownloadStatus?
     /// The error of a failed move to This Mac, nil when none failed.
     let moveToThisDeviceError: BridgeError?
+    /// The release's failed move to the cloud, nil when none failed.
+    let moveFailure: BridgeMoveFailure?
 
     init(_ band: BridgeReleaseStorageBand) {
         storageState = band.storageState
@@ -25,6 +28,7 @@ struct StorageBandValues: Sendable {
         unplayableLine = band.unplayableLine?.localizedLine
         downloadStatus = band.downloadStatus
         moveToThisDeviceError = band.moveToThisDeviceError
+        moveFailure = band.moveFailure
     }
 }
 
@@ -41,6 +45,8 @@ struct MacStorageBand: View {
     let storage: StorageBandValues
     let onAction: (BridgeReleaseStorageAction) -> Void
     let onCancelPin: () -> Void
+    /// End the release's failed move to the cloud.
+    let onCancelUpload: () -> Void
     let onExport: () -> Void
     let onSaveAs: () -> Void
 
@@ -92,10 +98,14 @@ struct MacStorageBand: View {
         }
     }
 
-    /// A pin or a move-to-this-device that failed: a danger notice whose Details opens
-    /// the error.
+    /// A move to the cloud, a pin or a move-to-this-device that failed: a
+    /// danger notice whose Details opens the error. A failed move to the cloud
+    /// offers its cancel here.
     @ViewBuilder
     private var failure: some View {
+        if let failed = storage.moveFailure {
+            MacNotice(moveFailure: failed, onCancel: onCancelUpload)
+        }
         if case .failed(let error) = storage.downloadStatus {
             MacNotice(
                 title: BridgeDownloadKind.pin.failedLabel,

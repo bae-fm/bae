@@ -3,9 +3,9 @@
 use std::path::PathBuf;
 
 use bae_gpui_bae_kit::{
-    BridgeDownloadEntryStep, BridgeError, BridgeErrorCategory, BridgeReleaseDownloadStatus,
-    BridgeReleaseStorageAction, BridgeReleaseStorageBand, BridgeReleaseStorageState,
-    BridgeStorageRowStatus,
+    BridgeDownloadEntryStep, BridgeError, BridgeErrorCategory, BridgeMoveFailure,
+    BridgeReleaseDownloadStatus, BridgeReleaseStorageAction, BridgeReleaseStorageBand,
+    BridgeReleaseStorageState, BridgeStorageRowStatus,
 };
 use bae_gpui_services::file_panels::FilePanel;
 use bae_gpui_work_budgets::{storage_sheet_press, WorkBudget};
@@ -72,6 +72,22 @@ async fn move_to_cloud_asks_first(_cx: &mut TestAppContext) {
     sheet.click("Press Move to cloud", "storage-move-to-cloud");
     assert!(sheet.arguments("upload_releases").is_empty());
     assert!(sheet.shows("alert-answer-0"));
+    sheet.finish();
+}
+
+#[gpui::test]
+async fn cancel_upload_in_the_sheet_ends_the_move(_cx: &mut TestAppContext) {
+    let changed = "01 Harbor Lights.flac".to_owned();
+    let move_failure = Some(BridgeMoveFailure { changed, detail: None });
+    let failed = BridgeReleaseStorageBand { move_failure, ..band(LOCAL, &[]) };
+    let mut sheet = Sheet::open(failed).await;
+    let words = sheet.words();
+    assert!(words.iter().any(|word| word == "Could not move to the cloud"), "{words:?}");
+    assert!(!sheet.shows("storage-move-to-cloud"));
+    sheet.click("Press Cancel upload", "storage-upload-failed-action");
+    assert_eq!(sheet.arguments("cancel_release_transition"), ["release-1"]);
+    sheet.answer_band(Some(band(LOCAL, &[BridgeReleaseStorageAction::Upload])));
+    assert!(sheet.shows("storage-move-to-cloud"));
     sheet.finish();
 }
 

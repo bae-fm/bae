@@ -75,6 +75,18 @@ extension ShotScene {
             height: 190
         ),
         storageBand(
+            "mac.component.storage-band.could-not-move-to-the-cloud",
+            state: .onOneDevice,
+            // A release on this Mac whose move failed offers no storage
+            // action, only the notice's Cancel upload.
+            actions: [],
+            moveFailure: BridgeMoveFailure(
+                changed: "01 Harbor Lights.flac",
+                detail: "The original changed after the move began."
+            ),
+            height: 190
+        ),
+        storageBand(
             "mac.component.storage-band.why",
             playability: .onOtherDevice(device: .active(name: "Studio Mac")),
             height: 150
@@ -84,8 +96,10 @@ extension ShotScene {
     private static func storageBand(
         _ id: String,
         state: BridgeReleaseStorageState = .inStorage(pinned: false),
+        actions: [BridgeReleaseStorageAction] = [.pin, .moveToThisDevice],
         download: BridgeReleaseDownloadStatus? = nil,
         moveError: BridgeError? = nil,
+        moveFailure: BridgeMoveFailure? = nil,
         change: BridgeStorageRowStatus? = nil,
         playability: BridgeReleasePlayability = .playable,
         height: CGFloat
@@ -100,7 +114,7 @@ extension ShotScene {
             // offer none, as core's `transitioning` says.
             let band = BridgeReleaseStorageBand(
                 storageState: state,
-                storageActions: [.pin, .moveToThisDevice],
+                storageActions: actions,
                 change: change,
                 transitioning: change != nil
                     && change != .pinning(step: .queued),
@@ -109,7 +123,8 @@ extension ShotScene {
                 ),
                 showsTransferLines: false,
                 downloadStatus: download,
-                moveToThisDeviceError: moveError
+                moveToThisDeviceError: moveError,
+                moveFailure: moveFailure
             )
             let releaseId = "rel-storage-preview"
             let bytes: UInt64 = 344_000_000
@@ -118,6 +133,7 @@ extension ShotScene {
                 storage: StorageBandValues(band),
                 onAction: { _ in },
                 onCancelPin: {},
+                onCancelUpload: {},
                 onExport: {},
                 onSaveAs: {}
             )
