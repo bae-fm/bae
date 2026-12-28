@@ -100,6 +100,42 @@ struct ArtistSearchResultsTests {
     }
 
     @MainActor
+    @Test("rows that answer before their count show no count")
+    func rowsBeforeTheirCountShowNoCount() async throws {
+        let view = Feed<ListViewDelivery<BridgeArtistSearchResult>>()
+        let count = Feed<LibraryListCount>()
+        let pulls = Counter()
+        let search = ArtistSearchResults(open: { _ in
+            BridgeListQueries(
+                view: { _ in
+                    ListViewQuery(
+                        setVisible: { _ in },
+                        values: PulledValues(read: {
+                            pulls.increment()
+                            return ListViewAnswer(window: try await view.next())
+                        })
+                    )
+                },
+                count: { PulledValues(read: { try await count.next() }) }
+            )
+        })
+        view.emit(ListViewDelivery(start: 0, rows: [artist("artist-1")]))
+
+        search.show("Artist")
+        // The list asks for its next rows once it has taken the first ones.
+        try await Wait.until { pulls.count == 2 }
+
+        #expect(search.list == nil)
+        count.emit(
+            LibraryListCount(rows: 1, items: 1, extra: .library(.none))
+        )
+        try await Wait.until { search.list != nil }
+        #expect(search.list?.count?.rows == 1)
+        #expect(search.list?.row(at: 0)?.id == "artist-1")
+        search.close()
+    }
+
+    @MainActor
     @Test("typing again inside the pause opens a list for the last text only")
     func typingAgainOpensOnce() async throws {
         let opened = OpenedTexts()

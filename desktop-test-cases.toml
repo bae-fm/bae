@@ -5130,7 +5130,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::merge_finder_rows_ahead_of_their_count_move_no_row_at_the_end",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_part_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_work_with_parts_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place",
-    "apps/bae-gpui/app-host/tests/library_stores/library_stores/artist_search_results_tests.rs::rows_before_their_count_show_no_count",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_picture_that_fails_at_a_new_size_says_why",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_kept_row_under_the_top_stays_there_as_tracks_come_above",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_refused_up_next_drop_at_the_top_leaves_the_other_rows_in_place",
