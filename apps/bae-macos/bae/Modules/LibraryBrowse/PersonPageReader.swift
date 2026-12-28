@@ -16,6 +16,7 @@ final class PersonPageReader {
     private(set) var shownText: BridgePersonShownText?
 
     /// Says to core that the page is open, while kept.
+    // periphery:ignore - kept for its lifetime, never read.
     @ObservationIgnored
     private var openPage: (any Sendable)?
     @ObservationIgnored
