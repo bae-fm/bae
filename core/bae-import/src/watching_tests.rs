@@ -130,8 +130,11 @@ impl FakeScanStarter {
             .take()
             .expect("fake scan has not completed");
         completion.unstored_failure = unstored_failure;
-        finish.send(()).expect("the fake scan's task is still running");
+        // The completion goes while the task still runs, as a real pass sends
+        // it from inside its task: a coordinator waiting for the task, as one
+        // shutting down does, still receives completions.
         completions.send(completion).expect("coordinator still receives completions");
+        finish.send(()).expect("the fake scan's task is still running");
     }
 
     /// The folder decision the pass at `index` stores, if it is one.
@@ -182,7 +185,8 @@ pub(crate) struct FakeStartedScan {
     /// The folders this pass reads again because they changed on disk.
     pub(crate) folders: Option<std::collections::BTreeSet<std::ffi::OsString>>,
     pub(crate) cancellation: crate::folder_scanner::ScanCancellation,
-    /// Ends the pass's task, then tells the coordinator the pass is over.
+    /// What ends the pass: the sender that ends its task, and the channel and
+    /// message that tell the coordinator the pass is over.
     pub(crate) completion: Option<(
         tokio::sync::oneshot::Sender<()>,
         tokio::sync::mpsc::UnboundedSender<RootScanCompletion>,
