@@ -185,7 +185,8 @@ extension ShotScene {
                     named: BoardRemoteCover.artName(forUrl: image.url),
                     of: cover
                 )
-            }
+            },
+            fetchCatalogCover: { try BoardArtwork.data(named: $0) }
         )
     }
 

@@ -2,11 +2,13 @@ import BaeKit
 import Foundation
 
 extension BridgePersonSectionKind {
-    /// Whether the section lists people as rows, not albums as tiles.
-    var isMembers: Bool {
-        switch self {
-        case .members, .memberOf: true
-        default: false
+    /// The albums of others on which the person has one role.
+    var isRole: Bool {
+        if case .role = self {
+            true
+        }
+        else {
+            false
         }
     }
 

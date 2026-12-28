@@ -3,7 +3,8 @@
 use super::PeopleServices;
 use crate::lists::BridgePeopleListCount;
 use crate::reads::person_listing;
-use crate::types::{BridgeListedItem, BridgePersonListing};
+use crate::screens::listing::ListingRows;
+use crate::types::BridgePersonListing;
 use bae_bridge_shared::lists::reads::{list_reads, list_window};
 use bae_bridge_shared::lists::values::ListWindowValue;
 use bae_bridge_shared::lists::view::ListReads;
@@ -31,7 +32,7 @@ impl PeopleServices {
         &self,
         person_id: String,
         section: PersonSectionKind,
-    ) -> ListReads<Vec<BridgeListedItem>> {
+    ) -> ListReads<ListingRows> {
         let (window_id, window_section) = (person_id.clone(), section.clone());
         list_reads(
             self,
@@ -44,7 +45,9 @@ impl PeopleServices {
                         window_section.clone(),
                         window,
                     ),
-                    |read| ListWindowValue::of(read, std::convert::identity),
+                    |person_listing::ListingWindow { read, end }| {
+                        ListWindowValue::of(read, |items| ListingRows { items, end })
+                    },
                 )
             },
             move |services: Self, position| {

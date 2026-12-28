@@ -60,7 +60,9 @@ struct PersonPageReadTests {
             }
 
             #expect(try run.listsHeading("Works"))
-            #expect(run.calls("people.subscribeListCount").count == 1)
+            #expect(
+                run.calls("people.subscribePersonListingCount").count == 1
+            )
             run.handle.fakePeople.publishSections([], for: Self.artist)
             try await run.settled("the section to go") {
                 try !run.listsHeading("Works")
@@ -88,7 +90,8 @@ struct PersonPageReadTests {
             #expect(run.questionPanel == nil)
             #expect(
                 !run.app.line.openReads.contains {
-                    $0.subscription.name == "PeopleListViewSubscription"
+                    $0.subscription.name
+                        == "PersonListingViewSubscription"
                 }
             )
         }

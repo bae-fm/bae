@@ -99,6 +99,13 @@ extension ShotScene {
             art: "Low Tide Hours",
             dropping: true
         ),
+        libraryRow(
+            "mac.component.library-row.not-in-the-library",
+            title: "Low Tide Hours",
+            subtitle: "Mara Quill (1992)",
+            art: "Low Tide Hours",
+            notInLibrary: true
+        ),
     ]
 
     /// One state of `MacLibraryRow`, across the preview's wide cell. A row
@@ -119,7 +126,8 @@ extension ShotScene {
         part: Bool = false,
         chip: String? = nil,
         chevron: Bool = false,
-        removes: Bool = false
+        removes: Bool = false,
+        notInLibrary: Bool = false
     ) -> ShotScene {
         component(id, width: 842, height: 76, images: coverStore()) {
             let picture = art.map {
@@ -146,6 +154,7 @@ extension ShotScene {
                         loading: loading,
                         bleed: bleed,
                         part: part,
+                        notInLibrary: notInLibrary,
                         showsHover: hover
                     ) {}
                 }

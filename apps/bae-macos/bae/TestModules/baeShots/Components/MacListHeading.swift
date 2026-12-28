@@ -30,6 +30,13 @@ extension ShotScene {
                 MacListHeading(title: "Albums", count: 24, onSeeAll: {})
                     .frame(width: 480, alignment: .leading)
             },
+            component(
+                "mac.component.list-heading.some-not-in-the-library",
+                height: 70
+            ) {
+                MacListHeading(title: "Works", count: 2, held: 1)
+                    .frame(width: 480, alignment: .leading)
+            },
         ]
     }
 }

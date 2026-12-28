@@ -4,7 +4,7 @@ import BaeKitViews
 import LibraryKit
 import SwiftUI
 
-/// One section of a person's page: its heading with the count core gives,
+/// One section of a person's page: its heading with the counts core gives,
 /// over the first rows core says the page shows, with See all in the heading
 /// when core says it offers it.
 struct MacPersonSection: View {
@@ -12,7 +12,7 @@ struct MacPersonSection: View {
     private var countsBody
 
     let personId: String
-    let section: BridgePersonSection
+    let section: BridgeListedSection
     private let columns: Int?
 
     private let showAll: (PersonSeeAll, PersonSectionList?) -> Void
@@ -23,7 +23,7 @@ struct MacPersonSection: View {
 
     init(
         personId: String,
-        section: BridgePersonSection,
+        section: BridgeListedSection,
         columns: Int,
         reads: PersonReads,
         onError: @escaping (any Error) -> Void,
@@ -64,6 +64,7 @@ struct MacPersonSection: View {
             PersonSectionReadNotice(list: list, look: .filled)
             MacPersonSectionRows(
                 list: list,
+                kind: section.kind,
                 preview: section,
                 columns: columns
             )
@@ -83,6 +84,7 @@ struct MacPersonSection: View {
         MacListHeading(
             title: section.kind.title,
             count: section.count,
+            held: section.held,
             onSeeAll: seeAllAction
         )
         .padding(.bottom, ThemeSpace.group)

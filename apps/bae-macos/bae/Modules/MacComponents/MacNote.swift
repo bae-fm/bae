@@ -9,14 +9,18 @@ public struct MacNote: View {
     @CountsBody(MacNote.self)
     private var countsBody
 
-    private let text: LocalizedStringKey
+    private let text: Text
 
     public init(_ text: LocalizedStringKey) {
+        self.text = Text(text)
+    }
+
+    public init(_ text: Text) {
         self.text = text
     }
 
     public var body: some View {
-        Text(text)
+        text
             .noteText(above: ThemeSpace.line)
             .countsLayout(countsBody)
     }

@@ -89,16 +89,18 @@ struct PersonSeeAllVirtualizationTests {
     func rowsThatArriveAboveLeaveTheTopRowInPlace() async throws {
         let ids = (1...100).map { String(format: "Work %03d", $0) }
         let works = ChangingList(ids) { id in
-            BridgePersonWork(
-                id: Int64(id.hashValue),
-                work: BridgeWorkSummary(
-                    workId: id,
-                    title: id,
-                    composerNames: "Composer Name",
-                    representativeCover: nil
-                ),
-                part: false,
-                pageWorkId: id
+            BridgeListedItem.work(
+                work: BridgePersonWork(
+                    id: Int64(id.hashValue),
+                    work: BridgeWorkSummary(
+                        workId: id,
+                        title: id,
+                        composerNames: "Composer Name",
+                        representativeCover: nil
+                    ),
+                    part: false,
+                    pageWorkId: id
+                )
             )
         }
         await works.load()
@@ -126,15 +128,17 @@ struct PersonSeeAllVirtualizationTests {
     func tilesThatArriveAboveLeaveTheTopRowInPlace(count: Int) async throws {
         let ids = (1...100).map { String(format: "Album %03d", $0) }
         let albums = ChangingList(ids) { id in
-            BridgeAlbumAppearance(
-                album: makeBridgeAlbum(
-                    id: id,
-                    title: id,
-                    artistNames: "Artist",
-                    primaryReleaseId: "release-\(id)"
-                ),
-                primaryReleaseUnplayable: false,
-                displayArtistLine: nil
+            BridgeListedItem.album(
+                album: BridgeAlbumAppearance(
+                    album: makeBridgeAlbum(
+                        id: id,
+                        title: id,
+                        artistNames: "Artist",
+                        primaryReleaseId: "release-\(id)"
+                    ),
+                    primaryReleaseUnplayable: false,
+                    displayArtistLine: nil
+                )
             )
         }
         await albums.load()

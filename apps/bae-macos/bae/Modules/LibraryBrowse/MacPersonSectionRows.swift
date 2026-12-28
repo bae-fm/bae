@@ -13,11 +13,15 @@ struct MacPersonSectionRows: View {
     private var countsBody
 
     let list: PersonSectionList
+    /// The section whose rows these are.
+    let kind: BridgePersonSectionKind
     /// The section whose preview the rows are, or nil for the full section.
-    let preview: BridgePersonSection?
+    let preview: BridgeListedSection?
     /// How many tiles a row of albums holds, or nil until the section has a
     /// width.
     let columns: Int?
+    /// Where the whole list's Discogs data notice opens, for a See all view.
+    var seeAllDiscogsPage: URL?
 
     var body: some View {
         Group {
@@ -34,12 +38,19 @@ struct MacPersonSectionRows: View {
                             }
                         ) { index in
                             MacArtistAlbumSlot(
-                                entry: albums.row(at: index),
+                                item: albums.row(at: index),
+                                credited: kind.isRole,
                                 columns: columns
                             )
                         }
                     }
                     .keptList(albums, section: preview?.kind)
+                    if let discogsPage {
+                        MacListedDiscogsNotice(
+                            list: albums,
+                            page: discogsPage
+                        )
+                    }
                 }
             case .members(let members):
                 VStack(alignment: .leading, spacing: ThemeSpace.inline) {
@@ -52,9 +63,40 @@ struct MacPersonSectionRows: View {
                     )
                 }
             case .works(let works):
-                PositionRows(list: works, preview: preview) {
-                    MacPersonWorkRow(row: $0)
+                VStack(alignment: .leading, spacing: ThemeSpace.inline) {
+                    PositionRows(list: works, preview: preview) {
+                        MacPersonListedWorkRow(item: $0)
+                    }
+                    if let discogsPage {
+                        MacListedDiscogsNotice(list: works, page: discogsPage)
+                    }
                 }
+            }
+        }
+        .countsLayout(countsBody)
+    }
+
+    /// Where the Discogs data notice of the albums or works the view shows
+    /// opens: none where Discogs named none that the library lacks. A See all
+    /// view passes its own.
+    private var discogsPage: URL? {
+        preview.map(\.discogsPages.personPage) ?? seeAllDiscogsPage
+    }
+}
+
+/// The notice about Discogs' data under a section's albums or works, when
+/// Discogs named one the library lacks among them. It arrives with the rows.
+private struct MacListedDiscogsNotice: View {
+    @CountsBody(MacListedDiscogsNotice.self)
+    private var countsBody
+
+    let list: PaginatedList<BridgeListedItem>
+    let page: URL
+
+    var body: some View {
+        Group {
+            if list.delivered != nil {
+                MacDiscogsDataNotice(page: page)
             }
         }
         .countsLayout(countsBody)
@@ -90,7 +132,7 @@ private struct PositionRows<
     private var countsBody
 
     let list: PaginatedList<Row>
-    let preview: BridgePersonSection?
+    let preview: BridgeListedSection?
     @ViewBuilder
     let row: (Row) -> RowView
 
@@ -151,6 +193,46 @@ struct MacPersonWorkRow: View {
             part: row.part,
             action: { uiStore.openWork(row.pageWorkId) }
         )
+        .countsLayout(countsBody)
+    }
+}
+
+/// A row of a person's Works section: a work the library's credits list, one
+/// the library holds that a catalog lists for the person, or one the library
+/// lacks, dimmed.
+struct MacPersonListedWorkRow: View {
+    @CountsBody(MacPersonListedWorkRow.self)
+    private var countsBody
+
+    let item: BridgeListedItem
+    @Environment(UiStore.self)
+    private var uiStore
+
+    var body: some View {
+        Group {
+            switch item {
+            case .work(let row):
+                MacPersonWorkRow(row: row)
+            case .cataloguedWork(let work):
+                MacLibraryRowButton(
+                    picture: work.representativeCover,
+                    title: work.title,
+                    subtitle: work.composerNames,
+                    bleed: true,
+                    action: { uiStore.openWork(work.workId) }
+                )
+            case .lacked(let lacked):
+                MacLibraryRowButton(
+                    title: lacked.title,
+                    subtitle: lacked.credit,
+                    bleed: true,
+                    notInLibrary: true,
+                    action: {}
+                )
+            case .album:
+                EmptyView()
+            }
+        }
         .countsLayout(countsBody)
     }
 }

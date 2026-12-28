@@ -14,7 +14,7 @@ import os.log
 private let logger = Logger.bae("ImageStore")
 
 /// What an image slot shows, and therefore where its bytes come from. Every
-/// image in the app is one of these five; a view names the content and renders
+/// image in the app is one of these; a view names the content and renders
 /// whatever `ImageStore` hands back. Each names the identity its bytes have, so
 /// its decodes are cached under it.
 public enum ImageContent: Equatable, Hashable, Sendable {
@@ -46,6 +46,9 @@ public enum ImageContent: Equatable, Hashable, Sendable {
     /// A person's avatar, at the version their profile names: a new picture
     /// is a new version, so it is new content.
     case avatar(person: String, version: String)
+    /// The cover of an album the library lacks, at the address its catalog
+    /// serves it from: core fetches it once and keeps it in the library.
+    case catalogCover(url: String)
 
     /// The render content for a cover the import flow draws: a candidate file
     /// on disk, artwork its tags carry, provider art at a URL, or the cover of
@@ -79,7 +82,7 @@ public enum ImageContent: Equatable, Hashable, Sendable {
             .local(file: file)
         case .embeddedCover(let candidateKey, let hash):
             .embedded(candidateKey: candidateKey, hash: hash)
-        case .avatar:
+        case .avatar, .catalogCover:
             nil
         }
     }
@@ -99,6 +102,8 @@ public enum ImageContent: Equatable, Hashable, Sendable {
             return "embedded picture: \(hash)"
         case .avatar(let person, _):
             return "avatar of: \(person)"
+        case .catalogCover(let url):
+            return "catalog cover: \(url)"
         }
     }
 }
@@ -148,6 +153,10 @@ public final class ImageStore: Sendable, Observable {
     /// Bytes of a person's avatar, or nil when they have none.
     private let fetchAvatarBytes:
         @Sendable (_ person: String) async throws -> Data?
+    /// Bytes of the cover a catalog serves at an address for an album the
+    /// library lacks, or nil when the address serves no image. Core keeps it.
+    private let fetchCatalogCover:
+        @Sendable (_ url: String) async throws -> Data?
     /// The levels of a picture's tiles. Core cuts the picture into tiles
     /// the first time, and stops the cut when the call is cancelled and no
     /// other call wants the picture.
@@ -208,6 +217,10 @@ public final class ImageStore: Sendable, Observable {
             },
         fetchAvatarBytes:
             @escaping @Sendable (String) async throws -> Data? = { _ in nil },
+        fetchCatalogCover:
+            @escaping @Sendable (String) async throws -> Data? = { _ in
+                throw ImageStoreUnavailable()
+            },
         fetchPictureTiles:
             @escaping @Sendable (BridgeCoverImageSource) async throws ->
             BridgePictureTiles = { _ in throw ImageStoreUnavailable() },
@@ -228,6 +241,7 @@ public final class ImageStore: Sendable, Observable {
         self.fetchRemoteImage = fetchRemoteImage
         self.fetchPicture = fetchPicture
         self.fetchAvatarBytes = fetchAvatarBytes
+        self.fetchCatalogCover = fetchCatalogCover
         self.fetchPictureTiles = fetchPictureTiles
         self.fetchPictureTile = fetchPictureTile
         cache = DecodedImageCache(totalCostLimit: Self.decodedByteBudget)
@@ -260,6 +274,9 @@ public final class ImageStore: Sendable, Observable {
             fetchPicture: Self.pictures(handle),
             fetchAvatarBytes: {
                 try await handle.settings().avatar(member: $0).map { Data($0) }
+            },
+            fetchCatalogCover: {
+                try await handle.people().fetchCatalogCoverBytes(url: $0)
             },
             fetchPictureTiles: {
                 try await handle.pictureTiles(source: $0)
@@ -547,6 +564,12 @@ extension ImageStore {
             )
         case .avatar(let person, _):
             return try await fetchAvatarBytes(person)
+        case .catalogCover(let url):
+            guard let bytes = try await fetchCatalogCover(url) else {
+                logger.debug("No cover is served at \(url)")
+                return nil
+            }
+            return bytes
         }
     }
 }
@@ -595,6 +618,10 @@ extension ImageStore {
             return "embedded:\(hash)"
         case .avatar(let person, let version):
             return "avatar:\(person):\(version)"
+        case .catalogCover(let url):
+            // Core keeps one cover for an address, so the address names the
+            // bytes.
+            return "catalog-cover:\(url)"
         }
     }
 

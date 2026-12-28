@@ -84,10 +84,13 @@ struct PersonPageTileTests {
         _ entry: BridgeAlbumAppearance?,
         width: CGFloat
     ) -> CGFloat {
-        let slot = MacArtistAlbumSlot(entry: entry, columns: 1)
-            .frame(width: width)
-            .environment(UiStore())
-            .environment(ImageStore(fetchRemoteImage: { _, _ in nil }))
+        let slot = MacArtistAlbumSlot(
+            item: entry.map { .album(album: $0) },
+            columns: 1
+        )
+        .frame(width: width)
+        .environment(UiStore())
+        .environment(ImageStore(fetchRemoteImage: { _, _ in nil }))
         return NSHostingView(rootView: slot).fittingSize.height
     }
 }

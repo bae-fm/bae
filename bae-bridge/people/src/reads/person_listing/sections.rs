@@ -254,9 +254,7 @@ fn listed_section(
         to_u64(TILE_ROWS_SHOWN, "a count")?.saturating_mul(tiles_per_row)
     };
     let shown = if is_works {
-        // The library's first works with their parts, then as many of the
-        // catalogs' as there is room for.
-        to_u64(tally.works_rows, "a count")? + most.saturating_sub(library).min(listed)
+        works_rows_shown(to_u64(tally.works_rows, "a count")?, library, listed)?
     } else {
         count.min(most)
     };
@@ -278,6 +276,14 @@ fn listed_section(
         shows_see_all: count > most,
         discogs_pages,
     })
+}
+
+/// How many rows of the *Works* list a person's page shows: `works_rows`, the
+/// rows of the library's first works with their parts, then as many of the
+/// `listed` works the catalogs add as the `library` ones leave room for.
+pub(super) fn works_rows_shown(works_rows: u64, library: u64, listed: u64) -> Result<u64, DbError> {
+    let most = to_u64(ROWS_SHOWN, "a count")?;
+    Ok(works_rows + most.saturating_sub(library).min(listed))
 }
 
 fn bridge_state(state: ListState) -> BridgePersonListState {

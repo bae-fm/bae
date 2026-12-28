@@ -65,12 +65,16 @@ extension MacArtistAlbumGrid where Slots == EmptyView {
 }
 
 /// One position of a `MacArtistAlbumGrid`: a `MacArtistAlbumTile` that opens
-/// the album, or its place while core's window lacks it.
+/// the album, or its place while core's window lacks it. A list of albums has
+/// no work, so a work's item shows the place too.
 struct MacArtistAlbumSlot: View {
     @CountsBody(MacArtistAlbumSlot.self)
     private var countsBody
 
-    let entry: BridgeAlbumAppearance?
+    let item: BridgeListedItem?
+    /// The slot is in a role's section, whose tiles say who each album is
+    /// credited to.
+    var credited = false
     /// How many tiles a row holds.
     let columns: Int
     @Environment(UiStore.self)
@@ -81,19 +85,22 @@ struct MacArtistAlbumSlot: View {
         // `Group` goes to each branch, and SwiftUI leaves the read of a
         // branch it never shows unstarted.
         ZStack {
-            if let entry {
+            switch item {
+            case .album(let entry):
                 MacArtistAlbumTile(
                     entry: entry,
-                    // The side changes only with the column count, so a
-                    // resize within one count decodes nothing anew.
-                    coverDecodeSide: MacArtistAlbumGrid.widestTile(
-                        columns: columns
-                    )
+                    coverDecodeSide: coverDecodeSide
                 ) {
                     uiStore.navigateToAlbum(entry.album.id)
                 }
-            }
-            else {
+            case .lacked(let lacked):
+                MacArtistAlbumTile(
+                    lacked: lacked,
+                    credited: credited,
+                    coverDecodeSide: coverDecodeSide,
+                    onTap: {}
+                )
+            case .work, .cataloguedWork, nil:
                 // The tile's square cover, and room for what the tile draws
                 // under it.
                 Color.clear
@@ -102,5 +109,11 @@ struct MacArtistAlbumSlot: View {
             }
         }
         .countsLayout(countsBody)
+    }
+
+    /// The side changes only with the column count, so a resize within one
+    /// count decodes nothing anew.
+    private var coverDecodeSide: CGFloat {
+        MacArtistAlbumGrid.widestTile(columns: columns)
     }
 }

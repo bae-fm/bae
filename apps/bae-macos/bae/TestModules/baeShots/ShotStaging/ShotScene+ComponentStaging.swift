@@ -695,7 +695,8 @@ extension ShotScene {
         ImageStore(
             fetchLibraryImageBytes: { image, _ in
                 try BoardArtwork.data(named: image.id)
-            }
+            },
+            fetchCatalogCover: { try BoardArtwork.data(named: $0) }
         )
     }
 

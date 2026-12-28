@@ -252,6 +252,7 @@ extension ShotScene {
                     sections: { _, _ in
                         .fixed(BridgePersonSections(sections: []))
                     },
+                    listing: { _, _ in .fixed(.ofLibrary([])) },
                     shownText: { _, _ in
                         .fixed(
                             BridgePersonShownText(

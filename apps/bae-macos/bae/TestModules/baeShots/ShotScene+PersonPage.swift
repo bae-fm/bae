@@ -33,6 +33,15 @@ extension ShotScene {
             personPageStage(.leo, height: 900, inPlace: true)
         },
         ShotScene(
+            id: "mac.library.person.not-in-library",
+            // The page runs past the window, which fills the shots' free
+            // area, as its board draws it.
+            size: CGSize(width: 1200, height: 1170),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            personPageStage(.odile, height: 1170)
+        },
+        ShotScene(
             id: "mac.library.person.long",
             // The page runs past the window, which fills the shots' free
             // area, as its board draws it.
@@ -195,9 +204,10 @@ extension ShotScene {
         }
         // The board's merge counts only what the people are credited on:
         // the person's memberships are no part of it.
-        let credited = person.sections.filter { !$0.kind.isMembers }
+        let credited = person.sections.filter { $0.kind.catalogued != nil }
         let own = credited.map(\.kind)
-        let ownCounts = credited.map(\.count)
+        // The preview counts what the library holds.
+        let ownCounts = credited.map { $0.held ?? $0.count }
         let other = [role("Guitar"), role("Producer")]
         let otherCounts: [UInt64] = [1, 1]
         // The merged page adds the other person's credits to the same

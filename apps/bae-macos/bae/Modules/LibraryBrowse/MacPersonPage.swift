@@ -58,7 +58,10 @@ public struct MacPersonPage: View {
                     seeAll: seeAll,
                     headReader: reader.headReader,
                     list: reader.expandedList,
-                    columns: reader.fullWidthColumns
+                    columns: reader.fullWidthColumns,
+                    discogsPage: reader.sections?
+                        .first { $0.kind == seeAll.section }?
+                        .discogsPages.seeAll
                 )
                 .id(seeAll.section)
                 .id(personId)
@@ -122,6 +125,11 @@ public struct MacPersonPage: View {
                         bio
                             .id(PersonPagePlace.bio)
                             .keptRow(id: PersonPagePlace.bio)
+                        if let notice = reader.listing?.listsNotice {
+                            listsNotice(notice)
+                                .id(PersonPagePlace.listsNotice)
+                                .keptRow(id: PersonPagePlace.listsNotice)
+                        }
                         ForEach(reader.sections ?? [], id: \.kind) { section in
                             MacPersonSection(
                                 personId: personId,
@@ -245,6 +253,20 @@ public struct MacPersonPage: View {
             .frame(maxWidth: 620, alignment: .leading)
             .padding(.bottom, ThemeSpace.section)
         }
+    }
+
+    /// What the page says above its sections where the lists of what the
+    /// catalogs list for the person are not saved whole.
+    private func listsNotice(_ notice: PersonListsNotice) -> some View {
+        Group {
+            switch notice {
+            case .fetching:
+                MacSpinner(Text(verbatim: notice.words))
+            case .unreachable, .noRecord:
+                MacNote(Text(verbatim: notice.words))
+            }
+        }
+        .padding(.bottom, ThemeSpace.section)
     }
 
     /// A link to a site bae names opens at once; any other asks first.

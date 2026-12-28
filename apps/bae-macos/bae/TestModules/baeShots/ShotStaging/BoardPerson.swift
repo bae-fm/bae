@@ -21,6 +21,9 @@ struct BoardPerson {
         var works: [Work] = []
         /// The bands the board draws: name and what the person plays.
         var members: [Member] = []
+        /// How many of the counted the library holds, where the section
+        /// lists some it lacks.
+        var held: UInt64?
     }
 
     struct Member {
@@ -40,11 +43,19 @@ struct BoardPerson {
         let title: String
         let artist: String?
         let year: Int32
+        /// Whether the library lacks the album.
+        var lacked = false
 
-        init(_ title: String, _ artist: String?, _ year: Int32) {
+        init(
+            _ title: String,
+            _ artist: String?,
+            _ year: Int32,
+            lacked: Bool = false
+        ) {
             self.title = title
             self.artist = artist
             self.year = year
+            self.lacked = lacked
         }
     }
 
@@ -54,17 +65,21 @@ struct BoardPerson {
         let part: Bool
         /// The composers the row names, when they are not the person alone.
         let composers: String?
+        /// Whether the library lacks the work, which shows no cover.
+        var lacked = false
 
         init(
             _ title: String,
             _ art: String,
             _ part: Bool,
-            composers: String? = nil
+            composers: String? = nil,
+            lacked: Bool = false
         ) {
             self.title = title
             self.art = art
             self.part = part
             self.composers = composers
+            self.lacked = lacked
         }
     }
 
@@ -173,25 +188,27 @@ extension BoardPerson {
         sections: [
             Section(
                 kind: .albums,
-                count: 24,
+                count: 41,
                 tiles: [
                     Tile("Driftwood", nil, 1972), Tile("Northbound", nil, 1974),
                     Tile("Field Recordings", nil, 1979),
                     Tile("Tide Table", nil, 1983),
                     Tile("Slow Harbor", nil, 1986),
                     Tile("Kitchen Light", nil, 1989),
-                ]
+                ],
+                held: 24
             ),
             Section(
                 kind: .works,
-                count: 31,
+                count: 58,
                 works: [
                     Work("Harbor Lights", "Low Tide Hours", false),
                     Work("Night Ferry", "Low Tide Hours", false),
                     Work("Field Song", "Field Recordings", false),
                     Work("Northbound", "Northbound", false),
                     Work("Salt Road", "Driftwood", false),
-                ]
+                ],
+                held: 31
             ),
             Section(
                 kind: .memberOf,
@@ -206,7 +223,7 @@ extension BoardPerson {
                     heading: .word("Guitar"),
                     role: BridgePersonRoleKey(role: "guitar", roleWords: nil)
                 ),
-                count: 14,
+                count: 22,
                 tiles: [
                     Tile("Harbor Bells", "Ines Varga Trio", 1988),
                     Tile("Copper Sky", "Odile Fen", 1972),
@@ -214,7 +231,8 @@ extension BoardPerson {
                     Tile("Paper Lanterns", "The Cold Assassins", 1971),
                     Tile("Late Arrivals", "The Cold Assassins", 1974),
                     Tile("Long Weekend", "The Cold Assassins", 1976),
-                ]
+                ],
+                held: 14
             ),
         ]
     )
@@ -249,6 +267,63 @@ extension BoardPerson {
             sections: shown
         )
     }
+
+    /// Odile's page, whose sections list albums and works the library lacks.
+    static let odile = BoardPerson(
+        name: "Odile Fen",
+        bio:
+            "Odile Fen is a singer and pedal steel player who has made nine albums of slow country songs, most of them recorded at home. She sings on records by other bands, writes for radio plays, and tours each summer with a borrowed van.",
+        links: ["Wikipedia", "Website", "Discogs", "MusicBrainz"],
+        composer: false,
+        list: artists,
+        sections: [
+            Section(
+                kind: .albums,
+                count: 9,
+                tiles: [
+                    Tile("Winter Kitchen", nil, 1971),
+                    Tile("Copper Sky", nil, 1972),
+                    Tile("Lantern Year", nil, 1968, lacked: true),
+                    Tile("Quiet Machinery", nil, 1975, lacked: true),
+                    Tile("North Window", nil, 1978, lacked: true),
+                    Tile("Slow Orchard", nil, 1983, lacked: true),
+                    Tile("Low Fires", nil, 1987, lacked: true),
+                    Tile("Ferry Lights", nil, 1994, lacked: true),
+                ],
+                held: 2
+            ),
+            Section(
+                kind: .works,
+                count: 12,
+                works: [
+                    Work("Copper Sky", "Copper Sky", false),
+                    Work("Copper Wire", "Copper Sky", false),
+                    Work("Margins", "Winter Kitchen", false),
+                    Work("Paper Weather", "", false, lacked: true),
+                    Work("Second Harbor", "", false, lacked: true),
+                ],
+                held: 3
+            ),
+            Section(
+                kind: .role(
+                    heading: .word("Vocals"),
+                    role: BridgePersonRoleKey(role: "vocals", roleWords: nil)
+                ),
+                count: 3,
+                tiles: [
+                    Tile("Glass Harbor", "Ines Varga Trio", 1959),
+                    Tile("Wire Songs", "Tomas Brell", 1980, lacked: true),
+                    Tile(
+                        "Glass Orchard",
+                        "Ines Varga Trio",
+                        1991,
+                        lacked: true
+                    ),
+                ],
+                held: 1
+            ),
+        ]
+    )
 
     /// Juno's page with no sections under the bio.
     static var junoWithoutSections: BoardPerson {
@@ -315,8 +390,9 @@ extension BoardPerson {
             case .role:
                 return Section(
                     kind: section.kind,
-                    count: 15,
-                    tiles: section.tiles
+                    count: 23,
+                    tiles: section.tiles,
+                    held: 15
                 )
             }
             return section
@@ -421,13 +497,11 @@ extension BoardPerson {
 }
 
 extension ShotScene {
-    /// The reads of the page the board draws for `person`.
-    static func personPage(
-        _ person: BoardPerson,
-        otherNames: [BridgeOtherName]? = nil,
-        onAlbums: @escaping @Sendable () -> Void = {}
-    ) -> PersonReads {
-        let tiles = person.sections.map { section in
+    /// The tiles of each section of the page, in the sections' order.
+    private static func libraryTiles(
+        _ person: BoardPerson
+    ) -> [(kind: BridgePersonSectionKind, albums: [BridgeAlbumAppearance])] {
+        person.sections.map { section in
             (
                 kind: section.kind,
                 albums: section.tiles.map { tile in
@@ -439,6 +513,15 @@ extension ShotScene {
                 }
             )
         }
+    }
+
+    /// The reads of the page the board draws for `person`.
+    static func personPage(
+        _ person: BoardPerson,
+        otherNames: [BridgeOtherName]? = nil,
+        onAlbums: @escaping @Sendable () -> Void = {}
+    ) -> PersonReads {
+        let tiles = libraryTiles(person)
         return PersonReads.fixed(
             head: BridgePersonHead(
                 personId: person.name,
@@ -483,8 +566,79 @@ extension ShotScene {
                 personPage: person.membersFromDiscogs ? boardDiscogsPage : nil,
                 seeAll: person.membersFromDiscogs ? boardDiscogsPage : nil
             ),
-            works: workRows(person)
+            works: workRows(person),
+            listing: BridgePersonListing(
+                sections: person.sections.map(listedSection),
+                albums: .whole,
+                works: .whole,
+                roles: .whole
+            ),
+            listed: listedRows(person, tiles: tiles)
         )
+    }
+
+    private static func listedSection(
+        _ section: BoardPerson.Section
+    ) -> BridgeListedSection {
+        let page = pageSection(section)
+        return BridgeListedSection(
+            kind: page.kind,
+            count: page.count,
+            held: section.held ?? page.count,
+            shown: page.shown,
+            most: page.most,
+            showsSeeAll: page.showsSeeAll,
+            discogsPages: BridgeMembershipDiscogsPages(
+                personPage: nil,
+                seeAll: nil
+            )
+        )
+    }
+
+    /// The rows of each section that lists something the library lacks, in
+    /// the board's order.
+    private static func listedRows(
+        _ person: BoardPerson,
+        tiles: [(
+            kind: BridgePersonSectionKind, albums: [BridgeAlbumAppearance]
+        )]
+    ) -> [BridgePersonSectionKind: [BridgeListedItem]] {
+        var rows: [BridgePersonSectionKind: [BridgeListedItem]] = [:]
+        for (section, held) in zip(person.sections, tiles) {
+            if section.tiles.contains(where: \.lacked) {
+                rows[section.kind] = zip(section.tiles, held.albums)
+                    .map { tile, album in
+                        tile.lacked
+                            ? .lacked(
+                                item: BridgeLackedItem(
+                                    id: tile.title,
+                                    title: tile.title,
+                                    year: UInt32(tile.year),
+                                    credit: tile.artist,
+                                    coverUrl: tile.title
+                                )
+                            )
+                            : .album(album: album)
+                    }
+            }
+            if section.works.contains(where: \.lacked) {
+                rows[section.kind] = zip(section.works, workRows(person))
+                    .map { work, row in
+                        work.lacked
+                            ? .lacked(
+                                item: BridgeLackedItem(
+                                    id: work.title,
+                                    title: work.title,
+                                    year: nil,
+                                    credit: person.name,
+                                    coverUrl: nil
+                                )
+                            )
+                            : .work(work: row)
+                    }
+            }
+        }
+        return rows
     }
 
     private static func pageSection(
@@ -493,7 +647,7 @@ extension ShotScene {
         let shown = UInt64(
             section.kind.isWorks
                 ? section.works.count
-                : section.kind.isMembers
+                : section.kind.catalogued == nil
                     ? section.members.count : section.tiles.count
         )
         return BridgePersonSection(

@@ -39,6 +39,9 @@ public struct MacLibraryRow: View {
     var loading = false
     var bleed = false
     var part = false
+    /// The row is for an album or work the library lacks, on a person's page:
+    /// its cover and words show dimmed, and it says so to VoiceOver.
+    var notInLibrary = false
 
     public init(
         picture: BridgeImageRef? = nil,
@@ -54,7 +57,8 @@ public struct MacLibraryRow: View {
         dropping: Bool = false,
         loading: Bool = false,
         bleed: Bool = false,
-        part: Bool = false
+        part: Bool = false,
+        notInLibrary: Bool = false
     ) {
         self.picture = picture
         self.playlistCover = playlistCover
@@ -70,6 +74,7 @@ public struct MacLibraryRow: View {
         self.loading = loading
         self.bleed = bleed
         self.part = part
+        self.notInLibrary = notInLibrary
     }
 
     public var body: some View {
@@ -118,6 +123,7 @@ public struct MacLibraryRow: View {
         HStack(spacing: ThemeSpace.group) {
             cover
             lines
+                .opacity(notInLibrary ? ThemeOpacity.dimmed : 1)
             Spacer(minLength: ThemeSpace.related)
             if chevron {
                 Image(systemName: "chevron.forward")
@@ -154,7 +160,8 @@ public struct MacLibraryRow: View {
             Artwork(
                 imageRef: picture,
                 pointSize: ThemeSize.rowArtwork,
-                cornerRadius: nil
+                cornerRadius: nil,
+                dimmed: notInLibrary
             )
             .frame(
                 width: ThemeSize.rowArtwork,
@@ -227,6 +234,7 @@ public struct MacLibraryRowButton: View {
     var loading = false
     var bleed = false
     var part = false
+    var notInLibrary = false
     /// Draw the row as if the pointer were on it, which a shot cannot do.
     var showsHover = false
     let action: () -> Void
@@ -246,6 +254,7 @@ public struct MacLibraryRowButton: View {
         loading: Bool = false,
         bleed: Bool = false,
         part: Bool = false,
+        notInLibrary: Bool = false,
         showsHover: Bool = false,
         action: @escaping () -> Void
     ) {
@@ -260,6 +269,7 @@ public struct MacLibraryRowButton: View {
         self.loading = loading
         self.bleed = bleed
         self.part = part
+        self.notInLibrary = notInLibrary
         self.showsHover = showsHover
         self.action = action
     }
@@ -279,10 +289,12 @@ public struct MacLibraryRowButton: View {
                 dropping: dropping,
                 loading: loading,
                 bleed: bleed,
-                part: part
+                part: part,
+                notInLibrary: notInLibrary
             )
         }
         .buttonStyle(.accentPlain)
+        .saysNotInLibrary(notInLibrary, after: [title, subtitle])
         .accessibilityAddTraits(selected ? .isSelected : [])
         // The board boxes the row by its fill, which a bleed row draws 8pt
         // past its layout on each side, a part's left side excepted.

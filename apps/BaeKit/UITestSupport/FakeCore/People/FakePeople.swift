@@ -33,6 +33,7 @@
         private let catalogPeopleReads = FakeCatalogPeopleReads()
         private let lists: FakePeopleListReads
         private let sectionReads = CallLog<FakePersonSectionsRead>()
+        private let listingReads: FakePersonListingReads
         private let workPartsReads = CallLog<FakeWorkPartsRead>()
         let workTrackReads = CallLog<FakeWorkTracksRead>()
         private let workHeadReads = CallLog<FakeWorkHeadRead>()
@@ -72,6 +73,7 @@
                 keepError: keepPictureError
             )
             lists = .init(line: line)
+            listingReads = .init(line: line)
             super.init(noHandle: BridgePeople.NoHandle())
         }
 
@@ -102,6 +104,46 @@
                 "\(personId), \(tilesPerRow)"
             )
             return sectionsRead(personId, tilesPerRow: tilesPerRow)
+        }
+
+        public override func subscribePersonListing(
+            personId: String,
+            tilesPerRow: UInt64
+        ) -> PersonListingSubscription {
+            line.record(
+                "subscribePersonListing",
+                "\(personId), \(tilesPerRow)"
+            )
+            return listingReads.listing(
+                personId: personId,
+                tilesPerRow: tilesPerRow,
+                result: Result { try listing(for: personId) }
+            )
+        }
+
+        public override func subscribePersonListingView(
+            personId: String,
+            section: BridgeCataloguedSection,
+            rows: BridgeRowsOnScreen
+        ) throws -> PersonListingViewSubscription {
+            let list = FakeListedSection(personId: personId, section: section)
+            line.record(
+                "people.subscribePersonListingView",
+                "\(list), \(rows.recorded)"
+            )
+            return listingReads.view(of: list, answer: listingAnswer(of: list))
+        }
+
+        public override func subscribePersonListingCount(
+            personId: String,
+            section: BridgeCataloguedSection
+        ) throws -> PeopleListCountSubscription {
+            let list = FakeListedSection(personId: personId, section: section)
+            line.record("people.subscribePersonListingCount", "\(list)")
+            return listingReads.count(
+                of: list,
+                value: try listingView(of: list).rows.listCount
+            )
         }
 
         public override func subscribePersonShownText(
@@ -200,6 +242,18 @@
             ) {
                 try sourceMenusRead(personId, language: language)
             }
+        }
+
+        /// No address of a catalog's cover serves an image, so a lacked
+        /// album shows the plain tile.
+        public override func fetchCatalogCoverBytes(url: String) async throws
+            -> Data?
+        {
+            try await line.cancellableCall(
+                "fetchCatalogCoverBytes",
+                url,
+                isCommand: false
+            ) { nil }
         }
 
         public override func sourcePictureBytes(url: String) async throws
@@ -369,6 +423,50 @@
             )
             sectionReads.record(read)
             return read
+        }
+
+        private func listing(for id: String) throws -> BridgePersonListing {
+            let person = try person(id, read: "personListing")
+            return person.listing ?? .ofLibrary(person.sections)
+        }
+
+        private func listingAnswer(of list: FakeListedSection)
+            -> Result<BridgePersonListingView, any Error>
+        {
+            if let error = personSectionError.value { return .failure(error) }
+            return Result { try listingView(of: list) }
+        }
+
+        private func listingView(of list: FakeListedSection)
+            throws -> BridgePersonListingView
+        {
+            if let changed = listingReads.changedView(of: list) {
+                return changed
+            }
+            let person = try person(list.personId, read: "personListingView")
+            guard
+                let section = person.sections.first(where: {
+                    $0.kind.catalogued == list.section
+                })
+            else {
+                throw line.fail(
+                    "The test gave \(list.personId) no section \(list.section)"
+                )
+            }
+            let rows =
+                person.listed[section.kind]
+                ?? (section.kind == .works
+                    ? person.works.map { .work(work: $0) }
+                    : (person.albums[section.kind] ?? [])
+                        .map { .album(album: $0) })
+            return BridgePersonListingView(
+                start: 0,
+                rows: rows,
+                sectionEnd: section.kind == .works
+                    ? .works(shown: section.shown)
+                    : .albums(count: UInt64(rows.count)),
+                topRowMovedBy: 0
+            )
         }
 
         private func mergePreviewRead(firstId: String, secondId: String)
@@ -702,6 +800,7 @@
             for read in sectionReads.all where read.personId == personId {
                 read.owe(BridgePersonSections(sections: sections))
             }
+            listingReads.publish(.ofLibrary(sections), personId: personId)
         }
 
         /// Makes the Works section of the page of `personId` list `works`, of
@@ -716,6 +815,15 @@
                 .personWorks(rows: works, shown: UInt64(shown)),
                 of: .personSection(personId: personId, section: .works),
                 topRowMovedBy: 0
+            )
+            listingReads.publish(
+                BridgePersonListingView(
+                    start: 0,
+                    rows: works.map { .work(work: $0) },
+                    sectionEnd: .works(shown: UInt64(shown)),
+                    topRowMovedBy: 0
+                ),
+                of: FakeListedSection(personId: personId, section: .works)
             )
         }
 
@@ -756,6 +864,14 @@
             lists.fail(
                 error,
                 of: .personSection(personId: personId, section: section)
+            )
+            guard let catalogued = section.catalogued else { return }
+            listingReads.fail(
+                error,
+                of: FakeListedSection(
+                    personId: personId,
+                    section: catalogued
+                )
             )
         }
 
@@ -807,6 +923,19 @@
                 .albums(rows: albums, count: UInt64(albums.count)),
                 of: .personSection(personId: personId, section: section),
                 topRowMovedBy: 0
+            )
+            guard let catalogued = section.catalogued else { return }
+            listingReads.publish(
+                BridgePersonListingView(
+                    start: 0,
+                    rows: albums.map { .album(album: $0) },
+                    sectionEnd: .albums(count: UInt64(albums.count)),
+                    topRowMovedBy: 0
+                ),
+                of: FakeListedSection(
+                    personId: personId,
+                    section: catalogued
+                )
             )
         }
 

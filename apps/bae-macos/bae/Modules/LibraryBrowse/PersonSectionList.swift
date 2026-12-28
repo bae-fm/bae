@@ -3,11 +3,12 @@ import BaeKitServices
 
 /// The rows of one section of a person's page, read live from core: tiles
 /// for the albums of the Albums and role sections, rows for the works and
-/// for the people of Members and Member of.
+/// for the people of Members and Member of. Albums and works list the
+/// library's first, then what the catalogs list beyond them.
 @MainActor
 enum PersonSectionList {
-    case albums(PaginatedList<BridgeAlbumAppearance>)
-    case works(PaginatedList<BridgePersonWork>)
+    case albums(PaginatedList<BridgeListedItem>)
+    case works(PaginatedList<BridgeListedItem>)
     case members(PaginatedList<BridgePersonMember>)
 
     /// The list of `kind`'s rows on the page of `personId`.
@@ -17,30 +18,20 @@ enum PersonSectionList {
         kind: BridgePersonSectionKind,
         onError: @escaping (any Error) -> Void
     ) {
-        if kind.isWorks {
-            self = .works(
-                PaginatedList(
-                    queries: reads.works(personId),
-                    onError: onError
-                )
-            )
-        }
-        else if kind.isMembers {
+        guard let section = kind.catalogued else {
             self = .members(
                 PaginatedList(
                     queries: reads.members(personId, kind),
                     onError: onError
                 )
             )
+            return
         }
-        else {
-            self = .albums(
-                PaginatedList(
-                    queries: reads.albums(personId, kind),
-                    onError: onError
-                )
-            )
-        }
+        let listed = PaginatedList(
+            queries: reads.listed(personId, section),
+            onError: onError
+        )
+        self = kind.isWorks ? .works(listed) : .albums(listed)
     }
 
     /// Open the count and window reads for this section.

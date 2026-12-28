@@ -226,6 +226,7 @@ private protocol ListWindowRecord {
 
 extension BridgeListView: ListWindowRecord {}
 extension BridgeAlbumsListView: ListWindowRecord {}
+extension BridgePersonListingView: ListWindowRecord {}
 extension BridgePeopleListView: ListWindowRecord {}
 extension BridgeTransfersListView: ListWindowRecord {}
 extension BridgeUpcomingView: ListWindowRecord {}
@@ -437,6 +438,46 @@ extension BridgeListQueries {
     }
 }
 
+extension BridgeListQueries where Row == BridgeListedItem {
+    /// The reads of the list of `section` of the page of `personId`, the
+    /// library's items then what the catalogs list beyond them.
+    public init(
+        listed section: BridgeCataloguedSection,
+        of personId: String,
+        people: BridgePeople,
+        unanswered: UnansweredCount?
+    ) {
+        self.init(
+            unanswered: unanswered,
+            subscribeView: {
+                try people.subscribePersonListingView(
+                    personId: personId,
+                    section: section,
+                    rows: $0
+                )
+            },
+            setVisible: { $0.setVisible(rows: $1) },
+            rows: { $0.rows },
+            sectionEnd: { PersonSectionEnd($0.sectionEnd) },
+            count: {
+                PulledValues(
+                    try people.subscribePersonListingCount(
+                        personId: personId,
+                        section: section
+                    ),
+                    unanswered: unanswered
+                ) {
+                    LibraryListCount(
+                        rows: $0.rows,
+                        items: $0.items,
+                        extra: .library(.none)
+                    )
+                }
+            }
+        )
+    }
+}
+
 extension BridgeListQueries {
     /// The window and count of an album or browse list; `rows` answers nil
     /// for another list's. `opened` gets each view as the list opens it, and
@@ -584,6 +625,16 @@ extension BridgeListQueries where Row == BridgeQueueEntry {
                 }
             }
         )
+    }
+}
+
+extension PersonSectionEnd {
+    /// Where a person's page ends a section whose list the catalogs add to.
+    public init(_ end: BridgeListedSectionEnd) {
+        switch end {
+        case .albums(let count): self = .listed(Int(count))
+        case .works(let shown): self = .shown(Int(shown))
+        }
     }
 }
 

@@ -4,7 +4,8 @@ import BaeKitStore
 import SwiftUI
 
 /// The live reads one person's page draws, open for one artist: its head,
-/// the sections it has with the rows each shows, and the bio and links it
+/// the sections it has with the rows each shows and whether the catalogs'
+/// lists are saved whole, and the bio and links it
 /// shows for the device's language. Each value shows as its query delivers
 /// it. While they are open, core hears that the artist's page is.
 @MainActor
@@ -12,7 +13,8 @@ import SwiftUI
 final class PersonPageReader {
     private(set) var headReader = PersonHeadReader()
     var head: BridgePersonHead? { headReader.value }
-    private(set) var sections: [BridgePersonSection]?
+    private(set) var listing: BridgePersonListing?
+    var sections: [BridgeListedSection]? { listing?.sections }
     private(set) var shownText: BridgePersonShownText?
 
     // periphery:ignore - kept for its lifetime, never read.
@@ -71,12 +73,12 @@ final class PersonPageReader {
         onError: @escaping @MainActor (any Error) -> Void
     ) {
         stopSections?()
-        let sections = ScreenSubscription(
-            reads.sections(personId, tilesPerRow),
-            onValue: { [weak self] in self?.sections = $0.sections },
+        let listing = ScreenSubscription(
+            reads.listing(personId, tilesPerRow),
+            onValue: { [weak self] in self?.listing = $0 },
             onError: onError
         )
-        stopSections = { sections.stop() }
+        stopSections = { listing.stop() }
     }
 
     /// Release the page's reads. An open editor can keep its person's
@@ -90,7 +92,7 @@ final class PersonPageReader {
         stopSections = nil
         expandedList = nil
         fullWidthColumns = nil
-        sections = nil
+        listing = nil
         shownText = nil
     }
 }

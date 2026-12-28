@@ -15,6 +15,7 @@ bae_swift_library(
         "QueueActions.swift",
         "TrackPlaylistChoices+Playlists.swift",
         "View+DetailRead.swift",
+        "View+SaysNotInLibrary.swift",
     ],
     module_name = "LibraryKit",
     visibility = ["//visibility:public"],

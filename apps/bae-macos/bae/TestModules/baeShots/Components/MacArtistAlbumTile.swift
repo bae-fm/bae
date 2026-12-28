@@ -13,6 +13,10 @@ extension ShotScene {
             "mac.component.artist-album-tile.unplayable",
             firstUnplayable: true
         ),
+        artistAlbumTileScene(
+            "mac.component.artist-album-tile.not-in-the-library",
+            firstLacked: true
+        ),
     ]
 
     /// The preview's wide cell, which its grid fills with five columns of at
@@ -22,7 +26,8 @@ extension ShotScene {
 
     private static func artistAlbumTileScene(
         _ id: String,
-        firstUnplayable: Bool = false
+        firstUnplayable: Bool = false,
+        firstLacked: Bool = false
     ) -> ShotScene {
         component(
             id,
@@ -31,15 +36,38 @@ extension ShotScene {
             images: coverStore()
         ) {
             HStack(alignment: .top, spacing: ThemeSpace.group) {
-                artistAlbumCard(
-                    "Low Tide Hours",
-                    1992,
-                    unplayable: firstUnplayable
-                )
+                if firstLacked {
+                    lackedAlbumCard("Low Tide Hours", 1992)
+                }
+                else {
+                    artistAlbumCard(
+                        "Low Tide Hours",
+                        1992,
+                        unplayable: firstUnplayable
+                    )
+                }
                 artistAlbumCard("Field Recordings", 1979)
                 artistAlbumCard("Northbound", 1974)
             }
         }
+    }
+
+    private static func lackedAlbumCard(_ title: String, _ year: UInt32)
+        -> some View
+    {
+        MacArtistAlbumTile(
+            lacked: BridgeLackedItem(
+                id: title,
+                title: title,
+                year: year,
+                credit: nil,
+                coverUrl: title
+            ),
+            credited: false,
+            coverDecodeSide: tileWidth,
+            onTap: {}
+        )
+        .frame(width: tileWidth)
     }
 
     private static func artistAlbumCard(

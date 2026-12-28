@@ -96,6 +96,17 @@ pub struct BridgeLackedItem {
     pub cover_url: Option<String>,
 }
 
+/// Where a person's page ends a section among the rows of the section's list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeListedSectionEnd {
+    /// An album or role section of `count` albums: the page shows as many of
+    /// them as its rows of tiles hold.
+    Albums { count: u64 },
+    /// The *Works* section: the page shows the list's first `shown` rows, its
+    /// first works with the parts beneath them.
+    Works { shown: u64 },
+}
+
 /// One row of a section's listing.
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeListedItem {

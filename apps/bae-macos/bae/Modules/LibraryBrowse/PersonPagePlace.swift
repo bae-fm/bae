@@ -7,6 +7,8 @@ import SwiftUI
 enum PersonPagePlace: Hashable, Sendable {
     case header
     case bio
+    /// What the page says about the catalogs' lists above its sections.
+    case listsNotice
     /// Where the rows of a section start, under its heading.
     case sectionStart(BridgePersonSectionKind)
 

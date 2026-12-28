@@ -144,7 +144,8 @@ async fn window(
         .await
         .expect("the query stays open")
         .result
-        .unwrap();
+        .unwrap()
+        .read;
     (read.before.row, read.rows.into_iter().map(|(row, _key)| row).collect())
 }
 

@@ -1912,7 +1912,14 @@ The page tells for the albums, the works and the roles whether bae has saved eac
 whole, has no answer yet, cannot reach the catalog (the device has no usable
 network, or a call failed), or the person links no record that lists it, and
 shows those apart from a whole list. A catalog that asks for a key bae does not
-have counts only when no other catalog lists that kind.
+have counts only when no other catalog lists that kind. One line above the
+sections says it: *bae cannot reach MusicBrainz or Discogs, so these lists may
+be missing albums and works.* while any of the three cannot be read; else
+*Fetching more albums and works…*, beside a spinner, while any has no answer
+yet; else, when the person links no record that lists any of the three, *bae
+has no MusicBrainz or Discogs record of this person, so this page lists your
+library only.* The line is above the sections on the person's page, not in the
+list *See all* opens.
 
 bae downloads the cover of an album that the library lacks when a tile that shows
 it is on screen, and keeps it (`catalog_covers`).

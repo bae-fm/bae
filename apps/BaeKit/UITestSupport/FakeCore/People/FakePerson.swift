@@ -15,6 +15,13 @@
         public var members: [BridgePersonSectionKind: [BridgePersonMember]]
         /// The rows of the Works section.
         public var works: [BridgePersonWork]
+        /// The listing of the page, where the catalogs list more than the
+        /// library holds; nil for the library's sections with each list saved
+        /// whole.
+        public var listing: BridgePersonListing?
+        /// The rows of each section's list where the catalogs add to them;
+        /// a section with none here lists `albums` or `works`.
+        public var listed: [BridgePersonSectionKind: [BridgeListedItem]]
         public var editText: BridgePersonEditText
         public var pictures: BridgePersonPictures
         public var sourcePictures: BridgePersonSourcePictures
@@ -32,6 +39,8 @@
             albums: [BridgePersonSectionKind: [BridgeAlbumAppearance]] = [:],
             members: [BridgePersonSectionKind: [BridgePersonMember]] = [:],
             works: [BridgePersonWork] = [],
+            listing: BridgePersonListing? = nil,
+            listed: [BridgePersonSectionKind: [BridgeListedItem]] = [:],
             editText: BridgePersonEditText = BridgePersonEditText(
                 nameSource: nil,
                 linksSource: nil,
@@ -58,6 +67,8 @@
             self.albums = albums
             self.members = members
             self.works = works
+            self.listing = listing
+            self.listed = listed
             self.editText = editText
             self.pictures = pictures
             self.sourcePictures = sourcePictures

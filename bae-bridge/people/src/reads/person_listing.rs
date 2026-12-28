@@ -19,7 +19,7 @@ pub(crate) use sections::subscribe_person_listing;
 
 use crate::reads::composer_page::{ComposerWorkEntry, PageParts};
 use crate::reads::person_albums::{role_parameters, selected_role};
-use crate::types::{BridgeLackedItem, BridgeListedItem};
+use crate::types::{BridgeLackedItem, BridgeListedItem, BridgeListedSectionEnd};
 use bae_bridge_shared::reads::album_card::AlbumGridCard;
 use bae_bridge_shared::reads::work_rows::ListedWork;
 use bae_store::list_windows::{sql_bound, OrderKey, RowsBefore, SortValue, WindowRead};
@@ -225,15 +225,31 @@ fn list_key(part: i64, key: OrderKey) -> OrderKey {
 
 /// What a window of a section's list reads on one snapshot: the held part's
 /// rows, unless the window starts in the catalog part, the catalog part's
-/// rows, how many rows the held part has, and, for a window from a key, how
-/// many rows of the part it starts in come before the key.
+/// rows, how many rows the held part has, for a window from a key, how many
+/// rows of the part it starts in come before the key, and what says where the
+/// person's page ends the section.
 type WindowReads = coven::Both<
     coven::Maybe<(), coven::ReadAs<(ListingEntry, OrderKey)>>,
     coven::Both<
         coven::ReadAs<(ListingEntry, OrderKey)>,
-        coven::Both<coven::ReadAs<(i64, i64)>, coven::Maybe<OrderKey, coven::ReadAs<u64>>>,
+        coven::Both<
+            coven::Both<coven::ReadAs<(i64, i64)>, coven::Maybe<OrderKey, coven::ReadAs<u64>>>,
+            EndReads,
+        >,
     >,
 >;
+
+/// How many rows the whole list has and how many items they show, and, for the
+/// *Works* section, how many rows cover the library's first works.
+type EndReads = coven::Both<coven::ReadAs<(i64, i64)>, coven::Maybe<(), coven::ReadAs<i64>>>;
+
+/// One window of a section's list, with where the person's page ends the
+/// section.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct ListingWindow {
+    pub read: WindowRead<BridgeListedItem>,
+    pub end: BridgeListedSectionEnd,
+}
 
 fn window_read(
     artist: &str,
@@ -255,7 +271,16 @@ fn window_read(
         }
     })?;
     let total = held_total_read(artist, section);
-    Ok(coven::Both(held, coven::Both(catalog, coven::Both(total, before))))
+    let works_rows =
+        coven::Maybe::try_new((*section == PersonSectionKind::Works).then_some(()), |()| {
+            let rows = coven::ReadAs::new(
+                crate::reads::person_page::shown_works_rows_read(artist),
+                |row| row.entries,
+            );
+            Ok::<_, DbError>(rows)
+        })?;
+    let end = coven::Both(length_read(artist, section), works_rows);
+    Ok(coven::Both(held, coven::Both(catalog, coven::Both(coven::Both(total, before), end))))
 }
 
 /// Follow one window of the list of `section` of the page of `artist`.
@@ -264,13 +289,27 @@ pub(crate) fn subscribe_person_listing_window(
     artist: &str,
     section: PersonSectionKind,
     initial: ListWindow,
-) -> coven::ReconfigurableLiveQuery<ListWindow, WindowRead<BridgeListedItem>, DbError> {
+) -> coven::ReconfigurableLiveQuery<ListWindow, ListingWindow, DbError> {
     let artist = artist.to_string();
     store
         .subscribe_reconfigurable(initial, move |window| window_read(&artist, &section, window))
-        .process(|window, (held, (catalog, (total, before)))| {
+        .process(|window, (held, (catalog, ((total, before), (length, works_rows))))| {
             let (part, _) = window_start(window)?;
-            let (held_rows, _) = exactly_one::<coven::ReadAs<(i64, i64)>, _>(total)?;
+            let (held_rows, held_items) = exactly_one::<coven::ReadAs<(i64, i64)>, _>(total)?;
+            let (length, _) = exactly_one::<coven::ReadAs<(i64, i64)>, _>(length)?;
+            let end = match works_rows {
+                Some((_, works_rows)) => {
+                    let works_rows = exactly_one::<coven::ReadAs<i64>, _>(works_rows)?;
+                    BridgeListedSectionEnd::Works {
+                        shown: sections::works_rows_shown(
+                            to_u64(works_rows, "a count")?,
+                            to_u64(held_items, "a count")?,
+                            to_u64(length - held_rows, "a count")?,
+                        )?,
+                    }
+                }
+                None => BridgeListedSectionEnd::Albums { count: to_u64(length, "a count")? },
+            };
             let mut before = match before {
                 Some((_, counted)) => exactly_one::<coven::ReadAs<u64>, _>(counted)?,
                 None => 0,
@@ -288,7 +327,7 @@ pub(crate) fn subscribe_person_listing_window(
                 .collect();
             let read =
                 WindowRead { window: window.clone(), before: RowsBefore::from(before), rows };
-            read.try_map_rows(ListingEntry::row)
+            Ok(ListingWindow { read: read.try_map_rows(ListingEntry::row)?, end })
         })
 }
 
@@ -343,11 +382,19 @@ pub(crate) fn subscribe_person_listing_count(
     artist: &str,
     section: &PersonSectionKind,
 ) -> coven::LiveQuery<(u64, u64), DbError> {
-    let artist = artist.to_string();
-    let (kind, role, role_words) = catalog_columns(section);
     let lengths =
         |(rows, items): (i64, i64)| Ok((to_u64(rows, "a count")?, to_u64(items, "a count")?));
-    let read = if *section == PersonSectionKind::Works {
+    store
+        .subscribe(length_read(artist, section))
+        .process(move |rows| lengths(exactly_one::<coven::ReadAs<(i64, i64)>, _>(rows)?))
+}
+
+/// The read of how many rows the list of `section` of the page of `artist` has
+/// and how many items they show.
+fn length_read(artist: &str, section: &PersonSectionKind) -> coven::ReadAs<(i64, i64)> {
+    let artist = artist.to_string();
+    let (kind, role, role_words) = catalog_columns(section);
+    if *section == PersonSectionKind::Works {
         let max_section = PageParts::WorksOnly.max_section();
         coven::ReadAs::new(
             ListedWorksLengthParams { artist, max_section, kind, role, role_words },
@@ -357,10 +404,7 @@ pub(crate) fn subscribe_person_listing_count(
         coven::ReadAs::new(ListedAlbumsLengthParams { artist, kind, role, role_words }, |row| {
             (row.rows, row.items)
         })
-    };
-    store
-        .subscribe(read)
-        .process(move |rows| lengths(exactly_one::<coven::ReadAs<(i64, i64)>, _>(rows)?))
+    }
 }
 
 #[cfg(test)]

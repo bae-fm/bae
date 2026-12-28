@@ -495,6 +495,7 @@ extension PersonPageInteractionTests {
 
             let reports =
                 run.calls("people.subscribeListView")
+                + run.calls("people.subscribePersonListingView")
                 + run.calls("peopleList.setVisible")
             #expect(!reports.isEmpty)
             #expect(!reports.contains { $0.hasSuffix(", keeps") })

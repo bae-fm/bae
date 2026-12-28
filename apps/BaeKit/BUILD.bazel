@@ -314,6 +314,7 @@ parallel_swift_library(
         "UITestSupport/FakeCore/People/FakePersonHeadRead.swift",
         "UITestSupport/FakeCore/People/FakePersonPictures+Writes.swift",
         "UITestSupport/FakeCore/People/FakePersonPictures.swift",
+        "UITestSupport/FakeCore/People/FakePersonListingReads.swift",
         "UITestSupport/FakeCore/People/FakePersonPicturesRead.swift",
         "UITestSupport/FakeCore/People/FakePersonSectionsRead.swift",
         "UITestSupport/FakeCore/People/FakePersonShownTextRead.swift",

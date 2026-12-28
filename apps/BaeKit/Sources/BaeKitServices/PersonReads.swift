@@ -4,6 +4,8 @@ import Foundation
 
 extension PersonHeadSubscription: PulledSubscription {}
 extension PersonSectionsSubscription: PulledSubscription {}
+extension PersonListingSubscription: PulledSubscription {}
+extension PersonListingViewSubscription: PulledSubscription {}
 extension PersonShownTextSubscription: PulledSubscription {}
 
 extension KeyedDetailQuery where Id == String, Value == BridgePersonHead {
@@ -32,6 +34,18 @@ public struct PersonReads: Sendable {
     public let sections:
         @Sendable (_ personId: String, _ tilesPerRow: UInt64)
             -> PulledValues<BridgePersonSections>
+    /// The sections the page of the person `personId` lists, each counting
+    /// what the catalogs list beyond the library's, and whether each of those
+    /// lists is saved whole, for a page that fits `tilesPerRow` tiles in a
+    /// row.
+    public let listing:
+        @Sendable (_ personId: String, _ tilesPerRow: UInt64)
+            -> PulledValues<BridgePersonListing>
+    /// The rows of one section's list on the page of `personId`: the
+    /// library's items, then what the catalogs list beyond them.
+    public let listed:
+        @Sendable (_ personId: String, _ section: BridgeCataloguedSection)
+            -> BridgeListQueries<BridgeListedItem>
     /// The bio and links the page of the person `personId` shows on a device
     /// set to the language `deviceLanguage`, a language tag. Fails for a tag
     /// that is no language.
@@ -67,6 +81,19 @@ public struct PersonReads: Sendable {
                 _ in
                 fatalError("Library person sections are not installed")
             },
+        listing:
+            @escaping @Sendable (String, UInt64) -> PulledValues<
+                BridgePersonListing
+            > = {
+                _,
+                _ in
+                fatalError("Library person listing is not installed")
+            },
+        listed:
+            @escaping @Sendable (String, BridgeCataloguedSection)
+            -> BridgeListQueries<BridgeListedItem> = { _, _ in
+                fatalError("Library person listed items are not installed")
+            },
         shownText:
             @escaping @Sendable (String, String) throws -> PulledValues<
                 BridgePersonShownText
@@ -95,6 +122,8 @@ public struct PersonReads: Sendable {
         self.openPage = openPage
         self.head = head
         self.sections = sections
+        self.listing = listing
+        self.listed = listed
         self.shownText = shownText
         self.albums = albums
         self.members = members
@@ -125,6 +154,8 @@ public struct PersonReads: Sendable {
                     unanswered: unanswered
                 )
             },
+            listing: Self.listing(handle: handle, unanswered: unanswered),
+            listed: Self.listed(handle: handle, unanswered: unanswered),
             shownText: {
                 PulledValues(
                     try handle.people()
@@ -152,6 +183,39 @@ public struct PersonReads: Sendable {
             )
         )
     }
+    private static func listing(
+        handle: any AppHandleProtocol,
+        unanswered: UnansweredCount?
+    ) -> @Sendable (String, UInt64) -> PulledValues<BridgePersonListing> {
+        { personId, tilesPerRow in
+            PulledValues(
+                handle.people()
+                    .subscribePersonListing(
+                        personId: personId,
+                        tilesPerRow: tilesPerRow
+                    ),
+                unanswered: unanswered
+            )
+        }
+    }
+
+    private static func listed(
+        handle: any AppHandleProtocol,
+        unanswered: UnansweredCount?
+    )
+        -> @Sendable (String, BridgeCataloguedSection)
+        -> BridgeListQueries<BridgeListedItem>
+    {
+        { personId, section in
+            BridgeListQueries(
+                listed: section,
+                of: personId,
+                people: handle.people(),
+                unanswered: unanswered
+            )
+        }
+    }
+
     private static func albums(
         handle: any AppHandleProtocol,
         unanswered: UnansweredCount?,
