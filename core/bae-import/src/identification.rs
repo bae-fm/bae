@@ -184,5 +184,9 @@ pub(crate) fn start(
 pub(crate) mod tests;
 
 #[cfg(test)]
+#[path = "identification/automatic_run_tests.rs"]
+mod automatic_run_tests;
+
+#[cfg(test)]
 #[path = "identification/musicbrainz_wait_tests.rs"]
 mod musicbrainz_wait_tests;
