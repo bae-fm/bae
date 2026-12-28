@@ -1,9 +1,9 @@
 use std::{
-    fs, io,
+    io,
     path::{Path, PathBuf},
 };
 
-use bae_gpui_bae_kit::device_preferences::replace_json_file;
+use bae_gpui_bae_kit::device_preferences::{read_json_file, replace_json_file};
 
 use super::{placement::SavedFrame, CompanionWindow, WindowPlacementError};
 
@@ -13,10 +13,6 @@ pub(super) struct FramePreferences {
 }
 
 impl FramePreferences {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "window placement is a device preference outside the library"
-    )]
     pub(super) fn open(
         directory: &Path,
         role: CompanionWindow,
@@ -29,12 +25,9 @@ impl FramePreferences {
         };
         let path = directory.join(filename);
         let read = || -> io::Result<Option<SavedFrame>> {
-            let bytes = match fs::read(&path) {
-                Ok(bytes) => bytes,
-                Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
-                Err(error) => return Err(error),
+            let Some(saved) = read_json_file::<SavedFrame>("the window frame", &path)? else {
+                return Ok(None);
             };
-            let saved: SavedFrame = serde_json::from_slice(&bytes)?;
             if !saved.valid_for(role, compositor_places) {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidData,

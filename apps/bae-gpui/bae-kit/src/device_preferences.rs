@@ -12,17 +12,26 @@ use serde::{de::DeserializeOwned, Serialize};
 
 use crate::{bridge_words::DisplayError, diagnostics::error_preference_save, strings::Strings};
 
+/// The bytes of the file at `path`, none while there is no file.
+#[expect(clippy::disallowed_methods, reason = "the device's own files live outside the library")]
+pub fn read_file(path: &Path) -> io::Result<Option<Vec<u8>>> {
+    match fs::read(path) {
+        Ok(bytes) => Ok(Some(bytes)),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
 /// What the JSON file at `path` holds, none while there is no file. `what` names the file's
 /// contents in the error.
-#[expect(clippy::disallowed_methods, reason = "the device's own files live outside the library")]
 pub fn read_json_file<T: DeserializeOwned>(what: &str, path: &Path) -> io::Result<Option<T>> {
-    match fs::read(path) {
-        Ok(bytes) => serde_json::from_slice(&bytes)
-            .map(Some)
-            .map_err(|error| read_error(what, path, io::ErrorKind::InvalidData, error)),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(read_error(what, path, error.kind(), error)),
-    }
+    let bytes = read_file(path).map_err(|error| read_error(what, path, error.kind(), error))?;
+    bytes
+        .map(|bytes| {
+            serde_json::from_slice(&bytes)
+                .map_err(|error| read_error(what, path, io::ErrorKind::InvalidData, error))
+        })
+        .transpose()
 }
 
 /// Why the file of `what` at `path` can't be read.

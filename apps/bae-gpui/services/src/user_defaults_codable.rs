@@ -1,11 +1,12 @@
 use std::{
     collections::BTreeMap,
-    fs, io,
+    io,
     path::{Path, PathBuf},
 };
 
 use bae_gpui_bae_kit::{
-    device_preferences::replace_file, BridgeImportListOrder, BridgeSortDirection,
+    device_preferences::{read_file, replace_file},
+    BridgeImportListOrder, BridgeSortDirection,
 };
 use serde::{Deserialize, Serialize};
 
@@ -61,15 +62,11 @@ impl BrowseSortPreferences {
         Self(edition_config.to_owned())
     }
 
-    #[expect(clippy::disallowed_methods, reason = "device preferences live outside the library")]
     pub fn import_order(&self) -> io::Result<BridgeImportListOrder> {
         let path = self.0.join(IMPORT_ORDER_FILE);
-        let bytes = match fs::read(&path) {
-            Ok(bytes) => bytes,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                return Ok(BridgeImportListOrder::NewestFirst);
-            }
-            Err(error) => return Err(error),
+        let Some(bytes) = read_file(&path)? else {
+            // No order is saved before the person picks one.
+            return Ok(BridgeImportListOrder::NewestFirst);
         };
         if let Ok(value) = serde_json::from_slice::<&str>(&bytes) {
             if let Some(order) =
@@ -83,21 +80,13 @@ impl BrowseSortPreferences {
     }
 
     pub fn set_import_order(&self, order: BridgeImportListOrder) -> io::Result<()> {
-        replace_file(
-            &self.0.join(IMPORT_ORDER_FILE),
-            &serde_json::to_vec(import_order_key(order))?,
-        )
+        replace_file(&self.0.join(IMPORT_ORDER_FILE), &serde_json::to_vec(import_order_key(order))?)
     }
 
-    #[expect(clippy::disallowed_methods, reason = "device preferences live outside the library")]
     pub fn read<F: SortCriterionField>(&self) -> io::Result<SortCriteria<F>> {
         let path = self.0.join(F::FILE);
-        let bytes = match fs::read(&path) {
-            Ok(bytes) => bytes,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                return Ok(SortCriteria::default())
-            }
-            Err(error) => return Err(error),
+        let Some(bytes) = read_file(&path)? else {
+            return Ok(SortCriteria::default());
         };
         let decoded = serde_json::from_slice::<Vec<StoredCriterion>>(&bytes)
             .map_err(|error| error.to_string())

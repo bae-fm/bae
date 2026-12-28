@@ -1,11 +1,11 @@
 //! The order, widths and visibility of the table's columns, kept on this computer.
 
 use std::{
-    fs, io,
+    io,
     path::{Path, PathBuf},
 };
 
-use bae_gpui_bae_kit::device_preferences::replace_file;
+use bae_gpui_bae_kit::device_preferences::{read_file, replace_file};
 use serde::{Deserialize, Serialize};
 
 use crate::StorageTableColumn;
@@ -113,15 +113,10 @@ impl StorageTableLayoutFile {
 
     /// The saved layout, the standard one before any is saved or when the file has no layout
     /// of every column, which is logged.
-    #[expect(clippy::disallowed_methods, reason = "device preferences live outside the library")]
     pub fn read(&self) -> io::Result<StorageTableLayout> {
         let path = self.0.join(FILE);
-        let bytes = match fs::read(&path) {
-            Ok(bytes) => bytes,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                return Ok(StorageTableLayout::standard());
-            }
-            Err(error) => return Err(error),
+        let Some(bytes) = read_file(&path)? else {
+            return Ok(StorageTableLayout::standard());
         };
         let stored = serde_json::from_slice::<Vec<StorageColumnPlace>>(&bytes)
             .map_err(|error| error.to_string())
