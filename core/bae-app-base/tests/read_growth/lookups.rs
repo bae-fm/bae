@@ -11,7 +11,9 @@ use bae_identify::{LookupChoiceEdit, PressingLink};
 use bae_import::folder_scanner::FolderCandidate;
 use bae_import::test_searches::typed_query;
 use bae_import::test_verdicts::found_release;
-use bae_import::{CatalogApplyId, CatalogApplyStep, PaneCommand, PaneFailure, ReleaseLink};
+use bae_import::{
+    CatalogApplyId, CatalogApplyStep, PaneCommand, PaneFailure, ReleaseLink, ReleaseSaveId,
+};
 use bae_import_tables::test_library as import;
 use bae_preferences::{CatalogAvailability, SourceAvailability};
 
@@ -92,4 +94,12 @@ pub(crate) async fn start_apply(library: &import::Library) -> String {
         .await
         .unwrap();
     apply.as_str().to_string()
+}
+
+/// Say that a release editor's save waits on a busy MusicBrainz. Returns the id
+/// of that save.
+pub(crate) async fn wait_save(library: &import::Library) -> String {
+    let save = ReleaseSaveId::new(&coven::UuidIds);
+    library.tables().set_release_save_waiting(&save, true).await.unwrap();
+    save.as_str().to_string()
 }

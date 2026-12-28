@@ -58,6 +58,8 @@ pub(crate) struct Folders {
     pub(crate) picture: String,
     /// The id of the reading of a catalog's release into a form.
     pub(crate) apply: String,
+    /// The id of the release editor's save that waits on a busy MusicBrainz.
+    pub(crate) save: String,
 }
 
 /// The watched folder's scans: as many folders as the library has albums, ten
@@ -80,7 +82,8 @@ pub(crate) async fn folders(store: &Store, holds: Holds) -> Folders {
     sheeted(&library, holds.tracks).await;
     let (content_hash, LookedUp { search, picture }) = named(&library, holds.tracks).await;
     let apply = lookups::start_apply(&library).await;
-    Folders { library, content_hash, search, picture, apply }
+    let save = lookups::wait_save(&library).await;
+    Folders { library, content_hash, search, picture, apply, save }
 }
 
 /// File `name` of `folder`, of the role `role`.

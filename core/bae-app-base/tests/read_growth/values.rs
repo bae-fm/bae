@@ -213,6 +213,7 @@ impl GrownLibrary {
             ("StoredUnfetched", "release_id") => text(linked_release(0)),
             ("GroupAlbumLinks", "release_group") => text(linked_group(0)),
             ("StepOfApply", "apply") => text(self.folders.apply.clone()),
+            ("WaitOfSave", "save") => text(self.folders.save.clone()),
             // The folder that this device imported, and its release.
             ("OriginOf", "content_hash") => {
                 text(self.folders.library.files(&other_folder(IMPORTED)).content_hash)
