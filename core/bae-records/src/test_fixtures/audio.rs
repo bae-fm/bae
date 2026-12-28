@@ -2,6 +2,39 @@
 
 const FLAC: &str = "audio/flac";
 
+/// The FLAC file `name` of `release_id`, which `layout` says how the release's
+/// tracks play from, as an import's scan reads it, with its row's time.
+pub fn flac_file(
+    release_id: &str,
+    name: &str,
+    layout: Option<crate::source_audio::SourceAudioLayout>,
+    created_at: time::UtcDateTime,
+) -> crate::NewReleaseFile {
+    let content_type = bae_util::content_type::ContentType::from_mime(FLAC);
+    let mut file = crate::NewReleaseFile::new(
+        release_id,
+        name,
+        content_type.clone(),
+        crate::ReleaseFileRole::Audio,
+        bae_util::test_ids::test_uuid(name),
+        created_at,
+    );
+    file.source_audio = Some(crate::source_audio::SourceAudioFile {
+        layout,
+        content_type,
+        container: bae_util::audio_container::AudioContainer::Flac,
+        duration_ms: 1_000,
+        format: bae_types::audio_format::AudioFormat {
+            codec: "FLAC".to_string(),
+            sample_rate_hz: 44_100,
+            bits_per_sample: Some(16),
+            bitrate_kbps: None,
+            channels: 2,
+        },
+    });
+    file
+}
+
 /// Give `track_id` an audio format whose segments are, in order, a pregap
 /// when `pregap`, then its body, each a whole new FLAC file of `release_id`.
 /// Returns the files' ids and the segments' ids, in segment order.
@@ -39,27 +72,8 @@ pub async fn store_audio(
     for (index, role) in roles.iter().enumerate() {
         let name = format!("{track_id}-{index}.flac");
         let original = temp.write(&name, vec![0u8; 100 + index]);
-        let mut file = crate::NewReleaseFile::new(
-            release_id,
-            &name,
-            bae_util::content_type::ContentType::from_mime(FLAC),
-            crate::ReleaseFileRole::Audio,
-            bae_util::test_ids::test_uuid(&name),
-            now,
-        );
-        file.source_audio = Some(crate::source_audio::SourceAudioFile {
-            layout: Some(crate::source_audio::SourceAudioLayout::File),
-            content_type: bae_util::content_type::ContentType::from_mime(FLAC),
-            container: bae_util::audio_container::AudioContainer::Flac,
-            duration_ms: 1_000,
-            format: bae_types::audio_format::AudioFormat {
-                codec: "FLAC".to_string(),
-                sample_rate_hz: 44_100,
-                bits_per_sample: Some(16),
-                bitrate_kbps: None,
-                channels: 2,
-            },
-        });
+        let layout = Some(crate::source_audio::SourceAudioLayout::File);
+        let file = flac_file(release_id, &name, layout, now);
         records.insert_file_for_test(&file, &original).await.unwrap();
         segments.push(crate::DbAudioSegment {
             id: bae_util::test_ids::test_uuid(&format!("segment-{name}")),

@@ -68,12 +68,6 @@ async fn state(store: &Store) -> Option<StorageSetupState> {
     store.read(|sql| sync_status_on(&sql)).await.unwrap().storage_setup
 }
 
-/// The storage setups `coven_operations` lists, oldest first.
-async fn listed(store: &Store) -> Vec<coven::OperationId> {
-    let setups = store.read_rows(ListedSetupsParams {}).await.unwrap();
-    setups.into_iter().map(|setup| coven::OperationId(setup.operation)).collect()
-}
-
 /// A setup that fails before its point of no return is undone, and shows
 /// why until its call's return, which heard how it ended, acknowledges it.
 #[tokio::test]
@@ -96,7 +90,7 @@ async fn an_undone_setup_shows_why_until_its_call_acknowledges_it() {
 
     sync_status.acknowledge_storage_setups().await.unwrap();
     assert_eq!(state(&store).await, None);
-    assert_eq!(listed(&store).await, Vec::new());
+    assert_eq!(listed_setups_for_test(&store).await, Vec::new());
 }
 
 /// The person dismisses an undone setup, and only an undone one: a finished
@@ -111,7 +105,7 @@ async fn only_an_undone_setup_is_dismissed() {
     assert!(set_up(&store, &device).await.is_err());
     device.set_online(true);
     set_up(&store, &device).await.unwrap();
-    let [undone, finished] = listed(&store).await[..] else {
+    let [undone, finished] = listed_setups_for_test(&store).await[..] else {
         panic!("two setups are listed");
     };
     assert!(matches!(
@@ -126,9 +120,9 @@ async fn only_an_undone_setup_is_dismissed() {
     );
     sync_status.acknowledge_undone_storage_setup(undone).await.unwrap();
     assert_eq!(state(&store).await, None);
-    assert_eq!(listed(&store).await, vec![finished]);
+    assert_eq!(listed_setups_for_test(&store).await, vec![finished]);
     sync_status.acknowledge_settled_storage_setups().await.unwrap();
-    assert_eq!(listed(&store).await, Vec::new());
+    assert_eq!(listed_setups_for_test(&store).await, Vec::new());
 }
 
 /// Opening the library acknowledges the setups that finished and leaves an
@@ -142,10 +136,10 @@ async fn opening_acknowledges_finished_setups_and_keeps_an_undone_one() {
     set_up(&store, &device).await.unwrap();
     device.set_online(false);
     assert!(set_up(&store, &device).await.is_err());
-    let [_, undone] = listed(&store).await[..] else {
+    let [_, undone] = listed_setups_for_test(&store).await[..] else {
         panic!("two setups are listed");
     };
 
     sync_status.acknowledge_settled_storage_setups().await.unwrap();
-    assert_eq!(listed(&store).await, vec![undone]);
+    assert_eq!(listed_setups_for_test(&store).await, vec![undone]);
 }

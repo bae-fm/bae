@@ -16,14 +16,19 @@
 //! every row to find a few.
 
 mod allowances;
+mod extras;
 mod folders;
 mod library;
+mod lookups;
+mod playing;
+mod shared;
 mod values;
 
 use coven::growth::{
     failures, DeclaredRead, DeclaredStatement, Ran, Series, StatementName, StoreRun,
 };
 use library::{GrownLibrary, Holds};
+use shared::Shared;
 use std::collections::BTreeMap;
 
 /// The most steps a read may take: about 15 ms of SQLite's work on an Apple
@@ -57,6 +62,13 @@ const FILTERED_ALBUMS_OF_ONE_PERSON: &str = "albums of one person under a filter
 /// The series whose libraries have a release, and a folder to import, of more
 /// and more tracks.
 const TRACKS: &str = "tracks of one release";
+
+/// The series whose libraries more and more people share.
+const PEOPLE: &str = "people of the library";
+
+/// How many people have the library that is shared: its owner, and the one who
+/// asked to join.
+const SHARED_BY: usize = 2;
 
 /// How many albums the libraries that have more than the smallest one have,
 /// all or one person's. A person has at most as many as the last.
@@ -128,16 +140,15 @@ fn one_for_each_statement(reads: &[DeclaredRead]) -> Vec<DeclaredRead> {
         .collect()
 }
 
-/// The runs of `reads` on a library that holds `holds`, each for the things
-/// asked that it can take other steps for.
-async fn run(reads: &[DeclaredRead], holds: Holds) -> LibraryRun {
-    let library = GrownLibrary::holding(holds).await;
+/// The runs of `reads` on `library`, each for the things asked that it can take
+/// other steps for.
+async fn run(reads: &[DeclaredRead], library: &GrownLibrary) -> LibraryRun {
     let mut runs = LibraryRun::new();
     for asked in Asked::ALL {
         match asked {
             Asked::Whole | Asked::Filtered => {}
             Asked::FirstPlays => library.play_alone(0).await,
-            Asked::LastPlays => library.play_alone(holds.albums - 1).await,
+            Asked::LastPlays => library.play_alone(library.holds.albums - 1).await,
         }
         let differing: Vec<DeclaredRead> =
             reads.iter().filter(|read| asked.differs_for(read)).cloned().collect();
@@ -153,6 +164,16 @@ async fn run(reads: &[DeclaredRead], holds: Holds) -> LibraryRun {
     runs
 }
 
+/// [`run`] on a library that holds `holds`.
+async fn run_on(reads: &[DeclaredRead], holds: Holds) -> LibraryRun {
+    run(reads, &GrownLibrary::holding(holds).await).await
+}
+
+/// [`run`] on the library that two people share.
+async fn run_on_shared(reads: &[DeclaredRead]) -> LibraryRun {
+    run(reads, &Shared::new().await.library).await
+}
+
 /// The series `of` of the runs of what `asked` asks, on the smallest library
 /// and on the `larger` ones, each with how many it has of what the series
 /// grows, and `reaches`, how many of it a library can have. A read that takes
@@ -161,7 +182,7 @@ async fn run(reads: &[DeclaredRead], holds: Holds) -> LibraryRun {
 fn series(
     (of, reaches): (&str, usize),
     asked: Asked,
-    smallest: &LibraryRun,
+    (least, smallest): (usize, &LibraryRun),
     larger: &[(usize, LibraryRun)],
 ) -> Series {
     let store = |size: usize, run: &LibraryRun| {
@@ -169,38 +190,37 @@ fn series(
         ran.extend(run[&asked].clone());
         StoreRun { size, ran }
     };
-    let mut stores = vec![store(Holds::EACH, smallest)];
+    let mut stores = vec![store(least, smallest)];
     stores.extend(larger.iter().map(|(size, run)| store(*size, run)));
     Series { of: of.to_string(), reaches, stores }
 }
 
-#[tokio::test]
+// The shared library's store runs its sync on other threads.
+#[tokio::test(flavor = "multi_thread")]
 async fn no_read_costs_more_as_the_library_grows() {
     let reads = &one_for_each_statement(&declared_reads());
     let larger = |sizes: [usize; 2], holds: fn(usize) -> Holds| async move {
         let [small, large] = sizes;
-        let runs = tokio::join!(run(reads, holds(small)), run(reads, holds(large)));
+        let runs = tokio::join!(run_on(reads, holds(small)), run_on(reads, holds(large)));
         [(small, runs.0), (large, runs.1)]
     };
-    let (smallest, albums, tracks, credits) = tokio::join!(
-        run(reads, Holds::FEW),
+    let (smallest, albums, tracks, credits, shared) = tokio::join!(
+        run_on(reads, Holds::FEW),
         larger(ALBUM_COUNTS, |albums| Holds { albums, ..Holds::FEW }),
         larger(TRACK_COUNTS, |tracks| Holds { tracks, ..Holds::FEW }),
         larger(ALBUM_COUNTS, |credits| Holds { credits, ..Holds::FEW }),
+        run_on_shared(reads),
     );
+    let few = (Holds::EACH, &smallest);
     let all = [
-        series((ALBUMS, MOST_ALBUMS), Asked::Whole, &smallest, &albums),
-        series((FILTERED_ALBUMS, MOST_ALBUMS), Asked::Filtered, &smallest, &albums),
-        series((ALBUMS_AFTER_THE_PLAYING, MOST_ALBUMS), Asked::FirstPlays, &smallest, &albums),
-        series((ALBUMS_BEFORE_THE_PLAYING, MOST_ALBUMS), Asked::LastPlays, &smallest, &albums),
-        series((TRACKS, TRACK_COUNTS[1]), Asked::Whole, &smallest, &tracks),
-        series((ALBUMS_OF_ONE_PERSON, ALBUM_COUNTS[1]), Asked::Whole, &smallest, &credits),
-        series(
-            (FILTERED_ALBUMS_OF_ONE_PERSON, ALBUM_COUNTS[1]),
-            Asked::Filtered,
-            &smallest,
-            &credits,
-        ),
+        series((ALBUMS, MOST_ALBUMS), Asked::Whole, few, &albums),
+        series((FILTERED_ALBUMS, MOST_ALBUMS), Asked::Filtered, few, &albums),
+        series((ALBUMS_AFTER_THE_PLAYING, MOST_ALBUMS), Asked::FirstPlays, few, &albums),
+        series((ALBUMS_BEFORE_THE_PLAYING, MOST_ALBUMS), Asked::LastPlays, few, &albums),
+        series((TRACKS, TRACK_COUNTS[1]), Asked::Whole, few, &tracks),
+        series((ALBUMS_OF_ONE_PERSON, ALBUM_COUNTS[1]), Asked::Whole, few, &credits),
+        series((FILTERED_ALBUMS_OF_ONE_PERSON, ALBUM_COUNTS[1]), Asked::Filtered, few, &credits),
+        series((PEOPLE, SHARED_BY), Asked::Whole, (1, &smallest), &[(SHARED_BY, shared)]),
     ];
     let found: Vec<String> = failures(reads, &all, MOST_STEPS, &allowances::allowances())
         .iter()

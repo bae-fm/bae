@@ -1,13 +1,20 @@
 //! What each parameter of the reads binds: the ids of the rows the library
 //! names, and the place in each list that a window of it starts at.
 
+use crate::extras::{
+    embedded_hash, embedded_picture, image_file, sheet, sheet_line, trackless_release,
+    unplayed_file, uploading_release, LANGUAGE, OTHER_NAME, TILED,
+};
 use crate::folders::{
-    grouping, other_folder, COMBINED, FAILED_IMPORT, IDENTIFYING, INVALID, LINKED,
+    artist_folder, folder_image, grouping, imported_release, other_folder, run, BOX, COMBINED,
+    FAILED_IMPORT, FILE_MODIFIED_AT_NS, FILE_SIZE, IDENTIFYING, IMAGE, IMPORTED, INVALID, LINKED,
+    SHEET, SHEETED, SHEET_AUDIO,
 };
 use crate::library::{
-    arranged_track, band_member, credited_track, credited_work, folder_file, person, GrownLibrary,
-    FOLDER, PARTS,
+    arranged_track, band_member, credited_release, credited_track, credited_work, folder_file,
+    label, label_name, person, GrownLibrary, FOLDER, MUSICBRAINZ_PERSON, PARTS,
 };
+use crate::lookups::{linked_group, linked_release, FOUND};
 use crate::Asked;
 use bae_import::CandidateKey;
 use bae_records::test_fixtures::bulk_library;
@@ -53,10 +60,13 @@ impl GrownLibrary {
     /// the point of an import that the read is about, or an id that names
     /// nothing, where the read lists those.
     fn value_beside(&self, read: &DeclaredRead, parameter: &DeclaredParameter) -> Option<Value> {
-        let key = |number| self.import.key(&other_folder(number)).as_bytes().to_vec();
+        let key = |number| self.folders.library.key(&other_folder(number)).as_bytes().to_vec();
+        let hex_of = |path: &std::path::Path| hex::encode_upper(coven::path_bytes(path));
+        let path = |folder: &str| self.folders.library.path(folder);
+        let blob = |path: std::path::PathBuf| Value::Blob(coven::path_bytes(&path));
         let name = read.path.rsplit("::").next()?;
         Some(match (name, parameter.name.as_str()) {
-            ("InvalidHead" | "InvalidOtherFiles" | "InvalidScan", "key") => {
+            ("InvalidHead" | "InvalidOtherFiles" | "InvalidScan" | "InvalidImages", "key") => {
                 Value::Blob(key(INVALID))
             }
             (
@@ -66,14 +76,19 @@ impl GrownLibrary {
             ("GroupingsTouched", "touched") => list(&json!([hex::encode_upper(key(COMBINED))])),
             ("CandidateStanding", "candidate_key") => Value::Blob(key(IDENTIFYING)),
             ("StoredFailure", "content_hash") => {
-                text(self.import.files(&other_folder(FAILED_IMPORT)).content_hash)
+                text(self.folders.library.files(&other_folder(FAILED_IMPORT)).content_hash)
             }
-            ("StatesOf", "candidate") => text(self.content_hash.clone()),
+            ("StatesOf", "candidate") => text(self.folders.content_hash.clone()),
             ("WatchedAmong", "folders") => {
-                list(&json!([hex::encode_upper(coven::path_bytes(&self.import.root))]))
+                list(&json!([hex::encode_upper(coven::path_bytes(&self.folders.library.root))]))
             }
-            ("AnchoredGrouping", "anchor") => {
-                Value::Blob(coven::path_bytes(&self.import.path(&other_folder(COMBINED))))
+            ("AnchoredGrouping", "anchor") | ("BlockedInFolder", "folder") => blob(path(BOX)),
+            // The folder of an artist, whose image one of its groupings took.
+            ("ParentFilesReader" | "SidecarAt" | "OtherGenerationSidecarsUnder", "folder") => {
+                blob(path(&artist_folder(0)))
+            }
+            ("SidecarsHolding", "paths") => {
+                list(&json!([hex_of(&path(&artist_folder(0)).join(IMAGE))]))
             }
             // The other end of a range of the import list, and of the Storage
             // Manager's.
@@ -85,6 +100,134 @@ impl GrownLibrary {
             ("DownloadLineShown", "kind") => text("pin"),
             ("QueuePaused", "queue") => text("download"),
             ("QueuedDownloadKind", "release") => text(bulk_library::release_id(0)),
+            // The rows that one read alone names.
+            ("InviteOfId", "invite") => text(self.shares.as_ref()?.invite.clone()),
+            ("SetupOutcome", "operation") => Value::Integer(self.shares.as_ref()?.setup),
+            ("OtherDeviceRegistration", "device") => {
+                Value::Blob(self.store.device_id().0.to_be_bytes().to_vec())
+            }
+            ("ReleasesOffering", "action") => text("upload"),
+            ("SavePresetShown", "id") => text(self.minted.preset.clone()),
+            ("PersonPictureOf" | "OneKeptPersonPicture", "picture") => {
+                text(self.minted.person_picture.clone())
+            }
+            ("TilePyramid", "name") => text(bae_util::fs::hash_bytes(TILED.as_bytes())),
+            ("EmbeddedPictureFiles", "picture") => text(embedded_picture()),
+            ("EmbeddedPictureOfHash", "hash") => text(embedded_hash()),
+            ("PreviewOfFile", "file") => text(image_file(0)),
+            ("ReleaseMoves", "release") => text(uploading_release(0)),
+            ("TracklessReleases", "releases") => list(&json!([trackless_release()])),
+            // An edit that plays the CUE sheet's first line from another file.
+            ("EditorFilesToRead", "edits") => list(&json!({
+                "picks": [{
+                    "sheet_file_id": sheet(),
+                    "file_reference": sheet_line(0),
+                    "audio_file_id": unplayed_file(),
+                }],
+                "ignored": [],
+                "titles": {},
+            })),
+            ("GivenSidePlaces", "mediums") => list(&json!([{ "carrier": null, "sides": 1 }])),
+            ("GivenSidePlaces", "places") => list(&json!([{ "medium": 1, "side": 1 }])),
+            ("LabelsNamedBy", "release") => text(credited_release(0)),
+            ("LabelsHoldingId", "discogs" | "musicbrainz") => text(label(0)),
+            ("UnmergedLabelsKeyed", "key") => {
+                text(bae_types::text_match::label_name_key(&label_name(0)))
+            }
+            ("DiscogsHolders", "record") => text("1"),
+            ("MusicBrainzHolders", "record") => text(MUSICBRAINZ_PERSON),
+            ("TextInLanguage", "language") => text(LANGUAGE),
+            ("HoldersOfOtherName", "key") => {
+                text(bae_types::text_match::person_name_key(OTHER_NAME))
+            }
+            // The scans before the one that found the folders.
+            (
+                "FolderOtherGenerationEntries"
+                | "OtherGenerationEntries"
+                | "OtherGenerationSidecars"
+                | "OtherGenerationSidecarsUnder",
+                "generation",
+            ) => Value::Integer(0),
+            ("ReleasesReadingFiles", "file_edit_revision") => Value::Integer(0),
+            // A fold of the named folder's group.
+            ("HiddenByFolds", "folded") => list(&json!([[
+                hex_of(&self.folders.library.root),
+                hex::encode_upper(artist_folder(0)),
+            ]])),
+            ("HiddenByFolds", "folds_only" | "folds_only_before") => yes(true),
+            // One batch of a scan: the named folder, found again as it was, and
+            // found with other files.
+            ("ScanBatchReadings", "wanted") => {
+                let wanted = |at: usize, unchanged: bool| {
+                    json!({
+                        "at": at,
+                        "root": hex_of(&self.folders.library.root),
+                        "key": hex_of(&path(FOLDER)),
+                        "file_root": hex_of(&path(FOLDER)),
+                        "folder": hex_of(&path(FOLDER)),
+                        "above": json!([hex_of(&path(&artist_folder(0)))]).to_string(),
+                        "below_first": hex::encode_upper(
+                            [coven::path_bytes(&path(FOLDER)), b"/".into()].concat()
+                        ),
+                        "below_past": hex::encode_upper(
+                            [coven::path_bytes(&path(FOLDER)), b"0".into()].concat()
+                        ),
+                        "tentative": unchanged,
+                        "may_be_unchanged": unchanged,
+                        "audio": [{
+                            "relative_path": folder_file(0),
+                            "size": FILE_SIZE,
+                            "modified_at_ns": FILE_MODIFIED_AT_NS,
+                        }],
+                    })
+                };
+                list(&json!([wanted(0, true), wanted(1, false)]))
+            }
+            // The first image of the named folder, and the picture in its
+            // first file.
+            ("FolderPictureOwner", "source_path") => blob(path(FOLDER).join(folder_image(0))),
+            ("FolderPictureOwner", "source_size") => {
+                Value::Integer(i64::try_from(FILE_SIZE).unwrap())
+            }
+            ("FolderPictureOwner", "modified_at_ns") => Value::Integer(FILE_MODIFIED_AT_NS),
+            ("StoredEmbeddedPicture" | "EmbeddedPictureOwner", "hash") => {
+                text(self.folders.picture.clone())
+            }
+            // The folder with a CUE sheet.
+            ("ShownSheetLineChoices", "key") => {
+                Value::Blob(self.folders.library.key(SHEETED).as_bytes().to_vec())
+            }
+            ("ShownSheetLineChoices", "sheet") => text(SHEET),
+            ("ShownSheetLineChoices", "line") => text(SHEET_AUDIO),
+            // The search that the person typed, and the release it found.
+            ("SearchRunMatches", "run") => Value::Integer(self.folders.search),
+            ("SearchFirstListing", "release_id") => text(FOUND),
+            // The run that identifies a folder.
+            ("RunSignals", "key") => Value::Blob(key(IDENTIFYING)),
+            ("RunSignals" | "RunSignalsId", "run") => Value::Integer(run(0).cast_signed()),
+            // The release of a catalog that a folder is linked to.
+            ("LinksClaimingReleases" | "ReleasesWithKeptAlbums", "releases") => {
+                list(&json!([["musicbrainz", linked_release(0)]]))
+            }
+            ("LinksClaimingAlbums", "albums") => list(&json!([["musicbrainz", linked_group(0)]])),
+            ("StoredUnfetched", "release_id") => text(linked_release(0)),
+            ("GroupAlbumLinks", "release_group") => text(linked_group(0)),
+            ("StepOfApply", "apply") => text(self.folders.apply.clone()),
+            // The folder that this device imported, and its release.
+            ("OriginOf", "content_hash") => {
+                text(self.folders.library.files(&other_folder(IMPORTED)).content_hash)
+            }
+            ("AlbumRecordsNameOfJson", "records") => {
+                list(&json!([["musicbrainz", "pressing", imported_release(0), null]]))
+            }
+            ("AlbumRecordsNameOfJson", "excluding") => list(&json!([])),
+            // Credits of a name that no answer is stored for, and of the named
+            // person.
+            ("ChangedCreditAnswer", "credits") => list(&json!([{ "name_key": "no answer" }])),
+            ("CreditCandidatesOfCredits", "credits") => list(&json!([{ "picked_id": person() }])),
+            ("EditorAlbumArtists", "album_people") => {
+                list(&json!([{ "position": 0, "person_id": person(), "name": "Person Name" }]))
+            }
             ("LibraryStatusOfJson", "checks") => list(&json!([["none", "musicbrainz", null]])),
             ("MissingTracks", "tracks")
             | ("MissingReleases", "releases")
@@ -96,10 +239,10 @@ impl GrownLibrary {
     /// What the parameters that name the library's rows bind.
     fn value_of(&self, read: &DeclaredRead, parameter: &DeclaredParameter) -> Option<Value> {
         let import = read.path.contains("import");
-        let folder = self.import.path(FOLDER);
+        let folder = self.folders.library.path(FOLDER);
         let hex_of = |path: &std::path::Path| hex::encode_upper(coven::path_bytes(path));
-        let key = self.import.key(FOLDER).as_bytes().to_vec();
-        let content_hash = self.content_hash.clone();
+        let key = self.folders.library.key(FOLDER).as_bytes().to_vec();
+        let content_hash = self.folders.content_hash.clone();
         let first_track = bulk_library::track_id(0);
         let last_track = bulk_library::track_id(self.holds.albums as u64 - 1);
         let halfway = i64::try_from(self.holds.albums / 2).unwrap();
@@ -162,13 +305,15 @@ impl GrownLibrary {
             }
             "content_hash" => text(content_hash),
             "content_hashes" => list(&json!([content_hash])),
-            "root" | "watched_folder_path" => Value::Blob(coven::path_bytes(&self.import.root)),
+            "root" | "watched_folder_path" => {
+                Value::Blob(coven::path_bytes(&self.folders.library.root))
+            }
             "folder" => Value::Blob(coven::path_bytes(&folder)),
             "below_first" => {
-                Value::Blob([coven::path_bytes(&self.import.root), b"/".into()].concat())
+                Value::Blob([coven::path_bytes(&self.folders.library.root), b"/".into()].concat())
             }
             "below_past" => {
-                Value::Blob([coven::path_bytes(&self.import.root), b"0".into()].concat())
+                Value::Blob([coven::path_bytes(&self.folders.library.root), b"0".into()].concat())
             }
             "keys" => list(&json!([hex::encode_upper(&key)])),
             "folders" | "touched" | "sidecars" => list(&json!([hex_of(&folder)])),
@@ -180,7 +325,7 @@ impl GrownLibrary {
             "files" => list(&json!([content_hash])),
             "first" | "last" if parameter.ty.contains("CandidateKey") => Value::Blob(key),
             "past" => Value::Blob([coven::path_bytes(&folder), b"0".into()].concat()),
-            "above" => list(&json!([hex_of(&self.import.root)])),
+            "above" => list(&json!([hex_of(&self.folders.library.root)])),
             "source_path" => Value::Blob(coven::path_bytes(&folder.join(folder_file(0)))),
             "to" => text(MANY_CREDITS_RELEASE),
             "beside" => text(self.entries[0].to_string()),

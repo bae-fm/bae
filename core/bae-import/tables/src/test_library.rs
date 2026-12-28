@@ -172,7 +172,7 @@ impl Library {
 
     /// The folder at `relative` as the scan reads it when it fails
     /// validation: one empty track, and what its tags call it, if anything.
-    pub(crate) fn invalid_at(
+    pub fn invalid_at(
         &self,
         relative: &std::path::Path,
         tags: Option<bae_import_base::folder_scanner::SkippedTags>,

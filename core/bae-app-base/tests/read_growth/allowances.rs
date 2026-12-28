@@ -15,13 +15,6 @@ struct Grows {
     reads: &'static [&'static str],
 }
 
-/// Reads that find no row in the test's libraries. Their steps count the work
-/// of finding none.
-struct NoRow {
-    why: &'static str,
-    reads: &'static [&'static str],
-}
-
 /// Each allowance of the test.
 pub(crate) fn allowances() -> Vec<Allowance> {
     let grow = GROW.iter().flat_map(|group| {
@@ -33,16 +26,21 @@ pub(crate) fn allowances() -> Vec<Allowance> {
             })
         })
     });
-    let find_none = FIND_NONE.iter().flat_map(|group| {
-        group.reads.iter().map(|read| Allowance { read, allows: Allows::NoRows, reason: group.why })
-    });
     let more = MORE_STEPS.iter().map(|&(read, reason)| Allowance {
         read,
         allows: Allows::MoreSteps,
         reason,
     });
-    grow.chain(find_none).chain(more).collect()
+    let empty =
+        NO_ROWS.iter().map(|&(read, reason)| Allowance { read, allows: Allows::NoRows, reason });
+    grow.chain(more).chain(empty).collect()
 }
+
+/// Reads that find no row in a library whose data is right.
+const NO_ROWS: &[(&str, &str)] = &[(
+    "bae_import_tables::import_state::preparation_rows::DraftTrackWithoutUnit",
+    "looks for a draft track that plays no file of its folder, which no write stores",
+)];
 
 /// Reads of the whole library, which no screen runs.
 const MORE_STEPS: &[(&str, &str)] = &[
@@ -98,11 +96,19 @@ const ONE_RELEASE: &str =
      it.";
 const PARTS_OF_ONE: &str =
     "The read checks each track or file of a release or folder to find those it returns.";
+const RELEASE_TOTALS: &str =
+    "The read says how long a release plays, how many pictures it has or whether the playing \
+     track is on it, and passes its tracks and files to know it.";
 const TRACK_NUMBERS: &str =
     "The read states the number of a track, and numbers the tracks of its release to know it.";
 const QUEUED: &str =
     "The sync status says how much waits to be sent, and coven counts it, one row for each \
      change.";
+const UPLOADS: &str =
+    "The line says how far the uploads are or what holds them back, and the read passes each \
+     file that waits to be sent.";
+const FOUND_SO_FAR: &str =
+    "The read says how many folders a scan has found so far, and counts them one by one.";
 const DOWNLOADS: &str =
     "The line says how far the downloads are, and the read counts their releases.";
 const IDENTIFYING: &str =
@@ -366,7 +372,6 @@ const GROW: &[Grows] = &[
         with: &[ALBUMS, FILTERED_ALBUMS, ALBUMS_OF_ONE_PERSON, FILTERED_ALBUMS_OF_ONE_PERSON],
         why: SEARCHED_STORAGE,
         reads: &[
-            "bae_bridge_transfers::reads::storage_list::arrow_keys::StorageBeside",
             "bae_bridge_transfers::reads::storage_list::found_reads::FoundKeyAt",
             "bae_bridge_transfers::reads::storage_list::found_reads::FoundTop",
             "bae_bridge_transfers::reads::storage_list::found_reads::FoundWindow",
@@ -430,11 +435,16 @@ const GROW: &[Grows] = &[
         reads: &[
             "bae_bridge_albums::reads::album_track_list::AlbumTrackListOf",
             "bae_bridge_albums::reads::release_details::ReleaseDetailsOf",
+            "bae_bridge_albums::reads::release_gallery::ReleaseGalleryRead",
+            "bae_bridge_import::reads::cover_gallery::CandidateGallery",
+            "bae_bridge_import::reads::folder_images::LightboxImages",
             "bae_bridge_import::reads::pane::ShownPaneHead",
-            "bae_bridge_transfers::reads::storage_inspector::InspectedRelease",
             "bae_import_list::pane_read::PaneSummary",
+            "bae_import_tables::folder_scans::file_decisions::ReleasesReadingFiles",
+            "bae_import_tables::folder_scans::file_reads::ScanBatchReadings",
             "bae_import_tables::folder_scans::read::ItemsAtKeys",
             "bae_import_tables::folder_scans::tag_snapshot::EntryTagSnapshotAt",
+            "bae_import_tables::folder_scans::tag_snapshot::TagSnapshotAt",
             "bae_import_tables::import_state::blank_draft_rows::BlankDraftOf",
             "bae_import_tables::import_state::preparation_rows::PreparationOf",
             "bae_import_tables::import_state::verdict_rows::CandidateAnswer",
@@ -454,11 +464,18 @@ const GROW: &[Grows] = &[
         why: PARTS_OF_ONE,
         reads: &[
             "bae_bridge_import::reads::pane::ShownPaneLeftOut",
-            "bae_import_list::pane_read::PaneImages",
-            "bae_import_list::pane_read::PaneUnplayedFiles",
             "bae_import_tables::import_state::preparation_rows::DraftTrackWithoutUnit",
             "bae_import_tables::import_state::preparation_rows::LeftOutAudioOf",
+            "bae_import_tables::release_sheet_decisions::OneReleaseSheetDecisions",
             "bae_records::records::editor_files::EditorFileRows",
+        ],
+    },
+    Grows {
+        with: &[TRACKS],
+        why: RELEASE_TOTALS,
+        reads: &[
+            "bae_bridge_albums::reads::album_release::AlbumReleaseOf",
+            "bae_bridge_albums::reads::album_release_choices::AlbumReleaseChoicesOf",
         ],
     },
     Grows {
@@ -483,6 +500,20 @@ const GROW: &[Grows] = &[
     },
     Grows {
         with: &[ALBUMS],
+        why: UPLOADS,
+        reads: &[
+            "bae_bridge_sync::reads::sync_activity::UploadingLineShown",
+            "bae_bridge_transfers::reads::storage_queues::StorageUploadQueue",
+            "bae_views::activity_bars::UploadBarRead",
+        ],
+    },
+    Grows {
+        with: &[ALBUMS],
+        why: FOUND_SO_FAR,
+        reads: &["bae_bridge_import::reads::folder_scans::ScanningFolders"],
+    },
+    Grows {
+        with: &[ALBUMS],
         why: DOWNLOADS,
         reads: &["bae_bridge_sync::reads::sync_activity::DownloadLineShown"],
     },
@@ -492,182 +523,13 @@ const GROW: &[Grows] = &[
         reads: &["bae_bridge_import::reads::first_identifying::FirstIdentifying"],
     },
     Grows {
-        with: &[ALBUMS],
-        why: SCANS,
-        reads: &[
-            "bae_import_tables::folder_scans::reading::FolderOtherGenerationEntries",
-            "bae_import_tables::folder_scans::write::OtherGenerationEntries",
-        ],
+        with: &[FILTERED_ALBUMS, ALBUMS_OF_ONE_PERSON, FILTERED_ALBUMS_OF_ONE_PERSON],
+        why: SEARCHED_STORAGE,
+        reads: &["bae_bridge_transfers::reads::storage_list::arrow_keys::StorageBeside"],
     },
     Grows {
         with: &[TRACKS],
         why: SCANS,
         reads: &["bae_import_tables::folder_scans::file_reads::KnownOfRootRows"],
-    },
-];
-
-const FIND_NONE: &[NoRow] = &[
-    NoRow {
-        why: "Nothing plays in the test, and it has no other player.",
-        reads: &[
-            "bae_bridge_playback::reads::MediaControl",
-            "bae_bridge_playback::reads::PlaybackValues",
-            "bae_bridge_playback::reads::Preview",
-            "bae_bridge_playback::reads::cast::ListedCastReceivers",
-            "bae_bridge_playback::reads::timeline::Timeline",
-        ],
-    },
-    NoRow {
-        why: "The library is on one device and has no cloud storage, so it has no invite, \
-             upload, setup or other device.",
-        reads: &[
-            "bae_bridge_settings::reads::invites::FirstWaitingRequest",
-            "bae_bridge_settings::reads::invites::InviteOfId",
-            "bae_bridge_settings::reads::invites::ListedInvites",
-            "bae_bridge_sync::reads::sync_activity::UploadingLineShown",
-            "bae_records::records::release_locality::ReleaseMoves",
-            "bae_store::release_files::OtherDeviceRegistration",
-            "bae_sync_status::sync_status::storage_setup::EndedSetups",
-            "bae_sync_status::sync_status::storage_setup::SetupOutcome",
-            "bae_transfers::storage_actions::ReleasesOffering",
-        ],
-    },
-    NoRow {
-        why: "The person saved no export preset.",
-        reads: &["bae_bridge_settings::reads::saving::SavePresetShown"],
-    },
-    NoRow {
-        why: "The person typed no search for a folder to import.",
-        reads: &[
-            "bae_bridge_import::reads::typed_search::ShownSearchCards",
-            "bae_bridge_import::reads::typed_search::ShownSearchSources",
-            "bae_import_tables::import_state::match_record::SearchRunMatches",
-            "bae_import_tables::import_state::search_rows::KeySearch",
-            "bae_import_tables::import_state::search_rows::SearchFirstListing",
-            "bae_import_tables::import_state::search_rows::SearchesHoldingSource",
-        ],
-    },
-    NoRow {
-        why: "The test keeps a cover and a picture of a person, and no other picture.",
-        reads: &[
-            "bae_bridge_import::reads::invalid_folder::InvalidImages",
-            "bae_bridge_people::reads::person_pictures::PersonPictureOf",
-            "bae_import_list::pane_read::PaneImages",
-            "bae_import_tables::folder_scans::tag_snapshot::StoredEmbeddedPicture",
-            "bae_import_tables::picture_copies::EmbeddedPictureOwner",
-            "bae_import_tables::picture_copies::FolderPictureOwner",
-            "bae_local_cache::entries::TilePyramid",
-            "bae_records::records::editor_files::EditorImageRows",
-            "bae_records::records::files::EmbeddedPictureFiles",
-            "bae_records::records::files::EmbeddedPictureOfHash",
-            "bae_records::records::files::OneKeptPersonPicture",
-            "bae_records::records::files::PreviewOfFile",
-        ],
-    },
-    NoRow {
-        why: "The named folder and release have audio files alone, with no CUE sheet, and a \
-             track plays from each one.",
-        reads: &[
-            "bae_bridge_import::reads::pane::ShownPaneLeftOut",
-            "bae_bridge_import::reads::pane::ShownSheetLineChoices",
-            "bae_import_list::pane_read::PaneUnplayedFiles",
-            "bae_import_tables::import_state::preparation_rows::DraftTrackWithoutUnit",
-            "bae_import_tables::import_state::preparation_rows::LeftOutAudioOf",
-            "bae_import_tables::release_edit::reads::EditorFilesToRead",
-            "bae_records::records::editor_files::EditorFileRows",
-            "bae_records::records::release_tracks::GivenSidePlaces",
-        ],
-    },
-    NoRow {
-        why: "The scans in the test find each folder again, state no tags and record no folder \
-             dates or sidecars.",
-        reads: &[
-            "bae_import_tables::folder_scans::ScanDirectories",
-            "bae_import_tables::folder_scans::file_decisions::ReleasesReadingFiles",
-            "bae_import_tables::folder_scans::file_reads::ScanBatchReadings",
-            "bae_import_tables::folder_scans::reading::FolderOtherGenerationEntries",
-            "bae_import_tables::folder_scans::sidecar::OtherGenerationSidecars",
-            "bae_import_tables::folder_scans::sidecar::OtherGenerationSidecarsUnder",
-            "bae_import_tables::folder_scans::sidecar::SidecarAt",
-            "bae_import_tables::folder_scans::sidecar::SidecarsHolding",
-            "bae_import_tables::folder_scans::tag_snapshot::TagSnapshotAt",
-            "bae_import_tables::folder_scans::write::OtherGenerationEntries",
-        ],
-    },
-    NoRow {
-        why: "bae shows which folder it is scanning from what runs, and the test runs no \
-             scanner.",
-        reads: &["bae_bridge_import::reads::folder_scans::ScanningFolders"],
-    },
-    NoRow {
-        why: "The person combined two folders themselves, and no scan and no other release made \
-             that grouping wrong.",
-        reads: &[
-            "bae_import_tables::release_groupings::BlockedInFolder",
-            "bae_import_tables::release_groupings::ParentFilesReader",
-            "bae_import_tables::release_groupings::folder_readings::AnchoredGrouping",
-        ],
-    },
-    NoRow {
-        why: "bae imported none of the folders in the test, so no release has an origin among \
-             them.",
-        reads: &["bae_import_tables::import_origin::OriginOf"],
-    },
-    NoRow {
-        why: "The draft of the named folder credits no one, and no catalog names the person of \
-             a credit.",
-        reads: &[
-            "bae_bridge_import::reads::pane::ShownPaneAlbumArtists",
-            "bae_import_tables::credit_resolutions::ChangedCreditAnswer",
-            "bae_import_tables::credit_resolutions::DueCredit",
-            "bae_import_tables::release_edit::reads::EditorAlbumArtists",
-            "bae_records::records::credit_candidates::CreditCandidatesOfCredits",
-        ],
-    },
-    NoRow {
-        why: "The test stores no release or album that a catalog sent, and applies none to a \
-             draft.",
-        reads: &[
-            "bae_import_tables::album_link_rows::GroupAlbumLinks",
-            "bae_import_tables::catalog_apply_steps::StepOfApply",
-            "bae_import_tables::import_state::claim_rows::LinksClaimingAlbums",
-            "bae_import_tables::import_state::claim_rows::LinksClaimingReleases",
-            "bae_import_tables::source_releases::StoredUnfetched",
-            "bae_import_tables::source_releases::reads::ReleasesWithKeptAlbums",
-            "bae_records::records::release_records::AlbumRecordsNameOfJson",
-        ],
-    },
-    NoRow {
-        why: "The identification of the named folder found one release, with no signals from a \
-             run, and the person changed nothing in it.",
-        reads: &[
-            "bae_import_tables::import_state::lookup_choice_rows::LookupChoicesOf",
-            "bae_import_tables::import_state::pane_failure_rows::StoredPaneFailure",
-            "bae_import_tables::import_state::run_rows::RunSignals",
-            "bae_import_tables::import_state::shared_album_rows::SharedAlbumOf",
-            "bae_import_tables::import_state::verdict_layout::DiscountedCatalogs",
-            "bae_import_tables::import_state::verdict_layout::RunSignalsId",
-        ],
-    },
-    NoRow {
-        why: "The read looks for a label, a person or a text by an id or a name, and the \
-             library has none under it.",
-        reads: &[
-            "bae_records::records::label_resolution::LabelsHoldingId",
-            "bae_records::records::label_resolution::LabelsNamedBy",
-            "bae_records::records::label_resolution::UnmergedLabelsKeyed",
-            "bae_records::records::person_catalog_link::DiscogsHolders",
-            "bae_records::records::person_catalog_link::MusicBrainzHolders",
-            "bae_records::records::person_edit::TextInLanguage",
-            "bae_records::records::person_names::HoldersOfOtherName",
-        ],
-    },
-    NoRow {
-        why: "Each release in the test has a track.",
-        reads: &["bae_playback::tables::queue_fill::TracklessReleases"],
-    },
-    NoRow {
-        why: "No fold in the test hides a release.",
-        reads: &["bae_bridge_import::reads::view_change::HiddenByFolds"],
     },
 ];

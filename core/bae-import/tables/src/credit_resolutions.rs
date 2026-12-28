@@ -155,6 +155,27 @@ pub(crate) fn answer_due_credits(sql: &bae_store::CommitContext<'_>) -> Result<(
     Ok(())
 }
 
+#[cfg(any(test, feature = "test-utils"))]
+impl crate::ImportTables {
+    /// Plant damage for a test: each answered credit of the library under
+    /// `directory` is due an answer again, as none is once a write commits.
+    /// The next write answers them.
+    pub async fn leave_credits_due_for_test(directory: &std::path::Path) {
+        let directory = directory.to_path_buf();
+        bae_util::test_spawn::on_blocking_pool(move || {
+            bae_store::test_fixtures::planted_damage::plant_in_library_file(
+                &directory,
+                "import_credit_resolution_due",
+                "INSERT INTO import_credit_resolution_due \
+                 (name_key, musicbrainz_artist_id, discogs_artist_id) \
+                 SELECT name_key, musicbrainz_artist_id, discogs_artist_id \
+                 FROM import_credit_resolution;",
+            )
+        })
+        .await;
+    }
+}
+
 // Every credit a draft holds, once for each folded name and pair of catalog
 // ids, under the first of its names.
 #[cfg(test)]

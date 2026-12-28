@@ -19,23 +19,26 @@ pub async fn read_embedded_cover(
     let tables = crate::ImportTables::new(db.clone());
     let hash = candidate.files.content_hash();
     let draft = tables.load_import_candidate_pane_rows(&hash).await.unwrap().draft;
-    let audio = candidate.files.audio().next().unwrap();
     let picture = EmbeddedPictureFact::test_jpeg(vec![1, 2, 3, 4]);
+    let front = FilePictureFact {
+        hash: picture.hash.clone(),
+        picture_type: bae_catalogs::remote_image::CoverImageType::Front,
+    };
+    let mut files: Vec<FileTagFact> = candidate
+        .files
+        .audio()
+        .map(|audio| FileTagFact {
+            pictures: Vec::new(),
+            observation: FileObservation::scanned(audio),
+            tags: TagReading::Stated(FileTags::untagged()),
+        })
+        .collect();
+    files[0].pictures.push(front);
+    files[0].observation.modified_at_ns = modified_at_ns;
     let snapshot = FileTagSnapshot {
         scan_generation: 1,
         file_edit_revision: 0,
-        files: vec![FileTagFact {
-            pictures: vec![FilePictureFact {
-                hash: picture.hash.clone(),
-                picture_type: bae_catalogs::remote_image::CoverImageType::Front,
-            }],
-            observation: FileObservation {
-                relative_path: audio.relative_path.clone(),
-                size: audio.version.size,
-                modified_at_ns,
-            },
-            tags: TagReading::Stated(FileTags::untagged()),
-        }],
+        files,
         pictures: vec![picture.clone()],
     };
     tables

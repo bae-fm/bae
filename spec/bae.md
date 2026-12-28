@@ -12631,6 +12631,9 @@ that they ask about:
 - a list whose filter keeps few of its rows, when no index has those rows alone
 - a place in the import list, which numbers the folders before it
 - the albums that a Subsonic client asks for in a random order
+- how much waits to be sent, which reads each change and each file that waits
+- how far the downloads are, which reads each release in the batch
+- how many folders a scan has found so far
 
 Two reads that no screen shows read a whole list at once: a scan reads what bae
 knows of each file in a watched folder, and the automation tools list each

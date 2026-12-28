@@ -20,6 +20,8 @@ pub use setup_calls::{
 };
 pub use start_failure::StartFailureRecordError;
 pub use status_query::{subscribe_sync_status, sync_status_on};
+#[cfg(any(test, feature = "test-utils"))]
+pub use storage_setup::listed_setups_for_test;
 pub use storage_setup::{SetupDismissError, StorageSetupState};
 
 /// The library's sync status rows over the store.

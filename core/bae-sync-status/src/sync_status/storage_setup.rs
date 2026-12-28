@@ -241,7 +241,7 @@ impl SyncStatus {
 }
 
 // The storage setups `coven_operations` lists, oldest first.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-utils"))]
 coven::read!(
     ListedSetups,
     r#"
@@ -251,6 +251,13 @@ coven::read!(
     ORDER BY setup.operation
 "#
 );
+
+/// The storage setups `coven_operations` lists for `store`, oldest first.
+#[cfg(any(test, feature = "test-utils"))]
+pub async fn listed_setups_for_test(store: &Store) -> Vec<coven::OperationId> {
+    let setups = store.read_rows(ListedSetupsParams {}).await.unwrap();
+    setups.into_iter().map(|setup| coven::OperationId(setup.operation)).collect()
+}
 
 #[cfg(test)]
 #[path = "storage_setup_tests.rs"]

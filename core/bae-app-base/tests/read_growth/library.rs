@@ -1,18 +1,20 @@
 //! The library the reads run on: one of each thing a read names, among as many
 //! others as a series asks for, written through each domain's own writes.
 
-use crate::folders::folders;
+use crate::extras::{self, Minted, OTHER_NAME};
+use crate::folders::{folders, Folders};
+use crate::playing;
+use crate::shared::Shares;
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::person_fill::{FilledMemberships, PersonFill};
 use bae_catalogs::person_sources::CatalogMembership;
-use bae_import_tables::test_library as import;
 use bae_members::collections::{RatingTarget, Stars};
 use bae_members::profiles::Sharing;
 use bae_playback::tables::{ContextFill, ManualPlace, PlaybackQueueTables, TracksStart};
 use bae_records::test_fixtures::audio::store_audio;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::live_query::write_person_image;
-use bae_records::test_fixtures::{bulk_library, long_release, test_records, write_cover};
+use bae_records::test_fixtures::{bulk_library, labels, long_release, test_records, write_cover};
 use bae_store::Store;
 use bae_transfers::{OutputKind, OutputRequest, ReleaseQueueEntry};
 use bae_types::credit_role::{CreditRoleKind, CreditedAs};
@@ -47,13 +49,14 @@ pub(crate) struct GrownLibrary {
     /// The entries of the named playlist, in its order.
     pub(crate) entries: Vec<uuid::Uuid>,
     pub(crate) member: String,
-    pub(crate) import: import::Library,
+    pub(crate) folders: Folders,
     /// The tracks of the named release, in its order.
     pub(crate) release_tracks: Vec<String>,
     /// The audio file of the first of them.
     pub(crate) release_file: String,
-    /// The hash of the files of the folder at [`FOLDER`].
-    pub(crate) content_hash: String,
+    pub(crate) minted: Minted,
+    /// What the library has if two people share it.
+    pub(crate) shares: Option<Shares>,
     _files: TestFolder,
 }
 
@@ -79,10 +82,25 @@ pub(crate) fn arranged_track(number: usize) -> String {
     test_uuid(&format!("arranged track {number}"))
 }
 
-/// The release of [`credited_album`] `number`.
-fn credited_release(number: usize) -> String {
+/// The release of [`credited_album`] `number`, which [`label`] `number`
+/// published.
+pub(crate) fn credited_release(number: usize) -> String {
     test_uuid(&format!("credited release {number}"))
 }
+
+/// The catalogs' id of label `number`, which published [`credited_release`]
+/// `number`.
+pub(crate) fn label(number: usize) -> String {
+    (number + 1).to_string()
+}
+
+/// The name of [`label`] `number`.
+pub(crate) fn label_name(number: usize) -> String {
+    format!("Label {number}")
+}
+
+/// The MusicBrainz id of the named person.
+pub(crate) const MUSICBRAINZ_PERSON: &str = "mb-person";
 
 /// How many of the named person's albums have an audio file, so that SQLite
 /// finds the files of a library to be of many releases, as a person's are.
@@ -112,8 +130,18 @@ pub(crate) fn folder_file(number: usize) -> String {
 }
 
 impl GrownLibrary {
+    /// A library of one person on one device, with what `holds` says.
     pub(crate) async fn holding(holds: Holds) -> Self {
         let (store, files) = bae_store::test_fixtures::temp_db(bae_app_base::SCHEMA).await;
+        let directory = files.path().to_path_buf();
+        let library = Self::filled(store, files, holds).await;
+        bae_import_tables::ImportTables::leave_credits_due_for_test(&directory).await;
+        library
+    }
+
+    /// The library in `store`, which is new, filled with what `holds` says.
+    /// Its files' originals go in `files`.
+    pub(crate) async fn filled(store: Store, files: TestFolder, holds: Holds) -> Self {
         let records = test_records(&store);
         let albums = u64::try_from(holds.albums).unwrap();
         store.write(move |sql| bulk_library::insert_on(&sql, 0, albums)).await.unwrap();
@@ -173,9 +201,11 @@ impl GrownLibrary {
         queue.add_manual(tracks, ManualPlace::End).await.unwrap();
 
         pictures_and_queues(&store, &records, holds).await;
-        let (import, content_hash) = folders(&store, holds).await;
+        let folders = folders(&store, holds).await;
         let release_tracks =
             records.get_track_ids_for_release(long_release::MANY_CREDITS_RELEASE).await.unwrap();
+        let minted = extras::write(&store, &records, &files, holds, &release_tracks).await;
+        playing::play(&store, &bulk_library::track_id(albums / 2)).await;
         let release_file = test_uuid(&format!("{}-0.flac", release_tracks[0]));
         Self {
             store,
@@ -183,10 +213,11 @@ impl GrownLibrary {
             playlist: playlist.to_string(),
             entries,
             member,
-            import,
+            folders,
             release_tracks,
             release_file,
-            content_hash,
+            minted,
+            shares: None,
             _files: files,
         }
     }
@@ -239,7 +270,13 @@ fn credited(count: usize) -> RecordsFixture {
             .work(&work, &format!("Credited Work {number}"))
             .composer(&work, &person())
             .performs(&track, &work)
-            .track_role(&role, &arranged, &person(), arranger.clone());
+            .track_role(&role, &arranged, &person(), arranger.clone())
+            .edit(|rows| {
+                let id = label(number);
+                let named = labels::label(Some(&label_name(number)), None);
+                rows.releases.last_mut().unwrap().pressing.typed.labels =
+                    vec![labels::with_ids(named, Some(&id), Some(&id))];
+            });
     }
     for part in 1..=PARTS {
         fixture = fixture.part(&credited_work(0), &credited_work(part));
@@ -247,7 +284,8 @@ fn credited(count: usize) -> RecordsFixture {
     fixture
 }
 
-/// The named person as a band with a member, and as a member of a band.
+/// The named person as a band with a member, and as a member of a band, with
+/// the text and the other name that a catalog gave.
 async fn band(records: &bae_records::Records) {
     for (person, id) in [(person(), "1"), (band_member(), "2")] {
         records
@@ -255,6 +293,14 @@ async fn band(records: &bae_records::Records) {
             .await
             .unwrap();
     }
+    records
+        .link_person_catalog_record_for_test(
+            &person(),
+            LookupCatalog::MusicBrainz,
+            MUSICBRAINZ_PERSON,
+        )
+        .await
+        .unwrap();
     let member = |id: &str, name: &str| CatalogMembership {
         catalog: LookupCatalog::Discogs,
         id: id.to_string(),
@@ -265,7 +311,12 @@ async fn band(records: &bae_records::Records) {
         members: Some(vec![member("2", "Member Name")]),
         bands: Some(vec![member("3", "Band Name")]),
     };
-    let fill = PersonFill { memberships: Some(memberships), ..PersonFill::default() };
+    let fill = PersonFill {
+        memberships: Some(memberships),
+        texts: extras::texts(),
+        other_names: vec![OTHER_NAME.to_string()],
+        ..PersonFill::default()
+    };
     records.fill_person_for_test(&person(), fill).await;
 }
 

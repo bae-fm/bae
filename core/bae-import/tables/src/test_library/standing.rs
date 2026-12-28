@@ -33,8 +33,17 @@ impl Library {
     /// `reading_pick`) for the release at `display_path`, the queue having
     /// admitted it unasked.
     pub fn identifying(&self, display_path: &str, stage: &str) -> Write {
+        self.identifying_in(bae_import_base::IdentifyRunId::of_number(1), display_path, stage)
+    }
+
+    /// [`Library::identifying`], the run being `run`.
+    pub fn identifying_in(
+        &self,
+        run: bae_import_base::IdentifyRunId,
+        display_path: &str,
+        stage: &str,
+    ) -> Write {
         use bae_import_base::candidate_standing::IdentificationChange;
-        let run = bae_import_base::IdentifyRunId::of_number(1);
         let files = self.files(display_path);
         let mut changes = vec![IdentificationChange::Admit {
             files: files.clone(),
@@ -192,8 +201,23 @@ impl Library {
         album_title: &str,
         records: Vec<bae_catalogs::records::ReleaseRecord>,
     ) -> Write {
+        self.import_of_rows(
+            candidate,
+            self.imported_rows(display_path, created_at, album_title),
+            records,
+        )
+    }
+
+    /// `candidate` imported as [`Library::import_of`] imports one, as the
+    /// album and release `rows`.
+    pub fn import_of_rows(
+        &self,
+        candidate: FolderCandidate,
+        rows: (bae_records::DbAlbum, bae_records::DbRelease),
+        records: Vec<bae_catalogs::records::ReleaseRecord>,
+    ) -> Write {
         let db = self.db.clone();
-        let (album, release) = self.imported_rows(display_path, created_at, album_title);
+        let (album, release) = rows;
         Write::step(async move {
             commit_import(&db, &candidate, Some(&album), &release, &[], &records, Vec::new()).await;
         })
