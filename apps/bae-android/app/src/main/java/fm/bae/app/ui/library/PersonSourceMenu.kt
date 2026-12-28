@@ -24,6 +24,7 @@ import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidDiscogsDataNotice
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.settings.ReadFailure
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_people.BridgeFetchedSource
 import uniffi.bae_bridge_people.BridgeLinksRowState
 import uniffi.bae_bridge_people.BridgePersonSource
@@ -224,7 +225,10 @@ private fun MenuNote(words: String) {
         text = words,
         style = ThemeText.detail.style,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = ThemeSpace.fieldInset, vertical = ThemeSpace.related),
+        modifier =
+            Modifier
+                .padding(horizontal = ThemeSpace.fieldInset, vertical = ThemeSpace.related)
+                .countsLayout("MenuNote"),
     )
 }
 
