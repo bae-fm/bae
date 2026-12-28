@@ -23,8 +23,9 @@ impl TextDirection {
         let language: LanguageIdentifier =
             tag.parse().expect("shipped translation has a language identifier");
         match LocaleDirectionality::new_extended().get(&language) {
+            Some(Direction::LeftToRight) => Self::LeftToRight,
             Some(Direction::RightToLeft) => Self::RightToLeft,
-            _ => Self::LeftToRight,
+            direction => panic!("the shipped translation {tag} reads in {direction:?}"),
         }
     }
 
