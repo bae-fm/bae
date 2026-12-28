@@ -4,8 +4,8 @@ use bae_gpui_bae_kit::{BridgeConfig, BridgeError, BridgeOpenError};
 use gpui::{App, AsyncApp, BackgroundExecutor};
 
 use crate::{
-    read_device_zone, DeviceTimeZone, HostWiring, LibraryHost, LibrarySessionHandle,
-    LibrarySessionSeed, LibrarySettings,
+    DeviceTimeZone, HostWiring, LibraryHost, LibrarySessionHandle, LibrarySessionSeed,
+    LibrarySettings, ReadDeviceZone,
 };
 
 /// How an open ended.
@@ -33,6 +33,8 @@ pub struct LibrarySession<H> {
     pub device_time_zone: DeviceTimeZone,
     /// Why the device's zone could not be read, which leaves `device_time_zone` empty.
     pub device_time_zone_error: Option<BridgeError>,
+    /// Reads the device's zone again while the library is open.
+    pub read_device_zone: ReadDeviceZone,
 }
 
 type MakeService<H, S> = Box<dyn Fn(LibrarySession<H>, &mut App) -> S>;
@@ -41,6 +43,7 @@ type MakeService<H, S> = Box<dyn Fn(LibrarySession<H>, &mut App) -> S>;
 pub struct LibrarySessionOpener<H: LibrarySessionHandle, S> {
     background: BackgroundExecutor,
     sort_language: String,
+    read_device_zone: ReadDeviceZone,
     make_service: MakeService<H, S>,
 }
 
@@ -48,9 +51,10 @@ impl<H: LibrarySessionHandle, S> LibrarySessionOpener<H, S> {
     pub fn new(
         background: BackgroundExecutor,
         sort_language: String,
+        read_device_zone: ReadDeviceZone,
         make_service: impl Fn(LibrarySession<H>, &mut App) -> S + 'static,
     ) -> Self {
-        Self { background, sort_language, make_service: Box::new(make_service) }
+        Self { background, sort_language, read_device_zone, make_service: Box::new(make_service) }
     }
 
     /// Open the library `library_id`, the open's steps written into `opening`'s stream. The caller
@@ -131,7 +135,7 @@ impl<H: LibrarySessionHandle, S> LibrarySessionOpener<H, S> {
         let config = settings.clone().get_config().await?;
         settings.set_sort_language(self.sort_language.clone()).await?;
         let device_time_zone = DeviceTimeZone::default();
-        let device_time_zone_error = match read_device_zone(&self.background).await {
+        let device_time_zone_error = match (self.read_device_zone)(&self.background).await {
             Ok(zone) => {
                 device_time_zone.set(Some(zone));
                 None
@@ -145,6 +149,7 @@ impl<H: LibrarySessionHandle, S> LibrarySessionOpener<H, S> {
             sort_language: self.sort_language.clone(),
             device_time_zone,
             device_time_zone_error,
+            read_device_zone: self.read_device_zone.clone(),
         })
     }
 

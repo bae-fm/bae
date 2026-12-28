@@ -7,7 +7,10 @@ use crate::FakeApp;
 #[gpui::test]
 async fn each_playback_read_opens_once_and_ends_before_library_close(_cx: &mut TestAppContext) {
     // No work budget: the test opens the app and closes it, and makes no input.
-    let app = FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
+    let computer =
+        DesktopTimeZone::get("Pacific/Kiritimati").expect("the zone database has the zone");
+    let host = FakeBridgeHost::device_with_a_library();
+    let app = FakeApp::open_in_zone(host, computer.clone()).await;
     app.settle().unwrap();
     let line = app.host.line.clone();
     let subscriptions = [
@@ -23,8 +26,8 @@ async fn each_playback_read_opens_once_and_ends_before_library_close(_cx: &mut T
     ];
     let calls = line.calls();
     let zone = calls.iter().position(|call| call.name == "set_local_time_zone").unwrap();
-    let computer = DesktopTimeZone::try_system().ok();
-    assert_eq!(calls[zone].arguments, format!("{computer:?}"), "core gets this computer's zone");
+    let told = format!("{:?}", Some(computer));
+    assert_eq!(calls[zone].arguments, told, "core gets the computer's zone");
     let reads = line.snapshot().open_reads;
     for name in subscriptions {
         assert_eq!(line.call_count(name), 1, "{name}");

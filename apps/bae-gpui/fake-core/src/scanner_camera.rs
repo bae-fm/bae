@@ -4,6 +4,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 
+use bae_gpui_bae_kit::strings::DesktopTimeZone;
 use bae_gpui_services::{
     network_names::NetworkNames,
     scanner_camera::{CameraFailure, CameraFrame, ScannerCamera},
@@ -36,13 +37,14 @@ impl FakeScannerCamera {
         })
     }
 
-    /// A computer named "Test computer" with this camera, whose clock reads [`fake_now`] and whose
-    /// `wlan0` and `tailscale0` are named "Wi-Fi" and "Tailscale".
+    /// A computer named "Test computer" with this camera, in UTC, whose clock reads [`fake_now`]
+    /// and whose `wlan0` and `tailscale0` are named "Wi-Fi" and "Tailscale".
     pub fn computer(&self) -> ThisComputer {
         ThisComputer {
             name: "Test computer".into(),
             scanner_camera: self.source(),
             now: Rc::new(fake_now),
+            time_zone: Rc::new(|_| Task::ready(Ok(DesktopTimeZone::UTC))),
             network_names: Rc::new(|_, _| {
                 let names = [("wlan0", "Wi-Fi"), ("tailscale0", "Tailscale")];
                 let names = names.map(|(interface, name)| (interface.into(), name.into()));

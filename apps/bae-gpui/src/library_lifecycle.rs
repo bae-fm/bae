@@ -789,7 +789,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             let opener = {
                 let (weak, sorts) = (weak.clone(), services.sorts.clone());
                 let unanswered = services.wiring.unanswered().clone();
-                LibrarySessionOpener::new(background.clone(), language, move |session, cx| {
+                let zone = services.computer.time_zone.clone();
+                LibrarySessionOpener::new(background.clone(), language, zone, move |session, cx| {
                     Self::make_service(&weak, unanswered.clone(), sorts.clone(), session, cx)
                 })
             };

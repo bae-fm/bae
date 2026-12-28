@@ -92,10 +92,13 @@ async fn library_session_rejects_a_switch_before_the_host_is_ready(cx: &mut Test
 mod interrupted_open {
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
+    use bae_gpui_bae_kit::strings::DesktopTimeZone;
+
     use bae_gpui_bae_kit::{
         BridgeError, BridgeErrorCategory, BridgeLibraryClosing, BridgeOpenError, BridgeSettings,
     };
     use bae_gpui_bae_kit_services::LibrarySessionHandle;
+    use bae_gpui_bae_kit_services::ReadDeviceZone;
 
     use super::*;
 
@@ -227,9 +230,13 @@ mod interrupted_open {
         }
     }
 
+    fn utc() -> ReadDeviceZone {
+        std::rc::Rc::new(|_| gpui::Task::ready(Ok(DesktopTimeZone::UTC)))
+    }
+
     #[gpui::test]
     async fn library_session_closes_a_superseded_open(cx: &mut TestAppContext) {
-        let opener = LibrarySessionOpener::new(cx.executor(), "en".into(), |_, _| ());
+        let opener = LibrarySessionOpener::new(cx.executor(), "en".into(), utc(), |_, _| ());
         let current = Arc::new(AtomicBool::new(true));
         let request = current.clone();
         let handle = Arc::new(TrackedHandle::default());
@@ -251,7 +258,7 @@ mod interrupted_open {
 
     #[gpui::test]
     async fn outbox_seed_failure_closes_the_library(cx: &mut TestAppContext) {
-        let opener = LibrarySessionOpener::new(cx.executor(), "en".into(), |_, _| ());
+        let opener = LibrarySessionOpener::new(cx.executor(), "en".into(), utc(), |_, _| ());
         let handle = Arc::new(TrackedHandle::default());
         let returned = handle.clone();
         let result = opener.open_with(move || Ok(returned), || true, &mut cx.to_async()).await;

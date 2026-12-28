@@ -15,9 +15,9 @@ use gpui::{App, AppContext, BackgroundExecutor, Entity, Task};
 use crate::{
     close_library,
     media_session::{MediaError, MediaEvent, MediaOccurrences, MediaPublication, MediaSession},
-    read_device_zone, CastStart, CastStore, CommonSources, CommonSubscriptions, ConfigStore,
-    DeviceTimeZone, ImageCore, ImageStore, Library, LibraryProjectionStore, LibrarySession,
-    LibrarySessionHandle, MembershipStore, PlaybackSettings, PlaybackStore, SyncActivityStore,
+    CastStart, CastStore, CommonSources, CommonSubscriptions, ConfigStore, DeviceTimeZone,
+    ImageCore, ImageStore, Library, LibraryProjectionStore, LibrarySession, LibrarySessionHandle,
+    MembershipStore, PlaybackSettings, PlaybackStore, ReadDeviceZone, SyncActivityStore,
     SyncStatusStore,
 };
 
@@ -32,6 +32,7 @@ pub struct AppService<H: LibrarySessionHandle> {
     images: ImageStore<H>,
     device_time_zone: Entity<DeviceTimeZone>,
     zone_refresh: Option<Task<()>>,
+    read_device_zone: ReadDeviceZone,
     playback_store: Entity<PlaybackStore>,
     config_store: ConfigStore,
     sync_status_store: SyncStatusStore,
@@ -92,6 +93,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
             sort_language: _,
             device_time_zone,
             device_time_zone_error,
+            read_device_zone,
         } = session;
         let log: Rc<Log> = Rc::new(log);
         if let Some(error) = device_time_zone_error {
@@ -182,6 +184,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
             images,
             device_time_zone,
             zone_refresh: None,
+            read_device_zone,
             playback_store,
             config_store,
             sync_status_store,
@@ -266,7 +269,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
     pub fn refresh_device_time_zone(&mut self, cx: &App) {
         let zone = self.device_time_zone.clone();
         let log = self.log.clone();
-        let refresh = read_device_zone(cx.background_executor());
+        let refresh = (self.read_device_zone)(cx.background_executor());
         self.zone_refresh = Some(cx.spawn(async move |cx| {
             let next = match refresh.await {
                 Ok(next) => Some(next),

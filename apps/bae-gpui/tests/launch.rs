@@ -103,6 +103,7 @@ fn native_app_child() {
                     name: "Test computer".into(),
                     scanner_camera: std::rc::Rc::new(|| panic!("the launch test scans no code")),
                     now: std::rc::Rc::new(std::time::SystemTime::now),
+                    time_zone: std::rc::Rc::new(bae_gpui_bae_kit_services::read_device_zone),
                     network_names: std::rc::Rc::new(|_, _| gpui::Task::ready(Default::default())),
                     open_folder: std::rc::Rc::new(|_, _, _| panic!("the launch opens no folder")),
                 },

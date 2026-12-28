@@ -102,7 +102,7 @@ pub use detail_reader::{
     DetailReader, KeyedDetailDelivery, KeyedDetailQuery, KeyedDetailReader, LibraryProjectionState,
 };
 pub use device_storage::{DeviceStorageCalls, DeviceStorageStore};
-pub use device_time_zone::{read_device_zone, DeviceTimeZone};
+pub use device_time_zone::{read_device_zone, DeviceTimeZone, ReadDeviceZone};
 pub use downloads::{AppHandleDownloads, Downloads};
 pub use drawn_list_place::DrawnListPlace;
 pub use elapsed_anchor::ElapsedAnchor;

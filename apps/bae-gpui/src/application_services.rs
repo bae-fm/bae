@@ -110,6 +110,7 @@ impl ApplicationServices {
                         name: gethostname::gethostname().to_string_lossy().into_owned(),
                         scanner_camera: Rc::new(system_camera),
                         now: Rc::new(std::time::SystemTime::now),
+                        time_zone: Rc::new(bae_gpui_bae_kit_services::read_device_zone),
                         network_names: Rc::new(|interfaces, cx| {
                             cx.background_spawn(NetworkNames::read(interfaces))
                         }),

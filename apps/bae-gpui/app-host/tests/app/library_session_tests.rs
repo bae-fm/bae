@@ -20,8 +20,8 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{
-    fake_alone, FakeAppHandle, FakeBridgeHost, FakeLibrary, FakePreparedLibrary, OwedAnswers,
-    RecordedCall,
+    fake_alone, FakeAppHandle, FakeBridgeHost, FakeLibrary, FakePreparedLibrary, FakeScannerCamera,
+    OwedAnswers, RecordedCall,
 };
 use bae_gpui_services::file_panels::FilePanel;
 use bae_gpui_work_budgets::{
@@ -728,7 +728,8 @@ async fn answered<T: 'static>(
 type Opener = LibrarySessionOpener<FakeAppHandle, &'static str>;
 
 fn opener(cx: &TestAppContext) -> Rc<Opener> {
-    Rc::new(LibrarySessionOpener::new(cx.executor(), "en".into(), |_, _| "the service"))
+    let zone = FakeScannerCamera::default().computer().time_zone;
+    Rc::new(LibrarySessionOpener::new(cx.executor(), "en".into(), zone, |_, _| "the service"))
 }
 
 /// A host of `library`, and `opener`'s open of it by its id, which the opener finds superseded
@@ -930,7 +931,8 @@ async fn retained_handle_skips_the_factory(cx: &mut TestAppContext) {
     line.drawn_at_each_answer(|| cx.run_until_parked());
     let retained = open.await.expect("the fixture opens a handle");
 
-    let opener = LibrarySessionOpener::new(background.clone(), "en".into(), |_, _| {
+    let zone = FakeScannerCamera::default().computer().time_zone;
+    let opener = LibrarySessionOpener::new(background.clone(), "en".into(), zone, |_, _| {
         panic!("a library whose seed fails makes no service")
     });
     let mut app_cx = cx.to_async();

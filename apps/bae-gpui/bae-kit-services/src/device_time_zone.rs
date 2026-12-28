@@ -1,4 +1,7 @@
-use std::sync::{Arc, RwLock};
+use std::{
+    rc::Rc,
+    sync::{Arc, RwLock},
+};
 
 use bae_gpui_bae_kit::{strings::DesktopTimeZone, BridgeError, BridgeLocalTimeZone};
 use gpui::{BackgroundExecutor, Context, Task};
@@ -35,6 +38,10 @@ impl BridgeLocalTimeZone for DeviceTimeZone {
         }
     }
 }
+
+/// Reads the zone the device is in now, as [`read_device_zone`] does on a real computer.
+pub type ReadDeviceZone =
+    Rc<dyn Fn(&BackgroundExecutor) -> Task<Result<DesktopTimeZone, BridgeError>>>;
 
 pub fn read_device_zone(
     background: &BackgroundExecutor,

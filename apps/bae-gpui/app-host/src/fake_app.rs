@@ -18,7 +18,7 @@ use bae_gpui_bae_kit::{
     appearance_preferences::{GpuiAppearance, GpuiAppearancePreferences},
     fonts::{load_bundled_fonts, TEXT_FAMILY},
     restore_preference::GpuiRestorePreference,
-    strings::{LocalePreferences, LocaleReadError, MessageBugs},
+    strings::{DesktopTimeZone, LocalePreferences, LocaleReadError, MessageBugs},
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeScreen,
 };
@@ -137,6 +137,9 @@ impl<V: Render> SceneWindow<'_, V> {
     }
 }
 
+/// The zone of a fake computer whose test names none.
+const UTC: DesktopTimeZone = DesktopTimeZone::UTC;
+
 pub struct FakeApp {
     pub cx: TestAppContext,
     pub window: HarnessWindow,
@@ -171,9 +174,15 @@ impl FakeApp {
     /// [`Self::open`] on a computer whose language is `language`.
     pub async fn open_in(host: FakeBridgeHost, language: &'static str) -> Self {
         let settings = crate::settings_directory();
-        Self::open_over(host, language, settings, DEVELOPMENT_BUILD, FirstRequest::Discover, |_| {
-            None
-        })
+        Self::open_over(
+            host,
+            language,
+            settings,
+            DEVELOPMENT_BUILD,
+            FirstRequest::Discover,
+            UTC,
+            |_| None,
+        )
         .await
     }
 
@@ -184,7 +193,15 @@ impl FakeApp {
         build: BuildStamp,
     ) -> Self {
         let settings = crate::settings_directory();
-        Self::open_over(host, language, settings, build, FirstRequest::Discover, |_| None).await
+        let first = FirstRequest::Discover;
+        Self::open_over(host, language, settings, build, first, UTC, |_| None).await
+    }
+
+    /// [`Self::open`] on a computer in the time zone `zone`, where the other fakes are in UTC.
+    pub async fn open_in_zone(host: FakeBridgeHost, zone: DesktopTimeZone) -> Self {
+        let settings = crate::settings_directory();
+        let first = FirstRequest::Discover;
+        Self::open_over(host, "en-US", settings, DEVELOPMENT_BUILD, first, zone, |_| None).await
     }
 
     /// [`Self::open`] in an app with the update check that `check` makes.
@@ -195,7 +212,7 @@ impl FakeApp {
         let settings = crate::settings_directory();
         let first = FirstRequest::Discover;
         let updates = |cx: &mut App| Some(check(cx));
-        Self::open_over(host, "en-US", settings, DEVELOPMENT_BUILD, first, updates).await
+        Self::open_over(host, "en-US", settings, DEVELOPMENT_BUILD, first, UTC, updates).await
     }
 
     /// [`Self::open`] as a `--dev-reset <profile>` launch opens.
@@ -203,7 +220,7 @@ impl FakeApp {
     pub async fn open_dev_reset(host: FakeBridgeHost, profile: &str) -> Self {
         let first = FirstRequest::DevReset { profile: profile.into() };
         let settings = crate::settings_directory();
-        Self::open_over(host, "en-US", settings, DEVELOPMENT_BUILD, first, |_| None).await
+        Self::open_over(host, "en-US", settings, DEVELOPMENT_BUILD, first, UTC, |_| None).await
     }
 
     /// [`Self::open`] on a computer whose preferences folder `prepare` has filled.
@@ -213,9 +230,15 @@ impl FakeApp {
     ) -> Self {
         let settings = crate::settings_directory();
         prepare(settings.path());
-        Self::open_over(host, "en-US", settings, DEVELOPMENT_BUILD, FirstRequest::Discover, |_| {
-            None
-        })
+        Self::open_over(
+            host,
+            "en-US",
+            settings,
+            DEVELOPMENT_BUILD,
+            FirstRequest::Discover,
+            UTC,
+            |_| None,
+        )
         .await
     }
 
@@ -230,6 +253,7 @@ impl FakeApp {
         settings: tempfile::TempDir,
         build: BuildStamp,
         first: FirstRequest,
+        zone: DesktopTimeZone,
         updates: impl FnOnce(&mut App) -> Updates,
     ) -> Self {
         let fonts = Arc::new(CosmicTextSystem::new_without_system_fonts(TEXT_FAMILY));
@@ -244,6 +268,7 @@ impl FakeApp {
         let camera = FakeScannerCamera::default();
         let folders = Rc::new(RefCell::new(Vec::new()));
         let mut computer = camera.computer();
+        computer.time_zone = Rc::new(move |_| Task::ready(Ok(zone.clone())));
         let folder_answer = Rc::new(Cell::new(Ok(())));
         let (opened, answer) = (folders.clone(), folder_answer.clone());
         computer.open_folder = Rc::new(move |folder, _, _| {

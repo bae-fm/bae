@@ -2,6 +2,8 @@
 
 use std::{rc::Rc, time::SystemTime};
 
+use bae_gpui_bae_kit_services::ReadDeviceZone;
+
 use crate::{
     file_manager::OpenFolder, network_names::ReadNetworkNames, scanner_camera::ScannerCamera,
 };
@@ -18,4 +20,6 @@ pub struct ThisComputer {
     pub open_folder: OpenFolder,
     /// The time by the computer's clock.
     pub now: Rc<dyn Fn() -> SystemTime>,
+    /// Reads the time zone the computer is in.
+    pub time_zone: ReadDeviceZone,
 }
