@@ -1,4 +1,4 @@
-use super::tests::counted;
+use super::tests::{bundled_platform, counted};
 use bae_gpui_bae_kit::{
     strings::{LocalePreferences, MessageBugs, Strings},
     theme::{GpuiTheme, GpuiWindowTheme},
@@ -88,14 +88,9 @@ fn open(
 
 #[gpui::test]
 fn composition_precedes_shortcuts(_cx: &mut TestAppContext) {
-    use std::sync::Arc;
-
-    use bae_gpui_bae_kit::fonts::{load_bundled_fonts, TEXT_FAMILY};
     use gpui::TestDispatcher;
-    use gpui_renderer_wgpu::CosmicTextSystem;
 
-    let platform = Arc::new(CosmicTextSystem::new_without_system_fonts(TEXT_FAMILY));
-    load_bundled_fonts(platform.as_ref()).unwrap();
+    let platform = bundled_platform().clone();
     let cx = &mut TestAppContext::build_with_text_system(TestDispatcher::new(0), None, platform);
     let prefix = "abcdef ".repeat(24);
     let original = format!("{prefix}😀e\u{301}z");

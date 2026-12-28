@@ -185,9 +185,9 @@ fn bundled_fonts_shape_hebrew_right_to_left() {
     assert_right_to_left_layout("שלום", "Noto Sans Hebrew");
 }
 
-/// Text set in the fonts the app bundles, with no system font, which the layout tests share.
+/// Text set in the fonts the app bundles, with no system font, which the crate's tests share.
 #[cfg(target_os = "linux")]
-fn bundled_platform() -> &'static std::sync::Arc<gpui_renderer_wgpu::CosmicTextSystem> {
+pub(super) fn bundled_platform() -> &'static std::sync::Arc<gpui_renderer_wgpu::CosmicTextSystem> {
     use std::sync::{Arc, OnceLock};
 
     use bae_gpui_bae_kit::fonts::{load_bundled_fonts, TEXT_FAMILY};
