@@ -11,8 +11,8 @@ import Testing
 @testable import baeWorkBudgets
 
 /// Spec, §2.3, *Editing a person* and *A person's pictures*: while a busy
-/// MusicBrainz keeps the sources, the Link sheet's search or its link waiting,
-/// the open source menu, the pictures sheet and the Link sheet say so.
+/// MusicBrainz keeps the sources or the Link sheet's search waiting, the open
+/// source menu, the pictures sheet and the Link sheet say so.
 extension PersonEditorInteractionTests {
     private static let busy = "MusicBrainz is busy. Waiting…"
 
@@ -166,46 +166,6 @@ extension PersonEditorInteractionTests {
             )
             words = try run.layerWords(in: sheet)
             #expect(!words.contains(Self.busy), "the sheet shows \(words)")
-        }
-    }
-
-    @Test("The Link sheet says MusicBrainz is busy while its link waits")
-    func theLinkSheetSaysMusicBrainzIsBusyAsItLinks() async throws {
-        try await PersonEditorFixture.open { run, editor in
-            let sheet = try await run.openLinkSheet(over: editor)
-            let link = try run.listedControl(named: "Link", in: sheet)
-            run.app.line.hold(call: "linkPersonCatalogRecord")
-            try run.press(link)
-            try await run.settled("the link to be asked for") {
-                !run.calls("linkPersonCatalogRecord").isEmpty
-            }
-
-            var over = try await run.overBudget(.personEditor(.showLinkBusy)) {
-                run.handle.fakePeople.publishLinkWait(true)
-            }
-            var words = try run.layerWords(in: sheet)
-            #expect(words.contains(Self.busy), "the sheet shows \(words)")
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-
-            // Return starts no search beside the running link.
-            try await run.focusField(of: sheet, named: "Name")
-            try run.key(.return)
-
-            over = try await run.overBudget(.personEditor(.hideLinkBusy)) {
-                run.handle.fakePeople.publishLinkWait(false)
-            }
-            words = try run.layerWords(in: sheet)
-            #expect(!words.contains(Self.busy), "the sheet shows \(words)")
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-
-            run.app.line.release(call: "linkPersonCatalogRecord")
-            try await run.settled("the sheet to close") {
-                editor.attachedSheet == nil
-            }
-            #expect(
-                run.calls("subscribeCatalogArtistSearch")
-                    == ["musicBrainz, Artist"]
-            )
         }
     }
 

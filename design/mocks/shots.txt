@@ -209,7 +209,6 @@ gpui.album.edit.cue-image
 gpui.album.edit.drop-tracks
 gpui.album.edit.musicbrainz-busy
 gpui.album.edit.reading-file
-gpui.album.edit.save-waiting-on-musicbrainz
 gpui.album.lightbox
 gpui.album.lightbox.catalogs-loading
 gpui.album.lightbox.failed
@@ -312,7 +311,6 @@ gpui.library.person.composer
 gpui.library.person.link
 gpui.library.person.link-ask
 gpui.library.person.link-musicbrainz-busy
-gpui.library.person.linking-musicbrainz-busy
 gpui.library.person.menu
 gpui.library.person.merged
 gpui.library.person.scrolled
@@ -619,7 +617,6 @@ mac.album.edit.artist-musicbrainz-busy
 mac.album.edit.country
 mac.album.edit.cue-image
 mac.album.edit.musicbrainz-busy
-mac.album.edit.save-waiting-on-musicbrainz
 mac.album.lightbox
 mac.album.lightbox.catalogs-loading
 mac.album.lightbox.failed
@@ -682,7 +679,6 @@ mac.library.person.composer
 mac.library.composers.empty
 mac.library.person-edit.musicbrainz-busy
 mac.library.person-pictures.musicbrainz-busy
-mac.library.person.linking-musicbrainz-busy
 mac.library.person.link-musicbrainz-busy
 mac.library.view-failed
 mac.library.view-menu

@@ -1562,54 +1562,71 @@ Artists credit albums, releases, tracks and works:
 An artist row holds a name, a sort name, and the artist's MusicBrainz and
 Discogs ids where known. It carries the person's kept pictures, one of them the main picture (§4.1), and a bio and links for each library language (§5.3).
 
-**A person's data.** When an import, a release editor's save or the
-automation tool's release update creates a person who links a MusicBrainz
-or Discogs record, bae asks the person's sources for their data before the
-write, and the write stores what the sources give in the same transaction,
-so the person joins the library with their data. A save waits for the
-sources, as an import does. When a person who links no record in a catalog
-links one (below, **Link <catalog>…**), bae looks them up the same way
-before the link's write, on every device, and stores their data on the
-person they end up as after any merge the link makes. An import, a release
-editor's save or the automation tool's metadata update whose credit names an
-existing person by one id and carries a MusicBrainz or Discogs id they
-lacked gives them that record too, as does a merge that gives the person
-who survives it an id of the person merged into them, so bae looks them up
-the same way before that write. bae
-stores what MusicBrainz says of the person in its short fields (their
-disambiguation, type, country and life span), which the artist field's
-dropdown shows under their name, unless something is stored already. bae
-adds the record's other names to the person's: MusicBrainz' aliases, except
-those of the type *Search hint*, which list misspellings rather than names,
-and Discogs' name variations, the spaces around each aside. A name that
-folds to the person's own name, or to one of their other names, adds
-nothing, and of two names one fill gives that fold to one key the first
-stays. bae
-fills each library language (§5.3). The bio is the Wikipedia article in
-that language, which bae finds through the Wikidata item the MusicBrainz or
-Discogs record names, else Discogs' profile, and the stored bio names its
-source. The links are every answering source's links for that language. A
-field that already has text keeps it. A band's members and a member's bands
-come from MusicBrainz' member-of-band relationships, with what each member
-plays, else from Discogs' members and groups, and replace the ones the
-person had at that end. Each catalog names a member by their record, so a
-member the library holds is that person, and storing the same members again
-adds nobody. A member or band the library lacks joins it with their own
-bio, links and picture, and bae looks up no members or bands of theirs, so
-a lookup goes one level deep. bae fetches Discogs' picture of each person it
-looks up who has none. A source bae can't reach, or a picture bae can't
-fetch, fails the write, which stores nothing, with an error that names the
-person. When asking again can pass, as for a source out of reach or a
-picture whose download failed, the error's line names them ("bae could not
-get Test Person's data from their sources. Try again later."); otherwise,
-as for a picture that is no image, and for an import's failure, its details
-name them. Doing the write again asks again. A Discogs record bae holds no key to ask about gives
-nothing. A person who links no record, such as one entered by hand, needs no
-lookup, so the person can remove a credit's record and enter the person by
-hand to write while offline. When another write changes who the write
-creates while bae asks, the write is refused, and doing it again asks
-again. bae never looks a
-person up again on its own.
+**A person's data.** For a person who links a MusicBrainz or Discogs record,
+bae downloads in the background a picture, a bio and links for each library
+language, their other names, what MusicBrainz says of them in short fields and
+their band memberships. An import, a release editor's save, the automation
+tool's release update and a link write without waiting for that data and
+without failing for it: the person joins the library with their name, credits
+and catalog ids.
+
+The write that credits a person who links a record queues them in the same
+transaction (`person_download_queue`, Appendix A), unless bae has downloaded
+their data (`person_data_downloaded`). So a band's member whom the library holds
+with a name alone is queued when a release credits them. A write that gives a
+person a record queues them again, since that record's sources are still to be
+asked: a link (below, **Link <catalog>…**); an import, a release editor's save,
+the automation tool's release update or its metadata update whose credit names
+an existing person by one id and carries a MusicBrainz or Discogs id they
+lacked; and a merge such a write makes that gives the survivor an id of the
+person merged into them. A person who links no record, such as one entered by
+hand, is not queued. The queue is this device's own and outlasts a restart, so
+the device that wrote the credit downloads the data, which then syncs.
+
+While the library is open, bae downloads one person at a time, in the queue's
+order. The people credited on a release whose Details someone has open go
+first, and a download that nobody waits for gives way to them. A download's
+calls go in the Background line, and in the Awaited line while the Details of a
+release that credits its person are open (§3.4, *Which lookups go first*). The
+languages asked for are the library's (§5.3).
+
+A download stores what the sources give in one transaction. bae stores what
+MusicBrainz says of the person in its short fields (their disambiguation, type,
+country and life span), which the artist field's dropdown shows under their
+name, unless something is stored already. bae adds the record's other names to
+the person's: MusicBrainz' aliases, except those of the type *Search hint*,
+which list misspellings rather than names, and Discogs' name variations, the
+spaces around each aside. A name that folds to the person's own name, or to one
+of their other names, adds nothing, and of two names one download gives that
+fold to one key the first stays. bae fills each library language. The bio is
+the Wikipedia article in that language, which bae finds through the Wikidata
+item the MusicBrainz or Discogs record names, else Discogs' profile, and the
+stored bio names its source. The links are the answering sources' links for
+that language. A band's members and a member's bands come from MusicBrainz'
+member-of-band relationships, with what each member plays, else from Discogs'
+members and groups, and replace the ones the person had at that end. Each
+catalog names a member by their record, so a member the library holds is that
+person, and storing the same members again adds nobody. A member or band the
+library lacks joins it with a name and a catalog id alone, and bae downloads
+nothing about them until a release credits them, so a download goes one level
+deep. For a person who keeps no picture, bae fetches Discogs' picture of them,
+which becomes their main picture and names the address Discogs served it from,
+so the person's Pictures sheet shows it as kept. What the person at bae typed
+or picked meanwhile stays: a field that has text keeps it, and a person who
+keeps a picture gets none. A Discogs record bae holds no key to ask about gives
+nothing.
+
+A source bae can't reach fails nothing. The download stores what the others
+gave, except a field that the missing source could have given a preferred value
+or added to, since a field that has text keeps it: the bio waits for Wikipedia,
+the links wait for MusicBrainz, Discogs and Wikipedia, and the members and
+bands wait for MusicBrainz. A person for whom a source, or a picture, could not
+be had, where asking again can pass, moves to the queue's end. bae asks about
+them again after a minute, twice as long after each further failure, up to an
+hour, and at once when the library next opens. A picture that is no image is
+left out. Once each source has answered, bae marks the person downloaded and
+takes them off the queue, and asks about them again when a write gives them a
+record.
 
 **An album's and a track's artists are each one ordered list.** No credit is
 the album's "own" artist with the others added: the first credit is position
@@ -1968,7 +1985,8 @@ says that the browser did not open it. A person links at most one record in
 each catalog, so the editor offers **Link <catalog>…** only for a catalog with
 none yet (core says which, with the person's head); it searches that catalog
 for the person's name and lists each match with what the catalog says about it,
-and picking one links it and looks the person up (above, "A person's data"). On
+and picking one links it, after which bae downloads the person's data (above,
+*A person's data*). On
 a Mac, Windows and Linux the Link sheet opens over the editor, which stays open
 beneath it with what the person typed. There the sheet's name field starts with
 the person's name selected, so typing another name replaces it, pressing Return
@@ -1977,10 +1995,8 @@ sheet open and shows why in an alert. The
 sheet selects the best match when the matches load, so Link links it unless the
 person picks another, and a link that succeeds closes the sheet. On Windows and
 Linux, closing the sheet leaves a link running, and one that fails after the
-sheet closed shows why in an alert. On a Mac, Windows and Linux, while
-MusicBrainz turns everyone away and keeps a link waiting (§3.4), the sheet says
-"MusicBrainz is busy. Waiting…" under the matches, and while a link runs,
-Return in the name field starts no search. On iOS and Android, picking a match
+sheet closed shows why in an alert. While a link runs, Return in the name
+field starts no search. On iOS and Android, picking a match
 closes the screen while the link runs on. While it searches, the list shows that it is loading, or,
 while MusicBrainz turns everyone away and keeps the search waiting,
 "MusicBrainz is busy. Waiting…"; Discogs without a stored key shows that it
@@ -3622,13 +3638,14 @@ next call allowed goes to the first line holding one, oldest first within it:
 1. **Awaited**: a person is looking at the screen the call fills. A typed
    search, the covers of the picker, a pick and the reads that apply it,
    linking an album, saving a Discogs key, a library release identified
-   again from its sheet, and every lookup of the run of the candidate a pane
-   has open.
+   again from its sheet, every lookup of the run of the candidate a pane has
+   open, and the data of the people credited on a release whose Details are
+   open (§2.3, *A person's data*).
 2. **Requested**: a person asked for it and isn't watching it, such as the
-   run of a release they asked to identify, the artist pictures an import
-   fetches, and checking a stored Discogs key again.
+   run of a release they asked to identify, and checking a stored Discogs key
+   again.
 3. **Background**: what nobody asked for, the runs of releases a scan found
-   on its own.
+   on its own and the downloads of people's data.
 
 Opening a candidate in the pane moves its identification up: if its run is
 still waiting its turn (runs go four at a time, below), it starts next, ahead
@@ -4287,28 +4304,13 @@ Ana clicks Import. bae:
 
 1. **Checks the files** are the ones the scan saw: same paths, sizes and
    modification times. A folder that changed since is refused, to be read
-   again.
-2. **Looks up the new people**: for each person the release credits who
-   links a MusicBrainz or Discogs record and whom the library doesn't hold
-   yet, bae asks their sources for their data (§2.3, "A person's data"),
-   and Discogs for their picture. A person the library holds keeps their
-   own data and picture, so bae asks nothing about them. The picture
-   becomes the person's main picture and names the address Discogs served
-   it from, so the person's Pictures sheet shows it as kept. A source bae
-   can't reach, or a picture bae can't fetch, fails the import before it
-   writes anything, with an error that names the person, and importing
-   again asks again. While bae looks people up, the import's progress says
-   "Looking up new people…"; an import that creates no such person looks
-   nobody up, and its progress never says so.
-
-   The import can wait on MusicBrainz in two places: when bae reads a release
-   that the draft links, and when bae looks people up. While MusicBrainz turns
-   everyone away (§3.5) and the import waits, the progress says "MusicBrainz
-   is busy. Waiting…" instead of the step's words. Once MusicBrainz answers,
-   the progress says the step's words again. The import doesn't fail for this,
-   however long it lasts, since a refusal says nothing about what bae asked;
-   Cancel ends it.
-3. **Reads each file** whole where it sits, for a local import as for an
+   again. bae then reads each release the draft links that it has not read in
+   full. While MusicBrainz turns everyone away (§3.5) and the import waits for
+   that read, the progress says "MusicBrainz is busy. Waiting…" instead of the
+   step's words. Once MusicBrainz answers, the progress says the step's words
+   again. The import doesn't fail for this, however long it lasts, since a
+   refusal says nothing about what bae asked; Cancel ends it.
+2. **Reads each file** whole where it sits, for a local import as for an
    import to storage, one file at a time: bae records its path, size and
    modification time and hashes its content and each chunk of it, and the
    import's progress counts
@@ -4317,7 +4319,7 @@ Ana clicks Import. bae:
    which reads nothing again. A file whose size or modification time is no
    longer what the scan recorded fails the import before any row is
    written.
-4. **Measures loudness** by decoding every track: its EBU R128 integrated
+3. **Measures loudness** by decoding every track: its EBU R128 integrated
    loudness and true peak, and the album's over all its tracks. bae measures
    several tracks at once. A track whose audio is in more files than bae may
    hold open at once fails the import, saying so. A near-silent
@@ -4342,9 +4344,9 @@ Ana clicks Import. bae:
    or a read of a track's file that panics, fails the import, as a track that
    can't be read does, and is reported as a bug: nothing it measured is
    stored.
-5. **Checks the audio decodes**, in the same pass. A track that fails, or
+4. **Checks the audio decodes**, in the same pass. A track that fails, or
    decodes short, fails the import rather than failing later at play time.
-6. **Finds the album.** The album the person picked on the pane, if any,
+5. **Finds the album.** The album the person picked on the pane, if any,
    else the album the release's records name: the record the draft was read
    from decides, then the other catalog's record — the first naming a
    library album by a copy of its pressing (the import is another copy, §2.7)
@@ -4378,7 +4380,7 @@ Ana clicks Import. bae:
    content, the notice for the matches shows under the run's identifiers in
    place of the list and of what follows it, and the notice for the typed search
    shows under its form. Each notice stays until its read answers again.
-7. **Writes everything in one transaction**, from the draft as it stands, read
+6. **Writes everything in one transaction**, from the draft as it stands, read
    from no source again: the album; the release, with a fresh random id, and
    this device's record of the folder's hash it read (§2.7); its tracks, files, segments, scrub points, credits, roles, works, records,
    cover, and the new artists' pictures. Each track row is made once its audio is bound, with the
@@ -4579,8 +4581,8 @@ from another program, changes nothing. When the cover is missing, the
 pane shows no text or invitation to add an image.
 The artists' pictures
 are not part of the draft: nothing before the import shows them, and many
-drafts are never imported, so a pick or an edit fetches none and the import
-fetches them (step 2). An artist image or an avatar that syncs through coven
+drafts are never imported, so a pick or an edit fetches none, and bae downloads
+them after the write (§2.3, *A person's data*). An artist image or an avatar that syncs through coven
 is stored as a JPEG of at most 600 pixels on a side (below). A cover is
 no one size: it keeps two copies of its picture, and the picture itself (§4.1).
 
@@ -4757,7 +4759,7 @@ three places. Only the actions differ:
   out.
 - In an imported folder's pane and the *Edit release* sheet, the editor shows
   *Cancel* and *Save*. The editor enables *Cancel* when the person changes the
-  form, and while a save waits on MusicBrainz (*While it writes*). The editor
+  form. The editor
   reports each catalog apply's current step and explains why it cannot save the
   form or why the last save failed. In an imported
   folder's pane, playing a track's row starts the release at that track.
@@ -4889,7 +4891,7 @@ the library's albums 200 ms after the last key. When that read fails, a line in
 place of the albums says why, with *Details* for the cause, until the read
 answers again. Until the person picks one, the album is the one a
 library release is in while the person applied nothing to it, else the
-library album the release's records name (§3.7, step 6), else a new album. A pick holds over
+library album the release's records name (§3.7, step 5), else a new album. A pick holds over
 a catalog applied after it. A library album the person picked stops being the
 pick once someone deletes it.
 
@@ -5102,11 +5104,9 @@ smaller window shows it smaller. When the person opens a second document while
 bae still reads the first, only the second shows. A document bae can't read
 shows no viewer, and bae says "Could not read <file name>: <reason>".
 
-**While it writes.** Cancelling and picking an album are local. A save is
-local too, except that it looks up the people it creates (§2.3, *A person's
-data*). Each disables its controls until it ends, except that *Cancel* turns on
-while a save waits on MusicBrainz (below). They show no progress except when a
-save reads audio files or waits on MusicBrainz. A save that binds a CUE sheet to
+**While it writes.** Cancelling, picking an album and saving are local. Each
+disables its controls until it ends. They show no progress except when a save
+reads audio files. A save that binds a CUE sheet to
 another of the release's audio files first reads that file and every other
 file the sheet's lines then play from. During the read, the editor shows
 *Reading <file name>…* with progress and disables *Cancel* and *Save*.
@@ -5118,14 +5118,7 @@ editor dims the medium count stepper during the read. On the Mac, a field that
 turns off while the person types in it puts what they typed into the form, as
 a field they leave does, and a save waits for it.
 
-While MusicBrainz turns everyone away and keeps a save's lookup waiting (§3.4),
-the line under the action row says "MusicBrainz is busy. Waiting…", and
-*Cancel* is on. *Cancel* stops the save, which writes nothing, and the editor
-keeps the changes. Once the save writes, *Cancel* no longer stops it. A save
-goes on waiting after the editor closes. Closing the library ends a save
-under way, and bae says nothing about it. A save that the close ends while it
-waits on MusicBrainz writes nothing, and a save that wrote its changes before
-the close keeps them.
+A save goes on after the editor closes.
 
 **A library release's form.** A library release's editor opens with a *form*
 that holds the release's values as the library holds them, and the editor
@@ -10960,7 +10953,7 @@ composition root work.
 | bae-app-base | composition root, with the library manager's domain work | the composition root: the bootstrap that opens a library, builds every long-lived part of it once and starts its services, and `OpenLibrary`, the open library, whose parts each interface takes and which closes them in order; casting, whose controller the bootstrap starts with the library's services and closing the library ends after playback, with its session server; the library, files and sync integration: the library manager and the long-lived parts it drives, which follow the preferences they act on, and the library's schema, assembled from each crate's parts of it (a phone's without import's) |
 | bae-views | domain (the library views), with the apps' screen reads | the library's listing fragments that the interfaces read. Triggers update the listing tables in the write that changes their source data. The apps' remaining screen queries return generated records or types the crate defines by hand. bae-bridge-playlists runs the playlist screens' reads, and bae-bridge-search runs library search's |
 | bae-import-base | shared | import, desktop only: the values import's domains and the import service share, and the reading of a folder: the candidate key and the watched folders' paths, the drafts, the folder scanner, file tags and their snapshots, cue sheets, Disc IDs, rip readings, a candidate's documents and left-out inputs, audio layout and probes, cover art, triage, the track table and the mapping table, the groupings' values, the pane's session values and its draft, import failures, scan statuses, catalog sessions, the stored standings of a candidate with their runtime snapshot, and `ImportError` with every type it names. It writes none of the library's data. |
-| bae-import-tables | domain | import's tables, desktop only: watched folders, skipped candidates, folder scans, picture copies, import origin, release groupings, source releases, catalog apply steps, release save waits, release sheet decisions, candidate state, credit resolutions and the release edit's reads, with `ImportTables`, a candidate's preparations and the part of the schema these tables make |
+| bae-import-tables | domain | import's tables, desktop only: watched folders, skipped candidates, folder scans, picture copies, import origin, release groupings, source releases, catalog apply steps, release sheet decisions, candidate state, credit resolutions and the release edit's reads, with `ImportTables`, a candidate's preparations and the part of the schema these tables make |
 | bae-import-list | domain | the import list, desktop only: its tables, triggers, reads and writes, its values and the pane's values its reads build, with its owner `ImportList` |
 | bae-import | domain | import, desktop only: the import service over the parts below it: `ImportServices`, the event bus, scan passes and watching, extraction, identification and its queue, a candidate's runtime and its work, loudness measurement, release reads, the import worker that runs each commit and writes a candidate's release into the store, pictures, the release editor, which opens a library release's form, applies a catalog, the files' tags or cleared values to it and saves it, and edits a release's metadata and pressing, and stopping what asks a metadata source when it is switched off |
 | bae-playback | domain | playback: the service that plays the queue on this device's output or a remote renderer, the queue, its resume point and play history as the store keeps them, the outputs it plays on, the preview player, and the renderer session a connected Cast or UPnP device is driven through |
@@ -10970,7 +10963,7 @@ composition root work.
 | bae-preferences | domain | this device's preferences for a library: the `preferences` row and its save presets, the values they hold, the fragments other crates read the row and the presets through, which catalogs a lookup asks, the setters that write each preference, with the transfer concurrency they accept, and the MCP and Subsonic servers' secrets in this device's keychain |
 | bae-transfers | domain | the library's transfers: `Transfers`, which moves a selection's releases to the cloud, pins and unpins them, moves them to this device, exports and saves them, and runs the transfer queues: the download queue that keeps releases on this device or makes them local and the export and save queue, each worked through one release at a time, paused, cancelled and retried, their entries as this device's tables hold them, each ended in the write that does its work; the save encoder that writes each track in a preset's format with its tags; and the rule that says which storage actions a release offers, and the fast values of the transfers' progress: how far each file being sent or downloaded has got, and how far and how fast each release being sent goes |
 | bae-store | shared | the library's store over coven, with no table: the `Store` every read, write and live query runs through, the coven calls bae makes on a library (storage setup, sync, keys, files, pins, uploads, invites, restore codes), the contexts every read, write, bulk write and schema hook runs in, which run only the statements bae's build generated (`read!`, `write!`, `fragment!`) and coven's write steps by name and take no SQL text, so that no other crate runs SQL text on the library (owner-construction-check.toml's SQL text capability refuses a SQL text call, a coven SQL context or a hand-written statement type in every crate but bae-store, tests included; the playback queue benchmark runs SQL text on its own SQLite file, which is no library), the schema's shape (each crate's parts, run in crate order as one migration, each part with the fingerprint bae's build made of it, which coven checks at open; bae-store's own part is the view of its fragment, and it creates no table) and the SQL functions and collation the parts declare, the generated `read!` statements it runs by their type in a one-shot read, a write or a live query, each with the footprint bae's build compiled for it so that no read builds one as it runs, checking that a read returns the number of rows its caller expects, live queries of two such statements, which a request becomes and which read one snapshot, the generated `write!` statements it runs by their type in a write, a bulk write or a before-commit function coven runs at the end of a write, each returning how many rows it changed, or the rows its RETURNING gives, checking that there is exactly one, or at most one, where its caller expects that, the types of list windows (each the rows from one key of a list's order on, at most a limit of them, which each list reads with a generated statement that starts at that key, in its sort's index where the list keeps an index for the sort, or, for a window from the list's top, which has no key, with a generated statement of its own that reads from the order's first row, each with the position of its first row, which a second generated statement counts on the same snapshot as the rows, beside generated statements that read the key at a position) and of list pages (each at most a limit of rows from a position in the order on), what a reader of a release file asks of the library that owns it, the file's stream and the other device that alone holds one that this device can't read (`ReleaseFileSource`, which bae-records implements), the cancellable live queries a surface pulls values from and the live reads over them, whose request the caller changes on the same query, each request saying whether a read that finished after it was replaced still answers the request now set (a read of another window or of another id does not), what each live read has yet to deliver to a screen, which a save waits for (below), what a failed database call met (busy, damaged or refused), and the names a person enters |
-| bae-records | domain | the library's records and where each release's files are: artists, albums, releases, tracks, works and labels with their files, an artist's kept pictures resized to the stored picture, the requested deletion of an album or release, the rules that resolve credits and labels and merge identities, the row writers an import and an edit call inside their own writes, the album a change of a release's records files it under, release storage, the reads of a library image's bytes, and the language this device orders names in, with the `Records` owner over them |
+| bae-records | domain | the library's records and where each release's files are: artists, albums, releases, tracks, works and labels with their files, an artist's kept pictures resized to the stored picture, the queue of the people whose data is to download and the worker that downloads it, the requested deletion of an album or release, the rules that resolve credits and labels and merge identities, the row writers an import and an edit call inside their own writes, the album a change of a release's records files it under, release storage, the reads of a library image's bytes, and the language this device orders names in, with the `Records` owner over them |
 | bae-members | domain | the library's members and each person's own data: who is in the library and on which devices, pairing a new device with its restore code, removing a device and confirming it cut off, cancelling an invite and where an open invite stands, the admin changes this device asked for, profiles with their avatars resized to the stored picture, plays, ratings and playlists with the position ids of their entries, with the `Membership` and `Profiles` owners |
 | bae-sync-status | domain | the sync status as the Sync page and the Activity panel show it: coven's sync state, the release file its failure is about, what a retry would do, why this device's last start failed and where its storage setup stands, the calls that set storage up on S3, an account provider or iCloud, and the check of a new S3 key, with the `SyncStatus` owner; and the full disk that stopped a write nobody waited for, which the Activity panel lists, with its `FullDiskWriter` |
 | bae-app-dir | domain | bae's own directory and what it holds before any library opens: the libraries registered on this device and the one last opened, the installation id, the keyring namespace, and the transfer limits a library runs under before its preferences can be read |
@@ -12821,6 +12814,7 @@ All sync.
 | `person_texts` | an artist's bio in one language: the text and its source (Wikipedia, Discogs or MusicBrainz), and the source the language's links were picked from, keyed by the artist and the language tag. A row exists only while the artist keeps a bio or a link in that language. Owned by the records domain |
 | `person_links` | an artist's links in one language, each a web address with its position. Owned by the records domain |
 | `person_members` | a membership: a band and one of its members, both artists, with what the member plays there as a JSON list of instruments and the catalog that named it (MusicBrainz or Discogs), keyed by the band and the member (§2.3). Owned by the records domain |
+| `person_data_downloaded` | a person whose data bae has downloaded from each source of their records, keyed by the person (§2.3, *A person's data*). Owned by the records domain |
 | `albums` | album: title, year, compilation flag |
 | `album_people` | album's credit, one per place in its list, from position 0: its artist, the other name it prints (none: the artist's own) and what follows it |
 | `works` | MusicBrainz work |
@@ -12854,6 +12848,7 @@ Beside them, device-local tables:
 |---|---|
 | `person_shown_as` | artist, keyed by the artist: the artist it shows as (§2.3) |
 | `label_shown_as` | label, keyed by the label: the label it shows as (§2.3) |
+| `person_download_queue` | a person whose data this device is still to download, keyed by the person, with when they were queued, which with the id orders the queue through an index (§2.3, *A person's data*). Owned by the records domain |
 | `release_storage` | release, keyed by the release: its files' count and size, whether they are uploaded, how many of them this device keeps pinned and whole, how many wait in this device's upload queue and the place of the first, the name of the file whose original failed a move of it, with the text of the error behind that failure when coven kept it, and the name of the file whose missing original a move of it waits for, each from the move's pending record, and the other device that the album and release views name as holding its audio (§4.2) |
 | `name_sort` | one row: the language this device orders names in (`und`, the root order, until the app sets one) and the version of the collation data every stored name key was written with (§2.1) |
 
@@ -12979,7 +12974,6 @@ Beside them, keyed by the candidate's key as the import list names it:
 |---|---|
 | `import_candidate_standing` | where a candidate something is running for stands, and the only place that is held: its identification queued, running, writing its answer (drafting the pressing it picked unattended first, and whether Import was asked of that answer) or failed to write it or to start (what a run starts from, or whether an answer is stored already, could not be read), for the files it names; its import at the step it has reached: queued for the worker, validating its source files, looking up the people it creates, reading files, measuring loudness, or finalizing (writing its release). A change that cannot be written fails what asked for it. A candidate's identification ends in the write that removes the candidate, reads it with other files or combines it into another release, so a folder removed and found again starts with none, and in the write of a person's decision about it — a pick, its files' tags, a cleared draft, a linked album, a skip — or of an import's claim, so no read sees the decision beside the identification it answers. A second import of a candidate is refused while one stands. A panic while bae works out a candidate's state ends the app, after reporting it as a bug, since what the list shows could no longer be trusted. A stored verdict ends the run it answers in its own transaction, a release ends its import in its own, and a failed import's failure ends it in the failure's. What each run published is `import_identify_run`'s. No row outlives the process: the table is emptied as the library opens. An index has the rows that name files, by those files |
 | `import_catalog_apply_step` | the network read each running apply of a catalog release (an import pick's or the release editor's) waits on: reading a release from its catalog or fetching the cover from the catalog that offers it, with that catalog, or, while MusicBrainz turns everyone away and keeps one of a release read's calls waiting, that MusicBrainz is busy (`musicbrainz_busy`). A row exists only while its read runs, and a write of the row that fails fails the apply with its error. No apply outlives the process, so the table is emptied as the library opens |
-| `import_release_save_wait` | each release editor's save that MusicBrainz keeps waiting as it looks up the people it creates. A row exists only while the save waits, and a write of the row that fails fails the save with its error. No save outlives the process, so the table is emptied as the library opens |
 | `import_album_link_wait` | each candidate with a *Not sure* that MusicBrainz keeps waiting as it reads the releases of the candidate's pressings. Each *Not sure* that starts or stops waiting, or ends, writes whether any of the candidate's waits, and a write of the row that fails fails that *Not sure* with its error. No *Not sure* outlives the process, so the table is emptied as the library opens |
 | `import_identification_batch` | the identifications counted as one batch for the count the list's chrome draws: each candidate admitted since the batch opened, and whether its identification has ended. Each change to an identification moves it in that change's own write; the batch's rows go once every one has ended, and the table is emptied as the library opens |
 | `import_identification_count` | one row while `import_identification_batch` holds any: how many candidates that table holds and how many of them have ended. The count the list's chrome draws reads this row, so it reads one row however many folders the batch holds. Triggers on `import_identification_batch` keep the row in the write that changes a batch row |
@@ -13100,7 +13094,7 @@ table only by an admin's devices (§5.2). *File* names the
 column that references a coven file, whether the reference is trailing or
 bound (§6.3), and the namespace its files are in. bae declares no other table: `local_release_origin`, the import tables (A.4–A.8) other than `release_sheet_bindings` and `release_sheet_places`,
 `import_candidate_standing`, `import_identification_batch`,
-`import_identification_count`, `import_identify_run`, `import_catalog_apply_step`, `import_release_save_wait` and `import_album_link_wait` among them, or the
+`import_identification_count`, `import_identify_run`, `import_catalog_apply_step` and `import_album_link_wait` among them, or the
 transfer queues (A.9), so they never sync.
 
 | Table | Identity | Audience | Owner | File |
@@ -13108,6 +13102,7 @@ transfer queues (A.9), so they never sync.
 | `people` | shared key | store | | |
 | `person_names` | shared key (artist, folded name) | store | | |
 | `person_merges` | shared key | store | | |
+| `person_data_downloaded` | shared key | store | | |
 | `albums` | shared key | store | | |
 | `album_people` | shared key | store | | |
 | `releases` | independent | store | | |
@@ -13572,9 +13567,8 @@ detail:
 | `Import`, `ImportData` | reads the detail: an import couldn't finish, because a file or a picture couldn't be read, or its candidate or the library's artists changed before its write, and importing again works on what now stands; an import that could not look up a person it creates names the person in the detail |
 | `FolderScan` | reads the detail: a watched folder's scan failed, because bae could not read the folder or could not store what it read, and a later scan may succeed |
 | `UnreadablePicture` | picks another picture: the one they added, or the release's file or embedded picture they picked in *Change cover*, is not an image bae can read, and nothing was stored; for a cover, the detail names the file or says that the picture is embedded |
-| `PersonLookupFailed` | tries again later, or removes the credit's record and enters the person by hand: a source of a person that a release editor's save or a link looks up could not be reached, or the download of Discogs' picture of them failed in a way that asking again can pass, so the write stored nothing; the line names the person and the detail names the source (§2.3, "A person's data") |
 | `CatalogLookupFailed` | tries again later: MusicBrainz, Discogs, Wikidata or the Cover Art Archive did not answer a lookup, or the service that serves a picture did not give it (the Cover Art Archive, Discogs, Wikimedia Commons, or else the address's host), and the line names which one and says whether bae could not reach it, it did not answer in time or it returned an error, as it does for an address that serves no picture where bae needs one; the detail gives the cause |
-| `CatalogAnswerUnreadable` | reads the detail: MusicBrainz, Discogs, Wikidata or the Cover Art Archive answered with something bae cannot read, or the service that serves a picture sent bytes that are no image, and the line names which one; a release editor's save or a link that stored nothing because Discogs' picture of a person it looks up is no image names the person in the detail |
+| `CatalogAnswerUnreadable` | reads the detail: MusicBrainz, Discogs, Wikidata or the Cover Art Archive answered with something bae cannot read, or the service that serves a picture sent bytes that are no image, and the line names which one |
 | `PlaylistGone` | stops: the playlist they changed was deleted, as from another device, and nothing was written |
 | `PlaylistEntryGone` | looks at the playlist as it now stands: a track the change names, such as the track dragged or the one it was dropped beside, is no longer in the playlist, and nothing was written |
 | `TypedRowGone` | looks at the labels, barcodes and tracks as they now stand: the label's, barcode's or track's row they typed in is gone, and nothing was written (§3.6) |
@@ -13635,7 +13629,7 @@ Every other category offers its detail with its message.
 An error offers *Retry* only when making the same call again can get past
 it (§9.6): `DatabaseBusy`, `DiskFull`, `CandidateBeingIdentified`,
 `StorageSetupFinishing`, `ChangedMeanwhile`, `Import`, `FolderScan`,
-`PersonLookupFailed`, `CatalogLookupFailed`, `Network`, `KeyringLocked`,
+`CatalogLookupFailed`, `Network`, `KeyringLocked`,
 `Credentials`, `Membership`, `AirPlayBusy`, `AirPlayBackOff`,
 `AirPlayUnreachable`, a `GroupingBlocked`
 waiting on a download, and a `Storage`, `StorageCheck` or `S3VersioningUnknown` whose

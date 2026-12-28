@@ -32,7 +32,6 @@ pub(crate) struct CastLibrary {
     files: coven::FileBudget,
     track_streams: TrackStreams,
     preferences: PreferencesRow,
-    profiles: Profiles,
 }
 
 impl Drop for CastLibrary {
@@ -95,7 +94,6 @@ impl CastLibrary {
             files,
             track_streams,
             preferences: PreferencesRow::new(store.clone()),
-            profiles,
             store,
         };
         (library, folder)
@@ -197,7 +195,6 @@ impl CastLibrary {
                 store.clone(),
                 diagnostics.clone(),
             ),
-            self.profiles.clone(),
             diagnostics,
             bae_import::tables::ImportTables::new(store.clone()),
             bae_import::import_list::ImportList::new(store.clone()),

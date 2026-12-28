@@ -56,6 +56,8 @@ struct Parts {
     /// Casting: the receivers bae finds, and the cast under way with the
     /// session server that serves it.
     cast: Arc<bae_cast::CastController>,
+    /// The downloads of the data of the library's people.
+    person_downloads: bae_records::PersonDownloads,
     /// The import service, which also owns the identify driver and the
     /// extraction feeding it: one of each per library, reached through it.
     #[cfg(desktop)]
@@ -99,6 +101,7 @@ impl Drop for Parts {
     fn drop(&mut self) {
         // Before playback's join, whose thread may be waiting on a receiver.
         self.cast.end_receiver_waits();
+        self.person_downloads.stop();
         self.playback.stop_and_join();
         #[cfg(desktop)]
         {
@@ -136,6 +139,7 @@ impl OpenLibrary {
         playback: PlaybackHandle,
         cast_picker: bae_playback::renderer::CastPicker,
         cast: Arc<bae_cast::CastController>,
+        person_downloads: bae_records::PersonDownloads,
         #[cfg(desktop)] import: ImportServiceHandle,
         #[cfg(desktop)] identification: IdentificationHandle,
         #[cfg(desktop)] release_editor: bae_import::ReleaseEditor,
@@ -163,6 +167,7 @@ impl OpenLibrary {
                 playback,
                 cast_picker,
                 cast,
+                person_downloads,
                 #[cfg(desktop)]
                 import,
                 #[cfg(desktop)]
@@ -242,6 +247,10 @@ impl OpenLibrary {
 
     pub fn cast_picker(&self) -> &bae_playback::renderer::CastPicker {
         &self.parts.cast_picker
+    }
+
+    pub fn person_downloads(&self) -> &bae_records::PersonDownloads {
+        &self.parts.person_downloads
     }
 
     pub fn cast_output(&self) -> Arc<dyn CastOutput> {
@@ -337,6 +346,8 @@ impl OpenLibrary {
         self.parts.playback.shutdown().await;
         // After playback, which ends a cast under way on its receiver.
         self.parts.cast.close().await;
+        // Before the store closes: a download ends its write first.
+        self.parts.person_downloads.close().await;
         #[cfg(desktop)]
         {
             steps(ClosingStep::StoppingImports);

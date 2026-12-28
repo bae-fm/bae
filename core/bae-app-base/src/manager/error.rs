@@ -97,11 +97,6 @@ pub enum LibraryError {
     /// be decoded or resized, or is a file of a type that makes no cover.
     #[error("the picture failed: {detail}")]
     PictureImage { detail: String },
-    /// What a person a write fills is filled with could not be fetched: a
-    /// source they link could not be reached, or Discogs' picture of them
-    /// could not be had. The write wrote nothing.
-    #[error(transparent)]
-    PersonLookup(bae_catalogs::person_fill::PersonLookupFailed),
     #[error("Playback error: {0}")]
     Playback(String),
     /// Work asked of a library after it closed; nothing of it started.
@@ -183,7 +178,6 @@ impl TypedError for LibraryError {
                 PrimaryRelease,
                 PersonEdit,
                 PictureImage,
-                PersonLookup,
                 Playback,
                 Closed,
                 Internal,
@@ -218,7 +212,6 @@ impl TypedError for LibraryError {
             Self::RefusedInviteDismiss(error) => error.record(fields),
             Self::PrimaryRelease(error) => error.record(fields),
             Self::PersonEdit(error) => error.record(fields),
-            Self::PersonLookup(error) => error.record(fields),
             Self::Keyring(error) => fields.cause(error),
             Self::AppDir(error) | Self::RemovedLibraryFiles(error) => error.record(fields),
             Self::Preferences(error) => error.record(fields),
@@ -427,7 +420,6 @@ impl LibraryError {
                 write_error_category(error, person_edit_refusal_category)
             }
             LibraryError::PictureImage { .. } => C::UnreadablePicture,
-            LibraryError::PersonLookup(failed) => failed.category(),
             LibraryError::Deletion(error) => write_error_category(error, deletion_refusal_category),
             LibraryError::ImageWrite(error) => {
                 write_error_category(error, image_write_refusal_category)
@@ -674,8 +666,7 @@ fn person_edit_refusal_category(
         bae_records::PersonEditRefusal::PersonMissing(_)
         | bae_records::PersonEditRefusal::PictureMissing { .. }
         | bae_records::PersonEditRefusal::CatalogRecordTaken { .. }
-        | bae_records::PersonEditRefusal::OtherNameMissing { .. }
-        | bae_records::PersonEditRefusal::PeopleChanged => {
+        | bae_records::PersonEditRefusal::OtherNameMissing { .. } => {
             bae_diagnostics::UiErrorCategory::ChangedMeanwhile
         }
         bae_records::PersonEditRefusal::SamePerson(_)
@@ -720,18 +711,6 @@ impl From<bae_import::ImportError> for LibraryError {
         match error {
             bae_import::ImportError::Database(error) => LibraryError::Database(error),
             other => LibraryError::Import(Box::new(other)),
-        }
-    }
-}
-
-/// What a write's people are filled with could not be had: one person's
-/// sources could not give it, or the library could not say who the write
-/// creates.
-impl From<bae_records::FillFetchError> for LibraryError {
-    fn from(error: bae_records::FillFetchError) -> Self {
-        match error {
-            bae_records::FillFetchError::Person(failed) => Self::PersonLookup(failed),
-            bae_records::FillFetchError::Library(error) => error.into(),
         }
     }
 }

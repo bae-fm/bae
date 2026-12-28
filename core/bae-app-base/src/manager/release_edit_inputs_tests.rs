@@ -71,10 +71,7 @@ async fn an_edit_reads_its_inputs_once_and_its_write_refuses_a_changed_release()
 
     let stale = unchanged(inputs).await;
     assert!(matches!(stale, Err(bae_records::ReleaseEditRefusal::Stale)), "{stale:?}");
-    let refused = manager
-        .records
-        .update_release_metadata_user_edit(metadata, read, bae_records::PeopleFillsWrite::default())
-        .await;
+    let refused = manager.records.update_release_metadata_user_edit(metadata, read).await;
     assert!(
         matches!(
             refused,

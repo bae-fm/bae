@@ -44,17 +44,3 @@ fn a_transfer_that_met_a_full_disk_answers_as_one() {
 fn an_import_that_met_a_full_disk_answers_as_one() {
     assert_answers_a_full_disk(ImportError::Database(bae_store::DbError::Io(full_disk())));
 }
-
-#[test]
-fn a_person_lookup_that_met_a_full_disk_answers_as_one() {
-    use bae_catalogs::person_fill::{PersonFetchError, PersonLookupFailed, PictureFetchError};
-
-    let picture = bae_diagnostics::CategorizedError::new(
-        bae_diagnostics::UiErrorCategory::Internal,
-        full_disk(),
-    );
-    assert_answers_a_full_disk(bae_import::ReleaseEditError::PersonLookup(PersonLookupFailed {
-        name: "Test Person".to_string(),
-        failure: PersonFetchError::Picture(PictureFetchError::Image(picture)),
-    }));
-}

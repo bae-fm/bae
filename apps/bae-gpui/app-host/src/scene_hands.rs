@@ -135,14 +135,6 @@ impl<'a> SceneHands<'a> {
         self.settle_holding(call)
     }
 
-    /// Clicks `label` for a write whose `call` core keeps running, which the picture shows, and
-    /// waits for the app to settle around it.
-    pub fn press_keeping_running(&mut self, label: &str, call: &str) -> gpui::Result<()> {
-        self.host.line.hold(call);
-        self.running.push(call.to_owned());
-        self.press(label)
-    }
-
     /// Waits for the app to settle around the running command whose `call` the fixture holds.
     pub fn settle_holding(&mut self, call: &str) -> gpui::Result<()> {
         self.running.push(call.to_owned());

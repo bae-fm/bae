@@ -50,13 +50,6 @@ pub enum UiErrorCategory {
     FolderScan,
     /// A picture given to bae is not an image it can read.
     UnreadablePicture,
-    /// A write that looks up a person it creates or links could not get
-    /// their data: a source they link could not be reached, or Discogs'
-    /// picture of them could not be fetched. The line names the person, by
-    /// the name the write gives them.
-    PersonLookupFailed {
-        person: String,
-    },
     /// A catalog, or an archive bae reads its pictures from, did not answer a
     /// lookup, or the service that serves a picture did not give it. The line
     /// names it by `catalog`, its own name, which is the same in every

@@ -3,7 +3,6 @@
 //! kept for the person.
 
 use super::*;
-use crate::person_record_link::BridgePersonRecordLink;
 use crate::types::BridgePersonEditText;
 use bae_catalogs::artist_search::CatalogSearchState;
 use bae_catalogs::catalog::LookupCatalog;
@@ -250,67 +249,18 @@ impl PeopleServices {
         Ok(AnswerWatch::new(states, stop, panics, NoLibraryRead::default(), shown))
     }
 
-    /// Link the person `person_id` to the record `record_id` in `catalog`. A
-    /// person that takes the record has what its sources give fetched first,
-    /// through the session a person's page asks, and stored in the same
-    /// write. While MusicBrainz keeps the fetch waiting by turning everyone
-    /// away, `link` says so.
+    /// Link the person `person_id` to the record `record_id` in `catalog`.
+    /// bae then downloads what the record's sources give.
     pub(crate) async fn link_person_catalog_record(
         &self,
         person_id: &str,
         catalog: LookupCatalog,
         record_id: &str,
-        link: Option<&BridgePersonRecordLink>,
     ) -> Result<(), PersonCatalogError> {
-        let session = self.person_catalog_session().await?;
-        let records = self.library.records();
-        let fill = match records
-            .linked_person_to_fill(person_id, catalog, record_id)
-            .await
-            .map_err(bae_app_base::LibraryError::from)?
-        {
-            Some(target) => {
-                let languages = self
-                    .library
-                    .profiles()
-                    .library_languages()
-                    .await
-                    .map_err(bae_app_base::LibraryError::from)?;
-                let fetch = |class| {
-                    records.fetch_people_fills(
-                        session.clone(),
-                        std::sync::Arc::new(self.library.remote_images().clone()),
-                        self.library.diagnostics(),
-                        languages,
-                        vec![target],
-                        class,
-                    )
-                };
-                let fills = match link {
-                    Some(link) => {
-                        let (class, work) = CallClass::REQUESTED.in_work(|| session.new_work());
-                        let say = |waiting| {
-                            link.say_waiting(waiting);
-                            std::future::ready(Ok::<(), std::convert::Infallible>(()))
-                        };
-                        let Ok((fills, _)) =
-                            session.saying_musicbrainz_waits(work, fetch(class), say).await;
-                        link.say_waiting(false);
-                        fills
-                    }
-                    None => fetch(CallClass::REQUESTED).await,
-                }
-                .map_err(bae_app_base::LibraryError::from)?;
-                Some(bae_records::PeopleFillsWrite::new(
-                    fills,
-                    &**self.library.ids(),
-                    self.library.store().now_utc(),
-                ))
-            }
-            None => None,
-        };
-        Ok(records
-            .link_person_catalog_record(person_id, catalog, record_id, fill)
+        Ok(self
+            .library
+            .records()
+            .link_person_catalog_record(person_id, catalog, record_id)
             .await
             .map_err(bae_app_base::LibraryError::from)?)
     }

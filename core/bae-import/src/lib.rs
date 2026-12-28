@@ -113,12 +113,8 @@ pub(crate) struct ImportServices {
     list: import_list::ImportList,
     /// The catalogs as this library may ask them.
     catalogs: CatalogSessions,
-    /// The provider images candidates' covers and new artists' pictures are
-    /// fetched through.
+    /// The provider images candidates' covers are fetched through.
     remote_images: bae_local_cache::images::RemoteImageCache,
-    /// The library's profiles, whose languages an import looks up its new
-    /// people in.
-    profiles: bae_members::Profiles,
     clock: coven::ClockRef,
     ids: coven::IdSourceRef,
     /// The installation's budget of open files, which every read of a file
@@ -152,7 +148,6 @@ impl ImportServices {
         cover_lists: bae_records::ReleaseCoverLists,
         catalogs: CatalogSessions,
         remote_images: bae_local_cache::images::RemoteImageCache,
-        profiles: bae_members::Profiles,
         tables: tables::ImportTables,
         list: import_list::ImportList,
         clock: coven::ClockRef,
@@ -171,7 +166,6 @@ impl ImportServices {
             cover_lists,
             catalogs,
             remote_images,
-            profiles,
             clock,
             ids,
             files,
@@ -220,7 +214,6 @@ pub use bae_import_base::mapping::mapping_tracks;
 pub use bae_import_base::mapping::{
     file_name, FileAudition, MappingFile, MappingFileRow, MappingImage, MappingRole, MappingTable,
 };
-pub use bae_import_base::release_save::{ReleaseSaveId, ReleaseSaveWait};
 pub use bae_import_base::session::{MetadataPresentation, PaneCommand, PaneFailure, PaneOutcome};
 #[cfg(any(test, feature = "test-utils"))]
 pub use bae_import_list::TEST_SCHEMA;

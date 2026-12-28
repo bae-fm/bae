@@ -355,12 +355,7 @@ async fn test_editor_moves_a_sheet_to_a_disc_that_holds_other_tracks() {
     assert!(moved.changed());
 
     editor
-        .save_release_edit(
-            moved,
-            bae_import::GonePick::Refuse,
-            bae_import::LostTrackData::Refuse,
-            None,
-        )
+        .save_release_edit(moved, bae_import::GonePick::Refuse, bae_import::LostTrackData::Refuse)
         .await
         .expect("save the form");
 

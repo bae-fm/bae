@@ -34,7 +34,7 @@ pub use parts::ReleaseEditParts;
 
 use crate::*;
 use bae_catalogs::rate_limiter::CallClass;
-use bae_records::{DbAlbum, DbPerson};
+use bae_records::DbAlbum;
 use bae_store::Store;
 
 /// The live read of one part of a release editor: the request is the form
@@ -49,18 +49,11 @@ pub type LiveReleaseEditPart<Part> = bae_store::live_query::LiveRead<Option<Rele
 pub struct ReleaseEditor {
     store: Store,
     records: bae_records::Records,
-    /// The library's languages, which a person a save creates is filled in.
-    profiles: bae_members::Profiles,
     /// The import's tables, which read each editor's form and hold the sheet
     /// bindings a release's identity is read with.
     import_tables: tables::ImportTables,
     /// Where an applied catalog release is read.
     release_reads: ReleaseReads,
-    /// The catalogs a save that creates people asks what they are filled
-    /// with.
-    catalogs: CatalogSessions,
-    /// Where a person's picture a save fills them with is fetched.
-    remote_images: bae_local_cache::images::RemoteImageCache,
     /// The installation's budget of open files, which a save's reads of the
     /// release's files take their places from.
     files: coven::FileBudget,
@@ -78,11 +71,8 @@ impl ReleaseEditor {
     pub fn new(
         store: Store,
         records: bae_records::Records,
-        profiles: bae_members::Profiles,
         import_tables: tables::ImportTables,
         release_reads: ReleaseReads,
-        catalogs: CatalogSessions,
-        remote_images: bae_local_cache::images::RemoteImageCache,
         files: coven::FileBudget,
         loudness_parallelism: std::num::NonZeroUsize,
         diagnostics: bae_diagnostics::Diagnostics,
@@ -94,11 +84,8 @@ impl ReleaseEditor {
         Self {
             store,
             records,
-            profiles,
             import_tables,
             release_reads,
-            catalogs,
-            remote_images,
             files,
             loudness_parallelism,
             diagnostics,
@@ -107,73 +94,6 @@ impl ReleaseEditor {
             ids,
             closing,
         }
-    }
-
-    /// What a write of `credits`, with `picked` and `gone` as the write takes
-    /// them, stores for the people it creates, fetched as the library stands
-    /// now: what the sources give each one who links a catalog record (§2.3,
-    /// "A person's data"), asked in the library's languages, in `class`.
-    async fn new_people_fills(
-        &self,
-        credits: &[DbPerson],
-        picked: &[String],
-        gone: bae_records::GonePicked,
-        class: CallClass,
-    ) -> Result<bae_records::PeopleFillsWrite, ReleaseEditError> {
-        let targets = self.records.people_to_fill(credits, picked, gone).await?;
-        if targets.is_empty() {
-            return Ok(bae_records::PeopleFillsWrite::default());
-        }
-        let fills = crate::service::person_fills::fetch_people_fills::<ReleaseEditError>(
-            &self.catalogs,
-            &self.records,
-            &self.profiles,
-            &self.remote_images,
-            &self.diagnostics,
-            targets,
-            class,
-        )
-        .await?;
-        Ok(bae_records::PeopleFillsWrite::new(fills, &*self.ids, self.store.now_utc()))
-    }
-
-    /// The id of a new save of a release that a screen shows.
-    pub fn new_release_save(&self) -> ReleaseSaveId {
-        ReleaseSaveId::new(self.ids.as_ref())
-    }
-
-    /// Whether `save` waits on a busy MusicBrainz. It sends the first value at
-    /// once and a new value after each write that changes it. Closing the
-    /// library ends it.
-    pub fn subscribe_release_save_wait(
-        &self,
-        save: &ReleaseSaveId,
-    ) -> bae_store::live_query::LiveValues<bool> {
-        bae_store::live_query::LiveValues::new(
-            self.import_tables.subscribe_release_save_wait(save),
-            self.closing.child_token(),
-            self.diagnostics.bug_sink(),
-            self.store.undelivered_changes(),
-        )
-    }
-
-    /// [`Self::new_people_fills`] for a save: the lookups are one piece of
-    /// work, whose wait on a busy MusicBrainz `wait`'s row says when a screen
-    /// follows the save, and which `wait` stops.
-    async fn save_people_fills(
-        &self,
-        credits: &[DbPerson],
-        picked: &[String],
-        gone: bae_records::GonePicked,
-        wait: Option<&ReleaseSaveWait>,
-    ) -> Result<bae_records::PeopleFillsWrite, ReleaseEditError> {
-        let (class, work) = CallClass::REQUESTED.in_work(|| self.catalogs.new_work());
-        let lookup = self.new_people_fills(credits, picked, gone, class);
-        let looked_up = self
-            .release_reads
-            .during_save_lookup::<_, ReleaseEditError>(wait, work, lookup)
-            .await?;
-        looked_up.ok_or(ReleaseEditError::Stopped)?
     }
 
     /// The audio a catalog release is read against for the library release
@@ -374,16 +294,11 @@ impl ReleaseEditor {
     /// picked artists and album: it reads the save's inputs, the artists and
     /// the album as they stand, so no write lands between the checks and the
     /// rows.
-    ///
-    /// While the save looks up the people it creates, `wait`, of a save that
-    /// a screen follows, hears of a busy MusicBrainz and can stop the save,
-    /// which then fails with [`ReleaseEditError::Stopped`], writing nothing.
     pub async fn save_release_edit(
         &self,
         form: ReleaseEditForm,
         gone: GonePick,
         lost: LostTrackData,
-        wait: Option<&ReleaseSaveWait>,
     ) -> Result<ReleaseEditForm, ReleaseEditError> {
         let release_id = form.release_id.clone();
         let shaped = form.edit.shape()?;
@@ -444,8 +359,6 @@ impl ReleaseEditor {
             };
         let saved =
             move |sql: &bae_store::WriteContext<'_>| tables::release_edit_form_on(sql, &saved_id);
-        let (credits, picked) = plan.credits();
-        let fills = self.save_people_fills(credits, picked, gone.people(), wait).await?;
         self.records
             .save_release_edit_atomic(
                 plan,
@@ -455,7 +368,6 @@ impl ReleaseEditor {
                 rebound,
                 sheet_decisions,
                 saved,
-                fills,
             )
             .await
             .map_err(|error| release_edit_save_error(error, &release_id))
@@ -619,7 +531,6 @@ fn release_edit_save_error(
         R::Stale => ReleaseEditError::Stale { release_id: release_id.to_string() },
         R::Gone => ReleaseEditError::release_missing(release_id),
         R::AlbumGone { album_id } => ReleaseEditError::AlbumMissing { album_id },
-        R::PeopleChanged => ReleaseEditError::PeopleChanged,
         R::Identity(refusal) => ReleaseEditError::Identity(refusal),
     })
 }

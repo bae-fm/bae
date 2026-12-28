@@ -1,8 +1,7 @@
 use std::{future::Future, sync::Arc};
 
-use bae_bridge_people::{BridgeKeptName, BridgePeople, BridgePersonEdit, BridgePersonRecordLink};
+use bae_bridge_people::{BridgeKeptName, BridgePeople, BridgePersonEdit};
 use bae_bridge_shared::{BridgeError, BridgeLookupCatalog};
-use bae_gpui_bae_kit_store::{pulled, PulledValues};
 
 use crate::PersonEditDraft;
 
@@ -27,17 +26,12 @@ pub trait PersonWrites: Sized + Send + Sync + 'static {
         person_id: String,
         picture_id: String,
     ) -> impl Future<Output = Result<(), BridgeError>> + Send;
-    /// One link of a person to a catalog record that a sheet shows as it runs.
-    type Link: Send + 'static;
-    /// A new link, and whether it waits on a busy MusicBrainz, now and as that changes.
-    fn person_record_link(self: &Arc<Self>) -> (Self::Link, Arc<PulledValues<bool>>);
-    /// Link the person to the record, `link` saying while a busy MusicBrainz keeps it waiting.
+    /// Link the person to the record.
     fn link_person_catalog_record(
         self: Arc<Self>,
         person_id: String,
         catalog: BridgeLookupCatalog,
         record_id: String,
-        link: Self::Link,
     ) -> impl Future<Output = Result<(), BridgeError>> + Send;
     fn keep_person_source_picture(
         self: Arc<Self>,
@@ -100,23 +94,13 @@ impl PersonWrites for BridgePeople {
         BridgePeople::remove_person_picture(self, person_id, picture_id).await
     }
 
-    type Link = Arc<BridgePersonRecordLink>;
-
-    fn person_record_link(self: &Arc<Self>) -> (Self::Link, Arc<PulledValues<bool>>) {
-        let link = BridgePeople::person_record_link(self);
-        let waits = pulled!(self.subscribe_person_record_link_wait(link.clone()));
-        (link, waits)
-    }
-
     async fn link_person_catalog_record(
         self: Arc<Self>,
         person_id: String,
         catalog: BridgeLookupCatalog,
         record_id: String,
-        link: Self::Link,
     ) -> Result<(), BridgeError> {
-        BridgePeople::link_person_catalog_record(self, person_id, catalog, record_id, Some(link))
-            .await
+        BridgePeople::link_person_catalog_record(self, person_id, catalog, record_id).await
     }
 
     async fn keep_person_source_picture(

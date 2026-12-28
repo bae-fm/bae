@@ -1,0 +1,201 @@
+//! The downloads of the queued people's data: what they store, a source that
+//! is down asked again after a wait, and a library closed in between.
+
+use super::*;
+use crate::test_fixtures::library::RecordsFixture;
+use bae_catalogs::catalog::LookupCatalog;
+use bae_catalogs::fake_catalogs::FakeCatalogs;
+use bae_catalogs::providers::{Awaiting, Providers};
+use bae_catalogs::remote_image::RemoteImage;
+use bae_util::content_type::ContentType;
+use bae_util::test_channels::HANG_GUARD;
+
+const PERSON: &str = "1a000000-0000-4000-8000-000000000001";
+const DISCOGS_ID: &str = "4242";
+const PICTURE: &str = "https://img.example.test/person.png";
+
+/// The fakes as a session asks them, with a Discogs key, in English.
+struct FakeSources {
+    fakes: Arc<FakeCatalogs>,
+    providers: Providers,
+}
+
+#[async_trait::async_trait]
+impl DownloadSources for FakeSources {
+    async fn session(&self) -> Result<CatalogSession, CategorizedError> {
+        Ok(CatalogSession::new(
+            Some(Arc::new(self.fakes.discogs_client("test-discogs-token"))),
+            vec![LookupCatalog::MusicBrainz, LookupCatalog::Discogs],
+            self.providers.clone(),
+        ))
+    }
+
+    async fn languages(&self) -> Result<Vec<String>, DbError> {
+        Ok(vec!["en".to_string()])
+    }
+
+    fn new_work(&self) -> CallWork {
+        self.providers.new_work()
+    }
+
+    fn await_work(&self, works: &BTreeSet<CallWork>) {
+        self.providers.await_work(Awaiting::PersonDownloads, works);
+    }
+}
+
+/// An image host that serves a picture larger than bae stores at [`PICTURE`].
+struct FakeImages;
+
+#[async_trait::async_trait]
+impl PictureImages for FakeImages {
+    async fn fetch(&self, url: &str) -> Result<Option<RemoteImage>, CategorizedError> {
+        assert_eq!(url, PICTURE);
+        let image = image::RgbImage::from_pixel(1200, 800, image::Rgb([90, 30, 160]));
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::ImageRgb8(image)
+            .write_to(&mut bytes, image::ImageFormat::Png)
+            .expect("the picture encodes");
+        Ok(Some(RemoteImage { bytes: bytes.into_inner(), content_type: ContentType::Png }))
+    }
+}
+
+/// A library of one person who links a Discogs artist and is queued.
+struct Queued {
+    store: bae_store::Store,
+    records: Records,
+    fakes: Arc<FakeCatalogs>,
+    clock: Arc<coven::FixedClock>,
+    _folder: bae_util::test_files::TestFolder,
+}
+
+impl Queued {
+    async fn new() -> Self {
+        let (store, folder) =
+            bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
+        let records = crate::test_fixtures::test_records(&store);
+        RecordsFixture::new().artist(PERSON, "Some Name").write(&records).await;
+        records
+            .link_person_catalog_record(PERSON, LookupCatalog::Discogs, DISCOGS_ID)
+            .await
+            .unwrap();
+        let clock = Arc::new(coven::FixedClock::new(std::time::UNIX_EPOCH));
+        let fakes = Arc::new(FakeCatalogs::offline());
+        Self { store, records, fakes, clock, _folder: folder }
+    }
+
+    /// Start the downloads, as opening the library does.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "test code: it takes the runtime the test runs on"
+    )]
+    fn start_downloads(&self) -> PersonDownloads {
+        PersonDownloads::start(
+            self.records.clone(),
+            Arc::new(FakeSources { fakes: self.fakes.clone(), providers: self.fakes.providers() }),
+            Arc::new(FakeImages),
+            Diagnostics::noop(),
+            self.clock.clone(),
+            tokio::runtime::Handle::current(),
+            CancellationToken::new(),
+        )
+    }
+
+    /// Discogs answers the person with a bio and a picture.
+    fn answer(&self) {
+        self.fakes.seed_discogs_artist(
+            DISCOGS_ID,
+            serde_json::json!({
+                "id": 4242,
+                "name": "Some Name",
+                "profile": "A person made up for tests.",
+                "images": [{ "type": "primary", "uri": PICTURE }],
+            })
+            .to_string(),
+        );
+    }
+
+    /// Wait until the queue holds nobody.
+    async fn downloaded(&self) {
+        let mut queue = self.store.results(self.records.follow_download_queue());
+        tokio::time::timeout(HANG_GUARD, async {
+            loop {
+                let event = queue.next().await.expect("the queue is followed");
+                if event.result.expect("the queue reads").is_none() {
+                    return;
+                }
+            }
+        })
+        .await
+        .expect("the person is downloaded");
+    }
+
+    async fn bios(&self) -> Vec<String> {
+        crate::test_fixtures::person_fills::texts_of(&self.store, PERSON)
+            .await
+            .into_iter()
+            .filter_map(|text| text.bio.map(|bio| bio.text))
+            .collect()
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_queued_persons_data_is_downloaded_and_stored() {
+    let library = Queued::new().await;
+    library.answer();
+
+    let downloads = library.start_downloads();
+    library.downloaded().await;
+
+    assert_eq!(library.bios().await, ["A person made up for tests."]);
+    let picture = library
+        .records
+        .library_image_file(PERSON, &crate::LibraryImageType::Artist)
+        .await
+        .unwrap()
+        .expect("the person has a picture");
+    let stored = library.store.read_file(&picture, &bae_util::test_files::lease()).await.unwrap();
+    let stored = image::load_from_memory(&stored).expect("the stored picture decodes");
+    assert_eq!((stored.width(), stored.height()), (600, 400));
+    downloads.close().await;
+}
+
+/// A source that is down keeps the person queued, and bae asks it again once
+/// the wait has passed.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_source_that_was_down_is_asked_again_after_a_wait() {
+    let library = Queued::new().await;
+    library.fakes.seed_discogs_artist_refused(DISCOGS_ID);
+    let downloads = library.start_downloads();
+    let (_, end) = tokio::time::timeout(HANG_GUARD, library.clock.sleep_begun_after(0))
+        .await
+        .expect("the worker waits before it asks again");
+    assert_eq!(library.records.queued_downloads_for_test().await, [PERSON]);
+    assert!(library.bios().await.is_empty());
+
+    library.answer();
+    library.clock.advance(end - coven::Clock::elapsed(&*library.clock));
+    library.downloaded().await;
+
+    assert_eq!(library.bios().await, ["A person made up for tests."]);
+    downloads.close().await;
+}
+
+/// A library closed while a source is down loses no person: opening it again
+/// asks at once.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_library_opened_again_downloads_the_people_still_queued() {
+    let library = Queued::new().await;
+    library.fakes.seed_discogs_artist_refused(DISCOGS_ID);
+    let downloads = library.start_downloads();
+    tokio::time::timeout(HANG_GUARD, library.clock.sleep_begun_after(0))
+        .await
+        .expect("the worker waits before it asks again");
+    downloads.close().await;
+
+    library.answer();
+    let downloads = library.start_downloads();
+    library.downloaded().await;
+
+    assert_eq!(library.bios().await, ["A person made up for tests."]);
+    downloads.close().await;
+}

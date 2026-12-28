@@ -20,7 +20,6 @@ pub enum UiErrorClass {
     ImportData,
     FolderScan,
     UnreadablePicture,
-    PersonLookupFailed,
     CatalogLookupFailed,
     CatalogAnswerUnreadable,
     DiscogsKeyMissing,
@@ -85,7 +84,7 @@ pub enum UiErrorClass {
 
 impl UiErrorClass {
     /// Every class, each once.
-    const ALL: [Self; 74] = [
+    const ALL: [Self; 73] = [
         Self::Database,
         Self::DatabaseBusy,
         Self::DatabaseDamaged,
@@ -99,7 +98,6 @@ impl UiErrorClass {
         Self::ImportData,
         Self::FolderScan,
         Self::UnreadablePicture,
-        Self::PersonLookupFailed,
         Self::CatalogLookupFailed,
         Self::CatalogAnswerUnreadable,
         Self::DiscogsKeyMissing,
@@ -178,7 +176,6 @@ impl UiErrorClass {
             Self::ImportData => "import_data",
             Self::FolderScan => "folder_scan",
             Self::UnreadablePicture => "unreadable_picture",
-            Self::PersonLookupFailed => "person_lookup_failed",
             Self::CatalogLookupFailed => "catalog_lookup_failed",
             Self::DiscogsKeyMissing => "discogs_key_missing",
             Self::CatalogAnswerUnreadable => "catalog_answer_unreadable",
@@ -270,9 +267,6 @@ impl UiErrorClass {
             | Self::FolderScan
             // Why the picture could not be decoded.
             | Self::UnreadablePicture
-            // The source that could not be reached, or why Discogs' picture
-            // could not be had.
-            | Self::PersonLookupFailed
             // The status the catalog answered with, or what stopped the request.
             | Self::CatalogLookupFailed
             // What in the answer couldn't be read.
@@ -380,7 +374,6 @@ impl UiErrorCategory {
             Self::ImportData => K::ImportData,
             Self::FolderScan => K::FolderScan,
             Self::UnreadablePicture => K::UnreadablePicture,
-            Self::PersonLookupFailed { .. } => K::PersonLookupFailed,
             Self::CatalogLookupFailed { .. } => K::CatalogLookupFailed,
             Self::DiscogsKeyMissing => K::DiscogsKeyMissing,
             Self::CatalogAnswerUnreadable { .. } => K::CatalogAnswerUnreadable,
@@ -507,7 +500,6 @@ impl UiErrorCategory {
             | K::StorageCheck
             | K::S3VersioningUnknown
             | K::S3VersioningUnsupported
-            | K::PersonLookupFailed
             | K::CatalogLookupFailed
             | K::CatalogAnswerUnreadable
             | K::AirPlayPairingFailed

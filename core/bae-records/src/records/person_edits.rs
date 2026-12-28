@@ -41,11 +41,6 @@ pub enum PersonEditRefusal {
     /// no source for it: every bio comes from a source.
     #[error("the bio in {0:?} comes from no source")]
     BioWithoutSource(String),
-    /// A link gave the artist a record, and what was fetched for the artist
-    /// as linking it was fetched for no such change: another write linked
-    /// or merged the artist after the fetch.
-    #[error("the artist changed while their data was fetched")]
-    PeopleChanged,
 }
 
 kind_only_error!(PersonEditRefusal {
@@ -58,7 +53,6 @@ kind_only_error!(PersonEditRefusal {
     InvalidLanguage,
     OtherNameMissing,
     BioWithoutSource,
-    PeopleChanged,
 });
 
 /// Why a person's change to an artist did not commit.
@@ -232,15 +226,14 @@ impl Records {
     }
 }
 
-// The artist `artist`'s name and the catalog ids it holds.
+// The catalog ids the artist `artist` holds.
 coven::read!(
     ArtistRecords(artist: String) {
-        name: String,
         discogs_artist_id: Option<String>,
         musicbrainz_artist_id: Option<String>,
     },
     r#"
-    SELECT artist.name, artist.discogs_artist_id, artist.musicbrainz_artist_id
+    SELECT artist.discogs_artist_id, artist.musicbrainz_artist_id
     FROM people AS artist
     WHERE artist.id = :artist
 "#

@@ -160,11 +160,7 @@ async fn the_head_names_the_person_and_links_their_catalog_records() {
     assert!(found.linked.is_empty());
     assert_eq!(found.unlinked, [BridgeLookupCatalog::MusicBrainz, BridgeLookupCatalog::Discogs]);
     test_records(&db)
-        .link_person_catalog_record_for_test(
-            PERSON,
-            bae_catalogs::catalog::LookupCatalog::Discogs,
-            "77",
-        )
+        .link_person_catalog_record(PERSON, bae_catalogs::catalog::LookupCatalog::Discogs, "77")
         .await
         .unwrap();
     let found = head(&db, PERSON).await.expect("a head");
@@ -418,11 +414,11 @@ const PERSON_DISCOGS_ID: &str = "9";
 /// Link `PERSON` to its Discogs record and store the `members` it names.
 async fn store_members(db: &Store, members: Vec<CatalogMembership>) {
     test_records(db)
-        .link_person_catalog_record_for_test(PERSON, LookupCatalog::Discogs, PERSON_DISCOGS_ID)
+        .link_person_catalog_record(PERSON, LookupCatalog::Discogs, PERSON_DISCOGS_ID)
         .await
         .unwrap();
     let memberships = FilledMemberships { members: Some(members), bands: None };
-    let fill = PersonFill { memberships: Some(memberships), ..PersonFill::default() };
+    let fill = PersonFill { memberships, ..PersonFill::default() };
     test_records(db).fill_person_for_test(PERSON, fill).await;
 }
 
@@ -453,7 +449,7 @@ async fn first_member(db: &Store) -> String {
 async fn a_band_lists_its_members_and_a_member_lists_its_bands() {
     let (db, _tmp) = seeded().await;
     test_records(&db)
-        .link_person_catalog_record_for_test(OTHER, LookupCatalog::Discogs, OTHER_DISCOGS_ID)
+        .link_person_catalog_record(OTHER, LookupCatalog::Discogs, OTHER_DISCOGS_ID)
         .await
         .unwrap();
     store_members(

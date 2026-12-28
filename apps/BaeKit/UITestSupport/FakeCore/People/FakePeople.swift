@@ -29,7 +29,6 @@
         private let previewReads = CallLog<FakeMergePreviewRead>()
         private let headReads = CallLog<FakePersonHeadRead>()
         private let sourceMenusReads = CallLog<FakePersonSourceMenusRead>()
-        private let linkWaitReads = CallLog<FakePersonRecordLinkWaitRead>()
         private let artistSearchReads = CallLog<FakeCatalogArtistSearchRead>()
         private let catalogPeopleReads = FakeCatalogPeopleReads()
         private let lists: FakePeopleListReads
@@ -308,31 +307,10 @@
             }
         }
 
-        public override func personRecordLink() -> BridgePersonRecordLink {
-            FakePersonRecordLink()
-        }
-
-        public override func subscribePersonRecordLinkWait(
-            link: BridgePersonRecordLink
-        )
-            -> PersonRecordLinkWaitSubscription
-        {
-            let read = FakePersonRecordLinkWaitRead(line: line)
-            linkWaitReads.record(read)
-            return read
-        }
-
-        /// Makes every link the fake's writes run read as waiting on a busy
-        /// MusicBrainz, or not, which its open waits then owe.
-        public func publishLinkWait(_ waiting: Bool) {
-            for read in linkWaitReads.all { read.owe(waiting) }
-        }
-
         public override func linkPersonCatalogRecord(
             personId: String,
             catalog: BridgeLookupCatalog,
-            recordId: String,
-            link: BridgePersonRecordLink?
+            recordId: String
         ) async throws {
             try await line.write(
                 "linkPersonCatalogRecord",

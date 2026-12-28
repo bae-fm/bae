@@ -5,8 +5,8 @@ use bae_gpui_bae_kit::{
     BridgeCandidateEditField, BridgeCatalogApply, BridgeCatalogApplyStep, BridgeCreditsEdit,
     BridgeDraftAlbum, BridgeEditing, BridgeError, BridgeLabelChange, BridgeMappingFileRow,
     BridgePressingFactEdit, BridgePressingLink, BridgePressingOffers, BridgeRawReleaseEdit,
-    BridgeReleaseEditForm, BridgeReleaseEditHead, BridgeReleaseImage, BridgeReleaseSave,
-    BridgeSheetPlace, BridgeTrackChange, BridgeTrackTableSide, BridgeValidationReason,
+    BridgeReleaseEditForm, BridgeReleaseEditHead, BridgeReleaseImage, BridgeSheetPlace,
+    BridgeTrackChange, BridgeTrackTableSide, BridgeValidationReason,
 };
 use bae_gpui_bae_kit_store::{pulled, PulledValues};
 
@@ -135,8 +135,6 @@ pub struct CatalogApply {
 /// A library release editor's commands and live reads.
 pub trait ReleaseEditing {
     type Form: ReleaseEditForm;
-    /// One save of a form that the app follows.
-    type Save: Clone + 'static;
 
     fn open(&self, release: String) -> ImportAnswer<Self::Form>;
     fn catalog_apply(&self) -> CatalogApply;
@@ -148,15 +146,10 @@ pub trait ReleaseEditing {
     ) -> ImportAnswer<Self::Form>;
     fn apply_file_tags(&self, form: Self::Form) -> ImportAnswer<Self::Form>;
     fn clear(&self, form: Self::Form) -> ImportAnswer<Self::Form>;
-    /// A new save, with whether it waits on a busy MusicBrainz, now and as it changes.
-    fn release_save(&self) -> (Self::Save, Arc<PulledValues<bool>>);
-    /// Stops `save` while it waits, which then writes nothing and fails as cancelled.
-    fn stop_save(&self, save: &Self::Save);
     fn save(
         &self,
         form: Self::Form,
         accepts_track_data_loss: bool,
-        save: Self::Save,
     ) -> ImportAnswer<SavedReleaseEdit<Self::Form>>;
 
     fn head(&self) -> ReleaseEditRead<Self::Form, Option<BridgeReleaseEditHead>>;
@@ -185,7 +178,6 @@ macro_rules! form_read {
 
 impl ReleaseEditing for Arc<BridgeEditing> {
     type Form = Arc<BridgeReleaseEditForm>;
-    type Save = Arc<BridgeReleaseSave>;
 
     fn open(&self, release: String) -> ImportAnswer<Self::Form> {
         Box::pin(self.clone().open_release_edit(release))
@@ -214,26 +206,14 @@ impl ReleaseEditing for Arc<BridgeEditing> {
         Box::pin(self.clone().clear_release_edit(form))
     }
 
-    fn release_save(&self) -> (Self::Save, Arc<PulledValues<bool>>) {
-        let save = BridgeEditing::release_save(self);
-        let waits = pulled!(self.subscribe_release_save_wait(save.clone()));
-        (save, waits)
-    }
-
-    fn stop_save(&self, save: &Self::Save) {
-        save.stop()
-    }
-
     fn save(
         &self,
         form: Self::Form,
         accepts_track_data_loss: bool,
-        save: Self::Save,
     ) -> ImportAnswer<SavedReleaseEdit<Self::Form>> {
         let editing = self.clone();
         Box::pin(async move {
-            let saved =
-                editing.save_release_edit(form, accepts_track_data_loss, Some(save)).await?;
+            let saved = editing.save_release_edit(form, accepts_track_data_loss).await?;
             Ok(SavedReleaseEdit { album_id: saved.album_id, form: saved.form })
         })
     }

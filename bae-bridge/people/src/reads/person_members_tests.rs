@@ -31,7 +31,7 @@ fn member(id: &str, name: &str, instruments: &[&str]) -> CatalogMembership {
 async fn seeded_band() -> (Store, bae_util::test_files::TestFolder) {
     let (db, tmp) = seeded().await;
     test_records(&db)
-        .link_person_catalog_record_for_test(PERSON, LookupCatalog::Discogs, PERSON_DISCOGS_ID)
+        .link_person_catalog_record(PERSON, LookupCatalog::Discogs, PERSON_DISCOGS_ID)
         .await
         .unwrap();
     (db, tmp)
@@ -40,7 +40,7 @@ async fn seeded_band() -> (Store, bae_util::test_files::TestFolder) {
 /// Store `members` as the members of `PERSON`.
 async fn store_members(db: &Store, members: Vec<CatalogMembership>) {
     let memberships = FilledMemberships { members: Some(members), bands: None };
-    let fill = PersonFill { memberships: Some(memberships), ..PersonFill::default() };
+    let fill = PersonFill { memberships, ..PersonFill::default() };
     test_records(db).fill_person_for_test(PERSON, fill).await;
 }
 
@@ -49,7 +49,7 @@ async fn store_members(db: &Store, members: Vec<CatalogMembership>) {
 async fn band() -> (Store, bae_util::test_files::TestFolder) {
     let (db, tmp) = seeded_band().await;
     test_records(&db)
-        .link_person_catalog_record_for_test(OTHER, LookupCatalog::Discogs, OTHER_DISCOGS_ID)
+        .link_person_catalog_record(OTHER, LookupCatalog::Discogs, OTHER_DISCOGS_ID)
         .await
         .unwrap();
     store_members(

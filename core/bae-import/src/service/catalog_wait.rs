@@ -61,4 +61,4 @@ impl ImportService {
 
 #[cfg(test)]
 #[path = "catalog_wait_tests.rs"]
-mod tests;
+pub(crate) mod tests;

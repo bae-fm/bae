@@ -117,15 +117,6 @@ pulled_read! {
 }
 
 pulled_read! {
-    /// Whether a link of a person to a catalog record waits on a busy
-    /// MusicBrainz.
-    PersonRecordLinkWaitSubscription:
-        crate::PersonRecordLinkWaitWatch => bool,
-    converted by |waiting| waiting,
-    built by person_record_link_wait
-}
-
-pulled_read! {
     /// Where the catalogs' search for a name typed into an artist picker
     /// stands, from searching to the people the library doesn't hold.
     CatalogPeopleSubscription:

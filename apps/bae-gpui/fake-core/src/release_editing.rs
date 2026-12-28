@@ -176,10 +176,6 @@ pub struct FakeReleaseEditing {
     steps: RefCell<Weak<PullQueue<Option<BridgeCatalogApplyStep>>>>,
     /// The step that each catalog apply stands at as it starts.
     first_step: Cell<Option<BridgeCatalogApplyStep>>,
-    /// The read of the running save's wait on a busy MusicBrainz.
-    save_waits: RefCell<Weak<PullQueue<bool>>>,
-    /// Whether each save waits on a busy MusicBrainz as it starts.
-    saves_wait: Cell<bool>,
 }
 
 impl FakeReleaseEditing {
@@ -216,8 +212,6 @@ impl FakeReleaseEditing {
             heads: RefCell::default(),
             steps: RefCell::default(),
             first_step: Cell::default(),
-            save_waits: RefCell::default(),
-            saves_wait: Cell::default(),
         })
     }
 
@@ -236,17 +230,6 @@ impl FakeReleaseEditing {
     /// Start each later catalog apply at `step`.
     pub fn start_applies_at(&self, step: BridgeCatalogApplyStep) {
         self.first_step.set(Some(step));
-    }
-
-    /// Start each later save waiting on a busy MusicBrainz.
-    pub fn start_saves_waiting(&self) {
-        self.saves_wait.set(true);
-    }
-
-    /// Say whether the running save waits on a busy MusicBrainz.
-    pub fn publish_save_wait(&self, waits: bool) {
-        let read = self.save_waits.borrow().upgrade().expect("a save runs");
-        read.owe(Ok(waits));
     }
 
     /// Name the step that the running catalog apply is at.
@@ -319,9 +302,6 @@ impl FakeReleaseEditing {
 
 impl ReleaseEditing for FakeReleaseEditing {
     type Form = FakeReleaseEditForm;
-    /// Whether the app stopped the save.
-    type Save = Rc<Cell<bool>>;
-
     fn open(&self, release: String) -> ImportAnswer<FakeReleaseEditForm> {
         if let Some(failure) = self.open_failure.borrow_mut().take() {
             return self.answer("open_release_edit", release, Err(failure));
@@ -371,30 +351,10 @@ impl ReleaseEditing for FakeReleaseEditing {
         self.replace(form, "clear_release_edit", FakeReleaseEdit::Clear)
     }
 
-    fn release_save(&self) -> (Rc<Cell<bool>>, Arc<PulledValues<bool>>) {
-        let source = PullQueue::new(&self.line, "subscribe_release_save_wait");
-        source.owe(Ok(false));
-        self.save_waits.replace(Arc::downgrade(&source));
-        if self.saves_wait.get() {
-            source.owe(Ok(true));
-        }
-        (Rc::default(), PulledValues::map(source, std::convert::identity))
-    }
-
-    /// The stop releases the held save, which then fails as cancelled.
-    fn stop_save(&self, stopped: &Rc<Cell<bool>>) {
-        self.line
-            .record(&RecordedCall::new("release_save.stop", ""))
-            .expect("the fake line records the stop");
-        stopped.set(true);
-        self.line.release("save_release_edit");
-    }
-
     fn save(
         &self,
         form: FakeReleaseEditForm,
         accepts_track_data_loss: bool,
-        stopped: Rc<Cell<bool>>,
     ) -> ImportAnswer<SavedReleaseEdit<FakeReleaseEditForm>> {
         let saved = match self.save.borrow().as_ref() {
             Some(save) => {
@@ -409,9 +369,6 @@ impl ReleaseEditing for FakeReleaseEditing {
         let given = self.given.clone();
         Box::pin(async move {
             line.write("save_release_edit", &arguments, move || {
-                if stopped.get() {
-                    return Err(BridgeError::Cancelled);
-                }
                 if let (Ok(saved), Some((_, opening))) = (&saved, given.borrow_mut().as_mut()) {
                     *opening = saved.form.snapshot.as_ref().clone();
                 }

@@ -150,18 +150,6 @@ fn long_diagnostic_excerpt() {
 }
 
 #[test]
-fn person_lookup_line_names_the_person() {
-    let error = diagnostic(
-        Category::PersonLookupFailed { person: "Test Person".into() },
-        "Test Person's data could not be fetched: Wikipedia could not be asked",
-    );
-    let displayed = error.display_error(&strings("en-US")).expect("lookup error");
-    assert!(displayed.line.contains("Test Person"));
-    assert!(!displayed.line.contains("%@"));
-    assert!(displayed.detail.expect("detail").contains("Wikipedia"));
-}
-
-#[test]
 fn unreadable_catalog_answer_line_names_the_catalog() {
     let error = diagnostic(
         Category::CatalogAnswerUnreadable { catalog: "MusicBrainz".into() },

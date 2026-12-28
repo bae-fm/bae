@@ -9,8 +9,6 @@ When a save reads an audio file, `reading` shows a spinner and the filename befo
 
 While a `save` editor reads a release picked on Find online before it applies it, `applying` shows the line that names the read, with a moving bar, under the action row, and the editor is off as while it reads a file. While MusicBrainz turns everyone away, the line says MusicBrainz is busy.
 
-While a save waits for MusicBrainz, which turns everyone away as it looks up the people the save adds, `saveWaiting` shows the line that says so under the action row, with a moving bar. The editor is off as while it reads a file, but Cancel is on: it stops the save, which writes nothing, and the editor keeps the changes.
-
 Everything else is the same in both:
 
 - **Identify:** Automatic, Search and the ⋯ button that opens the Metadata menu (apply the files' tags, clear the metadata), in a `MacIdentifyBar`.

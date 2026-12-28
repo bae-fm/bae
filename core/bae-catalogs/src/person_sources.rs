@@ -1,8 +1,8 @@
 //! What each source says of a person: MusicBrainz, Discogs, Wikipedia and
 //! Wikimedia Commons, each asked for the person's linked records. A person's
 //! editor asks them when it opens and stores only what the person picks, and
-//! bae asks them when a person joins the library or links a record, and
-//! stores what `person_fill` takes from their answers.
+//! bae asks them when it downloads a person's data, and stores what
+//! `person_fill` takes from their answers.
 //!
 //! The ask publishes every source's state as it stands: still asking,
 //! answered with the values its fields can take (an answer with none is a
@@ -147,6 +147,13 @@ impl SourcesSnapshot {
             sources: asked.into_iter().map(|source| (source, SourceState::Asking)).collect(),
             musicbrainz_busy: false,
         }
+    }
+
+    /// Whether `source` was asked and could not be reached.
+    pub(crate) fn unreachable(&self, source: FetchedSource) -> bool {
+        self.sources
+            .iter()
+            .any(|(known, state)| *known == source && *state == SourceState::Unreachable)
     }
 
     fn publish(&mut self, source: FetchedSource, state: SourceState) {

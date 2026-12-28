@@ -415,7 +415,6 @@ impl ImportTables {
         cover: Option<&bae_records::NewCover>,
         previews: &[bae_records::NewReleasePreview],
         embedded_pictures: &[bae_records::NewEmbeddedPicture],
-        mut fills: bae_records::PeopleFillsWrite,
     ) -> Result<String, ImportCommitError> {
         let album = album.map(|album| (album.row.clone(), album.picked_new));
         let mut release = release.clone();
@@ -438,9 +437,8 @@ impl ImportTables {
         let cover = cover.cloned();
         let previews = previews.to_vec();
         let embedded_pictures = embedded_pictures.to_vec();
-        // The cover's copies and the pictures of the people the import fills
-        // are staged as coven files, which the rows then reference.
-        let fill_pictures = fills.take_pictures();
+        // The cover's copies are staged as coven files, which the rows then
+        // reference.
         let cover_to_stage = cover.clone();
         let previews_to_stage = previews.clone();
         let embedded_to_stage = embedded_pictures.clone();
@@ -461,7 +459,6 @@ impl ImportTables {
             .write_staged(
                 move |w| {
                     let staged_cover = cover_to_stage.as_ref().map(|cover| stage_cover(w, cover));
-                    let person_files = fill_pictures.stage_on(w);
                     let preview_files = previews_to_stage
                         .iter()
                         .map(|preview| stage_preview(w, preview))
@@ -470,9 +467,9 @@ impl ImportTables {
                         .iter()
                         .map(|picture| stage_embedded_picture(w, picture))
                         .collect::<Vec<_>>();
-                    Ok((staged_cover, person_files, preview_files, embedded_files))
+                    Ok((staged_cover, preview_files, embedded_files))
                 },
-                move |sql, (staged_cover, person_files, preview_file_ids, embedded_files)| {
+                move |sql, (staged_cover, preview_file_ids, embedded_files)| {
                     let original_file_ids = originals
                         .into_iter()
                         .map(|(original, place)| {
@@ -510,6 +507,9 @@ impl ImportTables {
                     let resolved =
                         credits.resolve_on(tx, GonePicked::Refuse).map_err(commit_error)?;
                     resolved.write_on(tx)?;
+                    // The people the release credits whose data is to
+                    // download are queued with the release.
+                    resolved.queue_downloads_on(tx, now_dt)?;
                     let person_ids = resolved.id_map(&person_credits);
                     let mut album_people = relink_album_people(&album_people, &person_ids);
                     for album_person in &mut album_people {
@@ -638,19 +638,6 @@ impl ImportTables {
                     if let (Some(cover), Some(staged)) = (&cover, &staged_cover) {
                         upsert_cover_row(tx, cover, staged)?;
                     }
-                    // The people the import creates or gives a record take what
-                    // was fetched for them once every credit names them.
-                    let to_fill: Vec<_> = resolved.people_to_fill().cloned().collect();
-                    fills.write_for_people_on(tx, &person_files, &to_fill).map_err(|error| {
-                        error.map_refusal(|refusal| match refusal {
-                            bae_records::FillRefusal::PeopleChanged => {
-                                ImportCommitRefusal::LibraryChanged
-                            }
-                            bae_records::FillRefusal::Identity(refusal) => {
-                                ImportCommitRefusal::Write(refusal)
-                            }
-                        })
-                    })?;
 
                     Ok(release.album_id)
                 },

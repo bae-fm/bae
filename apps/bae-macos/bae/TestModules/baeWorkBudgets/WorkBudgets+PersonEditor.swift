@@ -35,10 +35,6 @@ extension WorkBudgets {
         // then with the spinner again.
         .personEditor(.showLinkSearchBusy): 48,
         .personEditor(.hideLinkSearchBusy): 5,
-        // The sheet lays out with the line under its matches, and then
-        // without it.
-        .personEditor(.showLinkBusy): 96,
-        .personEditor(.hideLinkBusy): 6,
         .personEditor(.refusePersonSave): 0,
     ]
 

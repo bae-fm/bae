@@ -617,9 +617,9 @@ extension ReleaseEditorTests {
                     facts: preview.facts,
                     formDelivered: preview.formDelivered,
                     cancel: preview.cancel,
-                    save: { accepting, watched in
+                    save: { accepting in
                         saves.change { $0 += 1 }
-                        return try await preview.save(accepting, watched)
+                        return try await preview.save(accepting)
                     }
                 )
             ),

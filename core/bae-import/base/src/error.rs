@@ -66,12 +66,6 @@ pub enum ImportError {
     #[error("{file} could not be read: {error}")]
     DocumentRead { file: String, error: std::io::Error },
 
-    /// A person the import creates could not be looked up: a source they
-    /// link could not be reached, or Discogs' picture of them could not be
-    /// had. The import wrote nothing.
-    #[error(transparent)]
-    PersonLookup(bae_catalogs::person_fill::PersonLookupFailed),
-
     /// The downloaded or selected cover cannot be parsed, decoded, or resized.
     #[error("cover art failed: {detail}")]
     CoverArt { detail: String },
@@ -210,13 +204,6 @@ pub enum ImportError {
     #[error(transparent)]
     Identity(bae_records::IdentityRefusal),
 
-    /// The library's artists changed between preparing the import's write
-    /// and committing it, in a way that makes what was prepared wrong.
-    /// Nothing was written; importing again prepares against the library as
-    /// it now stands.
-    #[error("the library's artists changed while this import was being written; import it again")]
-    LibraryChanged,
-
     /// The candidate changed, or left, between preparing the import and
     /// committing it. Nothing was written; importing again prepares from the
     /// candidate as it now stands.
@@ -319,7 +306,6 @@ impl TypedError for ImportError {
                 FileNotOnThisDevice,
                 UnusableFile,
                 DocumentRead,
-                PersonLookup,
                 CoverArt,
                 LocalCover,
                 DecodeVerification,
@@ -348,7 +334,6 @@ impl TypedError for ImportError {
                 FormTrack,
                 TypedRowGone,
                 Identity,
-                LibraryChanged,
                 CandidateMoved,
                 Provenance,
                 SheetBinding,
@@ -371,7 +356,6 @@ impl TypedError for ImportError {
             Self::UnreadableAudio(error) => error.record(fields),
             Self::Catalog(error) => error.record(fields),
             Self::DocumentRead { error, .. } => error.record(fields),
-            Self::PersonLookup(error) => error.record(fields),
             Self::SourceRead { error, .. } => fields.cause(error.shared()),
             Self::Preparation(refusal) => refusal.record(fields),
             Self::WatchedFolders(refusal) => refusal.record(fields),
@@ -415,7 +399,6 @@ impl TypedError for ImportError {
             | Self::FilesAlreadyImported { .. }
             | Self::AlbumGone { .. }
             | Self::ImportWriting
-            | Self::LibraryChanged
             | Self::SheetBinding { .. }
             | Self::Watch { .. }
             | Self::Stopped
@@ -456,17 +439,6 @@ impl From<bae_local_cache::images::ImageCacheError> for ImportError {
             ImageCacheError::Image(error) => error.into(),
             ImageCacheError::Task(failed) => failed.into(),
             ImageCacheError::Store(error) => error.into(),
-        }
-    }
-}
-
-/// A person's data that could not be fetched: their sources could not give
-/// it, or the library read that named them failed.
-impl From<bae_records::FillFetchError> for ImportError {
-    fn from(error: bae_records::FillFetchError) -> Self {
-        match error {
-            bae_records::FillFetchError::Library(error) => error.into(),
-            bae_records::FillFetchError::Person(failed) => Self::PersonLookup(failed),
         }
     }
 }
@@ -558,7 +530,6 @@ impl From<bae_store::WriteError<crate::candidate_standing::ImportCommitRefusal>>
         use bae_store::WriteError as E;
         match error {
             E::Refused(R::Write(refusal)) => Self::Identity(refusal),
-            E::Refused(R::LibraryChanged) => Self::LibraryChanged,
             E::Refused(R::FilesAlreadyImported { release_id }) => {
                 Self::FilesAlreadyImported { release_id }
             }
@@ -696,7 +667,7 @@ impl ImportError {
         use bae_diagnostics::UiErrorCategory as C;
         match self {
             Self::GroupingBlocked { reason } => reason.category(),
-            Self::LibraryChanged | Self::CandidateMoved(_) => C::Import,
+            Self::CandidateMoved(_) => C::Import,
             // What the person opened left, or the pane offered what it holds
             // no such thing of, which is bae's own fault.
             Self::Document(refusal) => match refusal {
@@ -757,7 +728,6 @@ impl ImportError {
             },
             Self::TiedMediums { sides } => C::TiedMediums { sides: sides.clone() },
             Self::CoverArt { .. } => C::ImportData,
-            Self::PersonLookup(failed) => failed.category(),
             Self::Catalog(error) => error.category(),
             Self::Internal { .. } => C::Internal,
             Self::Stopped | Self::WorkerFailed(_) | Self::Provenance { .. } => C::Internal,

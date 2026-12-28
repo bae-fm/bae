@@ -49,7 +49,7 @@ async fn a_preparing_step_is_the_step_written() {
     claim(&runtime, key).await;
 
     runtime
-        .move_import(key, "imp-1", Some(ImportStep::Preparing(PrepareStep::LookingUpPeople)))
+        .move_import(key, "imp-1", Some(ImportStep::Preparing(PrepareStep::MusicBrainzBusy)))
         .await
         .unwrap();
 
@@ -60,7 +60,7 @@ async fn a_preparing_step_is_the_step_written() {
             .unwrap()
             .and_then(|runtime| runtime.import)
             .expect("preparation is in flight"),
-        ImportInFlight { step: ImportStep::Preparing(PrepareStep::LookingUpPeople) }
+        ImportInFlight { step: ImportStep::Preparing(PrepareStep::MusicBrainzBusy) }
     );
 }
 

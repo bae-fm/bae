@@ -480,45 +480,6 @@ fn the_link_sheet_says_music_brainz_is_busy(cx: &mut TestAppContext) {
     stage.close();
 }
 
-/// While a busy MusicBrainz keeps the sheet's link waiting, the sheet says so under the artists.
-#[gpui::test]
-fn the_link_sheet_says_music_brainz_is_busy_as_it_links(cx: &mut TestAppContext) {
-    let mut fixtures = editor_fixtures();
-    let key = (PERSON.into(), BridgeLookupCatalog::MusicBrainz, "mb-1".to_owned());
-    let mut linked = editor_head();
-    linked.unlinked = Vec::new();
-    fixtures.editor.link_record.set(key, vec![Ok(linked)]);
-    let mut stage = PersonStage::open(fixtures, cx);
-    open_editor(&mut stage, cx);
-    open_link(&mut stage, cx);
-    stage.browse.line.hold("link_person_catalog_record");
-    stage.press(Role::Button, "Link", cx);
-
-    stage.work.take();
-    stage.people.answer_link_wait(true);
-    stage.settle(cx);
-    person_sources_answer("person-link-busy").check(&stage.work.take()).unwrap();
-    assert!(shows(&mut stage, BUSY), "{:?}", stage.words());
-
-    // Return starts no search beside the running link.
-    let searches = stage.calls("subscribe_catalog_artist_search").len();
-    stage.window.click("person-link-name");
-    stage.window.shortcut("enter");
-    stage.settle(cx);
-    assert_eq!(stage.calls("subscribe_catalog_artist_search").len(), searches);
-
-    stage.work.take();
-    stage.people.answer_link_wait(false);
-    stage.settle(cx);
-    person_sources_answer("person-link-free").check(&stage.work.take()).unwrap();
-    assert!(!shows(&mut stage, BUSY), "{:?}", stage.words());
-
-    stage.browse.line.release("link_person_catalog_record");
-    stage.settle(cx);
-    assert!(!shows(&mut stage, "Link MusicBrainz"));
-    stage.close();
-}
-
 #[gpui::test]
 fn link_links_the_picked_artist_and_closes(cx: &mut TestAppContext) {
     let mut fixtures = editor_fixtures();

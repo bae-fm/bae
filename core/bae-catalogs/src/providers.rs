@@ -7,10 +7,10 @@
 //! it everything a provider answers. A test builds its own and shares nothing
 //! with any other test.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use crate::catalog::LookupCatalog;
 use crate::discogs::client::{
@@ -29,6 +29,16 @@ use bae_diagnostics::Diagnostics;
 use bae_util::http::Http;
 use tracing::warn;
 
+/// A part of bae that names work a person awaits, each its own set.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Awaiting {
+    /// The identification of the candidate the person looks at.
+    Identification,
+    /// The download of the data of the people on a release the person looks
+    /// at.
+    PersonDownloads,
+}
+
 #[derive(Clone)]
 pub struct Providers {
     /// The transport every provider sends on, and what the Cover Art Archive
@@ -41,6 +51,8 @@ pub struct Providers {
     /// The number the next piece of work these providers' limiters tell apart
     /// is known by.
     next_work: Arc<AtomicU64>,
+    /// The work each part of bae says a person awaits.
+    awaited: Arc<Mutex<BTreeMap<Awaiting, BTreeSet<CallWork>>>>,
     /// Hears of a gallery request that fails on a fault in bae's own code;
     /// each provider reports its own requests.
     diagnostics: Diagnostics,
@@ -54,6 +66,7 @@ impl Providers {
             wikidata: Arc::new(Wikidata::new(http.clone(), diagnostics.clone())),
             http,
             next_work: Arc::default(),
+            awaited: Arc::default(),
             diagnostics,
         }
     }
@@ -82,7 +95,15 @@ impl Providers {
         wikidata: Arc<Wikidata>,
     ) -> Self {
         let diagnostics = Diagnostics::noop();
-        Self { http, musicbrainz, discogs, wikidata, next_work: Arc::default(), diagnostics }
+        Self {
+            http,
+            musicbrainz,
+            discogs,
+            wikidata,
+            next_work: Arc::default(),
+            awaited: Arc::default(),
+            diagnostics,
+        }
     }
 
     /// What MusicBrainz says of the artist `artist_id`.
@@ -128,13 +149,19 @@ impl Providers {
         CallWork(self.next_work.fetch_add(1, Ordering::Relaxed))
     }
 
-    /// Make `works` the work a person awaits now: every provider admits their
-    /// calls, those already waiting included, ahead of all others, and any
-    /// other work's calls at their own class again.
-    pub fn await_work(&self, works: &BTreeSet<CallWork>) {
-        self.musicbrainz.await_work(works);
-        self.discogs.await_work(works);
-        self.wikidata.await_work(works);
+    /// Make `works` the work a person awaits now as far as `by` knows: every
+    /// provider admits the calls of the work each part says is awaited, those
+    /// already waiting included, ahead of all others, and any other work's
+    /// calls at their own class again.
+    pub fn await_work(&self, by: Awaiting, works: &BTreeSet<CallWork>) {
+        // Held while the providers take the union, so that two parts that
+        // change their sets at once leave each provider with both.
+        let mut awaited = self.awaited.lock().expect("awaited work lock poisoned");
+        awaited.insert(by, works.clone());
+        let all: BTreeSet<CallWork> = awaited.values().flatten().copied().collect();
+        self.musicbrainz.await_work(&all);
+        self.discogs.await_work(&all);
+        self.wikidata.await_work(&all);
     }
 
     /// Return once MusicBrainz keeps a call of `work` waiting by turning
@@ -291,24 +318,6 @@ impl CatalogSession {
         .await;
     }
 
-    /// What the sources the records of `request` lead to give the person, in
-    /// each language `request` names, as far as `reach` says, once every
-    /// source has answered. A source that can't be reached fails the fill;
-    /// Discogs without a key gives nothing.
-    pub async fn fetch_person_fill(
-        &self,
-        request: crate::person_sources::PersonSourcesRequest,
-        reach: crate::person_fill::FillReach,
-        class: CallClass,
-    ) -> Result<crate::person_fill::PersonFill, crate::person_fill::SourceUnreachable> {
-        let languages = request.languages.clone();
-        let (states, _) =
-            tokio::sync::watch::channel(crate::person_sources::SourcesSnapshot::asking(&request));
-        self.ask_person_sources(request, &states, class).await;
-        let answered = states.borrow();
-        crate::person_fill::PersonFill::of(&answered, &languages, reach)
-    }
-
     /// Search each catalog this session can ask for `name`, typed into an
     /// artist picker, publishing on `states`, which starts searching, whether
     /// a busy MusicBrainz keeps the search waiting and then the people the
@@ -455,7 +464,11 @@ impl CatalogSession {
         Ok(master.covers)
     }
 
-    pub async fn artist_image_url(&self, artist_id: &str) -> Result<Option<String>, CatalogError> {
+    pub async fn artist_image_url(
+        &self,
+        artist_id: &str,
+        class: CallClass,
+    ) -> Result<Option<String>, CatalogError> {
         let Some(client) = self.client.as_ref() else {
             warn!(
                 discogs_artist_id = %artist_id,
@@ -463,7 +476,7 @@ impl CatalogSession {
             );
             return Ok(None);
         };
-        Ok(client.get_artist_image(artist_id, CallClass::REQUESTED).await?)
+        Ok(client.get_artist_image(artist_id, class).await?)
     }
 
     /// The archive's images of a MusicBrainz release, then of its group.

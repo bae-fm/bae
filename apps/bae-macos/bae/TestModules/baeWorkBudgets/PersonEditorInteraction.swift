@@ -39,11 +39,6 @@ enum PersonEditorInteraction: Hashable, Sendable {
     case showLinkSearchBusy
     /// The spinner takes the line's place as MusicBrainz takes the calls.
     case hideLinkSearchBusy
-    /// The line that says MusicBrainz is busy comes under the found artists,
-    /// as the link waits on it.
-    case showLinkBusy
-    /// The line leaves as MusicBrainz takes the link's calls.
-    case hideLinkBusy
     /// A click on Save that core refuses shows why over the editor.
     case refusePersonSave
     /// A click on the notice about Discogs' data after the fields opens the

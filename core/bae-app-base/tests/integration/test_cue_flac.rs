@@ -713,12 +713,7 @@ async fn a_cue_image_s_release_keeps_its_sheet_and_listed_lengths() {
         "the draft shows the applied release's listed lengths"
     );
     editor
-        .save_release_edit(
-            applied,
-            bae_import::GonePick::Refuse,
-            bae_import::LostTrackData::Refuse,
-            None,
-        )
+        .save_release_edit(applied, bae_import::GonePick::Refuse, bae_import::LostTrackData::Refuse)
         .await
         .expect("save the form");
 

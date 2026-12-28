@@ -101,8 +101,8 @@ pub struct ResolvedPeople {
     pub external_id_updates: Vec<DbPerson>,
     /// The existing artists, among those of `external_id_updates`, that this
     /// write, with the artists it merges into them, gives a MusicBrainz or
-    /// Discogs id they lacked, as the write leaves them: a lookup of their
-    /// data follows, as for an artist who links a catalog record.
+    /// Discogs id they lacked, as the write leaves them: their data is to
+    /// download, as an artist's who links a catalog record is.
     pub gained_records: Vec<DbPerson>,
     /// Library artists holding one catalog id, each merged into the artist
     /// with the smallest id.
@@ -124,10 +124,10 @@ pub struct PersonIdMerge {
 }
 
 impl ResolvedPeople {
-    /// The artists this write fills with their sources' data (§2.3, "A
-    /// person's data"): the new ones that link a record, and the existing
-    /// ones that gain one.
-    pub fn people_to_fill(&self) -> impl Iterator<Item = &DbPerson> {
+    /// The artists this write gives a record, whose data is to download
+    /// (§2.3, "A person's data"): the new ones that link a record, and the
+    /// existing ones that gain one.
+    pub fn given_records(&self) -> impl Iterator<Item = &DbPerson> {
         let links_record = |person: &&DbPerson| !super::person_fill::records_of(person).is_empty();
         self.inserts.iter().filter(links_record).chain(&self.gained_records)
     }
@@ -275,7 +275,7 @@ pub(crate) fn resolve_people_on<Q: bae_store::ReadStatements>(
     picked: &HashSet<String>,
     gone: GonePicked,
 ) -> Result<ResolvedPeople, IdentityWriteError> {
-    let mut ids = Vec::with_capacity(credits.len());
+    let mut ids = Vec::new();
     let mut inserts: Vec<DbPerson> = Vec::new();
     let mut external_id_updates: Vec<DbPerson> = Vec::new();
     let mut merges: Vec<PersonIdMerge> = Vec::new();

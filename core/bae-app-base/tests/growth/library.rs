@@ -153,6 +153,11 @@ impl GrownLibrary {
             store_audio(&records, &files, &release, &credited_track(number), false).await;
         }
         band(&records).await;
+        let mut others: Vec<String> = (0..albums).map(bulk_library::artist_id).collect();
+        let long_release_people =
+            records.get_people_for_album(long_release::MANY_CREDITS_ALBUM).await.unwrap();
+        others.extend(long_release_people.into_iter().map(|credit| credit.artist.id));
+        records.queue_people_for_test(&others).await;
 
         let tracks: Vec<String> = (0..albums).map(bulk_library::track_id).collect();
         let profiles = bae_members::Profiles::new(store.clone(), coven::FileBudget::for_test());
@@ -289,17 +294,10 @@ fn credited(count: usize) -> RecordsFixture {
 /// the text and the other name that a catalog gave.
 async fn band(records: &bae_records::Records) {
     for (person, id) in [(person(), "1"), (band_member(), "2")] {
-        records
-            .link_person_catalog_record_for_test(&person, LookupCatalog::Discogs, id)
-            .await
-            .unwrap();
+        records.link_person_catalog_record(&person, LookupCatalog::Discogs, id).await.unwrap();
     }
     records
-        .link_person_catalog_record_for_test(
-            &person(),
-            LookupCatalog::MusicBrainz,
-            MUSICBRAINZ_PERSON,
-        )
+        .link_person_catalog_record(&person(), LookupCatalog::MusicBrainz, MUSICBRAINZ_PERSON)
         .await
         .unwrap();
     let member = |id: &str, name: &str| CatalogMembership {
@@ -313,7 +311,7 @@ async fn band(records: &bae_records::Records) {
         bands: Some(vec![member("3", "Band Name")]),
     };
     let fill = PersonFill {
-        memberships: Some(memberships),
+        memberships,
         texts: extras::texts(),
         other_names: vec![OTHER_NAME.to_string()],
         ..PersonFill::default()

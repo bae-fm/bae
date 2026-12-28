@@ -431,11 +431,6 @@ where
         let strings = self.services.strings().read(cx);
         let command = if let Some(step) = session.applying_step() {
             ReleaseFormCommand::Applying(step)
-        } else if session.save_waits() {
-            let session = self.session.clone();
-            let stop: WindowAction =
-                Rc::new(move |_: &mut Window, cx: &mut App| session.read(cx).stop_save());
-            ReleaseFormCommand::Waiting { stop }
         } else if session.is_busy() {
             let reading = session.reading_line(strings).map(Into::into);
             ReleaseFormCommand::Running { reading }

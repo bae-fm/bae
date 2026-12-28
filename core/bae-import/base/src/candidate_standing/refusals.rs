@@ -104,13 +104,6 @@ pub enum ImportCommitRefusal {
     /// library artists and labels it names is.
     #[error(transparent)]
     Write(#[from] IdentityRefusal),
-    /// The library's people changed between preparing the commit and
-    /// writing it in a way that makes what was prepared for them wrong: the
-    /// import fetched the data of people who are no longer new, or not of
-    /// ones who now are. Importing again fetches against the library as it
-    /// now stands.
-    #[error("the library's artists changed while this import was being written; import it again")]
-    LibraryChanged,
     /// Another import of the same files landed first: this device already
     /// holds `release_id` for the folder hash, and one hash is one release
     /// here.

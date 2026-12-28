@@ -6,6 +6,7 @@
 //! library's services: the import's release reads and tables and the closing
 //! token. The caller passes them by name.
 
+use crate::download_sources::LibraryDownloadSources;
 use crate::{CancellationToken, LibraryError, LibraryManager, OpenLibrary};
 use bae_diagnostics::{error_kind, Diagnostics, ErrorFields, TypedError};
 use bae_store::{DbError, Store};
@@ -82,7 +83,8 @@ pub enum PlaybackOutput {
 }
 
 /// Start the services that run while the library is open — playback, casting,
-/// and on desktop the import service and queue-wide identification — and the
+/// the downloads of people's data, and on desktop the import service and
+/// queue-wide identification — and the
 /// one owner of the opened library over them. `restore_playback` ("Restore on
 /// launch") keeps the stored queue and resumes its track; off, the queue and
 /// the resume point are forgotten before playback starts, so no screen reads
@@ -100,8 +102,8 @@ pub async fn start_library_services(
     #[cfg(desktop)] catalogs: bae_import::CatalogSessions,
     #[cfg(desktop)] import_tables: bae_import::tables::ImportTables,
     #[cfg(desktop)] import_list: bae_import::import_list::ImportList,
-    #[cfg(desktop)] closing: CancellationToken,
-    #[cfg(desktop)] clock: ClockRef,
+    closing: CancellationToken,
+    clock: ClockRef,
     ids: IdSourceRef,
     files: coven::FileBudget,
     diagnostics: Diagnostics,
@@ -197,6 +199,23 @@ pub async fn start_library_services(
         device_secrets,
         diagnostics.clone(),
     );
+    // The downloads of the data of the people the library's writes queued,
+    // which ask what this device's catalogs answer.
+    let person_downloads = bae_records::PersonDownloads::start(
+        records.clone(),
+        std::sync::Arc::new(LibraryDownloadSources::new(
+            #[cfg(desktop)]
+            catalogs.clone(),
+            #[cfg(not(desktop))]
+            providers.clone(),
+            profiles.clone(),
+        )),
+        std::sync::Arc::new(remote_images.clone()),
+        diagnostics.clone(),
+        clock.clone(),
+        runtime_handle.clone(),
+        closing.child_token(),
+    );
     // The import pipeline (scanning, transcoding, identify) is desktop-only.
     // Mobile is a sync/playback client, so its open library carries just the
     // library manager and the in-core player.
@@ -213,7 +232,6 @@ pub async fn start_library_services(
             cover_lists,
             catalogs.clone(),
             remote_images.clone(),
-            profiles.clone(),
             diagnostics.clone(),
             import_tables.clone(),
             import_list,
@@ -227,11 +245,8 @@ pub async fn start_library_services(
         let release_editor = release_editor(
             &store,
             &records,
-            &profiles,
             &import_tables,
             import.release_reads(),
-            &catalogs,
-            &remote_images,
             &files,
             loudness_parallelism,
             &diagnostics,
@@ -261,6 +276,7 @@ pub async fn start_library_services(
             playback,
             cast_picker,
             cast,
+            person_downloads,
             import,
             identification,
             release_editor,
@@ -288,6 +304,7 @@ pub async fn start_library_services(
         playback,
         cast_picker,
         cast,
+        person_downloads,
         providers,
         remote_images,
     ))
@@ -299,11 +316,8 @@ pub async fn start_library_services(
 pub(crate) fn release_editor(
     store: &Store,
     records: &bae_records::Records,
-    profiles: &bae_members::Profiles,
     import_tables: &bae_import::tables::ImportTables,
     release_reads: bae_import::ReleaseReads,
-    catalogs: &bae_import::CatalogSessions,
-    remote_images: &bae_local_cache::images::RemoteImageCache,
     files: &coven::FileBudget,
     loudness_parallelism: std::num::NonZeroUsize,
     diagnostics: &Diagnostics,
@@ -315,11 +329,8 @@ pub(crate) fn release_editor(
     bae_import::ReleaseEditor::new(
         store.clone(),
         records.clone(),
-        profiles.clone(),
         import_tables.clone(),
         release_reads,
-        catalogs.clone(),
-        remote_images.clone(),
         files.clone(),
         loudness_parallelism,
         diagnostics.clone(),

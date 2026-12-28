@@ -10,10 +10,9 @@ use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 use super::person_editor::editor;
 use crate::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 3] = [
+pub(super) const SCENES: [Scene<Draw>; 2] = [
     shot("gpui.library.person.link", found),
     shot("gpui.library.person.link-musicbrainz-busy", search_busy),
-    shot("gpui.library.person.linking-musicbrainz-busy", link_busy),
 ];
 
 /// The Link sheet over the editor in the state `board`, after `act`.
@@ -37,12 +36,4 @@ fn found(r: &ShotRenderer, name: &str, size: BoardSize) -> gpui::Result<Captured
 fn search_busy(r: &ShotRenderer, name: &str, size: BoardSize) -> gpui::Result<CapturedShot> {
     let board = EditorBoard { search: SearchAnswer::MusicBrainzBusy, ..EDITOR };
     link_sheet(r, name, size, board, |_| Ok(()))
-}
-
-fn link_busy(r: &ShotRenderer, name: &str, size: BoardSize) -> gpui::Result<CapturedShot> {
-    link_sheet(r, name, size, EDITOR, |hands| {
-        hands.press_keeping_running("Link", "link_person_catalog_record")?;
-        hands.host.opened_library().people().answer_link_wait(true);
-        hands.settle()
-    })
 }

@@ -21,7 +21,6 @@ pub mod picture_copies;
 pub mod preparations;
 pub mod release_edit;
 pub mod release_groupings;
-pub mod release_save_waits;
 pub mod release_sheet_decisions;
 pub mod sheet_decision_columns;
 pub mod skipped_candidates;

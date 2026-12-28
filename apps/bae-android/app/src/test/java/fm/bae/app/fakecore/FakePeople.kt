@@ -8,7 +8,6 @@ import uniffi.bae_bridge_people.BridgePeopleListCount
 import uniffi.bae_bridge_people.BridgePeopleListRows
 import uniffi.bae_bridge_people.BridgePeoplePagedList
 import uniffi.bae_bridge_people.BridgePersonEdit
-import uniffi.bae_bridge_people.BridgePersonRecordLink
 import uniffi.bae_bridge_people.BridgeWorkChild
 import uniffi.bae_bridge_people.BridgeWorkReleaseSummary
 import uniffi.bae_bridge_people.BridgeWorkSections
@@ -108,7 +107,6 @@ internal class FakePeople(
         personId: String,
         catalog: BridgeLookupCatalog,
         recordId: String,
-        link: BridgePersonRecordLink?,
     ) = pages("linkPersonCatalogRecord").link(personId, catalog, recordId)
 
     override suspend fun editPerson(

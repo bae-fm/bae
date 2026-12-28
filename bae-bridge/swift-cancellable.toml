@@ -272,8 +272,6 @@ every_build = []
 'desktop' = [
     "CatalogApplyStepSubscription.cancel",
     "CatalogApplyStepSubscription.next",
-    "ReleaseSaveWaitSubscription.cancel",
-    "ReleaseSaveWaitSubscription.next",
 ]
 
 [crates.bae_bridge_editing]

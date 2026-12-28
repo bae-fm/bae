@@ -349,62 +349,13 @@ fn edit_crediting_a_catalog_person() -> bae_import::ReleaseMetadataEdit {
     }
 }
 
-/// A library that asks Discogs with a key, in English.
-async fn store_discogs_key_and_english(manager: &TestManager) {
-    manager
-        .library
-        .catalogs()
-        .store_discogs_key("test-discogs-token", bae_preferences::DiscogsValidation::Valid)
-        .await
-        .unwrap();
-    manager.library.profiles().set_library_languages(vec!["en".to_string()]).await.unwrap();
-}
-
-/// A metadata edit that credits a new person whose Discogs artist can't be
-/// asked about fails with an error naming the person, and writes nothing.
-#[tokio::test]
-async fn an_edit_crediting_a_new_person_whose_source_is_unreachable_fails_naming_them() {
-    let (manager, _temp_dir, album, release) = manager_with_release().await;
-    store_discogs_key_and_english(&manager).await;
-    manager.fakes.seed_discogs_artist_refused("4242");
-    let before = manager.library.manager().get_people_for_album(&album.id).await.unwrap();
-
-    let error = manager
-        .library
-        .release_editor()
-        .apply_release_metadata_user_edit(&release.id, &edit_crediting_a_catalog_person())
-        .await
-        .expect_err("an unreachable source fails the edit");
-
-    assert_eq!(
-        error.category(),
-        bae_diagnostics::UiErrorCategory::PersonLookupFailed {
-            person: "Catalog Artist".to_string()
-        }
-    );
-    assert_eq!(
-        manager.library.manager().get_people_for_album(&album.id).await.unwrap(),
-        before,
-        "the failed edit changed no credit"
-    );
-}
-
 /// A metadata edit that credits a new person who links a Discogs artist
-/// stores what Discogs gives them in the library's languages.
+/// writes them at once, with their name and catalog id, asking Discogs about
+/// no one, and queues them for the download of their data.
 #[tokio::test]
-async fn an_edit_crediting_a_new_catalog_person_stores_their_data() {
+async fn an_edit_crediting_a_new_catalog_person_writes_and_queues_them() {
     let (manager, _temp_dir, album, release) = manager_with_release().await;
-    store_discogs_key_and_english(&manager).await;
-    manager.fakes.seed_discogs_artist(
-        "4242",
-        serde_json::json!({
-            "id": 4242,
-            "name": "Catalog Artist",
-            "profile": "A person made up for tests.",
-            "urls": ["https://example.test/catalog-artist"],
-        })
-        .to_string(),
-    );
+    manager.fakes.seed_discogs_artist_refused("4242");
 
     manager
         .library
@@ -415,74 +366,9 @@ async fn an_edit_crediting_a_new_catalog_person_stores_their_data() {
 
     let credits = manager.library.manager().get_people_for_album(&album.id).await.unwrap();
     let [credit] = credits.as_slice() else { panic!("one album credit: {credits:?}") };
-    let texts = bae_records::test_fixtures::person_fills::texts_of(
-        manager.library.store(),
-        &credit.artist.id,
-    )
-    .await;
-    let stored: Vec<_> = texts
-        .iter()
-        .map(|text| {
-            (
-                text.language.as_str(),
-                text.bio.as_ref().map(|bio| bio.text.as_str()),
-                text.links.clone(),
-            )
-        })
-        .collect();
+    assert_eq!(credit.artist.discogs_artist_id.as_deref(), Some("4242"));
     assert_eq!(
-        stored,
-        [(
-            "en",
-            Some("A person made up for tests."),
-            vec!["https://example.test/catalog-artist".to_string()]
-        )]
-    );
-}
-
-/// A metadata edit that gives a credited person a MusicBrainz id they lacked
-/// asks their sources again, so one that can't be asked fails the edit with
-/// an error naming the person, and writes nothing.
-#[tokio::test]
-async fn an_edit_giving_a_person_a_missing_catalog_id_asks_their_sources() {
-    let (manager, _temp_dir, album, release) = manager_with_release().await;
-    store_discogs_key_and_english(&manager).await;
-    manager.fakes.seed_discogs_artist(
-        "4242",
-        serde_json::json!({ "id": 4242, "name": "Catalog Artist" }).to_string(),
-    );
-    manager
-        .library
-        .release_editor()
-        .apply_release_metadata_user_edit(&release.id, &edit_crediting_a_catalog_person())
-        .await
-        .unwrap();
-    manager.fakes.seed_discogs_artist_refused("4242");
-    let before = manager.library.manager().get_people_for_album(&album.id).await.unwrap();
-    let mut edit = edit_crediting_a_catalog_person();
-    let bae_import::PersonAssignment::Credit { credit } =
-        &mut edit.album_person_assignments[0].artist
-    else {
-        panic!("the edit credits a person by their record");
-    };
-    credit.musicbrainz_artist_id = Some("a1b2c3d4-0000-4000-8000-000000000001".to_string());
-
-    let error = manager
-        .library
-        .release_editor()
-        .apply_release_metadata_user_edit(&release.id, &edit)
-        .await
-        .expect_err("an unreachable source fails the edit");
-
-    assert_eq!(
-        error.category(),
-        bae_diagnostics::UiErrorCategory::PersonLookupFailed {
-            person: "Catalog Artist".to_string()
-        }
-    );
-    assert_eq!(
-        manager.library.manager().get_people_for_album(&album.id).await.unwrap(),
-        before,
-        "the failed edit gave the person no id"
+        manager.library.records().queued_downloads_for_test().await,
+        std::slice::from_ref(&credit.artist.id)
     );
 }

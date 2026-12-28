@@ -163,13 +163,6 @@ extension ShotScene {
         ) {
             albumEditorStage(stage: .applying, release: filledRelease)
         },
-        ShotScene(
-            id: "mac.album.edit.save-waiting-on-musicbrainz",
-            size: albumEditorSize,
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            albumEditorStage(stage: .savingWhileBusy, release: filledRelease)
-        },
         // Its board draws the window at the album page boards' height.
         ShotScene(
             id: "mac.album.edit.drop-tracks",
@@ -202,9 +195,6 @@ extension ShotScene {
         case artistPicker(ArtistPickerExample)
         /// The editor's Save runs and never finishes.
         case saving
-        /// The editor's Save waits on a busy MusicBrainz and never
-        /// finishes.
-        case savingWhileBusy
         /// An apply of a picked release waits on a busy MusicBrainz and
         /// never finishes.
         case applying
@@ -348,7 +338,6 @@ extension ShotScene {
                     && detailAnswered.answered
                     && (stage != .saving || session.readingLine != nil)
                     && (stage != .applying || session.catalogApplying != nil)
-                    && (stage != .savingWhileBusy || session.saveWaits)
             },
             isDrawn: { host in artistPicker?.isDrawn(in: host) ?? true }
         )
@@ -368,12 +357,11 @@ extension ShotScene {
             release: release,
             library: PreviewReleaseLibrary(
                 release: release,
-                holdsSaves: stage == .saving || stage == .savingWhileBusy,
-                savesWaitOnMusicBrainz: stage == .savingWhileBusy,
+                holdsSaves: stage == .saving,
                 holdsApplies: stage == .applying ? .musicBrainzBusy : nil
             )
         )
-        if stage == .saving || stage == .savingWhileBusy {
+        if stage == .saving {
             session.save(presence: ScreenPresence(), uiStore: UiStore()) {
                 _ in
             }

@@ -172,14 +172,12 @@ enum ReleaseEditorActionRow: Equatable {
 }
 
 /// A form's action row: Cancel and Save, the network read an apply waits
-/// on while it runs, the line of a save that waits on a busy MusicBrainz, and
-/// the failure of the last save or check. The row and its notices read each in
-/// their own body, so a change to one redraws that leaf alone and not the
-/// editor around it.
+/// on while it runs, and the failure of the last save or check. The row and
+/// its notices read each in their own body, so a change to one redraws that
+/// leaf alone and not the editor around it.
 struct ReleaseSaveRow {
     let controls: @MainActor () -> ReleaseEditControls
     let applying: @MainActor () -> CatalogApplying?
-    let saveWaits: @MainActor () -> Bool
     let notice: @MainActor () -> DisplayError?
 }
 
@@ -468,7 +466,7 @@ private struct ReleaseEditorCardView: View {
 
     /// Whether the bar as a whole takes input. An import's commit row turns
     /// off with the card. A saved release's Cancel and Save turn off on
-    /// their own, since Cancel stays on while its save waits.
+    /// their own.
     private var barEnabled: Reading<Bool> {
         switch actionRow {
         case .importing: editable
@@ -578,8 +576,8 @@ private struct SaveRowControls: View {
     }
 }
 
-/// The step of a catalog apply, the busy line of a save and the failure of
-/// the last save or check, read in their own body.
+/// The step of a catalog apply and the failure of the last save or check,
+/// read in their own body.
 private struct SaveRowNotices: View {
     @CountsBody(SaveRowNotices.self)
     private var countsBody
@@ -590,9 +588,6 @@ private struct SaveRowNotices: View {
         Group {
             if let applying = row.applying() {
                 CatalogApplyStepLine(apply: applying.apply)
-            }
-            if row.saveWaits() {
-                MusicBrainzBusyLine()
             }
             if let notice = row.notice() {
                 MacNotice(error: notice)

@@ -26,7 +26,6 @@ impl UiErrorCategory {
             | Self::ChangedMeanwhile
             | Self::Import
             | Self::FolderScan
-            | Self::PersonLookupFailed { .. }
             | Self::CatalogLookupFailed { .. }
             | Self::Network
             | Self::KeyringLocked

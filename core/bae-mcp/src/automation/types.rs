@@ -553,7 +553,6 @@ pub(crate) enum AutomationImportStarted {
 pub(crate) enum AutomationPrepareStep {
     Queued,
     ValidatingSourceFiles,
-    LookingUpPeople,
     MusicBrainzBusy,
 }
 

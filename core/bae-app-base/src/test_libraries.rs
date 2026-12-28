@@ -305,7 +305,6 @@ impl TestLibrary {
         crate::assembly::release_editor(
             &self.store,
             &self.records,
-            &self.profiles,
             &self.import_tables,
             bae_import::ReleaseReads::new(
                 self.import_tables.clone(),
@@ -317,8 +316,6 @@ impl TestLibrary {
                     tokio_util::sync::CancellationToken::new(),
                 ),
             ),
-            &self.catalogs,
-            &self.remote_images,
             self.store.test_sources().files(),
             std::num::NonZeroUsize::MIN,
             &self.diagnostics,
@@ -391,7 +388,6 @@ impl TestLibrary {
             self.cover_lists.clone(),
             self.catalogs.clone(),
             self.remote_images.clone(),
-            self.profiles.clone(),
             self.diagnostics.clone(),
             self.import_tables.clone(),
             self.import_list.clone(),

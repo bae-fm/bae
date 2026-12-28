@@ -37,12 +37,11 @@ impl UiErrorCategory {
             // stands now.
             | Self::ChangedMeanwhile
             // A file that couldn't be read, or what an import was prepared
-            // against changing before its write, or a catalog or a person's
-            // source that couldn't answer a lookup.
+            // against changing before its write, or a catalog that couldn't
+            // answer a lookup.
             | Self::Import
             // A folder that the next scan may read.
             | Self::FolderScan
-            | Self::PersonLookupFailed { .. }
             | Self::CatalogLookupFailed { .. }
             // The network, the keychain locked this second, a sign-in the
             // provider timed out or the person declined, a membership step

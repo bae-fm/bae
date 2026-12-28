@@ -21,8 +21,12 @@ bae-desktop-cfg = { workspace = true }
 bae-schema-manifest = { workspace = true }
 
 [dependencies]
-# Records implements the store's release file source.
+# Records implements the store's release file source, and its downloads ask
+# through a trait the composition root implements.
 async-trait = { workspace = true }
+# The worker that downloads people's data, and what ends it.
+tokio = { workspace = true, features = ["macros", "sync"] }
+tokio-util = { workspace = true }
 # The class a failed read of a library image is shown in.
 bae-diagnostics = { workspace = true }
 # The catalogs a record names and ranks, and the release values the row

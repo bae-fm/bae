@@ -85,12 +85,10 @@ impl ReleaseSave {
 pub enum IdentifyBarEnd {
     Import(ImportCommit),
     /// `enabled` while the form takes input: both buttons are off while a command on it runs,
-    /// and while the editor takes no change. While a save waits on a busy MusicBrainz, `stop`
-    /// ends it, and *Cancel* is on and does that.
+    /// and while the editor takes no change.
     Save {
         save: ReleaseSave,
         enabled: bool,
-        stop: Option<WindowAction>,
     },
 }
 
@@ -221,15 +219,15 @@ impl GpuiIdentifyBar {
                 });
                 trailing.children(untitled).children(destination).children(spinner).children(action)
             }
-            IdentifyBarEnd::Save { save, enabled, stop } => trailing
+            IdentifyBarEnd::Save { save, enabled } => trailing
                 .children(spinner)
                 .child(button.element(
                     Push {
                         name: "cancel",
                         label: text!(strings, Localizable, "Cancel").into_owned(),
                         kind: ButtonKind::Secondary,
-                        enabled: stop.is_some() || save.offers_cancel(idle && enabled),
-                        press: stop.unwrap_or(save.cancel),
+                        enabled: save.offers_cancel(idle && enabled),
+                        press: save.cancel,
                     },
                     window,
                     cx,

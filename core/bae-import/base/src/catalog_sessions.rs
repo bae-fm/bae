@@ -12,7 +12,7 @@
 
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::discogs::client::{DiscogsClient, DiscogsError, DiscogsKeySignal};
-use bae_catalogs::providers::{CatalogSession, DiscogsCheck, Providers};
+use bae_catalogs::providers::{Awaiting, CatalogSession, DiscogsCheck, Providers};
 use bae_catalogs::rate_limiter::{CallClass, CallWork};
 use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_diagnostics::{lock_or_crash, Diagnostics};
@@ -259,10 +259,16 @@ impl CatalogSessions {
         self.providers.new_work()
     }
 
-    /// Make `works` the work a person awaits now: their calls go ahead of
-    /// every other, those already waiting included.
-    pub fn await_work(&self, works: &std::collections::BTreeSet<CallWork>) {
-        self.providers.await_work(works);
+    /// Make `works` the identification work a person awaits now: their calls
+    /// go ahead of every other, those already waiting included
+    /// ([`Providers::await_work`]).
+    pub fn await_identification(&self, works: &std::collections::BTreeSet<CallWork>) {
+        self.providers.await_work(Awaiting::Identification, works);
+    }
+
+    /// [`Self::await_identification`] for the downloads of people's data.
+    pub fn await_downloads(&self, works: &std::collections::BTreeSet<CallWork>) {
+        self.providers.await_work(Awaiting::PersonDownloads, works);
     }
 
     /// The session that asks MusicBrainz alone, which needs no key.

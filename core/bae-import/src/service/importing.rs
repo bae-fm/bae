@@ -248,26 +248,6 @@ impl ImportService {
         prepared.db_release.source_folder_name = Some(source_name);
         prepared.db_release.discogs_page = discogs_page;
 
-        // The data of the people this import creates who link a catalog
-        // record is fetched now, before any file is read or row written: what
-        // their sources give, and Discogs' picture. A source that can't be
-        // reached, or a picture that can't be fetched, fails the import, and
-        // importing again fetches again.
-        let new_people = self
-            .records
-            .people_to_fill(
-                &prepared.person_credits,
-                &prepared.picked_people,
-                bae_records::GonePicked::Refuse,
-            )
-            .await?;
-        if !new_people.is_empty() {
-            self.prepare_at(run, PrepareStep::LookingUpPeople).await?;
-        }
-        let looking_up = self.fetch_people_fills(new_people, class);
-        let fills =
-            self.asking_catalogs(run, PrepareStep::LookingUpPeople, work, looking_up).await?;
-
         // Audio the draft has no track for is not the release's.
         let release_files: Vec<_> = categorized
             .files
@@ -302,7 +282,6 @@ impl ImportService {
                 tracks: &tracks_to_files,
             },
             cover,
-            fills,
         )
         .await?;
 
@@ -319,8 +298,7 @@ impl ImportService {
     }
 
     /// Run an import: reference the files in place, measure loudness, and write
-    /// the release in one transaction with what `fills` fetched for the
-    /// people it creates, recording a `Remote` destination's
+    /// the release in one transaction, recording a `Remote` destination's
     /// uploads in that same write.
     ///
     /// The same transaction ends the import's claim on the candidate: no read
@@ -336,7 +314,6 @@ impl ImportService {
         prepared: &mut PreparedMetadata,
         files: ImportFiles<'_>,
         cover: Option<ImportCover>,
-        fills: bae_records::PeopleFills,
     ) -> Result<(), ImportStop> {
         let ImportFiles { discovered: discovered_files, left_out_audio, tracks: tracks_to_files } =
             files;
@@ -669,7 +646,6 @@ impl ImportService {
                 cover_winner.as_ref(),
                 &previews,
                 &embedded_pictures,
-                fills,
             )
             .await?;
 
@@ -699,10 +675,6 @@ impl ImportService {
     /// Insert all of an import's data in one transaction, so the release
     /// exists complete or not at all. A Remote import stages its files for
     /// the cloud in the same write.
-    ///
-    /// The people the import creates take what `fills` fetched for them; the
-    /// write fails if its own resolution creates other people than the ones
-    /// fetched for, so no person lands without their data.
     async fn finalize_import_atomic(
         &self,
         guard: crate::tables::ImportCommitGuard,
@@ -714,13 +686,7 @@ impl ImportService {
         cover: Option<&bae_records::NewCover>,
         previews: &[bae_records::NewReleasePreview],
         embedded_pictures: &[bae_records::NewEmbeddedPicture],
-        fills: bae_records::PeopleFills,
     ) -> Result<String, crate::ImportError> {
-        let fills = bae_records::PeopleFillsWrite::new(
-            fills,
-            &*self.ids,
-            bae_store::utc_now(self.clock.as_ref()),
-        );
         self.tables
             .finalize_import_atomic(
                 &*self.ids,
@@ -733,7 +699,6 @@ impl ImportService {
                 cover,
                 previews,
                 embedded_pictures,
-                fills,
             )
             .await
             .map_err(crate::ImportError::from)

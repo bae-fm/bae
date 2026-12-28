@@ -140,7 +140,7 @@ struct PersonLinkSheet: View {
             personId, catalog, match.recordId, writes.linkRecord
         )
         messages.perform("link person \(personId) to \(recordId)") {
-            try await linkRecord(personId, catalog, recordId, nil)
+            try await linkRecord(personId, catalog, recordId)
         }
         dismiss()
     }

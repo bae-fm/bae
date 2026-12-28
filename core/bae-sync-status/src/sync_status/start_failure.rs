@@ -113,7 +113,6 @@ impl FailureColumns {
             | K::ImportData
             | K::FolderScan
             | K::UnreadablePicture
-            | K::PersonLookupFailed
             | K::CatalogLookupFailed
             | K::DiscogsKeyMissing
             | K::CatalogAnswerUnreadable

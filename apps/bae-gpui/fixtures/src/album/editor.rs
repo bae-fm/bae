@@ -211,13 +211,6 @@ pub fn applying_while_busy() -> FakeBridgeHost {
     FakeBridgeHost::with_library(library)
 }
 
-/// [`library`] where a save of the release waits on a MusicBrainz that turns everyone away.
-pub fn saving_while_busy() -> FakeBridgeHost {
-    let mut library = northbound();
-    library.release_edit_save_waits = true;
-    FakeBridgeHost::with_library(library)
-}
-
 /// The library of the editor boards, with [`ALBUM`]'s page and an editor that opens on
 /// `snapshot`.
 fn editing(snapshot: FakeReleaseEditSnapshot) -> FakeLibrary {

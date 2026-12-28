@@ -227,6 +227,32 @@ CREATE TABLE IF NOT EXISTS person_members (
 -- A member's bands.
 CREATE INDEX IF NOT EXISTS idx_person_members_member ON person_members (member_id, band_id);
 
+-- The people whose data this device is still to download from their catalog
+-- records (§2.3, "A person's data"). A write that credits a person who links a
+-- record, or gives a person a record, adds the row in its own transaction,
+-- unless `person_data_downloaded` has the person; the download that stores
+-- everything the person's sources give deletes it. The table is this device's
+-- own, so one device downloads what its writes asked for. `id` is the
+-- person's id.
+CREATE TABLE IF NOT EXISTS person_download_queue (
+    id TEXT PRIMARY KEY,
+    queued_at TEXT NOT NULL,
+    FOREIGN KEY (id) REFERENCES people (id) ON DELETE CASCADE
+) STRICT;
+
+-- The order the queue is downloaded in.
+CREATE INDEX IF NOT EXISTS idx_person_download_queue_order
+    ON person_download_queue (queued_at, id);
+
+-- The people whose data bae has downloaded from every source of their
+-- records, so that a later credit asks nothing about them again. A record
+-- given to a person deletes their row, since its sources are still to be
+-- asked. `id` is the person's id.
+CREATE TABLE IF NOT EXISTS person_data_downloaded (
+    id TEXT PRIMARY KEY,
+    FOREIGN KEY (id) REFERENCES people (id) ON DELETE CASCADE
+) STRICT;
+
 -- An album groups releases; each pressing's own facts are on its `releases`
 -- row.
 CREATE TABLE IF NOT EXISTS albums (

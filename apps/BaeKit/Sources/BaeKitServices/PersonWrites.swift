@@ -1,20 +1,6 @@
 import BaeKit
-import BaeKitStore
 import Foundation
 import Observation
-
-/// One link of a person to a catalog record that a screen shows as it runs:
-/// the object the link says its wait on, and whether it waits, now and as it
-/// changes.
-public struct PersonLinkWatch: Sendable {
-    public let link: BridgePersonRecordLink
-    public let waits: PulledValues<Bool>
-
-    public init(link: BridgePersonRecordLink, waits: PulledValues<Bool>) {
-        self.link = link
-        self.waits = waits
-    }
-}
 
 /// The writes a person makes to a person from their page: the edit, the
 /// kept pictures and a merge with another person.
@@ -34,16 +20,12 @@ public final class PersonWrites: Sendable, Observable {
     public let removePicture:
         @Sendable (_ personId: String, _ pictureId: String) async throws
             -> Void
-    /// Link a person to the record `recordId` in `catalog`, saying on `link`
-    /// while a busy MusicBrainz keeps the link waiting; `link` is nil where no
-    /// screen shows the link as it runs.
+    /// Link a person to the record `recordId` in `catalog`.
     public let linkRecord:
         @Sendable (
             _ personId: String, _ catalog: BridgeLookupCatalog,
-            _ recordId: String, _ link: BridgePersonRecordLink?
+            _ recordId: String
         ) async throws -> Void
-    /// A new link for `linkRecord` to say its wait on, and that wait.
-    public let watchLink: @Sendable () -> PersonLinkWatch
     /// Keep the picture a source shows at `url` for a person.
     public let keepSourcePicture:
         @Sendable (_ personId: String, _ url: String) async throws -> Void
@@ -73,14 +55,10 @@ public final class PersonWrites: Sendable, Observable {
                 _ in throw StubError.notImplemented
             },
         linkRecord:
-            @escaping @Sendable (
-                String, BridgeLookupCatalog, String, BridgePersonRecordLink?
-            ) async throws -> Void = { _, _, _, _ in
+            @escaping @Sendable (String, BridgeLookupCatalog, String)
+            async throws -> Void = { _, _, _ in
                 throw StubError.notImplemented
             },
-        watchLink: @escaping @Sendable () -> PersonLinkWatch = {
-            preconditionFailure("Person writes are not installed")
-        },
         keepSourcePicture:
             @escaping @Sendable (String, String) async throws -> Void = {
                 _,
@@ -95,17 +73,12 @@ public final class PersonWrites: Sendable, Observable {
         self.setMainPicture = setMainPicture
         self.removePicture = removePicture
         self.linkRecord = linkRecord
-        self.watchLink = watchLink
         self.keepSourcePicture = keepSourcePicture
         self.merge = merge
     }
 
-    /// The writes through `handle`, whose link waits' pulls count in
-    /// `unanswered`.
-    public convenience init(
-        handle: any AppHandleProtocol,
-        unanswered: UnansweredCount?
-    ) {
+    /// The writes through `handle`.
+    public convenience init(handle: any AppHandleProtocol) {
         self.init(
             edit: {
                 try await handle.people().editPerson(personId: $0, edit: $1)
@@ -137,12 +110,8 @@ public final class PersonWrites: Sendable, Observable {
                     .linkPersonCatalogRecord(
                         personId: $0,
                         catalog: $1,
-                        recordId: $2,
-                        link: $3
+                        recordId: $2
                     )
-            },
-            watchLink: {
-                PersonWrites.newLinkWatch(handle, unanswered: unanswered)
             },
             keepSourcePicture: {
                 _ = try await handle.people()
@@ -159,23 +128,6 @@ public final class PersonWrites: Sendable, Observable {
                         kept: $2
                     )
             }
-        )
-    }
-
-    /// A new link through `handle`, and its wait, whose pulls count in
-    /// `unanswered`.
-    private static func newLinkWatch(
-        _ handle: any AppHandleProtocol,
-        unanswered: UnansweredCount?
-    ) -> PersonLinkWatch {
-        let people = handle.people()
-        let link = people.personRecordLink()
-        return PersonLinkWatch(
-            link: link,
-            waits: PulledValues(
-                people.subscribePersonRecordLinkWait(link: link),
-                unanswered: unanswered
-            )
         )
     }
 }

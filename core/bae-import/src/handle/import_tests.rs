@@ -5,7 +5,7 @@
 use super::*;
 use crate::handle::tests::*;
 use crate::identification::tests::*;
-use crate::service::person_fills::tests::{large_picture, picked_discogs_release};
+use crate::service::catalog_wait::tests::{unread_link, RELEASE_GROUP};
 use bae_catalogs::fake_catalogs::FakeCatalogs;
 use bae_catalogs::test_releases::mb_release_with_works;
 use bae_catalogs::test_releases::seed_two_track_discogs_release;
@@ -15,27 +15,23 @@ use bae_util::test_channels::HANG_GUARD;
 /// A file the scan read that changes before the import stages it fails the
 /// import before any row: the release's rows describe the file the scan
 /// read, and coven would record the one it finds. The files are checked
-/// against the scan before the artist's picture is asked for, and staged
-/// after it answers, so a change while the picture is held reaches only the
-/// staging.
+/// against the scan before the rest of the release's entry is asked for, and
+/// staged after it answers, so a change while the answer is held reaches only
+/// the staging.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_file_changed_after_its_scan_fails_the_import_before_any_row() {
-    let pick = picked_discogs_release().await;
-    let picture_url = pick.images.serve_image(&pick.picture_path, large_picture());
-    let hold = pick.images.hold_image(&pick.picture_path);
-    pick.seed_people(picture_url);
+    let pick = unread_link().await;
+    pick.host.hold(RELEASE_GROUP);
 
     let mut events = pick.handle.every_event();
     let import_id = pick.handle.start_import(&pick.key).await.unwrap().expect_queued();
-    tokio::time::timeout(HANG_GUARD, hold.arrived())
-        .await
-        .expect("the import asks for the track artist's picture");
+    pick.host.wait_for_request(RELEASE_GROUP, pick.asked(1)).await;
     let changed = pick.tmp.path().join("watched/Album/02 Track.flac");
     pick.tmp
         .open_with(&changed, std::fs::OpenOptions::new().write(true))
         .set_modified(std::time::SystemTime::now())
         .expect("set the file's modification time");
-    hold.release();
+    pick.host.release();
 
     let error = await_import_outcome(&mut events, &import_id)
         .await
@@ -47,6 +43,51 @@ async fn a_file_changed_after_its_scan_fails_the_import_before_any_row() {
         (0, 0),
         "the failed import wrote no release and no release file"
     );
+    shut_down(pick.handle).await;
+}
+
+/// The import reads the album pick with the preparation and deletes the pick
+/// as it commits. A pick made between the two is refused, so the commit
+/// deletes no pick the import did not follow.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pick_made_while_the_import_runs_is_refused() {
+    let pick = unread_link().await;
+    pick.host.hold(RELEASE_GROUP);
+
+    let mut events = pick.handle.every_event();
+    let import_id = pick.handle.start_import(&pick.key).await.unwrap().expect_queued();
+    // The import has read its preparation by the time it asks for the group.
+    pick.host.wait_for_request(RELEASE_GROUP, pick.asked(1)).await;
+
+    let refused = pick.handle.set_candidate_album(&pick.key, crate::AlbumPick::New).await;
+    assert!(matches!(refused, Err(crate::ImportError::CandidateImportInProgress)), "{refused:?}");
+
+    pick.host.release();
+    await_import_outcome(&mut events, &import_id)
+        .await
+        .unwrap_or_else(|error| panic!("import failed: {error}"));
+    shut_down(pick.handle).await;
+}
+
+/// An import asks about no person: it writes each new person with their name
+/// and catalog ids, queues them, and finishes without a request for them.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_import_asks_about_no_person_and_queues_the_people_it_creates() {
+    let pick = unread_link().await;
+
+    let mut events = pick.handle.every_event();
+    let import_id = pick.handle.start_import(&pick.key).await.unwrap().expect_queued();
+    let (release_id, _album_id) = await_import_outcome(&mut events, &import_id)
+        .await
+        .unwrap_or_else(|error| panic!("import failed: {error}"));
+
+    assert_eq!(pick.host.count_containing("artist/"), 0, "the import asks about no person");
+    let records = bae_records::test_fixtures::test_records(&pick.db);
+    let tracks = records.get_tracks_for_release(&release_id).await.unwrap();
+    let credited = records.get_shown_people_for_track(&tracks[0].id).await.unwrap();
+    let artist = &credited.first().expect("the track is credited").artist;
+    assert!(artist.musicbrainz_artist_id.is_some(), "{artist:?}");
+    assert_eq!(records.queued_downloads_for_test().await, std::slice::from_ref(&artist.id));
     shut_down(pick.handle).await;
 }
 

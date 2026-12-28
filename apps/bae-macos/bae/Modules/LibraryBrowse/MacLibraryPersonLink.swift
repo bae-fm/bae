@@ -48,23 +48,18 @@ struct MacLibraryPersonLink: View {
     /// The match the person clicked, until the search starts again.
     @State
     private var pickedId: String?
-    @State
-    private var linking: RunningPersonLink?
 
-    /// The sheet for the person `personId`, whose name starts the search;
-    /// `linking` is a link already running, as a shot shows one.
+    /// The sheet for the person `personId`, whose name starts the search.
     init(
         personId: String,
         personName: String,
         catalog: BridgeLookupCatalog,
-        presentation: PersonLinkPresentation,
-        linking: RunningPersonLink? = nil
+        presentation: PersonLinkPresentation
     ) {
         self.personId = personId
         self.catalog = catalog
         self.presentation = presentation
         _name = State(initialValue: personName)
-        _linking = State(initialValue: linking)
     }
 
     var body: some View {
@@ -79,18 +74,13 @@ struct MacLibraryPersonLink: View {
                 FieldColumn {
                     MacTextField("Name", labelHidden: true) {
                         BoxedField(placeholder: "Name", text: $name)
-                            .onFieldSubmit {
-                                // A search beside a running link would
-                                // wait as it does and say so again.
-                                if linking == nil { startSearch() }
-                            }
+                            .onFieldSubmit { startSearch() }
                     }
                 }
                 ScrollView {
                     results
                 }
                 .frame(maxHeight: 260)
-                PersonLinkWaitLine(linking: $linking)
                 if let discogsPage {
                     MacDiscogsDataNotice(page: discogsPage)
                 }
@@ -103,16 +93,12 @@ struct MacLibraryPersonLink: View {
                     catalog: catalog,
                     preselectedId: preselectedId,
                     pickedId: $pickedId,
-                    linking: $linking,
                     presentation: presentation
                 )
             }
         }
         .readTask { startSearch() }
-        .onDisappear {
-            search.close()
-            linking?.cancel()
-        }
+        .onDisappear { search.close() }
         .countsLayout(countsBody)
     }
 
@@ -185,30 +171,10 @@ private struct PersonLinkCancel: View {
     }
 }
 
-/// The line that says MusicBrainz is busy while it keeps the sheet's link
-/// waiting. It reads the link itself, so neither the link's start nor its wait
-/// runs a view of the sheet around it.
-private struct PersonLinkWaitLine: View {
-    @CountsBody(PersonLinkWaitLine.self)
-    private var countsBody
-
-    @Binding
-    var linking: RunningPersonLink?
-
-    var body: some View {
-        Group {
-            if linking?.wait.waits == true {
-                MusicBrainzBusyLine()
-            }
-        }
-        .countsLayout(countsBody)
-    }
-}
-
 /// Link, on once the search finds an artist and off while its write runs. It
-/// makes the write and reads its task itself, so the write's start or failure
-/// runs no view of the sheet around it. It reads the pick at the click, so a
-/// pick runs no view of Link.
+/// makes the write and keeps whether it runs itself, so the write's start or
+/// failure runs no view of the sheet around it. It reads the pick at the
+/// click, so a pick runs no view of Link.
 private struct PersonLinkSubmit: View {
     @CountsBody(PersonLinkSubmit.self)
     private var countsBody
@@ -220,9 +186,9 @@ private struct PersonLinkSubmit: View {
     let preselectedId: String?
     @Binding
     var pickedId: String?
-    @Binding
-    var linking: RunningPersonLink?
     let presentation: PersonLinkPresentation
+    @State
+    private var linking = false
 
     @Environment(PersonWrites.self)
     private var writes
@@ -234,40 +200,24 @@ private struct PersonLinkSubmit: View {
     var body: some View {
         MacButton("Link", kind: .primary, action: link)
             .keyboardShortcut(.defaultAction)
-            .disabled(preselectedId == nil || linking != nil)
+            .disabled(preselectedId == nil || linking)
             .countsLayout(countsBody)
     }
 
     private func link() {
         guard let recordId = pickedId ?? preselectedId else { return }
         let (writes, personId, catalog) = (writes, personId, catalog)
-        let (uiStore, presentation, linking) = (uiStore, presentation, $linking)
-        let wait = MusicBrainzWait()
-        let watch = writes.watchLink()
-        wait.follow(watch.waits) { uiStore.showError($0) }
-        // The task starts after this assigns it, so a failure that drops the
-        // link drops this one.
-        self.linking = RunningPersonLink(
-            wait: wait,
-            task: UnansweredCommand.task(counting: commandCount) {
-                do {
-                    try await writes.linkRecord(
-                        personId,
-                        catalog,
-                        recordId,
-                        watch.link
-                    )
-                    try Task.checkCancellation()
-                    presentation.close()
-                }
-                catch is CancellationError {
-                    return
-                }
-                catch {
-                    linking.wrappedValue = nil
-                    uiStore.showError(error)
-                }
+        let (uiStore, presentation) = (uiStore, presentation)
+        linking = true
+        UnansweredCommand.task(counting: commandCount) {
+            do {
+                try await writes.linkRecord(personId, catalog, recordId)
+                presentation.close()
             }
-        )
+            catch {
+                linking = false
+                uiStore.showError(error)
+            }
+        }
     }
 }

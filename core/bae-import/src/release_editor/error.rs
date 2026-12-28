@@ -40,10 +40,6 @@ pub enum ReleaseEditError {
     /// A save found the release changed since the editor opened on it.
     #[error("Release '{release_id}' changed since its editor opened")]
     Stale { release_id: String },
-    /// The person stopped the save while it looked people up: nothing was
-    /// written.
-    #[error("the save was stopped before it wrote anything")]
-    Stopped,
     /// A save deletes a track that has a rating, a play in the history or a
     /// playlist entry, and the person has not accepted that loss.
     #[error(
@@ -54,16 +50,9 @@ pub enum ReleaseEditError {
     /// edit read it.
     #[error("Release '{release_id}' changed while it was being edited")]
     ChangedDuringEdit { release_id: String },
-    /// The people a write creates or links are not the people bae fetched
-    /// the data of before the write: another write changed them meanwhile.
-    #[error("the library's people changed while their data was fetched")]
-    PeopleChanged,
     /// A write's credits cannot be written as the library stands.
     #[error(transparent)]
     Identity(bae_records::IdentityRefusal),
-    /// What a person the write fills is filled with could not be fetched.
-    #[error(transparent)]
-    PersonLookup(bae_catalogs::person_fill::PersonLookupFailed),
     /// Work the edit ran apart from its caller panicked, or its runtime ended
     /// under it.
     #[error(transparent)]
@@ -87,12 +76,9 @@ impl TypedError for ReleaseEditError {
                 AlbumMissing,
                 TrackCountChanged,
                 Stale,
-                Stopped,
                 TrackDataWouldBeLost,
                 ChangedDuringEdit,
-                PeopleChanged,
                 Identity,
-                PersonLookup,
                 Unfinished,
                 Cleanup,
             }
@@ -103,7 +89,6 @@ impl TypedError for ReleaseEditError {
             Self::Edit(error) => error.record(fields),
             Self::Load(error) => error.record(fields),
             Self::Identity(refusal) => refusal.record(fields),
-            Self::PersonLookup(failed) => failed.record(fields),
             Self::Unfinished(failed) => failed.record(fields),
             Self::Cleanup { operation, .. } => operation.record(fields),
             Self::NoAlbumArtist { .. }
@@ -111,10 +96,8 @@ impl TypedError for ReleaseEditError {
             | Self::AlbumMissing { .. }
             | Self::TrackCountChanged { .. }
             | Self::Stale { .. }
-            | Self::Stopped
             | Self::TrackDataWouldBeLost { .. }
-            | Self::ChangedDuringEdit { .. }
-            | Self::PeopleChanged => {}
+            | Self::ChangedDuringEdit { .. } => {}
         }
     }
 }
@@ -127,19 +110,14 @@ impl ReleaseEditError {
             Self::Database(error) => bae_diagnostics::database_category(error),
             Self::Import(error) => error.category(),
             Self::Edit(reason) => C::InvalidEdit(*reason),
-            // The bridge answers a stopped save as a cancel.
-            Self::Load(_) | Self::NoAlbumArtist { .. } | Self::Unfinished(_) | Self::Stopped => {
-                C::Internal
-            }
+            Self::Load(_) | Self::NoAlbumArtist { .. } | Self::Unfinished(_) => C::Internal,
             Self::ReleaseMissing { .. }
             | Self::AlbumMissing { .. }
             | Self::TrackCountChanged { .. }
             | Self::ChangedDuringEdit { .. }
-            | Self::PeopleChanged
             | Self::Identity(bae_records::IdentityRefusal::PersonGone(_)) => C::ChangedMeanwhile,
             Self::Stale { .. } => C::ReleaseChangedSinceOpened,
             Self::TrackDataWouldBeLost { .. } => C::TrackDataWouldBeLost,
-            Self::PersonLookup(failed) => failed.category(),
             Self::Cleanup { operation, .. } => operation.category(),
         }
     }
@@ -170,26 +148,6 @@ impl From<crate::ImportError> for ReleaseEditError {
         match error {
             crate::ImportError::Database(error) => Self::Database(error),
             other => Self::Import(Box::new(other)),
-        }
-    }
-}
-
-/// A catalog session that could not be had failed on the library's own
-/// store or keyring, as an import step's would.
-impl From<crate::CatalogSessionError> for ReleaseEditError {
-    fn from(error: crate::CatalogSessionError) -> Self {
-        crate::ImportError::from(error).into()
-    }
-}
-
-/// What a write's people are filled with could not be had: one person's
-/// sources could not give it, or the library could not say who the write
-/// creates.
-impl From<bae_records::FillFetchError> for ReleaseEditError {
-    fn from(error: bae_records::FillFetchError) -> Self {
-        match error {
-            bae_records::FillFetchError::Person(failed) => Self::PersonLookup(failed),
-            bae_records::FillFetchError::Library(error) => error.into(),
         }
     }
 }

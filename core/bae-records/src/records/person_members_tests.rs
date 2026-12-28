@@ -45,14 +45,14 @@ async fn people(records: &Records) -> i64 {
 /// Store `members` as the members of the band `band`, as its fill does.
 async fn set_band_members(records: &Records, band: &str, members: Vec<CatalogMembership>) {
     let memberships = FilledMemberships { members: Some(members), bands: None };
-    let fill = PersonFill { memberships: Some(memberships), ..PersonFill::default() };
+    let fill = PersonFill { memberships, ..PersonFill::default() };
     records.fill_person_for_test(band, fill).await;
 }
 
 /// Store `bands` as the bands of the member `member`, as its fill does.
 async fn set_member_bands(records: &Records, member: &str, bands: Vec<CatalogMembership>) {
     let memberships = FilledMemberships { members: None, bands: Some(bands) };
-    let fill = PersonFill { memberships: Some(memberships), ..PersonFill::default() };
+    let fill = PersonFill { memberships, ..PersonFill::default() };
     records.fill_person_for_test(member, fill).await;
 }
 

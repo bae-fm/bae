@@ -54,35 +54,23 @@ coven::read!(
 "#
 );
 
-// The artists among the JSON array `people` that keep a picture.
+// Whether the artist `artist` keeps a picture.
 coven::read!(
-    PeopleKeepingPictures(people: String) { person_id: String },
+    PersonKeepsPicture(artist: String) { kept: bool },
     r#"
-    SELECT DISTINCT image.person_id
-    FROM person_images AS image
-    WHERE image.person_id IN (SELECT asked.value FROM json_each(:people) AS asked)
+    SELECT EXISTS (
+        SELECT 1 FROM person_images AS image WHERE image.person_id = :artist
+    ) AS kept
 "#
 );
-
-/// The artists among `people` that keep a picture.
-pub(super) fn people_keeping_pictures<'a>(
-    sql: &impl bae_store::ReadStatements,
-    people: impl Iterator<Item = &'a str>,
-) -> Result<Vec<String>, DbError> {
-    let people = serde_json::to_string(&people.collect::<Vec<_>>())
-        .expect("a list of ids serializes as JSON");
-    Ok(bae_store::statement_rows(sql, &PeopleKeepingPicturesParams { people })?
-        .into_iter()
-        .map(|row| row.person_id)
-        .collect())
-}
 
 /// Whether the artist `artist` keeps a picture.
 pub(super) fn keeps_person_picture(
     sql: &impl bae_store::ReadStatements,
     artist: &str,
 ) -> Result<bool, DbError> {
-    Ok(!people_keeping_pictures(sql, std::iter::once(artist))?.is_empty())
+    let statement = PersonKeepsPictureParams { artist: artist.to_owned() };
+    Ok(bae_store::statement_row(sql, &statement)?.kept)
 }
 
 /// Keep a picture for the artist `image.person_id`, in the coven file its

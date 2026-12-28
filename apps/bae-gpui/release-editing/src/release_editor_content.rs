@@ -134,8 +134,7 @@ pub struct ReleaseSaveRow {
     pub notice: Option<DisplayError>,
 }
 
-/// What runs on a saved release's form. *Save* is off unless it is idle, and *Cancel* too but
-/// while a save waits.
+/// What runs on a saved release's form. *Save* and *Cancel* are off unless it is idle.
 pub enum ReleaseFormCommand {
     Idle,
     /// A save, a reset or a clear, with the line a save shows while it reads audio files.
@@ -144,10 +143,6 @@ pub enum ReleaseFormCommand {
     },
     /// A catalog apply, at its current step.
     Applying(BridgeCatalogApplyStep),
-    /// A save that waits on a busy MusicBrainz, which *Cancel* ends through `stop`.
-    Waiting {
-        stop: WindowAction,
-    },
 }
 
 impl ReleaseFormCommand {
@@ -158,12 +153,10 @@ impl ReleaseFormCommand {
     /// Whether the row draws the same while `next` runs.
     fn draws_as(&self, next: &Self) -> bool {
         match (self, next) {
-            (Self::Idle, Self::Idle) | (Self::Waiting { .. }, Self::Waiting { .. }) => true,
+            (Self::Idle, Self::Idle) => true,
             (Self::Running { reading }, Self::Running { reading: next }) => reading == next,
             (Self::Applying(step), Self::Applying(next)) => step == next,
-            (Self::Idle | Self::Running { .. } | Self::Applying(_) | Self::Waiting { .. }, _) => {
-                false
-            }
+            (Self::Idle | Self::Running { .. } | Self::Applying(_), _) => false,
         }
     }
 }

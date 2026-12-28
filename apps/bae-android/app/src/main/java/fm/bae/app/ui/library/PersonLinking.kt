@@ -83,7 +83,7 @@ internal fun PersonLinkScreen(
         onBack = onClose,
         onPick = { match ->
             session.messages.perform("link a person", about = "${head.personId} to ${match.recordId}") {
-                session.appHandle.peopleArea.linkPersonCatalogRecord(head.personId, catalog, match.recordId, null)
+                session.appHandle.peopleArea.linkPersonCatalogRecord(head.personId, catalog, match.recordId)
             }
             onClose()
         },

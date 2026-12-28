@@ -317,9 +317,7 @@ impl Records {
             picked: &mut rows.picked,
             album_people: &mut rows.album_people,
         });
-        let fills =
-            self.unanswered_fills_for_test(&rows.credits, &rows.picked, GonePicked::Refuse).await;
-        self.update_release_metadata_user_edit(rows, read, fills).await
+        self.update_release_metadata_user_edit(rows, read).await
     }
 
     /// `release_id`'s metadata as an edit of it starts from: the album, the
@@ -463,8 +461,6 @@ impl Records {
             release_person_roles: links.release_person_roles,
             track_person_roles: links.track_person_roles,
         };
-        let fills =
-            self.unanswered_fills_for_test(&rows.artists, &picked, GonePicked::Refuse).await;
         self.save_release_edit_atomic(
             ReleaseEditPlan {
                 change: None,
@@ -477,7 +473,6 @@ impl Records {
             None,
             |_, _| Ok(()),
             |_| Ok(()),
-            fills,
         )
         .await
     }

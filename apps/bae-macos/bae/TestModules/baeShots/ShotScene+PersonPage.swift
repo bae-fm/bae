@@ -105,13 +105,6 @@ extension ShotScene {
             personPageStage(.juno, height: 1140, modal: .link(.searchBusy))
         },
         ShotScene(
-            id: "mac.library.person.linking-musicbrainz-busy",
-            size: CGSize(width: 1200, height: 1140),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            personPageStage(.juno, height: 1140, modal: .link(.linkBusy))
-        },
-        ShotScene(
             id: "mac.library.person-pictures",
             size: CGSize(width: 1200, height: 1140),
             frame: .window(title: "bae", titleBar: .hidden)
@@ -468,11 +461,10 @@ extension ShotScene {
         )
     }
 
-    /// What the Link sheet shows: the artists found, a search that a busy
-    /// MusicBrainz keeps waiting, or a link of the picked artist that it keeps
-    /// waiting.
+    /// What the Link sheet shows: the artists found, or a search that a busy
+    /// MusicBrainz keeps waiting.
     enum LinkShot {
-        case found, searchBusy, linkBusy
+        case found, searchBusy
     }
 
     /// What opens over the person's page.
@@ -812,12 +804,7 @@ extension ShotScene {
                     personId: name,
                     personName: name,
                     catalog: .musicBrainz,
-                    presentation: PersonLinkPresentation(),
-                    linking: shot == .linkBusy
-                        ? RunningPersonLink(
-                            wait: MusicBrainzWait(waits: true),
-                            task: nil
-                        ) : nil
+                    presentation: PersonLinkPresentation()
                 )
             }
         }

@@ -980,10 +980,6 @@ task_types = [
     # drops.
     "bae_bridge_shared::cancellation::BridgeCancellation",
     "bae_bridge_shared::cancellation::CancelOnDrop",
-    # One save of the release editor, which the app may stop while it waits.
-    "bae_bridge_shared::release_save::BridgeReleaseSave",
-    # One link of a person to a catalog record, which says whether it waits.
-    "bae_bridge_people::person_record_link::BridgePersonRecordLink",
     # A screen's live read of the library, for as long as the screen shows it,
     # and the bridge's subscription the app holds over each one.
     "bae_bridge_shared::lists::view::ListView",
@@ -1364,7 +1360,6 @@ task_types = [
     "bae_bridge_import::screens::CandidateSearchSourcesSubscription",
     "bae_bridge_import::screens::CandidateRuntimeSubscription",
     "bae_bridge_shared::catalog_apply::CatalogApplyStepSubscription",
-    "bae_bridge_shared::release_save::ReleaseSaveWaitSubscription",
     "bae_bridge_playback::screens::CastPickerListsNothingSubscription",
     "bae_bridge_playback::screens::CastReceiversSubscription",
     "bae_bridge_settings::screens::ConfigSubscription",
@@ -1411,7 +1406,6 @@ task_types = [
     "bae_bridge_people::screens::SourcePictureKeptSubscription",
     "bae_bridge_people::screens::CatalogArtistSearchSubscription",
     "bae_bridge_people::screens::CatalogPeopleSubscription",
-    "bae_bridge_people::screens::PersonRecordLinkWaitSubscription",
     "bae_bridge_people::screens::PersonSectionsSubscription",
     "bae_bridge_albums::screens::lists::AlbumsListCountSubscription",
     "bae_bridge_albums::screens::lists::AlbumsListPageSubscription",
@@ -1660,8 +1654,6 @@ task_types = [
 # Only the owner makes and returns one; a holder receives it when it is built
 # and keeps it for its one piece of work.
 [handles]
-# The wait of one save of the release editor, which the save's call keeps while it runs.
-"bae_import_base::release_save::ReleaseSaveWait" = "bae_bridge_shared::release_save::BridgeReleaseSave"
 # A watch that keeps one receiver connection's waits ending as casting closes.
 "bae_cast::airplay::receiver_socket::ReceiverWatch" = "bae_cast::airplay::receiver_socket::ReceiverStop"
 # A guard counts one outstanding GPUI answer while its request runs.
@@ -1736,6 +1728,9 @@ task_types = [
 # place among a volume's, each held for its one piece of work.
 "bae_pictures::flights::Waiter" = "bae_pictures::flights::Flights"
 "bae_pictures::gate::Permit" = "bae_pictures::gate::Volumes"
+# Where one view of a release's details says which release it shows, so that
+# the people the release credits download first, while the view's read lives.
+"bae_records::records::person_downloads::ReleaseLookedAt" = "bae_records::records::person_downloads::PersonDownloads"
 
 # Facets (Appendix F.3): each exposes part of its owner's methods and keeps
 # only what that owner keeps.
@@ -1868,6 +1863,8 @@ task_types = [
 # services that run while a library is open: its tables, views and cast
 # picker, playback, and on desktop the import service and the release editor.
 "core/bae-app-base/src/assembly.rs" = ["open_library_manager", "release_editor", "start_library_services"]
+# What the downloads of people's data ask with, over the open library's parts.
+"core/bae-app-base/src/download_sources.rs" = ["LibraryDownloadSources::new"]
 # The open library's constructor builds it from the parts the composition root
 # started, and its getters hand each interface the composition root starts the
 # parts of the library it composes.
@@ -1891,6 +1888,7 @@ task_types = [
     "OpenLibrary::playback",
     "OpenLibrary::cast_picker",
     "OpenLibrary::cast_output",
+    "OpenLibrary::person_downloads",
     "OpenLibrary::import",
     "OpenLibrary::identification",
     "OpenLibrary::catalogs",
@@ -1918,12 +1916,6 @@ task_types = [
 # the call takes the cancel's signal with the guard that sends it when the
 # call's future drops.
 "bae-bridge/shared/src/cancellation.rs" = ["BridgeCancellation::new", "BridgeCancellation::watched"]
-# The app makes a save object for each save of the release editor, which stops the save while
-# it looks people up.
-"bae-bridge/shared/src/release_save.rs" = ["BridgeReleaseSave::new"]
-# The app makes a link object for each link of a person that its sheet shows, which says whether
-# the link waits on MusicBrainz.
-"bae-bridge/people/src/person_record_link.rs" = ["BridgePersonRecordLink::new"]
 # The app makes a turn for each picture it asks for and changes it while
 # the call runs.
 "bae-bridge/shared/src/types/picture.rs" = ["BridgePictureTurnSignal::new"]
@@ -2639,6 +2631,8 @@ task_types = [
 "core/bae-playback/src/tables/timeline.rs" = ["PlaybackTimelineRow::new"]
 "core/bae-playback/src/track_buffered.rs" = ["PlayingBytes::new"]
 "core/bae-records/src/records.rs" = ["Records::new"]
+# The downloads of people's data, which run while the library is open.
+"core/bae-records/src/records/person_downloads.rs" = ["PersonDownloads::start"]
 # A schema's `static` builds it once in the process, and it keeps what coven
 # checked of it for each open of its libraries.
 "core/bae-store/src/schema.rs" = ["Schema::new"]
@@ -2992,6 +2986,8 @@ tables = [
     "person_texts",
     "person_links",
     "person_members",
+    "person_download_queue",
+    "person_data_downloaded",
     "albums",
     "album_people",
     "works",
@@ -3316,15 +3312,6 @@ homes = [
     "core/bae-import/tables/src/catalog_apply_steps.sql",
 ]
 tables = ["import_catalog_apply_step"]
-
-[[database.domains]]
-name = "release save waits"
-owner = "bae_import_tables::ImportTables"
-homes = [
-    "core/bae-import/tables/src/release_save_waits.rs",
-    "core/bae-import/tables/src/release_save_waits.sql",
-]
-tables = ["import_release_save_wait"]
 
 [[database.domains]]
 name = "album link waits"

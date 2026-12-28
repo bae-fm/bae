@@ -10,7 +10,6 @@ use bae_gpui_bae_kit::{
     BridgeCatalogSearchState, BridgeLookupCatalog,
 };
 use bae_gpui_bae_kit_services::{AsyncSubscriptionReader, ImageCore, PersonSources, PersonWrites};
-use bae_gpui_bae_kit_store::ScreenSubscription;
 use bae_gpui_bae_kit_views::{
     control::Control, search_failure, shot_elements::shown_text,
     view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
@@ -46,10 +45,7 @@ pub(crate) struct GpuiLibraryPersonLink<S, H> {
     /// The match the person clicked, until the search starts again.
     picked: Option<String>,
     linking: bool,
-    /// Whether the running link waits on a busy MusicBrainz, as `link_wait` reads it.
-    link_waits: bool,
-    link_wait: ScreenSubscription,
-    /// The line that says MusicBrainz is busy, as it keeps the search or the link waiting.
+    /// The line that says MusicBrainz is busy, as it keeps the search waiting.
     busy: Entity<GpuiProgressContainer>,
     presented: Option<EntitySheet>,
     cancel: FocusHandle,
@@ -117,9 +113,7 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> GpuiLibraryPersonLink<S, H> 
             name.set_escape_handler();
         });
         let events = cx.subscribe_in(&name, window, |sheet, _, event, window, cx| match event {
-            // A search beside a running link would wait as it does and say so again.
-            EditorEvent::Submitted if !sheet.linking => sheet.start_search(cx),
-            EditorEvent::Submitted => {}
+            EditorEvent::Submitted => sheet.start_search(cx),
             EditorEvent::Escaped => sheet.close(window, cx),
             EditorEvent::Edited { .. } | EditorEvent::Blurred => {}
         });
@@ -137,8 +131,6 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> GpuiLibraryPersonLink<S, H> 
             search: AsyncSubscriptionReader::default(),
             picked: None,
             linking: false,
-            link_waits: false,
-            link_wait: ScreenSubscription::default(),
             busy,
             presented: None,
             cancel: cx.focus_handle(),
@@ -185,20 +177,10 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> GpuiLibraryPersonLink<S, H> 
         }
         self.linking = true;
         cx.notify();
-        let people = self.services.people().clone();
-        let (link, waits) = people.person_record_link();
-        self.link_wait.start_value(
-            waits,
-            self.services.unanswered(),
-            cx,
-            |sheet: &mut Self| &mut sheet.link_waits,
-            Rc::new(self.services.cancel_failed()),
-        );
-        let write = people.link_person_catalog_record(
+        let write = self.services.people().clone().link_person_catalog_record(
             self.person_id.clone(),
             self.catalog,
             record_id,
-            link,
         );
         run_sheet_write(
             &self.services,
@@ -207,8 +189,6 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> GpuiLibraryPersonLink<S, H> 
             Self::close,
             |sheet: &mut Self, cx| {
                 sheet.linking = false;
-                drop(sheet.link_wait.stop());
-                sheet.link_waits = false;
                 cx.notify();
             },
             window,
@@ -349,7 +329,6 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> Render for GpuiLibraryPerson
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let results = self.results(window, cx);
-        let busy = self.link_waits.then(|| self.busy.clone());
         let notice = self.discogs_data_notice(cx);
         div()
             .w_full()
@@ -364,7 +343,6 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> Render for GpuiLibraryPerson
                     .overflow_y_scroll()
                     .children(results),
             )
-            .children(busy)
             .children(notice)
     }
 }

@@ -32,15 +32,12 @@ pub use release_file_role::{DocumentKind, ReleaseFileRole};
 // Only an import names its own artist credits from outside bae-records.
 pub use records::name_sort::SortLanguageError;
 pub use records::person_catalog_link::{linked_records, LinkedRecord};
+pub use records::person_downloads::{DownloadSources, PersonDownloads, ReleaseLookedAt};
 pub use records::person_edit::{
     person_links, BioEdit, LanguageText, LanguageTextEdit, LinksEdit, NameChange, NameEdit,
     PersonBio, PersonEdit, PersonSource, PersonText,
 };
 pub use records::person_edits::{merge_survivor, KeptName, PersonEditError, PersonEditRefusal};
-pub use records::person_fill::{
-    FillFetchError, FillPictures, FillRefusal, FillTarget, FillWriteError, PeopleFills,
-    PeopleFillsWrite, StagedFillPictures,
-};
 pub use records::track_display::TrackDisplay;
 pub use records::AlbumFields;
 #[cfg(desktop)]

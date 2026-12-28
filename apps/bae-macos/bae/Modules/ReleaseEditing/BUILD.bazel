@@ -88,7 +88,6 @@ bae_swift_library(
         "ReleaseMetadataHeader.swift",
         "ReleaseMetadataTrackRow.swift",
         "ReleaseTextField.swift",
-        "RunningReleaseSave.swift",
         "SearchManuallyButton.swift",
         "SheetLinesMenu.swift",
         "SourceAuditionButton.swift",

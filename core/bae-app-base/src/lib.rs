@@ -6,6 +6,7 @@ mod closing_step;
 pub mod dev_reset;
 #[cfg(any(test, bae_phone))]
 mod device_copy;
+mod download_sources;
 #[cfg(any(test, feature = "test-utils"))]
 pub mod followed;
 pub mod library_name;

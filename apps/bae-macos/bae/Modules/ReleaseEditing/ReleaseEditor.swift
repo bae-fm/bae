@@ -75,9 +75,6 @@ public final class ReleaseEditor: Observable {
     /// A new apply of a catalog release and its steps, for the editor to
     /// name what it waits on; `nil` where no bridge is behind the editor.
     let catalogApply: @Sendable () -> (any CatalogApplySource)?
-    /// A new save of a form and its wait on a busy MusicBrainz; `nil` where
-    /// no bridge is behind the editor.
-    let releaseSave: @Sendable () -> (any ReleaseSaveSource)?
     /// Opens the live read of the albums that match an album picker's text;
     /// each text gets its own read.
     public let albumSearch: AlbumSearchOpener
@@ -119,9 +116,6 @@ public final class ReleaseEditor: Observable {
         catalogApply: @escaping @Sendable () -> (any CatalogApplySource)? = {
             nil
         },
-        releaseSave: @escaping @Sendable () -> (any ReleaseSaveSource)? = {
-            nil
-        },
         albumSearch: @escaping AlbumSearchOpener = { _ in
             fatalError("the release editor's album search is not installed")
         },
@@ -138,7 +132,6 @@ public final class ReleaseEditor: Observable {
         self.refreshReleaseCovers = refreshReleaseCovers
         self.releaseGallery = releaseGallery
         self.catalogApply = catalogApply
-        self.releaseSave = releaseSave
         self.albumSearch = albumSearch
     }
 
@@ -203,7 +196,6 @@ public final class ReleaseEditor: Observable {
                     editing.subscribeCatalogApplyStep(apply: $0)
                 }
             },
-            releaseSave: Self.releaseSave(handle, unanswered),
             albumSearch: Self.albumSearch(handle, unanswered, bugReporter),
             unanswered: unanswered
         )
@@ -285,8 +277,7 @@ public final class ReleaseEditor: Observable {
         ReleaseEditCommands(
             open: openReleaseEdit,
             albumSearch: albumSearch,
-            catalogApply: catalogApply,
-            releaseSave: releaseSave
+            catalogApply: catalogApply
         )
     }
 
@@ -320,25 +311,6 @@ public final class ReleaseEditor: Observable {
             ReleaseEditor()
         }
     #endif
-}
-
-extension ReleaseEditor {
-    /// Makes, through `handle`'s editing calls, a new save of a form and the
-    /// read of its wait.
-    private static func releaseSave(
-        _ handle: any AppHandleProtocol,
-        _ unanswered: UnansweredCount?
-    ) -> @Sendable () -> (any ReleaseSaveSource)? {
-        {
-            let editing = handle.editing()
-            return BridgedReleaseSave(
-                editing.releaseSave(),
-                unanswered: unanswered
-            ) {
-                editing.subscribeReleaseSaveWait(save: $0)
-            }
-        }
-    }
 }
 
 /// The subscriptions of one release editor's parts, each reading the form the
@@ -509,16 +481,11 @@ final class HeldReleaseEditForm {
     /// Save the form held now, then hold the form opened on what the save
     /// wrote; returns the album the release is on after the save and the
     /// values of that form. Core refuses the save, and writes nothing, when
-    /// it deletes track data and `acceptsTrackDataLoss` is false. While the
-    /// save looks people up, core writes its wait to `watched`'s row, and
-    /// `watched` can stop it.
-    func save(acceptsTrackDataLoss: Bool, watched: BridgeReleaseSave?)
-        async throws -> SavedReleaseEdit
-    {
+    /// it deletes track data and `acceptsTrackDataLoss` is false.
+    func save(acceptsTrackDataLoss: Bool) async throws -> SavedReleaseEdit {
         let saved = try await editing.saveReleaseEdit(
             form: form,
-            acceptsTrackDataLoss: acceptsTrackDataLoss,
-            save: watched
+            acceptsTrackDataLoss: acceptsTrackDataLoss
         )
         form = saved.form
         try showParts()

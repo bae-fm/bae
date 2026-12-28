@@ -45,7 +45,11 @@ impl AlbumsServices {
     /// An album's Details as they change; see
     /// [`live_reads::subscribe_release_details`].
     pub fn subscribe_release_details(&self) -> LiveDetail<crate::types::BridgeReleaseDetails> {
-        live_reads::subscribe_release_details(self.library.manager(), self.library.store())
+        live_reads::subscribe_release_details(
+            self.library.manager(),
+            self.library.store(),
+            self.library.person_downloads().looking_at_release(),
+        )
     }
 
     /// A track's Credits as they change; see

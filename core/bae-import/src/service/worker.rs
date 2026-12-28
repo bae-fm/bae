@@ -13,7 +13,6 @@ impl ImportService {
         cover_lists: bae_records::ReleaseCoverLists,
         catalogs: crate::CatalogSessions,
         remote_images: bae_local_cache::images::RemoteImageCache,
-        profiles: bae_members::Profiles,
         diagnostics: bae_diagnostics::Diagnostics,
         tables: crate::tables::ImportTables,
         list: crate::import_list::ImportList,
@@ -30,7 +29,6 @@ impl ImportService {
             cover_lists,
             catalogs,
             remote_images,
-            profiles,
             diagnostics,
             tables,
             list,
@@ -54,7 +52,6 @@ impl ImportService {
         cover_lists: bae_records::ReleaseCoverLists,
         catalogs: crate::CatalogSessions,
         remote_images: bae_local_cache::images::RemoteImageCache,
-        profiles: bae_members::Profiles,
         diagnostics: bae_diagnostics::Diagnostics,
         tables: crate::tables::ImportTables,
         list: crate::import_list::ImportList,
@@ -65,13 +62,11 @@ impl ImportService {
         closing: tokio_util::sync::CancellationToken,
         file_tags: Arc<dyn crate::file_tag_reader::FileTagReader>,
     ) -> Result<ImportServiceHandle, crate::ImportError> {
-        // No run, import, catalog release that bae is applying, save of a
-        // release, link of a candidate to its album, held folder scan or
+        // No run, import, catalog release that bae is applying, link of a candidate to its album, held folder scan or
         // raised scan alert outlives the process, so bae clears them all
         // before anything reads them.
         tables.clear_candidate_standings().await?;
         tables.clear_catalog_apply_steps().await?;
-        tables.clear_release_save_waits().await?;
         tables.clear_album_link_waits().await?;
         tables.clear_held_folder_scans().await?;
         let runtime = CandidateRuntime::new(tables.clone(), diagnostics.clone());
@@ -83,7 +78,6 @@ impl ImportService {
             cover_lists,
             catalogs,
             remote_images,
-            profiles,
             tables.clone(),
             list,
             clock,
@@ -113,8 +107,6 @@ impl ImportService {
         let files = services.files.clone();
         let import_cancels = services.import_cancels.clone();
         let catalogs = services.catalogs.clone();
-        let remote_images = services.remote_images.clone();
-        let profiles = services.profiles.clone();
         // The jobs that make pictures, which the worker and the handle share.
         let pictures = crate::pictures::ImportPictures::new(
             services.tables.clone(),
@@ -169,8 +161,6 @@ impl ImportService {
                     tables,
                     catalogs,
                     release_reads: release_reads_for_worker,
-                    remote_images,
-                    profiles,
                     clock,
                     ids,
                     files,

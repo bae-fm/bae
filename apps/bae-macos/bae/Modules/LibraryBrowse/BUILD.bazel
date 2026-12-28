@@ -41,7 +41,6 @@ bae_swift_library(
         "PersonPageReader.swift",
         "PersonSectionList.swift",
         "PersonSectionRead.swift",
-        "RunningPersonLink.swift",
         "SourceMenuModel.swift",
     ],
     module_name = "LibraryBrowse",

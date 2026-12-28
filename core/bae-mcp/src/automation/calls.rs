@@ -451,7 +451,6 @@ impl Automation {
                 form,
                 bae_import::GonePick::Refuse,
                 bae_import::LostTrackData::Accept,
-                None,
             )
             .await?;
         Ok(())
@@ -472,7 +471,6 @@ impl Automation {
                 form,
                 bae_import::GonePick::Refuse,
                 bae_import::LostTrackData::Accept,
-                None,
             )
             .await?;
         Ok(())

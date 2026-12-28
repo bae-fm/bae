@@ -97,8 +97,6 @@ pub struct FakePeople {
     /// The live reads of the source menus, by person and language.
     menus: Mutex<KeyedReaders<(String, Option<String>), BridgePersonSourceMenus>>,
     source_pictures: Mutex<KeyedReaders<String, BridgePersonSourcePictures>>,
-    /// The waits of the running links of people to catalog records.
-    link_waits: Mutex<KeyedReaders<(), bool>>,
     catalog_searches: Mutex<KeyedReaders<(BridgeLookupCatalog, String), BridgeCatalogSearchState>>,
     fixtures: Arc<FakePeopleFixtures>,
     works: FakeWorkReads,
@@ -131,7 +129,6 @@ impl FakePeople {
             catalog_people: Mutex::default(),
             menus: Mutex::default(),
             source_pictures: Mutex::default(),
-            link_waits: Mutex::default(),
             catalog_searches: Mutex::default(),
             shown_texts: Mutex::default(),
             fixtures,
@@ -227,11 +224,6 @@ impl FakePeople {
     /// Answer the live reads of the pictures the sources give `person_id` again.
     pub fn answer_source_pictures(&self, person_id: &str, pictures: BridgePersonSourcePictures) {
         self.source_pictures.lock().unwrap().owe(&person_id.to_owned(), pictures);
-    }
-
-    /// Say that every running link of a person waits on a busy MusicBrainz, or not.
-    pub fn answer_link_wait(&self, waiting: bool) {
-        self.link_waits.lock().unwrap().owe(&(), waiting);
     }
 
     /// Answer the live reads of `catalog`'s search for `name` again, as a new answer of the
@@ -715,23 +707,11 @@ impl PersonWrites for FakePeople {
             .await
     }
 
-    /// The fake's links are told nothing: a test answers every running link's wait with
-    /// [`FakePeople::answer_link_wait`].
-    type Link = ();
-
-    fn person_record_link(self: &Arc<Self>) -> ((), Arc<PulledValues<bool>>) {
-        let source = PullQueue::new(&self.line, "subscribe_person_record_link_wait");
-        source.owe(Ok(false));
-        self.link_waits.lock().unwrap().point((), &source);
-        ((), PulledValues::map(source, std::convert::identity))
-    }
-
     async fn link_person_catalog_record(
         self: Arc<Self>,
         person_id: String,
         catalog: BridgeLookupCatalog,
         record_id: String,
-        _link: (),
     ) -> Result<(), BridgeError> {
         let key = (person_id, catalog, record_id);
         let call = "link_person_catalog_record";

@@ -386,7 +386,6 @@ fn a_person_link_answers_after_the_head_read_took_the_linked_head() {
         "person-1".into(),
         BridgeLookupCatalog::Discogs,
         "7".into(),
-        (),
     ));
     assert!(poll(&mut link).is_pending());
     assert!(line.hand_on_next());

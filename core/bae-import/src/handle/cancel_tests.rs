@@ -260,7 +260,7 @@ fn import_position(import: &crate::ImportInFlight) -> u8 {
     match import.step {
         ImportStep::Preparing(PrepareStep::Queued) => 0,
         ImportStep::Preparing(PrepareStep::ValidatingSourceFiles) => 1,
-        ImportStep::Preparing(PrepareStep::LookingUpPeople | PrepareStep::MusicBrainzBusy) => 2,
+        ImportStep::Preparing(PrepareStep::MusicBrainzBusy) => 2,
         ImportStep::Running(ImportPhase::ReadingFiles) => 3,
         ImportStep::Running(ImportPhase::MeasuringLoudness) => 4,
         ImportStep::Running(ImportPhase::Finalizing) => 5,

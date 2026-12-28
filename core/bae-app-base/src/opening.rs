@@ -861,9 +861,7 @@ fn open_library(
                     import_tables,
                     #[cfg(desktop)]
                     import_list,
-                    #[cfg(desktop)]
                     closing,
-                    #[cfg(desktop)]
                     Arc::clone(&clock),
                     ids,
                     files,

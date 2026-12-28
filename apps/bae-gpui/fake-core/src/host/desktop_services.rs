@@ -115,9 +115,6 @@ impl DesktopServices for FakeAppHandle {
         if let Some(step) = library.release_edit_apply_step {
             editing.start_applies_at(step);
         }
-        if library.release_edit_save_waits {
-            editing.start_saves_waiting();
-        }
         editing
     }
 

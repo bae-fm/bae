@@ -26,9 +26,8 @@ mod content_type;
 mod cover_image;
 mod file_identity;
 mod format_prep;
-pub(crate) mod person_fills;
 pub use format_prep::{build_audio_formats, BuiltAudioFormats, CueImageOpener};
-mod catalog_wait;
+pub(crate) mod catalog_wait;
 mod embedded_pictures;
 mod importing;
 mod progress;
@@ -132,15 +131,10 @@ pub struct ImportService {
     records: bae_records::Records,
     /// Import's tables, which an import reads its candidate from.
     tables: crate::tables::ImportTables,
-    /// The catalogs an import asks for its new artists' pictures.
+    /// The catalogs an import asks about the releases it links.
     catalogs: crate::CatalogSessions,
     /// Where an import reads the releases its candidate is linked to.
     release_reads: crate::ReleaseReads,
-    /// Where those pictures are fetched through.
-    remote_images: bae_local_cache::images::RemoteImageCache,
-    /// The library's profiles, whose languages an import looks up its new
-    /// people in.
-    profiles: bae_members::Profiles,
     clock: coven::ClockRef,
     ids: coven::IdSourceRef,
     /// The budget of open files that the import's reads take their places

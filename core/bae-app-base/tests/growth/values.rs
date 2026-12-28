@@ -227,7 +227,6 @@ impl GrownLibrary {
             ("StoredUnfetched", "release_id") => text(linked_release(0)),
             ("GroupAlbumLinks", "release_group") => text(linked_group(0)),
             ("StepOfApply", "apply") => text(self.folders.apply.clone()),
-            ("WaitOfSave", "save") => text(self.folders.save.clone()),
             // The folder that this device imported, and its release.
             ("OriginOf", "content_hash") => {
                 text(self.folders.library.files(&other_folder(IMPORTED)).content_hash)
@@ -268,8 +267,10 @@ impl GrownLibrary {
         Some(match parameter.name.as_str() {
             // What the person does with a release.
             "action" => text("pin"),
-            // A release editor's save, which only the process that runs it names.
-            "save" => text("save"),
+            // The people the downloads of their data ask about: none of them
+            // waits out a backoff, and the named one is queued.
+            "waiting" => list(&json!([])),
+            "queued" => text(person()),
 
             // The named release and what is on it.
             "release" | "release_id" => text(MANY_CREDITS_RELEASE),

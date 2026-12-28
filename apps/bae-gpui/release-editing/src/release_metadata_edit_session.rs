@@ -112,9 +112,8 @@ pub(crate) enum ReleaseSessionChange {
 
 /// What runs on the form.
 enum Operation {
-    /// A save, which goes on when the editor closes. While it waits on a busy MusicBrainz,
-    /// which `_waits` reads into `waits`, `stop` ends it.
-    Saving { stop: Rc<dyn Fn()>, waits: bool, _waits: ScreenSubscription },
+    /// A save, which goes on when the editor closes.
+    Saving,
     /// A Cancel, a reset to file metadata or a clear, which replaces the form; `stop` ends it.
     Replacing { stop: AbortHandle },
     /// A catalog apply, which `stop` ends, at the step that the read `_steps` last named.
@@ -315,25 +314,12 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
 
     /// The line a save shows while it reads the audio files the form binds CUE sheets to.
     pub(crate) fn reading_line(&self, strings: &Strings) -> Option<String> {
-        if !matches!(self.operation, Some(Operation::Saving { .. })) {
+        if !matches!(self.operation, Some(Operation::Saving)) {
             return None;
         }
         let names = self.parts.files_to_read.as_ref()?.as_ref()?;
         let names = strings.and_list(names.iter().map(String::as_str));
         Some(text!(strings, Core, "ui.release_edit.reading_files", names).into_owned())
-    }
-
-    /// Whether the save that runs waits on a busy MusicBrainz.
-    pub(crate) fn save_waits(&self) -> bool {
-        matches!(self.operation, Some(Operation::Saving { waits: true, .. }))
-    }
-
-    /// Stop the save that waits on a busy MusicBrainz: it writes nothing, and the form keeps the
-    /// changes.
-    pub(crate) fn stop_save(&self) {
-        if let Some(Operation::Saving { stop, .. }) = &self.operation {
-            stop();
-        }
     }
 
     /// The step a running catalog apply waits on; `None` while no apply runs or its read has
@@ -456,28 +442,11 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let editing = session.read(cx).editing.clone();
-        let (save, waits) = editing.release_save();
-        let stop: Rc<dyn Fn()> = {
-            let save = save.clone();
-            Rc::new(move || editing.stop_save(&save))
-        };
-        let reading = session.update(cx, |session, cx| {
-            session.subscribe(waits, cx, |session, answered, cx| {
-                if let Some(Operation::Saving { waits, .. }) = &mut session.operation {
-                    if *waits != answered {
-                        *waits = answered;
-                        cx.emit(ReleaseSessionChange::Command);
-                    }
-                }
-                Delivery::Changed
-            })
-        });
         Self::command(
             session,
             writer,
-            move |_| Operation::Saving { stop, waits: false, _waits: reading },
-            move |editing, form| editing.save(form, accepts_track_data_loss, save),
+            |_| Operation::Saving,
+            move |editing, form| editing.save(form, accepts_track_data_loss),
             |session, answer, cx| match answer {
                 Ok(SavedReleaseEdit { album_id, form }) => Answered {
                     shown: session.hold(form, cx),

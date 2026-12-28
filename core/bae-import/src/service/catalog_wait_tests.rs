@@ -1,7 +1,7 @@
-//! What an import shows while MusicBrainz refuses the lookups of the people
-//! it creates: that MusicBrainz is busy while the servers turn everyone away,
-//! its step while they refuse this address for its own rate, and nothing once
-//! it is cancelled in the middle.
+//! What an import shows while MusicBrainz refuses the reading of its
+//! release's entry: that MusicBrainz is busy while the servers turn everyone
+//! away, its step while they refuse this address for its own rate, and
+//! nothing once it is cancelled in the middle.
 
 use crate::handle::tests::{
     await_import_outcome, picked_stored_candidate_with, shut_down, StoredCandidate,
@@ -13,29 +13,30 @@ use bae_util::test_files::TestFolder;
 use bae_util::test_host::FakeHost;
 use std::sync::Arc;
 
-/// The request for the person the picked release credits.
-const ARTIST: &str = "artist/mb-artist-1";
+/// The request for the release group of the picked release, which the pick
+/// could not have and the import asks for.
+pub(crate) const RELEASE_GROUP: &str = "ws/2/release-group/group-1";
+
+const RELEASE_GROUP_DOCUMENT: &str = r#"{"id":"group-1"}"#;
 
 /// A candidate picked from a MusicBrainz release crediting one person, whose
-/// document MusicBrainz has not been asked for.
-struct MusicBrainzPick {
-    handle: ImportServiceHandle,
-    key: crate::CandidateKey,
-    host: FakeHost,
+/// release group MusicBrainz failed to answer as it was picked, so that
+/// importing it asks for the group.
+pub(crate) struct UnreadLink {
+    pub(crate) handle: ImportServiceHandle,
+    /// The store the handle was started over.
+    pub(crate) db: bae_store::Store,
+    pub(crate) key: crate::CandidateKey,
+    pub(crate) host: FakeHost,
+    /// How many requests for the release group the pick made.
+    picked: usize,
     /// The clock the waits between requests pass on: each passes as it is
     /// armed until the test holds them.
     waits: Arc<coven::PollingClock>,
-    _tmp: TestFolder,
+    pub(crate) tmp: TestFolder,
 }
 
-async fn picked_musicbrainz_release() -> MusicBrainzPick {
-    let host = FakeHost::start().await;
-    let waits =
-        Arc::new(coven::PollingClock::new(Arc::new(coven::FixedClock::new(std::time::UNIX_EPOCH))));
-    let http = bae_util::http::Http::for_test()
-        .serve("musicbrainz.org", host.base_url())
-        .serve("coverartarchive.org", host.base_url())
-        .on_clock(waits.clone());
+fn release_document() -> Vec<u8> {
     let release = bae_catalogs::musicbrainz::MbReleaseResponse {
         media: vec![bae_catalogs::test_releases::mb_medium(vec![
             bae_catalogs::test_releases::mb_track(1, "Track One"),
@@ -43,11 +44,22 @@ async fn picked_musicbrainz_release() -> MusicBrainzPick {
         ])],
         ..bae_catalogs::test_releases::mb_release("release-1", "group-1", "Album Title")
     };
-    host.route("ws/2/release-group/group-1", 200, r#"{"id":"group-1"}"#);
-    host.route("ws/2/release/release-1", 200, serde_json::to_vec(&release).unwrap());
+    serde_json::to_vec(&release).unwrap()
+}
+
+pub(crate) async fn unread_link() -> UnreadLink {
+    let host = FakeHost::start().await;
+    let waits =
+        Arc::new(coven::PollingClock::new(Arc::new(coven::FixedClock::new(std::time::UNIX_EPOCH))));
+    let http = bae_util::http::Http::for_test()
+        .serve("musicbrainz.org", host.base_url())
+        .serve("coverartarchive.org", host.base_url())
+        .on_clock(waits.clone());
+    host.route(RELEASE_GROUP, 500, "");
+    host.route("ws/2/release/release-1", 200, release_document());
 
     let providers = FakeCatalogs::over(http.clone()).providers();
-    let StoredCandidate { handle, key, tmp, .. } =
+    let StoredCandidate { handle, db, key, tmp, .. } =
         picked_stored_candidate_with(providers, http).await;
     handle
         .select_candidate_release(
@@ -63,21 +75,28 @@ async fn picked_musicbrainz_release() -> MusicBrainzPick {
         )
         .await
         .expect("the pick reads the release");
-    assert_eq!(host.count_containing(ARTIST), 0, "the pick asks for no person");
-    MusicBrainzPick { handle, key, host, waits, _tmp: tmp }
+    host.reroute(RELEASE_GROUP, 200, RELEASE_GROUP_DOCUMENT);
+    let picked = host.count_containing(RELEASE_GROUP);
+    UnreadLink { handle, db, key, host, picked, waits, tmp }
 }
 
-impl MusicBrainzPick {
-    /// Have MusicBrainz turn every later request for the person away, naming
-    /// `zone`.
-    fn refuse_person(&self, zone: &str) {
-        let headers = format!("x-ratelimit-zone: {zone}\r\nretry-after: 1\r\n");
-        self.host.reroute_with_headers(ARTIST, 503, &headers);
+impl UnreadLink {
+    /// The count of requests for the release group once the import has made
+    /// `count`.
+    pub(crate) fn asked(&self, count: usize) -> usize {
+        self.picked + count
     }
 
-    /// Have MusicBrainz answer every later request for the person.
-    fn answer_person(&self) {
-        self.host.reroute(ARTIST, 200, r#"{"id":"mb-artist-1","name":"Artist Name"}"#);
+    /// Have MusicBrainz turn every later request for the group away, naming
+    /// `zone`.
+    fn refuse_release(&self, zone: &str) {
+        let headers = format!("x-ratelimit-zone: {zone}\r\nretry-after: 1\r\n");
+        self.host.reroute_with_headers(RELEASE_GROUP, 503, &headers);
+    }
+
+    /// Have MusicBrainz answer every later request for the group.
+    fn answer_release(&self) {
+        self.host.reroute(RELEASE_GROUP, 200, RELEASE_GROUP_DOCUMENT);
     }
 
     async fn standing_step(&self) -> Option<ImportStep> {
@@ -113,37 +132,33 @@ async fn steps_until(
 /// once for the row, and says its step again once they answer.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_import_says_musicbrainz_is_busy_while_a_row_of_refusals_lasts() {
-    let pick = picked_musicbrainz_release().await;
-    pick.refuse_person("global");
-    pick.host.hold(ARTIST);
+    let pick = unread_link().await;
+    pick.refuse_release("global");
+    pick.host.hold(RELEASE_GROUP);
     let mut events = pick.handle.every_event();
     let import_id = pick.handle.start_import(&pick.key).await.unwrap().expect_queued();
 
     // The first refusal begins the row, and the second goes on with it.
-    pick.host.wait_for_request(ARTIST, 1).await;
+    pick.host.wait_for_request(RELEASE_GROUP, pick.asked(1)).await;
     pick.host.let_one_through();
-    pick.host.wait_for_request(ARTIST, 2).await;
+    pick.host.wait_for_request(RELEASE_GROUP, pick.asked(2)).await;
     assert_eq!(
         steps_until(&mut events, &import_id, PrepareStep::MusicBrainzBusy).await,
-        [
-            PrepareStep::ValidatingSourceFiles,
-            PrepareStep::LookingUpPeople,
-            PrepareStep::MusicBrainzBusy
-        ],
+        [PrepareStep::ValidatingSourceFiles, PrepareStep::MusicBrainzBusy],
     );
     assert_eq!(
         pick.standing_step().await,
         Some(ImportStep::Preparing(PrepareStep::MusicBrainzBusy))
     );
 
-    pick.answer_person();
+    pick.answer_release();
     pick.host.let_one_through();
-    pick.host.wait_for_request(ARTIST, 3).await;
+    pick.host.wait_for_request(RELEASE_GROUP, pick.asked(3)).await;
     pick.host.release();
 
     assert_eq!(
-        steps_until(&mut events, &import_id, PrepareStep::LookingUpPeople).await,
-        [PrepareStep::LookingUpPeople],
+        steps_until(&mut events, &import_id, PrepareStep::ValidatingSourceFiles).await,
+        [PrepareStep::ValidatingSourceFiles],
         "the row is said once, and the step follows it"
     );
     await_import_outcome(&mut events, &import_id)
@@ -156,18 +171,18 @@ async fn an_import_says_musicbrainz_is_busy_while_a_row_of_refusals_lasts() {
 /// own words.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_import_keeps_its_step_while_this_address_is_over_its_rate() {
-    let pick = picked_musicbrainz_release().await;
-    pick.refuse_person("per-ip");
-    pick.host.hold(ARTIST);
+    let pick = unread_link().await;
+    pick.refuse_release("per-ip");
+    pick.host.hold(RELEASE_GROUP);
     let mut events = pick.handle.every_event();
     let import_id = pick.handle.start_import(&pick.key).await.unwrap().expect_queued();
 
-    pick.host.wait_for_request(ARTIST, 1).await;
+    pick.host.wait_for_request(RELEASE_GROUP, pick.asked(1)).await;
     pick.host.let_one_through();
-    pick.host.wait_for_request(ARTIST, 2).await;
-    pick.answer_person();
+    pick.host.wait_for_request(RELEASE_GROUP, pick.asked(2)).await;
+    pick.answer_release();
     pick.host.let_one_through();
-    pick.host.wait_for_request(ARTIST, 3).await;
+    pick.host.wait_for_request(RELEASE_GROUP, pick.asked(3)).await;
     pick.host.release();
 
     let mut busy = false;
@@ -196,8 +211,8 @@ async fn an_import_keeps_its_step_while_this_address_is_over_its_rate() {
 /// is asked, and the candidate is no longer importing.
 #[tokio::test(flavor = "multi_thread")]
 async fn cancelling_ends_an_import_waiting_on_a_busy_musicbrainz() {
-    let pick = picked_musicbrainz_release().await;
-    pick.refuse_person("global");
+    let pick = unread_link().await;
+    pick.refuse_release("global");
     // The wait the refusal asks for never passes.
     pick.waits.hold_waits();
     let mut events = pick.handle.every_event();
@@ -221,6 +236,10 @@ async fn cancelling_ends_an_import_waiting_on_a_busy_musicbrainz() {
         }
     }
     assert_eq!(pick.standing_step().await, None);
-    assert_eq!(pick.host.count_containing(ARTIST), 1, "the refused request is not sent again");
+    assert_eq!(
+        pick.host.count_containing(RELEASE_GROUP),
+        pick.asked(1),
+        "the refused request is not sent again"
+    );
     shut_down(pick.handle).await;
 }

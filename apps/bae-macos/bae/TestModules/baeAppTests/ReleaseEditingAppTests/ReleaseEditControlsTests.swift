@@ -16,8 +16,6 @@ struct ReleaseEditControlsTests {
                 changed: false,
                 isBusy: false,
                 reading: nil,
-                saveWaits: false,
-                onStopSave: {},
                 onCancel: {},
                 onSave: {}
             ),

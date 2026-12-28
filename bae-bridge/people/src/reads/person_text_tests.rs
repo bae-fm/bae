@@ -257,7 +257,7 @@ async fn an_exact_tag_beats_a_primary_subtag() {
     let (db, _tmp) = seeded().await;
     // The British bio is Discogs', which takes their Discogs record.
     test_records(&db)
-        .link_person_catalog_record_for_test(PERSON, LookupCatalog::Discogs, "510001")
+        .link_person_catalog_record(PERSON, LookupCatalog::Discogs, "510001")
         .await
         .unwrap();
     set_languages(&db, &["de", "en-GB", "en"]).await;

@@ -67,7 +67,6 @@ pub(super) fn keys() -> Vec<String> {
         BridgeErrorCategory::GroupingBlocked {
             reason: BridgeGroupingBlock::FolderFilesDownloading,
         },
-        BridgeErrorCategory::PersonLookupFailed { person: "Test Person".into() },
         BridgeErrorCategory::CatalogLookupFailed {
             catalog: "Discogs".into(),
             failure: BridgeLookupFailure::Timeout,

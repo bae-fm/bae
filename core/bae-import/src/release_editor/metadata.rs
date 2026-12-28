@@ -2,7 +2,7 @@
 //! the write a surface asks for directly.
 
 use super::*;
-use bae_records::{DbRelease, DbTrack};
+use bae_records::{DbPerson, DbRelease, DbTrack};
 
 impl ReleaseEditor {
     /// Apply a user-supplied edit of an existing release's typed metadata,
@@ -20,10 +20,6 @@ impl ReleaseEditor {
     /// the release, its album and its tracks in one statement, and its write
     /// runs that statement again: a release changed in between is refused as
     /// [`ReleaseEditError::ChangedDuringEdit`], writing nothing.
-    ///
-    /// Before the write, the edit fetches what the sources give each person
-    /// it creates who links a catalog record, and the write stores it (§2.3,
-    /// "A person's data"). A picture that can't be fetched fails the edit.
     pub async fn apply_release_metadata_user_edit(
         &self,
         release_id: &str,
@@ -40,28 +36,17 @@ impl ReleaseEditor {
             &read.tracks,
             &edit,
         )?;
-        let fills = self
-            .new_people_fills(
-                &metadata.credits,
-                &metadata.picked,
-                bae_records::GonePicked::Refuse,
-                bae_catalogs::rate_limiter::CallClass::REQUESTED,
-            )
-            .await?;
-        self.records.update_release_metadata_user_edit(metadata, read, fills).await.map_err(
-            |error| {
-                use bae_records::ReleaseEditRefusal as R;
-                ReleaseEditError::of_write(error, &|refusal| match refusal {
-                    R::Stale => {
-                        ReleaseEditError::ChangedDuringEdit { release_id: release_id.to_string() }
-                    }
-                    R::Gone => missing(),
-                    R::AlbumGone { album_id } => ReleaseEditError::AlbumMissing { album_id },
-                    R::PeopleChanged => ReleaseEditError::PeopleChanged,
-                    R::Identity(refusal) => ReleaseEditError::Identity(refusal),
-                })
-            },
-        )
+        self.records.update_release_metadata_user_edit(metadata, read).await.map_err(|error| {
+            use bae_records::ReleaseEditRefusal as R;
+            ReleaseEditError::of_write(error, &|refusal| match refusal {
+                R::Stale => {
+                    ReleaseEditError::ChangedDuringEdit { release_id: release_id.to_string() }
+                }
+                R::Gone => missing(),
+                R::AlbumGone { album_id } => ReleaseEditError::AlbumMissing { album_id },
+                R::Identity(refusal) => ReleaseEditError::Identity(refusal),
+            })
+        })
     }
 
     /// Make one choice of what a library release's pressing is, such as one

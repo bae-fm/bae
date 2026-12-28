@@ -1,5 +1,6 @@
 use super::*;
 use bae_store::WriteStatements as _;
+use bae_util::timestamp::StoredTimestamp as _;
 
 /// A release's metadata as an edit leaves it: album fields, release pressing
 /// fields, the track rows named by `track_updates` (existing track ID → edited
@@ -155,8 +156,8 @@ coven::write!(
 /// and those tracks' artist links, and — unless `album_fields` keeps the
 /// album's own — the album's title, year, compilation flag and artist links.
 /// The links are made exactly the edit's, a picked artist the library no
-/// longer holds as `gone` says. Returns the artists the write fills with their
-/// sources' data: the ones it creates and the ones it gives a record.
+/// longer holds as `gone` says. The people the edit credits whose data is to
+/// download are queued.
 ///
 /// Deliberately untouched: the stored catalog release (what the source said,
 /// independent of a user edit) and the release's records and where the draft
@@ -167,10 +168,12 @@ pub(super) fn write_release_metadata_on(
     metadata: &ReleaseMetadataRows,
     album_fields: AlbumFields,
     pressing_facts: PressingFactsWrite,
-    now: &str,
+    now_dt: time::UtcDateTime,
     pressing: &super::PressingWrite<'_>,
     gone: GonePicked,
-) -> Result<Vec<DbPerson>, IdentityWriteError> {
+) -> Result<(), IdentityWriteError> {
+    let now = now_dt.to_rfc3339();
+    let now = now.as_str();
     let ReleaseMetadataRows {
         album,
         release,
@@ -186,6 +189,7 @@ pub(super) fn write_release_metadata_on(
     // the album/track links below point at them.
     let resolved = PersonCredits { credits, picked }.resolve_on(tx, gone)?;
     resolved.write_on(tx)?;
+    resolved.queue_downloads_on(tx, now_dt)?;
     let (album_people, track_people) =
         resolved.relinked_credit_links(credits, album_people, track_people);
 
@@ -206,7 +210,7 @@ pub(super) fn write_release_metadata_on(
     let track_ids: Vec<&str> = track_updates.iter().map(|(id, _)| id.as_str()).collect();
     replace_track_people(tx, &track_ids, &track_people, now)?;
 
-    Ok(resolved.people_to_fill().cloned().collect())
+    Ok(())
 }
 
 coven::write!(DeleteRelease(release_id: &'p str), "DELETE FROM releases WHERE id = :release_id");

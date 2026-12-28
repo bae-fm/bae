@@ -206,9 +206,6 @@ impl BridgeText for BridgeErrorCategory {
                 let headings = strings.and_list(sides.iter().map(String::as_str));
                 strings.core(&key, &[("headings", Argument::Text(&headings))])
             }
-            Self::PersonLookupFailed { person } => {
-                strings.core(&key, &[("person", Argument::Text(person))])
-            }
             Self::CatalogLookupFailed { catalog, .. }
             | Self::CatalogAnswerUnreadable { catalog } => {
                 strings.core(&key, &[("catalog", Argument::Text(catalog))])

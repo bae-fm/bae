@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS import_candidate_standing (
     import_asked       INTEGER CHECK (import_asked IN (0, 1)),
     save_failure_error TEXT,
     import_step        TEXT CHECK (import_step IN (
-        'queued', 'validating_source_files', 'looking_up_people', 'musicbrainz_busy',
+        'queued', 'validating_source_files', 'musicbrainz_busy',
         'reading_files', 'measuring_loudness', 'finalizing')),
     import_id          TEXT,
     CHECK (identification IS NOT NULL OR import_step IS NOT NULL),

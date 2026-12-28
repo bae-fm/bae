@@ -302,16 +302,13 @@ public struct PreviewReleaseEdit: Sendable {
 
 /// A release's library as an editor's form commands meet it: opening reads
 /// what it holds, and a save becomes that, or never finishes in a library
-/// that holds its saves, where a busy MusicBrainz may keep it waiting. An
-/// apply of a catalog release changes nothing, or
+/// that holds its saves. An apply of a catalog release changes nothing, or
 /// never finishes in a library that holds its applies.
 public actor PreviewReleaseLibrary {
     /// What the library held before anything was saved to it.
     nonisolated let opening: PreviewReleaseEdit
     /// Whether a save never finishes, so an editor stays on its wait.
     nonisolated let holdsSaves: Bool
-    /// Whether a held save waits on a busy MusicBrainz.
-    nonisolated let savesWaitOnMusicBrainz: Bool
     /// The read an apply waits on for good; `nil` where an apply ends at
     /// once.
     nonisolated let holdsApplies: BridgeCatalogApplyStep?
@@ -320,12 +317,10 @@ public actor PreviewReleaseLibrary {
     init(
         release: PreviewReleaseEdit,
         holdsSaves: Bool = false,
-        savesWaitOnMusicBrainz: Bool = false,
         holdsApplies: BridgeCatalogApplyStep? = nil
     ) {
         opening = release
         self.holdsSaves = holdsSaves
-        self.savesWaitOnMusicBrainz = savesWaitOnMusicBrainz
         self.holdsApplies = holdsApplies
         saved = release
     }
@@ -376,9 +371,6 @@ public actor PreviewReleaseLibrary {
             albumSearch: { _ in .fixed([]) },
             catalogApply: {
                 self.holdsApplies.map { FixedCatalogApply(step: $0) }
-            },
-            releaseSave: {
-                self.savesWaitOnMusicBrainz ? FixedReleaseSave() : nil
             }
         )
     }
@@ -501,7 +493,7 @@ public actor PreviewReleaseLibrary {
             facts: { await session.release.draft.facts },
             formDelivered: {},
             cancel: { await session.replace(with: await self.open()) },
-            save: { accepts, _ in
+            save: { accepts in
                 try await self.save(session, acceptsTrackDataLoss: accepts)
             }
         )

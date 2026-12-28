@@ -3887,7 +3887,7 @@
    "page": "home",
    "title": "MacOS: Edit\u2026: searching for an artist while the catalogs answer, MusicBrainz busy",
    "w": 1200,
-   "x": 27100,
+   "x": 25868,
    "y": 26560
   },
   "mac.album.edit.artist-unreachable.dc.html": {
@@ -4552,14 +4552,6 @@
    "title": "MacOS: Edit\u2026: reading a picked release while MusicBrainz is busy",
    "w": 1200,
    "x": 24572,
-   "y": 26560
-  },
-  "mac.album.edit.save-waiting-on-musicbrainz.dc.html": {
-   "h": 1100,
-   "page": "home",
-   "title": "MacOS: Edit\u2026: saving while MusicBrainz is busy",
-   "w": 1200,
-   "x": 25868,
    "y": 26560
   },
   "mac.album.edit.drop-tracks.dc.html": {
@@ -6560,14 +6552,6 @@
    "title": "Person: link a catalog record, MusicBrainz busy",
    "w": 1200,
    "x": 2560,
-   "y": 91350
-  },
-  "mac.library.person.linking-musicbrainz-busy.dc.html": {
-   "h": 1140,
-   "page": "home",
-   "title": "Person: link a catalog record, linking, MusicBrainz busy",
-   "w": 1200,
-   "x": 3840,
    "y": 91350
   },
   "mac.library.person.merge.dc.html": {
@@ -9018,14 +9002,6 @@
    "x": 5120,
    "y": 8790
   },
-  "gpui.library.person.linking-musicbrainz-busy.dc.html": {
-   "h": 1140,
-   "page": "gpui-library",
-   "title": "Windows and Linux: Link a catalog record, linking, MusicBrainz busy",
-   "w": 1200,
-   "x": 6400,
-   "y": 8790
-  },
   "gpui.library.person-edit.dc.html": {
    "h": 1140,
    "page": "gpui-library",
@@ -9632,14 +9608,6 @@
    "title": "Windows and Linux: Edit\u2026: reading a picked release while MusicBrainz is busy",
    "w": 1200,
    "x": 8960,
-   "y": 5220
-  },
-  "gpui.album.edit.save-waiting-on-musicbrainz.dc.html": {
-   "h": 1100,
-   "page": "gpui-album",
-   "title": "Windows and Linux: Edit\u2026: saving while MusicBrainz is busy",
-   "w": 1200,
-   "x": 10240,
    "y": 5220
   },
   "gpui.album.edit.drop-tracks.dc.html": {
@@ -14159,7 +14127,6 @@
   "mac.album.edit.reading-file.dc.html",
   "mac.album.edit.drop-tracks.dc.html",
   "mac.album.edit.musicbrainz-busy.dc.html",
-  "mac.album.edit.save-waiting-on-musicbrainz.dc.html",
   "mac.album.edit.country.dc.html",
   "mac.album.edit.artist.dc.html",
   "mac.album.edit.artist-search.dc.html",
@@ -14442,7 +14409,6 @@
   "mac.library.person-pictures.added.dc.html",
   "mac.library.person.link.dc.html",
   "mac.library.person.link-musicbrainz-busy.dc.html",
-  "mac.library.person.linking-musicbrainz-busy.dc.html",
   "mac.library.person.merge.dc.html",
   "mac.library.person.merge-confirm.dc.html",
   "mac.library.person.merged.dc.html",
@@ -14712,7 +14678,6 @@
   "gpui.library.person.link-ask.dc.html",
   "gpui.library.person.link.dc.html",
   "gpui.library.person.link-musicbrainz-busy.dc.html",
-  "gpui.library.person.linking-musicbrainz-busy.dc.html",
   "gpui.library.person-edit.dc.html",
   "gpui.library.person-edit.loading.dc.html",
   "gpui.library.person-edit.musicbrainz-busy.dc.html",
@@ -14790,7 +14755,6 @@
   "gpui.album.edit.reading-file.dc.html",
   "gpui.album.edit.drop-tracks.dc.html",
   "gpui.album.edit.musicbrainz-busy.dc.html",
-  "gpui.album.edit.save-waiting-on-musicbrainz.dc.html",
   "gpui.album.edit.artist.dc.html",
   "gpui.album.edit.artist-searching.dc.html",
   "gpui.album.edit.artist-musicbrainz-busy.dc.html",

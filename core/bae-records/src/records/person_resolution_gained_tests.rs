@@ -19,7 +19,7 @@ async fn a_credit_giving_a_library_artist_a_missing_catalog_id_fills_the_artist(
         .map(|artist| (artist.id.as_str(), artist.musicbrainz_artist_id.as_deref()))
         .collect();
     assert_eq!(gained, [("library-artist", Some("mb-1"))]);
-    assert_eq!(resolved.people_to_fill().count(), 1);
+    assert_eq!(resolved.given_records().count(), 1);
 }
 
 /// A credit that adds no catalog id to the artist it names leaves the artist
@@ -35,7 +35,7 @@ async fn a_credit_giving_a_library_artist_no_new_catalog_id_fills_no_one() {
 
     assert_eq!(resolved.external_id_updates.len(), 1);
     assert!(resolved.gained_records.is_empty());
-    assert_eq!(resolved.people_to_fill().count(), 0);
+    assert_eq!(resolved.given_records().count(), 0);
 }
 
 /// A merge that gives the surviving artist the other's catalog id fills them.

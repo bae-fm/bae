@@ -33,11 +33,6 @@ pub enum BridgeErrorCategory {
     FolderScan,
     /// A picture given to bae is not an image it can read.
     UnreadablePicture,
-    /// A write that looks up a person it creates or links could not get
-    /// their data from their sources; the line takes the person's name.
-    PersonLookupFailed {
-        person: String,
-    },
     /// A catalog, or an archive bae reads its pictures from, did not answer a
     /// lookup, or the service that serves a picture did not give it; the line
     /// takes its name, which is the same in every language.
@@ -302,9 +297,6 @@ fn category_line(category: BridgeErrorCategory) -> CategoryLine {
         }
         BridgeErrorCategory::FolderScan => "core.error.category.folder_scan",
         BridgeErrorCategory::UnreadablePicture => "core.error.unreadable_picture",
-        BridgeErrorCategory::PersonLookupFailed { .. } => {
-            "core.error.category.person_lookup_failed"
-        }
         BridgeErrorCategory::CatalogLookupFailed { failure, .. } => failure.catalog_key(),
         BridgeErrorCategory::DiscogsKeyMissing => "core.error.discogs_key_missing",
         BridgeErrorCategory::CatalogAnswerUnreadable { .. } => {
@@ -496,7 +488,6 @@ mirror_enum! {
         ImportData,
         FolderScan,
         UnreadablePicture,
-        PersonLookupFailed { person },
         CatalogLookupFailed { catalog, failure: (crate::BridgeLookupFailure) },
         CatalogAnswerUnreadable { catalog },
         DiscogsKeyMissing,

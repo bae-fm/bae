@@ -93,10 +93,6 @@ pub enum PrepareStep {
     Queued,
     /// Checking every file is the one the scan saw.
     ValidatingSourceFiles,
-    /// Asking the catalogs and Wikipedia for the data and pictures of the
-    /// people the import creates. Reported only by an import that creates
-    /// one who links a catalog record.
-    LookingUpPeople,
     /// MusicBrainz is turning everyone away and keeps a call of the import
     /// waiting.
     MusicBrainzBusy,

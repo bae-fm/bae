@@ -370,7 +370,6 @@ pub async fn commit_import(
             None,
             &[],
             &[],
-            bae_records::PeopleFillsWrite::default(),
         )
         .await
         .unwrap();
@@ -402,7 +401,6 @@ pub fn import_step(column: &str) -> bae_import_base::ImportStep {
     match column {
         "queued" => ImportStep::Preparing(PrepareStep::Queued),
         "validating_source_files" => ImportStep::Preparing(PrepareStep::ValidatingSourceFiles),
-        "looking_up_people" => ImportStep::Preparing(PrepareStep::LookingUpPeople),
         "musicbrainz_busy" => ImportStep::Preparing(PrepareStep::MusicBrainzBusy),
         "reading_files" => ImportStep::Running(ImportPhase::ReadingFiles),
         "measuring_loudness" => ImportStep::Running(ImportPhase::MeasuringLoudness),

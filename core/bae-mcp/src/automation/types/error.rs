@@ -126,8 +126,7 @@ impl From<bae_import::ReleaseEditError> for AutomationError {
             // A rejected metadata edit is the caller's bad input, not an import
             // failure — MCP sees it as `validation`, the kind it can act on.
             E::Edit(e) => Self::Validation(e.to_string()),
-            // `Stopped` is a person's stop, which no call of this tool makes.
-            error @ (E::Load(_) | E::NoAlbumArtist { .. } | E::Unfinished(_) | E::Stopped) => {
+            error @ (E::Load(_) | E::NoAlbumArtist { .. } | E::Unfinished(_)) => {
                 Self::Internal(error.to_string())
             }
             // Another write reached the release between this call's open and
@@ -135,8 +134,7 @@ impl From<bae_import::ReleaseEditError> for AutomationError {
             error @ (E::Stale { .. }
             | E::TrackDataWouldBeLost { .. }
             | E::ChangedDuringEdit { .. }) => Self::Import(error.to_string()),
-            error
-            @ (E::PeopleChanged | E::Identity(_) | E::PersonLookup(_) | E::Cleanup { .. }) => {
+            error @ (E::Identity(_) | E::Cleanup { .. }) => {
                 UiError::diagnostic(error.category(), error).into()
             }
         }
@@ -154,7 +152,6 @@ impl From<UiError> for AutomationError {
             UiErrorCategory::Import
             | UiErrorCategory::ImportData
             | UiErrorCategory::FolderScan
-            | UiErrorCategory::PersonLookupFailed { .. }
             | UiErrorCategory::CatalogLookupFailed { .. }
             | UiErrorCategory::CatalogAnswerUnreadable { .. }
             | UiErrorCategory::CandidateImportInProgress

@@ -51,8 +51,7 @@ fn each_language_takes_wikipedias_bio_else_discogs() {
         ),
     ]);
 
-    let fill = PersonFill::of(&answered, &languages(), FillReach::WithMemberships)
-        .expect("every source answered");
+    let fill = PersonFill::of(&answered, &languages());
 
     assert_eq!(
         fill.texts,
@@ -108,8 +107,7 @@ fn a_languages_links_gather_every_sources_links() {
         ),
     ]);
 
-    let fill = PersonFill::of(&answered, &languages(), FillReach::WithMemberships)
-        .expect("every source answered");
+    let fill = PersonFill::of(&answered, &languages());
 
     let links: Vec<(&str, Vec<&str>)> = fill
         .texts
@@ -134,8 +132,7 @@ fn a_languages_links_gather_every_sources_links() {
 }
 
 /// The members and the bands each come from MusicBrainz where it names any,
-/// else from Discogs, and an end no catalog names anyone at is none; a fill
-/// that asks for no memberships has none.
+/// else from Discogs, and an end no catalog names anyone at is none.
 #[test]
 fn memberships_take_musicbrainz_where_it_names_any_else_discogs() {
     let answered = snapshot(vec![
@@ -156,30 +153,23 @@ fn memberships_take_musicbrainz_where_it_names_any_else_discogs() {
         ),
     ]);
 
-    let fill = PersonFill::of(&answered, &languages(), FillReach::WithMemberships)
-        .expect("every source answered");
+    let fill = PersonFill::of(&answered, &languages());
 
     assert_eq!(
         fill.memberships,
-        Some(FilledMemberships {
+        FilledMemberships {
             members: Some(vec![member(LookupCatalog::MusicBrainz, "mb-a", &["bass"])]),
             bands: Some(vec![member(LookupCatalog::Discogs, "2", &[])]),
-        })
+        }
     );
-    let unasked = PersonFill::of(&answered, &languages(), FillReach::WithoutMemberships)
-        .expect("every source answered");
-    assert_eq!(unasked.memberships, None, "a fill that asks for no memberships has none");
-
     let unnamed = PersonFill::of(
         &snapshot(vec![(
             FetchedSource::MusicBrainz,
             SourceState::Answered(SourceValues::default()),
         )]),
         &languages(),
-        FillReach::WithMemberships,
-    )
-    .expect("every source answered");
-    assert_eq!(unnamed.memberships, Some(FilledMemberships { members: None, bands: None }));
+    );
+    assert_eq!(unnamed.memberships, FilledMemberships::default());
 }
 
 /// A Discogs record bae holds no key to ask about gives nothing, and the
@@ -197,11 +187,11 @@ fn discogs_without_a_key_gives_nothing() {
         ),
     ]);
 
-    let fill = PersonFill::of(&answered, &languages(), FillReach::WithMemberships);
+    let fill = PersonFill::of(&answered, &languages());
 
     assert_eq!(
         fill,
-        Ok(PersonFill {
+        PersonFill {
             texts: vec![FilledText {
                 language: "fr".into(),
                 bio: Some(FilledBio {
@@ -210,10 +200,8 @@ fn discogs_without_a_key_gives_nothing() {
                 }),
                 links: vec![],
             }],
-            memberships: Some(FilledMemberships::default()),
-            says: None,
-            other_names: vec![],
-        })
+            ..PersonFill::default()
+        }
     );
 }
 
@@ -230,55 +218,103 @@ fn the_fill_takes_what_musicbrainz_says() {
         SourceState::Answered(SourceValues { says: Some(says.clone()), ..SourceValues::default() }),
     )]);
 
-    let fill = PersonFill::of(&answered, &languages(), FillReach::WithMemberships).unwrap();
+    let fill = PersonFill::of(&answered, &languages());
 
     assert_eq!(fill.says, Some(says));
 }
 
-/// A source the fill reads that could not be reached fails the fill, named
-/// in the sources' order; Commons, which a fill doesn't read, fails nothing.
-#[test]
-fn an_unreachable_source_fails_the_fill() {
-    let answered = |musicbrainz, wikipedia| {
-        snapshot(vec![
-            (FetchedSource::MusicBrainz, musicbrainz),
-            (FetchedSource::Wikipedia, wikipedia),
-            (FetchedSource::Commons, SourceState::Unreachable),
-        ])
+/// Answers of MusicBrainz, Discogs and Wikipedia that each give something,
+/// except the source `unreachable`.
+fn all_but(unreachable: FetchedSource) -> SourcesSnapshot {
+    let values = |source| match source {
+        FetchedSource::MusicBrainz => SourceValues {
+            links: vec![link(None, "https://example.test/home")],
+            members: vec![member(LookupCatalog::MusicBrainz, "mb-a", &[])],
+            other_names: vec!["Alias".into()],
+            ..SourceValues::default()
+        },
+        FetchedSource::Discogs => SourceValues {
+            bios: bios(&[("en", "Discogs says so."), ("fr", "Discogs le dit.")]),
+            members: vec![member(LookupCatalog::Discogs, "1", &[])],
+            ..SourceValues::default()
+        },
+        _ => {
+            SourceValues { bios: bios(&[("fr", "Wikipédia le dit.")]), ..SourceValues::default() }
+        }
     };
-    let fill = |snapshot: &SourcesSnapshot| {
-        PersonFill::of(snapshot, &languages(), FillReach::WithMemberships)
-    };
-
-    assert_eq!(
-        fill(&answered(SourceState::Unreachable, SourceState::Unreachable)),
-        Err(SourceUnreachable(FetchedSource::MusicBrainz))
-    );
-    assert_eq!(
-        fill(&answered(SourceState::Answered(SourceValues::default()), SourceState::Unreachable)),
-        Err(SourceUnreachable(FetchedSource::Wikipedia))
-    );
-    assert!(fill(&answered(
-        SourceState::Answered(SourceValues::default()),
-        SourceState::Answered(SourceValues::default())
-    ))
-    .is_ok());
+    snapshot(
+        [FetchedSource::MusicBrainz, FetchedSource::Discogs, FetchedSource::Wikipedia]
+            .into_iter()
+            .map(|source| {
+                let state = if source == unreachable {
+                    SourceState::Unreachable
+                } else {
+                    SourceState::Answered(values(source))
+                };
+                (source, state)
+            })
+            .collect(),
+    )
 }
 
-/// A person's lookup names the person when trying again can pass: a source
-/// out of reach or a picture whose download failed. A picture that is no
-/// image fails the same way each time, so it keeps its own class.
-#[test]
-fn a_failed_lookup_names_the_person_only_when_trying_again_can_pass() {
-    use bae_diagnostics::UiErrorCategory as C;
-    let failed = |failure| PersonLookupFailed { name: "Test Person".to_string(), failure };
-    let named = C::PersonLookupFailed { person: "Test Person".to_string() };
+/// Each language's bio, and how many links it has.
+fn bios_and_links(fill: &PersonFill) -> Vec<(&str, Option<&str>, usize)> {
+    fill.texts
+        .iter()
+        .map(|text| {
+            let bio = text.bio.as_ref().map(|bio| bio.text.as_str());
+            (text.language.as_str(), bio, text.links.len())
+        })
+        .collect()
+}
 
+/// A source out of reach keeps back the fields it could give a preferred
+/// value or add to, since a person keeps what they have: the other sources'
+/// fields are stored.
+#[test]
+fn an_unreachable_source_keeps_back_the_fields_it_decides() {
+    let mb_members = Some(vec![member(LookupCatalog::MusicBrainz, "mb-a", &[])]);
+
+    let fill = PersonFill::of(&all_but(FetchedSource::Wikipedia), &languages());
+    assert!(fill.texts.is_empty(), "Wikipedia's bio comes first, and it adds links: {fill:?}");
+    assert_eq!(fill.memberships.members, mb_members);
+    assert_eq!(fill.other_names, ["Alias"]);
+
+    let fill = PersonFill::of(&all_but(FetchedSource::MusicBrainz), &languages());
     assert_eq!(
-        failed(PersonFetchError::Unreachable(SourceUnreachable(FetchedSource::Wikipedia)))
-            .category(),
-        named
+        bios_and_links(&fill),
+        [("en", Some("Discogs says so."), 0), ("fr", Some("Wikipédia le dit."), 0)]
     );
+    assert_eq!(fill.memberships, FilledMemberships::default(), "MusicBrainz' members come first");
+
+    let fill = PersonFill::of(&all_but(FetchedSource::Discogs), &languages());
+    assert_eq!(bios_and_links(&fill), [("fr", Some("Wikipédia le dit."), 0)]);
+    assert_eq!(fill.memberships.members, mb_members);
+}
+
+/// Commons, which gives no field, keeps nothing back.
+#[test]
+fn an_unreachable_commons_keeps_nothing_back() {
+    let answered = snapshot(vec![
+        (
+            FetchedSource::MusicBrainz,
+            SourceState::Answered(SourceValues {
+                links: vec![link(None, "https://example.test/home")],
+                ..SourceValues::default()
+            }),
+        ),
+        (FetchedSource::Commons, SourceState::Unreachable),
+    ]);
+
+    let fill = PersonFill::of(&answered, &languages());
+
+    assert_eq!(fill.texts.len(), 3);
+}
+
+/// Asking for a picture again can get it after a failed download, and not
+/// when the source serves no image bae can read.
+#[test]
+fn only_a_picture_that_can_be_had_is_asked_for_again() {
     let unavailable = crate::remote_image::RemoteImageError::at(
         "https://i.discogs.com/person.jpg",
         crate::remote_image::RemoteImageFailure::Status {
@@ -286,42 +322,15 @@ fn a_failed_lookup_names_the_person_only_when_trying_again_can_pass() {
             detail: "unavailable".to_string(),
         },
     );
-    assert_eq!(
-        failed(PersonFetchError::Picture(PictureFetchError::Image(
-            bae_diagnostics::CategorizedError::new(unavailable.category(), unavailable)
-        )))
-        .category(),
-        named
-    );
-    assert_eq!(
-        failed(PersonFetchError::Picture(PictureFetchError::Resize(
-            bae_diagnostics::ResizeError::Image { detail: "not an image".to_string() }
-        )))
-        .category(),
-        C::CatalogAnswerUnreadable { catalog: "Discogs".to_string() }
-    );
-}
+    let download = PictureFetchError::Image(bae_diagnostics::CategorizedError::new(
+        unavailable.category(),
+        unavailable,
+    ));
+    assert!(download.retry_can_help());
 
-/// A report of a failed lookup names why the fetch failed, down to the
-/// catalog's error.
-#[test]
-fn a_failed_lookups_report_names_its_causes() {
-    let failed = PersonLookupFailed {
-        name: "Test Person".to_string(),
-        failure: PersonFetchError::Picture(PictureFetchError::Catalog(
-            crate::CatalogError::DiscogsNotConfigured,
-        )),
-    };
-
-    assert_eq!(
-        bae_diagnostics::ErrorFields::of(&failed).iter().collect::<Vec<_>>(),
-        [(
-            "kind",
-            "PersonLookupFailed > PersonFetchError::Picture > PictureFetchError::Catalog \
-             > CatalogError::DiscogsNotConfigured"
-                .to_string()
-        )]
-    );
+    let unreadable =
+        PictureFetchError::Resize(ResizeError::Image { detail: "not an image".to_string() });
+    assert!(!unreadable.retry_can_help());
 }
 
 /// A person's other names are MusicBrainz' aliases, then Discogs' name
@@ -345,8 +354,7 @@ fn the_other_names_are_musicbrainz_aliases_then_discogs_variations() {
         ),
     ]);
 
-    let fill = PersonFill::of(&answered, &languages(), FillReach::WithMemberships)
-        .expect("every source answered");
+    let fill = PersonFill::of(&answered, &languages());
 
     assert_eq!(fill.other_names, ["Alias One", "Alias Two", "Variation"]);
 }
@@ -365,8 +373,7 @@ fn a_source_that_needs_a_key_gives_no_other_names() {
         (FetchedSource::Discogs, SourceState::NeedsKey),
     ]);
 
-    let fill = PersonFill::of(&answered, &languages(), FillReach::WithMemberships)
-        .expect("a source that needs a key does not fail the fill");
+    let fill = PersonFill::of(&answered, &languages());
 
     assert_eq!(fill.other_names, ["Alias"]);
 }

@@ -1,5 +1,5 @@
 use super::*;
-use bae_bridge_shared::live_reads::detail_read;
+use bae_bridge_shared::live_reads::{detail_read, follow_request, DetailSnapshot};
 
 /// The head of the album page as it changes, read for the album the
 /// subscription is set to; another album is a new id on the same read.
@@ -63,13 +63,19 @@ pub fn subscribe_release_storage_band(
 
 /// An album's Details as they change, read for the release id the
 /// subscription is set to: the release's facts, files and catalogs beside its
-/// credits by section and its works.
+/// credits by section and its works. While the read lives, `looked_at` says
+/// which release it read last, so that the data of the people it credits
+/// downloads first.
 pub(crate) fn subscribe_release_details(
     library: &LibraryManager,
     store: &bae_store::Store,
+    looked_at: bae_records::ReleaseLookedAt,
 ) -> bae_bridge_shared::live_reads::LiveDetail<crate::types::BridgeReleaseDetails> {
     let query = crate::reads::release_details::subscribe_release_details(store);
-    detail_read(library, query, |details| details)
+    follow_request(library, query, move |id: &Option<String>, details| {
+        looked_at.at(id.as_deref());
+        DetailSnapshot { id: id.clone(), value: details }
+    })
 }
 
 /// A track's Credits as they change, read for the track id the subscription

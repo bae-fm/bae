@@ -69,11 +69,8 @@ struct ReleaseEditFormCommands: Sendable {
     /// first argument says whether the person accepted the loss of the track
     /// data the save deletes. Core refuses the save, and writes nothing, when
     /// the release changed after the form opened on it, and when the save
-    /// deletes track data the person did not accept. While the save waits on a
-    /// busy MusicBrainz, core says so through the second argument, the save's
-    /// object, which can stop it.
-    let save:
-        @Sendable (Bool, BridgeReleaseSave?) async throws -> SavedReleaseEdit
+    /// deletes track data the person did not accept.
+    let save: @Sendable (Bool) async throws -> SavedReleaseEdit
 }
 
 /// What a release editor's save returns: the album the release is on after
@@ -111,8 +108,6 @@ public struct ReleaseEditCommands {
     /// A new apply of a catalog release; `nil` where no bridge is behind the
     /// editor.
     let catalogApply: @Sendable () -> (any CatalogApplySource)?
-    /// A new save of a form; `nil` where no bridge is behind the editor.
-    let releaseSave: @Sendable () -> (any ReleaseSaveSource)?
 }
 
 /// One release editor's working state, behind the one release editor in the
@@ -128,9 +123,8 @@ public struct ReleaseEditCommands {
 @Observable
 public final class ReleaseMetadataEditSession {
     private enum Operation {
-        /// Saving the form; `nil` where no bridge is behind the editor to
-        /// say whether the save waits.
-        case saving(RunningReleaseSave?)
+        /// Saving the form.
+        case saving
         case cancelling
         case pickingAlbum
         case pickingSheetPlace
@@ -269,21 +263,14 @@ public final class ReleaseMetadataEditSession {
     ///
     /// The save runs on after the editor closes. `onSuccess` runs only while
     /// `presence` still presents the editor, and `uiStore`'s alert shows why
-    /// a save failed once the editor has closed. `stopSave` ends a save that
-    /// waits on a busy MusicBrainz, which writes nothing.
+    /// a save failed once the editor has closed.
     func save(
         acceptingTrackDataLoss: Bool = false,
         presence: ScreenPresence,
         uiStore: UiStore,
         onSuccess: @escaping @MainActor @Sendable (String) -> Void
     ) {
-        let source = commands.releaseSave()
-        let running = source.map { source in
-            RunningReleaseSave(source) { [weak self] error in
-                self?.failure = DisplayError(error)
-            }
-        }
-        let serial = begin(.saving(running))
+        let serial = begin(.saving)
         failure = nil
         UnansweredCommand.task(counting: unanswered) { [self] in
             guard await editingCommands.commitActiveEdits() == .stored else {
@@ -301,10 +288,7 @@ public final class ReleaseMetadataEditSession {
                 let saved = try await serially(
                     applying: { self.values = $0.values }
                 ) { [form] in
-                    try await form.save(
-                        acceptingTrackDataLoss,
-                        source?.bridgeSave
-                    )
+                    try await form.save(acceptingTrackDataLoss)
                 }
                 finish(serial)
                 if presence.isPresented {
@@ -318,8 +302,8 @@ public final class ReleaseMetadataEditSession {
             }
             catch {
                 finish(serial)
-                // The person stopped the save as it waited, or the library
-                // closed under it: there is no failure to show.
+                // The library closed under the save: there is no failure to
+                // show.
                 guard
                     let shown = logger.failure(
                         "Saving the release failed",
@@ -464,22 +448,6 @@ public final class ReleaseMetadataEditSession {
     private func finish(_ serial: Int) {
         guard serial == operationSerial else { return }
         operation = nil
-    }
-}
-
-extension ReleaseMetadataEditSession {
-    /// The save that runs waits on a busy MusicBrainz, which the row says,
-    /// and which Cancel can end.
-    var saveWaits: Bool {
-        guard case .saving(let save) = operation else { return false }
-        return save?.wait.waits == true
-    }
-
-    /// Stop the save that waits on a busy MusicBrainz: it writes nothing,
-    /// and the editor keeps the changes.
-    func stopSave() {
-        guard case .saving(let save) = operation else { return }
-        save?.stop()
     }
 }
 
@@ -642,11 +610,9 @@ extension ReleaseMetadataEditSession {
     }
 
     /// The line a save shows while it reads the audio files the form binds
-    /// CUE sheets' FILE lines to; `nil` while no such save runs, and once the
-    /// save waits on MusicBrainz, which it does after the read.
+    /// CUE sheets' FILE lines to; `nil` while no such save runs.
     var readingLine: String? {
-        guard case .saving = operation, !saveWaits,
-            let names = filesToRead
+        guard case .saving = operation, let names = filesToRead
         else { return nil }
         return localizedCoreString(
             "ui.release_edit.reading_files",

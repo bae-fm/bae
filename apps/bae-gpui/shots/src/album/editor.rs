@@ -16,7 +16,7 @@ use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 use super::choose_in_album_menu;
 use crate::{shot, Draw};
 
-pub(crate) const SCENES: [Scene<Draw>; 18] = [
+pub(crate) const SCENES: [Scene<Draw>; 17] = [
     shot("gpui.album.change-cover", change_cover),
     shot("gpui.album.change-cover.no-linked-release", change_cover_no_linked_release),
     shot("gpui.album.edit", edit),
@@ -34,7 +34,6 @@ pub(crate) const SCENES: [Scene<Draw>; 18] = [
     shot("gpui.album.edit.drop-tracks", edit_drop_tracks),
     shot("gpui.album.edit.musicbrainz-busy", edit_musicbrainz_busy),
     shot("gpui.album.edit.reading-file", edit_reading_file),
-    shot("gpui.album.edit.save-waiting-on-musicbrainz", edit_save_waiting),
 ];
 
 /// The release editor over the page of the album that the editor boards open, in the library
@@ -103,18 +102,6 @@ fn edit_musicbrainz_busy(
         hands.host.line.hold("apply_release_edit_catalog");
         // The European pressing's row: the folder's catalog number is also a chip above it.
         hands.press("Europe")
-    })
-}
-
-/// The editor while its save waits on a busy MusicBrainz.
-fn edit_save_waiting(
-    renderer: &ShotRenderer,
-    name: &str,
-    board: BoardSize,
-) -> gpui::Result<CapturedShot> {
-    open_editor(renderer, name, board, editor::saving_while_busy(), |hands| {
-        hands.host.line.hold("save_release_edit");
-        hands.press("Save")
     })
 }
 

@@ -304,8 +304,8 @@ public struct ReleaseEditorView: View {
 }
 
 extension ReleaseEditorView {
-    /// Cancel and Save, the step of an apply, the busy line of a save, and
-    /// why the form can't be saved, each read where the row draws it.
+    /// Cancel and Save, the step of an apply, and why the form can't be
+    /// saved, each read where the row draws it.
     private var saveRow: ReleaseSaveRow {
         let session = session
         let onSaved = onSaved
@@ -316,8 +316,6 @@ extension ReleaseEditorView {
                     changed: session.facts.changed,
                     isBusy: session.isBusy,
                     reading: session.readingLine,
-                    saveWaits: session.saveWaits,
-                    onStopSave: { session.stopSave() },
                     onCancel: {
                         searchSection = nil
                         session.cancelChanges()
@@ -332,7 +330,6 @@ extension ReleaseEditorView {
                 )
             },
             applying: { session.catalogApplying },
-            saveWaits: { session.saveWaits },
             notice: {
                 session.validationMessage.map { DisplayError(line: $0) }
                     ?? session.failure

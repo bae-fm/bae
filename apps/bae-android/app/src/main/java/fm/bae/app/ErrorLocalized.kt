@@ -93,10 +93,6 @@ private fun Context.localizedCategory(category: BridgeErrorCategory): LocalizedE
             LocalizedError(coreString(key, mapOf("headings" to listed)))
         }
 
-        category is BridgeErrorCategory.PersonLookupFailed -> {
-            LocalizedError(coreString(key, mapOf("person" to category.person)))
-        }
-
         category is BridgeErrorCategory.CatalogLookupFailed -> {
             LocalizedError(coreString(key, mapOf("catalog" to category.catalog)))
         }

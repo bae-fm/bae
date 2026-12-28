@@ -55,7 +55,7 @@ coven::read!(
 // Every artist that the releases the JSON array `releases` names credit,
 // through their album, tracks and roles, and that the works they perform
 // credit ([`PerformedWorks`]).
-coven::read!(
+coven::fragment!(
     CreditedByReleases(releases: String) { person_id: String },
     r#"
     SELECT album_credit.person_id
@@ -81,6 +81,16 @@ coven::read!(
     FROM work_people AS work_credit
     WHERE work_credit.work_id IN (
         SELECT work.id FROM @crate::records::emptied::PerformedWorks(releases: :releases) AS work)
+"#
+);
+
+// The artists the releases the JSON array `releases` names credit
+// ([`CreditedByReleases`]).
+coven::read!(
+    PeopleCreditedByReleases(releases: String),
+    r#"
+    SELECT credited.*
+    FROM @crate::records::emptied::CreditedByReleases(releases: :releases) AS credited
 "#
 );
 
@@ -164,10 +174,11 @@ impl Emptiable {
         .into_iter()
         .map(|row| row.id)
         .collect();
-        let artists = bae_store::statement_rows(conn, &CreditedByReleasesParams { releases })?
-            .into_iter()
-            .map(|row| row.person_id)
-            .collect();
+        let artists =
+            bae_store::statement_rows(conn, &PeopleCreditedByReleasesParams { releases })?
+                .into_iter()
+                .map(|row| row.credited.person_id)
+                .collect();
         Ok(Self { albums, works, artists })
     }
 

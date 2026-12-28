@@ -239,7 +239,6 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
         let step = match &self.actions {
             ReleaseEditorActionRow::Saving(row) => match row.command {
                 ReleaseFormCommand::Applying(step) => Some(ProgressStep::catalog(step)),
-                ReleaseFormCommand::Waiting { .. } => Some(ProgressStep::musicbrainz_busy()),
                 ReleaseFormCommand::Idle | ReleaseFormCommand::Running { .. } => None,
             },
             ReleaseEditorActionRow::Importing(_) => None,
@@ -262,18 +261,10 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
             ReleaseEditorActionRow::Saving(row) => {
                 let reading = match &row.command {
                     ReleaseFormCommand::Running { reading } => reading.clone(),
-                    ReleaseFormCommand::Idle
-                    | ReleaseFormCommand::Applying(_)
-                    | ReleaseFormCommand::Waiting { .. } => None,
-                };
-                let stop = match &row.command {
-                    ReleaseFormCommand::Waiting { stop } => Some(stop.clone()),
-                    ReleaseFormCommand::Idle
-                    | ReleaseFormCommand::Running { .. }
-                    | ReleaseFormCommand::Applying(_) => None,
+                    ReleaseFormCommand::Idle | ReleaseFormCommand::Applying(_) => None,
                 };
                 let enabled = self.editable && row.command.is_idle();
-                (reading, IdentifyBarEnd::Save { save: row.save.clone(), enabled, stop })
+                (reading, IdentifyBarEnd::Save { save: row.save.clone(), enabled })
             }
         };
         let importing = self.actions.importing();
@@ -334,11 +325,8 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
                 commit.iter().flat_map(|commit| self.import_notices(commit, theme, cx)).collect()
             }
             ReleaseEditorActionRow::Saving(row) => {
-                let applying = matches!(
-                    row.command,
-                    ReleaseFormCommand::Applying(_) | ReleaseFormCommand::Waiting { .. }
-                )
-                .then(|| self.applying.clone().into_any_element());
+                let applying = matches!(row.command, ReleaseFormCommand::Applying(_))
+                    .then(|| self.applying.clone().into_any_element());
                 let notice = row.notice.as_ref().map(|failure| self.failure(failure, theme, cx));
                 applying.into_iter().chain(notice).collect()
             }
