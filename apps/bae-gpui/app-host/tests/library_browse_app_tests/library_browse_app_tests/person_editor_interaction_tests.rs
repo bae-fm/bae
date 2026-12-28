@@ -16,8 +16,8 @@ use gpui::{Bounds, Pixels, TestAppContext};
 use super::{
     person_edit_stage::{
         bio_menus, discogs_record, editing, editor_fixtures, editor_head, kept_pictures,
-        open_editor, open_link, open_picture_menu, refusal, refusal_line, selected_pictures, text,
-        type_name,
+        open_editor, open_link, open_picture_menu, person_matches, refusal, refusal_line,
+        selected_pictures, text, type_name,
     },
     person_stage::{add_person, box_of, PersonStage, PERSON},
 };
@@ -430,6 +430,26 @@ fn return_in_the_name_field_searches_again(cx: &mut TestAppContext) {
     let asked = format!("{:?}", (BridgeLookupCatalog::MusicBrainz, "Person Name"));
     assert_eq!(stage.calls("subscribe_catalog_artist_search"), vec![asked; 4]);
     assert!(stage.calls("link_person_catalog_record").is_empty());
+    stage.close();
+}
+
+/// The Link sheet opens with the person's name selected, so a name typed there replaces it.
+#[gpui::test]
+fn a_typed_name_replaces_the_link_sheets_name(cx: &mut TestAppContext) {
+    let typed = "Another Name";
+    let mut fixtures = editor_fixtures();
+    let search = (BridgeLookupCatalog::MusicBrainz, typed.to_owned());
+    fixtures.editor.catalog_search.set(search, vec![Ok(person_matches())]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    open_editor(&mut stage, cx);
+    open_link(&mut stage, cx);
+
+    stage.window.type_text(typed);
+    stage.window.shortcut("enter");
+    stage.settle(cx);
+
+    let asked = format!("{:?}", (BridgeLookupCatalog::MusicBrainz, typed));
+    assert_eq!(stage.calls("subscribe_catalog_artist_search").last(), Some(&asked));
     stage.close();
 }
 

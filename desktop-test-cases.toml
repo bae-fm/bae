@@ -594,6 +594,12 @@ reason = "The GPUI page builds the rows under its header and under Members itsel
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs::a_typed_name_replaces_the_link_sheets_name",
+]
+reason = "AppKit gives the Mac sheet's first field the keyboard and selects its text, with no code of bae's, and the GPUI app selects the name as it opens the sheet."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_list_interaction_tests.rs::a_row_answers_the_keyboard",
 ]
 reason = "The Mac's row is a SwiftUI button, which answers Tab and Space with no code of bae's, and a GPUI row handles them itself."
