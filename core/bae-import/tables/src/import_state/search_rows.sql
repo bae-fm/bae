@@ -33,7 +33,8 @@ CREATE TABLE IF NOT EXISTS import_candidate_search (
 -- provider's HTTP status), or bae broke asking it (`error_detail`, the error
 -- chain the person is shown). Only a part still searching takes an answer.
 -- `musicbrainz_busy` is 1 while MusicBrainz keeps the part waiting by turning
--- everyone away, which the write of the part's answer ends.
+-- everyone away, which the write of the part's answer and switching its
+-- catalog off end.
 CREATE TABLE IF NOT EXISTS import_candidate_search_source (
     search_run     INTEGER NOT NULL
         REFERENCES import_candidate_search (search_run) ON DELETE CASCADE,
