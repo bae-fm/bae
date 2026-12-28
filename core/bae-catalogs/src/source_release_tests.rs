@@ -106,3 +106,21 @@ async fn a_discogs_primarys_own_images_come_before_its_archive_gallery() {
     );
     server.abort();
 }
+
+/// Of two readings of a release, the one that stopped short of no page is
+/// kept, then the one with fewer failed pages, then the one with fewer pages
+/// not asked for; on a tie the stored one stays.
+#[test]
+fn the_fuller_reading_is_kept() {
+    use UnfetchedReason::{Failed, NotAsked, StoppedShort};
+    let kept = |new: &[UnfetchedReason], stored: &[UnfetchedReason]| {
+        Shortfall::of(new.iter().copied()).replaces(Shortfall::of(stored.iter().copied()))
+    };
+    assert!(kept(&[Failed, Failed, NotAsked], &[StoppedShort]));
+    assert!(!kept(&[StoppedShort], &[Failed, Failed, NotAsked]));
+    assert!(kept(&[NotAsked, NotAsked], &[Failed]));
+    assert!(kept(&[Failed], &[Failed, Failed]));
+    assert!(kept(&[], &[NotAsked]));
+    assert!(!kept(&[Failed, NotAsked], &[Failed, NotAsked]), "a tie keeps the stored one");
+    assert!(!kept(&[StoppedShort], &[StoppedShort, StoppedShort]));
+}

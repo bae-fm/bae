@@ -25,8 +25,9 @@ mod projection;
 mod relationships;
 mod traversal;
 
-/// How far a read of one release follows the documents its pages link.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// How far a read of one release follows the documents its pages link, the
+/// shallower first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ReadDepth {
     /// What an identify run ranks the release by: its own page, its album's
     /// page (a MusicBrainz release group, a Discogs master) and, for a

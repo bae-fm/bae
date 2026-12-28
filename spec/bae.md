@@ -3946,9 +3946,15 @@ such as a library release's re-identify applying a release, stores nothing.
 The write that drops the last row naming a release —
 a verdict replaced or cleared, a run ending, a search replaced, a pick of
 another release, an unlink, an import, a folder leaving the queue — deletes
-it. A write that names a release already stored replaces it only where its
-copy read a document the stored one could not, so a copy read earlier never
-overwrites a fuller one. So is the run as the pane lays it out: how each
+it. Of two readings of one release, bae keeps the fuller: one that stopped
+short of no page over one that did, else the one with fewer pages that failed,
+else the one with fewer pages on catalogs it did not ask, and on a tie the
+stored one. So a write that names a release already stored never puts a
+shallower reading over a full one. A read of a stored release that asks a
+catalog again reads at least as deep as the stored reading, and answers with
+the stored one unless the new one is fuller.
+
+bae keeps the run as the pane lays it out too: how each
 clue stood, its rows, and each catalog's answer to each row — the releases it
 found, nothing, a failure, or why nobody was asked. Every release a lookup
 found is kept, also one no list shows because its tracklist doesn't fit or it

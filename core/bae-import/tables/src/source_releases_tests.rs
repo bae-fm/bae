@@ -800,8 +800,8 @@ async fn a_run_s_rows_keep_the_releases_it_read_until_the_run_ends() {
 }
 
 /// A write stores its copy of a release over the stored one only where its
-/// copy read a document the stored one did not: a copy read earlier never
-/// overwrites a fuller one stored since.
+/// copy is the fuller reading: a shallow copy never overwrites a full one,
+/// also where the full one lacks a page the shallow one does not.
 #[tokio::test]
 async fn a_stored_release_is_replaced_only_by_a_copy_that_read_more() {
     let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
@@ -812,6 +812,12 @@ async fn a_stored_release_is_replaced_only_by_a_copy_that_read_more() {
         document: bae_catalogs::records::PayloadSource::MusicBrainz,
         key: "rel-1".to_string(),
         reason: UnfetchedReason::StoppedShort,
+    }];
+    let mut full = release("rel-1");
+    full.unfetched = vec![UnfetchedDocument {
+        document: bae_catalogs::records::PayloadSource::Wikidata,
+        key: "Q1".to_string(),
+        reason: UnfetchedReason::Failed,
     }];
     let complete = release("rel-1");
     let publish = |copy: SourceRelease| {
@@ -828,10 +834,12 @@ async fn a_stored_release_is_replaced_only_by_a_copy_that_read_more() {
         }
     };
     assert_eq!(publish(partial.clone()).await, partial);
-    assert_eq!(publish(complete.clone()).await, complete, "it read more");
+    assert_eq!(publish(full.clone()).await, full, "it stopped short of no page");
     assert_eq!(
-        publish(partial).await,
-        complete,
-        "the copy read earlier stops short of the stored one"
+        publish(partial.clone()).await,
+        full,
+        "a shallow copy stays out, though it lacks no page the full one failed to get"
     );
+    assert_eq!(publish(complete.clone()).await, complete, "it failed to get no page");
+    assert_eq!(publish(full).await, complete, "the copy failed to get a page");
 }

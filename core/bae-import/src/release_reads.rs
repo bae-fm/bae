@@ -61,7 +61,10 @@ impl ReleaseReads {
     /// The release `release_ref` names, read to `depth`, from storage or
     /// fetched now. A stored release is fetched again only when that could
     /// add what its fetch missed at this depth: a complete read of a release
-    /// an identify run read reads the rest before anything applies it.
+    /// an identify run read reads the rest before anything applies it. It is
+    /// fetched again at least as deep as it was stored, and the answer is the
+    /// stored reading unless the new one is fuller (see
+    /// [`bae_catalogs::source_release::Shortfall`]).
     /// Nothing is stored here: the write that names the release stores it.
     pub(crate) async fn release(
         &self,
@@ -73,7 +76,7 @@ impl ReleaseReads {
             release_ref,
             depth,
             class,
-            |class| self.fetch(release_ref, depth, class),
+            |depth, class| self.fetch(release_ref, depth, class),
             &CatalogApplySteps::unread(),
         )
         .await
@@ -99,9 +102,16 @@ impl ReleaseReads {
         release_ref: &LookupRef,
         steps: &CatalogApplySteps,
     ) -> Result<PreparedRelease, ImportError> {
-        let depth = ReadDepth::Complete;
-        let read = |class| self.fetch(release_ref, depth, class);
-        self.stored_or_fetched(stored, release_ref, depth, CallClass::AWAITED, read, steps).await
+        let read = |depth, class| self.fetch(release_ref, depth, class);
+        self.stored_or_fetched(
+            stored,
+            release_ref,
+            ReadDepth::Complete,
+            CallClass::AWAITED,
+            read,
+            steps,
+        )
+        .await
     }
 
     /// The release `release_ref` names as the library stores it, or `None`
@@ -116,16 +126,20 @@ impl ReleaseReads {
     /// The release a Disc ID lookup returned, read as far as an identify run
     /// ranks it: from storage, or read from `answered`, where
     /// [`Self::release`] would fetch it. Only the documents its pages link
-    /// are asked for; a complete read of it fetches its own document as well.
+    /// are asked for; a complete read of it fetches its own document as well,
+    /// which reading again a release stored complete does.
     pub(crate) async fn disc_id_release(
         &self,
         answered: &DiscIdRelease,
         class: CallClass,
     ) -> Result<PreparedRelease, ImportError> {
-        let read = |class| -> CatalogRead<'_> {
-            Box::pin(async move {
-                Ok(self.catalogs.session().await?.read_disc_id_release(answered, class).await?)
-            })
+        let read = |depth, class| -> CatalogRead<'_> {
+            match depth {
+                ReadDepth::Identification => Box::pin(async move {
+                    Ok(self.catalogs.session().await?.read_disc_id_release(answered, class).await?)
+                }),
+                ReadDepth::Complete => self.fetch(answered.release(), depth, class),
+            }
         };
         self.prepare(
             answered.release(),
@@ -159,9 +173,8 @@ impl ReleaseReads {
                 });
             }
             claimed.push(partner.catalog());
-            let depth = ReadDepth::Complete;
-            let read = |class| self.fetch(partner, depth, class);
-            prepared.push(self.prepare(partner, depth, class, read, steps).await?);
+            let read = |depth, class| self.fetch(partner, depth, class);
+            prepared.push(self.prepare(partner, ReadDepth::Complete, class, read, steps).await?);
         }
         Ok(prepared)
     }
@@ -199,7 +212,7 @@ impl ReleaseReads {
         release_ref: &LookupRef,
         depth: ReadDepth,
         class: CallClass,
-        read: impl FnOnce(CallClass) -> CatalogRead<'a>,
+        read: impl FnOnce(ReadDepth, CallClass) -> CatalogRead<'a>,
         steps: &CatalogApplySteps,
     ) -> Result<PreparedRelease, ImportError> {
         let stored = self.stored(release_ref).await?;
@@ -207,29 +220,37 @@ impl ReleaseReads {
     }
 
     /// `stored`, the release `release_ref` names as the library stores it,
-    /// unless reading it again at `depth` could add what its stored read
-    /// missed; otherwise what `read` extracts, told to `steps` while it
-    /// reads. `read` asks the catalogs in the class it is handed: `class`, as
-    /// part of a piece of work whose wait on MusicBrainz `steps` hear of.
+    /// unless reading it again could add what its stored read missed;
+    /// otherwise what `read` extracts, told to `steps` while it reads, where
+    /// that is fuller than `stored`. The release is read again to `depth`, or
+    /// as deep as it was stored where that is deeper. `read` reads to the
+    /// depth it is handed and asks the catalogs in the class it is handed:
+    /// `class`, as part of a piece of work whose wait on MusicBrainz `steps`
+    /// hear of.
     async fn stored_or_fetched<'a>(
         &self,
         stored: Option<PreparedRelease>,
         release_ref: &LookupRef,
         depth: ReadDepth,
         class: CallClass,
-        read: impl FnOnce(CallClass) -> CatalogRead<'a>,
+        read: impl FnOnce(ReadDepth, CallClass) -> CatalogRead<'a>,
         steps: &CatalogApplySteps,
     ) -> Result<PreparedRelease, ImportError> {
-        if let Some(stored) = stored {
+        let depth = stored.as_ref().map_or(depth, |stored| depth.max(stored.stored.depth()));
+        if let Some(stored) = &stored {
             let session = self.catalogs.session().await?;
             if !stored.stored.fetch_could_add(depth, session.asked()) {
-                return Ok(stored);
+                return Ok(stored.clone());
             }
         }
         let step = CatalogApplyStep::ReadingRelease(release_ref.catalog().catalog());
         let (class, work) = class.in_work(|| self.catalogs.new_work());
-        let payloads = self.during_read(steps, step, work, read(class)).await?;
-        Ok(self.tables.prepared_release(payloads.extract()?).await?)
+        let payloads = self.during_read(steps, step, work, read(depth, class)).await?;
+        let read = self.tables.prepared_release(payloads.extract()?).await?;
+        Ok(match stored {
+            Some(stored) if !read.stored.shortfall().replaces(stored.stored.shortfall()) => stored,
+            Some(_) | None => read,
+        })
     }
 }
 

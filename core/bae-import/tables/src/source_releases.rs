@@ -21,7 +21,7 @@ use bae_catalogs::release_metadata::{AlbumMetadata, ReleaseMetadata};
 use bae_catalogs::remote_image::{CoverService, CoverStanding, RemoteCover, RemoteImageSet};
 use bae_catalogs::source_release::{
     ArchiveRelease, CatalogFacts, DisplayCredit, EntryKind, PartDirection, PerformedWork,
-    PreparedRelease, ReleaseCovers, RoleCredit, SourceMedium, SourceRelease, SourceWork,
+    PreparedRelease, ReleaseCovers, RoleCredit, Shortfall, SourceMedium, SourceRelease, SourceWork,
     SourceWorkEvent, TracklistEntry, UnfetchedDocument, UnfetchedReason,
 };
 use bae_store::statement_rows;
@@ -225,6 +225,7 @@ fn stored_release_of(
         .into_iter()
         .map(|missing| {
             Ok(UnfetchedDocument {
+                reason: unfetched_reason(&missing.reason)?,
                 document: bae_catalogs::records::PayloadSource::from_str(&missing.document)
                     .map_err(|error| {
                         DbError::unreadable(
@@ -233,14 +234,6 @@ fn stored_release_of(
                         )
                     })?,
                 key: missing.key,
-                reason: match missing.reason.as_str() {
-                    "failed" => UnfetchedReason::Failed,
-                    "not_asked" => UnfetchedReason::NotAsked,
-                    "stopped_short" => UnfetchedReason::StoppedShort,
-                    other => {
-                        return Err(DbError::unreadable("source_release_unfetched.reason", other))
-                    }
-                },
             })
         })
         .collect::<Result<_, DbError>>()?;
@@ -270,6 +263,15 @@ fn stored_release_of(
         notes: stored.notes,
         unfetched,
     })
+}
+
+fn unfetched_reason(column: &str) -> Result<UnfetchedReason, DbError> {
+    match column {
+        "failed" => Ok(UnfetchedReason::Failed),
+        "not_asked" => Ok(UnfetchedReason::NotAsked),
+        "stopped_short" => Ok(UnfetchedReason::StoppedShort),
+        other => Err(DbError::unreadable("source_release_unfetched.reason", other)),
+    }
 }
 
 /// `releases` as a JSON array of `[catalog, key]` pairs, in their order, for
@@ -404,12 +406,12 @@ coven::read!(
 "#
 );
 
-// The documents the stored release `release_id` of `catalog` lists as
-// unfetched.
+// Why each document the stored release `release_id` of `catalog` lists as
+// unfetched was not got.
 coven::read!(
     StoredUnfetched(catalog: String, release_id: String),
     r#"
-    SELECT unfetched.document, unfetched.key
+    SELECT unfetched.reason
     FROM source_release_unfetched AS unfetched
     WHERE unfetched.catalog = :catalog AND unfetched.release_id = :release_id
 "#
@@ -417,8 +419,8 @@ coven::read!(
 
 /// Store each of `releases` that a row names, in the write that wrote the
 /// row: insert one not stored yet, and replace a stored one only where this
-/// copy read a document the stored one lists as unfetched — a copy read
-/// before the stored one was would otherwise overwrite a fuller read. A
+/// copy is the fuller reading (see [`Shortfall::replaces`]) — a shallow copy,
+/// or one read before the stored one, would otherwise overwrite a full read. A
 /// release no row names is not stored: a catalog release is stored only while
 /// something names it. What each link claiming a release this stores claims
 /// is stored again from it.
@@ -440,21 +442,17 @@ pub(crate) fn store_named_releases_on(
             continue;
         }
         let stored = bae_store::statement_row(sql, &held())?.stored;
-        let reads_more = || -> Result<bool, DbError> {
-            let stored_unfetched: Vec<(String, String)> = bae_store::statement_rows(
+        let fuller = || -> Result<bool, DbError> {
+            let stored_missing = bae_store::statement_rows(
                 sql,
                 &StoredUnfetchedParams { catalog: catalog.to_owned(), release_id: key.to_owned() },
             )?
             .into_iter()
-            .map(|unfetched| (unfetched.document, unfetched.key))
-            .collect();
-            Ok(stored_unfetched.iter().any(|(document, document_key)| {
-                !release.unfetched.iter().any(|unfetched| {
-                    unfetched.document.as_str() == document && unfetched.key == *document_key
-                })
-            }))
+            .map(|unfetched| unfetched_reason(&unfetched.reason))
+            .collect::<Result<Vec<_>, DbError>>()?;
+            Ok(release.shortfall().replaces(Shortfall::of(stored_missing)))
         };
-        if !stored || reads_more()? {
+        if !stored || fuller()? {
             replace_source_release_on(sql, release)?;
             stored_now.push(&release.release);
         }

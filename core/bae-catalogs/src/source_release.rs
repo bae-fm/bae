@@ -105,6 +105,38 @@ pub enum UnfetchedReason {
     StoppedShort,
 }
 
+/// What a reading of a release went without, as far as it decides which of two
+/// readings of one release is kept: the lesser is the fuller. A reading that
+/// stopped short of no page comes first, then one with fewer failed pages,
+/// then one with fewer pages on catalogs it did not ask.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Shortfall {
+    stopped_short: bool,
+    failed: usize,
+    not_asked: usize,
+}
+
+impl Shortfall {
+    /// The shortfall of a reading that went without pages for these reasons.
+    pub fn of(missing: impl IntoIterator<Item = UnfetchedReason>) -> Self {
+        let mut shortfall = Self { stopped_short: false, failed: 0, not_asked: 0 };
+        for reason in missing {
+            match reason {
+                UnfetchedReason::StoppedShort => shortfall.stopped_short = true,
+                UnfetchedReason::Failed => shortfall.failed += 1,
+                UnfetchedReason::NotAsked => shortfall.not_asked += 1,
+            }
+        }
+        shortfall
+    }
+
+    /// Whether the reading that went without this is kept over the stored one
+    /// that went without `stored`. On a tie the stored one stays.
+    pub fn replaces(self, stored: Self) -> bool {
+        self < stored
+    }
+}
+
 /// The images a release's documents offer, in the order a picker shows them.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReleaseCovers {
@@ -356,6 +388,21 @@ impl SourceRelease {
     /// The release these facts describe.
     pub fn release(&self) -> &LookupRef {
         &self.release
+    }
+
+    /// What this reading went without.
+    pub fn shortfall(&self) -> Shortfall {
+        Shortfall::of(self.unfetched.iter().map(|document| document.reason))
+    }
+
+    /// The depth this release was read to: complete where the read stopped
+    /// short of no page.
+    pub fn depth(&self) -> crate::payloads::ReadDepth {
+        if self.unfetched.iter().any(|document| document.reason == UnfetchedReason::StoppedShort) {
+            crate::payloads::ReadDepth::Identification
+        } else {
+            crate::payloads::ReadDepth::Complete
+        }
     }
 
     /// Whether reading this release again at `depth`, asking the catalogs
