@@ -14,7 +14,7 @@ use std::collections::BTreeSet;
 mod key_reads;
 pub mod list;
 pub mod numbered_reads;
-pub(super) mod order;
+pub mod order;
 mod order_fragments;
 mod page_reads;
 mod place;
