@@ -36,7 +36,7 @@ final class LibrariesRemovalTests: HostedTestCase {
             .fake(id: "library-1", name: "Household", isActive: true),
             .fake(id: "library-2", name: "Studio"),
         ])
-        host.removalLeaves.change { $0 = left }
+        host.removals.leaves.change { $0 = left }
         let screen = try await HostedScreen.viewOnFakeHost(
             LeftAndOpenedAgain(shown: shown)
                 .environment(\.sessionActions, Self.actions(over: host)),
@@ -73,7 +73,7 @@ final class LibrariesRemovalTests: HostedTestCase {
         )
         let stillLeft = Self.filesLeft(.databaseDamaged, canRetry: true)
         let reason = try XCTUnwrap(DisplayError(stillLeft.error)).line
-        host.finishingLeaves.change { $0 = stillLeft }
+        host.removals.finishingLeaves.change { $0 = stillLeft }
         host.line.hold(call: "finishRemovals")
         let retry = try await screen.element(.button("Retry"))
         let over = try await screen.performing(
@@ -83,7 +83,7 @@ final class LibrariesRemovalTests: HostedTestCase {
         ) {
             try await screen.activate(retry)
             try await screen.untilSettled("the finishing to be under way")
-            host.showFinishingStep(
+            host.removals.showFinishingStep(
                 BridgeSetupProgress(
                     step: .finishingRemovals,
                     key: "core.library.setup_step.finishing_removals",
@@ -101,7 +101,7 @@ final class LibrariesRemovalTests: HostedTestCase {
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
 
         // A try that succeeds shows nothing more.
-        host.finishingLeaves.change { $0 = nil }
+        host.removals.finishingLeaves.change { $0 = nil }
         host.line.release(call: "finishRemovals")
         try await screen.settledTap(.button("Retry"))
         try await screen.gone(.text("Could not remove the library"))
@@ -120,7 +120,7 @@ final class LibrariesRemovalTests: HostedTestCase {
         )
         let stillLeft = Self.filesLeft(.databaseDamaged, canRetry: true)
         let reason = try XCTUnwrap(DisplayError(stillLeft.error)).line
-        host.finishingLeaves.change { $0 = stillLeft }
+        host.removals.finishingLeaves.change { $0 = stillLeft }
         host.line.hold(call: "finishRemovals")
         try await screen.settledTap(.button("Retry"))
         shown.libraries = false

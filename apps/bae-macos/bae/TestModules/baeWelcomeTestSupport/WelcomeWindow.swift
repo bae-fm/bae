@@ -59,7 +59,7 @@ final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
                         "The wiring opened a handle that is not a fake's"
                     )
                 }
-                fake.removalError.change { $0 = removalError.value }
+                fake.removal.error.change { $0 = removalError.value }
                 removalHandle.change { $0 = fake }
                 return handle
             }
@@ -90,8 +90,8 @@ final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
         let closing = try #require(closing.value)
         let received =
             unopenable
-            ? unopenableRemovalClosing.value
-            : try #require(removalHandle.value).removalClosing.value
+            ? removals.unopenableClosing.value
+            : try #require(removalHandle.value).removal.closing.value
         #expect(received === closing)
         closing.steps.owe([
             BridgeFastValueChange(

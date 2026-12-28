@@ -38,7 +38,7 @@ extension WelcomeInteractionTests {
                     try welcome.press("Retry")
                     try await welcome.held(call)
                     try await welcome.settle()
-                    welcome.host.showFinishingStep(
+                    welcome.host.removals.showFinishingStep(
                         BridgeSetupProgress(
                             step: .finishingRemovals,
                             key: "core.library.setup_step.finishing_removals",
@@ -67,7 +67,7 @@ extension WelcomeInteractionTests {
         try await WelcomeWindow.with(
             libraries: [Self.unreadableLibrary],
             prepare: { host in
-                host.leftRemoval.change {
+                host.removals.left.change {
                     $0 = Self.filesLeft(.network, canRetry: true)
                 }
             },
@@ -115,7 +115,7 @@ extension WelcomeInteractionTests {
     ) async throws {
         try await WelcomeWindow.with(
             prepare: { host in
-                host.leftRemoval.change {
+                host.removals.left.change {
                     $0 = filesLeft(category, canRetry: canRetry)
                 }
             },

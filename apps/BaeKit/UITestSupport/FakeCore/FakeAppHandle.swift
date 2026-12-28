@@ -45,8 +45,8 @@
             private let releaseEditing = Recorded<FakeReleaseEditing?>(nil)
             private let albumSearch: FakeAlbumSearch
         #endif
-        private let libraryId: String
-        private let removed: @Sendable () -> Void
+        /// The removal of this library.
+        public let removal: FakeHandleRemoval
         /// What a memory release throws, when a test sets it.
         public let releaseMemoryError = Recorded<BridgeError?>(nil)
         private let playlistState: FakePlaylistState?
@@ -100,8 +100,7 @@
             settings: FakeSettingsSeed? = nil
         ) {
             self.line = line
-            self.libraryId = libraryId
-            self.removed = removed
+            removal = FakeHandleRemoval(line, libraryId, removed)
             self.searchResults = searchResults
             fakePeople = FakePeople(
                 line: line,
@@ -241,25 +240,12 @@
             if let error = closeError.value { throw error }
         }
 
-        /// The closing the last `removeLibrary` call received.
-        public let removalClosing = Recorded<BridgeLibraryClosing?>(nil)
-        /// What the removal fails with, when a test sets it.
-        public let removalError = Recorded<BridgeError?>(nil)
-        /// What the removal leaves on the device, when a test sets it.
-        public let removalLeaves = Recorded<BridgeUnfinishedRemoval?>(nil)
-
         /// The removal of this library, which leaves it out of the host's
         /// listing.
         public override func removeLibrary(
             closing: BridgeLibraryClosing?
         ) async throws -> BridgeLibraryRemoval {
-            removalClosing.change { $0 = closing }
-            return try await line.cancellableCall("removeLibrary", libraryId) {
-                if let error = removalError.value { throw error }
-                removed()
-                return removalLeaves.value.map { .unfinished(removal: $0) }
-                    ?? .removed
-            }
+            try await removal.answer(closing: closing)
         }
 
         public override func trackIdsOfChoices(

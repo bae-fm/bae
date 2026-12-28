@@ -2653,6 +2653,12 @@ reason = "SwiftUI reports the end of each spring, which the Mac counts, and GPUI
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/LibraryRemovalsTests.swift::aCountWaitsForTheFinishing",
+]
+reason = "The iPhone's sync page asks to remove the open library while a Retry of a removal runs, so BaeKit's count waits for it, and the GPUI app asks only from the welcome's rows, which are off while one runs."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/TrackDragPayloadTests.swift::aBrokenDragThrows",
     "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/TrackDragPayloadTests.swift::aLineNoListMadeNamesNoList",
 ]

@@ -1,0 +1,90 @@
+#if DEBUG
+    import BaeKit
+    import BaeKitStore
+    import Foundation
+
+    /// The removals of a `FakeBridgeHost`: what a test says they leave on the
+    /// device, and what the last calls received.
+    public final class FakeHostRemovals: Sendable {
+        private let line: OwedAnswers
+        /// The removal an earlier run left unfinished, when a test sets one.
+        public let left = Recorded<BridgeUnfinishedRemoval?>(nil)
+        /// What removing a library that opens leaves on the device, when a
+        /// test sets it.
+        public let leaves = Recorded<BridgeUnfinishedRemoval?>(nil)
+        /// What finishing the removals leaves, when a test sets it.
+        public let finishingLeaves = Recorded<BridgeUnfinishedRemoval?>(nil)
+        /// The closing the last removal of a library that can't open received.
+        public let unopenableClosing = Recorded<BridgeLibraryClosing?>(nil)
+        /// The setup the last finishing of removals received.
+        private let finishingSetup = Recorded<FakeLibrarySetup?>(nil)
+
+        init(line: OwedAnswers) {
+            self.line = line
+        }
+
+        func unfinished() async throws -> BridgeUnfinishedRemoval? {
+            try await line.cancellableRead("unfinishedRemoval") { [left] in
+                left.value
+            }
+        }
+
+        /// The removal of `libraryId`, which can't open; `leave` takes it out
+        /// of the host's listing.
+        func removeUnopenable(
+            _ libraryId: String,
+            closing: BridgeLibraryClosing?,
+            leave: @Sendable () -> Void
+        ) async throws -> BridgeLibraryRemoval {
+            unopenableClosing.change { $0 = closing }
+            return try await line.cancellableCall(
+                "removeUnopenableLibrary",
+                libraryId
+            ) {
+                leave()
+                return .removed
+            }
+        }
+
+        /// The end of the removal of `libraryId`, which `leave` takes out of
+        /// the host's listing.
+        func finishDeletion(
+            _ libraryId: String,
+            leave: @Sendable () -> Void
+        ) async throws -> BridgeLibraryRemoval {
+            try await line.cancellableCall("finishDeletion", libraryId) {
+                leave()
+                return .removed
+            }
+        }
+
+        /// The end of every recorded removal, of which the fake records
+        /// none: it removes them all, unless `finishingLeaves` says what
+        /// remains.
+        func finish(_ setup: BridgeLibrarySetup) async throws
+            -> BridgeLibraryRemoval
+        {
+            finishingSetup.change { $0 = setup as? FakeLibrarySetup }
+            return try await line.cancellableCall("finishRemovals") {
+                [finishingLeaves] in
+                finishingLeaves.value.map { .unfinished(removal: $0) }
+                    ?? .removed
+            }
+        }
+
+        /// The finishing of removals now runs `step`, once the test hands the
+        /// answer on.
+        public func showFinishingStep(_ step: BridgeSetupProgress) {
+            guard let steps = finishingSetup.value?.steps.value else {
+                line.fail("No finishing of removals follows its steps")
+                return
+            }
+            steps.owe([
+                BridgeFastValueChange(
+                    key: Data(),
+                    value: .setupProgress(progress: step)
+                )
+            ])
+        }
+    }
+#endif

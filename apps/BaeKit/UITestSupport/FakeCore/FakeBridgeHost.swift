@@ -39,15 +39,8 @@
         public let openedHandle = Recorded<FakeAppHandle?>(nil)
         /// What a read of the libraries throws, when a test sets it.
         public let listLibrariesFailure = Recorded<BridgeError?>(nil)
-        /// The removal an earlier run left unfinished, when a test sets one.
-        public let leftRemoval = Recorded<BridgeUnfinishedRemoval?>(nil)
-        /// What removing a library that opens leaves on the device, when a
-        /// test sets it.
-        public let removalLeaves = Recorded<BridgeUnfinishedRemoval?>(nil)
-        /// What finishing the removals leaves, when a test sets it.
-        public let finishingLeaves = Recorded<BridgeUnfinishedRemoval?>(nil)
-        /// The setup the last `finishRemovals` call received.
-        private let finishingSetup = Recorded<FakeLibrarySetup?>(nil)
+        /// What removals leave on this device.
+        public let removals: FakeHostRemovals
         /// The restore codes saved in the keychain.
         public let savedCodes = Recorded<[BridgeSavedRestoreEntry]>([])
         /// The join or restore this device has under way.
@@ -59,6 +52,7 @@
             libraries: [BridgeLibrary] = []
         ) {
             self.line = line
+            removals = FakeHostRemovals(line: line)
             libraryState = Recorded(libraries)
             super.init(noHandle: BridgeHost.NoHandle())
         }
@@ -289,9 +283,7 @@
         open override func unfinishedRemoval() async throws
             -> BridgeUnfinishedRemoval?
         {
-            try await line.cancellableRead("unfinishedRemoval") {
-                [leftRemoval] in leftRemoval.value
-            }
+            try await removals.unfinished()
         }
 
         /// Whether removing the closed library holds unsent changes, which
@@ -306,23 +298,14 @@
             }
         }
 
-        /// The closing the last `removeUnopenableLibrary` call received.
-        public let unopenableRemovalClosing =
-            Recorded<BridgeLibraryClosing?>(nil)
-
         /// The removal of a library that can't open, which leaves it out of
         /// the listing.
         open override func removeUnopenableLibrary(
             libraryId: String,
             closing: BridgeLibraryClosing?
         ) async throws -> BridgeLibraryRemoval {
-            unopenableRemovalClosing.change { $0 = closing }
-            return try await line.cancellableCall(
-                "removeUnopenableLibrary",
-                libraryId
-            ) {
+            try await removals.removeUnopenable(libraryId, closing: closing) {
                 leave(libraryId)
-                return .removed
             }
         }
 
@@ -332,41 +315,14 @@
             libraryId: String,
             closing: BridgeLibraryClosing?
         ) async throws -> BridgeLibraryRemoval {
-            try await line.cancellableCall("finishDeletion", libraryId) {
-                leave(libraryId)
-                return .removed
-            }
+            try await removals.finishDeletion(libraryId) { leave(libraryId) }
         }
 
-        /// The end of every recorded removal, of which the fake records
-        /// none: it removes them all, unless `finishingLeaves` says what
-        /// remains.
         open override func finishRemovals(setup: BridgeLibrarySetup)
             async throws -> BridgeLibraryRemoval
         {
-            finishingSetup.change { $0 = setup as? FakeLibrarySetup }
-            return try await line.cancellableCall("finishRemovals") {
-                [finishingLeaves] in
-                finishingLeaves.value.map { .unfinished(removal: $0) }
-                    ?? .removed
-            }
+            try await removals.finish(setup)
         }
-
-        /// The finishing of removals now runs `step`, once the test hands the
-        /// answer on.
-        public func showFinishingStep(_ step: BridgeSetupProgress) {
-            guard let steps = finishingSetup.value?.steps.value else {
-                line.fail("No finishing of removals follows its steps")
-                return
-            }
-            steps.owe([
-                BridgeFastValueChange(
-                    key: Data(),
-                    value: .setupProgress(progress: step)
-                )
-            ])
-        }
-
     }
 
     extension FakeBridgeHost {
@@ -497,7 +453,7 @@
                         libraryId: libraryId,
                         removed: { [self] in leave(libraryId) }
                     )
-                    handle.removalLeaves.change { $0 = removalLeaves.value }
+                    handle.removal.leaves.change { $0 = removals.leaves.value }
                     openedHandle.change { $0 = handle }
                     return handle
                 }
