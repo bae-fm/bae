@@ -6,6 +6,7 @@ use std::{rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
+    diagnostics::AppBug,
     text,
     theme::GpuiTheme,
     BridgeAlbumDetailRequest, BridgeAlbumHead, BridgeAlbumReleaseChoices, BridgeConfig,
@@ -486,6 +487,11 @@ where
         let (refresh, strings) = (self.parts.refresh_covers.clone(), actions.strings().clone());
         let (unanswered, on_cancel_error) =
             (self.parts.unanswered.clone(), self.parts.on_cancel_error.clone());
+        let reporter = self.parts.library.reporter().clone();
+        let report_bug: Rc<dyn Fn(AppBug)> = Rc::new(move |bug| {
+            reporter.report("show a release's pictures", bug);
+        });
+        let gallery_bugs = report_bug.clone();
         let covers = cx.new(|cx| {
             CoverGalleryState::new(
                 owner,
@@ -494,6 +500,7 @@ where
                 strings,
                 unanswered,
                 move |error| on_cancel_error(error),
+                move |bug| gallery_bugs(bug),
                 cx,
             )
         });
@@ -501,15 +508,12 @@ where
             let LookupFailed(failure) = failed;
             page.show_failure(failure.clone(), window, cx);
         });
-        let reporter = self.parts.library.reporter().clone();
         let parts = CoverLightboxParts::new(
             self.parts.images.clone(),
             actions.strings().clone(),
             actions.theme().clone(),
             self.parts.text_reader.clone(),
-            Rc::new(move |bug| {
-                reporter.report("show a release's pictures", bug);
-            }),
+            report_bug,
             self.parts.open_web_page.clone(),
         );
         let gallery = covers.clone();

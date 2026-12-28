@@ -59,6 +59,7 @@ impl<H: ImageCore> GpuiAlbumChangeCover<H> {
         let opens_lightbox = opens_on.is_some();
         let covers = cx.new(|cx| {
             let cancel_failed = services.cancel_failed.clone();
+            let report_bug = services.lightbox.bug_report();
             CoverGalleryState::new(
                 owner,
                 opens_on,
@@ -66,6 +67,7 @@ impl<H: ImageCore> GpuiAlbumChangeCover<H> {
                 services.lightbox.strings().clone(),
                 services.unanswered.clone(),
                 move |error| cancel_failed(error),
+                move |bug| report_bug(bug),
                 cx,
             )
         });

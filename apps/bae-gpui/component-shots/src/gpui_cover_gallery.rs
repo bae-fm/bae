@@ -176,6 +176,7 @@ fn staged(
             strings.clone(),
             UnansweredCount::default(),
             |error| unreachable!("a shot cancelled no read: {error}"),
+            |bug| unreachable!("a shot fails no read with an internal error: {bug}"),
             cx,
         )
     });
