@@ -2107,6 +2107,7 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/WaitUntilSettledTests.swift::aWindowThatDrawsNoFramesSettles",
     "apps/bae-macos/bae/TestModules/baeAppTests/WindowListingTests.swift::lateWindowIsListed",
     "apps/bae-macos/bae/TestModules/baeTests/AccessibilityTreeElementsTests.swift::theNodesUnderOneNameTheirParentsAmongThemselves",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/FakeSettlingLimitTests.swift::aWaitThatRanOutBeforeAnotherLookNamesWhatDidNotCome",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ScratchDefaultsTests.swift::aViewShowsAChange",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ScratchDefaultsTests.swift::observersHear",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ScratchDefaultsTests.swift::readsBack",
