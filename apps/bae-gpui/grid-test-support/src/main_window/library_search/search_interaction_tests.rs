@@ -180,8 +180,8 @@ async fn picked_track_is_scrolled_into_view(_cx: &mut TestAppContext) {
 }
 
 /// Searches for `found`, the only result, presses its row `row`, and expects the page that
-/// says `name` in place of the grid, whose `reads` the app points once each at the page's id,
-/// which the fake records as `id`.
+/// says `name` in place of the grid, whose `reads` the app points once each at the page's
+/// `id`.
 async fn picked_result_opens_its_page(
     found: Found,
     row: &'static str,
@@ -196,7 +196,8 @@ async fn picked_result_opens_its_page(
     assert!(paints(&mut app, name));
     assert!(draws(&mut app, "library-back"));
     for read in reads {
-        assert_eq!(app.host.line.arguments(&format!("{read}.set_id")), [id], "{read}");
+        let asked = app.host.line.arguments(&format!("{read}.set_id"));
+        assert_eq!(asked, [format!("{id:?}")], "{read}");
     }
     expect_dismissed_search(&mut app, name, row);
     app.finish();
@@ -206,8 +207,7 @@ async fn picked_result_opens_its_page(
 async fn picked_artist_opens_their_page(_cx: &mut TestAppContext) {
     let found = Found { artists: vec![artist()], ..Found::default() };
     let reads = ["subscribe_person_head"];
-    let id = format!("{:?}", "guest");
-    picked_result_opens_its_page(found, "search-artist-guest", ARTIST, &id, &reads).await;
+    picked_result_opens_its_page(found, "search-artist-guest", ARTIST, "guest", &reads).await;
 }
 
 #[gpui::test]
@@ -215,8 +215,7 @@ async fn picked_composer_opens_their_page(_cx: &mut TestAppContext) {
     let found = Found { composers: vec![composer()], ..Found::default() };
     let reads = ["subscribe_person_head"];
     let row = "search-composer-composer";
-    let id = format!("{:?}", "composer");
-    picked_result_opens_its_page(found, row, COMPOSER, &id, &reads).await;
+    picked_result_opens_its_page(found, row, COMPOSER, "composer", &reads).await;
 }
 
 #[gpui::test]

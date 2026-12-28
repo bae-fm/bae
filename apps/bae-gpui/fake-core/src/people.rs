@@ -11,7 +11,7 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::keyed_readers::KeyedReaders;
-use crate::pull_queue::detail_values;
+use crate::pull_queue::{keyed_read, DetailQueue};
 use crate::{FakeAnswers, FakeWorkReads, OwedAnswers, PullQueue, RecordedCall};
 
 #[derive(Default)]
@@ -48,7 +48,6 @@ pub struct FakePeopleFixtures {
     pub editor: FakePersonEditor,
 }
 
-type DetailQueue<K, V> = PullQueue<KeyedDetailDelivery<K, V>>;
 type HeadQueue = DetailQueue<String, BridgePersonHead>;
 type EditTextReaders = KeyedReaders<
     BridgePersonEditTextRequest,
@@ -62,19 +61,19 @@ struct PersonHeads {
 }
 
 impl PersonHeads {
+    /// What `person_id`'s head answers `read`, which hears its later changes.
     fn point(
         &mut self,
         person_id: &String,
         read: &Arc<HeadQueue>,
         fixture: &FakeAnswers<String, Option<BridgePersonHead>>,
-    ) -> Result<(), BridgeError> {
+    ) -> Result<Vec<Result<Option<BridgePersonHead>, BridgeError>>, BridgeError> {
         let answers = match self.changed.get(person_id) {
             Some(head) => vec![Ok(Some(head.clone()))],
             None => fixture.get("subscribe_person_head", person_id)?,
         };
-        owe_details(read, person_id, answers);
         self.reads.point(person_id.clone(), read);
-        Ok(())
+        Ok(answers)
     }
 
     fn publish(&mut self, person_id: String, head: BridgePersonHead) {
@@ -255,40 +254,6 @@ impl FakePeople {
             read.owe(answer);
         }
         Ok(read)
-    }
-
-    fn detail<
-        K: Clone + PartialEq + std::fmt::Debug + Send + 'static,
-        V: Clone + Send + 'static,
-    >(
-        &self,
-        name: &'static str,
-        key: K,
-        answer: impl Fn(&K, &Arc<DetailQueue<K, V>>) -> Result<(), BridgeError> + 'static,
-    ) -> Result<KeyedDetailQuery<K, V>, BridgeError> {
-        let read = PullQueue::new(&self.line, name);
-        let controlled = read.clone();
-        let line = self.line.clone();
-        let awaiting = Arc::new(Mutex::new(None));
-        let target = awaiting.clone();
-        let set_id = Box::new(move |key: K| {
-            line.record(&RecordedCall::new(&format!("{name}.set_id"), &format!("{key:?}")))?;
-            target.lock().unwrap().replace(key.clone());
-            controlled.expect_answer();
-            answer(&key, &controlled)
-        });
-        set_id(key)?;
-        Ok(KeyedDetailQuery { set_id, values: detail_values(read, awaiting) })
-    }
-}
-
-fn owe_details<K: Clone, V>(
-    read: &DetailQueue<K, V>,
-    id: &K,
-    answers: Vec<Result<Option<V>, BridgeError>>,
-) {
-    for answer in answers {
-        read.owe(answer.map(|value| KeyedDetailDelivery { id: Some(id.clone()), value }));
     }
 }
 
@@ -491,9 +456,10 @@ impl PersonReads for FakePeople {
     ) -> Result<KeyedDetailQuery<String, BridgePersonHead>, BridgeError> {
         let heads = self.heads.clone();
         let fixtures = self.fixtures.clone();
-        self.detail("subscribe_person_head", id, move |id, read| {
+        let (query, _) = keyed_read(&self.line, "subscribe_person_head", id, move |id, read| {
             heads.lock().unwrap().point(id, read, &fixtures.head)
-        })
+        })?;
+        Ok(query)
     }
 
     fn person_sections(
@@ -528,12 +494,12 @@ impl PersonEditorReads for FakePeople {
         let fixtures = self.fixtures.clone();
         let readers = self.edit_texts.clone();
         let name = "subscribe_person_edit_text";
-        self.detail(name, request, move |request, read| {
+        let (query, _) = keyed_read(&self.line, name, request, move |request, read| {
             let answers = fixtures.editor.text.get(name, request)?;
-            owe_details(read, request, answers);
             readers.lock().unwrap().point(request.clone(), read);
-            Ok(())
-        })
+            Ok(answers)
+        })?;
+        Ok(query)
     }
 
     fn person_pictures(

@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::task::Poll;
 
 use bae_gpui_bae_kit::{bridge_words::BridgeErrorDetails, BridgeError};
-use bae_gpui_bae_kit_services::KeyedDetailDelivery;
+use bae_gpui_bae_kit_services::{KeyedDetailDelivery, KeyedDetailQuery};
 use bae_gpui_bae_kit_store::FastStream;
 use bae_gpui_bae_kit_store::{PulledSubscription, PulledValues};
 
@@ -106,6 +106,45 @@ impl<T> PullQueue<T> {
         })
         .await
     }
+}
+
+/// The answers of one keyed read.
+pub(super) type DetailQueue<K, V> = PullQueue<KeyedDetailDelivery<K, V>>;
+/// A keyed read, and the queue of its answers.
+type ReadAndQueue<K, V> = (KeyedDetailQuery<K, V>, Arc<DetailQueue<K, V>>);
+
+/// A keyed read, with its queue. It records each id it is pointed at and owes what `answers`
+/// gives for the id. `answers` also gets the queue, for a fixture that answers it again later.
+/// When `answers` fails, the read stays as it was.
+pub(super) fn keyed_read<K, V, A>(
+    line: &OwedAnswers,
+    name: &'static str,
+    id: K,
+    answers: impl Fn(&K, &Arc<DetailQueue<K, V>>) -> Result<A, BridgeError> + 'static,
+) -> Result<ReadAndQueue<K, V>, BridgeError>
+where
+    K: Clone + PartialEq + std::fmt::Debug + Send + 'static,
+    V: Clone + Send + 'static,
+    A: IntoIterator<Item = Result<Option<V>, BridgeError>>,
+{
+    let source = PullQueue::new(line, name);
+    let target = source.clone();
+    let line = line.clone();
+    let awaiting = Arc::new(Mutex::new(None));
+    let current = awaiting.clone();
+    let set_id = Box::new(move |id: K| {
+        line.record(&RecordedCall::new(&format!("{name}.set_id"), &format!("{id:?}")))?;
+        let answers = answers(&id, &target)?;
+        current.lock().unwrap().replace(id.clone());
+        target.expect_answer();
+        for answer in answers {
+            target.owe(answer.map(|value| KeyedDetailDelivery { id: Some(id.clone()), value }));
+        }
+        Ok(())
+    });
+    set_id(id)?;
+    let values = detail_values(source.clone(), awaiting);
+    Ok((KeyedDetailQuery { set_id, values }, source))
 }
 
 /// Count the pending request until the pull delivers its answer, even if an

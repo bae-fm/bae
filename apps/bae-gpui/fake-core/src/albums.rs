@@ -9,14 +9,13 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::{AlbumDetail, ReleaseDetail};
 
-use crate::{pull_queue::detail_values, FakeAnswers, OwedAnswers, PullQueue, RecordedCall};
-
-type AlbumRead<K, V> = PullQueue<KeyedDetailDelivery<K, V>>;
-/// A keyed read, and the queue of its answers.
-type ReadAndQueue<K, V> = (KeyedDetailQuery<K, V>, Arc<AlbumRead<K, V>>);
+use crate::{
+    pull_queue::{keyed_read, DetailQueue},
+    FakeAnswers, OwedAnswers,
+};
 
 pub struct FakeDetailAnswers<K, V> {
-    reads: Mutex<Vec<Weak<AlbumRead<K, V>>>>,
+    reads: Mutex<Vec<Weak<DetailQueue<K, V>>>>,
     /// The error with which the next open is refused.
     refusal: Mutex<Option<BridgeError>>,
 }
@@ -61,7 +60,22 @@ where
         id: K,
         known: impl Fn(&K) -> Option<Option<V>> + 'static,
     ) -> Result<KeyedDetailQuery<K, V>, BridgeError> {
-        let (query, source) = answered_detail(line, name, id, move |id| Ok(known(id).map(Ok)))?;
+        self.open_answering(line, name, id, move |id| Ok(known(id).map(Ok)))
+    }
+
+    /// [`Self::open`], answering each id with what `answers` gives for it, which can be a
+    /// failure.
+    pub(super) fn open_answering<A>(
+        &self,
+        line: &OwedAnswers,
+        name: &'static str,
+        id: K,
+        answers: impl Fn(&K) -> Result<A, BridgeError> + 'static,
+    ) -> Result<KeyedDetailQuery<K, V>, BridgeError>
+    where
+        A: IntoIterator<Item = Result<Option<V>, BridgeError>>,
+    {
+        let (query, source) = keyed_read(line, name, id, move |id, _| answers(id))?;
         if let Some(error) = self.refusal.lock().unwrap().take() {
             return Err(error);
         }
@@ -237,39 +251,6 @@ where
     K: Clone + PartialEq + std::fmt::Debug + Send + 'static,
     V: Clone + Send + 'static,
 {
-    let (query, _) = answered_detail(line, name, id, move |id| fixtures.get(name, id))?;
+    let (query, _) = keyed_read(line, name, id, move |id, _| fixtures.get(name, id))?;
     Ok(query)
-}
-
-/// A keyed read, with its queue, that owes what `answers` gives for each id it is pointed
-/// at.
-fn answered_detail<K, V, A>(
-    line: &OwedAnswers,
-    name: &'static str,
-    id: K,
-    answers: impl Fn(&K) -> Result<A, BridgeError> + 'static,
-) -> Result<ReadAndQueue<K, V>, BridgeError>
-where
-    K: Clone + PartialEq + std::fmt::Debug + Send + 'static,
-    V: Clone + Send + 'static,
-    A: IntoIterator<Item = Result<Option<V>, BridgeError>>,
-{
-    let source = PullQueue::new(line, name);
-    let target = source.clone();
-    let line = line.clone();
-    let awaiting = Arc::new(Mutex::new(None));
-    let current = awaiting.clone();
-    let set_id = Box::new(move |id: K| {
-        line.record(&RecordedCall::new(&format!("{name}.set_id"), &format!("{id:?}")))?;
-        let answers = answers(&id)?;
-        current.lock().unwrap().replace(id.clone());
-        target.expect_answer();
-        for answer in answers {
-            target.owe(answer.map(|value| KeyedDetailDelivery { id: Some(id.clone()), value }));
-        }
-        Ok(())
-    });
-    set_id(id)?;
-    let values = detail_values(source.clone(), awaiting);
-    Ok((KeyedDetailQuery { set_id, values }, source))
 }

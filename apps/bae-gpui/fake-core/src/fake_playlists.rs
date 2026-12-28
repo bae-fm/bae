@@ -11,8 +11,7 @@ use bae_gpui_bae_kit_services::{KeyedDetailDelivery, KeyedDetailQuery, PlaylistR
 use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{
-    keyed_readers::KeyedReaders, list_reads::fixed, pull_queue::detail_values, OwedAnswers,
-    PullQueue, RecordedCall,
+    keyed_readers::KeyedReaders, list_reads::fixed, pull_queue::keyed_read, OwedAnswers, PullQueue,
 };
 
 pub struct FakePlaylistPage {
@@ -161,21 +160,10 @@ impl FakePlaylists {
         readers: Arc<Mutex<DetailReaders<V>>>,
         lookup: impl Fn(&str) -> Option<V> + 'static,
     ) -> Result<KeyedDetailQuery<String, V>, BridgeError> {
-        let read = PullQueue::new(&self.line, name);
-        let change = read.clone();
-        let line = self.line.clone();
-        let awaiting = Arc::new(Mutex::new(None));
-        let target = awaiting.clone();
-        let set_id = Box::new(move |id: String| {
-            line.record(&RecordedCall::new(&format!("{name}.set_id"), &id))?;
-            let value = lookup(&id);
-            target.lock().unwrap().replace(id.clone());
-            readers.lock().unwrap().point(id.clone(), &change);
-            change.expect_answer();
-            change.owe(Ok(KeyedDetailDelivery { id: Some(id), value }));
-            Ok(())
-        });
-        set_id(id)?;
-        Ok(KeyedDetailQuery { set_id, values: detail_values(read, awaiting) })
+        let (query, _) = keyed_read(&self.line, name, id, move |id, read| {
+            readers.lock().unwrap().point(id.clone(), read);
+            Ok([Ok(lookup(id))])
+        })?;
+        Ok(query)
     }
 }

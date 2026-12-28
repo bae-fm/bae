@@ -88,7 +88,7 @@ fn work_on_the_composer_page_opens_its_page(cx: &mut TestAppContext) {
         assert!(paints(&mut stage, word) > 0, "{word} is not in {:?}", stage.words());
     }
     stage.control(Role::Button, "Back to Person Name");
-    assert_eq!(work_heads(&stage), ["work-0"]);
+    assert_eq!(work_heads(&stage), [r#""work-0""#]);
     stage.close();
 }
 
@@ -100,7 +100,7 @@ fn part_on_the_composer_page_opens_its_works_page(cx: &mut TestAppContext) {
         assert!(paints(&mut stage, word) > 0, "{word} is not in {:?}", stage.words());
     }
     stage.control(Role::Button, "Back to Person Name");
-    assert_eq!(work_heads(&stage), ["work-0"]);
+    assert_eq!(work_heads(&stage), [r#""work-0""#]);
     stage.close();
 }
 
@@ -113,7 +113,7 @@ fn part_on_the_works_page_opens_its_page(cx: &mut TestAppContext) {
     assert_eq!(paints(&mut stage, "Track Title 1"), 0, "{:?}", stage.words());
     // Back over the part's page reads the title of the work it returns to.
     stage.control(Role::Button, "Back to Work Title");
-    assert_eq!(work_heads(&stage), ["work-0", "work-part", "work-0"]);
+    assert_eq!(work_heads(&stage), [r#""work-0""#, r#""work-part""#, r#""work-0""#]);
     stage.close();
 }
 

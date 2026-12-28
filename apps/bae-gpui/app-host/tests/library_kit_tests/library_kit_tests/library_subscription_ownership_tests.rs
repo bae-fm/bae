@@ -283,7 +283,7 @@ fn playlists_are_read_once_and_the_page_moves_one_read(cx: &mut TestAppContext) 
     }
     for name in ["subscribe_playlist_head", "subscribe_playlist_entries"] {
         let asked = page.line.arguments(&format!("{name}.set_id"));
-        assert_eq!(asked, ["first", "second"], "{name}");
+        assert_eq!(asked, [r#""first""#, r#""second""#], "{name}");
     }
     assert_eq!(page.line.snapshot().open_reads.len(), 5);
     page.store.update(cx, |store, cx| drop(store.close(cx)));

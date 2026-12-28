@@ -21,7 +21,7 @@ fn failed_read_is_shown_and_retried(cx: &mut TestAppContext) {
     let words = stage.words();
     assert!(!words.iter().any(|painted| painted == "Retry"), "{words:?}");
     assert!(words.iter().any(|painted| painted == "Work Title"), "{words:?}");
-    assert_eq!(stage.calls("subscribe_work_head.set_id"), ["work-0", "work-0"]);
+    assert_eq!(stage.calls("subscribe_work_head.set_id"), [r#""work-0""#, r#""work-0""#]);
     stage.close();
 }
 

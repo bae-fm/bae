@@ -118,7 +118,7 @@ async fn work_in_details_opens_its_page(cx: &mut TestAppContext) {
     assert!(stage.shows("library-back"));
     assert!(stage.paints("Work Title"), "{:?}", stage.words());
     assert!(stage.paints("Track Title 1"), "{:?}", stage.words());
-    assert_eq!(stage.calls("subscribe_work_head.set_id"), [WORK]);
+    assert_eq!(stage.calls("subscribe_work_head.set_id"), [format!("{WORK:?}")]);
     stage.close();
 }
 
@@ -138,6 +138,6 @@ async fn work_in_credits_opens_its_page(cx: &mut TestAppContext) {
     assert!(stage.shows("library-back"));
     assert!(stage.paints("Work Title"), "{:?}", stage.words());
     assert!(stage.paints("Track Title 1"), "{:?}", stage.words());
-    assert_eq!(stage.calls("subscribe_work_head.set_id"), [WORK]);
+    assert_eq!(stage.calls("subscribe_work_head.set_id"), [format!("{WORK:?}")]);
     stage.close();
 }
