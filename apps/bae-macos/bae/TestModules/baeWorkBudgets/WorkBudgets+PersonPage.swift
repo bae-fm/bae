@@ -28,6 +28,37 @@ extension WorkBudgets {
         ]
     )
 
+    static let goBackFromMemberTurns = TurnException(
+        interaction: .personPage(.goBackFromMember),
+        turns: 5,
+        reason:
+            "the window lays out again as the person's page takes the member's place and as each of its reads answers"
+    )
+
+    static let goBackFromMemberExceptions = exceptions(
+        of: .personPage(.goBackFromMember),
+        [
+            (
+                "the person's page draws as it appears and as its header, sections, text and column count arrive",
+                [
+                    "MacPersonPage": [.body: 5]
+                ]
+            ),
+            (
+                "the section's rows show their places, take their ids as the list's rows arrive, and take the page's kept place",
+                [
+                    "KeptListRows": [.body: 3]
+                ]
+            ),
+            (
+                "the members' Discogs notice draws as its section appears and as the list's rows arrive",
+                [
+                    "MacMembershipDiscogsNotice": [.body: 2]
+                ]
+            ),
+        ]
+    )
+
     /// A section of a person's page lays out its preview's places before the
     /// list has delivered, so that the sections under it stand where they are.
     static let rowsTakeTheirIds:

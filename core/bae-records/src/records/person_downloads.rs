@@ -23,7 +23,7 @@ use bae_util::task_failure::caught;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::sync::watch;
+use tokio::sync::{mpsc, watch};
 use tokio_util::sync::CancellationToken;
 
 /// The waits before a person is asked about again: a minute after the first
@@ -68,8 +68,6 @@ struct LookedAt {
     releases: BTreeMap<u64, String>,
     /// The people whose pages are open.
     pages: BTreeMap<u64, String>,
-    /// The people whose pages opened since the worker last queued them.
-    opened: Vec<String>,
 }
 
 impl LookedAt {
@@ -133,6 +131,8 @@ impl Drop for OpenPersonPage {
 #[derive(Clone)]
 pub struct PersonDownloads {
     looked_at: watch::Sender<LookedAt>,
+    /// Tells the worker of each person whose page opens.
+    opened: mpsc::UnboundedSender<String>,
     /// The worker, which closing the library ends and waits for.
     tasks: OwnedTasks,
 }
@@ -151,10 +151,12 @@ impl PersonDownloads {
         closing: CancellationToken,
     ) -> Self {
         let looked_at = watch::Sender::new(LookedAt::default());
+        let (opened, opens) = mpsc::unbounded_channel();
         let tasks = OwnedTasks::new(diagnostics.clone(), runtime, closing);
         let worker = Worker {
             looked_at: looked_at.subscribe(),
-            opened: looked_at.clone(),
+            opens,
+            unqueued: HashMap::new(),
             stop: tasks.stop_token(),
             retries: HashMap::new(),
             records,
@@ -169,7 +171,7 @@ impl PersonDownloads {
         tasks
             .spawn_to_end("download people's data", worker.run(), |_| {})
             .expect("downloads being started have not closed");
-        Self { looked_at, tasks }
+        Self { looked_at, opened, tasks }
     }
 
     /// A guard for one view of a release's details, which names no release
@@ -187,11 +189,15 @@ impl PersonDownloads {
     /// are queued where their data is to download, asked about at once even
     /// though an earlier ask failed, and downloaded before anyone else.
     pub fn open_person_page(&self, person_id: &str) -> OpenPersonPage {
+        // Sent before the page is looked at, so that the worker which the look
+        // wakes finds it.
+        if self.opened.send(person_id.to_string()).is_err() {
+            tracing::debug!("the downloads have ended, so {person_id}'s page asks for nothing");
+        }
         let mut key = 0;
         self.looked_at.send_modify(|looked_at| {
             key = looked_at.new_key();
             looked_at.pages.insert(key, person_id.to_string());
-            looked_at.opened.push(person_id.to_string());
         });
         OpenPersonPage { looked_at: self.looked_at.clone(), key }
     }
@@ -251,8 +257,11 @@ struct Worker {
     /// What the waits before another try pass on.
     clock: coven::ClockRef,
     looked_at: watch::Receiver<LookedAt>,
-    /// Where the worker takes the people whose pages opened from.
-    opened: watch::Sender<LookedAt>,
+    /// The people whose pages open.
+    opens: mpsc::UnboundedReceiver<String>,
+    /// The people of opened pages whom the queue is still to be given, each
+    /// with the backoff of a write that failed.
+    unqueued: HashMap<String, Option<Retry>>,
     stop: CancellationToken,
     /// Each person waiting out a backoff, by the id they show as.
     retries: HashMap<String, Retry>,
@@ -266,10 +275,10 @@ impl Worker {
         let mut queue = store.results(query);
         let mut followed = Vec::new();
         while !self.stop.is_cancelled() {
-            let (pages, releases) = self.look().await;
             // One reading of the clock says who waits in this turn and how
             // long the turn waits, so a backoff that ends during it wakes it.
             let now = self.clock.elapsed();
+            let (pages, releases) = self.look(now).await;
             let waiting = self.waiting(now);
             if waiting != followed {
                 if requests.set(waiting.clone()).is_err() {
@@ -298,31 +307,52 @@ impl Worker {
 
     /// The people whose pages are open, the page opened last first, and the
     /// releases looked at, once the people whose pages opened are queued and
-    /// wait out no backoff.
-    async fn look(&mut self) -> (Vec<String>, Vec<String>) {
+    /// wait out no backoff. A person the queue could not be given at `now` is
+    /// given to it after a wait, or at once when their page opens again.
+    async fn look(&mut self, now: Duration) -> (Vec<String>, Vec<String>) {
         // Seen first, so that a page opened after this wakes the worker again.
         let looked = {
             let looked_at = self.looked_at.borrow_and_update();
             (looked_at.pages(), looked_at.releases())
         };
-        let mut opened = Vec::new();
-        self.opened.send_if_modified(|looked_at| {
-            opened = std::mem::take(&mut looked_at.opened);
-            false
-        });
-        for person_id in opened {
+        while let Ok(person_id) = self.opens.try_recv() {
+            self.unqueued.insert(person_id, None);
+        }
+        let due: Vec<String> = self
+            .unqueued
+            .iter()
+            .filter(|(_, retry)| retry.as_ref().is_none_or(|retry| retry.due <= now))
+            .map(|(person_id, _)| person_id.clone())
+            .collect();
+        for person_id in due {
             match self.records.queue_opened_person(&person_id).await {
-                Ok(Some(shown)) => {
-                    self.retries.remove(&shown);
+                Ok(shown) => {
+                    self.unqueued.remove(&person_id);
+                    match shown {
+                        Some(shown) => {
+                            self.retries.remove(&shown);
+                        }
+                        None => tracing::warn!(
+                            "skipping the download for the open page of {person_id}, whom the \
+                             library does not hold"
+                        ),
+                    }
                 }
-                // The library holds no such person any more.
-                Ok(None) => {}
                 Err(error) => {
-                    self.diagnostics.report_failure("queue the person of an open page", &error)
+                    self.diagnostics.report_failure("queue the person of an open page", &error);
+                    let failed = self.unqueued.get(&person_id).and_then(Option::as_ref);
+                    let retry = self.retry_after(failed);
+                    self.unqueued.insert(person_id, Some(retry));
                 }
             }
         }
         looked
+    }
+
+    /// The backoff after one more failure than `failed` counts.
+    fn retry_after(&self, failed: Option<&Retry>) -> Retry {
+        let failures = failed.map_or(0, |retry| retry.failures) + 1;
+        Retry { failures, due: self.clock.elapsed() + RETRY.drawn_wait(failures) }
     }
 
     /// The people waiting out a backoff at `now`, by id.
@@ -341,7 +371,13 @@ impl Worker {
     /// past `now` may give the worker someone to download. False once the
     /// worker has nothing more to wait for.
     async fn wait(&mut self, queue: &mut Queue, now: Duration) -> bool {
-        let due = self.retries.values().map(|retry| retry.due).filter(|due| *due > now).min();
+        let due = self
+            .retries
+            .values()
+            .chain(self.unqueued.values().flatten())
+            .map(|retry| retry.due)
+            .filter(|due| *due > now)
+            .min();
         let backoff = due.map(|due| self.clock.deadline(due.saturating_sub(self.clock.elapsed())));
         let backed_off = async {
             match backoff {
@@ -401,10 +437,8 @@ impl Worker {
             }
         };
         if failed {
-            let failures =
-                self.retries.get(&download.person_id).map_or(0, |retry| retry.failures) + 1;
-            let due = self.clock.elapsed() + RETRY.drawn_wait(failures);
-            self.retries.insert(download.person_id, Retry { failures, due });
+            let retry = self.retry_after(self.retries.get(&download.person_id));
+            self.retries.insert(download.person_id, retry);
         } else {
             self.retries.remove(&download.person_id);
         }
@@ -454,8 +488,9 @@ impl Worker {
 
     /// Where `person_id`, the person asked about, stands now.
     async fn standing(&mut self, person_id: &str) -> Result<Standing, DbError> {
-        let (pages, releases) = self.look().await;
-        let waiting = self.waiting(self.clock.elapsed());
+        let now = self.clock.elapsed();
+        let (pages, releases) = self.look(now).await;
+        let waiting = self.waiting(now);
         Ok(match self.records.next_download(&pages, &releases, &waiting).await? {
             Some((next, turn)) if next.person_id == person_id => {
                 Standing { awaited: turn != Turn::Queue, gives_way: false }

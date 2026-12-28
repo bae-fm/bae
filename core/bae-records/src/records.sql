@@ -234,8 +234,8 @@ CREATE INDEX IF NOT EXISTS idx_person_members_member ON person_members (member_i
 -- `person_data_downloaded` has the person; the download that stores
 -- everything the person's sources give deletes it, as does one that a
 -- source's key kept something back from. The table is this device's
--- own, so one device downloads what its writes asked for. `id` is the
--- person's id.
+-- own, so one device downloads what its writes and the pages opened on it
+-- asked for. `id` is the person's id.
 CREATE TABLE IF NOT EXISTS person_download_queue (
     id TEXT PRIMARY KEY,
     queued_at TEXT NOT NULL,

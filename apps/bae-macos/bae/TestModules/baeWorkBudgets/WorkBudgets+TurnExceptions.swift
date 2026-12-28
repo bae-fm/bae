@@ -134,6 +134,7 @@ extension WorkBudgets {
             editPersonTurns,
             openAlbumFromPersonPageTurns,
             openMemberTurns,
+            goBackFromMemberTurns,
             openLinkCatalogSheetTurns,
             openMergeSheetTurns,
             pickArtistInListTurns,

@@ -9,8 +9,8 @@
 //! download that a source may answer later for moves them to the queue's end.
 //! One that stored everything the person's sources give takes them off the
 //! queue and marks them downloaded; one that a source's key kept something
-//! back from takes them off and marks nothing, so a later credit queues them
-//! again.
+//! back from takes them off and marks nothing, so a later credit, or opening
+//! their page, queues them again.
 
 use super::image_writes::keep_person_picture_row;
 use super::person_fill::PersonFillWrite;
@@ -145,19 +145,21 @@ coven::read!(
 "#
 );
 
-// The first queued artist, as it shows, that the JSON array `waiting` doesn't
-// name, by the queue's order. CROSS JOIN keeps the queue the outer loop, so the read walks
-// the queue's index and stops at that artist.
-coven::read!(
-    NextInLine(waiting: String) {
+// Each entry of the queue with the artist it shows as, the records that
+// artist links and whether they keep a picture. CROSS JOIN keeps the queue the
+// outer loop, so a read in the queue's order walks its index and stops at the
+// first artist it takes.
+coven::fragment!(
+    QueuedArtist {
         queued_id: String,
+        queued_at: sql,
         person_id: String,
         musicbrainz: Option<String>,
         discogs: Option<String>,
         keeps_picture: bool,
     },
     r#"
-    SELECT queued.id AS queued_id, person.id AS person_id,
+    SELECT queued.id AS queued_id, queued.queued_at, person.id AS person_id,
            person.musicbrainz_artist_id AS musicbrainz,
            person.discogs_artist_id AS discogs,
            EXISTS (SELECT 1 FROM person_images AS image
@@ -165,8 +167,18 @@ coven::read!(
     FROM person_download_queue AS queued
     CROSS JOIN person_shown_as AS shown ON shown.person_id = queued.id
     CROSS JOIN people AS person ON person.id = shown.shown_person_id
-    WHERE person.id NOT IN (SELECT held.value FROM json_each(:waiting) AS held)
-    ORDER BY queued.queued_at, queued.id
+"#
+);
+
+// The first queued artist, as it shows, that the JSON array `waiting` doesn't
+// name, by the queue's order.
+coven::read!(
+    NextInLine(waiting: String),
+    r#"
+    SELECT entry.*
+    FROM @crate::records::person_download_queue::QueuedArtist AS entry
+    WHERE entry.person_id NOT IN (SELECT held.value FROM json_each(:waiting) AS held)
+    ORDER BY entry.queued_at, entry.queued_id
     LIMIT 1
 "#
 );
@@ -189,26 +201,16 @@ coven::read!(
 // [`NextInLine`] among the artists the releases of the JSON array `releases`
 // credit.
 coven::read!(
-    NextOnReleases(releases: String, waiting: String) {
-        queued_id: String,
-        person_id: String,
-        musicbrainz: Option<String>,
-        discogs: Option<String>,
-        keeps_picture: bool,
-    },
+    NextOnReleases(releases: String, waiting: String),
     r#"
-    SELECT queued.id AS queued_id, person.id AS person_id,
-           person.musicbrainz_artist_id AS musicbrainz,
-           person.discogs_artist_id AS discogs,
-           EXISTS (SELECT 1 FROM person_images AS image
-                   WHERE image.person_id = person.id) AS keeps_picture
+    SELECT entry.*
     FROM @crate::records::emptied::CreditedByReleases(releases: :releases) AS credited
     CROSS JOIN person_shown_as AS shown ON shown.person_id = credited.person_id
     CROSS JOIN person_shown_as AS same ON same.shown_person_id = shown.shown_person_id
-    CROSS JOIN person_download_queue AS queued ON queued.id = same.person_id
-    CROSS JOIN people AS person ON person.id = shown.shown_person_id
-    WHERE person.id NOT IN (SELECT held.value FROM json_each(:waiting) AS held)
-    ORDER BY queued.queued_at, queued.id
+    CROSS JOIN @crate::records::person_download_queue::QueuedArtist AS entry
+            ON entry.queued_id = same.person_id
+    WHERE entry.person_id NOT IN (SELECT held.value FROM json_each(:waiting) AS held)
+    ORDER BY entry.queued_at, entry.queued_id
     LIMIT 1
 "#
 );
@@ -216,26 +218,16 @@ coven::read!(
 // [`NextInLine`] among the artists the JSON array `pages` names, one it names
 // sooner before one it names later.
 coven::read!(
-    NextOnPages(pages: String, waiting: String) {
-        queued_id: String,
-        person_id: String,
-        musicbrainz: Option<String>,
-        discogs: Option<String>,
-        keeps_picture: bool,
-    },
+    NextOnPages(pages: String, waiting: String),
     r#"
-    SELECT queued.id AS queued_id, person.id AS person_id,
-           person.musicbrainz_artist_id AS musicbrainz,
-           person.discogs_artist_id AS discogs,
-           EXISTS (SELECT 1 FROM person_images AS image
-                   WHERE image.person_id = person.id) AS keeps_picture
+    SELECT entry.*
     FROM json_each(:pages) AS page
     CROSS JOIN person_shown_as AS shown ON shown.person_id = page.value
     CROSS JOIN person_shown_as AS same ON same.shown_person_id = shown.shown_person_id
-    CROSS JOIN person_download_queue AS queued ON queued.id = same.person_id
-    CROSS JOIN people AS person ON person.id = shown.shown_person_id
-    WHERE person.id NOT IN (SELECT held.value FROM json_each(:waiting) AS held)
-    ORDER BY page.key, queued.queued_at, queued.id
+    CROSS JOIN @crate::records::person_download_queue::QueuedArtist AS entry
+            ON entry.queued_id = same.person_id
+    WHERE entry.person_id NOT IN (SELECT held.value FROM json_each(:waiting) AS held)
+    ORDER BY page.key, entry.queued_at, entry.queued_id
     LIMIT 1
 "#
 );
@@ -280,18 +272,12 @@ pub(super) struct QueuedDownload {
 }
 
 impl QueuedDownload {
-    fn of(
-        queued_id: String,
-        person_id: String,
-        musicbrainz: Option<String>,
-        discogs: Option<String>,
-        keeps_picture: bool,
-    ) -> Self {
+    fn of(artist: QueuedArtist) -> Self {
         Self {
-            queued_id,
-            person_id,
-            records: PersonRecords { musicbrainz, discogs },
-            picture: !keeps_picture,
+            queued_id: artist.queued_id,
+            person_id: artist.person_id,
+            records: PersonRecords { musicbrainz: artist.musicbrainz, discogs: artist.discogs },
+            picture: !artist.keeps_picture,
         }
     }
 }
@@ -377,40 +363,18 @@ impl Records {
                 if let Some(pages) = pages {
                     let statement = NextOnPagesParams { pages, waiting: waiting.clone() };
                     if let Some(row) = bae_store::statement_optional(&sql, &statement)? {
-                        let download = QueuedDownload::of(
-                            row.queued_id,
-                            row.person_id,
-                            row.musicbrainz,
-                            row.discogs,
-                            row.keeps_picture,
-                        );
-                        return Ok(Some((download, Turn::Page)));
+                        return Ok(Some((QueuedDownload::of(row.entry), Turn::Page)));
                     }
                 }
                 if let Some(releases) = releases {
                     let statement = NextOnReleasesParams { releases, waiting: waiting.clone() };
                     if let Some(row) = bae_store::statement_optional(&sql, &statement)? {
-                        let download = QueuedDownload::of(
-                            row.queued_id,
-                            row.person_id,
-                            row.musicbrainz,
-                            row.discogs,
-                            row.keeps_picture,
-                        );
-                        return Ok(Some((download, Turn::Release)));
+                        return Ok(Some((QueuedDownload::of(row.entry), Turn::Release)));
                     }
                 }
                 let statement = NextInLineParams { waiting };
-                Ok(bae_store::statement_optional(&sql, &statement)?.map(|row| {
-                    let download = QueuedDownload::of(
-                        row.queued_id,
-                        row.person_id,
-                        row.musicbrainz,
-                        row.discogs,
-                        row.keeps_picture,
-                    );
-                    (download, Turn::Queue)
-                }))
+                Ok(bae_store::statement_optional(&sql, &statement)?
+                    .map(|row| (QueuedDownload::of(row.entry), Turn::Queue)))
             })
             .await
     }
@@ -677,6 +641,28 @@ impl Records {
             .map(|row| row.id)
             .collect()
     }
+}
+
+/// Plant, in the library file under `directory`, a trigger that fails each
+/// write that queues a person, as a full disk would.
+#[cfg(test)]
+pub(crate) fn plant_failing_queue_for_test(directory: &std::path::Path) {
+    bae_store::test_fixtures::planted_damage::plant_in_library_file(
+        directory,
+        "person_download_queue",
+        "CREATE TRIGGER planted_full_queue BEFORE INSERT ON person_download_queue \
+         BEGIN SELECT RAISE(ABORT, 'the disk is full'); END;",
+    );
+}
+
+/// Take away what [`plant_failing_queue_for_test`] planted.
+#[cfg(test)]
+pub(crate) fn mend_failing_queue_for_test(directory: &std::path::Path) {
+    bae_store::test_fixtures::planted_damage::plant_in_library_file(
+        directory,
+        "person_download_queue",
+        "DROP TRIGGER planted_full_queue;",
+    );
 }
 
 #[cfg(test)]

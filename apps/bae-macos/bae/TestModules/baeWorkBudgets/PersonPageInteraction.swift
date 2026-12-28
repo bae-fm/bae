@@ -10,6 +10,10 @@ enum PersonPageInteraction: Hashable, Sendable {
     case openDiscogsNotice
     /// A click on a member's row opens that person's page.
     case openMember
+    /// An open page's header answers again with a name core downloaded.
+    case showDownloadedName
+    /// Back over a member's page shows the person's page again.
+    case goBackFromMember
     /// More under a cut bio.
     case showWholeBio
     /// Details beside a whole list that failed to read.

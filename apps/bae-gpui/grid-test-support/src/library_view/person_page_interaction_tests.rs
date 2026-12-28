@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_fake_core::FakePeopleFixtures;
 use bae_gpui_services::ui_store::LibraryBrowserMode;
-use bae_gpui_work_budgets::library_press;
+use bae_gpui_work_budgets::{library_press, person_renamed};
 use gpui::TestAppContext;
 
 use super::stage::{numbered_album, Fixture, LibraryStage};
@@ -136,7 +136,9 @@ async fn a_members_page_shows_what_downloads_while_open(cx: &mut TestAppContext)
     stage.update(|cx| ui.update(cx, |ui, cx| ui.open_person(PERSON.into(), cx)));
     assert_eq!(stage.calls("open_person_page"), [PERSON]);
 
-    stage.click_named("Second Name");
+    stage.within(library_press("Open a member's page", 5), |stage| {
+        stage.click_named("Second Name");
+    });
 
     assert_eq!(stage.calls("open_person_page"), [PERSON, "person-2"]);
     assert_eq!(stage.calls("close_person_page"), [PERSON]);
@@ -147,11 +149,15 @@ async fn a_members_page_shows_what_downloads_while_open(cx: &mut TestAppContext)
     let other = BridgeOtherName { key: "downloaded name".into(), name: "Downloaded Name".into() };
     let downloaded =
         BridgePersonHead { also_known_as: Some(vec![other]), ..head("person-2", "Second Name") };
-    stage.people.answer_head(downloaded);
-    stage.settle();
+    stage.within(person_renamed(), |stage| {
+        stage.people.answer_head(downloaded);
+        stage.settle();
+    });
     assert!(shows_the_name(&mut stage), "{:?}", stage.words());
 
-    stage.click("library-back");
+    stage.within(library_press("Back from a member's page", 5), |stage| {
+        stage.click("library-back");
+    });
     assert_eq!(stage.calls("close_person_page"), [PERSON, "person-2"]);
     stage.close();
 }

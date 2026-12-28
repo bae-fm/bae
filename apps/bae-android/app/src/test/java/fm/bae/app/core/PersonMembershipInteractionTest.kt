@@ -42,6 +42,8 @@ class PersonMembershipInteractionTest : PersonInteraction() {
                 compose.onNodeWithText(HARBOR_ARTIST).assertIsDisplayed()
                 compose.onNodeWithText(HARBOR_ALBUM).assertDoesNotExist()
                 assertEquals(personId(BAND_MEMBER), people.personHeadsRead.last())
+                assertEquals(listOf(personId(HARBOR_ARTIST), personId(BAND_MEMBER)), people.personPagesOpened)
+                assertEquals(listOf(personId(HARBOR_ARTIST)), people.personPagesClosed)
                 assertEquals(
                     BridgePeopleList.PersonSection(personId(BAND_MEMBER), BridgePersonSectionKind.MemberOf),
                     peoplePages.sectionReads.last(),

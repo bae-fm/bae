@@ -85,6 +85,12 @@ extension WorkBudgets {
         // its reads answer, and 3 of the questions place the marks of no
         // height that keep a place on the page. Repeats give the same count.
         .personPage(.openMember): 161,
+        // The page's header, which no count names, takes the new line, and
+        // the sections under it move without being asked their size.
+        .personPage(.showDownloadedName): 0,
+        // The person's page lays out as it takes the member's place beside
+        // the artists list, and as its reads answer.
+        .personPage(.goBackFromMember): 294,
         // The paragraph lays out at its whole height, and asks one question
         // more for the page to keep its place. The tiles under it move down:
         // SwiftUI places again the 8 places (MacArtistAlbumSlot) of the tiles

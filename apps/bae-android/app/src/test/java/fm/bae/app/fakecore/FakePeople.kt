@@ -55,6 +55,12 @@ internal class FakePeople(
     private val workSections: Map<String, BridgeWorkSections> = emptyMap(),
     private val workParts: Map<String, List<BridgeWorkSummary>> = emptyMap(),
 ) : BridgePeople(NoHandle) {
+    /** The people whose page the app said is open, in order. */
+    val personPagesOpened = mutableListOf<String>()
+
+    /** The people whose page the app has since closed, in order. */
+    val personPagesClosed = mutableListOf<String>()
+
     /** The people whose page the app asked the head of, in order. */
     val personHeadsRead = mutableListOf<String>()
 
@@ -71,7 +77,10 @@ internal class FakePeople(
 
     private fun pages(method: String): PersonPages = personPages ?: unfaked(method)
 
-    override fun openPersonPage(personId: String): BridgeOpenPersonPage = FakeOpenPersonPage()
+    override fun openPersonPage(personId: String): BridgeOpenPersonPage {
+        personPagesOpened += personId
+        return FakeOpenPersonPage { personPagesClosed += personId }
+    }
 
     override fun subscribePersonHead(): PersonHeadSubscription {
         val requests = personHeadsRead
@@ -265,7 +274,9 @@ internal class FakePeople(
 
 private fun peopleCount(size: Int): BridgePeopleListCount = BridgePeopleListCount(size.toULong(), size.toULong())
 
-/** A person's page that the app says is open, which the fake library downloads nothing for. */
-private class FakeOpenPersonPage : BridgeOpenPersonPage(NoHandle) {
-    override fun close() = Unit
+/** A person's page that the app says is open, until the app closes it. */
+private class FakeOpenPersonPage(
+    private val onClose: () -> Unit,
+) : BridgeOpenPersonPage(NoHandle) {
+    override fun close() = onClose()
 }

@@ -3,6 +3,9 @@
 //! person whose page is opened.
 
 use super::*;
+use crate::records::person_download_queue::{
+    mend_failing_queue_for_test, plant_failing_queue_for_test,
+};
 use crate::test_fixtures::library::RecordsFixture;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::fake_catalogs::FakeCatalogs;
@@ -89,7 +92,7 @@ struct Queued {
     fakes: Arc<FakeCatalogs>,
     images: Arc<FakeImages>,
     clock: Arc<coven::FixedClock>,
-    _folder: bae_util::test_files::TestFolder,
+    folder: bae_util::test_files::TestFolder,
 }
 
 impl Queued {
@@ -105,7 +108,7 @@ impl Queued {
         let clock = Arc::new(coven::FixedClock::new(std::time::UNIX_EPOCH));
         let fakes = Arc::new(FakeCatalogs::offline());
         let images = Arc::new(FakeImages::default());
-        Self { store, records, fakes, images, clock, _folder: folder }
+        Self { store, records, fakes, images, clock, folder }
     }
 
     /// Start the downloads, as opening the library does.
@@ -462,5 +465,31 @@ async fn opening_a_page_downloads_that_person_first() {
     .await
     .expect("the person of the page is downloaded");
     assert_eq!(library.bios_of(OTHER_PERSON).await, ["A member made up for tests."]);
+    downloads.close().await;
+}
+
+/// A member's page whose person the queue could not be given stays asked for:
+/// they are queued after a wait, without the page opening again.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_member_the_queue_could_not_take_is_queued_after_a_wait() {
+    let library = Queued::new().await;
+    library.answer_with_members();
+    let (tell, mut asked) = mpsc::unbounded_channel();
+    let downloads = library.start_downloads_telling(Some(tell));
+    let [member, _] = library.members(&mut asked).await;
+    plant_failing_queue_for_test(library.folder.path());
+
+    let _page = downloads.open_person_page(&member);
+    let (_, end) = tokio::time::timeout(HANG_GUARD, library.clock.sleep_begun_after(0))
+        .await
+        .expect("the worker waits before it queues again");
+    assert!(library.records.queued_downloads_for_test().await.is_empty());
+
+    mend_failing_queue_for_test(library.folder.path());
+    library.clock.advance(end - coven::Clock::elapsed(&*library.clock));
+    asked_about_one(&mut asked).await;
+    library.records.people_downloaded_for_test().await;
+
+    assert_eq!(library.bios_of(&member).await, ["A member made up for tests."]);
     downloads.close().await;
 }

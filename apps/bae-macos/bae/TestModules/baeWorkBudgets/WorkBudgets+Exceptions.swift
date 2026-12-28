@@ -200,6 +200,7 @@ extension WorkBudgets {
         openSeeAllExceptions,
         goBackFromSeeAllExceptions,
         openMemberExceptions,
+        goBackFromMemberExceptions,
         showSeeAllFailureDetailsExceptions,
         openPartFromComposerPageExceptions,
         openPartFromWorkPageExceptions,

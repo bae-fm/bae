@@ -148,28 +148,9 @@ struct PersonPageInteractionTests {
 
     @Test("A click on a member's row opens that person's page")
     func aMemberOpensTheirPage() async throws {
+        let artist = FakePeopleState.personId("Artist")
         let member = FakePeopleState.personId("Composer 01")
-        let handle = PeopleWindow.handle { people in
-            people.persons[0].sections = [
-                BridgePersonSection(
-                    kind: .memberOf,
-                    count: 1,
-                    shown: 1,
-                    most: 5,
-                    showsSeeAll: false
-                )
-            ]
-            people.persons[0].members = [
-                .memberOf: [
-                    BridgePersonMember(
-                        personId: member,
-                        name: "Composer 01",
-                        picture: nil,
-                        instruments: []
-                    )
-                ]
-            ]
-        }
+        let handle = Self.handleWithAMember(member)
         try await PeopleWindow.open(.artists, handle: handle) { run in
             try await run.pickPerson("Artist", showing: "Member of")
             let uiStore = run.target.uiStore
@@ -186,15 +167,72 @@ struct PersonPageInteractionTests {
                 try run.listsHeading("Works"),
                 "the page shows \(run.shownWords())"
             )
+            // Core hears that the member's page is open and the artist's
+            // is not.
+            #expect(
+                Self.arguments(of: "openPersonPage", handle) == [
+                    artist, member,
+                ]
+            )
+            #expect(Self.arguments(of: "closePersonPage", handle) == [artist])
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
     @Test("A member's page shows what downloads while it is open")
     func aMembersPageShowsWhatDownloadsWhileOpen() async throws {
-        let artist = FakePeopleState.personId("Artist")
         let member = FakePeopleState.personId("Composer 01")
-        let handle = PeopleWindow.handle { people in
+        let handle = Self.handleWithAMember(member)
+        try await PeopleWindow.open(.artists, handle: handle) { run in
+            try await run.pickPerson("Artist", showing: "Member of")
+            let uiStore = run.target.uiStore
+            try run.pressElement { $0.hasPrefix("Composer 01") }
+            try await run.settled("the member's page to open") {
+                uiStore.libraryPages.last == .person(member)
+            }
+
+            let shown = try await run.overBudget(
+                .personPage(.showDownloadedName),
+                settling: "the downloaded name to show",
+                until: { run.shownWords().contains("Downloaded Name") }
+            ) {
+                handle.fakePeople.publishHead(
+                    BridgePersonHead(
+                        personId: member,
+                        name: "Composer 01",
+                        picture: nil,
+                        alsoKnownAs: [
+                            BridgeOtherName(
+                                key: "downloaded name",
+                                name: "Downloaded Name"
+                            )
+                        ],
+                        linked: [],
+                        unlinked: []
+                    ),
+                    for: member
+                )
+            }
+
+            let back = try await run.overBudget(
+                .personPage(.goBackFromMember),
+                settling: "the member's page to close",
+                until: { uiStore.libraryPages.isEmpty }
+            ) {
+                try run.pressBack()
+            }
+
+            #expect(
+                Self.arguments(of: "closePersonPage", handle).contains(member)
+            )
+            #expect(shown.isEmpty, "\(shown.joined(separator: "\n"))")
+            #expect(back.isEmpty, "\(back.joined(separator: "\n"))")
+        }
+    }
+
+    /// A fake core where the artist's page lists `member` under *Member of*.
+    private static func handleWithAMember(_ member: String) -> FakeAppHandle {
+        PeopleWindow.handle { people in
             people.persons[0].sections = [
                 BridgePersonSection(
                     kind: .memberOf,
@@ -214,46 +252,6 @@ struct PersonPageInteractionTests {
                     )
                 ]
             ]
-        }
-        try await PeopleWindow.open(.artists, handle: handle) { run in
-            try await run.pickPerson("Artist", showing: "Member of")
-            let uiStore = run.target.uiStore
-            #expect(Self.arguments(of: "openPersonPage", handle) == [artist])
-
-            try run.pressElement { $0.hasPrefix("Composer 01") }
-            try await run.settled("the member's page to open") {
-                uiStore.libraryPages.last == .person(member)
-            }
-            #expect(
-                Self.arguments(of: "openPersonPage", handle) == [
-                    artist, member,
-                ]
-            )
-
-            handle.fakePeople.publishHead(
-                BridgePersonHead(
-                    personId: member,
-                    name: "Composer 01",
-                    picture: nil,
-                    alsoKnownAs: [
-                        BridgeOtherName(
-                            key: "downloaded name",
-                            name: "Downloaded Name"
-                        )
-                    ],
-                    linked: [],
-                    unlinked: []
-                ),
-                for: member
-            )
-            try await run.settled("the downloaded name to show") {
-                run.shownWords().contains("Downloaded Name")
-            }
-
-            try run.pressBack()
-            try await run.settled("the member's page to close") {
-                Self.arguments(of: "closePersonPage", handle).contains(member)
-            }
         }
     }
 

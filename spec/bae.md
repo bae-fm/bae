@@ -1583,7 +1583,8 @@ lacked; and a merge that gives the survivor an id of the person merged into
 them, whether the person asked for the merge, a link made it or one of those
 writes did. bae does not queue a person who links no record, such as one
 entered by hand. The queue is this device's own and outlasts a restart, so the
-device that wrote the credit downloads the data, which then syncs.
+device that wrote the credit, or on which someone opened the page, downloads the
+data, which then syncs.
 
 While the library is open, bae downloads one person at a time, in the queue's
 order. A person whose page someone has open goes first, the page opened last
@@ -1768,8 +1769,8 @@ library lacks of the person's data (*A person's data*), such as for a band's
 member whom the library knows by name and catalog id alone, and the page shows
 each part as bae saves it: the picture, bio, links and other names, and the
 person's own bands and members, whose pages do the same. What bae downloads
-stays in the library. Offline, the page shows what is saved, and bae downloads
-the rest when someone opens the page online. Its header shows the person's main picture
+stays in the library. Offline, the page shows what bae has saved, and bae
+downloads the rest when someone opens the page online. The page's header shows the person's main picture
 and name and, under the name, the person's other names when they
 have some ("Also known as"). Under it come the bio, in secondary text, cut at four lines with *More* under it only when the text is cut, and its source ("From Wikipedia"), in the device's language when that is a library language and else
 in the library's first language. When the bio or
