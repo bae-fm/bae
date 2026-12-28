@@ -182,7 +182,8 @@ fn re_reading_finds_the_pick_in_flight(cx: &mut TestAppContext) {
     test.land(cx);
     test.assert_applying(false, cx);
     state.read_with(cx, |state, _| {
-        assert_eq!(state.presentation(None), BridgeMetadataPresentation::Draft);
+        let opens_on = BridgeMetadataPresentation::FindOnline;
+        assert_eq!(state.presentation(opens_on), BridgeMetadataPresentation::Draft);
         assert_eq!(state.section(), FindOnlineSection::Search);
     });
 }

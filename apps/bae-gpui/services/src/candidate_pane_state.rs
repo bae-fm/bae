@@ -83,18 +83,15 @@ impl Default for CandidatePaneState {
 impl CandidatePaneState {
     /// The draft, or the Find online page, where the pane stands. `opens_on` is where core says
     /// it opens.
-    pub fn presentation(
-        &self,
-        opens_on: Option<BridgeMetadataPresentation>,
-    ) -> BridgeMetadataPresentation {
-        self.presentation.or(opens_on).unwrap_or(BridgeMetadataPresentation::Draft)
+    pub fn presentation(&self, opens_on: BridgeMetadataPresentation) -> BridgeMetadataPresentation {
+        self.presentation.unwrap_or(opens_on)
     }
 
     /// Whether the pane stands on Find online for a candidate at `stage`, which only a candidate
     /// that is being drafted can.
     pub fn searching(&self, stage: &BridgeCandidateStage) -> bool {
         let BridgeCandidateStage::Drafting { opens_on, .. } = stage else { return false };
-        self.presentation(Some(*opens_on)) == BridgeMetadataPresentation::FindOnline
+        self.presentation(*opens_on) == BridgeMetadataPresentation::FindOnline
     }
 
     /// The section of the Find online page last open, which stays while the draft shows.

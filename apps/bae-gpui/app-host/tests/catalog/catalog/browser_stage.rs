@@ -236,7 +236,7 @@ impl BrowserStage {
         let selection = self.selection.clone();
         self.window.app.cx.update(|cx| {
             let state = selection.read(cx).state().expect("the folder's pane shows");
-            state.read(cx).presentation(Some(BridgeMetadataPresentation::FindOnline))
+            state.read(cx).presentation(BridgeMetadataPresentation::FindOnline)
         })
     }
 

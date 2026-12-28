@@ -80,7 +80,7 @@ fn assert_pane_moves_land(opens_on: BridgeMetadataPresentation, cx: &mut TestApp
     let test = Pane::showing(cx);
     let state = test.state(cx);
     let stands = |cx: &TestAppContext| {
-        state.read_with(cx, |state, _| (state.presentation(Some(opens_on)), state.section()))
+        state.read_with(cx, |state, _| (state.presentation(opens_on), state.section()))
     };
 
     state.update(cx, |state, cx| {

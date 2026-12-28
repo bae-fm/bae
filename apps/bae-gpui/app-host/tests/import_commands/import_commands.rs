@@ -126,7 +126,7 @@ impl Pane {
                 bae_gpui_bae_kit::BridgeCandidateStage::Drafting { opens_on, .. } => *opens_on,
                 stage => panic!("the candidate is not being drafted: {stage:?}"),
             };
-            state.read(cx).presentation(Some(opens_on))
+            state.read(cx).presentation(opens_on)
         })
     }
 }
