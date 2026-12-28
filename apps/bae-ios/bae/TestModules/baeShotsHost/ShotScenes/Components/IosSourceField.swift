@@ -72,8 +72,7 @@ extension ShotScene {
                 )
             },
             component("ios.component.source-field.no-linked-record") {
-                // A person who links no record has no source to name.
-                sourceField(.bio, bio, source: nil, menu: .noLinkedRecord)
+                sourceField(.bio, bio, menu: .noLinkedRecord)
             },
         ]
     }
@@ -100,7 +99,7 @@ extension ShotScene {
     private static func sourceField(
         _ field: PersonField,
         _ value: String,
-        source: BridgePersonSource? = .wikipedia,
+        source: BridgePersonSource = .wikipedia,
         menu: SourceMenuAnswer? = nil
     ) -> some View {
         IosSourceField(

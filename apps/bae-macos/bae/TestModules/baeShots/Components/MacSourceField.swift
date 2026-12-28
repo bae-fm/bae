@@ -93,7 +93,6 @@ extension ShotScene {
         sourceField(
             "mac.component.source-field.no-linked-record",
             height: 110,
-            source: nil,
             menu: .noLinkedRecord
         ),
     ]
@@ -111,7 +110,7 @@ extension ShotScene {
         field: PersonField = .bio,
         value: String =
             "Juno Vale is a singer and pianist who writes slow, close songs for voice and piano.",
-        source: BridgePersonSource? = .wikipedia,
+        source: BridgePersonSource = .wikipedia,
         menu: SourceMenuAnswer? = nil
     ) -> ShotScene {
         component(id, width: 842, height: height) {
@@ -138,7 +137,7 @@ extension ShotScene {
     private static func sourceMenuInPlace(
         _ answer: SourceMenuAnswer,
         field: PersonField,
-        checked: BridgePersonSource?
+        checked: BridgePersonSource
     ) -> some View {
         let entries = MacMenu(
             SourceMenuAnswer.popUpEntries(

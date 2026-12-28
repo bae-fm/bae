@@ -259,6 +259,7 @@ fn the_arrow_keys_pick_nothing_in_a_source_menu_with_no_linked_record(cx: &mut T
     }
     stage.window.shortcut("enter");
     stage.settle(cx);
+    assert!(shows_no_linked_record(&mut stage), "enter");
     assert!(shows(&mut stage, "An English bio."), "{:?}", stage.words());
     stage.close();
 }

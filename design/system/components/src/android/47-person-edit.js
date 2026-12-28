@@ -3,7 +3,7 @@
     return h(PictureTile, Object.assign({}, props, { platform: 'android', selected: props.round && props.main }));
   }
 
-  // A field of the person editor screen: its label with the source's pop-up, its value as text the person can't type into, and the menu of every source's value (`menu`: loading, loaded, offline), as `MacSourceField` describes.
+  // A field of the person editor screen: its label with the source's pop-up, its value as text the person can't type into, and the menu of every source's value, with `menu` as `MacSourceField` describes it.
   function AndroidSourceField(props) { return sourceFieldPhone(androidPersonParts, props); }
   // The person's kept pictures in the editor screen, with Browse sources… and Add picture… under them (`pictures`, `main`).
   function AndroidKeptPictures(props) { return keptPicturesPhone(androidPersonParts, props, androidPictureTile); }

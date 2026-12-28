@@ -65,9 +65,14 @@ class PersonSourceMenuInteractionTest : CatalogInteraction() {
         openEditor(linked = false)
         sourceButton(Field.NAME).performScrollTo()
         compose.waitForIdle()
-        sourceButton(Field.NAME).performClick()
-        compose.waitUntilShows(hasText("No linked record"))
-        compose.onNodeWithText("No linked record").assertHasNoClickAction()
+        perform(
+            Interaction.OPEN_NAME_MENU,
+            action = { sourceButton(Field.NAME).performClick() },
+            shows = {
+                compose.onNodeWithText("No linked record").assertIsDisplayed().assertHasNoClickAction()
+                assertEquals(listOf(PersonCall.SourceMenus(personId(HARBOR_ARTIST), null)), peoplePages.calls)
+            },
+        )
 
         compose.onNode(isPopup()).performKeyInput {
             pressKey(Key.DirectionDown)

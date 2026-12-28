@@ -107,8 +107,7 @@ class AndroidSourceFieldShots : BaeBoardShot() {
     @Test
     fun androidComponentSourceFieldNoLinkedRecord() =
         component("android.component.source-field.no-linked-record") {
-            // A person who links no record has no source to name.
-            OpenBioMenu(110.dp, BridgePersonSourceMenus.NoLinkedRecord, source = null)
+            OpenBioMenu(110.dp, BridgePersonSourceMenus.NoLinkedRecord)
         }
 }
 
@@ -153,11 +152,10 @@ private fun Field(
 private fun OpenBioMenu(
     height: Dp,
     menus: BridgePersonSourceMenus,
-    source: String? = "Wikipedia",
 ) {
     InScreenColumn(ThemeSpace.section) {
         Box(modifier = Modifier.height(height)) {
-            AndroidSourceField("Bio", BIO, source, expanded = false, onExpand = {}) {}
+            AndroidSourceField("Bio", BIO, "Wikipedia", expanded = false, onExpand = {}) {}
             OpenMenu(
                 top = MENU_TOP,
                 shape = SOURCE_MENU_SHAPE,

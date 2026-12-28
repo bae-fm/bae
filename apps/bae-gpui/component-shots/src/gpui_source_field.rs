@@ -80,12 +80,7 @@ fn field(label: &'static str, value: &'static str, pop_up: AnyElement) -> gpui::
 /// The bio's field in a row `height` tall, with its menu as `menu` has it.
 fn bio(menu: Menu, height: Pixels, window: &mut Window, cx: &mut App) -> AnyElement {
     let open = !matches!(menu, Menu::Closed);
-    // A person who links no record has no source to name.
-    let source = match menu {
-        Menu::NoLinkedRecord => "Source",
-        _ => "Wikipedia",
-    };
-    let pop_up = pop_up(source, open, window, cx);
+    let pop_up = pop_up("Wikipedia", open, window, cx);
     let frame = field("Bio", BIO, pop_up);
     let Some(answer) = answer(menu) else { return preview(frame) };
     let strings = BaeShotLook::strings();

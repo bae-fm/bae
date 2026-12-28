@@ -1,4 +1,4 @@
-  // A field of the person editor sheet: its label with the source's pop-up, its value as text the person can't type into, and the menu of every source's value (`menu`: loading, loaded, offline), as `MacSourceField` describes.
+  // A field of the person editor sheet: its label with the source's pop-up, its value as text the person can't type into, and the menu of every source's value, with `menu` as `MacSourceField` describes it.
   function IosSourceField(props) { return sourceFieldPhone(iosPersonParts, props); }
   // The person's kept pictures in the editor sheet, with Browse sources… and Add picture… under them (`pictures`, `main`).
   function IosKeptPictures(props) { return keptPicturesPhone(iosPersonParts, props, IosKeptPictureTile); }
