@@ -1692,6 +1692,17 @@ maven.install(
     use_starlark_android_rules = True,
 )
 
+# Guava's build for Android. The server build, which Robolectric's libraries ask
+# for, uses VarHandle on phones that have it, and the Android build doesn't.
+# Coursier ranks "-jre" above "-android", so this version is forced.
+maven.artifact(
+    name = "maven",
+    artifact = "guava",
+    force_version = True,
+    group = "com.google.guava",
+    version = "33.4.8-android",
+)
+
 # The tools that build the app: the Compose compiler plugin of rules_kotlin's
 # Kotlin, and Android's SVG-to-vector converter at the version AGP 8.7.3 is
 # built with (bazel/android/logo). Pin a change with
