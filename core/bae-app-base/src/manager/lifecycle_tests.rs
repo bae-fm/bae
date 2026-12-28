@@ -2,7 +2,9 @@
 //! removal with what it would lose.
 
 use crate::manager::tests::*;
+use bae_diagnostics::FullDiskListener;
 use bae_util::test_files::TestFolder;
+use std::sync::Arc;
 
 /// Releasing the store's cached pages leaves the library readable and
 /// writable: reads after it load what they need again.
@@ -40,6 +42,22 @@ async fn removal_releases_custody_and_preferences() {
     assert!(!manager.app_dir.has_registered_library(manager.store.store_id()));
     assert!(test.installation.stores().await.unwrap().is_empty());
     assert!(manager.app_dir.active_library_id().unwrap().is_none());
+}
+
+/// A removal ends the full disk's writer before it deletes the store, so a
+/// full disk heard of from then on writes no row to the deleted store.
+#[tokio::test]
+async fn removal_ends_the_full_disk_writer_before_the_store() {
+    let bugs = Arc::new(bae_diagnostics::RecordingBugReporter::default());
+    let diagnostics = bae_diagnostics::Diagnostics::noop().reporting_bugs_to(bugs.clone());
+    let (test, _temp) = setup_test_manager_with(Arc::new(coven::SystemClock), diagnostics).await;
+    let manager = test.library.manager();
+    manager.remove_library(&test.installation, &|_| ()).await.unwrap();
+
+    manager.full_disk.full_disk("no space left on device");
+    manager.full_disk.close().await;
+
+    assert!(bugs.reports().is_empty(), "{:?}", bugs.reports());
 }
 
 /// What removal would lose is read without removing anything; the removal

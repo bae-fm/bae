@@ -23,7 +23,7 @@ impl LibraryManager {
     ) -> Result<(), crate::LibraryRemovalError> {
         let id = self.store.store_id();
         steps(crate::ClosingStep::FinishingWork);
-        self.tasks.close().await;
+        self.end_work().await;
         crate::local_lifecycle::remove_recorded(
             &self.app_dir,
             coven,

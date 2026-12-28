@@ -154,13 +154,19 @@ impl LibraryManager {
             warn!(%error, "stopping sync as the library closes failed");
         }
         steps(crate::ClosingStep::FinishingWork);
+        self.end_work().await;
+        steps(crate::ClosingStep::ClosingStore);
+        self.store.close().await?;
+        Ok(())
+    }
+
+    /// End the manager's tasks, the transfers and the full disk's writer, which
+    /// a close and a removal each do before they end the store.
+    pub(super) async fn end_work(&self) {
         self.tasks.close().await;
         self.transfers.close().await;
         // Each of the above can hear of a full disk, so this comes after them.
         self.full_disk.close().await;
-        steps(crate::ClosingStep::ClosingStore);
-        self.store.close().await?;
-        Ok(())
     }
 
     /// Where a bug a coven call or live query carries goes as it arrives:
