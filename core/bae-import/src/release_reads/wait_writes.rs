@@ -6,6 +6,7 @@ use super::undeleted_row::UndeletedRow;
 use super::ReleaseReads;
 use crate::{CandidateKey, ReleaseSaveWait};
 use bae_catalogs::rate_limiter::CallWork;
+use bae_import_tables::album_link_waits::AlbumLinkWaitId;
 use bae_store::DbError;
 use std::future::Future;
 
@@ -30,14 +31,26 @@ impl ReleaseReads {
                 async move { tables.set_release_save_waiting(&save, waiting).await }
             }
         };
-        self.in_wait_row("delete a dropped save's wait", work, write, wait.stopped(), lookup).await
+        // The stop is part of what waits, so that MusicBrainz's wait is said
+        // and unsaid around it. The lookup is boxed to keep the poll frames of
+        // what wraps it small.
+        let lookup = Box::pin(lookup);
+        let stoppable = async {
+            tokio::select! {
+                biased;
+                () = wait.stopped() => None,
+                looked_up = lookup => Some(looked_up),
+            }
+        };
+        Box::pin(self.in_wait_row("delete a dropped save's wait", work, write, stoppable)).await
     }
 
-    /// Run `reads`, whose catalog calls are part of `work`, for the link of
-    /// `candidate_key` to its album. While MusicBrainz keeps one of them
-    /// waiting by turning everyone away, the candidate's row says so.
+    /// Run `reads`, whose catalog calls are part of `work`, for the link `link`
+    /// of `candidate_key` to its album. While MusicBrainz keeps one of them
+    /// waiting by turning everyone away, the link's row says so.
     pub(crate) async fn during_album_link<T, E: From<DbError>>(
         &self,
+        link: AlbumLinkWaitId,
         candidate_key: &CandidateKey,
         work: CallWork,
         reads: impl Future<Output = Result<T, E>>,
@@ -45,52 +58,44 @@ impl ReleaseReads {
         let write = {
             let (tables, candidate_key) = (self.tables.clone(), candidate_key.clone());
             move |waiting| {
-                let (tables, candidate_key) = (tables.clone(), candidate_key.clone());
-                async move { tables.set_album_link_waiting(&candidate_key, waiting).await }
+                let (tables, link, candidate_key) =
+                    (tables.clone(), link.clone(), candidate_key.clone());
+                async move { tables.set_album_link_waiting(&link, &candidate_key, waiting).await }
             }
         };
-        let never = std::future::pending();
-        let read = self
-            .in_wait_row("delete a dropped album link's wait", work, write, never, reads)
-            .await?;
-        read.expect("a link's reads are never stopped")
+        self.in_wait_row::<_, E, _>("delete a dropped album link's wait", work, write, reads)
+            .await?
     }
 
-    /// Run `asking`, whose catalog calls are part of `work`, until `stopped`
-    /// resolves, which gives it up and returns `None`. While MusicBrainz keeps
-    /// one of its calls waiting by turning everyone away, the row that
+    /// Run `asking`, whose catalog calls are part of `work`. While MusicBrainz
+    /// keeps one of them waiting by turning everyone away, the row that
     /// `write(true)` writes says so, and `write(false)` deletes it.
     ///
-    /// A failed write of the row gives `asking` up with its error. When the
-    /// caller drops this mid-wait, a task deletes the row, reported under
-    /// `task` if that fails.
+    /// A failed write of the row gives `asking` up with its error. A task
+    /// deletes a row that the call leaves: one whose delete failed, or one
+    /// written before the caller dropped this, reported under `task` if the
+    /// delete fails.
     async fn in_wait_row<T, E: From<DbError>, Written>(
         &self,
         task: &'static str,
         work: CallWork,
         write: impl Fn(bool) -> Written,
-        stopped: impl Future<Output = ()>,
         asking: impl Future<Output = T>,
-    ) -> Result<Option<T>, E>
+    ) -> Result<T, E>
     where
         Written: Future<Output = Result<(), DbError>> + Send + 'static,
     {
         // The guard exists before the first write, so a drop during a write
         // deletes the row after that write commits.
         let mut row = UndeletedRow::new(self, task, write(false));
-        let asking = self.catalogs.saying_musicbrainz_waits(work, asking, &write);
-        let answered = tokio::select! {
-            biased;
-            () = stopped => None,
-            answered = asking => Some(answered),
-        };
-        // The row is there when `asking` was given up or answered while it
-        // waited.
-        let may_stand = !matches!(answered, Some(Ok((_, false))));
-        row.forget_delete();
-        if may_stand {
+        let answered: Result<(T, bool), DbError> =
+            self.catalogs.saying_musicbrainz_waits(work, asking, &write).await;
+        // The row is there when `asking` answered while it waited, or a write
+        // of it failed.
+        if !matches!(answered, Ok((_, false))) {
             write(false).await?;
         }
-        Ok(answered.transpose()?.map(|(answer, _)| answer))
+        row.forget_delete();
+        Ok(answered?.0)
     }
 }

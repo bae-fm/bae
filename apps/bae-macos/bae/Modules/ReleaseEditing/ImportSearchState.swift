@@ -100,7 +100,7 @@ struct Identification: Sendable {
     let state: IdentifyState
     /// Whether the identify state has any card, as core says.
     let hasGroups: Bool
-    /// Whether MusicBrainz keeps the identification run or the typed search
-    /// waiting by turning everyone away.
+    /// Whether MusicBrainz keeps the identification run, the typed search or
+    /// the release reads of *Not sure* waiting by turning everyone away.
     let musicBrainzBusy: Bool
 }

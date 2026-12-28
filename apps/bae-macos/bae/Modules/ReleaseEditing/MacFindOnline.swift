@@ -199,7 +199,8 @@ struct MacFindOnline: View {
                     MacNotice(error: error)
                 }
                 // Once, above both sections, while the candidate's
-                // identification or typed search waits on MusicBrainz.
+                // identification, typed search or *Not sure* waits on
+                // MusicBrainz.
                 if state.musicBrainzBusy {
                     MusicBrainzBusyLine()
                 }

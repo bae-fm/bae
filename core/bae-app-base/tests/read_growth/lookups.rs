@@ -14,6 +14,7 @@ use bae_import::test_verdicts::found_release;
 use bae_import::{
     CatalogApplyId, CatalogApplyStep, PaneCommand, PaneFailure, ReleaseLink, ReleaseSaveId,
 };
+use bae_import_tables::album_link_waits::AlbumLinkWaitId;
 use bae_import_tables::test_library as import;
 use bae_preferences::{CatalogAvailability, SourceAvailability};
 
@@ -63,7 +64,8 @@ pub(crate) async fn look_up(library: &import::Library, candidate: &FolderCandida
         error: UiError::diagnostic(UiErrorCategory::Internal, "it broke"),
     };
     tables.save_import_pane_failure(&key, Some(failure)).await.unwrap();
-    tables.set_album_link_waiting(&key, true).await.unwrap();
+    let link = AlbumLinkWaitId::new(&coven::UuidIds);
+    tables.set_album_link_waiting(&link, &key, true).await.unwrap();
     let modified_at_ns = candidate.files.audio().next().unwrap().version.modified_at_ns;
     let picture = import::read_embedded_cover(&library.db, candidate, modified_at_ns).await;
     LookedUp { search: search.number(), picture: picture.hash }
