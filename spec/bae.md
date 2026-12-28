@@ -878,9 +878,9 @@ the grid is grouped by artist, the heading of the artist whose albums are at the
 screen stays pinned there while those albums scroll, as a slim strip of the artist's picture
 and name with no count; it opens the artist like the full heading, and the full heading's
 place in the grid is unchanged. On a Mac the strip stands under the library's heading, and
-the next artist's heading, as it comes up, pushes the strip up and then takes its place. The Albums section of a person's page lists their
-albums oldest first, an album of unknown year after every year, and albums of
-one year by title.
+the next artist's heading, as it comes up, pushes the strip up and then takes its place. The Albums section of a person's page lists the
+albums the library holds, then the ones it lacks (§2.3), each oldest first, an album
+of unknown year after every year, and albums of one year by title.
 
 On macOS, VoiceOver reads each tile's title, artist line and year in that
 order, then offers the tile's *Album options* button, which opens the tile's
@@ -1745,9 +1745,15 @@ is what the Works section lists. The role sections go in the order of Details'
 parts: musicians (performers, instruments, voices), then production roles, then
 any other role, each part by its roles' keys, and an album holding a role on
 several credits is listed once.
+*Albums*, *Works* and the role sections list each album and work that MusicBrainz
+and Discogs give the person, the ones the library lacks included. Each of these
+sections starts with the ones the library holds, and the ones it lacks follow by
+year, dimmed. A work that the library lacks shows the empty cover, and a screen
+reader says *Not in your library* after the words of a dimmed row or tile.
 Each section heading shows how many tiles or rows the section lists (*Works*
-counts works, not the parts beneath them), and nothing else shows a count but
-the merge preview (below). A section shows two rows of tiles; *Works* shows its
+counts works, not the parts beneath them) and, when the library lacks some of
+them, how many the library holds (*9, 2 in your library*). Nothing else shows a
+count but the merge preview (below). A section shows two rows of tiles; *Works* shows its
 first five works with the parts beneath them, and *Members* and *Member of*
 their first five rows. While the page reads a section's rows, the section keeps
 a place for each row or tile it is to show, as tall as that row or tile, so that

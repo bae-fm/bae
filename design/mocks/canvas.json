@@ -6386,6 +6386,14 @@
    "x": 1280,
    "y": 30370
   },
+  "mac.library.person.not-in-library.dc.html": {
+   "h": 1170,
+   "page": "home",
+   "title": "MacOS: Artists, some albums not in the library",
+   "w": 1200,
+   "x": 2560,
+   "y": 30370
+  },
   "mac.library.person.scrolled.dc.html": {
    "h": 760,
    "page": "home",
@@ -6560,6 +6568,14 @@
    "title": "Person, a long career",
    "w": 402,
    "x": 964,
+   "y": 137290
+  },
+  "ios.library.person.not-in-library.dc.html": {
+   "h": 1500,
+   "page": "home",
+   "title": "Person, some albums not in the library",
+   "w": 402,
+   "x": 1446,
    "y": 137290
   },
   "ios.library.person.scrolled-half.dc.html": {
@@ -6760,6 +6776,14 @@
    "title": "Person, a long career",
    "w": 412,
    "x": 984,
+   "y": 407562
+  },
+  "android.library.person.not-in-library.dc.html": {
+   "h": 1500,
+   "page": "home",
+   "title": "Person, some albums not in the library",
+   "w": 412,
+   "x": 1476,
    "y": 407562
   },
   "android.library.person.scrolled-half.dc.html": {
@@ -8816,6 +8840,14 @@
    "title": "Windows and Linux: Artists, a long career",
    "w": 1200,
    "x": 5120,
+   "y": 5200
+  },
+  "gpui.library.person.not-in-library.dc.html": {
+   "h": 1170,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Artists, some albums not in the library",
+   "w": 1200,
+   "x": 7680,
    "y": 5200
   },
   "gpui.library.person.scrolled.dc.html": {
@@ -14260,6 +14292,7 @@
   "mac.library.person.band.dc.html",
   "mac.library.person.in-place.dc.html",
   "mac.library.person.long.dc.html",
+  "mac.library.person.not-in-library.dc.html",
   "mac.library.person.scrolled.dc.html",
   "mac.library.person.composer.dc.html",
   "mac.library.person.menu.dc.html",
@@ -14282,6 +14315,7 @@
   "ios.library.person.dc.html",
   "ios.library.person.band.dc.html",
   "ios.library.person.long.dc.html",
+  "ios.library.person.not-in-library.dc.html",
   "ios.library.person.scrolled-half.dc.html",
   "ios.library.person.scrolled.dc.html",
   "ios.library.person.scrolled-long-name.dc.html",
@@ -14307,6 +14341,7 @@
   "android.library.person.dc.html",
   "android.library.person.band.dc.html",
   "android.library.person.long.dc.html",
+  "android.library.person.not-in-library.dc.html",
   "android.library.person.scrolled-half.dc.html",
   "android.library.person.scrolled.dc.html",
   "android.library.person.scrolled-long-name.dc.html",
@@ -14527,6 +14562,7 @@
   "gpui.library.artists.empty.dc.html",
   "gpui.library.person.band.dc.html",
   "gpui.library.person.long.dc.html",
+  "gpui.library.person.not-in-library.dc.html",
   "gpui.library.person.scrolled.dc.html",
   "gpui.library.composers.dc.html",
   "gpui.library.composers.empty.dc.html",

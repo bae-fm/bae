@@ -290,7 +290,7 @@ export declare function MacAlbumPanel(props: MacAlbumPanelProps): React.ReactEle
 export declare function MacTrackColumns(props: { children?: React.ReactNode }): React.ReactElement;
 export declare function MacBrowseSplit(props: { children?: React.ReactNode }): React.ReactElement;
 export declare function MacLibraryPage(props: { besideList?: boolean; children?: React.ReactNode }): React.ReactElement;
-export interface MacArtistAlbumTileProps { /** Only another device holds the album's files: its cover and words show dimmed, and the tile still opens it. */ unplayable?: boolean; title: string; year?: string; noCover?: boolean }
+export interface MacArtistAlbumTileProps { /** Only another device holds the album's files: its cover and words show dimmed, and the tile still opens it. */ unplayable?: boolean; /** The library lacks the album: its cover and words show dimmed, and a screen reader says Not in your library after them. */ notInLibrary?: boolean; title: string; year?: string; noCover?: boolean }
 export declare function MacArtistAlbumTile(props: MacArtistAlbumTileProps): React.ReactElement;
 export interface MacSortCriteriaProps { criteria?: string; fields?: string }
 export declare function MacSortCriteria(props: MacSortCriteriaProps): React.ReactElement;
@@ -306,11 +306,11 @@ export declare function MacSearchCard(props: MacSearchCardProps): React.ReactEle
 export declare function MacSearchSection(props: { title: string }): React.ReactElement;
 /** part (Android) indents a work under its group's heading work; inset (Android) is the composer and work pages' rows today, whose text carries a second 16dp padding inside the row's own. */
 /** One row of a library list on the Mac: Search's results, the artist and composer lists, the composer and work pages' rows. */
-export interface MacLibraryRowProps { title?: string; subtitle?: string; art?: string; missing?: boolean; hover?: boolean; selected?: boolean; loading?: boolean; bleed?: boolean; part?: boolean; top?: number }
+export interface MacLibraryRowProps { title?: string; subtitle?: string; art?: string; missing?: boolean; hover?: boolean; selected?: boolean; loading?: boolean; bleed?: boolean; part?: boolean; top?: number; /** The library lacks the album or work: its cover and words show dimmed, and the row still opens it. */ notInLibrary?: boolean }
 export declare function MacLibraryRow(props: MacLibraryRowProps): React.ReactElement;
-export declare function AndroidSearchSection(props: { title: string }): React.ReactElement;
+export declare function AndroidSearchSection(props: { title: string; count?: number | string; /** How many of the count the library holds, when it lacks some. */ inLibrary?: number | string; seeAll?: boolean }): React.ReactElement;
 /** One row of a library list: Search's results, the artist and composer lists, the composer and work pages' rows. */
-export interface AndroidLibraryRowProps { title: string; subtitle?: string; trailing?: string; art?: string; noArt?: boolean; missing?: boolean; part?: boolean; inset?: boolean; /** The picture round, as a person's. */ round?: boolean; /** The title in the accent, as a name in an album page's credits. */ accent?: boolean; /** The title a link that opens the page, as a musician's name is. */ link?: boolean }
+export interface AndroidLibraryRowProps { title: string; subtitle?: string; trailing?: string; art?: string; noArt?: boolean; missing?: boolean; part?: boolean; inset?: boolean; /** The picture round, as a person's. */ round?: boolean; /** The title in the accent, as a name in an album page's credits. */ accent?: boolean; /** The title a link that opens the page, as a musician's name is. */ link?: boolean; /** The library lacks the album or work: its cover and words show dimmed, and the row still opens it. */ notInLibrary?: boolean }
 export declare function AndroidLibraryRow(props: AndroidLibraryRowProps): React.ReactElement;
 export interface MacSidePaneProps { tab?: 'Queue' | 'Playlists' | 'History'; back?: string; hang?: number; title?: string; artist?: string; album?: string; playing?: boolean; position?: number; elapsed?: string; /** Turns Go to now playing off while the track has no album to go to. */ goOff?: boolean; empty?: boolean; whose?: string; children?: React.ReactNode }
 export declare function MacSidePane(props: MacSidePaneProps): React.ReactElement;
@@ -335,7 +335,7 @@ export declare function AndroidCastRow(props: AndroidCastRowProps): React.ReactE
 export interface AndroidCheckboxProps { label: string; on?: boolean }
 export declare function AndroidCheckbox(props: AndroidCheckboxProps): React.ReactElement;
 /** A row of a composer's page or a work's: cover, title, second line. credit is the text-only row; part indents a work; top is the gap above it. */
-export interface MacListHeadingProps { title: string; top?: number; bottom?: number }
+export interface MacListHeadingProps { title: string; top?: number; bottom?: number; count?: number | string; /** How many of the count the library holds, when it lacks some. */ inLibrary?: number | string; seeAll?: boolean }
 export declare function MacListHeading(props: MacListHeadingProps): React.ReactElement;
 export declare function MacWorkDetail(props: { title: string; children?: React.ReactNode }): React.ReactElement;
 export declare function MacDivider(props: {}): React.ReactElement;
