@@ -44,7 +44,7 @@ coven::fragment!(
                a.musicbrainz_artist_id AS mb, a.discogs_artist_id AS dg
         FROM @crate::records::credit_rule::PeopleHoldingIds(ids: (
             SELECT catalog, catalog_id FROM rule_probe_id)) AS holding
-        JOIN people AS a ON a.id = holding.person_id
+        CROSS JOIN people AS a ON a.id = holding.person_id
     ),
     rule_held AS MATERIALIZED (
         SELECT catalog, catalog_id, MIN(id) AS id,

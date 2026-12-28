@@ -12700,7 +12700,7 @@ All sync.
 | Table | One row per |
 |---|---|
 | `people` | each person a release or work credits: name, the source the person picked the name from, folded name, sort name, MusicBrainz and Discogs ids |
-| `person_names` | another name of an artist: one a credit prints for it, or an alias of a catalog record its data comes from, keyed by the artist and the folded name (§2.3) |
+| `person_names` | another name of an artist: one a credit prints for it, or an alias of a catalog record its data comes from, keyed by the artist and the folded name (§2.3), with an index by the folded name |
 | `person_merges` | artist absorbed into another (§2.3); the view `merged_person_survivors` follows each chain to the artist it shows as |
 | `labels` | record label: name, name key, MusicBrainz and Discogs ids (§2.3) |
 | `label_merges` | label absorbed into another (§2.3); the view `merged_label_survivors` follows each chain to the label it shows as, for the triggers that fill `label_shown_as` |
@@ -12734,7 +12734,7 @@ All sync.
 | `track_works` | work a track performs, in order |
 | `audio_formats` | track's format, pregap, loudness and peak |
 | `audio_format_segments` | span of a file a track reads: pregap or main, samples and bytes; one main and at most one pregap per format, each kept to one by a unique index. An index by file finds its segments for reads and deletion |
-| `carved_tracks` | track a CUE sheet carves out of an image, keyed by the track: the sheet, one of the release's files, and the text of the sheet's `FILE` line the track's INDEX 01 is under; deleting the track or the sheet's file deletes it. A sheet is the disc its first track sits on, which the table does not store |
+| `carved_tracks` | track a CUE sheet carves out of an image, keyed by the track: the sheet, one of the release's files, and the text of the sheet's `FILE` line the track's INDEX 01 is under; deleting the track or the sheet's file deletes it. A sheet is the disc its first track sits on, which the table does not store. An index by sheet and `FILE` line finds a line's tracks |
 | `audio_segment_scrub_points` | frames a seek inside a segment can start its decode at, one row per segment that has any, keyed by the segment: each frame's first sample, its byte, and the first sample a decode from it plays exactly, packed in sample order in one blob; for a FLAC whose seektable is missing or sparser than the points' 10-second spacing, and for every MP3 (§3.7) |
 
 Beside them, device-local tables:
@@ -12786,12 +12786,12 @@ All sync (§5), except `admin_operations`.
 | Table | One row per |
 |---|---|
 | `profiles` | profile, keyed by its member's `MemberId`: name, private circle, history setting (private or household), and the coven file of their avatar (`avatar_id`), with an index by it |
-| `ratings` | rating by a person of an album or of a track, one to five stars; deleting the album or the track deletes it |
+| `ratings` | rating by a person of an album or of a track, one to five stars, with an index by album and one by track; deleting the album or the track deletes it |
 | `rating_systems` | the library's one row: the rating system for albums and for tracks, each Stars, Heart or None; admin-only |
 | `library_languages` | one row per library language: `code`, a canonical language tag, and `position`, its place in the admin's order; the library always has at least one; admin-only |
-| `history` | play: person, track, when it started, the day it was played on, how much was played, audience; deleting the track deletes it |
+| `history` | play: person, track, when it started, the day it was played on, how much was played, audience, with an index by track; deleting the track deletes it |
 | `playlists` | playlist: whose it is, its name and its audience |
-| `playlist_entries` | place in a playlist, keyed by the playlist and a position id: the track there and its position; deleting the track deletes it |
+| `playlist_entries` | place in a playlist, keyed by the playlist and a position id: the track there and its position, with an index by track; deleting the track deletes it |
 | `admin_operations` | admin change this device asked for, while coven lists its operation: keyed by that operation, the library's new name, the person and their new role, the person removed, the device removed, or the person an approval lets in with the name their invite gave them (§5.6) |
 
 ### A.3 Playback
@@ -12923,12 +12923,12 @@ write commits, so the release and the row naming it land in either order.
 
 | Table | Holds |
 |---|---|
-| `source_release` | one catalog release a row names, as fetched, and every fact an import reads from it but two it reads derived (§3.4): its album's year and its media counts |
+| `source_release` | one catalog release a row names, as fetched, and every fact an import reads from it but two it reads derived (§3.4): its album's year and its media counts, with an index by the album its catalog files it under |
 | `source_release_label`, `source_release_barcode` | its labels, each with its catalog number and the label's catalog ids, and its barcodes, in order |
 | `source_release_album_artist`, `source_release_role`, `source_release_entry_credit`, `source_release_entry_role` | its credits, each with its role, qualifiers and the name its catalog printed |
 | `source_release_medium`, `source_release_medium_disc`, `source_release_entry`, `source_release_format` | its mediums, each with its carrier where stated and the Disc IDs registered against it, their tracklists, and its format entries |
 | `source_release_work`, `source_release_work_credit` | its MusicBrainz works, each credit with its role and the name MusicBrainz printed |
-| `source_release_link`, `source_release_album_link`, `source_release_record`, `release_group_album_link` | what it says it is on other catalogs |
+| `source_release_link`, `source_release_album_link`, `source_release_record`, `release_group_album_link` | what it says it is on other catalogs. The generated column `own_album_key` of `source_release_record` is the album that the row names there, and an index by it finds the releases of an album |
 | `source_release_cover`, `source_release_cover_copy`, `source_release_archive_group` | the images it offers a picker, a Discogs image with the page of the release or master whose document lists it |
 | `source_release_unfetched` | linked documents the fetch didn't get, and why: the source failed, its catalog was not asked (switched off, or Discogs had no key), or a run's read stopped short of it (the release's own page, where the run read it from a Disc ID answer) |
 | `release_cover_fetch` | the library release a gallery fetched covers for, whether it names a catalog release, and the number of its latest opening (the greatest is the release opened last), for at most the 100 releases opened last: a fetch that stores a list deletes the rows of the others, and their entries; deleting a release deletes its rows |

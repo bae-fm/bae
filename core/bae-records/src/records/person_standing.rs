@@ -24,7 +24,7 @@ coven::fragment!(
                      FROM raw AS typed
                      WHERE typed.assignment_kind = 'credit'
                        AND bae_person_name_key(typed.name) <> '')) AS goes_by
-            JOIN people AS suggested ON suggested.id = goes_by.person_id
+            CROSS JOIN people AS suggested ON suggested.id = goes_by.person_id
             LEFT JOIN @crate::records::files::PersonImageVersion AS image
                    ON image.id = suggested.id
             ), placed_standing AS (

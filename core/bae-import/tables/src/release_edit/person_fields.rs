@@ -26,7 +26,7 @@ coven::fragment!(
     WITH form_credits(part, json) AS (
         SELECT 0, :album_people UNION ALL SELECT 1, :track_people
     ),
-    form_raw AS (
+    form_raw AS MATERIALIZED (
         SELECT credits.part AS part,
                CASE WHEN credits.part = 1 THEN j.value ->> 'track_id' END AS track_id,
                j.value ->> 'position' AS position,

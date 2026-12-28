@@ -107,12 +107,12 @@ coven::fragment!(
                            matched.release_group)
             FROM (SELECT asked.at, asked.ord, link.release_group, link.catalog, link.key
                   FROM asked
-                  JOIN release_group_album_link AS link
+                  CROSS JOIN release_group_album_link AS link
                       ON asked.catalog = 'musicbrainz' AND link.release_group = asked.key
                   UNION ALL
                   SELECT asked.at, asked.ord, link.release_group, link.catalog, link.key
                   FROM asked
-                  JOIN release_group_album_link AS link
+                  CROSS JOIN release_group_album_link AS link
                       ON asked.catalog <> 'musicbrainz' AND link.catalog = asked.catalog
                      AND link.key = asked.key) AS matched
             WHERE matched.at = wanted.at) AS albums

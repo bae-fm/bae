@@ -51,10 +51,10 @@ coven::read!(
 "#
 );
 
-// Each file waiting in this device's upload queue as the inspector shows it:
-// whether it is being sent, and why it waits when it does.
+// Each file of the release that waits in this device's upload queue, as the
+// inspector shows it: whether it is being sent, and why it waits when it does.
 coven::fragment!(
-    InspectedUpload {
+    InspectedUpload(release: String) {
         uploading_file: coven::FileId,
         sending: bool,
         pending: Option<coven::PendingRecord>,
@@ -69,7 +69,10 @@ coven::fragment!(
     },
     r#"
     SELECT queued.uploading_file, queued.sending, queued.pending, queued.pending_cause
-    FROM @bae_records::records::queued_uploads::FileUpload AS queued
+    FROM @bae_records::records::file_fragments::ReleaseFileName AS file
+    CROSS JOIN @bae_records::records::queued_uploads::FileUpload AS queued
+            ON queued.uploading_file = file.file
+    WHERE file.release_id = :release
 "#
 );
 
@@ -116,7 +119,8 @@ coven::read!(
     FROM @bae_records::records::file_fragments::ReleaseFileName AS file
     LEFT JOIN @crate::reads::storage_inspector::InspectedDownload AS download
            ON download.download_release_id = :release AND download.download_file_id = file.id
-    LEFT JOIN @crate::reads::storage_inspector::InspectedUpload AS upload
+    LEFT JOIN @crate::reads::storage_inspector::InspectedUpload(release: :release)
+           AS upload
            ON upload.uploading_file = file.file
     LEFT JOIN @bae_records::records::queued_uploads::OriginalMoveRecord AS moved
            ON moved.original_file = file.file

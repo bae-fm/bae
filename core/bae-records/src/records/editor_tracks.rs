@@ -54,7 +54,7 @@ coven::fragment!(
         sheet: Option<String>
     },
     r#"
-    WITH placed AS (
+    WITH placed AS MATERIALIZED (
         SELECT place.*
         FROM @crate::records::place_fragments::TrackPlaces(
             mediums: (SELECT * FROM mediums),
@@ -74,48 +74,49 @@ coven::fragment!(
         SELECT listed.*
         FROM @crate::records::place_fragments::SheetSideChoicesJson(
             mediums: (SELECT * FROM mediums)) AS listed),
-    candidates AS (
-        SELECT sheeted.track_id AS row_id, 1 AS has_track, sheeted.medium_position,
-               sheeted.position, sheeted.number, sheeted.side_kind, sheeted.side_ordinal,
+    shown AS (
+        SELECT sheeted.track_id AS row_id, sheeted.medium_position, sheeted.position,
+               sheeted.number, sheeted.side_kind, sheeted.side_ordinal,
                sheeted.stated_length_ms, sheeted.sheet_medium, sheeted.sheet_side,
-               sheeted.sheet_kind, sheeted.sheet_ordinal
+               sheeted.sheet_kind, sheeted.sheet_ordinal, 0 AS empty_side
         FROM sheeted
         UNION ALL
-        SELECT 'empty:' || choices.medium || ':' || choices.side, 0, choices.medium,
-               choices.side, 0, choices.kind, choices.ordinal, NULL, NULL, NULL, NULL, NULL
-        FROM choices),
-    counted AS (
-        SELECT candidates.*,
-               SUM(candidates.has_track) OVER (PARTITION BY candidates.medium_position)
-                   AS tracks_on_medium
-        FROM candidates),
-    shown AS (
-        SELECT counted.row_id, counted.medium_position, counted.position, counted.number,
-               counted.side_kind, counted.side_ordinal, counted.stated_length_ms,
-               counted.sheet_medium, counted.sheet_side, counted.sheet_kind,
-               counted.sheet_ordinal, NOT counted.has_track AS empty_side
-        FROM counted
-        WHERE counted.has_track OR counted.tracks_on_medium = 0),
+        SELECT 'empty:' || choices.medium || ':' || choices.side, choices.medium, choices.side,
+               0, choices.kind, choices.ordinal, NULL, NULL, NULL, NULL, NULL, 1
+        FROM choices
+        WHERE choices.medium NOT IN (SELECT held.medium_position FROM placed AS held)),
     segments AS MATERIALIZED (
         SELECT segment.*
         FROM @crate::records::sheet_fragments::LaidSegments(
             release: :release, edits: :edits) AS segment),
     main AS MATERIALIZED (
-        SELECT segments.track_id, segments.file_id,
+        SELECT segments.track_id, MIN(segments.segment_index), segments.file_id,
                segments.start_sample * 1000 / segments.sample_rate AS start_ms,
                segments.end_sample IS NULL AND segments.moved AS to_new_end, segments.added,
-               ROW_NUMBER() OVER (
-                   PARTITION BY segments.track_id ORDER BY segments.segment_index) AS n,
-               COUNT(*) OVER (PARTITION BY segments.track_id) AS main_count
-        FROM segments WHERE segments.role = 'main'),
-    files AS MATERIALIZED (
-        SELECT laid_file.*
+               COUNT(*) AS main_count
+        FROM segments WHERE segments.role = 'main'
+        GROUP BY segments.track_id),
+    files AS (
+        SELECT laid_file.id, laid_file.file, laid_file.role, laid_file.original_filename,
+               laid_file.source_audio_content_type, laid_file.source_audio_layout,
+               laid_file.source_audio_duration_ms
         FROM @crate::records::sheet_fragments::LaidFiles(
-            release: :release, edits: :edits) AS laid_file),
+            release: :release, edits: :edits,
+            segments: (SELECT segment.file_id, segment.added FROM segments AS segment)) AS laid_file),
+    sheet_lines AS MATERIALIZED (
+        SELECT line.*
+        FROM @crate::records::sheet_fragments::LaidSheetLines(
+            release: :release, edits: :edits,
+            files: (SELECT laid_file.id, laid_file.file, laid_file.role,
+                           laid_file.original_filename, laid_file.source_audio_content_type,
+                           laid_file.source_audio_layout, laid_file.source_audio_duration_ms
+                    FROM files AS laid_file)) AS line),
     captions AS MATERIALIZED (
         SELECT caption.*
         FROM @crate::records::sheet_fragments::SheetLineCaptions(
-            release: :release, edits: :edits) AS caption),
+            lines: (SELECT laid_line.sheet_file_id, laid_line.file_reference,
+                           laid_line.file_id, laid_line.position, laid_line.options
+                    FROM sheet_lines AS laid_line)) AS caption),
     laid AS (
         SELECT shown.*, held.id AS held_id, held.release_id, held.title, held.medium_id,
                held.side, held.track_number, held.stated_length_ms AS held_stated_length_ms,
@@ -127,11 +128,18 @@ coven::fragment!(
                main.start_ms AS main_start_ms, COALESCE(main.added, 0) AS is_added,
                file.id AS found_file_id, file.original_filename AS main_file_name,
                file.source_audio_layout AS main_file_layout,
-               file.source_audio_duration_ms AS file_duration_ms
+               file.source_audio_duration_ms AS file_duration_ms,
+               cut.sheet_file_id, cut.file_reference, line.options AS audio_options,
+               caption.bound_count, caption.unbound
         FROM shown
         LEFT JOIN tracks AS held ON held.id = shown.row_id
-        LEFT JOIN main ON main.track_id = shown.row_id AND main.n = 1
-        LEFT JOIN files AS file ON file.id = main.file_id)
+        LEFT JOIN main ON main.track_id = shown.row_id
+        LEFT JOIN files AS file ON file.id = main.file_id
+        LEFT JOIN carved_tracks AS cut ON cut.track_id = shown.row_id
+        LEFT JOIN sheet_lines AS line
+               ON line.sheet_file_id = cut.sheet_file_id
+              AND line.file_reference = cut.file_reference AND line.file_id IS NOT NULL
+        LEFT JOIN captions AS caption ON caption.sheet_file_id = cut.sheet_file_id)
     SELECT laid.row_id, laid.medium_position AS placed_medium,
            laid.position AS placed_position, laid.empty_side, laid.side_kind,
            laid.side_ordinal, laid.number AS place_number,
@@ -157,22 +165,17 @@ coven::fragment!(
            (SELECT typed.value FROM json_each(json_extract(:edits, '$.titles')) AS typed
             WHERE typed.key = laid.row_id) AS added_title,
            (SELECT json_object(
-                    'file_id', cut.sheet_file_id, 'name', sheet_file.original_filename,
+                    'file_id', laid.sheet_file_id, 'name', sheet_file.original_filename,
                     'place', json_object(
                         'medium', laid.sheet_medium, 'side', laid.sheet_side,
                         'kind', laid.sheet_kind, 'ordinal', laid.sheet_ordinal),
                     'side_choices', json((SELECT listed_choices.choices FROM listed_choices)),
-                    'line_count', caption.bound_count,
-                    'file_reference', cut.file_reference,
-                    'unbound_lines', json(caption.unbound),
-                    'audio_options', json((
-                        SELECT line.value ->> 'options'
-                        FROM json_each(caption.bound) AS line
-                        WHERE line.value ->> 'file_reference' = cut.file_reference)))
-            FROM carved_tracks AS cut
-            JOIN release_files AS sheet_file ON sheet_file.id = cut.sheet_file_id
-            LEFT JOIN captions AS caption ON caption.sheet_file_id = cut.sheet_file_id
-            WHERE cut.track_id = laid.row_id) AS sheet
+                    'line_count', laid.bound_count,
+                    'file_reference', laid.file_reference,
+                    'unbound_lines', json(laid.unbound),
+                    'audio_options', json(laid.audio_options))
+            FROM release_files AS sheet_file
+            WHERE sheet_file.id = laid.sheet_file_id) AS sheet
     FROM laid
 "#
 );

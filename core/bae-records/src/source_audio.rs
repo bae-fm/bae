@@ -104,63 +104,65 @@ coven::fragment!(
         duration_ms INTEGER
     ) { summary: Option<String> },
     r#"
-    SELECT CASE WHEN collected.files > 0 THEN (
-        SELECT json_object(
-            'uniform', COUNT(DISTINCT json_array(
-                           audio.value ->> 0, audio.value ->> 1, audio.value ->> 2,
-                           audio.value ->> 3, audio.value ->> 5)) = 1,
-            'first', json((SELECT json_object(
-                               'layout', first.value ->> 0, 'codec', first.value ->> 1,
-                               'sample_rate_hz', first.value ->> 2,
-                               'bits_per_sample', first.value ->> 3,
-                               'channels', first.value ->> 5)
-                           FROM json_each(collected.listed) AS first
-                           ORDER BY first.key LIMIT 1)),
+    SELECT CASE WHEN collected.formats > 0 THEN json_object(
+            'uniform', collected.formats = 1,
+            'first', json_object(
+                         'layout', collected.listed ->> '$[0][0]',
+                         'codec', collected.listed ->> '$[0][1]',
+                         'sample_rate_hz', collected.listed ->> '$[0][2]',
+                         'bits_per_sample', collected.listed ->> '$[0][3]',
+                         'channels', collected.listed ->> '$[0][4]'),
             'bitrate_kbps',
-                CASE WHEN COUNT(audio.value ->> 4) = 0 THEN NULL
-                     WHEN SUM(audio.value ->> 6) FILTER (WHERE audio.value ->> 4 IS NOT NULL) > 0
-                     THEN (SUM((audio.value ->> 4) * (audio.value ->> 6))
-                           + SUM(audio.value ->> 6)
-                                 FILTER (WHERE audio.value ->> 4 IS NOT NULL) / 2)
-                          / SUM(audio.value ->> 6) FILTER (WHERE audio.value ->> 4 IS NOT NULL)
-                     ELSE (SUM(audio.value ->> 4) + COUNT(audio.value ->> 4) / 2)
-                          / COUNT(audio.value ->> 4) END,
+                CASE WHEN collected.rated_ms > 0
+                     THEN (collected.rate_by_ms + collected.rated_ms / 2) / collected.rated_ms
+                     WHEN collected.rated > 0
+                     THEN (collected.rates + collected.rated / 2) / collected.rated END,
             'layouts', json((SELECT json_group_array(facts.stated ORDER BY facts.first)
-                FROM (SELECT of_file.value ->> 0 AS stated, MIN(of_file.key) AS first
-                      FROM json_each(collected.listed) AS of_file
-                      WHERE of_file.value ->> 0 IS NOT NULL GROUP BY 1) AS facts
+                FROM (SELECT of_format.value ->> 0 AS stated, MIN(of_format.key) AS first
+                      FROM json_each(collected.listed) AS of_format
+                      WHERE of_format.value ->> 0 IS NOT NULL GROUP BY 1) AS facts
                 HAVING COUNT(*) >= 2)),
             'codecs', json((SELECT json_group_array(facts.stated ORDER BY facts.first)
-                FROM (SELECT of_file.value ->> 1 AS stated, MIN(of_file.key) AS first
-                      FROM json_each(collected.listed) AS of_file
-                      WHERE of_file.value ->> 1 IS NOT NULL GROUP BY 1) AS facts
+                FROM (SELECT of_format.value ->> 1 AS stated, MIN(of_format.key) AS first
+                      FROM json_each(collected.listed) AS of_format
+                      WHERE of_format.value ->> 1 IS NOT NULL GROUP BY 1) AS facts
                 HAVING COUNT(*) >= 2)),
             'sample_rates_hz', json((SELECT json_group_array(facts.stated ORDER BY facts.first)
-                FROM (SELECT of_file.value ->> 2 AS stated, MIN(of_file.key) AS first
-                      FROM json_each(collected.listed) AS of_file
-                      WHERE of_file.value ->> 2 IS NOT NULL GROUP BY 1) AS facts
+                FROM (SELECT of_format.value ->> 2 AS stated, MIN(of_format.key) AS first
+                      FROM json_each(collected.listed) AS of_format
+                      WHERE of_format.value ->> 2 IS NOT NULL GROUP BY 1) AS facts
                 HAVING COUNT(*) >= 2)),
             'bits_per_sample', json((SELECT json_group_array(facts.stated ORDER BY facts.first)
-                FROM (SELECT of_file.value ->> 3 AS stated, MIN(of_file.key) AS first
-                      FROM json_each(collected.listed) AS of_file
-                      WHERE of_file.value ->> 3 IS NOT NULL GROUP BY 1) AS facts
+                FROM (SELECT of_format.value ->> 3 AS stated, MIN(of_format.key) AS first
+                      FROM json_each(collected.listed) AS of_format
+                      WHERE of_format.value ->> 3 IS NOT NULL GROUP BY 1) AS facts
                 HAVING COUNT(*) >= 2)),
             'channels', json((SELECT json_group_array(facts.stated ORDER BY facts.first)
-                FROM (SELECT of_file.value ->> 5 AS stated, MIN(of_file.key) AS first
-                      FROM json_each(collected.listed) AS of_file
-                      WHERE of_file.value ->> 5 IS NOT NULL GROUP BY 1) AS facts
+                FROM (SELECT of_format.value ->> 4 AS stated, MIN(of_format.key) AS first
+                      FROM json_each(collected.listed) AS of_format
+                      WHERE of_format.value ->> 4 IS NOT NULL GROUP BY 1) AS facts
                 HAVING COUNT(*) >= 2)))
-        FROM json_each(collected.listed) AS audio) END AS summary
+           END AS summary
     FROM (
         SELECT json_group_array(json_array(
-                   counted.layout, bae_audio_codec(counted.content_type),
-                   counted.sample_rate_hz, counted.bits_per_sample, counted.bitrate_kbps,
-                   counted.channels, COALESCE(counted.duration_ms, 0))
-                   ORDER BY counted.position) AS listed,
-               COUNT(*) AS files
-        FROM counted
-        WHERE counted.layout IS NOT NULL AND counted.content_type IS NOT NULL
-          AND counted.sample_rate_hz IS NOT NULL AND counted.channels IS NOT NULL
+                   format.layout, format.codec, format.sample_rate_hz, format.bits_per_sample,
+                   format.channels) ORDER BY format.first) AS listed,
+               COUNT(*) AS formats, SUM(format.rated) AS rated, SUM(format.rates) AS rates,
+               SUM(format.rated_ms) AS rated_ms, SUM(format.rate_by_ms) AS rate_by_ms
+        FROM (
+            SELECT counted.layout, bae_audio_codec(counted.content_type) AS codec,
+                   counted.sample_rate_hz, counted.bits_per_sample, counted.channels,
+                   MIN(counted.position) AS first, COUNT(counted.bitrate_kbps) AS rated,
+                   SUM(counted.bitrate_kbps) AS rates,
+                   SUM(counted.duration_ms) FILTER (WHERE counted.bitrate_kbps IS NOT NULL)
+                       AS rated_ms,
+                   SUM(counted.bitrate_kbps * counted.duration_ms) AS rate_by_ms
+            FROM counted
+            WHERE counted.layout IS NOT NULL AND counted.content_type IS NOT NULL
+              AND counted.sample_rate_hz IS NOT NULL AND counted.channels IS NOT NULL
+            GROUP BY counted.layout, 2, counted.sample_rate_hz, counted.bits_per_sample,
+                     counted.channels
+        ) AS format
     ) AS collected
 "#
 );

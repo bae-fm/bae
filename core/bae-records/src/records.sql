@@ -38,6 +38,9 @@ CREATE TABLE IF NOT EXISTS person_names (
     FOREIGN KEY (person_id) REFERENCES people (id) ON DELETE CASCADE
 ) STRICT;
 
+-- The artists that go by a name.
+CREATE INDEX IF NOT EXISTS idx_person_names_name_key ON person_names (name_key);
+
 -- Two library artists the user confirmed are one: `id` was absorbed into
 -- `into_person_id`. Both rows stay so credits naming the absorbed artist still
 -- resolve; reads go through `person_shown_as`.
@@ -1033,4 +1036,5 @@ CREATE TABLE IF NOT EXISTS carved_tracks (
     FOREIGN KEY (sheet_file_id) REFERENCES release_files (id) ON DELETE CASCADE
 ) STRICT;
 
-CREATE INDEX IF NOT EXISTS idx_carved_tracks_sheet ON carved_tracks (sheet_file_id);
+CREATE INDEX IF NOT EXISTS idx_carved_tracks_sheet
+    ON carved_tracks (sheet_file_id, file_reference);

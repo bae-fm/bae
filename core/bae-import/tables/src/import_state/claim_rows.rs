@@ -165,28 +165,20 @@ pub fn store_claims_of_releases_on(
 coven::read!(
     LinksClaimingAlbums(albums: String) { content_hash: String },
     r#"
-    WITH changed (catalog, key) AS (
-        SELECT changed_album.value ->> 0, changed_album.value ->> 1
-        FROM json_each(:albums) AS changed_album),
-    claimed (content_hash, catalog, release_id) AS (
-        SELECT link.content_hash, link.source, link.release_id
-        FROM import_candidate_release_link AS link
-        WHERE link.kind = 'pressing'
-        UNION ALL
-        SELECT partner.content_hash, partner.source, partner.release_id
-        FROM import_candidate_release_link_partner AS partner)
-    SELECT DISTINCT claimed.content_hash AS content_hash
-    FROM claimed
-    JOIN @crate::source_releases::row_fragments::OwnAlbums(
-        listed: (SELECT 0 AS at, link.source AS catalog, link.release_id
-                 FROM import_candidate_release_link AS link
-                 WHERE link.kind = 'pressing'
-                 UNION
-                 SELECT 0 AS at, partner.source AS catalog, partner.release_id
-                 FROM import_candidate_release_link_partner AS partner)) AS own
-        ON own.catalog = claimed.catalog AND own.release_id = claimed.release_id
-    JOIN changed
-        ON changed.catalog = own.album_catalog AND changed.key = own.album_key
+    WITH holding AS (
+        SELECT stored.*
+        FROM @crate::source_releases::row_fragments::ReleasesOfAlbums(albums: (
+            SELECT changed_album.value ->> 0, changed_album.value ->> 1
+            FROM json_each(:albums) AS changed_album)) AS stored)
+    SELECT link.content_hash
+    FROM holding
+    CROSS JOIN import_candidate_release_link AS link
+        ON link.source = holding.catalog AND link.release_id = holding.release_id
+    UNION
+    SELECT partner.content_hash
+    FROM holding
+    CROSS JOIN import_candidate_release_link_partner AS partner
+        ON partner.source = holding.catalog AND partner.release_id = holding.release_id
 "#
 );
 

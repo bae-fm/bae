@@ -29,6 +29,9 @@ CREATE TABLE ratings (
 -- An album's ratings read along the album.
 CREATE INDEX ratings_album ON ratings(album_id) WHERE album_id IS NOT NULL;
 
+-- A track's ratings.
+CREATE INDEX ratings_track ON ratings(track_id) WHERE track_id IS NOT NULL;
+
 -- How the library shows ratings, for albums and for tracks: as stars, as a
 -- heart for three stars or more, or hidden. One row, keyed 'library', which
 -- the library's first write inserts with stars for both, and which only an
@@ -67,6 +70,8 @@ CREATE TABLE playlist_entries (
 -- A playlist's entries read in order, and its last position found for an
 -- append, along the playlist's own run of this index.
 CREATE INDEX playlist_entries_position ON playlist_entries(playlist_id, position);
+-- The playlists' entries of a track.
+CREATE INDEX playlist_entries_track ON playlist_entries(track_id);
 
 -- One play. `played_on` is the calendar date the playing device's clock
 -- showed where it was when the play began (YYYY-MM-DD), which the play's
@@ -86,3 +91,5 @@ CREATE INDEX history_order ON history(started_at, id);
 CREATE INDEX history_day ON history(played_on, started_at, id);
 CREATE INDEX history_profile_order ON history(profile_id, started_at, id);
 CREATE INDEX history_profile_day ON history(profile_id, played_on, started_at, id);
+-- A track's plays.
+CREATE INDEX history_track ON history(track_id);

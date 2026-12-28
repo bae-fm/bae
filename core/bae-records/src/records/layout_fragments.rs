@@ -115,20 +115,25 @@ coven::fragment!(
         FROM added AS replacing
         JOIN sheet_tracks AS st
           ON st.sheet_file_id = replacing.sheet_file_id AND st.position = st.first_position),
-    numbered (track_id, medium, side, number, stated_length_ms, position, moving) AS (
-        SELECT CASE WHEN pass.fresh THEN a.file_id ELSE k.track_id END, k.medium, k.side,
-               CASE WHEN k.changing
-                    THEN ROW_NUMBER() OVER (PARTITION BY k.medium, k.side
-                                            ORDER BY k.number, pass.fresh DESC, a.ord,
-                                                     k.position)
-                    ELSE k.number END,
-               CASE WHEN pass.fresh THEN NULL ELSE k.stated_length_ms END, k.position,
-               k.moves OR k.changing
+    staying (track_id, medium, side, number, stated_length_ms, position, fresh, ord, moves,
+             changing) AS (
+        SELECT k.track_id, k.medium, k.side, k.number, k.stated_length_ms, k.position, 0, NULL,
+               k.moves, k.changing
         FROM kept AS k
-        JOIN (SELECT 0 AS fresh UNION ALL SELECT 1) AS pass
-        LEFT JOIN anchored AS a ON pass.fresh AND a.anchor = k.track_id
-        WHERE (NOT pass.fresh AND k.track_id NOT IN (SELECT track_id FROM dropped))
-           OR (pass.fresh AND a.file_id IS NOT NULL))
+        WHERE k.track_id NOT IN (SELECT track_id FROM dropped)
+        UNION ALL
+        SELECT a.file_id, k.medium, k.side, k.number, NULL, k.position, 1, a.ord, k.moves,
+               k.changing
+        FROM anchored AS a
+        JOIN kept AS k ON k.track_id = a.anchor),
+    numbered (track_id, medium, side, number, stated_length_ms, position, moving) AS (
+        SELECT s.track_id, s.medium, s.side,
+               CASE WHEN s.changing
+                    THEN ROW_NUMBER() OVER (PARTITION BY s.medium, s.side
+                                            ORDER BY s.number, s.fresh DESC, s.ord, s.position)
+                    ELSE s.number END,
+               s.stated_length_ms, s.position, s.moves OR s.changing
+        FROM staying AS s)
     SELECT n.track_id, n.medium, n.side, n.number, n.stated_length_ms,
            CASE WHEN n.moving
                 THEN ROW_NUMBER() OVER (ORDER BY n.medium, n.side, n.number) - 1

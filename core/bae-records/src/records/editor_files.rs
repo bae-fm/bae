@@ -25,10 +25,29 @@ coven::read!(
     skipped AS (
         SELECT ignored.*
         FROM @crate::records::sheet_fragments::IgnoredSheets(edits: :edits) AS ignored),
+    segments AS MATERIALIZED (
+        SELECT segment.*
+        FROM @crate::records::sheet_fragments::LaidSegments(
+            release: :release, edits: :edits) AS segment),
+    files AS MATERIALIZED (
+        SELECT laid.*
+        FROM @crate::records::sheet_fragments::LaidFiles(
+            release: :release, edits: :edits,
+            segments: (SELECT segment.file_id, segment.added FROM segments AS segment)) AS laid),
+    sheet_lines AS MATERIALIZED (
+        SELECT line.*
+        FROM @crate::records::sheet_fragments::LaidSheetLines(
+            release: :release, edits: :edits,
+            files: (SELECT laid_file.id, laid_file.file, laid_file.role,
+                           laid_file.original_filename, laid_file.source_audio_content_type,
+                           laid_file.source_audio_layout, laid_file.source_audio_duration_ms
+                    FROM files AS laid_file)) AS line),
     captions AS (
         SELECT caption.*
         FROM @crate::records::sheet_fragments::SheetLineCaptions(
-            release: :release, edits: :edits) AS caption),
+            lines: (SELECT laid_line.sheet_file_id, laid_line.file_reference,
+                           laid_line.file_id, laid_line.position, laid_line.options
+                    FROM sheet_lines AS laid_line)) AS caption),
     starting AS (
         SELECT base.*
         FROM @crate::records::layout_fragments::BaseMediums(
@@ -74,15 +93,7 @@ coven::read!(
         WHERE sheet.release_id = :release
           AND NOT EXISTS (SELECT 1 FROM carved_tracks AS cut
                           WHERE cut.sheet_file_id = sheet.id
-                            AND cut.track_id NOT IN (SELECT track_id FROM gone))),
-    files AS (
-        SELECT laid.*
-        FROM @crate::records::sheet_fragments::LaidFiles(
-            release: :release, edits: :edits) AS laid),
-    segments AS (
-        SELECT segment.*
-        FROM @crate::records::sheet_fragments::LaidSegments(
-            release: :release, edits: :edits) AS segment)
+                            AND cut.track_id NOT IN (SELECT track_id FROM gone)))
     SELECT entry.file_json, entry.sheet_without_tracks
     FROM @crate::records::file_fragments::ListedReleaseFiles(
         files: (SELECT * FROM files),

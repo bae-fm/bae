@@ -166,12 +166,23 @@ CREATE TABLE IF NOT EXISTS source_release_record (
     kind           TEXT NOT NULL CHECK (kind IN ('pressing', 'album')),
     key            TEXT NOT NULL CHECK (key <> ''),
     album_key      TEXT,
+    -- The album the row names in `record_catalog`: its own key for an album,
+    -- else the pressing's album. NULL for a pressing filed under none.
+    own_album_key  TEXT GENERATED ALWAYS AS (
+        CASE kind WHEN 'album' THEN key ELSE album_key END) VIRTUAL,
     PRIMARY KEY (catalog, release_id, record_catalog),
     FOREIGN KEY (catalog, release_id)
         REFERENCES source_release (catalog, release_id) ON DELETE CASCADE,
     CHECK (record_catalog <> catalog),
     CHECK (kind = 'pressing' OR album_key IS NULL)
 ) STRICT;
+
+-- The releases with an album among their own albums: those another catalog's
+-- record names it for, and those their own catalog files under it.
+CREATE INDEX IF NOT EXISTS idx_source_release_record_album
+    ON source_release_record (record_catalog, own_album_key) WHERE own_album_key IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_source_release_group
+    ON source_release (catalog, source_group_id) WHERE source_group_id IS NOT NULL;
 
 -- The images the release offers a picker: its pressing's own ('release'),
 -- then its album's ('album'), each in the order they are offered.

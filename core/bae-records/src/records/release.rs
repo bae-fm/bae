@@ -552,7 +552,11 @@ coven::fragment!(
                                laid.source_audio_bits_per_sample,
                                laid.source_audio_bitrate_kbps, laid.source_audio_channels
                         FROM @crate::records::sheet_fragments::LaidFiles(
-                            release: :release, edits: :edits) AS laid)) AS summed) AS source_audio,
+                            release: :release, edits: :edits,
+                            segments: (SELECT segment.file_id, segment.added
+                                       FROM @crate::records::sheet_fragments::LaidSegments(
+                                           release: :release, edits: :edits) AS segment))
+                            AS laid)) AS summed) AS source_audio,
            rel.discogs_page, sourced.discogs_cover_record,
            cover.*
     FROM releases AS rel

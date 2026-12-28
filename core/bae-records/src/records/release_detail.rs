@@ -468,10 +468,14 @@ fn checked_file_of(columns: FileColumns) -> Result<DbFile, DbError> {
 /// wrote them into its document `json`.
 fn release_files_of_json(json: &str) -> Result<DbReleaseFiles, DbError> {
     #[derive(serde::Deserialize)]
+    struct Listed {
+        file: FileColumns,
+        showable: bool,
+        in_files: bool,
+    }
+    #[derive(serde::Deserialize)]
     struct Stored {
-        files: Vec<FileColumns>,
-        images: Vec<FileColumns>,
-        others: Vec<FileColumns>,
+        files: Vec<Listed>,
         count: i64,
         total_size: u64,
         #[serde(deserialize_with = "crate::source_audio::SourceAudioSummary::deserialize_stored")]
@@ -480,13 +484,23 @@ fn release_files_of_json(json: &str) -> Result<DbReleaseFiles, DbError> {
     const DOCUMENT: &str = "a release's files";
     let stored: Stored = serde_json::from_str(json)
         .map_err(|error| DbError::unreadable_json(DOCUMENT, json, error))?;
-    let files = |columns: Vec<FileColumns>| {
-        columns.into_iter().map(checked_file_of).collect::<Result<Vec<_>, DbError>>()
-    };
+    let mut files = Vec::with_capacity(stored.files.len());
+    let mut images = Vec::new();
+    let mut others = Vec::new();
+    for Listed { file, showable, in_files } in stored.files {
+        let file = checked_file_of(file)?;
+        if showable {
+            images.push(file.clone());
+        }
+        if in_files {
+            others.push(file.clone());
+        }
+        files.push(file);
+    }
     Ok(DbReleaseFiles {
-        files: files(stored.files)?,
-        images: files(stored.images)?,
-        others: files(stored.others)?,
+        files,
+        images,
+        others,
         count: stored.count,
         total_size: stored.total_size,
         source_audio: stored.source_audio,

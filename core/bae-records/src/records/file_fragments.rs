@@ -211,16 +211,17 @@ coven::fragment!(
                          audio.source_audio_bitrate_kbps,
                          audio.source_audio_channels,
                          audio.source_audio_duration_ms
-                  FROM files AS audio)) AS summed
+                  FROM files AS audio
+                  WHERE audio.source_audio_layout IS NOT NULL)) AS summed
 "#
 );
 
 // The release's files, from the rows `files` gives (the release's own, with
-// the columns of `release_files`), as one JSON object: every file, and among
-// them the images the gallery shows and the files no track plays from
-// ([`ListedReleaseFiles`]), each in the release's file order, with the number
-// of files, the number of images, the files' total size and the summary of
-// their audio ([`FilesAudioSummary`]).
+// the columns of `release_files`), as one JSON object: the files in the
+// release's file order, each with whether the gallery shows it as an image
+// (`showable`) and whether no track plays from it (`in_files`,
+// [`ListedReleaseFiles`]), the number of files, their total size and the
+// summary of their audio ([`FilesAudioSummary`]).
 coven::fragment!(
     ReleaseFiles on releases
     with files(
@@ -240,14 +241,11 @@ coven::fragment!(
             carved: (SELECT sheet_file_id FROM carved),
             sheets: (SELECT NULL, NULL WHERE 0)) AS row)
     SELECT json_object(
-               'files', json(json_group_array(json(listed.file_json)
+               'files', json(json_group_array(json_object(
+                        'file', json(listed.file_json),
+                        'showable', json(CASE WHEN listed.showable THEN 'true' ELSE 'false' END),
+                        'in_files', json(CASE WHEN listed.in_files THEN 'true' ELSE 'false' END))
                     ORDER BY listed.listed_name COLLATE natural_order, listed.listed_file_id)),
-               'images', json(json_group_array(json(listed.file_json)
-                    ORDER BY listed.listed_name COLLATE natural_order, listed.listed_file_id)
-                    FILTER (WHERE listed.showable)),
-               'others', json(json_group_array(json(listed.file_json)
-                    ORDER BY listed.listed_name COLLATE natural_order, listed.listed_file_id)
-                    FILTER (WHERE listed.in_files)),
                'count', COUNT(*),
                'total_size', COALESCE(SUM(listed.listed_size), 0),
                'source_audio', json((

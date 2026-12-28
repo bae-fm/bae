@@ -84,8 +84,8 @@ coven::read!(
     chosen (kind, key) AS (
         SELECT CASE own.cover_kind WHEN 'local' THEN 'file' ELSE own.cover_kind END,
                COALESCE(own.cover_file_id, own.cover_embedded_hash, own.cover_url)
-        FROM own
-        JOIN scanned ON scanned.content_hash = own.cover_hash
+        FROM scanned
+        CROSS JOIN own ON own.cover_hash = scanned.content_hash
     ),
     shown (rank, pos, kind, key, item) AS (
         SELECT 1, offered.position, 'remote', json_extract(offered.cover, '$.image.url'),
@@ -114,7 +114,8 @@ coven::read!(
                     keys: (SELECT :key AS candidate_key)) AS standing),
                EXISTS (SELECT 1
                        FROM scanned
-                       JOIN @bae_import_tables::import_state::cover_fetch::CandidateCoverLink
+                       CROSS JOIN
+                           @bae_import_tables::import_state::cover_fetch::CandidateCoverLink
                            AS link ON link.link_hash = scanned.content_hash)) AS catalog_linked,
            walk.*
     FROM @crate::reads::cover_gallery::PickerWalk(

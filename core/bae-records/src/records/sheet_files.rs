@@ -271,7 +271,10 @@ coven::write!(
     SET source_audio_layout = (
         SELECT laid.source_audio_layout
         FROM @crate::records::sheet_fragments::LaidFiles(
-            release: :release, edits: :edits) AS laid
+            release: :release, edits: :edits,
+            segments: (SELECT segment.file_id, segment.added
+                       FROM @crate::records::sheet_fragments::LaidSegments(
+                           release: :release, edits: :edits) AS segment)) AS laid
         WHERE laid.id = release_files.id)
     WHERE release_id = :release
 "#

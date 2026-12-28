@@ -53,9 +53,8 @@ coven::read!(
                j.value ->> 'discogs_artist_id' AS discogs_artist_id
         FROM json_each(:credits) AS j)) AS fresh
     LEFT JOIN import_credit_resolution AS r
-        ON r.name_key = fresh.name_key
-       AND r.musicbrainz_artist_id IS fresh.musicbrainz_artist_id
-       AND r.discogs_artist_id IS fresh.discogs_artist_id
+        ON json_array(r.name_key, r.musicbrainz_artist_id, r.discogs_artist_id)
+           = json_array(fresh.name_key, fresh.musicbrainz_artist_id, fresh.discogs_artist_id)
     WHERE r.id IS NULL
        OR (SELECT json_object(
                       'person_id', a.person_id, 'name', a.name, 'sort_name', a.sort_name,

@@ -20,24 +20,25 @@ use bae_types::track_audio::DbAudioSegmentRole;
 coven::fragment!(
     EditorRelease complete(release: String, unedited: String) { editor_tracks: String },
     r#"
-    SELECT detail.*, track_list.*, facts.*, album.*,
-           (SELECT json_group_array(json_object(
-                       'row_id', shown.row_id, 'side_kind', shown.side_kind,
-                       'side_ordinal', shown.side_ordinal, 'place_number', shown.place_number,
-                       'listed_length_ms', shown.listed_length_ms, 'track', shown.track,
-                       'audio_format_count', shown.audio_format_count,
-                       'main_segment_count', shown.main_segment_count,
-                       'main_segment', shown.main_segment, 'sheet', shown.sheet)
-                       ORDER BY shown.placed_medium, shown.placed_position)
-            FROM @crate::records::editor_tracks::EditorTrackRows(
-                release: :release, edits: :unedited,
-                mediums: (SELECT stored.*
-                          FROM @crate::records::place_fragments::StoredMediums AS stored
-                          WHERE stored.release_id = :release),
-                places: (SELECT stored.*
-                         FROM @crate::records::place_fragments::StoredPlaces AS stored
-                         WHERE stored.release_id = :release)) AS shown
-            WHERE NOT shown.empty_side) AS editor_tracks
+    WITH heard AS MATERIALIZED (
+        SELECT json_group_array(json_object(
+                   'row_id', shown.row_id, 'side_kind', shown.side_kind,
+                   'side_ordinal', shown.side_ordinal, 'place_number', shown.place_number,
+                   'listed_length_ms', shown.listed_length_ms, 'track', shown.track,
+                   'audio_format_count', shown.audio_format_count,
+                   'main_segment_count', shown.main_segment_count,
+                   'main_segment', shown.main_segment, 'sheet', shown.sheet)
+                   ORDER BY shown.placed_medium, shown.placed_position) AS editor_tracks
+        FROM @crate::records::editor_tracks::EditorTrackRows(
+            release: :release, edits: :unedited,
+            mediums: (SELECT stored.*
+                      FROM @crate::records::place_fragments::StoredMediums AS stored
+                      WHERE stored.release_id = :release),
+            places: (SELECT stored.*
+                     FROM @crate::records::place_fragments::StoredPlaces AS stored
+                     WHERE stored.release_id = :release)) AS shown
+        WHERE NOT shown.empty_side)
+    SELECT detail.*, track_list.*, facts.*, album.*, heard.editor_tracks
     FROM @crate::records::release_detail::ReleaseDetail AS detail
     JOIN @crate::records::release_detail::ReleaseTrackList(
         given: @crate::records::track_group_fragments::NoTrackRatings) AS track_list
@@ -45,6 +46,7 @@ coven::fragment!(
     JOIN @crate::records::release_detail::ReleaseAlbumFacts AS facts
       ON facts.album_id = detail.album_id
     JOIN @crate::records::fragments::LibraryAlbum AS album ON album.album_id = detail.album_id
+    CROSS JOIN heard
     WHERE detail.detail_release_id = :release
 "#
 );

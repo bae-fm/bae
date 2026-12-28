@@ -200,18 +200,21 @@ coven::fragment!(
         sheet_ordinal: sql
     },
     r#"
+    WITH firsts AS (
+        SELECT cut.sheet_file_id, MIN(place.position), place.medium_position AS sheet_medium,
+               CASE WHEN place.side_kind = 'sided' THEN place.side ELSE 1 END AS sheet_side,
+               CASE WHEN place.side_kind = 'sided' THEN 'sided' ELSE 'disc' END AS sheet_kind,
+               CASE WHEN place.side_kind = 'sided' THEN place.side_ordinal
+                    ELSE place.medium_position END AS sheet_ordinal
+        FROM placed AS place
+        CROSS JOIN carved_tracks AS cut ON cut.track_id = place.track_id
+        GROUP BY cut.sheet_file_id)
     SELECT place.track_id, place.position, place.medium_position, place.side, place.number,
            place.side_kind, place.side_ordinal, place.stated_length_ms, cut.sheet_file_id,
-           FIRST_VALUE(place.medium_position) OVER on_sheet AS sheet_medium,
-           FIRST_VALUE(CASE WHEN place.side_kind = 'sided' THEN place.side ELSE 1 END)
-               OVER on_sheet AS sheet_side,
-           FIRST_VALUE(CASE WHEN place.side_kind = 'sided' THEN 'sided' ELSE 'disc' END)
-               OVER on_sheet AS sheet_kind,
-           FIRST_VALUE(CASE WHEN place.side_kind = 'sided' THEN place.side_ordinal
-                            ELSE place.medium_position END) OVER on_sheet AS sheet_ordinal
+           firsts.sheet_medium, firsts.sheet_side, firsts.sheet_kind, firsts.sheet_ordinal
     FROM placed AS place
     LEFT JOIN carved_tracks AS cut ON cut.track_id = place.track_id
-    WINDOW on_sheet AS (PARTITION BY cut.sheet_file_id ORDER BY place.position)
+    LEFT JOIN firsts ON firsts.sheet_file_id = cut.sheet_file_id
 "#
 );
 
@@ -259,29 +262,25 @@ coven::fragment!(
     },
     r#"
     WITH ranked AS (
-        SELECT placed.*, ROW_NUMBER() OVER (ORDER BY placed.position) AS rank,
-               COUNT(*) OVER () AS placed_count
+        SELECT placed.*, ROW_NUMBER() OVER (ORDER BY placed.position) AS rank
         FROM placed),
     both_rows AS (
-        SELECT NULL AS grouping, ranked.id, NULL AS covered_order, ranked.position,
+        SELECT NULL AS grouping, ranked.id, NULL AS covered_order,
                json_object('kind', ranked.side_kind, 'ordinal', ranked.side_ordinal,
-                           'number', ranked.number, 'rank', ranked.rank) AS place,
-               ranked.placed_count
+                           'number', ranked.number, 'rank', ranked.rank) AS place
         FROM ranked
         UNION ALL
-        SELECT covered.grouping, covered.id, covered.covered_order, NULL, NULL, NULL
+        SELECT covered.grouping, covered.id, covered.covered_order, NULL
         FROM covered),
     found AS (
         SELECT both_rows.grouping, both_rows.id, both_rows.covered_order,
-               MAX(both_rows.position) OVER (PARTITION BY both_rows.id) AS position,
                MAX(both_rows.place) OVER (PARTITION BY both_rows.id) AS place,
-               MAX(both_rows.placed_count) OVER () AS placed_count,
                ROW_NUMBER() OVER (PARTITION BY both_rows.grouping, both_rows.id) AS nth
         FROM both_rows)
     SELECT found.grouping,
-           json_group_array(json(found.place) ORDER BY found.position)
+           json_group_array(json(found.place) ORDER BY found.place ->> 'rank')
                FILTER (WHERE found.nth = 1 AND found.place IS NOT NULL) AS places,
-           COUNT(DISTINCT found.id) = COALESCE(MAX(found.placed_count), 0) AS covers_all,
+           COUNT(DISTINCT found.id) = (SELECT COUNT(*) FROM placed) AS covers_all,
            MAX(found.id IS NULL) AS names_none,
            MIN(found.covered_order) AS first_order
     FROM found
