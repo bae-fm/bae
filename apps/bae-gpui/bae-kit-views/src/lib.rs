@@ -35,6 +35,7 @@ mod logo;
 mod logo_motion;
 mod measured_height;
 mod measured_leaf;
+mod measured_text;
 mod menu;
 mod menu_line;
 mod menu_opener;
@@ -103,6 +104,7 @@ pub use logo::{Logo, LogoPieces};
 pub use logo_motion::LogoPose;
 pub use measured_height::MeasuredHeight;
 pub use measured_leaf::leaf;
+pub use measured_text::{GpuiMeasuredText, TextFit};
 pub use menu::{
     pop_up_entries, GpuiMenuItem, MenuAccessory, MenuDetail, MenuEntry, MenuLines, MenuSubmenu,
     PopUpChoose, PopUpEntry, PopUpOption, SubmenuOpened,
