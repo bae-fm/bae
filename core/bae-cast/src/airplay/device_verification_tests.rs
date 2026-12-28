@@ -18,7 +18,7 @@ fn a_device_that_paired_with_the_pin_verifies_on_the_next_connection() {
     {
         let mut conn = connect(port);
         show_pin(&mut conn).expect("the receiver shows a PIN");
-        pair_with_pin(&mut conn, "0482", &key).expect("the receiver took the PIN");
+        pair_with_pin(&mut conn, "0482", &key, || ()).expect("the receiver took the PIN");
     }
     verify(&mut connect(port), &key).expect("the receiver knows the key");
 
@@ -34,7 +34,7 @@ fn a_wrong_pin_reads_as_a_wrong_pin() {
     let (port, receiver) = listen_for_verification(VerificationReceiver::new(&["0482"]));
     let mut conn = connect(port);
     show_pin(&mut conn).unwrap();
-    let paired = pair_with_pin(&mut conn, "1234", &VerificationKey::new());
+    let paired = pair_with_pin(&mut conn, "1234", &VerificationKey::new(), || ());
     assert!(matches!(paired, Err(VerificationError::WrongPin)), "{paired:?}");
     drop(conn);
     assert!(receiver.lock().unwrap().paired.is_empty());

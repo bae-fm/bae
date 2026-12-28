@@ -294,6 +294,13 @@ impl RtspConnection {
         Ok(conn)
     }
 
+    /// The connection's socket, which [`SetupStop::watch`] watches.
+    ///
+    /// [`SetupStop::watch`]: super::setup_stop::SetupStop::watch
+    pub(crate) fn stream(&self) -> &TcpStream {
+        &self.writer
+    }
+
     /// Build a connection over an already-open stream (loopback fakes in tests use
     /// this). A read or write that waits on the receiver longer than
     /// [`CONTROL_TIMEOUT`] fails, so a receiver that stops answering without

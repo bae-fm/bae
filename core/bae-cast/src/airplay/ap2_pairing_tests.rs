@@ -53,7 +53,7 @@ fn pin_start_then_pair_setup_with_the_right_pin_pairs() {
     let (keys, receiver, served) =
         with_receiver(CodeReceiver::new(ReceiverCode::pins(&["4821"])), |conn| {
             start_pin(conn).unwrap();
-            run_code_pair_setup(conn, "4821", identity()).unwrap()
+            run_code_pair_setup(conn, "4821", identity(), || ()).unwrap()
         });
     assert_eq!(served, Served::Closed);
     assert_eq!(receiver.requests, ["/pair-pin-start", "/pair-setup", "/pair-setup", "/pair-setup"]);
@@ -75,7 +75,7 @@ fn a_wrong_pin_fails_and_the_next_pin_pairs() {
     let (keys, receiver, _) =
         with_receiver(CodeReceiver::new(ReceiverCode::pins(&["4821", "0937"])), |conn| {
             start_pin(conn).unwrap();
-            let wrong = run_code_pair_setup(conn, "4812", identity()).unwrap_err();
+            let wrong = run_code_pair_setup(conn, "4812", identity(), || ()).unwrap_err();
             assert!(
                 matches!(
                     wrong,
@@ -84,7 +84,7 @@ fn a_wrong_pin_fails_and_the_next_pin_pairs() {
                 "{wrong:?}"
             );
             start_pin(conn).unwrap();
-            run_code_pair_setup(conn, "0937", identity()).unwrap()
+            run_code_pair_setup(conn, "0937", identity(), || ()).unwrap()
         });
     assert_eq!(keys.receiver_public, receiver.identity.public());
     assert_eq!(receiver.paired.len(), 1);
@@ -98,7 +98,7 @@ fn a_wrong_pin_reports_the_receiver_s_retry_delay() {
     receiver.retry_delay = Some(4);
     let (wrong, _, _) = with_receiver(receiver, |conn| {
         start_pin(conn).unwrap();
-        run_code_pair_setup(conn, "4812", identity()).unwrap_err()
+        run_code_pair_setup(conn, "4812", identity(), || ()).unwrap_err()
     });
     assert!(
         matches!(
@@ -115,7 +115,7 @@ fn a_password_pairs_with_no_pin_start() {
     let password = "kitchen speaker pässword";
     let (_, receiver, _) =
         with_receiver(CodeReceiver::new(ReceiverCode::Password(password.to_string())), |conn| {
-            run_code_pair_setup(conn, password, identity()).unwrap()
+            run_code_pair_setup(conn, password, identity(), || ()).unwrap()
         });
     assert_eq!(receiver.requests, ["/pair-setup", "/pair-setup", "/pair-setup"]);
     assert_eq!(receiver.paired.len(), 1);
@@ -135,7 +135,7 @@ fn a_refusal_of_a_code_pair_setup_is_the_receiver_s_error() {
         receiver.refusal = Some(CodeRefusal::SetupM2(code));
         let (refused, _, _) = with_receiver(receiver, |conn| {
             start_pin(conn).unwrap();
-            run_code_pair_setup(conn, "4821", identity()).unwrap_err()
+            run_code_pair_setup(conn, "4821", identity(), || ()).unwrap_err()
         });
         assert!(
             matches!(refused, Ap2Error::Pairing(PairingError::Receiver(error)) if error == expected),
@@ -150,7 +150,7 @@ fn paired_receiver() -> (CodeReceiver, PairingKeys) {
     let (keys, receiver, _) =
         with_receiver(CodeReceiver::new(ReceiverCode::pins(&["4821"])), |conn| {
             start_pin(conn).unwrap();
-            run_code_pair_setup(conn, "4821", identity()).unwrap()
+            run_code_pair_setup(conn, "4821", identity(), || ()).unwrap()
         });
     (receiver, keys)
 }

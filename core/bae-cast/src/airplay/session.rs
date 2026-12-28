@@ -26,6 +26,7 @@ use super::rtp::NtpTime;
 use super::rtsp::{
     Method, RtspConnection, RtspRequest, RtspResponse, SenderIdentity, UNAUTHORIZED,
 };
+use super::setup_stop::{SetupStop, SetupWatch};
 use super::stream::{
     poisoned_connection, MonotonicClock, PayloadCrypto, PcmFeed, RaopStream, RaopStreamControl,
     RtpAudio, RtpPosition, StreamEndpoints, StreamFailure, StreamSockets, DEFAULT_LATENCY_FRAMES,
@@ -63,8 +64,10 @@ fn open(
     client_name: &str,
     verification: Option<&VerificationKey>,
     password: Option<&DigestPassword>,
-) -> Result<RtspConnection, RaopError> {
+    setups: &SetupStop,
+) -> Result<(RtspConnection, SetupWatch), RaopError> {
     let mut conn = RtspConnection::connect(receiver, rtsp_port, raop_sender(client_name))?;
+    let watch = setups.watch(conn.stream())?;
     if let Some(password) = password {
         conn.answer_challenges_with(password.clone());
     }
@@ -74,7 +77,7 @@ fn open(
             error => RaopError::Verification(error),
         })?;
     }
-    Ok(conn)
+    Ok((conn, watch))
 }
 
 /// Whether the receiver takes `password`, asked as a session would: after
@@ -89,8 +92,9 @@ pub(crate) fn password_accepted(
     client_name: &str,
     verification: Option<&VerificationKey>,
     password: &DigestPassword,
+    setups: &SetupStop,
 ) -> Result<bool, RaopError> {
-    match answers_password(receiver, rtsp_port, client_name, verification, password) {
+    match answers_password(receiver, rtsp_port, client_name, verification, password, setups) {
         Ok(()) => Ok(true),
         Err(RaopError::PasswordRefused) => Ok(false),
         Err(error) => Err(error),
@@ -103,8 +107,10 @@ fn answers_password(
     client_name: &str,
     verification: Option<&VerificationKey>,
     password: &DigestPassword,
+    setups: &SetupStop,
 ) -> Result<(), RaopError> {
-    let mut conn = open(receiver, rtsp_port, client_name, verification, Some(password))?;
+    let (mut conn, _watch) =
+        open(receiver, rtsp_port, client_name, verification, Some(password), setups)?;
     let options = conn.request(&RtspRequest::new(Method::Options, "*"))?;
     expect_success("OPTIONS", &options)?;
     let session_id = NtpTime::now().fraction;
@@ -142,8 +148,10 @@ pub(crate) fn asks_for_verification(
     receiver: IpAddr,
     rtsp_port: u16,
     client_name: &str,
+    setups: &SetupStop,
 ) -> std::io::Result<bool> {
     let mut conn = RtspConnection::connect(receiver, rtsp_port, raop_sender(client_name))?;
+    let _watch = setups.watch(conn.stream())?;
     let options = conn.request(&RtspRequest::new(Method::Options, "*"))?;
     Ok(options.status == FORBIDDEN)
 }
@@ -348,8 +356,10 @@ impl RaopSession {
         cipher: RaopCipher,
         volume: bae_playback::Volume,
         clock: Arc<dyn MonotonicClock>,
+        setups: &SetupStop,
     ) -> Result<Self, RaopError> {
-        let mut conn = open(receiver, rtsp_port, client_name, verification, password)?;
+        let (mut conn, _watch) =
+            open(receiver, rtsp_port, client_name, verification, password, setups)?;
         let local_ip = conn.local_addr();
 
         // Open the timing and control sockets before SETUP so their ports can

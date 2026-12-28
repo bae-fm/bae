@@ -55,6 +55,7 @@ use tokio_util::sync::CancellationToken;
 use tracing::{debug, warn};
 
 use airplay::owner_wait::{ReplyTimer, SocketTimer};
+use airplay::setup_stop::SetupStop;
 use cast::{CastChannel, CastClient};
 use cast_error::CastError;
 use dlna::DlnaChannel;
@@ -135,6 +136,9 @@ pub struct CastController {
     /// How a wait for an AirPlay receiver's reply to bae's first request is
     /// bounded.
     reply_timer: Arc<dyn ReplyTimer>,
+    /// The connections to AirPlay receivers still being set up, which
+    /// [`Self::end_setups`] ends.
+    setups: SetupStop,
     /// The `cast_enabled` value the setting watcher last finished applying, so
     /// a test can wait for the watcher to act on a change it wrote.
     #[cfg(test)]
@@ -235,6 +239,7 @@ impl CastController {
             device_secrets,
             diagnostics,
             reply_timer,
+            setups: SetupStop::default(),
             #[cfg(test)]
             setting_applied: tokio::sync::watch::Sender::new(None),
             #[cfg(test)]
@@ -656,14 +661,25 @@ impl CastController {
         lock_or_crash(&self.diagnostics, "the casting tasks", &self.tasks).is_none()
     }
 
+    /// Call off a cast still connecting, and end each connection to an
+    /// AirPlay receiver that is still being paired or set up, refusing later
+    /// ones. A library's close calls this before playback shuts down, since
+    /// playback's thread sets up a receiver's session itself. A pairing
+    /// whose code was sent runs to its end.
+    pub fn end_setups(&self) {
+        self.asked.send_modify(|count| *count += 1);
+        self.setups.end();
+    }
+
     /// Close casting, once playback has shut down: call off a cast still
-    /// connecting, end the background tasks and the browse, and stop the
-    /// session server. When this returns casting reads and writes nothing of
-    /// the library, and no later cast or browse starts.
+    /// connecting and end what it was setting up, end the background tasks
+    /// and the browse, and stop the session server. When this returns casting
+    /// reads and writes nothing of the library, and no later cast or browse
+    /// starts.
     pub async fn close(&self) {
         let tasks = lock_or_crash(&self.diagnostics, "the casting tasks", &self.tasks).take();
         let tasks = tasks.unwrap_or_default();
-        self.asked.send_modify(|count| *count += 1);
+        self.end_setups();
         for task in &tasks {
             task.abort();
         }

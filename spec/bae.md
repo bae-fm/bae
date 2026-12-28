@@ -9882,7 +9882,11 @@ Later reads load what they need again.
 **Closing a library** stops the desktop's servers, then playback, saving where
 it was, then identification, import and sync, and then the library's store. A
 server's stop, the cast session's included, waits for no client: it ends each
-of its connections and gives up each request and tool call under way. A
+of its connections and gives up each request and tool call under way. A close
+waits for no AirPlay receiver: it ends each connection that is still pairing
+with a receiver or setting up its session, except that a pairing by code, which
+the receiver keeps, runs to its end once a request made from the code has gone
+to the receiver. A
 close waits for no catalog's answer and for no import to run to its end: it
 gives up each identification whose answer is not yet being written, it cancels
 the lookups of each typed search, it gives up each release, album or cover a

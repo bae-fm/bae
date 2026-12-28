@@ -24,6 +24,7 @@ use super::digest::DigestPassword;
 use super::pairing::PairingError;
 use super::pairing_keys::VerificationKey;
 use super::session::{RaopError, RaopSession};
+use super::setup_stop::SetupStop;
 use super::stream::{PcmFeed, SystemClock};
 
 /// The parameters an [`AirPlaySink`] needs to open a RAOP session to a receiver.
@@ -47,6 +48,8 @@ pub(crate) struct RaopSink {
     /// What the session's stream threads run under, so one that panics fails
     /// the stream.
     diagnostics: Diagnostics,
+    /// What ends a session's setup as casting closes.
+    setups: SetupStop,
 }
 
 impl RaopSink {
@@ -60,6 +63,7 @@ impl RaopSink {
         initial_volume: bae_playback::Volume,
         device: CastReceiver,
         diagnostics: Diagnostics,
+        setups: SetupStop,
     ) -> Self {
         Self {
             receiver,
@@ -71,6 +75,7 @@ impl RaopSink {
             initial_volume,
             device,
             diagnostics,
+            setups,
         }
     }
 }
@@ -99,6 +104,7 @@ impl AirPlaySink for RaopSink {
             cipher,
             self.initial_volume,
             Arc::new(SystemClock::new()),
+            &self.setups,
         )
         .map_err(|error| match error {
             // The receiver no longer accepts the key or the password bae
@@ -157,6 +163,8 @@ pub(crate) struct Ap2Sink {
     /// What the session's stream threads run under, so one that panics fails
     /// the stream.
     diagnostics: Diagnostics,
+    /// What ends a session's setup as casting closes.
+    setups: SetupStop,
 }
 
 impl Ap2Sink {
@@ -168,8 +176,9 @@ impl Ap2Sink {
         device: CastReceiver,
         ids: coven::IdSourceRef,
         diagnostics: Diagnostics,
+        setups: SetupStop,
     ) -> Self {
-        Self { receiver, airplay_port, client_name, auth, device, ids, diagnostics }
+        Self { receiver, airplay_port, client_name, auth, device, ids, diagnostics, setups }
     }
 }
 
@@ -190,6 +199,7 @@ impl AirPlaySink for Ap2Sink {
             failed,
             Arc::new(SystemClock::new()),
             self.ids.as_ref(),
+            &self.setups,
         )
         .map_err(|error| match error {
             // The receiver no longer accepts the pairing bae kept: casting to

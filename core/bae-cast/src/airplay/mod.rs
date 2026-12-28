@@ -45,6 +45,7 @@ pub(crate) mod pairing_keys;
 pub(crate) mod rtp;
 pub(crate) mod rtsp;
 pub(crate) mod session;
+pub(crate) mod setup_stop;
 pub(crate) mod sink;
 pub(crate) mod srp;
 pub(crate) mod stream;

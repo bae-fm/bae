@@ -637,6 +637,9 @@ pub(crate) struct CodeReceiver {
     pub(crate) refusal: Option<CodeRefusal>,
     /// The seconds a wrong code's Authentication asks the sender to wait.
     pub(crate) retry_delay: Option<u8>,
+    /// Tells the test as it takes a code's proof, pair-setup M3, and answers
+    /// once the test sends.
+    pub(crate) holds_proof: Option<(std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>)>,
     /// The controllers it paired with, which pair-verify accepts.
     pub(crate) paired: Vec<PairedController>,
     /// The URI of each request, in order.
@@ -665,6 +668,7 @@ impl CodeReceiver {
             code,
             refusal: None,
             retry_delay: None,
+            holds_proof: None,
             paired: Vec::new(),
             requests: Vec::new(),
             not_before: None,
@@ -747,6 +751,10 @@ impl CodeReceiver {
                     (OK, m2, None)
                 }
                 Some(state::M3) => {
+                    if let Some((taken, answer)) = &self.holds_proof {
+                        taken.send(()).expect("the test waits for the proof");
+                        answer.recv().expect("the test lets the reply go");
+                    }
                     let m4 = self.setup.as_mut().unwrap().m4(&request.body, self.retry_delay);
                     let refused = Tlv8::decode(&m4).unwrap().get_u8(tlv_type::ERROR).is_some();
                     if let (true, Some(seconds)) = (refused, self.retry_delay) {

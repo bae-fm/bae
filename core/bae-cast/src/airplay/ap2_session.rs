@@ -37,6 +37,7 @@ use super::pairing_keys::KeptPairing;
 use super::rtsp::{
     Method, RtspConnection, RtspRequest, RtspResponse, SenderIdentity, UNAUTHORIZED,
 };
+use super::setup_stop::SetupStop;
 use super::stream::{
     poisoned_connection, MonotonicClock, PayloadCrypto, PcmFeed, RaopStream, RaopStreamControl,
     RtpAudio, RtpPosition, StreamEndpoints, StreamFailure, StreamSockets, DEFAULT_LATENCY_FRAMES,
@@ -406,6 +407,7 @@ pub(crate) fn pair_once(
     client_name: &str,
     auth: &Ap2Auth,
     owner_wait: OwnerWait,
+    setups: &SetupStop,
 ) -> Result<(), Ap2Error> {
     let mut conn = RtspConnection::connect_awaiting_owner(
         receiver,
@@ -413,6 +415,7 @@ pub(crate) fn pair_once(
         ap2_sender(client_name),
         owner_wait,
     )?;
+    let _watch = setups.watch(conn.stream())?;
     auth.session_secret(&mut conn)?;
     Ok(())
 }
@@ -476,9 +479,11 @@ impl Ap2Session {
         failed: AirPlayFailed,
         clock: Arc<dyn MonotonicClock>,
         ids: &dyn coven::IdSource,
+        setups: &SetupStop,
     ) -> Result<Self, Ap2Error> {
         let sender = ap2_sender(client_name);
         let mut conn = RtspConnection::connect(receiver, airplay_port, sender.clone())?;
+        let _watch = setups.watch(conn.stream())?;
         let local_ip = conn.local_addr();
 
         let shared = auth.session_secret(&mut conn)?;

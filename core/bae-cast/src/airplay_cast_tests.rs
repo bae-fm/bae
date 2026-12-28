@@ -6,7 +6,7 @@ use crate::airplay::fake_receiver::{
     PairSetupScript, ReceiverCode, TimerDriver,
 };
 use crate::airplay::fake_verification_receiver::{listen_for_verification, VerificationReceiver};
-use crate::airplay::owner_wait::{NOTICE_AFTER, OWNER_DECIDES_WITHIN};
+use crate::airplay::owner_wait::{ReplyTimer, SocketTimer, NOTICE_AFTER, OWNER_DECIDES_WITHIN};
 use crate::airplay::pairing::public_key;
 use crate::renderer::discovery::reported::ReportedRenderer;
 use crate::renderer::discovery::RendererServiceType;
@@ -495,6 +495,86 @@ fn a_cast_fails_when_the_owner_does_not_decide_within_the_minute() {
     held.driver.elapse();
     let cast = held.cast.join().unwrap();
     assert!(matches!(cast, Err(CastError::AirPlayUnreachable { .. })), "{cast:?}");
+}
+
+/// Bounds a wait for a reply by the connection's end alone, and tells the
+/// test as each wait starts and ends.
+struct UntilTheSocketEnds {
+    started: Mutex<std::sync::mpsc::Sender<()>>,
+    ended: Mutex<std::sync::mpsc::Sender<()>>,
+}
+
+impl ReplyTimer for UntilTheSocketEnds {
+    fn readable_within(
+        &self,
+        stream: &std::net::TcpStream,
+        _limit: Duration,
+    ) -> std::io::Result<bool> {
+        self.started.lock().unwrap().send(()).expect("the test reads the waits");
+        let waited = SocketTimer.readable_within(stream, Duration::from_secs(60 * 60));
+        // A failed test has stopped listening.
+        self.ended.lock().unwrap().send(()).ok();
+        waited
+    }
+}
+
+/// Closing casting ends a pairing that waits for the receiver's owner, so
+/// that the thread it waits on ends with the close.
+#[test]
+fn closing_casting_ends_a_pairing_waiting_for_the_owner() {
+    let (started_tx, started) = std::sync::mpsc::channel();
+    let (ended_tx, ended) = std::sync::mpsc::channel();
+    let timer = Arc::new(UntilTheSocketEnds {
+        started: Mutex::new(started_tx),
+        ended: Mutex::new(ended_tx),
+    });
+    let (runtime, controller, library, _tmp) =
+        test_controller_timing_replies_with(RendererDiscovery::reported(), timer);
+    set_casting(&runtime, &controller, &library, true);
+    start_discovery(&runtime, &controller);
+    // Dropped before the runtime, so the receiver closes its connection.
+    let (_release, released) = std::sync::mpsc::channel();
+    let port = listen_for_pair_setup(PairSetupScript::HoldFirstReply(released));
+    controller.renderer_found(reported_receiver(port, "0x0"));
+    let handle = runtime.handle().clone();
+    let casting = controller.clone();
+    let cast =
+        bae_util::test_spawn::thread(move || handle.block_on(casting.cast_to(RECEIVER, no_code())));
+    started.recv_timeout(HANG_GUARD).expect("the pairing waits for its reply");
+
+    runtime.block_on(controller.close());
+
+    ended.recv_timeout(HANG_GUARD).expect("the close ends the wait");
+    let cast = cast.join().unwrap();
+    assert!(matches!(cast, Err(CastError::CalledOff)), "{cast:?}");
+}
+
+/// A pairing whose PIN was sent runs to its end when casting closes, so the
+/// receiver keeps no pairing that this device dropped halfway.
+#[test]
+fn closing_casting_lets_a_pairing_whose_pin_was_sent_finish() {
+    let mut receiver = CodeReceiver::new(ReceiverCode::pins(&["4821"]));
+    let (proof_taken, proof) = std::sync::mpsc::channel();
+    let (release, released) = std::sync::mpsc::channel();
+    receiver.holds_proof = Some((proof_taken, released));
+    let casting = Casting::to(receiver, "0x204");
+    let handle = casting.runtime.handle().clone();
+    let casts = casting.controller.clone();
+    let cast = bae_util::test_spawn::thread(move || {
+        handle.block_on(casts.cast_to(RECEIVER, ScriptedPrompt::answering(&["4821"])))
+    });
+    proof.recv_timeout(HANG_GUARD).expect("the PIN's proof arrives");
+
+    casting.controller.end_setups();
+    release.send(()).unwrap();
+
+    let cast = cast.join().unwrap();
+    assert!(matches!(cast, Err(CastError::CalledOff)), "{cast:?}");
+    let Casting { runtime, controller, .. } = casting;
+    // Waits for the blocking thread the pairing runs on.
+    drop(runtime);
+    let kept = controller.device_secrets.device_secret(&pairing_secret_name(RECEIVER)).unwrap();
+    assert!(kept.is_some(), "the pairing was kept");
 }
 
 impl Casting<VerificationReceiver> {
