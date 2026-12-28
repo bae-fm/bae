@@ -46,11 +46,13 @@ struct LibrarySessionTests {
                 try Self.shows("Album 01", in: app.window)
             }
             #expect(Self.person(in: app) == "Person of first")
-            let released = Wait.release(
-                of: try #require(app.delegate.appService)
-            )
+            weak var first = try #require(app.delegate.appService)
             try await Self.switchToSecond(in: app)
-            try await Wait.until { released.value }
+            try await SnapshotTestSupport.untilReleased(
+                "the first library's AppService"
+            ) {
+                first
+            }
         }
     }
 

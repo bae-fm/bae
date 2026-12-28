@@ -16,7 +16,8 @@ extension SnapshotTestSupport {
     /// first gives the loop a turn. A release can need one that nothing else
     /// causes: what the loop autoreleases as it lets a block go stays in the
     /// pool around its turn until a source arrives (`PooledRunLoop`), and an
-    /// app at rest sends none.
+    /// app at rest sends none. A turn also ends in another idle, so the wait
+    /// sees a release on another thread, which wakes nothing.
     @MainActor
     static func untilReleased(
         _ name: @autoclosure () -> String,
