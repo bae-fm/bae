@@ -723,6 +723,12 @@ reason = "The Mac asks for a track's format, name and folder in one NSSavePanel,
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/media_session/media_session/media_control_service_tests.rs::a_skip_before_the_position_is_known_seeks_nowhere",
+]
+reason = "Linux's media controls ask for a skip from the current position, and the Mac's Now Playing controls offer a seek to a position only."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/membership/membership/people_page_change_tests.rs::a_picture_picked_during_another_change_leaves_the_controls_off",
 ]
 reason = "The Mac's file panel is modal, so no other change on the page starts while it is open."

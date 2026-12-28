@@ -305,6 +305,23 @@ fn a_seek_past_a_previews_end_reaches_core_as_it_is() {
 }
 
 #[test]
+fn a_skip_before_the_position_is_known_seeks_nowhere() {
+    let mut service = MediaControlService::default();
+    let calls = OwedAnswers::default();
+    let playback = FakePlayback { line: calls.clone(), ..Default::default() };
+    let preview_audio = FakePreviewAudio { line: calls.clone(), ..Default::default() };
+    service.apply_media(track("track-1", false), START);
+    let occurrence = service.current().unwrap().occurrence;
+    let skip = MediaCommand::SeekByMicros(10_000_000);
+    service.command(occurrence, skip, &playback, &preview_audio, START);
+    assert_eq!(calls.calls(), []);
+
+    apply_timeline(&mut service, line("track-1", 30_000, 0, true), START);
+    service.command(occurrence, skip, &playback, &preview_audio, START);
+    assert_eq!(calls.calls(), [RecordedCall::new("seek_by_ratio", "0.2")]);
+}
+
+#[test]
 fn remote_pause_and_play_set_the_state_asked() {
     let mut service = MediaControlService::default();
     let calls = OwedAnswers::default();

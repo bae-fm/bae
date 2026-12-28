@@ -81,8 +81,12 @@ impl Published {
     }
 
     fn position(&self) -> Time {
-        let position_ms =
-            self.playback.as_ref().map_or(0, |playback| playback.position_at(line_now_ms()));
+        // MPRIS has no unknown position, so the start stands until core tells a line.
+        let position_ms = self
+            .playback
+            .as_ref()
+            .and_then(|playback| playback.position_at(line_now_ms()))
+            .unwrap_or(0);
         Time::from_micros(position_ms.saturating_mul(1_000))
     }
 

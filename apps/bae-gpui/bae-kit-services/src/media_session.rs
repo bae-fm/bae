@@ -64,8 +64,9 @@ pub struct MediaPlayback {
 }
 
 impl MediaPlayback {
-    pub fn position_at(&self, now_ms: i64) -> i64 {
-        self.position.map_or(0, |position| position.position_at(now_ms, self.duration_ms))
+    /// Where playback is at `now_ms`, once core has told a line of its track or clip.
+    pub fn position_at(&self, now_ms: i64) -> Option<i64> {
+        self.position.map(|position| position.position_at(now_ms, self.duration_ms))
     }
 }
 
@@ -267,11 +268,14 @@ impl MediaControlService {
                     return;
                 };
                 let micros = if matches!(command, MediaCommand::SeekByMicros(_)) {
-                    active
-                        .published
-                        .position_at(now_ms)
-                        .saturating_mul(1_000)
-                        .saturating_add(micros)
+                    let Some(position) = active.published.position_at(now_ms) else {
+                        tracing::debug!(
+                            occurrence,
+                            "Ignoring a relative seek made before the position is known"
+                        );
+                        return;
+                    };
+                    position.saturating_mul(1_000).saturating_add(micros)
                 } else {
                     micros
                 };

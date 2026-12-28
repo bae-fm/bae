@@ -10325,8 +10325,10 @@ load or stall.
 The system's Play and Pause commands set the state of the player it shows.
 Next and Previous follow the library queue's availability, including while the
 preview plays (§7.2). Seeking requires a known positive duration and stays within
-the track or preview. Linux rejects a seek that names a different playback
-occurrence. The system receives media keys while bae handles Space in its
+the track or preview. A skip from the current position also needs that position:
+bae ignores one made before the first timeline update of the track or preview,
+while a seek to a position goes through. Linux rejects a seek that names a
+different playback occurrence. The system receives media keys while bae handles Space in its
 focused controls.
 
 Stopping playback clears the session's metadata and playback controls. When

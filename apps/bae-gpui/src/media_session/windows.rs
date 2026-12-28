@@ -356,7 +356,8 @@ fn timeline_for(
 ) -> windows::core::Result<SystemMediaTransportControlsTimelineProperties> {
     let timeline = SystemMediaTransportControlsTimelineProperties::new()?;
     let duration = playback.and_then(|playback| playback.duration_ms);
-    let position = playback.map_or(0, |playback| playback.position_at(line_now_ms()));
+    // A timeline has no unknown position, so the start stands until core tells a line.
+    let position = playback.and_then(|playback| playback.position_at(line_now_ms())).unwrap_or(0);
     let end = duration.and_then(|duration| i64::try_from(duration).ok()).unwrap_or(position);
     timeline.SetStartTime(ticks(0))?;
     timeline.SetMinSeekTime(ticks(0))?;
