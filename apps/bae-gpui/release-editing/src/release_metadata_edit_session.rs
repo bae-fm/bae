@@ -5,7 +5,7 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_validation_reason_key,
-    bridge_words::{DisplayError, LocalizedFailure},
+    bridge_words::{BridgeErrorDetails, DisplayError, LocalizedFailure},
     diagnostics::warn_unsent_write,
     diagnostics::BugReports,
     strings::Strings,
@@ -401,9 +401,11 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
     ) {
         for answer in command.run(shown).await {
             match answer {
+                Err(error) if !error.is_silent() => {
+                    session.update(cx, |session, cx| session.fail(&error, cx))
+                }
                 // A cancelled call and a closing runtime end the wait.
-                Ok(()) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
-                Err(error) => session.update(cx, |session, cx| session.fail(&error, cx)),
+                Ok(()) | Err(_) => {}
             }
         }
     }

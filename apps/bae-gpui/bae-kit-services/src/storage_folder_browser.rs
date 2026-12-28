@@ -2,8 +2,10 @@ use std::{future::Future, pin::Pin, rc::Rc};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayName, strings::Strings, text, BridgeCloudProvider, BridgeError,
-    BridgeStorageFailure, BridgeStorageFolder, BridgeStorageLocation,
+    bridge_words::{BridgeErrorDetails, DisplayName},
+    strings::Strings,
+    text, BridgeCloudProvider, BridgeError, BridgeStorageFailure, BridgeStorageFolder,
+    BridgeStorageLocation,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{Context, EventEmitter, Task};
@@ -279,7 +281,7 @@ impl StorageFolderBrowser {
                 browser.task = None;
                 match answer {
                     Ok(value) => apply(browser, value, cx),
-                    Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
+                    Err(error) if error.is_silent() => {}
                     Err(error)
                         if making
                             && matches!(

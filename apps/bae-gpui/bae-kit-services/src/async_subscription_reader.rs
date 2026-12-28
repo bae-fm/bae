@@ -1,6 +1,6 @@
 use std::{future::Future, rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::BridgeError;
+use bae_gpui_bae_kit::{bridge_words::BridgeErrorDetails, BridgeError};
 use bae_gpui_bae_kit_store::{
     PendingAnswer, PulledSubscription, PulledValues, ScreenSubscription, SubscriptionEnd,
     UnansweredCount,
@@ -81,7 +81,7 @@ impl<V: PartialEq + 'static> AsyncSubscriptionReader<V> {
                             |_| {},
                             move |error| on_cancel_error(error),
                         ),
-                        Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
+                        Err(error) if error.is_silent() => {}
                         Err(error) => {
                             slot(owner).answer.receive(Err(error.clone()), |_| {});
                             on_error(owner, error, cx);
@@ -95,8 +95,8 @@ impl<V: PartialEq + 'static> AsyncSubscriptionReader<V> {
             }
             if let Some(Ok(source)) = answer {
                 match source.cancel().await {
-                    Ok(()) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
-                    Err(error) => late_cancel_error(error),
+                    Err(error) if !error.is_silent() => late_cancel_error(error),
+                    Ok(()) | Err(_) => {}
                 }
             }
         })

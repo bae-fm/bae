@@ -1,7 +1,9 @@
 use std::{future::Future, marker::PhantomData, sync::Arc};
 
+use bae_gpui_bae_kit::{
+    bridge_words::BridgeErrorDetails, BridgeError, BridgeHost, BridgeLibrarySetup, OpenedLibrary,
+};
 use bae_gpui_bae_kit::{diagnostics::BugReports, unless_released::UpdateUnlessReleased};
-use bae_gpui_bae_kit::{BridgeError, BridgeHost, BridgeLibrarySetup, OpenedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{Context, EventEmitter, Task};
 
@@ -115,7 +117,7 @@ impl<P: PreparedLibrary> CreateLibraryForm<P> {
                         cx.emit(prepared);
                         CreateState::Created
                     }
-                    Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => CreateState::Editing,
+                    Err(error) if error.is_silent() => CreateState::Editing,
                     Err(error) => CreateState::Failed(error),
                 };
                 cx.notify();

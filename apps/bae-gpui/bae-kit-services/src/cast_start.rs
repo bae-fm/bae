@@ -13,7 +13,7 @@ use bae_bridge_playback::{
 };
 use bae_bridge_shared::bridge_error_category_airplay_refusal;
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
-use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
+use bae_gpui_bae_kit::{bridge_words::BridgeErrorDetails, BridgeError, BridgeErrorCategory};
 use bae_gpui_bae_kit_store::{await_answer, PendingAnswer, UnansweredCount};
 use gpui::{App, Context, Task};
 
@@ -256,7 +256,7 @@ impl CastStart {
     fn end(&mut self, attempt: Attempt, outcome: Result<(), BridgeError>, cx: &mut Context<Self>) {
         self.last = match outcome {
             Ok(()) => LastCast::Started(attempt),
-            Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => LastCast::Idle,
+            Err(error) if error.is_silent() => LastCast::Idle,
             Err(error) => match receiver_refusal(&error) {
                 Some(refusal) => LastCast::Refused(refusal),
                 None => {

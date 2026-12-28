@@ -2,7 +2,8 @@ use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    BridgeAddDevice, BridgeAddDeviceEnd, BridgeAddDeviceRequest, BridgeAddDeviceStatus, BridgeError,
+    bridge_words::BridgeErrorDetails, BridgeAddDevice, BridgeAddDeviceEnd, BridgeAddDeviceRequest,
+    BridgeAddDeviceStatus, BridgeError,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{App, Context, Entity, EventEmitter, Task};
@@ -178,9 +179,7 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> AddDevicePairing<C, R> {
                             && matches!(model.phase, AddDevicePhase::Starting)
                         {
                             model.phase = match error {
-                                BridgeError::Cancelled | BridgeError::ShuttingDown => {
-                                    AddDevicePhase::Closed
-                                }
+                                error if error.is_silent() => AddDevicePhase::Closed,
                                 error => AddDevicePhase::Failed(error),
                             };
                             cx.notify();
@@ -231,7 +230,7 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> AddDevicePairing<C, R> {
                 changed
             }
             // A cancelled read shows nothing.
-            Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => false,
+            Err(error) if error.is_silent() => false,
             Err(error) => {
                 let changed = started.read_error.as_ref() != Some(&error);
                 started.read_error = Some(error);
@@ -260,8 +259,8 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> AddDevicePairing<C, R> {
         let mut command = self.unanswered.command();
         let answer = cx.spawn(async move |owner, cx| {
             let decision = match command.run(decide).await {
-                Ok(()) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => Decision::Idle,
-                Err(error) => Decision::Failed(error),
+                Err(error) if !error.is_silent() => Decision::Failed(error),
+                Ok(()) | Err(_) => Decision::Idle,
             };
             owner.update_unless_released(cx, |model, cx| {
                 // Closing Add device drops this task, so the pairing that asked is still started.

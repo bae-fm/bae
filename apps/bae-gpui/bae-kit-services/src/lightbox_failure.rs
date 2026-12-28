@@ -1,5 +1,5 @@
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, LocalizedFailure},
+    bridge_words::{BridgeErrorDetails, DisplayError, LocalizedFailure},
     strings::Strings,
     BridgeError,
 };
@@ -20,7 +20,7 @@ impl LightboxFailure {
     /// cancelled or that ended as the library closes.
     pub fn from_image(error: ImageFailure) -> Option<Self> {
         match error {
-            ImageFailure::Read(BridgeError::Cancelled | BridgeError::ShuttingDown) => None,
+            ImageFailure::Read(error) if error.is_silent() => None,
             ImageFailure::Read(error) => Some(Self::Read(error)),
             ImageFailure::Decode(cause) => Some(Self::Undecodable(cause)),
         }

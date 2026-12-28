@@ -1,7 +1,9 @@
 use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
-use bae_gpui_bae_kit::{BridgeError, BridgeRestoreCodeShare, CancellableTaskSlot};
+use bae_gpui_bae_kit::{
+    bridge_words::BridgeErrorDetails, BridgeError, BridgeRestoreCodeShare, CancellableTaskSlot,
+};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::Context;
 
@@ -47,9 +49,7 @@ impl RestoreCodeReveal {
             cx.spawn(async move |owner, cx| {
                 let state = match command.run(calls.generate_restore_code()).await {
                     Ok(share) => RestoreCodeState::Masked(share),
-                    Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {
-                        RestoreCodeState::Closed
-                    }
+                    Err(error) if error.is_silent() => RestoreCodeState::Closed,
                     Err(error) => RestoreCodeState::Failed(error),
                 };
                 owner.update_unless_released(cx, |model, cx| {

@@ -2,9 +2,9 @@ use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    diagnostics::error_failed_call, BridgeError, BridgeSetupCancellation, BridgeStorageSetup,
-    BridgeStorageSetupChange, BridgeStorageSetupProgress, BridgeStorageSetupRun,
-    BridgeStorageSetupStream,
+    bridge_words::BridgeErrorDetails, diagnostics::error_failed_call, BridgeError,
+    BridgeSetupCancellation, BridgeStorageSetup, BridgeStorageSetupChange,
+    BridgeStorageSetupProgress, BridgeStorageSetupRun, BridgeStorageSetupStream,
 };
 use bae_gpui_bae_kit_store::{
     pulled, FastStream, LatestFeed, LatestSource, LatestStream, PulledValues, ScreenSubscription,
@@ -168,7 +168,7 @@ impl StorageSetupRunner {
         let cancelling = self.running.take().is_some_and(|running| running.cancelling);
         match answer {
             Ok(setup) => cx.emit(StorageSetupEnd::Connected(setup)),
-            Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
+            Err(error) if error.is_silent() => {}
             // The person cancelled, so nothing says how the call ended.
             Err(error) if cancelling => {
                 tracing::debug!(?error, "A cancelled storage setup failed");

@@ -8,10 +8,10 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, LocalizedFailure},
+    bridge_words::{BridgeErrorDetails, DisplayError, LocalizedFailure},
     diagnostics, path_bytes,
     strings::Strings,
-    text, BridgeError,
+    text,
 };
 use bae_gpui_bae_kit_services::ImportAnswer;
 use gpui::{App, Entity, Window, WindowId};
@@ -161,8 +161,7 @@ impl ImportFolderEntry {
         // Detached, so that closing the window or ending the drop that named the folder doesn't
         // stop an add the person asked for. The way to take an add back is to remove the folder.
         cx.spawn(async move |cx| match add.await {
-            Ok(()) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
-            Err(error) => cx.update(|cx| {
+            Err(error) if !error.is_silent() => cx.update(|cx| {
                 let strings = strings.read(cx);
                 let context = text!(strings, Localizable, "Could not add folder");
                 let shown = error
@@ -172,6 +171,7 @@ impl ImportFolderEntry {
                     ui.update(cx, |ui, cx| ui.show_error(window, shown, None, cx));
                 }
             }),
+            Ok(()) | Err(_) => {}
         })
         .detach();
     }

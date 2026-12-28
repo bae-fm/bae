@@ -366,10 +366,7 @@ impl ImageRequest {
         let request = Self { answer: self.answer.clone() };
         cx.spawn(async move |leaf, cx| {
             let result = request.result().await;
-            if !matches!(
-                result,
-                Err(ImageFailure::Read(BridgeError::Cancelled | BridgeError::ShuttingDown))
-            ) {
+            if !matches!(&result, Err(ImageFailure::Read(read)) if read.is_silent()) {
                 leaf.update_unless_released(cx, |leaf, cx| receive(leaf, result, cx));
             }
             drop(request);

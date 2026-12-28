@@ -462,7 +462,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
                 self.report_broken_promise("Library setup returned a saved-code result", cx);
                 return;
             }
-            Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => CodeStep::Entering,
+            Err(error) if error.is_silent() => CodeStep::Entering,
             Err(error) => {
                 self.show_error(error, cx);
                 return;
@@ -486,9 +486,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
                 form.update_unless_released(cx, |form, cx| {
                     match answer {
                         Ok(value) => apply(form, value, cx),
-                        Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {
-                            form.step = CodeStep::Entering
-                        }
+                        Err(error) if error.is_silent() => form.step = CodeStep::Entering,
                         Err(error) => form.show_error(error, cx),
                     }
                     cx.notify();

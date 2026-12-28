@@ -1,8 +1,9 @@
 //! Resetting a copy of a library that core found behind another installation of its device.
 
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayError, strings::Strings, BridgeCopyResetNotice, BridgeError,
-    BridgeMessage, BridgeSyncResetCause,
+    bridge_words::{BridgeErrorDetails, DisplayError},
+    strings::Strings,
+    BridgeCopyResetNotice, BridgeMessage, BridgeSyncResetCause,
 };
 use bae_gpui_bae_kit::{diagnostics::AppBug, unless_released::UpdateUnlessReleased};
 use bae_gpui_bae_kit_services::{LibraryBootstrapHost, LibraryCalls, ResetLibrary};
@@ -62,7 +63,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                         root.reporter.bug_reports().report("Reset a copy that is behind", detail);
                     }
                 },
-                Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => tracing::debug!(
+                Err(error) if error.is_silent() => tracing::debug!(
                     target: "bae_gpui",
                     "The library closed or bae shut down before core decided on a copy reset"
                 ),

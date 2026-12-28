@@ -369,11 +369,7 @@ impl<I: Importer> CandidatePicks<I> {
                 self.picks.remove(key);
                 cx.emit(PickEnded::Applied { key: key.to_vec() });
             }
-            Ok(BridgePaneOutcome::Failed)
-            | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {
-                self.picks.remove(key);
-            }
-            Err(error) => match release {
+            Err(error) if !error.is_silent() => match release {
                 Some(release) => match row_error(&error, self.strings.read(cx)) {
                     Some(error) => {
                         cx.emit(PickEnded::Refused { key: key.to_vec(), error: error.clone() });
@@ -388,6 +384,9 @@ impl<I: Importer> CandidatePicks<I> {
                     (self.report)(error, cx);
                 }
             },
+            Ok(BridgePaneOutcome::Failed) | Err(_) => {
+                self.picks.remove(key);
+            }
         }
         cx.notify();
     }

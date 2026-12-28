@@ -2,7 +2,7 @@ use std::{collections::BTreeSet, rc::Rc};
 
 use bae_gpui_bae_kit::{
     bridge_candidate_key_text,
-    bridge_words::{DisplayError, LocalizedFailure},
+    bridge_words::{BridgeErrorDetails, DisplayError, LocalizedFailure},
     diagnostics::BugReports,
     strings::Strings,
     BridgeCandidateAction, BridgeError, BridgeImportListRequest, BridgeSelectionActionFailure,
@@ -634,7 +634,7 @@ impl ImportSelection {
                 match answer {
                     Ok(Some(Ok(result))) => take(selection, Some(result), cx),
                     Ok(None) => take(selection, None, cx),
-                    Ok(Some(Err(BridgeError::Cancelled | BridgeError::ShuttingDown))) => {}
+                    Ok(Some(Err(error))) if error.is_silent() => {}
                     Ok(Some(Err(error))) | Err(error) => {
                         (selection.report)(error, cx);
                         take(selection, None, cx);

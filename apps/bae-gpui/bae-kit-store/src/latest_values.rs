@@ -8,6 +8,7 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
+    bridge_words::BridgeErrorDetails,
     diagnostics::{AppBug, BugReports},
     BridgeActivityBar, BridgeActivityLine, BridgeBootstrapStep, BridgeClosingProgress,
     BridgeDownloadTransferProgress, BridgeError, BridgeErrorCategory, BridgeFastValue,
@@ -203,7 +204,7 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
                             }
                         }
                     }),
-                    Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => break,
+                    Err(error) if error.is_silent() => break,
                     Err(error) => app.update(|cx| on_error(error, cx)),
                 }
                 if on_end.is_cancelled() {

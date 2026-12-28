@@ -1,6 +1,8 @@
 //! Closing the open library: for another request, for the window's close and for the quit.
 use std::sync::Arc;
 
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+use bae_gpui_bae_kit::bridge_words::BridgeErrorDetails;
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{text, BridgeError};
 use bae_gpui_bae_kit_services::{LibraryBootstrapHost, LibrarySessionHandle};
@@ -129,16 +131,14 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 let then_close = cx.spawn(async move |weak, cx| {
                     let result = saving.await;
                     weak.update_unless_released(cx, |root, cx| match result {
-                        // A save that its library's close cancelled is no failure.
-                        Ok(()) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {
-                            root.request(LibraryRequest::CloseWindow(window), cx)
-                        }
-                        Err(error) => {
+                        Err(error) if !error.is_silent() => {
                             log_failure("Save playback before quitting", &error);
                             root.stop_closing_window(cx);
                             root.report_close_failure(&error, cx);
                             root.reset_copy_behind(cx);
                         }
+                        // A save that its library's close cancelled is no failure.
+                        Ok(()) | Err(_) => root.request(LibraryRequest::CloseWindow(window), cx),
                     });
                 });
                 let saving = WindowClose::Saving { _then_close: then_close };

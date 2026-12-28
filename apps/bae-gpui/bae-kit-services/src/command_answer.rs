@@ -1,7 +1,7 @@
 use std::future::Future;
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
-use bae_gpui_bae_kit::BridgeError;
+use bae_gpui_bae_kit::{bridge_words::BridgeErrorDetails, BridgeError};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{App, Context, Task};
 
@@ -113,7 +113,7 @@ pub fn answer_while_current<T: 'static, V: 'static>(
 /// What a command's result answers; none once the closing library ended the command.
 fn answer_of<V>(result: Result<V, BridgeError>) -> Option<Result<V, BridgeError>> {
     match result {
-        Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => None,
+        Err(error) if error.is_silent() => None,
         answer => Some(answer),
     }
 }

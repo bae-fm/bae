@@ -460,11 +460,11 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
                     end.await
                 });
                 match ended.await {
-                    Ok(()) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
-                    Err(error) => {
+                    Err(error) if !error.is_silent() => {
                         let bug = AppBug::of_error("Ending the pairing failed", &error);
                         reporter.report("End adding a device", bug);
                     }
+                    Ok(()) | Err(_) => {}
                 }
             })
             .detach();

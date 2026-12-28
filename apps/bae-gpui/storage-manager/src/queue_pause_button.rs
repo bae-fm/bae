@@ -1,6 +1,6 @@
 use std::{future::Future, pin::Pin, rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::{text, theme::GpuiThemeIcon, BridgeError};
+use bae_gpui_bae_kit::{bridge_words::BridgeErrorDetails, text, theme::GpuiThemeIcon, BridgeError};
 use bae_gpui_bae_kit_services::{Downloads, Sync};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{control::Control, view_work_counter::ViewWorkCounter, ButtonAction};
@@ -66,8 +66,8 @@ impl QueuePauses {
         let on_error = self.on_error.clone();
         cx.spawn(async move |cx| {
             match command.run(call).await {
-                Ok(()) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
-                Err(error) => cx.update(|cx| on_error(error, cx)),
+                Err(error) if !error.is_silent() => cx.update(|cx| on_error(error, cx)),
+                Ok(()) | Err(_) => {}
             }
             drop(command);
         })

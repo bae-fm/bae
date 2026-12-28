@@ -1,7 +1,9 @@
 use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
-use bae_gpui_bae_kit::{BridgeAccessKeyOutcome, BridgeCancellation, BridgeError};
+use bae_gpui_bae_kit::{
+    bridge_words::BridgeErrorDetails, BridgeAccessKeyOutcome, BridgeCancellation, BridgeError,
+};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::Context;
 
@@ -112,9 +114,7 @@ impl S3KeyReplacement {
         cx.spawn(async move |owner, cx| {
             let outcome = match command.run(check).await {
                 Ok(outcome) => outcome,
-                Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {
-                    BridgeAccessKeyOutcome::Cancelled
-                }
+                Err(error) if error.is_silent() => BridgeAccessKeyOutcome::Cancelled,
                 Err(error) => BridgeAccessKeyOutcome::Failed { error },
             };
             owner.update_unless_released(cx, |model, cx| model.finish(request, outcome, cx));

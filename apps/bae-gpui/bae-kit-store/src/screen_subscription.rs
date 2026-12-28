@@ -177,8 +177,8 @@ impl ScreenSubscription {
         let cancel = Box::new(move || {
             executor.spawn(async move {
                 match source.cancel().await {
-                    Ok(()) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
-                    Err(error) => on_cancel_error(error),
+                    Err(error) if !error.is_silent() => on_cancel_error(error),
+                    Ok(()) | Err(_) => {}
                 }
             })
         });

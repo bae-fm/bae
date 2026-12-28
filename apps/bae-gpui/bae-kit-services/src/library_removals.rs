@@ -2,8 +2,9 @@ use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    AppHandle, BridgeError, BridgeHost, BridgeLibrary, BridgeLibraryClosing, BridgeLibraryOpening,
-    BridgeLibraryRemoval, BridgeLibraryState, BridgeOpenError, BridgeUnfinishedRemoval,
+    bridge_words::BridgeErrorDetails, AppHandle, BridgeError, BridgeHost, BridgeLibrary,
+    BridgeLibraryClosing, BridgeLibraryOpening, BridgeLibraryRemoval, BridgeLibraryState,
+    BridgeOpenError, BridgeUnfinishedRemoval,
 };
 use gpui::{App, Context, EventEmitter, Task};
 
@@ -229,7 +230,7 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
                         library,
                         loss: RemovalLoss::Counted { holds_unsent },
                     }),
-                    Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => RemovalState::Idle,
+                    Err(error) if error.is_silent() => RemovalState::Idle,
                     Err(error) => {
                         tracing::error!(?error, "Could not count what a removal would lose");
                         RemovalState::Failed(FailedRemoval { library, error, retry: Retry::Ask })

@@ -4,7 +4,8 @@ use std::rc::Weak;
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::LibraryStateWords, BridgeError, BridgeLibraryListing, BridgeLibraryState,
+    bridge_words::{BridgeErrorDetails, LibraryStateWords},
+    BridgeError, BridgeLibraryListing, BridgeLibraryState,
 };
 use bae_gpui_bae_kit_services::LibraryBootstrapHost;
 use bae_gpui_services::{desktop_services::DesktopServices, load_error::LoadError};
@@ -49,7 +50,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             return None;
         }
         weak.update(cx, |root, cx| match answer {
-            Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {
+            Err(error) if error.is_silent() => {
                 tracing::debug!(
                     target: "bae_gpui",
                     "The library listing ended with no answer, so no library opens"
