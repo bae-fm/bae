@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     BridgeSelectionActionProgress, BridgeSelectionSummary,
 };
 use bae_gpui_bae_kit_services::{
-    answer_command, CommandAnswer, ImportAnswer, ImportErrorReporter, ImportKeys, ImportListHandle,
+    answer_command, ImportAnswer, ImportErrorReporter, ImportKeys, ImportListHandle,
     ImportSelectionQuery,
 };
 use bae_gpui_bae_kit_store::{
@@ -520,8 +520,8 @@ impl ImportSelection {
         let task = answer_command(&self.count, answer, cx, move |selection, answer, cx| {
             selection.keys_read = None;
             let keys = match answer {
-                CommandAnswer::Returned(keys) => Some(keys),
-                CommandAnswer::Failed(error) => {
+                Ok(keys) => Some(keys),
+                Err(error) => {
                     (selection.report)(error, cx);
                     None
                 }
@@ -631,12 +631,10 @@ impl ImportSelection {
             move |selection, answer, cx| {
                 selection.command = None;
                 match answer {
-                    CommandAnswer::Returned(Some(Ok(result))) => take(selection, Some(result), cx),
-                    CommandAnswer::Returned(None) => take(selection, None, cx),
-                    CommandAnswer::Returned(Some(Err(
-                        BridgeError::Cancelled | BridgeError::ShuttingDown,
-                    ))) => {}
-                    CommandAnswer::Returned(Some(Err(error))) | CommandAnswer::Failed(error) => {
+                    Ok(Some(Ok(result))) => take(selection, Some(result), cx),
+                    Ok(None) => take(selection, None, cx),
+                    Ok(Some(Err(BridgeError::Cancelled | BridgeError::ShuttingDown))) => {}
+                    Ok(Some(Err(error))) | Err(error) => {
                         (selection.report)(error, cx);
                         take(selection, None, cx);
                     }

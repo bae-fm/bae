@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{Context, Entity, Subscription, Task};
 
-use crate::{answer_command, CommandAnswer, LibraryHost, LibraryRemovalHost, LibraryRemovals};
+use crate::{answer_command, LibraryHost, LibraryRemovalHost, LibraryRemovals};
 
 #[derive(Clone)]
 pub enum LibraryListing {
@@ -117,10 +117,6 @@ impl WelcomeListings {
         let (reading, failure) = async_channel::bounded(1);
         self.read.replace(|| {
             answer_command(unanswered, query, cx, move |list, answer, cx| {
-                let answer = match answer {
-                    CommandAnswer::Returned(listing) => Ok(listing),
-                    CommandAnswer::Failed(error) => Err(error),
-                };
                 match (&answer, failed, &list.state) {
                     (Ok(listing), ..) => list.state = LibraryListing::Listed(listing.clone()),
                     (Err(_), FailedRead::KeepsList, LibraryListing::Listed(kept))
@@ -159,10 +155,7 @@ impl LibraryStandingRead {
         self.answer = None;
         self.read.replace(|| {
             answer_command(unanswered, host.library_standing(id), cx, |read, answer, cx| {
-                read.answer = Some(match answer {
-                    CommandAnswer::Returned(standing) => Ok(standing),
-                    CommandAnswer::Failed(error) => Err(error),
-                });
+                read.answer = Some(answer);
                 cx.notify();
             })
         });

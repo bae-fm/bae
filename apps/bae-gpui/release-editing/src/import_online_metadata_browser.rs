@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     BridgeCandidateStage, BridgeConfig, BridgeError, BridgeImportCandidateHead, BridgePressingLink,
 };
-use bae_gpui_bae_kit_services::{send_command, CandidateIdentifyReads, CommandAnswer, ImageCore};
+use bae_gpui_bae_kit_services::{send_command, CandidateIdentifyReads, ImageCore};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, WindowAction};
 use bae_gpui_components::OpenWebPage;
@@ -386,8 +386,8 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
         let selection = self.parts.selection.clone();
         let on_error = self.parts.on_error.clone();
         send_command(&self.parts.unanswered, command, cx, move |answer, cx| match answer {
-            CommandAnswer::Returned(()) => move_pane_of(&selection, &key, PaneMove::Draft, cx),
-            CommandAnswer::Failed(error) => on_error(error, cx),
+            Ok(()) => move_pane_of(&selection, &key, PaneMove::Draft, cx),
+            Err(error) => on_error(error, cx),
         });
     }
 }

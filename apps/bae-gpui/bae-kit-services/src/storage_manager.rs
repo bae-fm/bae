@@ -13,7 +13,7 @@ use gpui::{App, AppContext, Context, Entity, Pixels, Subscription, Task};
 
 use crate::{
     answer_command, answer_while_current, counted_find, list_answers, BridgeListQueries,
-    CommandAnswer, LibraryListCount, ListAnchor, ListReadFailed, PaginatedList,
+    LibraryListCount, ListAnchor, ListReadFailed, PaginatedList,
 };
 
 type StorageList = PaginatedList<BridgeStorageRow, BridgeTransfersListCountExtra>;
@@ -469,8 +469,8 @@ impl StorageManagerStore {
         let read = answer_command(&self.unanswered, ids, cx, |store, answer, cx| {
             store.ids_read = None;
             match answer {
-                CommandAnswer::Returned(ids) => store.pick(None, ids.into_iter().collect(), cx),
-                CommandAnswer::Failed(error) => (store.on_error)(error),
+                Ok(ids) => store.pick(None, ids.into_iter().collect(), cx),
+                Err(error) => (store.on_error)(error),
             }
         });
         self.ids_read = Some(IdsRead::All { _read: read });
@@ -589,13 +589,13 @@ impl StorageManagerStore {
                 }
             };
             match answer {
-                CommandAnswer::Returned(ids) => {
+                Ok(ids) => {
                     store.set_selection(ids.into_iter().collect(), cx);
                     if let Some(next) = next {
                         store.read_range(anchor, next, cx);
                     }
                 }
-                CommandAnswer::Failed(error) => (store.on_error)(error),
+                Err(error) => (store.on_error)(error),
             }
         });
         self.ids_read = Some(IdsRead::Range { _read: read, next: None });

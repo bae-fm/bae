@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
     BridgeError, HeldWhileWriting,
 };
 use bae_gpui_bae_kit_services::{
-    answer_command, CastStore, CommandAnswer, Playback, PlaybackLevel, PlaybackStore,
+    answer_command, CastStore, Playback, PlaybackLevel, PlaybackStore,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
@@ -133,7 +133,7 @@ impl<P: Playback> GpuiVolumeSlider<P> {
         let write = self.playback.clone().set_volume(volume);
         answer_command(&self.unanswered, write, cx, |view, answer, cx| {
             HeldWhileWriting::end(&mut view.held);
-            if let CommandAnswer::Failed(error) = answer {
+            if let Err(error) = answer {
                 (view.on_error)(error, cx);
             }
             view.show_level(cx);

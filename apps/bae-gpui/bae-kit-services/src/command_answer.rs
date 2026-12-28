@@ -5,16 +5,11 @@ use bae_gpui_bae_kit::BridgeError;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{App, Context, Task};
 
-pub enum CommandAnswer<V> {
-    Returned(V),
-    Failed(BridgeError),
-}
-
 pub fn answer_command<T: 'static, V: 'static>(
     count: &UnansweredCount,
     command: impl Future<Output = Result<V, BridgeError>> + 'static,
     cx: &Context<T>,
-    receive: impl FnOnce(&mut T, CommandAnswer<V>, &mut Context<T>) + 'static,
+    receive: impl FnOnce(&mut T, Result<V, BridgeError>, &mut Context<T>) + 'static,
 ) -> Task<()> {
     let mut sent = count.command();
     cx.spawn(async move |owner, cx| {
@@ -30,7 +25,7 @@ pub fn send_command<V: 'static>(
     count: &UnansweredCount,
     command: impl Future<Output = Result<V, BridgeError>> + 'static,
     cx: &App,
-    receive: impl FnOnce(CommandAnswer<V>, &mut App) + 'static,
+    receive: impl FnOnce(Result<V, BridgeError>, &mut App) + 'static,
 ) {
     let mut sent = count.command();
     cx.spawn(async move |cx| {
@@ -51,7 +46,7 @@ pub fn report_command<V: 'static>(
     report: impl FnOnce(BridgeError, &mut App) + 'static,
 ) {
     send_command(count, command, cx, |answer, cx| {
-        if let CommandAnswer::Failed(error) = answer {
+        if let Err(error) = answer {
             report(error, cx);
         }
     });
@@ -93,8 +88,8 @@ pub fn counted_find<T: 'static, V: 'static>(
 ) -> Task<Option<V>> {
     let mut sent = count.command();
     cx.spawn(async move |owner, cx| match answer_of(sent.run(find).await)? {
-        CommandAnswer::Returned(found) => found,
-        CommandAnswer::Failed(error) => {
+        Ok(found) => found,
+        Err(error) => {
             owner.update_unless_released(cx, |owner, cx| report(owner, error, cx));
             None
         }
@@ -116,11 +111,10 @@ pub fn answer_while_current<T: 'static, V: 'static>(
 }
 
 /// What a command's result answers; none once the closing library ended the command.
-fn answer_of<V>(result: Result<V, BridgeError>) -> Option<CommandAnswer<V>> {
+fn answer_of<V>(result: Result<V, BridgeError>) -> Option<Result<V, BridgeError>> {
     match result {
-        Ok(value) => Some(CommandAnswer::Returned(value)),
         Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => None,
-        Err(error) => Some(CommandAnswer::Failed(error)),
+        answer => Some(answer),
     }
 }
 

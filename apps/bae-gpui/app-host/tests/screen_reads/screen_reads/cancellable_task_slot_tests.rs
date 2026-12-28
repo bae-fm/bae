@@ -1,5 +1,5 @@
 use bae_gpui_bae_kit::{BridgeError, CancellableTaskSlot};
-use bae_gpui_bae_kit_services::{answer_command, CommandAnswer};
+use bae_gpui_bae_kit_services::answer_command;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{AppContext, Entity, TestAppContext};
 
@@ -22,10 +22,7 @@ fn replace(
                 async move { receive.recv().await.unwrap() },
                 cx,
                 |state, answer, _| {
-                    state.result = Some(match answer {
-                        CommandAnswer::Returned(value) => Ok(value),
-                        CommandAnswer::Failed(error) => Err(error),
-                    });
+                    state.result = Some(answer);
                 },
             )
         });

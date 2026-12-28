@@ -1,7 +1,7 @@
 use std::{collections::BTreeSet, future::Future};
 
 use bae_gpui_bae_kit::{BridgeError, CancellableTaskSlot};
-use bae_gpui_bae_kit_services::{answer_command, AlbumCard, CommandAnswer};
+use bae_gpui_bae_kit_services::{answer_command, AlbumCard};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::Context;
 
@@ -57,14 +57,14 @@ impl<Anchor: AsRef<str> + Clone + 'static> RangeSelection<Anchor> {
         self.range.replace(|| {
             answer_command(count, read(anchor, target), cx, move |selection, answer, cx| {
                 match answer {
-                    CommandAnswer::Returned(ids) => {
+                    Ok(ids) => {
                         let before = selection.ids.len();
                         selection.ids.extend(ids);
                         if selection.ids.len() != before {
                             cx.notify();
                         }
                     }
-                    CommandAnswer::Failed(error) => on_error(error, cx),
+                    Err(error) => on_error(error, cx),
                 }
             })
         });
