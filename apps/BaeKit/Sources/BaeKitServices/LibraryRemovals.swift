@@ -207,44 +207,6 @@ public final class LibraryRemovals {
         }
     }
 
-    /// Start removing a library that isn't open, once the person confirmed
-    /// `loss`, and return the removal's task, which a caller awaits to know
-    /// when it ended. A library that opens is opened to leave its store; one
-    /// that can't is removed without opening. The removal runs to its end
-    /// even when no caller waits.
-    @discardableResult
-    public func remove(
-        closedLibrary library: BridgeLibrary,
-        losing loss: RemovalLoss
-    ) -> Task<Void, Never> {
-        let libraryId = library.id
-        switch loss {
-        case .counted:
-            let progress = makeOpenProgress()
-            return run(library, retry: .remove(loss), opening: progress) {
-                steps in
-                try await self.removeClosed(
-                    libraryId,
-                    progress.opening,
-                    steps.closing
-                )
-            }
-        case .uncounted:
-            return run(library, retry: .remove(loss)) { steps in
-                try await self.removeUnopenable(libraryId, steps.closing)
-            }
-        }
-    }
-
-    /// Start finishing the removal of a library whose removal stopped
-    /// partway, which never opens again, and return its task.
-    @discardableResult
-    public func finishRemoving(library: BridgeLibrary) -> Task<Void, Never> {
-        run(library, retry: .finish) { steps in
-            try await self.finishDeletion(library.id, steps.closing)
-        }
-    }
-
     /// Run one removal of `library`, its steps on the library's row, and
     /// note how it ended; a failure is kept as `failed` with `retry`.
     /// Returns the removal's task, which runs to the end.
@@ -357,6 +319,47 @@ public final class LibraryRemovals {
         }
         self.task = task
         return task
+    }
+}
+
+// The removals that a person starts where libraries are listed.
+extension LibraryRemovals {
+    /// Start removing a library that isn't open, once the person confirmed
+    /// `loss`, and return the removal's task, which a caller awaits to know
+    /// when it ended. A library that opens is opened to leave its store; one
+    /// that can't is removed without opening. The removal runs to its end
+    /// even when no caller waits.
+    @discardableResult
+    public func remove(
+        closedLibrary library: BridgeLibrary,
+        losing loss: RemovalLoss
+    ) -> Task<Void, Never> {
+        let libraryId = library.id
+        switch loss {
+        case .counted:
+            let progress = makeOpenProgress()
+            return run(library, retry: .remove(loss), opening: progress) {
+                steps in
+                try await self.removeClosed(
+                    libraryId,
+                    progress.opening,
+                    steps.closing
+                )
+            }
+        case .uncounted:
+            return run(library, retry: .remove(loss)) { steps in
+                try await self.removeUnopenable(libraryId, steps.closing)
+            }
+        }
+    }
+
+    /// Start finishing the removal of a library whose removal stopped
+    /// partway, which never opens again, and return its task.
+    @discardableResult
+    public func finishRemoving(library: BridgeLibrary) -> Task<Void, Never> {
+        run(library, retry: .finish) { steps in
+            try await self.finishDeletion(library.id, steps.closing)
+        }
     }
 }
 
