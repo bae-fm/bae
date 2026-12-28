@@ -1,27 +1,3 @@
-macro_rules! detail {
-    ($source:expr, $id:expr) => {{
-        let source = $source;
-        source.set_id($id)?;
-        let control = source.clone();
-        let cancel = source.clone();
-        Ok(crate::KeyedDetailQuery {
-            set_id: Box::new(move |id| control.set_id(id)),
-            values: bae_gpui_bae_kit_store::PulledValues::new(
-                move || {
-                    let read = source.clone();
-                    async move {
-                        let answer = read.next().await?;
-                        Ok(crate::KeyedDetailDelivery { id: answer.id, value: answer.value })
-                    }
-                },
-                move || cancel.clone().cancel(),
-            ),
-        })
-    }};
-}
-
-pub(crate) use detail;
-
 use std::sync::Arc;
 
 use bae_bridge_people::{
@@ -36,6 +12,7 @@ use bae_gpui_bae_kit_store::{pulled, PulledValues};
 
 use crate::{
     bridge_list_queries::{list_window, unmarked_query, ListWindow},
+    detail_reader::detail,
     list_answers::{self, own_answer},
     BesideRows, BridgeListQueries, KeyedDetailQuery, LibraryListCount, ListViewDelivery,
     PersonSectionEnd,

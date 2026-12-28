@@ -31,7 +31,7 @@ macro_rules! album_reads {
         impl AlbumPageReads for BridgeAlbums {
             $(
                 fn $subscribe(&self, id: $id) -> Result<KeyedDetailQuery<$id, $answer>, BridgeError> {
-                    crate::people_reads::detail!(BridgeAlbums::$subscribe(self), id)
+                    crate::detail_reader::detail!(BridgeAlbums::$subscribe(self), id)
                 }
             )+
         }

@@ -27,7 +27,7 @@ macro_rules! work_reads {
         impl WorkPageReads for BridgePeople {
             $(
                 fn $open(&self, id: String) -> Result<KeyedDetailQuery<String, $value>, BridgeError> {
-                    crate::people_reads::detail!(BridgePeople::$open(self), id)
+                    crate::detail_reader::detail!(BridgePeople::$open(self), id)
                 }
             )+
         }

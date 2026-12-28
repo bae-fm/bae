@@ -26,7 +26,7 @@ impl SheetLineQueries for BridgeImport {
         &self,
         id: BridgeSheetLineId,
     ) -> Result<KeyedDetailQuery<BridgeSheetLineId, BridgeSheetLineOptions>, BridgeError> {
-        crate::people_reads::detail!(self.subscribe_sheet_line_choices(), id)
+        crate::detail_reader::detail!(self.subscribe_sheet_line_choices(), id)
     }
 }
 
@@ -39,7 +39,7 @@ macro_rules! candidate_reads {
         impl $name for BridgeImport {
             $(
                 fn $read(&self, id: Vec<u8>) -> Result<KeyedDetailQuery<Vec<u8>, $value>, BridgeError> {
-                    crate::people_reads::detail!(BridgeImport::$read(self), id)
+                    crate::detail_reader::detail!(BridgeImport::$read(self), id)
                 }
             )+
         }

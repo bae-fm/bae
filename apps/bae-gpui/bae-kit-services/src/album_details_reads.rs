@@ -20,13 +20,13 @@ impl AlbumDetailsReads for BridgeAlbums {
         &self,
         release: String,
     ) -> Result<KeyedDetailQuery<String, BridgeReleaseDetails>, BridgeError> {
-        crate::people_reads::detail!(self.subscribe_release_details(), release)
+        crate::detail_reader::detail!(self.subscribe_release_details(), release)
     }
 
     fn track_credits(
         &self,
         track: String,
     ) -> Result<KeyedDetailQuery<String, BridgeTrackCredits>, BridgeError> {
-        crate::people_reads::detail!(self.subscribe_track_credits(), track)
+        crate::detail_reader::detail!(self.subscribe_track_credits(), track)
     }
 }

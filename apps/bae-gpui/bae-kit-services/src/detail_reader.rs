@@ -24,6 +24,33 @@ impl<Id, V> KeyedDetailQuery<Id, V> {
     }
 }
 
+/// The [`KeyedDetailQuery`] over one of the bridge's live reads of one item, whose answer names
+/// the item in `id` and has its `value`. With an id, the read starts at that item.
+macro_rules! detail {
+    ($source:expr) => {{
+        let source = $source;
+        let target = source.clone();
+        let cancel = source.clone();
+        crate::KeyedDetailQuery {
+            set_id: Box::new(move |id| target.set_id(id)),
+            values: bae_gpui_bae_kit_store::PulledValues::new(
+                move || {
+                    let read = source.clone();
+                    async move {
+                        let answer = read.next().await?;
+                        Ok(crate::KeyedDetailDelivery { id: answer.id, value: answer.value })
+                    }
+                },
+                move || cancel.clone().cancel(),
+            ),
+        }
+    }};
+    ($source:expr, $id:expr) => {
+        crate::detail_reader::detail!($source).start_at($id)
+    };
+}
+pub(crate) use detail;
+
 /// A pane retains its subscription while moving between items and replaces it on retry.
 pub struct KeyedDetailReader<Id, V> {
     target: Rc<RefCell<Option<Id>>>,

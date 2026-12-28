@@ -1,11 +1,7 @@
 use std::{rc::Rc, sync::Arc};
 
-use bae_bridge_albums::{
-    BridgeAlbums, BridgeReleaseFilesSnapshot, BridgeReleaseStorageBandSnapshot,
-};
-use bae_bridge_transfers::{
-    BridgeStorageFileSnapshot, BridgeStorageInspectorSnapshot, BridgeTransfers,
-};
+use bae_bridge_albums::{BridgeAlbums, BridgeReleaseFilesSnapshot};
+use bae_bridge_transfers::BridgeTransfers;
 use bae_gpui_bae_kit::{
     BridgeError, BridgeFile, BridgeReleaseFilesRequest, BridgeReleaseStorageBand,
     BridgeStorageInspector,
@@ -14,8 +10,8 @@ use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
 use gpui::{Context, Entity, Subscription};
 
 use crate::{
-    bridge_list_queries::values, DetailReader, KeyedDetailDelivery, KeyedDetailQuery,
-    KeyedDetailReader, StorageManagerStore,
+    bridge_list_queries::values, detail_reader::detail, DetailReader, KeyedDetailDelivery,
+    KeyedDetailQuery, KeyedDetailReader, StorageManagerStore,
 };
 
 pub type ReleaseFilesReader = KeyedDetailReader<BridgeReleaseFilesRequest, Vec<BridgeFile>>;
@@ -28,48 +24,23 @@ pub struct StorageReads {
         Box<dyn Fn() -> KeyedDetailQuery<BridgeReleaseFilesRequest, Vec<BridgeFile>>>,
 }
 
-macro_rules! detail_query {
-    ($source:expr, $set:ident, $request:expr, $map:expr) => {{
-        let source = $source;
-        let target = source.clone();
-        KeyedDetailQuery {
-            set_id: Box::new(move |id| target.$set(($request)(id))),
-            values: values!(source, $map),
-        }
-    }};
-}
-
-macro_rules! detail {
-    ($source:expr, $snapshot:ty) => {
-        detail_query!($source, set_id, std::convert::identity, |answer: $snapshot| {
-            KeyedDetailDelivery { id: answer.id, value: answer.value }
-        })
-    };
-}
-
 impl StorageReads {
     pub fn bridge(transfers: Arc<BridgeTransfers>, albums: Arc<BridgeAlbums>) -> Self {
         let inspector = transfers.clone();
         let band = albums.clone();
         Self {
-            inspector: Box::new(move || {
-                detail!(inspector.subscribe_storage_inspector(), BridgeStorageInspectorSnapshot)
-            }),
-            file: Box::new(move || {
-                detail!(transfers.subscribe_storage_file(), BridgeStorageFileSnapshot)
-            }),
-            release_band: Box::new(move || {
-                detail!(band.subscribe_release_storage_band(), BridgeReleaseStorageBandSnapshot)
-            }),
+            inspector: Box::new(move || detail!(inspector.subscribe_storage_inspector())),
+            file: Box::new(move || detail!(transfers.subscribe_storage_file())),
+            release_band: Box::new(move || detail!(band.subscribe_release_storage_band())),
             release_files: Box::new(move || {
-                detail_query!(
-                    albums.subscribe_release_files(),
-                    set_request,
-                    Some,
-                    |answer: BridgeReleaseFilesSnapshot| {
+                let source = albums.subscribe_release_files();
+                let target = source.clone();
+                KeyedDetailQuery {
+                    set_id: Box::new(move |request| target.set_request(Some(request))),
+                    values: values!(source, |answer: BridgeReleaseFilesSnapshot| {
                         KeyedDetailDelivery { id: answer.request, value: answer.files }
-                    }
-                )
+                    }),
+                }
             }),
         }
     }

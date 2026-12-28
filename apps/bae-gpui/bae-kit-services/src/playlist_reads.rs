@@ -1,13 +1,12 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    AppHandle, BridgeCanCreatePlaylist, BridgeError, BridgePlaylistCard,
-    BridgePlaylistEntriesSnapshot, BridgePlaylistEntryRow, BridgePlaylistHead,
-    BridgePlaylistHeadSnapshot, BridgePlaylistListRow,
+    AppHandle, BridgeCanCreatePlaylist, BridgeError, BridgePlaylistCard, BridgePlaylistEntryRow,
+    BridgePlaylistHead, BridgePlaylistListRow,
 };
 use bae_gpui_bae_kit_store::{pulled, PulledValues};
 
-use crate::{bridge_list_queries::values, KeyedDetailDelivery, KeyedDetailQuery};
+use crate::{detail_reader::detail, KeyedDetailQuery};
 
 pub trait PlaylistReads {
     fn playlist_rows(&self) -> Arc<PulledValues<Vec<BridgePlaylistListRow>>>;
@@ -45,30 +44,13 @@ impl PlaylistReads for AppHandle {
         &self,
         id: String,
     ) -> Result<KeyedDetailQuery<String, BridgePlaylistHead>, BridgeError> {
-        let source = self.playlists().subscribe_playlist_head();
-        source.set_id(id)?;
-        let retarget = source.clone();
-        Ok(KeyedDetailQuery {
-            set_id: Box::new(move |id| retarget.set_id(id)),
-            values: values!(source, |snapshot: BridgePlaylistHeadSnapshot| KeyedDetailDelivery {
-                id: snapshot.id,
-                value: snapshot.value,
-            }),
-        })
+        detail!(self.playlists().subscribe_playlist_head(), id)
     }
 
     fn playlist_entries(
         &self,
         id: String,
     ) -> Result<KeyedDetailQuery<String, Vec<BridgePlaylistEntryRow>>, BridgeError> {
-        let source = self.playlists().subscribe_playlist_entries();
-        source.set_id(id)?;
-        let retarget = source.clone();
-        Ok(KeyedDetailQuery {
-            set_id: Box::new(move |id| retarget.set_id(id)),
-            values: values!(source, |snapshot: BridgePlaylistEntriesSnapshot| {
-                KeyedDetailDelivery { id: snapshot.id, value: snapshot.value }
-            }),
-        })
+        detail!(self.playlists().subscribe_playlist_entries(), id)
     }
 }
