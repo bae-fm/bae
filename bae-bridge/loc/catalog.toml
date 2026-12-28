@@ -5603,6 +5603,40 @@ ko = "bae에서 이 알림을 닫았다는 것을 저장하지 못해 알림이 
 zh-Hans = "bae 无法保存你已关闭此通知，因此可能会再次显示它。再关闭一次即可重试。"
 zh-Hant = "bae 無法儲存你已關閉此通知，因此可能會再次顯示。再關閉一次即可重試。"
 
+[messages."ui.gpui.update.folder_unusable"]
+comment = "Windows and Linux: the update notice when bae cannot use the folder it keeps updates in. The edition is the brand name bae or baeium, and folder is the name of a folder in the person's home folder."
+args = { edition = "Str", folder = "Str" }
+value = "{edition} cannot use its update folder. Delete the folder {folder} in your home folder, then open {edition} again."
+
+[messages."ui.gpui.update.folder_unusable".translations]
+de = "{edition} kann seinen Update-Ordner nicht verwenden. Lösche den Ordner {folder} in deinem persönlichen Ordner und öffne {edition} dann erneut."
+fr = "{edition} ne peut pas utiliser son dossier de mises à jour. Supprimez le dossier {folder} de votre dossier personnel, puis rouvrez {edition}."
+es = "{edition} no puede usar su carpeta de actualizaciones. Elimina la carpeta {folder} de tu carpeta personal y vuelve a abrir {edition}."
+it = "{edition} non può usare la sua cartella degli aggiornamenti. Elimina la cartella {folder} nella tua cartella personale, poi riapri {edition}."
+nl = "{edition} kan zijn updatemap niet gebruiken. Verwijder de map {folder} in je persoonlijke map en open {edition} daarna opnieuw."
+pl = "{edition} nie może korzystać ze swojego folderu aktualizacji. Usuń folder {folder} z folderu domowego, a następnie otwórz ponownie {edition}."
+cs = "{edition} nemůže používat svou složku pro aktualizace. Smažte složku {folder} ve své domovské složce a pak {edition} znovu otevřete."
+sk = "{edition} nemôže používať svoj priečinok aktualizácií. Odstráňte priečinok {folder} vo svojom domovskom priečinku a potom {edition} znova otvorte."
+hu = "A(z) {edition} nem tudja használni a frissítési mappáját. Törölje a(z) {folder} mappát a saját mappájából, majd nyissa meg újra a(z) {edition} alkalmazást."
+ro = "{edition} nu își poate folosi folderul de actualizări. Ștergeți folderul {folder} din folderul personal, apoi deschideți din nou {edition}."
+el = "Το {edition} δεν μπορεί να χρησιμοποιήσει τον φάκελο ενημερώσεών του. Διαγράψτε τον φάκελο {folder} από τον προσωπικό σας φάκελο και ανοίξτε ξανά το {edition}."
+bg = "{edition} не може да използва папката си за обновявания. Изтрийте папката {folder} в личната си папка и отворете {edition} отново."
+hr = "{edition} ne može koristiti svoju mapu za ažuriranja. Izbrišite mapu {folder} u svojoj osobnoj mapi, a zatim ponovno otvorite {edition}."
+uk = "{edition} не може використати свою папку оновлень. Видаліть папку {folder} у своїй домашній папці, а потім знову відкрийте {edition}."
+tr = "{edition} güncelleme klasörünü kullanamıyor. Ana klasörünüzdeki {folder} klasörünü silin, ardından {edition} uygulamasını yeniden açın."
+he = "{edition} לא יכולה להשתמש בתיקיית העדכונים שלה. מחקו את התיקייה {folder} בתיקיית הבית ואז פתחו שוב את {edition}."
+ar = "لا يمكن لتطبيق {edition} استخدام مجلد التحديثات الخاص به. احذف المجلد {folder} من مجلدك الرئيسي، ثم افتح {edition} مرة أخرى."
+pt-BR = "O {edition} não consegue usar a pasta de atualizações. Apague a pasta {folder} na sua pasta pessoal e abra o {edition} novamente."
+pt-PT = "O {edition} não consegue utilizar a sua pasta de atualizações. Elimine a pasta {folder} na sua pasta pessoal e volte a abrir o {edition}."
+sv = "{edition} kan inte använda sin uppdateringsmapp. Ta bort mappen {folder} i din hemmapp och öppna sedan {edition} igen."
+da = "{edition} kan ikke bruge sin opdateringsmappe. Slet mappen {folder} i din hjemmemappe, og åbn derefter {edition} igen."
+nb = "{edition} kan ikke bruke oppdateringsmappen sin. Slett mappen {folder} i hjemmemappen din, og åpne deretter {edition} igjen."
+fi = "{edition} ei voi käyttää päivityskansiotaan. Poista kansio {folder} kotikansiostasi ja avaa sitten {edition} uudelleen."
+ja = "{edition} はアップデート用フォルダを使用できません。ホームフォルダの {folder} フォルダを削除してから、{edition} をもう一度開いてください。"
+ko = "{edition}에서 업데이트 폴더를 사용할 수 없습니다. 홈 폴더의 {folder} 폴더를 삭제한 다음 {edition}을(를) 다시 여세요."
+zh-Hans = "{edition} 无法使用其更新文件夹。请删除个人主目录中的 {folder} 文件夹，然后重新打开 {edition}。"
+zh-Hant = "{edition} 無法使用其更新資料夾。請刪除個人專屬資料夾中的 {folder} 資料夾，然後重新打開 {edition}。"
+
 [messages."ui.gpui.update.checking"]
 comment = "The update notice while it asks GitHub for a newer release."
 value = "Checking for updates…"

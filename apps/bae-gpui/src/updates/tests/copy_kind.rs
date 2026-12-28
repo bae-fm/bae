@@ -114,7 +114,10 @@ fn a_release_page_notice_says_why_bae_cannot_update_the_copy(cx: &mut TestAppCon
     let mut notice = app.notice(cx);
     assert_eq!(
         heard(&mut notice).1.as_deref(),
-        Some("Choose the bae download for Linux, x64.\nSomething went wrong.")
+        Some(
+            "Choose the bae download for Linux, x64.\nbae cannot use its update folder. Delete \
+             the folder .bae-updates in your home folder, then open bae again."
+        )
     );
     app.press(&mut notice, "update-details", update_failure_details());
     assert!(notice.debug_bounds("update-details").is_none(), "the causes show");

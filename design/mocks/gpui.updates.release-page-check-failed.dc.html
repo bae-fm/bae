@@ -17,7 +17,7 @@ body{margin:0;background:var(--background)}
 </style>
 </helmet>
 <div class="launch-window">
-  <x-import component-from-global-scope="Bae.GpuiAlert" undimmed="{{yes}}" title="Download the new version" message="Choose the bae download for Linux, x64.&#10;Something went wrong.">
+  <x-import component-from-global-scope="Bae.GpuiAlert" undimmed="{{yes}}" title="Download the new version" message="Choose the bae download for Linux, x64.&#10;bae cannot use its update folder. Delete the folder .bae-updates in your home folder, then open bae again.">
     <x-import component-from-global-scope="Bae.GpuiButton" kind="primary" size="alert">Close</x-import>
     <x-import component-from-global-scope="Bae.GpuiButton" size="alert">Details</x-import>
   </x-import>

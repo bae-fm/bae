@@ -23,6 +23,7 @@ use semver::Version;
 
 use super::{
     app_updates::{AppUpdates, UpdateStatus},
+    installation::update_folder_name,
     UpdateError,
 };
 use crate::{
@@ -271,9 +272,16 @@ impl UpdateNotice {
                 )
                 .into_owned();
                 let mut buttons = close;
-                if check_failure.is_some() {
+                if let Some(error) = check_failure {
                     message.push('\n');
-                    message.push_str(&text!(strings, Core, "core.error.category.internal"));
+                    // The person can fix a folder that does not open, and no other failure here.
+                    let why = if matches!(**error, UpdateError::Folder(_)) {
+                        let folder = update_folder_name(self.edition);
+                        text!(strings, Core, "ui.gpui.update.folder_unusable", edition, folder)
+                    } else {
+                        text!(strings, Core, "core.error.category.internal")
+                    };
+                    message.push_str(&why);
                     buttons.push((Press::Details, Action));
                 }
                 if let Some(failure) = failure {

@@ -15,6 +15,7 @@ use super::{
     release::{Distribution, Target},
     ReleaseBuild, UpdateError,
 };
+use crate::instance::Edition;
 
 #[derive(Clone)]
 pub(super) struct Installation {
@@ -229,9 +230,14 @@ fn linux_replaceable(image: &Path) -> Result<bool, UpdateError> {
     }
 }
 
+/// The folder in the person's home folder where `edition` keeps its updates.
+pub(super) fn update_folder_name(edition: Edition) -> String {
+    format!(".{}-updates", edition.name())
+}
+
 fn storage(root: &Path, distribution: Distribution) -> Result<PathBuf, UpdateError> {
     let base = crate::private_directory::account_home()?;
-    let parent = base.join(format!(".{}-updates", distribution.edition.name()));
+    let parent = base.join(update_folder_name(distribution.edition));
     private_dir(&parent).map_err(UpdateError::Folder)?;
     let path = parent.join(hex::encode(Sha256::digest(root.as_os_str().as_encoded_bytes())));
     private_dir(&path).map_err(UpdateError::Folder)?;
