@@ -273,8 +273,8 @@ public struct PulledValues<Value: Sendable>: PulledSubscription {
 }
 
 // Every bridge object a screen pulls from, read only through
-// `ScreenSubscription`. The fast values' stream conforms in
-// `LatestValues.swift`, the one file that touches it.
+// `ScreenSubscription`. The fast values' streams conform in
+// `LatestValues.swift`.
 extension PlaybackValuesSubscription: PulledSubscription {}
 extension PlaybackTimelineSubscription: PulledSubscription {}
 extension CastReceiversSubscription: PulledSubscription {}

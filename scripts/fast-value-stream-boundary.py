@@ -50,6 +50,7 @@ APPS = (
         (BAEKIT, MAC, IOS),
         (
             "apps/BaeKit/Sources/BaeKitStore/LatestValues.swift",
+            "apps/BaeKit/Sources/BaeKitStore/LatestStream+Library.swift",
             "apps/BaeKit/Sources/BaeKitStore/DownloadStore+LatestFeed.swift",
         ),
     ),

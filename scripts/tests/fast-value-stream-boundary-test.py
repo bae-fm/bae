@@ -24,8 +24,9 @@ sys.modules[SPEC.name] = BOUNDARY
 SPEC.loader.exec_module(BOUNDARY)
 
 SWIFT_ATTACH = "apps/BaeKit/Sources/BaeKitStore/LatestValues.swift"
+SWIFT_LIBRARY_ATTACH = "apps/BaeKit/Sources/BaeKitStore/LatestStream+Library.swift"
 SWIFT_DOWNLOAD_ATTACH = "apps/BaeKit/Sources/BaeKitStore/DownloadStore+LatestFeed.swift"
-SWIFT_ATTACH_API = f"{SWIFT_ATTACH}, {SWIFT_DOWNLOAD_ATTACH}"
+SWIFT_ATTACH_API = f"{SWIFT_ATTACH}, {SWIFT_LIBRARY_ATTACH}, {SWIFT_DOWNLOAD_ATTACH}"
 KOTLIN_ATTACH = "apps/bae-android/fastvalues/src/main/java/fm/bae/fastvalues/LatestValues.kt"
 KOTLIN_STEPS_ATTACH = "apps/bae-android/fastvalues/src/main/java/fm/bae/fastvalues/LibraryStepFeeds.kt"
 KOTLIN_ATTACH_API = f"{KOTLIN_ATTACH}, {KOTLIN_STEPS_ATTACH}"
