@@ -3754,11 +3754,13 @@ number is now worth asking Discogs about. A run therefore goes in rounds:
    of it, by the release its page names there, or where it names none, by
    every barcode it prints and every catalog number it prints under a label,
    each asked on its own, and a catalog number on Discogs under the artist it
-   credits. A code written two ways is one barcode, asked once. A value that
-   names no product is no barcode and is not asked: one that is not written as
-   digits, has fewer than eight, repeats one digit, or is a number a shop
+   credits. bae treats a code that two records write differently as one
+   barcode and looks it up once. bae looks up no value that names no product:
+   one with characters other than digits, spaces and hyphens, one with fewer
+   than eight digits, one that repeats a single digit, or a number that a shop
    assigns itself. Discogs lists every code on a sleeve as a barcode, mastering
-   codes and matrix numbers included, and its records keep them. A short
+   codes and matrix numbers included, and bae keeps those codes in what it
+   stores of the Discogs release. A short
    number is printed by hundreds of unrelated releases, which Discogs serves
    a page at a time, and the artist leaves the ones that share it;
    MusicBrainz answers a number in one page, so naming the artist there
