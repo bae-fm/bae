@@ -200,13 +200,13 @@ impl ImportService {
             services.tables.clone(),
             services.catalogs.clone(),
             release_reads.clone(),
-            runtime_handle.clone(),
+            tasks.clone(),
             services.event_tx.clone(),
             runtime.clone(),
             services.diagnostics.clone(),
         );
         let extraction = crate::extraction::ExtractionService::new(
-            runtime_handle.clone(),
+            tasks.clone(),
             services.event_tx.clone(),
             runtime.clone(),
             services.store.clone(),

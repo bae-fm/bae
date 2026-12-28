@@ -180,8 +180,13 @@ async fn drive_fixture(
     let (db, _lib_tmp) = bae_store::test_fixtures::temp_db(bae_app_base::SCHEMA).await;
     let candidates = bae_import::CandidateRuntime::for_test_over(db.clone());
     let tx = ImportEventBus::new(candidates.clone());
-    let handle: ExtractionService = ExtractionService::new(
+    let tasks = bae_diagnostics::OwnedTasks::new(
+        bae_diagnostics::Diagnostics::noop(),
         tokio::runtime::Handle::current(),
+        tokio_util::sync::CancellationToken::new(),
+    );
+    let handle: ExtractionService = ExtractionService::new(
+        tasks,
         tx,
         candidates,
         db.clone(),

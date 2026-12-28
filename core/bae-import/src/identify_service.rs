@@ -56,7 +56,9 @@ struct IdentifyServiceInner {
     catalogs: crate::CatalogSessions,
     /// Where a run reads the releases it ranks.
     release_reads: crate::ReleaseReads,
-    runtime_handle: tokio::runtime::Handle,
+    /// The import service's set, which each run's driver and lookups run in:
+    /// its close cancels every run and waits for what each is writing.
+    tasks: bae_diagnostics::OwnedTasks,
     event_tx: ImportEventBus,
     /// What each run publishes is recorded here, and a folder candidate's
     /// run writes where it stands through it.
@@ -73,15 +75,36 @@ struct IdentifyServiceInner {
     driver_tasks: tokio_util::task::TaskTracker,
 }
 
+impl IdentifyServiceInner {
+    /// End `run` of `key`, whose driver will say nothing more: let its work
+    /// go, and say that it ended, so what waits on it stops waiting.
+    fn end_run_without_driver(
+        &self,
+        key: crate::CandidateKey,
+        run: IdentifyRunId,
+        generation: u64,
+    ) {
+        self.candidates
+            .release_work(CandidateWork::Identify, &key, generation)
+            .expect("candidate work lock poisoned");
+        self.event_tx.send(ImportEvent::IdentifyStateChanged {
+            candidate_key: key,
+            run,
+            state: IdentifyState::Idle,
+        });
+    }
+}
+
 impl IdentifyService {
-    /// `candidates` is the runtime `event_tx` records into, which ends a
+    /// Its runs are tasks of `tasks`. `candidates` is the runtime `event_tx`
+    /// records into, which ends a
     /// removed or rebound candidate's run in the send that says so.
     pub fn new(
         store: bae_store::Store,
         tables: crate::tables::ImportTables,
         catalogs: crate::CatalogSessions,
         release_reads: crate::ReleaseReads,
-        runtime_handle: tokio::runtime::Handle,
+        tasks: bae_diagnostics::OwnedTasks,
         event_tx: ImportEventBus,
         candidates: CandidateRuntime,
         diagnostics: bae_diagnostics::Diagnostics,
@@ -91,7 +114,7 @@ impl IdentifyService {
             store,
             catalogs,
             release_reads,
-            runtime_handle,
+            tasks,
             event_tx,
             candidates,
             next_run: std::sync::atomic::AtomicU64::new(1),
@@ -166,9 +189,11 @@ impl IdentifyService {
         let inner = self.inner.clone();
         let panicked = self.inner.clone();
         let panicked_key = key.clone();
+        let refused_key = key.clone();
         self.inner.candidates.start_work(
             CandidateWork::Identify,
             key.clone(),
+            self.inner.tasks.stop_token(),
             |token, generation| {
                 let driver = async move {
                     run_driver(
@@ -189,25 +214,17 @@ impl IdentifyService {
                 #[cfg(test)]
                 let driver = self.inner.driver_tasks.track_future(driver);
                 // A driver ends a step that panics as broken (see
-                // `run_driver`); one that panics past that ends here: its
-                // work is let go, and the run is said to have ended, so what
-                // waits on it stops waiting.
-                self.inner.diagnostics.spawn_reported(
-                    &self.inner.runtime_handle,
-                    "identify a candidate",
-                    driver,
-                    move |_| {
-                        panicked
-                            .candidates
-                            .release_work(CandidateWork::Identify, &panicked_key, generation)
-                            .expect("candidate work lock poisoned");
-                        panicked.event_tx.send(ImportEvent::IdentifyStateChanged {
-                            candidate_key: panicked_key,
-                            run,
-                            state: IdentifyState::Idle,
-                        });
-                    },
-                );
+                // `run_driver`); one that panics past that ends here.
+                let started =
+                    self.inner.tasks.spawn_to_end("identify a candidate", driver, move |_| {
+                        panicked.end_run_without_driver(panicked_key, run, generation)
+                    });
+                // The service has stopped, so the run ends as a cancelled one
+                // does.
+                if let Err(closed) = started {
+                    debug!("identify: {closed}");
+                    self.inner.end_run_without_driver(refused_key, run, generation);
+                }
             },
         );
         Ok(true)

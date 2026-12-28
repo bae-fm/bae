@@ -49,7 +49,7 @@ pub(super) async fn setup_inner_reporting_to(
         crate::tables::ImportTables::new(db),
         catalogs,
         release_reads,
-        tokio::runtime::Handle::current(),
+        crate::release_reads::test_tasks(),
         event_tx,
         candidates,
         diagnostics,
@@ -65,6 +65,7 @@ async fn a_removed_candidates_run_ends_in_the_send_that_removes_it() {
     let token = inner.candidates.start_work(
         CandidateWork::Identify,
         crate::CandidateKey::test("k"),
+        Default::default(),
         |token, _| token,
     );
 

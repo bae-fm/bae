@@ -41,14 +41,16 @@ pub(super) struct WorkInFlight {
 
 impl CandidateRuntime {
     /// Start `work` for `key` with a fresh generation, cancelling any before
-    /// it, and hand its token and generation to the task `construct` builds.
+    /// it, and hand `token` and the generation to the task `construct` builds.
+    /// Cancelling the work cancels `token`, and what else cancels `token` ends
+    /// the work too: its owner's close, for a token of an owner's set.
     pub(crate) fn start_work<T>(
         &self,
         work: CandidateWork,
         key: CandidateKey,
+        token: CancellationToken,
         construct: impl FnOnce(CancellationToken, u64) -> T,
     ) -> T {
-        let token = CancellationToken::new();
         let mut state = self.work.lock().expect("candidate work lock poisoned");
         let generation = state.next_generation;
         state.next_generation += 1;

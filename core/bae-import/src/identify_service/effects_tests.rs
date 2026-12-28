@@ -622,7 +622,6 @@ async fn a_release_its_draft_cannot_be_read_from_is_no_match() {
 /// A cancelled run's lookup ends where it stands — here, waiting between
 /// retries on a provider that never answers — rather than running on.
 #[tokio::test]
-#[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 async fn a_cancelled_run_drops_the_lookup_it_was_waiting_on() {
     struct Dropped(Option<tokio::sync::oneshot::Sender<()>>);
     impl Drop for Dropped {
@@ -634,21 +633,15 @@ async fn a_cancelled_run_drops_the_lookup_it_was_waiting_on() {
     let (started_tx, started_rx) = tokio::sync::oneshot::channel();
     let token = CancellationToken::new();
     let (event_tx, _event_rx) = mpsc::unbounded_channel();
-    spawn_until_cancelled(
-        &tokio::runtime::Handle::current(),
-        &bae_diagnostics::Diagnostics::noop(),
-        &token,
-        &event_tx,
-        async move {
-            let _guard = Dropped(Some(dropped_tx));
-            #[expect(
-                clippy::let_underscore_must_use,
-                reason = "the test is waiting on the start; a gone receiver has already failed it"
-            )]
-            let _ = started_tx.send(());
-            std::future::pending::<()>().await;
-        },
-    );
+    spawn_until_cancelled(&crate::release_reads::test_tasks(), &token, &event_tx, async move {
+        let _guard = Dropped(Some(dropped_tx));
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "the test is waiting on the start; a gone receiver has already failed it"
+        )]
+        let _ = started_tx.send(());
+        std::future::pending::<()>().await;
+    });
     started_rx.await.expect("the lookup starts");
     token.cancel();
     tokio::time::timeout(HANG_GUARD, dropped_rx)
@@ -666,16 +659,15 @@ async fn a_lookup_that_panics_ends_its_run_as_broken() {
     let bugs = Arc::new(bae_diagnostics::RecordingBugReporter::default());
     let diagnostics = bae_diagnostics::Diagnostics::noop().reporting_bugs_to(bugs.clone());
     let (event_tx, mut event_rx) = mpsc::unbounded_channel();
-    spawn_until_cancelled(
-        &tokio::runtime::Handle::current(),
-        &diagnostics,
-        &CancellationToken::new(),
-        &event_tx,
-        async {
-            tokio::task::yield_now().await;
-            bae_diagnostics::test_panic::panics("the lookup broke");
-        },
+    let tasks = bae_diagnostics::OwnedTasks::new(
+        diagnostics,
+        tokio::runtime::Handle::current(),
+        CancellationToken::new(),
     );
+    spawn_until_cancelled(&tasks, &CancellationToken::new(), &event_tx, async {
+        tokio::task::yield_now().await;
+        bae_diagnostics::test_panic::panics("the lookup broke");
+    });
 
     let event = tokio::time::timeout(HANG_GUARD, event_rx.recv())
         .await

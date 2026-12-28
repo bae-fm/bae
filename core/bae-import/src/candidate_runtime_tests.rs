@@ -200,7 +200,9 @@ async fn a_rescan_reporting_new_files_ends_the_key_s_work() {
     let runtime = CandidateRuntime::for_test().await;
     let key = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     runtime.record_event(&scanned(folder_candidate(key, "/watch/a")));
-    let work = runtime.start_work(CandidateWork::Identify, key.clone(), |token, _| token);
+    let work =
+        runtime
+            .start_work(CandidateWork::Identify, key.clone(), Default::default(), |token, _| token);
 
     runtime.record_event(&scanned(folder_candidate(key, "/watch/a")));
     assert!(!work.is_cancelled(), "an unchanged re-scan keeps the work");
@@ -222,7 +224,7 @@ fn start_both(
     key: &crate::CandidateKey,
 ) -> [tokio_util::sync::CancellationToken; 2] {
     [CandidateWork::Extraction, CandidateWork::Identify]
-        .map(|work| runtime.start_work(work, key.clone(), |token, _| token))
+        .map(|work| runtime.start_work(work, key.clone(), Default::default(), |token, _| token))
 }
 
 fn invalid(candidate: &FolderCandidate) -> ImportEvent {

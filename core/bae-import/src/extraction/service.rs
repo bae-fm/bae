@@ -91,7 +91,9 @@ pub struct ExtractionService {
 }
 
 struct ExtractionServiceInner {
-    runtime_handle: tokio::runtime::Handle,
+    /// The import service's set, which each extraction runs in: its close
+    /// drops the ones under way.
+    tasks: bae_diagnostics::OwnedTasks,
     event_tx: ImportEventBus,
     /// The platform's artwork analyzer; `None` where the platform has none, so
     /// artwork is no source at all.
@@ -160,9 +162,10 @@ const SETTLED_CAPACITY: usize = 1024;
 pub(crate) const IMAGES_IN_FLIGHT: usize = 4;
 
 impl ExtractionService {
-    /// `candidates` is the runtime `event_tx` records into.
+    /// Its extractions are tasks of `tasks`, and `candidates` is the runtime
+    /// `event_tx` records into.
     pub fn new(
-        runtime_handle: tokio::runtime::Handle,
+        tasks: bae_diagnostics::OwnedTasks,
         event_tx: ImportEventBus,
         candidates: CandidateRuntime,
         store: bae_store::Store,
@@ -172,7 +175,7 @@ impl ExtractionService {
         diagnostics: bae_diagnostics::Diagnostics,
     ) -> ExtractionService {
         let inner = Arc::new(ExtractionServiceInner {
-            runtime_handle,
+            tasks,
             event_tx,
             analyzer: Mutex::new(None),
             store,
@@ -204,22 +207,30 @@ impl ExtractionService {
         source: ExtractionSource,
     ) -> ExtractionWatch {
         let inner = self.inner.clone();
-        let runtime_handle = self.inner.runtime_handle.clone();
         let (snapshots, snapshots_rx) = watch::channel(None);
         self.inner.candidates.start_work(
             CandidateWork::Extraction,
             key.clone(),
+            self.inner.tasks.stop_token(),
             move |token, generation| {
-                let extraction = RunningExtraction { run, key, generation, snapshots };
-                let diagnostics = inner.diagnostics.clone();
+                let extraction = RunningExtraction { run, key: key.clone(), generation, snapshots };
+                let tasks = inner.tasks.clone();
+                let refused = inner.clone();
+                // It only reads, so the set's close drops it where it stands.
                 // The extraction catches its own panic and fails its signals;
-                // one outside that is reported here.
-                drop(diagnostics.spawn_reported(
-                    &runtime_handle,
+                // one outside that is reported by the set.
+                let started = tasks.spawn_supervised(
                     "run a candidate's extraction",
                     run_extraction(inner, extraction, source, token),
                     |_| {},
-                ));
+                );
+                if let Err(closed) = started {
+                    debug!("signals: {closed}");
+                    refused
+                        .candidates
+                        .release_work(CandidateWork::Extraction, &key, generation)
+                        .expect("candidate work lock poisoned");
+                }
             },
         );
         ExtractionWatch(snapshots_rx)

@@ -36,3 +36,27 @@ async fn a_release_session_keeps_its_choices_in_core() {
     assert!(handle.release_lookup_choices().get(&key).is_none());
     shut_down(handle).await;
 }
+
+/// A stop of the import service ends a library release's re-identify run,
+/// which no queue runs: its lookups are gone when the stop returns, and no
+/// catalog's answer is waited for.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stop_ends_a_release_re_identify_run() {
+    let fixture = crate::identification::tests::Fixture::new("re-identify-stop").await;
+    fixture.set_identify_automatically(false).await;
+    fixture.provider.hold("/release?");
+    fixture
+        .import
+        .edit_release_lookup_choices(
+            "release-1".to_string(),
+            bae_identify::LookupChoiceEdit::ChooseCatalog { number: "WPCR-80001".to_string() },
+        )
+        .await
+        .unwrap();
+    fixture.provider.wait_for_request("/release?", 1).await;
+
+    let stopping = fixture.import.clone();
+    bae_util::test_spawn::on_blocking_pool(move || stopping.stop_and_join()).await;
+
+    fixture.provider.wait_for_abandoned("/release?", 1).await;
+}

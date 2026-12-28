@@ -45,26 +45,26 @@ async fn lookup_and_resolve(
     Ok(bae_identify::DiscIdAnswer { results, documents })
 }
 
-/// Run one effect's work on the runtime until it ends or the run is cancelled.
+/// Run one effect's work as a task of `tasks` until it ends or the run is
+/// cancelled.
 ///
 /// A cancelled run's lookup is dropped where it stands — mid-request, or
 /// between a provider's retries while it waits out a busy server — so it
 /// neither keeps asking a provider nobody is waiting on nor takes the
-/// rate-limit slots the next run's requests need.
+/// rate-limit slots the next run's requests need. A closed set, whose close
+/// has cancelled the run, starts no work.
 ///
 /// Work that panics is reported, and ends the run as broken on `event_tx`,
 /// so the driver waiting on its answer goes on.
 fn spawn_until_cancelled(
-    runtime: &tokio::runtime::Handle,
-    diagnostics: &bae_diagnostics::Diagnostics,
+    tasks: &bae_diagnostics::OwnedTasks,
     token: &CancellationToken,
     event_tx: &mpsc::UnboundedSender<IdentifyEvent>,
     work: impl std::future::Future<Output = ()> + Send + 'static,
 ) {
     let token = token.clone();
     let event_tx = event_tx.clone();
-    diagnostics.spawn_reported(
-        runtime,
+    let started = tasks.spawn_to_end(
         "run an identify lookup",
         async move {
             token.run_until_cancelled(work).await;
@@ -73,6 +73,9 @@ fn spawn_until_cancelled(
             emit_step(&event_tx, IdentifyEvent::Broke { failure: failed.into() });
         },
     );
+    if let Err(closed) = started {
+        tracing::debug!("identify: {closed}");
+    }
 }
 
 pub(super) fn dispatch_effect(
@@ -82,13 +85,13 @@ pub(super) fn dispatch_effect(
     event_tx: mpsc::UnboundedSender<IdentifyEvent>,
     token: CancellationToken,
 ) {
-    let runtime = inner.runtime_handle.clone();
+    let tasks = inner.tasks.clone();
     // Where an effect that panics says the run broke.
     let broke_tx = event_tx.clone();
     match effect {
         Effect::LookupDiscid { disc_id } => {
             let catalogs = inner.catalogs.clone();
-            spawn_until_cancelled(&runtime, &inner.diagnostics, &token, &broke_tx, async move {
+            spawn_until_cancelled(&tasks, &token, &broke_tx, async move {
                 let event = match lookup_and_resolve(&disc_id, &catalogs, class).await {
                     Ok(answer) => {
                         IdentifyEvent::DiscidLookupAnswered { disc_id, outcome: Ok(answer) }
@@ -104,7 +107,7 @@ pub(super) fn dispatch_effect(
 
         Effect::LookupIsrcs { isrcs } => {
             let catalogs = inner.catalogs.clone();
-            spawn_until_cancelled(&runtime, &inner.diagnostics, &token, &broke_tx, async move {
+            spawn_until_cancelled(&tasks, &token, &broke_tx, async move {
                 let lookup = catalogs.musicbrainz().lookup_musicbrainz_isrcs(&isrcs, class).await;
                 let answer = outcome_of(lookup);
                 emit_answer(&event_tx, answer, |outcome| IdentifyEvent::IsrcLookupAnswered {
@@ -117,7 +120,7 @@ pub(super) fn dispatch_effect(
         // one landing never waits on the other.
         Effect::LookupBarcode { source, barcode } => {
             let catalogs = inner.catalogs.clone();
-            spawn_until_cancelled(&runtime, &inner.diagnostics, &token, &broke_tx, async move {
+            spawn_until_cancelled(&tasks, &token, &broke_tx, async move {
                 let query = SearchQuery::Barcode { barcode: barcode.clone() };
                 let lookup = async {
                     let session = catalogs.search_session(source).await.map_err(|error| {
@@ -144,7 +147,7 @@ pub(super) fn dispatch_effect(
         // tab sends.
         Effect::SearchTitle { source, query } => {
             let catalogs = inner.catalogs.clone();
-            spawn_until_cancelled(&runtime, &inner.diagnostics, &token, &broke_tx, async move {
+            spawn_until_cancelled(&tasks, &token, &broke_tx, async move {
                 let search = SearchQuery::General {
                     artist: query.artist.clone(),
                     album: query.album.clone(),
@@ -172,7 +175,7 @@ pub(super) fn dispatch_effect(
         // far as ranking it needs; picking an offered row reads the rest.
         Effect::ReadReleases { releases, audio } => {
             let release_reads = inner.release_reads.clone();
-            spawn_until_cancelled(&runtime, &inner.diagnostics, &token, &broke_tx, async move {
+            spawn_until_cancelled(&tasks, &token, &broke_tx, async move {
                 let mut read = Vec::with_capacity(releases.len());
                 for release in releases {
                     let Some(stored) =
@@ -197,7 +200,7 @@ pub(super) fn dispatch_effect(
         Effect::LookupPressing { source, key } => {
             let release_reads = inner.release_reads.clone();
             let catalogs = inner.catalogs.clone();
-            spawn_until_cancelled(&runtime, &inner.diagnostics, &token, &broke_tx, async move {
+            spawn_until_cancelled(&tasks, &token, &broke_tx, async move {
                 let lookup = match &key {
                     PressingKey::Link { release } => {
                         let read = ReleaseToRead::ReleaseLookup(release.clone());
@@ -274,7 +277,7 @@ pub(super) fn dispatch_effect(
         // otherwise than the release that carries the number.
         Effect::LookupCatalog { source, catalog, artist } => {
             let catalogs = inner.catalogs.clone();
-            spawn_until_cancelled(&runtime, &inner.diagnostics, &token, &broke_tx, async move {
+            spawn_until_cancelled(&tasks, &token, &broke_tx, async move {
                 let query = CatalogNumberSearch {
                     number: catalog.clone(),
                     artist: artist.clone(),

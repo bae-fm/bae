@@ -117,7 +117,6 @@ pub(super) async fn make_database() -> (bae_store::Store, TestFolder) {
 }
 
 /// Start a service; the bus sender comes back so a test can inject events.
-#[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 pub(super) async fn make_service(
 ) -> (ExtractionService, ImportEventBus, crate::ImportEvents, TestFolder) {
     let (db, lib_tmp) = make_database().await;
@@ -125,7 +124,7 @@ pub(super) async fn make_service(
     let tx = ImportEventBus::new(candidates.clone());
     let rx = tx.every_event();
     let handle = ExtractionService::new(
-        tokio::runtime::Handle::current(),
+        crate::release_reads::test_tasks(),
         tx.clone(),
         candidates,
         db.clone(),
@@ -541,14 +540,13 @@ async fn a_fast_pass_that_panics_says_why_there_is_no_pass() {
 /// it feeds ends on that as an error instead of waiting on a snapshot that is
 /// not coming.
 #[tokio::test(flavor = "multi_thread")]
-#[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 async fn an_aborted_extraction_fails_every_signal_in_one_snapshot() {
     let (db, _lib_tmp) = make_database().await;
     let candidates = CandidateRuntime::for_test_over(db.clone());
     let tx = ImportEventBus::new(candidates.clone());
     let mut rx = tx.every_event();
     let inner = ExtractionServiceInner {
-        runtime_handle: tokio::runtime::Handle::current(),
+        tasks: crate::release_reads::test_tasks(),
         event_tx: tx,
         analyzer: std::sync::Mutex::new(None),
         records: bae_records::test_fixtures::test_records(&db),
@@ -563,6 +561,7 @@ async fn an_aborted_extraction_fails_every_signal_in_one_snapshot() {
     let generation = inner.candidates.start_work(
         CandidateWork::Extraction,
         crate::CandidateKey::test("cand-1"),
+        Default::default(),
         |_, generation| generation,
     );
     let extraction = RunningExtraction {

@@ -17,7 +17,7 @@ mod apply_step_writes;
 type CatalogRead<'a> =
     Pin<Box<dyn Future<Output = Result<ReleasePayloads, ImportError>> + Send + 'a>>;
 
-/// A task set nothing closes, for a test's release reads.
+/// A task set nothing closes, for a service a test makes on its own.
 #[cfg(test)]
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 pub(crate) fn test_tasks() -> bae_diagnostics::OwnedTasks {
