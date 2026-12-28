@@ -83,6 +83,16 @@ impl GrownLibrary {
             ("WatchedAmong", "folders") => {
                 list(&json!([hex::encode_upper(coven::path_bytes(&self.folders.library.root))]))
             }
+            // The folder that the watched folder is in.
+            ("WatchedBelow", bound @ ("first" | "past" | "folder")) => {
+                let above = self.folders.library.root.parent().expect("a folder is above the root");
+                let (first, past) = paths_below(above);
+                Value::Blob(match bound {
+                    "first" => first,
+                    "past" => past,
+                    _ => coven::path_bytes(above),
+                })
+            }
             ("AnchoredGrouping", "anchor") | ("BlockedInFolder", "folder") => blob(path(BOX)),
             // The folder of an artist, whose image one of its groupings took.
             ("ParentFilesReader" | "SidecarAt" | "OtherGenerationSidecarsUnder", "folder") => {
@@ -339,7 +349,6 @@ impl GrownLibrary {
             }
             "files" => list(&json!([content_hash])),
             "first" | "last" if parameter.ty.contains("CandidateKey") => Value::Blob(key),
-            "past" => Value::Blob(paths_below(&folder).1),
             "above" => list(&json!([hex_of(&self.folders.library.root)])),
             "source_path" => Value::Blob(coven::path_bytes(&folder.join(folder_file(0)))),
             "to" => text(MANY_CREDITS_RELEASE),
