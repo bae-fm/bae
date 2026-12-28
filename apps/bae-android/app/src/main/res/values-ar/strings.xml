@@ -661,6 +661,7 @@
     <string name="person_edit_none_bio">لا سيرة</string>
     <string name="person_edit_none_links">لا روابط</string>
     <string name="person_edit_source_needs_key">يحتاج إلى مفتاح Discogs</string>
+    <string name="person_edit_no_linked_record">لا يوجد سجل مرتبط</string>
     <string name="person_edit_unreachable_name">لا يستطيع bae الوصول إلى %1$s دون اتصال، لذلك يبقى الاسم كما هو.</string>
     <string name="person_edit_unreachable_bio">لا يستطيع bae الوصول إلى %1$s دون اتصال، لذلك تبقى السيرة كما هي.</string>
     <string name="person_edit_unreachable_links">لا يستطيع bae الوصول إلى %1$s دون اتصال، لذلك تبقى الروابط كما هي.</string>

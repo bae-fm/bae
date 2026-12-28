@@ -195,14 +195,16 @@ extension PersonEditorInteractionTests {
             musicbrainzBusy: busy,
             discogsPage: nil
         )
-        return BridgePersonSourceMenus(
-            name: text,
-            bio: text,
-            links: BridgeLinksMenu(
-                rows: [],
-                unreachable: nil,
-                musicbrainzBusy: busy,
-                discogsPage: nil
+        return .linked(
+            menus: BridgeLinkedSourceMenus(
+                name: text,
+                bio: text,
+                links: BridgeLinksMenu(
+                    rows: [],
+                    unreachable: nil,
+                    musicbrainzBusy: busy,
+                    discogsPage: nil
+                )
             )
         )
     }

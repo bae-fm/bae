@@ -315,7 +315,7 @@ private struct EditTextsReader: View {
         answer: PersonEditReader.Answer,
         value: String,
         checked: BridgePersonSource?,
-        menu: @escaping (BridgePersonSourceMenus) -> SourceMenuModel
+        menu: @escaping (BridgeLinkedSourceMenus) -> SourceMenuModel
     ) -> some View {
         MacSourceFieldContainer(
             field: field,

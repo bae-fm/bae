@@ -632,6 +632,7 @@
     <string name="person_edit_none_bio">Sin bio</string>
     <string name="person_edit_none_links">Sin enlaces</string>
     <string name="person_edit_source_needs_key">Necesita una clave de Discogs</string>
+    <string name="person_edit_no_linked_record">Ningún registro vinculado</string>
     <string name="person_edit_unreachable_name">Sin conexión, bae no puede alcanzar %1$s, así que el nombre se queda como está.</string>
     <string name="person_edit_unreachable_bio">Sin conexión, bae no puede alcanzar %1$s, así que la biografía se queda como está.</string>
     <string name="person_edit_unreachable_links">Sin conexión, bae no puede alcanzar %1$s, así que los enlaces se quedan como están.</string>

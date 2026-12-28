@@ -84,29 +84,31 @@ enum PersonEditorFixture {
         bio: [(BridgePersonSource, String)],
         discogsPage: URL? = nil
     ) -> BridgePersonSourceMenus {
-        BridgePersonSourceMenus(
-            name: BridgeTextMenu(
-                rows: [],
-                unreachable: nil,
-                musicbrainzBusy: false,
-                discogsPage: nil
-            ),
-            bio: BridgeTextMenu(
-                rows: bio.map { source, text in
-                    BridgeTextMenuRow(
-                        source: source,
-                        state: .gives(value: text)
-                    )
-                },
-                unreachable: nil,
-                musicbrainzBusy: false,
-                discogsPage: discogsPage
-            ),
-            links: BridgeLinksMenu(
-                rows: [],
-                unreachable: nil,
-                musicbrainzBusy: false,
-                discogsPage: nil
+        .linked(
+            menus: BridgeLinkedSourceMenus(
+                name: BridgeTextMenu(
+                    rows: [],
+                    unreachable: nil,
+                    musicbrainzBusy: false,
+                    discogsPage: nil
+                ),
+                bio: BridgeTextMenu(
+                    rows: bio.map { source, text in
+                        BridgeTextMenuRow(
+                            source: source,
+                            state: .gives(value: text)
+                        )
+                    },
+                    unreachable: nil,
+                    musicbrainzBusy: false,
+                    discogsPage: discogsPage
+                ),
+                links: BridgeLinksMenu(
+                    rows: [],
+                    unreachable: nil,
+                    musicbrainzBusy: false,
+                    discogsPage: nil
+                )
             )
         )
     }

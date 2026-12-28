@@ -21,6 +21,16 @@ extension SourceMenuLine {
         }
     }
 
+    /// Whether the row's source has not answered.
+    public var isAsking: Bool {
+        if case .asking = self {
+            true
+        }
+        else {
+            false
+        }
+    }
+
     /// Whether the row gives a value to choose.
     public var gives: Bool {
         if case .gives = self {
@@ -32,7 +42,32 @@ extension SourceMenuLine {
     }
 }
 
-/// What a field's pop-up lists, as core hands it over: a row for each source
+/// What a field's pop-up lists once core has answered.
+public enum SourceMenuAnswer {
+    /// The person links no record, so there is no source to list.
+    case noLinkedRecord
+    /// What the sources of the records the person links give the field.
+    case sources(SourceMenuModel)
+
+    /// What the pop-up of the field whose menu `field` takes from the linked
+    /// sources lists.
+    public init(
+        _ menus: BridgePersonSourceMenus,
+        field: (BridgeLinkedSourceMenus) -> SourceMenuModel
+    ) {
+        switch menus {
+        case .noLinkedRecord: self = .noLinkedRecord
+        case .linked(let menus): self = .sources(field(menus))
+        }
+    }
+
+    /// The line that says the person links no record.
+    public static var noLinkedRecordLine: String {
+        String(localized: "No linked record", table: "Person", bundle: .baeKit)
+    }
+}
+
+/// What the linked sources give a field, as core hands it over: a row for each source
 /// that can give the field, whether a busy MusicBrainz keeps them asking, the
 /// sources core could not reach, and the page the Discogs data notice at its
 /// end opens. The editor sets what choosing a row does from the typed menu of

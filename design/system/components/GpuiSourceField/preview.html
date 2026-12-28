@@ -8,10 +8,12 @@
   var B = window.Bae, h = React.createElement;
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function bio(menu, height) {
+    // A person who links no record has no source to name.
+    var source = menu === 'unlinked' ? 'Source' : 'Wikipedia';
     return h('div', { style: { width: 620, height: height } }, h(B.GpuiSourceField, {
       label: 'Bio',
       value: 'Juno Vale is a singer and pianist who writes slow, close songs for voice and piano.',
-      source: 'Wikipedia',
+      source: source,
       menu: menu,
       discogsMenuNotice: menu === 'loaded',
       sources: 'Wikipedia:Juno Vale is a singer and pianist from Bergen who writes slow, close songs for voice and piano.|Discogs:Singer and pianist from Bergen.|MusicBrainz',
@@ -25,7 +27,8 @@
     W('Asking each source', bio('loading', 220)),
     W('Asking while MusicBrainz is busy', bio('busy', 260)),
     W('Each source answered', bio('loaded', 280)),
-    W('Offline', bio('offline', 150))));
+    W('Offline', bio('offline', 150)),
+    W('No linked record', bio('unlinked', 110))));
 </script>
 </body>
 </html>

@@ -2,9 +2,10 @@
 
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, strings::Strings, BridgeCatalogSearchState, BridgeError,
-    BridgeLinkedRecord, BridgeLinksMenu, BridgeLookupCatalog, BridgeOtherName,
-    BridgePersonEditTextRequest, BridgePersonHead, BridgePersonPictures, BridgePersonSource,
-    BridgePersonSourceMenus, BridgeTextMenu, BridgeTextMenuRow, BridgeTextRowState,
+    BridgeLinkedRecord, BridgeLinkedSourceMenus, BridgeLinksMenu, BridgeLookupCatalog,
+    BridgeOtherName, BridgePersonEditTextRequest, BridgePersonHead, BridgePersonPictures,
+    BridgePersonSource, BridgePersonSourceMenus, BridgeTextMenu, BridgeTextMenuRow,
+    BridgeTextRowState,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_fake_core::FakePeopleFixtures;
@@ -53,10 +54,15 @@ pub(super) fn request(language: Option<&str>) -> BridgePersonEditTextRequest {
     text_request(PERSON, language)
 }
 
+/// The answer of a person who links a record whose menus are `menus`.
+pub(super) fn linked(menus: BridgeLinkedSourceMenus) -> BridgePersonSourceMenus {
+    BridgePersonSourceMenus::Linked { menus }
+}
+
 /// Menus whose bio row is what `source` gives, and which name no other source.
-pub(super) fn bio_menus(source: BridgePersonSource, bio: &str) -> BridgePersonSourceMenus {
+pub(super) fn bio_menus(source: BridgePersonSource, bio: &str) -> BridgeLinkedSourceMenus {
     let state = BridgeTextRowState::Gives { value: bio.into() };
-    BridgePersonSourceMenus {
+    BridgeLinkedSourceMenus {
         name: BridgeTextMenu {
             rows: Vec::new(),
             musicbrainz_busy: false,

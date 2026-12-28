@@ -687,6 +687,7 @@
     <string name="person_edit_none_bio">No bio</string>
     <string name="person_edit_none_links">No links</string>
     <string name="person_edit_source_needs_key">Needs a Discogs key</string>
+    <string name="person_edit_no_linked_record">No linked record</string>
     <string name="person_edit_unreachable_name">bae cannot reach %1$s offline, so the name stays as it is.</string>
     <string name="person_edit_unreachable_bio">bae cannot reach %1$s offline, so the bio stays as it is.</string>
     <string name="person_edit_unreachable_links">bae cannot reach %1$s offline, so the links stay as they are.</string>

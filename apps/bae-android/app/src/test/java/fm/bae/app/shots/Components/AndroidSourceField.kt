@@ -20,6 +20,7 @@ import fm.bae.app.ui.library.SOURCE_MENU_SHAPE
 import fm.bae.app.ui.library.SourcesShown
 import fm.bae.app.ui.library.TextMenuItems
 import org.junit.Test
+import uniffi.bae_bridge_people.BridgeLinkedSourceMenus
 import uniffi.bae_bridge_people.BridgeLinksMenu
 import uniffi.bae_bridge_people.BridgePersonSource
 import uniffi.bae_bridge_people.BridgePersonSourceMenus
@@ -55,13 +56,13 @@ class AndroidSourceFieldShots : BaeBoardShot() {
     @Test
     fun androidComponentSourceFieldAskingEachSource() =
         component("android.component.source-field.asking-each-source", enterMillis = SPINNER_ARC_MILLIS) {
-            OpenBioMenu(220.dp, askingMenu(musicBrainzBusy = false))
+            OpenBioMenu(220.dp, linked(askingMenu(musicBrainzBusy = false)))
         }
 
     @Test
     fun androidComponentSourceFieldAskingWhileMusicbrainzIsBusy() =
         component("android.component.source-field.asking-while-musicbrainz-is-busy", enterMillis = SPINNER_ARC_MILLIS) {
-            OpenBioMenu(260.dp, askingMenu(musicBrainzBusy = true))
+            OpenBioMenu(260.dp, linked(askingMenu(musicBrainzBusy = true)))
         }
 
     @Test
@@ -69,18 +70,20 @@ class AndroidSourceFieldShots : BaeBoardShot() {
         component("android.component.source-field.each-source-answered") {
             OpenBioMenu(
                 280.dp,
-                BridgeTextMenu(
-                    listOf(
-                        BridgeTextMenuRow(
-                            BridgePersonSource.WIKIPEDIA,
-                            BridgeTextRowState.Gives("Juno Vale is a singer and pianist from Bergen."),
+                linked(
+                    BridgeTextMenu(
+                        listOf(
+                            BridgeTextMenuRow(
+                                BridgePersonSource.WIKIPEDIA,
+                                BridgeTextRowState.Gives("Juno Vale is a singer and pianist from Bergen."),
+                            ),
+                            BridgeTextMenuRow(BridgePersonSource.DISCOGS, BridgeTextRowState.Gives("Singer and pianist from Bergen.")),
+                            BridgeTextMenuRow(BridgePersonSource.MUSIC_BRAINZ, BridgeTextRowState.Nothing),
                         ),
-                        BridgeTextMenuRow(BridgePersonSource.DISCOGS, BridgeTextRowState.Gives("Singer and pianist from Bergen.")),
-                        BridgeTextMenuRow(BridgePersonSource.MUSIC_BRAINZ, BridgeTextRowState.Nothing),
+                        null,
+                        musicbrainzBusy = false,
+                        discogsPage = Uri.parse("https://example.test/discogs/284731"),
                     ),
-                    null,
-                    musicbrainzBusy = false,
-                    discogsPage = Uri.parse("https://example.test/discogs/284731"),
                 ),
             )
         }
@@ -90,15 +93,34 @@ class AndroidSourceFieldShots : BaeBoardShot() {
         component("android.component.source-field.offline") {
             OpenBioMenu(
                 150.dp,
-                BridgeTextMenu(
-                    emptyList(),
-                    listOf(BridgePersonSource.WIKIPEDIA, BridgePersonSource.DISCOGS),
-                    musicbrainzBusy = false,
-                    discogsPage = null,
+                linked(
+                    BridgeTextMenu(
+                        emptyList(),
+                        listOf(BridgePersonSource.WIKIPEDIA, BridgePersonSource.DISCOGS),
+                        musicbrainzBusy = false,
+                        discogsPage = null,
+                    ),
                 ),
             )
         }
+
+    @Test
+    fun androidComponentSourceFieldNoLinkedRecord() =
+        component("android.component.source-field.no-linked-record") {
+            // A person who links no record has no source to name.
+            OpenBioMenu(110.dp, BridgePersonSourceMenus.NoLinkedRecord, source = null)
+        }
 }
+
+/** The menus of a person who links a record, whose bio's menu is [bio]. */
+private fun linked(bio: BridgeTextMenu) =
+    BridgePersonSourceMenus.Linked(
+        BridgeLinkedSourceMenus(
+            BridgeTextMenu(emptyList(), null, musicbrainzBusy = false, discogsPage = null),
+            bio,
+            BridgeLinksMenu(emptyList(), null, musicbrainzBusy = false, discogsPage = null),
+        ),
+    )
 
 /** The bio's menu while both sources ask. */
 private fun askingMenu(musicBrainzBusy: Boolean) =
@@ -130,17 +152,12 @@ private fun Field(
 @Composable
 private fun OpenBioMenu(
     height: Dp,
-    bio: BridgeTextMenu,
+    menus: BridgePersonSourceMenus,
+    source: String? = "Wikipedia",
 ) {
-    val data =
-        BridgePersonSourceMenus(
-            BridgeTextMenu(emptyList(), null, musicbrainzBusy = false, discogsPage = null),
-            bio,
-            BridgeLinksMenu(emptyList(), null, musicbrainzBusy = false, discogsPage = null),
-        )
     InScreenColumn(ThemeSpace.section) {
         Box(modifier = Modifier.height(height)) {
-            AndroidSourceField("Bio", BIO, "Wikipedia", expanded = false, onExpand = {}) {}
+            AndroidSourceField("Bio", BIO, source, expanded = false, onExpand = {}) {}
             OpenMenu(
                 top = MENU_TOP,
                 shape = SOURCE_MENU_SHAPE,
@@ -149,7 +166,7 @@ private fun OpenBioMenu(
             ) {
                 AndroidMenuItemStyle {
                     TextMenuItems(
-                        SourcesShown({ LiveValue.Current(data) }, shotWording.discogsDataNotice) {},
+                        SourcesShown({ LiveValue.Current(menus) }, shotWording.discogsDataNotice) {},
                         EditField.BIO,
                         { it.bio },
                         BridgePersonSource.WIKIPEDIA,

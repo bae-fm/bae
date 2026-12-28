@@ -115,14 +115,16 @@ extension ShotScene {
             musicbrainzBusy: false,
             discogsPage: nil
         )
-        return BridgePersonSourceMenus(
-            name: text,
-            bio: text,
-            links: BridgeLinksMenu(
-                rows: [],
-                unreachable: nil,
-                musicbrainzBusy: false,
-                discogsPage: nil
+        return .linked(
+            menus: BridgeLinkedSourceMenus(
+                name: text,
+                bio: text,
+                links: BridgeLinksMenu(
+                    rows: [],
+                    unreachable: nil,
+                    musicbrainzBusy: false,
+                    discogsPage: nil
+                )
             )
         )
     }

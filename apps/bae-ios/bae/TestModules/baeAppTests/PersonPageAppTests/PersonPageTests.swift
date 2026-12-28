@@ -742,6 +742,27 @@ extension PersonPageTests {
         )
     }
 
+    /// The pop-up of a person who links no record is one line that says so,
+    /// with nothing to pick.
+    @objc
+    func testASourceMenuWithNoLinkedRecordSaysSoInOneLine() async throws {
+        let screen = try await HostedScreen.fakeSheet(
+            IosLibraryPersonEdit(head: Fixture.artistPage.head),
+            in: fakeLibrary(personEditor: Fixture.editor(linked: false)),
+            for: self
+        )
+        let line = HostedQuery.text("No linked record")
+        try await screen.untilSettled("the editor to show") {
+            screen.find(.button("Browse sources…")) != nil
+        }
+        let source = try XCTUnwrap(screen.all(.button("Source")).first)
+
+        try await screen.activate(source)
+
+        try await screen.untilSettled("the pop-up's line") { screen.find(line) != nil }
+        XCTAssertNil(screen.find(.button("No linked record")))
+    }
+
     @objc
     func testTypingAnotherNameEnablesAdd() async throws {
         let (_, screen) = try await editor()

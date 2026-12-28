@@ -26,6 +26,7 @@ import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_people.BridgeFetchedSource
+import uniffi.bae_bridge_people.BridgeLinkedSourceMenus
 import uniffi.bae_bridge_people.BridgeLinksRowState
 import uniffi.bae_bridge_people.BridgePersonSource
 import uniffi.bae_bridge_people.BridgePersonSourceMenus
@@ -101,7 +102,7 @@ private fun List<String>.namesEndingIn(lastJoin: Int): String {
 fun ColumnScope.TextMenuItems(
     sources: SourcesShown,
     field: EditField,
-    menu: (BridgePersonSourceMenus) -> BridgeTextMenu,
+    menu: (BridgeLinkedSourceMenus) -> BridgeTextMenu,
     checked: BridgePersonSource?,
     onPick: (BridgePersonSource, String) -> Unit,
 ) {
@@ -170,21 +171,22 @@ internal fun ColumnScope.LinksMenuItems(
 
 /**
  * What every field's menu draws around its rows: the failure of the sources read with Retry, a spinner while it
- * waits, or the menu [pick]ed from it with its [rows], then the line that says a busy MusicBrainz keeps the sources
- * asking ([musicBrainzBusy]), then the line that names the sources bae cannot reach ([unreachable]), then Discogs'
- * data notice while a row shows Discogs' data ([discogsPage]).
+ * waits, or, for a person who links no record, one line that says so. For a person who links one, it draws the menu
+ * [pick]ed from the answer with its [rows], then the line that says a busy MusicBrainz keeps the sources asking
+ * ([musicBrainzBusy]), then the line that names the sources bae cannot reach ([unreachable]), then Discogs' data
+ * notice while a row shows Discogs' data ([discogsPage]).
  */
 @Composable
 private fun <M> ColumnScope.MenuFrame(
     sources: SourcesShown,
     field: EditField,
-    pick: (BridgePersonSourceMenus) -> M,
+    pick: (BridgeLinkedSourceMenus) -> M,
     musicBrainzBusy: (M) -> Boolean,
     unreachable: (M) -> List<BridgePersonSource>?,
     discogsPage: (M) -> Uri?,
     rows: @Composable ColumnScope.(M) -> Unit,
 ) {
-    val menu =
+    val answer =
         when (val state = sources.state()) {
             is LiveValue.Failed -> {
                 ReadFailure(error = state.error, onRetry = sources.onRetry)
@@ -192,7 +194,7 @@ private fun <M> ColumnScope.MenuFrame(
             }
 
             is LiveValue.Current -> {
-                pick(state.value)
+                state.value
             }
 
             else -> {
@@ -205,20 +207,33 @@ private fun <M> ColumnScope.MenuFrame(
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.line),
         modifier = Modifier.widthIn(max = SOURCE_MENU_MAX_WIDTH).padding(horizontal = SOURCE_MENU_PADDING),
     ) {
-        rows(menu)
-        if (musicBrainzBusy(menu)) {
-            MenuNote(LocalContext.current.coreString(bridgeMusicbrainzBusyKey()))
-        }
-        unreachable(menu)?.let { names ->
-            MenuNote(stringResource(field.unreachableLine(), names.map { it.siteName() }.orLine()))
-        }
-        discogsPage(menu)?.let { page ->
-            AndroidDiscogsDataNotice(words = sources.discogsDataNotice(), page = page, inset = ThemeSpace.fieldInset)
+        when (answer) {
+            BridgePersonSourceMenus.NoLinkedRecord -> {
+                MenuNote(stringResource(R.string.person_edit_no_linked_record))
+            }
+
+            is BridgePersonSourceMenus.Linked -> {
+                val menu = pick(answer.menus)
+                rows(menu)
+                if (musicBrainzBusy(menu)) {
+                    MenuNote(LocalContext.current.coreString(bridgeMusicbrainzBusyKey()))
+                }
+                unreachable(menu)?.let { names ->
+                    MenuNote(stringResource(field.unreachableLine(), names.map { it.siteName() }.orLine()))
+                }
+                discogsPage(menu)?.let { page ->
+                    AndroidDiscogsDataNotice(
+                        words = sources.discogsDataNotice(),
+                        page = page,
+                        inset = ThemeSpace.fieldInset,
+                    )
+                }
+            }
         }
     }
 }
 
-/** A line under a source menu's rows. */
+/** A line under a source menu's rows, or in their place. */
 @Composable
 private fun MenuNote(words: String) {
     Text(

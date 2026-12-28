@@ -634,6 +634,7 @@
     <string name="person_edit_none_bio">Bez biografije</string>
     <string name="person_edit_none_links">Bez poveznica</string>
     <string name="person_edit_source_needs_key">Treba ključ za Discogs</string>
+    <string name="person_edit_no_linked_record">Nema povezanog zapisa</string>
     <string name="person_edit_unreachable_name">Izvan mreže, bae ne može dohvatiti %1$s, pa ime ostaje kakvo jest.</string>
     <string name="person_edit_unreachable_bio">Izvan mreže, bae ne može dohvatiti %1$s, pa biografija ostaje kakva jest.</string>
     <string name="person_edit_unreachable_links">Izvan mreže, bae ne može dohvatiti %1$s, pa poveznice ostaju kakve jesu.</string>

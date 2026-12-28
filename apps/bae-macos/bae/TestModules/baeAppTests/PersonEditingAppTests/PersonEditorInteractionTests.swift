@@ -617,20 +617,23 @@ extension PersonEditorInteractionTests {
         }
     }
 
-    /// A person who links no record has no source rows, and the arrow keys
-    /// move over none.
-    @Test("The arrow keys pass over a source menu with no rows")
-    func theArrowKeysPassOverASourceMenuWithNoRows() async throws {
-        try await PersonEditorFixture.open { run, editor in
+    /// A person who links no record has one line that says so in place of
+    /// source rows, and the arrow keys pick nothing.
+    @Test("The arrow keys pick nothing in a source menu with no linked record")
+    func theArrowKeysPickNothingInASourceMenuWithNoLinkedRecord() async throws {
+        @Sendable
+        func menus(_: String?) -> BridgePersonSourceMenus { .noLinkedRecord }
+        try await PersonEditorFixture.open(menus: menus) { run, editor in
             try run.press(try run.popUp(showing: "Wikipedia", in: editor))
-            try await run.settled("the menu to list no source") {
-                OpenMenu.lines()?.isEmpty == true
+            try await run.settled("the menu to say no record is linked") {
+                OpenMenu.titles() == ["No linked record"]
             }
-            for key: HostedInput.Key in [.downArrow, .upArrow] {
+            for key: HostedInput.Key in [.downArrow, .upArrow, .return] {
                 try HostedInput.dispatch(key, in: editor)
                 try await run.settled()
-                #expect(OpenMenu.lines()?.isEmpty == true)
+                #expect(OpenMenu.titles() == ["No linked record"])
             }
+            #expect(try run.layerWords(in: editor).contains("An English bio."))
             try HostedMenus.close()
         }
     }

@@ -1,5 +1,6 @@
 use bae_bridge_people::{
-    BridgeLinksMenu, BridgeLinksRowState, BridgePersonSource, BridgeTextMenu, BridgeTextRowState,
+    BridgeLinkedSourceMenus, BridgeLinksMenu, BridgeLinksRowState, BridgePersonSource,
+    BridgePersonSourceMenus, BridgeTextMenu, BridgeTextRowState,
 };
 use url::Url;
 
@@ -15,6 +16,28 @@ pub enum SourceMenuLine<V> {
 pub struct SourceMenuRow<V> {
     pub source: BridgePersonSource,
     pub line: SourceMenuLine<V>,
+}
+
+/// What a field's menu lists once core has answered.
+#[derive(Debug, PartialEq, Eq)]
+pub enum SourceMenuAnswer<V> {
+    /// The person links no record, so there is no source to list.
+    NoLinkedRecord,
+    /// What the sources of the records the person links give the field.
+    Sources(SourceMenuModel<V>),
+}
+
+impl<V> SourceMenuAnswer<V> {
+    /// What the menu of the field that `field` picks from the linked sources lists.
+    pub fn of<M: Clone + Into<SourceMenuModel<V>>>(
+        menus: &BridgePersonSourceMenus,
+        field: impl FnOnce(&BridgeLinkedSourceMenus) -> &M,
+    ) -> Self {
+        match menus {
+            BridgePersonSourceMenus::NoLinkedRecord => Self::NoLinkedRecord,
+            BridgePersonSourceMenus::Linked { menus } => Self::Sources(field(menus).clone().into()),
+        }
+    }
 }
 
 /// Each available row carries the complete value the editor can pick.

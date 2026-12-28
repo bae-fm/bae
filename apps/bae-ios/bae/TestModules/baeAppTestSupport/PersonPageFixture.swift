@@ -227,7 +227,7 @@ extension PersonPageFixture {
             unreachable: nil
         )
     }
-    static let menus = BridgePersonSourceMenus(
+    static let menus = BridgeLinkedSourceMenus(
         name: BridgeTextMenu(
             rows: [
                 BridgeTextMenuRow(source: .musicBrainz, state: .gives(value: revisedName))
@@ -274,9 +274,12 @@ extension PersonPageFixture {
 
     /// The artist's editor. `discogsPage` is the page of the Discogs record
     /// core gives with the text and the menus, which then offer a Discogs bio,
-    /// and `searchPage` the one a catalog's search answers with.
+    /// and `searchPage` the one a catalog's search answers with. The menus of
+    /// a person who links no record (`linked` false) have no source.
     @MainActor
-    static func editor(discogsPage: URL? = nil, searchPage: URL? = nil) -> FakePersonEditor {
+    static func editor(discogsPage: URL? = nil, searchPage: URL? = nil, linked: Bool = true)
+        -> FakePersonEditor
+    {
         let match = BridgeCatalogArtistMatch(
             recordId: catalogRecord.recordId,
             name: catalogName,
@@ -288,13 +291,15 @@ extension PersonPageFixture {
                 end: nil
             )
         )
-        var sources = menus
+        var linkedMenus = menus
         if let discogsPage {
-            sources.bio.rows.append(
+            linkedMenus.bio.rows.append(
                 BridgeTextMenuRow(source: .discogs, state: .gives(value: discogsBio))
             )
-            sources.bio.discogsPage = discogsPage
+            linkedMenus.bio.discogsPage = discogsPage
         }
+        let sources: BridgePersonSourceMenus =
+            linked ? .linked(menus: linkedMenus) : .noLinkedRecord
         return FakePersonEditor(
             text: { editText($0, discogsPage: discogsPage) },
             sourceMenus: { [sources] _ in sources },

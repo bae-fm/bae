@@ -625,6 +625,7 @@
     <string name="person_edit_none_bio">Geen bio</string>
     <string name="person_edit_none_links">Geen links</string>
     <string name="person_edit_source_needs_key">Heeft een Discogs-sleutel nodig</string>
+    <string name="person_edit_no_linked_record">Geen gekoppelde vermelding</string>
     <string name="person_edit_unreachable_name">Offline kan bae %1$s niet bereiken, dus de naam blijft zoals die is.</string>
     <string name="person_edit_unreachable_bio">Offline kan bae %1$s niet bereiken, dus de bio blijft zoals die is.</string>
     <string name="person_edit_unreachable_links">Offline kan bae %1$s niet bereiken, dus de links blijven zoals ze zijn.</string>

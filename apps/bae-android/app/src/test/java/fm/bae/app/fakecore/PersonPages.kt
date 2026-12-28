@@ -19,6 +19,7 @@ import uniffi.bae_bridge_people.BridgeEditLanguage
 import uniffi.bae_bridge_people.BridgeFetchedSource
 import uniffi.bae_bridge_people.BridgeKeptName
 import uniffi.bae_bridge_people.BridgeLinkedRecord
+import uniffi.bae_bridge_people.BridgeLinkedSourceMenus
 import uniffi.bae_bridge_people.BridgeLinksMenu
 import uniffi.bae_bridge_people.BridgeLinksMenuRow
 import uniffi.bae_bridge_people.BridgeLinksRowState
@@ -79,6 +80,9 @@ internal class PersonPageModel(
 
     /** The page of the Discogs record core gives with the editor's text and menus; none while they name none. */
     var discogsRecordPage: Uri? = null
+
+    /** Whether the person links a record; a seeded Discogs record counts, which the head doesn't list. */
+    val linksARecord: Boolean get() = head.linked.isNotEmpty() || discogsRecordPage != null
     val texts = mutableMapOf<String, PersonText>()
     val shownTextReads = mutableMapOf<String, Delivery<BridgePersonShownText>>()
     val sourcePictureReads = Delivery<BridgePersonSourcePictures>()
@@ -484,6 +488,7 @@ internal class PersonPages(
         language: String?,
     ) = synchronized(this) {
         recorded += PersonCall.SourceMenus(id, language)
+        if (!person(id).linksARecord) return@synchronized sourceMenusRead(BridgePersonSourceMenus.NoLinkedRecord)
         val name =
             BridgeTextMenu(
                 listOf(textRow(BridgePersonSource.MUSIC_BRAINZ, CATALOG_NAME), textRow(BridgePersonSource.WIKIPEDIA, null)),
@@ -514,8 +519,10 @@ internal class PersonPages(
                 musicbrainzBusy = false,
                 discogsPage = null,
             )
-        FakePersonSourceMenusSubscription(line).also { it.pulls.deliver(BridgePersonSourceMenus(name, bio, links)) }
+        sourceMenusRead(BridgePersonSourceMenus.Linked(BridgeLinkedSourceMenus(name, bio, links)))
     }
+
+    private fun sourceMenusRead(menus: BridgePersonSourceMenus) = FakePersonSourceMenusSubscription(line).also { it.pulls.deliver(menus) }
 
     fun sourcePictures(id: String) =
         synchronized(this) {

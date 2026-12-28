@@ -11,7 +11,8 @@ import SwiftUI
 /// that a busy MusicBrainz keeps the sources asking, and when core could not
 /// reach sources one line says so (`offline`). While a source shows
 /// a value from Discogs, Discogs' data notice ends the pop-up. Picking a source
-/// fills the field with its value.
+/// fills the field with its value. The pop-up of a person who links no record
+/// is one line that says so.
 public struct IosSourceField: View {
     @CountsBody(IosSourceField.self)
     private var countsBody
@@ -23,7 +24,7 @@ public struct IosSourceField: View {
     let source: BridgePersonSource?
     /// What the open pop-up lists; `nil` while core has not answered. The
     /// field calls it only while the pop-up is open.
-    let menu: () -> SourceMenuModel?
+    let menu: () -> SourceMenuAnswer?
     /// What a source with nothing for the field says in the menu.
     let none: String
     /// The line that names the sources core could not reach.
@@ -35,7 +36,7 @@ public struct IosSourceField: View {
         label: Text,
         value: String,
         source: BridgePersonSource?,
-        menu: @escaping () -> SourceMenuModel?,
+        menu: @escaping () -> SourceMenuAnswer?,
         none: String,
         offline: @escaping (String) -> String,
         isOpen: Binding<Bool>
@@ -107,30 +108,17 @@ public struct IosSourceField: View {
     }
 
     private var popUp: some View {
-        let model = menu()
+        let answer = menu()
         return ContentWidth(maximum: Self.menuMaxWidth) {
             VStack(alignment: .leading, spacing: ThemeSpace.line) {
-                if let model {
-                    ForEach(Array(model.rows.enumerated()), id: \.offset) { _, row in
-                        rowView(row)
-                    }
-                    if model.musicBrainzBusy {
-                        note(.musicBrainzBusy)
-                    }
-                    if let unreachable = model.unreachable {
-                        note(offline(unreachable.map(\.name).sentenceLine))
-                    }
-                    if let discogsPage = model.discogsPage {
-                        IosDiscogsDataNotice(
-                            page: discogsPage,
-                            inset: ThemeSpace.related
-                        )
-                        .padding(.bottom, ThemeSpace.compact)
-                    }
-                }
-                else {
+                switch answer {
+                case nil:
                     IosSpinner()
                         .padding(ThemeSpace.related)
+                case .noLinkedRecord:
+                    note(SourceMenuAnswer.noLinkedRecordLine)
+                case .sources(let model):
+                    sourceLines(model)
                 }
             }
             .padding(ThemeSpace.compact)
@@ -144,7 +132,28 @@ public struct IosSourceField: View {
         }
     }
 
-    /// A line under the sources' rows.
+    /// The sources' rows, the lines under them and Discogs' data notice.
+    @ViewBuilder
+    private func sourceLines(_ model: SourceMenuModel) -> some View {
+        ForEach(Array(model.rows.enumerated()), id: \.offset) { _, row in
+            rowView(row)
+        }
+        if model.musicBrainzBusy {
+            note(.musicBrainzBusy)
+        }
+        if let unreachable = model.unreachable {
+            note(offline(unreachable.map(\.name).sentenceLine))
+        }
+        if let discogsPage = model.discogsPage {
+            IosDiscogsDataNotice(
+                page: discogsPage,
+                inset: ThemeSpace.related
+            )
+            .padding(.bottom, ThemeSpace.compact)
+        }
+    }
+
+    /// A line under the sources' rows, or in their place.
     private func note(_ words: String) -> some View {
         Text(verbatim: words)
             .themeText(.detail)
@@ -192,17 +201,6 @@ public struct IosSourceField: View {
         }
         else {
             content
-        }
-    }
-}
-
-extension SourceMenuLine {
-    fileprivate var isAsking: Bool {
-        if case .asking = self {
-            true
-        }
-        else {
-            false
         }
     }
 }

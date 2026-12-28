@@ -32,6 +32,7 @@ import uniffi.bae_bridge_people.BridgeCatalogSearchState
 import uniffi.bae_bridge_people.BridgeEditLanguage
 import uniffi.bae_bridge_people.BridgeFetchedSource
 import uniffi.bae_bridge_people.BridgeLinkedRecord
+import uniffi.bae_bridge_people.BridgeLinkedSourceMenus
 import uniffi.bae_bridge_people.BridgeLinksMenu
 import uniffi.bae_bridge_people.BridgePersonBio
 import uniffi.bae_bridge_people.BridgePersonEditText
@@ -273,19 +274,21 @@ private fun bioMenu(
     rows: List<BridgeTextMenuRow>,
     unreachable: List<BridgePersonSource>? = null,
     musicBrainzBusy: Boolean = false,
-) = BridgePersonSourceMenus(
-    name = BridgeTextMenu(emptyList(), null, musicbrainzBusy = false, discogsPage = null),
-    bio =
-        BridgeTextMenu(
-            rows,
-            unreachable,
-            musicbrainzBusy = musicBrainzBusy,
-            discogsPage =
-                DISCOGS_PAGE.takeIf {
-                    rows.any { it.givesDiscogs() }
-                },
-        ),
-    links = BridgeLinksMenu(emptyList(), null, musicbrainzBusy = false, discogsPage = null),
+) = BridgePersonSourceMenus.Linked(
+    BridgeLinkedSourceMenus(
+        name = BridgeTextMenu(emptyList(), null, musicbrainzBusy = false, discogsPage = null),
+        bio =
+            BridgeTextMenu(
+                rows,
+                unreachable,
+                musicbrainzBusy = musicBrainzBusy,
+                discogsPage =
+                    DISCOGS_PAGE.takeIf {
+                        rows.any { it.givesDiscogs() }
+                    },
+            ),
+        links = BridgeLinksMenu(emptyList(), null, musicbrainzBusy = false, discogsPage = null),
+    ),
 )
 
 private fun BridgeTextMenuRow.givesDiscogs() = source == BridgePersonSource.DISCOGS && state is BridgeTextRowState.Gives

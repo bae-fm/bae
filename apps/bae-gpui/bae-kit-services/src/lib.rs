@@ -168,7 +168,7 @@ pub use release_editing::{
     ReleaseFormChange, SavedReleaseEdit,
 };
 pub use release_editor::ReleaseEditor;
-pub use source_menu_model::{SourceMenuLine, SourceMenuModel, SourceMenuRow};
+pub use source_menu_model::{SourceMenuAnswer, SourceMenuLine, SourceMenuModel, SourceMenuRow};
 pub use storage_folder_browser::{
     StorageFolderBrowser, StorageFolderEvent, StorageFolderListing, StorageFolderOperations,
     StorageFolderProblem, StorageFolderProvider, StorageFolderWork,

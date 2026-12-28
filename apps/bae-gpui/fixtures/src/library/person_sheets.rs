@@ -4,9 +4,9 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeCatalogSearchState, BridgeLinksMenu, BridgeLinksMenuRow, BridgeLinksRowState,
-    BridgeLookupCatalog, BridgePersonEditText, BridgePersonSource, BridgePersonSourceMenus,
-    BridgeTextMenu, BridgeTextMenuRow, BridgeTextRowState,
+    BridgeCatalogSearchState, BridgeLinkedSourceMenus, BridgeLinksMenu, BridgeLinksMenuRow,
+    BridgeLinksRowState, BridgeLookupCatalog, BridgePersonEditText, BridgePersonSource,
+    BridgePersonSourceMenus, BridgeTextMenu, BridgeTextMenuRow, BridgeTextRowState,
 };
 use bae_gpui_fake_core::FakeLibrary;
 
@@ -158,7 +158,7 @@ fn menus(answers: MenuAnswers) -> BridgePersonSourceMenus {
         musicbrainz_busy: busy,
         discogs_page: None,
     };
-    BridgePersonSourceMenus {
+    let menus = BridgeLinkedSourceMenus {
         name: text([None, Some("Juno Vale"), Some("Juno Vale")]),
         bio: text([
             Some(
@@ -169,5 +169,6 @@ fn menus(answers: MenuAnswers) -> BridgePersonSourceMenus {
             None,
         ]),
         links,
-    }
+    };
+    BridgePersonSourceMenus::Linked { menus }
 }

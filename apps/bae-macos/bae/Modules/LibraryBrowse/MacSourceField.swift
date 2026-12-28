@@ -43,7 +43,7 @@ struct MacSourceFieldMenu: View {
 
     let field: PersonField
     let checked: BridgePersonSource?
-    let model: SourceMenuModel?
+    let answer: SourceMenuAnswer?
     /// Told that the menu opened (true) or closed (false).
     var onOpenChange: ((Bool) -> Void)?
 
@@ -59,8 +59,8 @@ struct MacSourceFieldMenu: View {
             onOpenChange: onOpenChange,
             listsSources: true,
             options: {
-                SourceMenuModel.popUpEntries(
-                    model,
+                SourceMenuAnswer.popUpEntries(
+                    answer,
                     offline: field.offline,
                     none: field.none,
                     open: { openURL($0) }
@@ -80,7 +80,7 @@ struct MacSourceFieldContainer: View {
     let value: String
     let checked: BridgePersonSource?
     let request: BridgePersonEditTextRequest
-    let menu: (BridgePersonSourceMenus) -> SourceMenuModel
+    let menu: (BridgeLinkedSourceMenus) -> SourceMenuModel
 
     var body: some View {
         MacSourceField(
@@ -104,7 +104,7 @@ private struct SourceFieldMenuReader: View {
     let field: PersonField
     let checked: BridgePersonSource?
     let request: BridgePersonEditTextRequest
-    let menu: (BridgePersonSourceMenus) -> SourceMenuModel
+    let menu: (BridgeLinkedSourceMenus) -> SourceMenuModel
 
     @Environment(PersonSources.self)
     private var sources
@@ -123,7 +123,7 @@ private struct SourceFieldMenuReader: View {
         MacSourceFieldMenu(
             field: field,
             checked: checked,
-            model: reader.value.map(menu),
+            answer: reader.value.map { SourceMenuAnswer($0, field: menu) },
             onOpenChange: menuChanged
         )
         .readOnChange(of: request) {

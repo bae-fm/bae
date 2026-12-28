@@ -616,6 +616,7 @@
     <string name="person_edit_none_bio">プロフィールなし</string>
     <string name="person_edit_none_links">リンクなし</string>
     <string name="person_edit_source_needs_key">Discogsのキーが必要です</string>
+    <string name="person_edit_no_linked_record">記録がリンクされていません</string>
     <string name="person_edit_unreachable_name">オフラインのため、baeは%1$sに接続できず、名前はそのままです。</string>
     <string name="person_edit_unreachable_bio">オフラインのため、baeは%1$sに接続できず、プロフィールはそのままです。</string>
     <string name="person_edit_unreachable_links">オフラインのため、baeは%1$sに接続できず、リンクはそのままです。</string>

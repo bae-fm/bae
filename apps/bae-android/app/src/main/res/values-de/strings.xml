@@ -625,6 +625,7 @@
     <string name="person_edit_none_bio">Keine Bio</string>
     <string name="person_edit_none_links">Keine Links</string>
     <string name="person_edit_source_needs_key">Braucht einen Discogs-Schlüssel</string>
+    <string name="person_edit_no_linked_record">Kein verknüpfter Eintrag</string>
     <string name="person_edit_unreachable_name">bae kann %1$s offline nicht erreichen, daher bleibt der Name unverändert.</string>
     <string name="person_edit_unreachable_bio">bae kann %1$s offline nicht erreichen, daher bleibt die Biografie unverändert.</string>
     <string name="person_edit_unreachable_links">bae kann %1$s offline nicht erreichen, daher bleiben die Links unverändert.</string>

@@ -1973,9 +1973,10 @@ a stored Discogs key, and the menu shows Discogs as needing the key; a phone
 stores no key, so on a phone Discogs always needs it. A source bae can't reach
 has no row: the menu says in one line which sources, naming every one of them
 ("bae cannot reach Wikipedia or Discogs offline, so the bio stays as it is."),
-and the field stays as it is. While MusicBrainz turns everyone away and keeps
-the sources waiting (§3.4), an open menu also says "MusicBrainz is busy.
-Waiting…" under its rows. Switching the language asks the sources
+and the field stays as it is. The menu of a person who links no record says
+"No linked record" in one line that can't be picked, in place of the sources'
+rows. While MusicBrainz turns everyone away and keeps the sources waiting
+(§3.4), an open menu also says "MusicBrainz is busy. Waiting…" under its rows. Switching the language asks the sources
 again. The editor has no *Edited* choice and no note that a source has changed.
 While the name, or the bio or the links of the
 language shown, have a value from Discogs, one Discogs data notice (§2.5,

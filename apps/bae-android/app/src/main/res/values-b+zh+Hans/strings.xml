@@ -616,6 +616,7 @@
     <string name="person_edit_none_bio">无简介</string>
     <string name="person_edit_none_links">无链接</string>
     <string name="person_edit_source_needs_key">需要 Discogs 密钥</string>
+    <string name="person_edit_no_linked_record">未关联记录</string>
     <string name="person_edit_unreachable_name">离线时 bae 无法连接 %1$s，所以名称保持不变。</string>
     <string name="person_edit_unreachable_bio">离线时 bae 无法连接 %1$s，所以简介保持不变。</string>
     <string name="person_edit_unreachable_links">离线时 bae 无法连接 %1$s，所以链接保持不变。</string>

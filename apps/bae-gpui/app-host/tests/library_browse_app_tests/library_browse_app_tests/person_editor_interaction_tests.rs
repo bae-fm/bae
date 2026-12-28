@@ -3,7 +3,7 @@
 use bae_gpui_bae_kit::{
     text, theme::ThemeSpace, BridgeAskingSources, BridgeCatalogSearchState, BridgeFetchedSource,
     BridgeLookupCatalog, BridgeNameChange, BridgePersonEditTextRequest, BridgePersonHead,
-    BridgePersonSource, BridgePersonSourcePictures, BridgePictureSection,
+    BridgePersonSource, BridgePersonSourceMenus, BridgePersonSourcePictures, BridgePictureSection,
     BridgePictureSectionState, BridgeTextRowState,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
@@ -15,7 +15,7 @@ use gpui::{Bounds, Pixels, TestAppContext};
 
 use super::{
     person_edit_stage::{
-        bio_menus, discogs_record, editing, editor_fixtures, editor_head, kept_pictures,
+        bio_menus, discogs_record, editing, editor_fixtures, editor_head, kept_pictures, linked,
         open_editor, open_link, open_picture_menu, person_matches, refusal, refusal_line,
         selected_pictures, text, type_name,
     },
@@ -164,7 +164,7 @@ fn a_blank_other_name_is_not_added(cx: &mut TestAppContext) {
 fn a_change_of_language_leaves_a_late_source_answer_unshown(cx: &mut TestAppContext) {
     let mut fixtures = editor_fixtures();
     let menus = bio_menus(BridgePersonSource::Wikipedia, "A bio from before.");
-    fixtures.editor.menus.set((PERSON.into(), None), vec![Ok(menus)]);
+    fixtures.editor.menus.set((PERSON.into(), None), vec![Ok(linked(menus))]);
     let mut stage = PersonStage::open(fixtures, cx);
     open_editor(&mut stage, cx);
     stage.browse.line.hold("subscribe_source_menus");
@@ -187,9 +187,9 @@ fn a_change_of_language_leaves_a_late_source_answer_unshown(cx: &mut TestAppCont
 fn an_open_menu_asks_the_sources_of_the_language_that_arrives(cx: &mut TestAppContext) {
     let mut fixtures = editor_fixtures();
     let english = bio_menus(BridgePersonSource::Wikipedia, "An English choice.");
-    fixtures.editor.menus.set((PERSON.into(), None), vec![Ok(english)]);
+    fixtures.editor.menus.set((PERSON.into(), None), vec![Ok(linked(english))]);
     let swedish = bio_menus(BridgePersonSource::Wikipedia, "Ett svenskt val.");
-    fixtures.editor.menus.set((PERSON.into(), Some("sv".into())), vec![Ok(swedish)]);
+    fixtures.editor.menus.set((PERSON.into(), Some("sv".into())), vec![Ok(linked(swedish))]);
     let mut stage = PersonStage::open(fixtures, cx);
     open_editor(&mut stage, cx);
 
@@ -209,7 +209,7 @@ fn an_open_menu_asks_the_sources_of_the_language_that_arrives(cx: &mut TestAppCo
 fn a_picked_source_fills_the_field_and_is_saved_with_it(cx: &mut TestAppContext) {
     let mut fixtures = editor_fixtures();
     let menus = bio_menus(BridgePersonSource::Discogs, "A bio from Discogs.");
-    fixtures.editor.menus.set((PERSON.into(), None), vec![Ok(menus)]);
+    fixtures.editor.menus.set((PERSON.into(), None), vec![Ok(linked(menus))]);
     fixtures.editor.edit.set(PERSON.into(), vec![Ok(editor_head())]);
     let mut stage = PersonStage::open(fixtures, cx);
     open_editor(&mut stage, cx);
@@ -228,31 +228,38 @@ fn a_picked_source_fills_the_field_and_is_saved_with_it(cx: &mut TestAppContext)
     stage.close();
 }
 
-/// Whether a menu is open with no line.
-fn shows_empty_menu(stage: &mut PersonStage) -> bool {
+const NO_LINKED_RECORD: &str = "No linked record";
+
+/// Whether a menu is open that says the person links no record, with no line to pick.
+fn shows_no_linked_record(stage: &mut PersonStage) -> bool {
+    let line = shows(stage, NO_LINKED_RECORD);
     let visual = &mut stage.window.visual;
-    visual.debug_bounds("menu-face-0").is_some() && visual.debug_bounds("menu-line-0").is_none()
+    line && visual.debug_bounds("menu-face-0").is_some()
+        && visual.debug_bounds("menu-line-0").is_none()
 }
 
-/// A person who links no record has no source rows, and the arrow keys move over none.
+/// A person who links no record has one line that says so in place of source rows, and the arrow
+/// keys pick nothing.
 #[gpui::test]
-fn the_arrow_keys_pass_over_a_source_menu_with_no_rows(cx: &mut TestAppContext) {
+fn the_arrow_keys_pick_nothing_in_a_source_menu_with_no_linked_record(cx: &mut TestAppContext) {
     let mut fixtures = editor_fixtures();
-    let mut menus = bio_menus(BridgePersonSource::Wikipedia, "A bio.");
-    menus.bio.rows.clear();
-    fixtures.editor.menus.set((PERSON.into(), None), vec![Ok(menus)]);
+    let unlinked = BridgePersonSourceMenus::NoLinkedRecord;
+    fixtures.editor.menus.set((PERSON.into(), None), vec![Ok(unlinked)]);
     let mut stage = PersonStage::open(fixtures, cx);
     open_editor(&mut stage, cx);
     stage.press(Role::Text, "Wikipedia", cx);
-    assert!(shows_empty_menu(&mut stage));
+    assert!(shows_no_linked_record(&mut stage), "{:?}", stage.words());
 
     for key in ["down", "up"] {
         stage.work.take();
         stage.window.shortcut(key);
         stage.settle(cx);
         person_edit_press("person-source-menu-arrow").check(&stage.work.take()).unwrap();
-        assert!(shows_empty_menu(&mut stage), "{key}");
+        assert!(shows_no_linked_record(&mut stage), "{key}");
     }
+    stage.window.shortcut("enter");
+    stage.settle(cx);
+    assert!(shows(&mut stage, "An English bio."), "{:?}", stage.words());
     stage.close();
 }
 
@@ -304,20 +311,20 @@ fn a_source_menu_says_music_brainz_is_busy(cx: &mut TestAppContext) {
         menus
     };
     let mut fixtures = editor_fixtures();
-    fixtures.editor.menus.set((PERSON.into(), None), vec![Ok(menus(false))]);
+    fixtures.editor.menus.set((PERSON.into(), None), vec![Ok(linked(menus(false)))]);
     let mut stage = PersonStage::open(fixtures, cx);
     open_editor(&mut stage, cx);
     stage.press(Role::Text, "Wikipedia", cx);
     assert!(!shows(&mut stage, BUSY), "{:?}", stage.words());
 
     stage.work.take();
-    stage.people.answer_source_menus(PERSON, None, menus(true));
+    stage.people.answer_source_menus(PERSON, None, linked(menus(true)));
     stage.settle(cx);
     person_sources_answer("person-source-menu-busy").check(&stage.work.take()).unwrap();
     assert!(shows(&mut stage, BUSY), "{:?}", stage.words());
 
     stage.work.take();
-    stage.people.answer_source_menus(PERSON, None, menus(false));
+    stage.people.answer_source_menus(PERSON, None, linked(menus(false)));
     stage.settle(cx);
     person_sources_answer("person-source-menu-free").check(&stage.work.take()).unwrap();
     assert!(!shows(&mut stage, BUSY), "{:?}", stage.words());

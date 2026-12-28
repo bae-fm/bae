@@ -3,21 +3,27 @@ import BaeKitServices
 import BaeKitViews
 import SwiftUI
 
-extension SourceMenuModel {
+extension SourceMenuAnswer {
     /// What the pop-up of a field lists: a row for each source with its value
     /// under its name, a source with nothing for the field or that needs a
     /// key dimmed, one line that says a busy MusicBrainz keeps the sources
     /// asking, one line that names the sources core could not reach, last
     /// Discogs' data notice as a link that `open` opens while a row shows a
-    /// value from Discogs, and a spinner until core has answered (`model` is
+    /// value from Discogs. The pop-up of a person who links no record is one
+    /// line that says so, and a spinner until core has answered (`answer` is
     /// `nil`).
     static func popUpEntries(
-        _ model: SourceMenuModel?,
+        _ answer: SourceMenuAnswer?,
         offline: (String) -> String,
         none: String,
         open: @escaping (URL) -> Void
     ) -> [MacPopUpEntry<BridgePersonSource?>] {
-        guard let model else { return [.waiting] }
+        let model: SourceMenuModel
+        switch answer {
+        case nil: return [.waiting]
+        case .noLinkedRecord: return [.note(noLinkedRecordLine)]
+        case .sources(let sources): model = sources
+        }
         var entries = model.rows.map { row in
             MacPopUpEntry.option(
                 MacPopUpOption(

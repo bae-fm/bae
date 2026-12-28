@@ -12,7 +12,7 @@ use gpui::TestAppContext;
 
 use super::{
     person_edit_stage::{
-        bio_menus, editor_fixtures, editor_head, open_editor, open_link, request, text,
+        bio_menus, editor_fixtures, editor_head, linked, open_editor, open_link, request, text,
     },
     person_stage::{PersonStage, PERSON},
 };
@@ -86,7 +86,7 @@ fn a_picked_discogs_bio_brings_the_notice(cx: &mut TestAppContext) {
     fixtures.editor.text.set(request(None), vec![Ok(Some(shown))]);
     let mut menus = bio_menus(BridgePersonSource::Discogs, "A bio from Discogs.");
     menus.bio.discogs_page = Some(RECORD_PAGE.parse().expect("a valid address"));
-    fixtures.editor.menus.set((PERSON.into(), None), vec![Ok(menus)]);
+    fixtures.editor.menus.set((PERSON.into(), None), vec![Ok(linked(menus))]);
     let mut stage = PersonStage::open(fixtures, cx);
     open_editor(&mut stage, cx);
     assert_eq!(stage.discogs_notices(), 0);
@@ -111,7 +111,7 @@ fn a_picked_discogs_bio_brings_the_notice(cx: &mut TestAppContext) {
 fn fields_with_no_discogs_page_have_no_notice(cx: &mut TestAppContext) {
     let mut fixtures = editor_fixtures();
     let menus = bio_menus(BridgePersonSource::Wikipedia, "A bio from Wikipedia.");
-    fixtures.editor.menus.set((PERSON.into(), None), vec![Ok(menus)]);
+    fixtures.editor.menus.set((PERSON.into(), None), vec![Ok(linked(menus))]);
     let mut stage = PersonStage::open(fixtures, cx);
     open_editor(&mut stage, cx);
     assert_eq!(stage.discogs_notices(), 0);

@@ -28,7 +28,7 @@
 .bae-pp-field { position: relative; display: flex; flex-direction: column; gap: var(--space-related); }
 .bae-pp-field-top { display: flex; justify-content: space-between; align-items: baseline; color: var(--text-secondary); }
 .bae-pp-ios .bae-pp-field-top { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
-.bae-pp-android .bae-pp-field-top { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); }
+.bae-pp-android .bae-pp-field-top { align-items: center; font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); }
 .bae-pp-field-src { display: inline-flex; align-items: center; gap: var(--space-compact); color: var(--accent); }
 .bae-pp-ios .bae-pp-field-src { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 .bae-pp-android .bae-pp-field-src { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); }

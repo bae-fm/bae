@@ -172,12 +172,14 @@ extension ShotScene {
             sources.map { BridgeTextMenuRow(source: $0, state: .asking) },
             musicBrainzBusy: musicBrainzBusy
         )
-        return BridgePersonSourceMenus(
-            name: text,
-            bio: text,
-            links: linksMenu(
-                sources.map { BridgeLinksMenuRow(source: $0, state: .asking) },
-                musicBrainzBusy: musicBrainzBusy
+        return .linked(
+            menus: BridgeLinkedSourceMenus(
+                name: text,
+                bio: text,
+                links: linksMenu(
+                    sources.map { BridgeLinksMenuRow(source: $0, state: .asking) },
+                    musicBrainzBusy: musicBrainzBusy
+                )
             )
         )
     }
@@ -186,10 +188,12 @@ extension ShotScene {
     private static var unreachableMenus: BridgePersonSourceMenus {
         let unreachable: [BridgePersonSource] = [.wikipedia, .discogs]
         let text = textMenu([], unreachable: unreachable)
-        return BridgePersonSourceMenus(
-            name: text,
-            bio: text,
-            links: linksMenu([], unreachable: unreachable)
+        return .linked(
+            menus: BridgeLinkedSourceMenus(
+                name: text,
+                bio: text,
+                links: linksMenu([], unreachable: unreachable)
+            )
         )
     }
 
@@ -197,29 +201,31 @@ extension ShotScene {
     /// bio's.
     private static var answeredMenus: BridgePersonSourceMenus {
         let none = textMenu([])
-        return BridgePersonSourceMenus(
-            name: none,
-            bio: textMenu(
-                [
-                    BridgeTextMenuRow(
-                        source: .wikipedia,
-                        state: .gives(
-                            value:
-                                "Juno Vale is a singer and pianist from Bergen who writes slow, close songs for voice and piano. Her fourth record came out in 2009."
-                        )
-                    ),
-                    BridgeTextMenuRow(
-                        source: .discogs,
-                        state: .gives(
-                            value:
-                                "Singer and pianist from Bergen. Records for Northlight Recordings."
-                        )
-                    ),
-                    BridgeTextMenuRow(source: .musicBrainz, state: .nothing),
-                ],
-                discogsPage: BoardDetails.discogsPage
-            ),
-            links: linksMenu([])
+        return .linked(
+            menus: BridgeLinkedSourceMenus(
+                name: none,
+                bio: textMenu(
+                    [
+                        BridgeTextMenuRow(
+                            source: .wikipedia,
+                            state: .gives(
+                                value:
+                                    "Juno Vale is a singer and pianist from Bergen who writes slow, close songs for voice and piano. Her fourth record came out in 2009."
+                            )
+                        ),
+                        BridgeTextMenuRow(
+                            source: .discogs,
+                            state: .gives(
+                                value:
+                                    "Singer and pianist from Bergen. Records for Northlight Recordings."
+                            )
+                        ),
+                        BridgeTextMenuRow(source: .musicBrainz, state: .nothing),
+                    ],
+                    discogsPage: BoardDetails.discogsPage
+                ),
+                links: linksMenu([])
+            )
         )
     }
 

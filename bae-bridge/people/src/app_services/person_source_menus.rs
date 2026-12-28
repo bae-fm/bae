@@ -1,8 +1,8 @@
 //! What each linked source gives a person's editor, as the editor's screens
 //! draw it (§2.3, "Editing a person" and "A person's pictures"): each field's
 //! menu rows for the library language the editor shows, each source's
-//! pictures, and the one line that names every source that could not be
-//! reached.
+//! pictures, the one line that names every source that could not be reached,
+//! and that a person who links no record has no source.
 
 use bae_catalogs::person_sources::{FetchedSource, SourceState, SourcesSnapshot};
 use bae_records::PersonSource;
@@ -43,11 +43,22 @@ pub struct FieldMenu<V> {
     pub discogs_page: Option<url::Url>,
 }
 
-/// The menus of the name, the bio and the links, for one library language:
-/// the name and the bio take text, the links take the links' addresses in the
-/// order the source gives them.
+/// What the source menus of a person's editor list, for one library
+/// language.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SourceMenus {
+pub enum SourceMenus {
+    /// The person links no record, so no source is asked and each field's
+    /// menu says so.
+    NoLinkedRecord,
+    /// The menus of a person who links a record.
+    Linked(LinkedSourceMenus),
+}
+
+/// The menus of the name, the bio and the links: the name and the bio take
+/// text, the links take the links' addresses in the order the source gives
+/// them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LinkedSourceMenus {
     pub name: FieldMenu<String>,
     pub bio: FieldMenu<String>,
     pub links: FieldMenu<Vec<String>>,
@@ -105,7 +116,12 @@ impl SourceMenus {
     /// canonical tag. `discogs_page` is the page of the Discogs record the
     /// person links, none when they link none.
     pub fn of(snapshot: &SourcesSnapshot, language: &str, discogs_page: Option<&url::Url>) -> Self {
-        Self {
+        // The ask lists no source exactly when the person links no record. A
+        // source that can't be reached is listed, and its menus have no row.
+        if snapshot.sources.is_empty() {
+            return Self::NoLinkedRecord;
+        }
+        Self::Linked(LinkedSourceMenus {
             name: menu(snapshot, discogs_page, |values| values.name.clone()),
             bio: menu(snapshot, discogs_page, |values| values.bios.get(language).cloned()),
             links: menu(snapshot, discogs_page, |values| {
@@ -117,6 +133,17 @@ impl SourceMenus {
                     .collect();
                 (!links.is_empty()).then_some(links)
             }),
+        })
+    }
+}
+
+#[cfg(test)]
+impl SourceMenus {
+    /// The menus of a person who links a record.
+    pub(crate) fn linked(self) -> LinkedSourceMenus {
+        match self {
+            Self::Linked(menus) => menus,
+            Self::NoLinkedRecord => panic!("the person links a record"),
         }
     }
 }

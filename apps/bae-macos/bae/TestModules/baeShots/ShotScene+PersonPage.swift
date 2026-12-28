@@ -319,10 +319,12 @@ extension ShotScene {
             musicbrainzBusy: shot == .busy,
             discogsPage: nil
         )
-        return BridgePersonSourceMenus(
-            name: text,
-            bio: text,
-            links: links
+        return .linked(
+            menus: BridgeLinkedSourceMenus(
+                name: text,
+                bio: text,
+                links: links
+            )
         )
     }
 
@@ -347,41 +349,46 @@ extension ShotScene {
                 discogsPage: ShotScene.boardDiscogsPage
             )
         }
-        return BridgePersonSourceMenus(
-            name: menu([
-                row(.wikipedia, .nothing),
-                row(.discogs, .gives(value: "Juno Vale")),
-                row(.musicBrainz, .gives(value: "Juno Vale")),
-            ]),
-            bio: menu([
-                row(
-                    .wikipedia,
-                    .gives(
-                        value:
-                            "Juno Vale is a singer and pianist from Bergen who writes slow, close songs for voice and piano. Her fourth record came out in 2009."
-                    )
-                ),
-                row(
-                    .discogs,
-                    .gives(
-                        value:
-                            "Singer and pianist from Bergen. Records for Northlight Recordings."
-                    )
-                ),
-                row(.musicBrainz, .nothing),
-            ]),
-            links: BridgeLinksMenu(
-                rows: [
-                    BridgeLinksMenuRow(
-                        source: .wikipedia,
-                        state: .gives(value: ["https://example.com/wiki"])
+        return .linked(
+            menus: BridgeLinkedSourceMenus(
+                name: menu([
+                    row(.wikipedia, .nothing),
+                    row(.discogs, .gives(value: "Juno Vale")),
+                    row(.musicBrainz, .gives(value: "Juno Vale")),
+                ]),
+                bio: menu([
+                    row(
+                        .wikipedia,
+                        .gives(
+                            value:
+                                "Juno Vale is a singer and pianist from Bergen who writes slow, close songs for voice and piano. Her fourth record came out in 2009."
+                        )
                     ),
-                    BridgeLinksMenuRow(source: .discogs, state: .nothing),
-                    BridgeLinksMenuRow(source: .musicBrainz, state: .nothing),
-                ],
-                unreachable: nil,
-                musicbrainzBusy: false,
-                discogsPage: nil
+                    row(
+                        .discogs,
+                        .gives(
+                            value:
+                                "Singer and pianist from Bergen. Records for Northlight Recordings."
+                        )
+                    ),
+                    row(.musicBrainz, .nothing),
+                ]),
+                links: BridgeLinksMenu(
+                    rows: [
+                        BridgeLinksMenuRow(
+                            source: .wikipedia,
+                            state: .gives(value: ["https://example.com/wiki"])
+                        ),
+                        BridgeLinksMenuRow(source: .discogs, state: .nothing),
+                        BridgeLinksMenuRow(
+                            source: .musicBrainz,
+                            state: .nothing
+                        ),
+                    ],
+                    unreachable: nil,
+                    musicbrainzBusy: false,
+                    discogsPage: nil
+                )
             )
         )
     }
@@ -674,13 +681,12 @@ extension ShotScene {
     @ViewBuilder
     private static func bioMenu(_ shot: EditorShot) -> some View {
         if shot.opensBioMenu {
-            let model = SourceMenuModel(
-                sourceMenus(shot).bio,
-                pick: { _, _ in }
-            )
+            let answer = SourceMenuAnswer(sourceMenus(shot)) { menus in
+                SourceMenuModel(menus.bio, pick: { _, _ in })
+            }
             let menu = MacMenu(
-                SourceMenuModel.popUpEntries(
-                    model,
+                SourceMenuAnswer.popUpEntries(
+                    answer,
                     offline: PersonField.bio.offline,
                     none: PersonField.bio.none,
                     open: { _ in }

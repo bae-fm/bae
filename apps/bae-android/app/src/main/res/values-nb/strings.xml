@@ -623,6 +623,7 @@
     <string name="person_edit_none_bio">Ingen bio</string>
     <string name="person_edit_none_links">Ingen lenker</string>
     <string name="person_edit_source_needs_key">Trenger en Discogs-nøkkel</string>
+    <string name="person_edit_no_linked_record">Ingen tilknyttet oppføring</string>
     <string name="person_edit_unreachable_name">bae kan ikke nå %1$s frakoblet, så navnet forblir som det er.</string>
     <string name="person_edit_unreachable_bio">bae kan ikke nå %1$s frakoblet, så biografien forblir som den er.</string>
     <string name="person_edit_unreachable_links">bae kan ikke nå %1$s frakoblet, så lenkene forblir som de er.</string>

@@ -8,9 +8,11 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     text_direction::TextDirection,
-    BridgePersonEditTextRequest, BridgePersonSource, BridgePersonSourceMenus, BridgeTextMenu,
+    BridgePersonEditTextRequest, BridgePersonSource, BridgePersonSourceMenus,
 };
-use bae_gpui_bae_kit_services::{AsyncSubscriptionReader, ImageCore, PersonSources};
+use bae_gpui_bae_kit_services::{
+    AsyncSubscriptionReader, ImageCore, PersonSources, SourceMenuAnswer,
+};
 use bae_gpui_bae_kit_views::{
     control::Control, view_work_counter::ViewWorkCounter, AnchorBounds, MenuEntry, MenuKind,
     MenuPlacement, MenuRequest, PopUpButtonFace, PopUpFace, PresentationId, Presentations,
@@ -150,16 +152,16 @@ impl<S: PersonSources, H: ImageCore> GpuiSourceFieldMenu<S, H> {
         };
         match self.field {
             PersonField::Name => {
-                let model = menus.map(|menus| menus.name.clone());
-                self.text_lines(model, SourceValue::Name, pick, strings)
+                let answer = menus.map(|menus| SourceMenuAnswer::of(menus, |menus| &menus.name));
+                self.text_lines(answer, SourceValue::Name, pick, strings)
             }
             PersonField::Bio => {
-                let model = menus.map(|menus| menus.bio.clone());
-                self.text_lines(model, SourceValue::Bio, pick, strings)
+                let answer = menus.map(|menus| SourceMenuAnswer::of(menus, |menus| &menus.bio));
+                self.text_lines(answer, SourceValue::Bio, pick, strings)
             }
             PersonField::Links => source_menu_lines(
                 self.field,
-                menus.map(|menus| menus.links.clone().into()),
+                menus.map(|menus| SourceMenuAnswer::of(menus, |menus| &menus.links)),
                 self.checked,
                 |urls: &Vec<String>| {
                     comma_line(urls.iter().map(|url| Cow::Borrowed(url.as_str())), strings)
@@ -177,14 +179,14 @@ impl<S: PersonSources, H: ImageCore> GpuiSourceFieldMenu<S, H> {
     /// The lines of the name's or the bio's menu, whose picked row gives the field `value`.
     fn text_lines(
         &self,
-        model: Option<BridgeTextMenu>,
+        answer: Option<SourceMenuAnswer<String>>,
         value: fn(String) -> SourceValue,
         pick: impl Fn(BridgePersonSource, SourceValue, &mut App) + 'static,
         strings: &Strings,
     ) -> Vec<MenuEntry> {
         source_menu_lines(
             self.field,
-            model.map(Into::into),
+            answer,
             self.checked,
             String::clone,
             Rc::new(move |source, text: &String, _, cx| pick(source, value(text.clone()), cx)),

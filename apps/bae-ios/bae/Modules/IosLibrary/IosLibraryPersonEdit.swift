@@ -217,13 +217,15 @@ struct IosLibraryPersonEdit: View {
         _ field: PersonField,
         value: String,
         source: BridgePersonSource?,
-        menu: @escaping (BridgePersonSourceMenus) -> SourceMenuModel
+        menu: @escaping (BridgeLinkedSourceMenus) -> SourceMenuModel
     ) -> some View {
         IosSourceField(
             label: field.label,
             value: value,
             source: source,
-            menu: { menus.value.map(menu) },
+            menu: {
+                menus.value.map { SourceMenuAnswer($0, field: menu) }
+            },
             none: field.none,
             offline: field.offline,
             isOpen: Binding(

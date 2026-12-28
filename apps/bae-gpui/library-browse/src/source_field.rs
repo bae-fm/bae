@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgePersonSource,
 };
-use bae_gpui_bae_kit_services::{SourceMenuLine, SourceMenuModel};
+use bae_gpui_bae_kit_services::{SourceMenuAnswer, SourceMenuLine};
 use bae_gpui_bae_kit_views::{shot_elements::shown_text, GpuiMenuItem, MenuDetail, MenuEntry};
 use bae_gpui_components::{OpenWebPage, SelectableText};
 use gpui::{
@@ -83,19 +83,27 @@ pub type PickSource<V> = Rc<dyn Fn(BridgePersonSource, &V, &mut Window, &mut App
 /// The lines of the menu of a source field: a row for each source with its value under its name,
 /// a source with nothing for the field or that needs a key off, one line that says a busy
 /// MusicBrainz keeps the sources asking, one line that names the sources core could not reach,
-/// last Discogs' data notice as a link that `open` opens while a row shows a value from Discogs,
-/// and a spinner until core has answered (`model` is none). `shown` words a value for its row,
-/// and `checked` is the source the field's value came from.
+/// last Discogs' data notice as a link that `open` opens while a row shows a value from Discogs.
+/// The menu of a person who links no record is one line that says so, and the menu is a spinner
+/// until core has answered (`answer` is none). `shown` words a value for its row, and `checked`
+/// is the source the field's value came from.
 pub fn source_menu_lines<V: Clone + 'static>(
     field: PersonField,
-    model: Option<SourceMenuModel<V>>,
+    answer: Option<SourceMenuAnswer<V>>,
     checked: Option<BridgePersonSource>,
     shown: impl Fn(&V) -> String,
     pick: PickSource<V>,
     open: OpenWebPage,
     strings: &Strings,
 ) -> Vec<MenuEntry> {
-    let Some(model) = model else { return vec![MenuEntry::Waiting] };
+    let model = match answer {
+        None => return vec![MenuEntry::Waiting],
+        Some(SourceMenuAnswer::NoLinkedRecord) => {
+            let line = text!(strings, Person, "No linked record").into_owned();
+            return vec![MenuEntry::Note(line.into())];
+        }
+        Some(SourceMenuAnswer::Sources(model)) => model,
+    };
     let mut entries: Vec<_> = model
         .rows
         .into_iter()

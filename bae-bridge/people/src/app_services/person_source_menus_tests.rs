@@ -60,7 +60,8 @@ fn each_menu_lists_what_the_sources_give_in_the_shown_language() {
         ]),
         "sv",
         None,
-    );
+    )
+    .linked();
 
     fn row<V>(source: PersonSource, state: MenuState<V>) -> MenuRow<V> {
         MenuRow { source, state }
@@ -113,7 +114,8 @@ fn an_unreachable_source_is_named_in_one_line_not_listed() {
         ]),
         "en",
         None,
-    );
+    )
+    .linked();
 
     assert_eq!(
         menus.name.rows,
@@ -137,7 +139,8 @@ fn an_unreachable_source_is_named_in_one_line_not_listed() {
         ]),
         "en",
         None,
-    );
+    )
+    .linked();
     assert!(asking.links.rows.iter().all(|row| row.state == MenuState::Asking));
     assert_eq!(asking.links.rows.len(), 3);
 }
@@ -155,7 +158,8 @@ fn offline_a_menu_names_every_source_and_lists_none() {
         ]),
         "en",
         None,
-    );
+    )
+    .linked();
 
     assert!(offline.bio.rows.is_empty());
     assert_eq!(
@@ -180,7 +184,8 @@ fn a_menu_that_lists_a_discogs_value_names_the_discogs_page() {
         ]),
         "en",
         Some(&discogs_page),
-    );
+    )
+    .linked();
 
     assert_eq!(menus.bio.discogs_page, Some(discogs_page));
     // Discogs gave no name and no links, so those menus show none of its data.
@@ -326,7 +331,7 @@ fn a_busy_musicbrainz_shows_on_the_menus_and_the_pictures_line() {
     let asking =
         busy([SourceState::Asking, SourceState::Asking, SourceState::Asking, SourceState::Asking]);
 
-    let menus = SourceMenus::of(&asking, "en", None);
+    let menus = SourceMenus::of(&asking, "en", None).linked();
     assert!(menus.name.musicbrainz_busy);
     assert!(menus.bio.musicbrainz_busy);
     assert!(menus.links.musicbrainz_busy);
@@ -336,4 +341,13 @@ fn a_busy_musicbrainz_shows_on_the_menus_and_the_pictures_line() {
     let answered = SourceState::Answered(SourceValues::default());
     let pictured = busy([SourceState::Asking, answered.clone(), SourceState::Asking, answered]);
     assert_eq!(SourcePictureSections::of(&pictured, &[], None).asking, None);
+}
+
+/// A person who links no record has no source to ask, which the answer says
+/// apart from sources that can't be reached, whose menus have no row either.
+#[test]
+fn a_person_who_links_no_record_has_no_source_menus() {
+    let unlinked = SourcesSnapshot::asking(&PersonSourcesRequest::default());
+
+    assert_eq!(SourceMenus::of(&unlinked, "en", None), SourceMenus::NoLinkedRecord);
 }

@@ -1,14 +1,20 @@
 package fm.bae.app.core
 
 import android.net.Uri
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.pressKey
 import fm.bae.app.BAND_SITE
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.CATALOG_BIO
@@ -51,6 +57,28 @@ class PersonSourceMenuInteractionTest : CatalogInteraction() {
         openEditorAt(field)
         sourceButton(field).performClick()
         compose.waitUntilShows(hasText(answer, substring = true))
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun aPersonWithNoLinkedRecordHasOneLineThatPicksNothing() {
+        openEditor(linked = false)
+        sourceButton(Field.NAME).performScrollTo()
+        compose.waitForIdle()
+        sourceButton(Field.NAME).performClick()
+        compose.waitUntilShows(hasText("No linked record"))
+        compose.onNodeWithText("No linked record").assertHasNoClickAction()
+
+        compose.onNode(isPopup()).performKeyInput {
+            pressKey(Key.DirectionDown)
+            pressKey(Key.DirectionUp)
+            pressKey(Key.Enter)
+        }
+        compose.waitForIdle()
+
+        // The keys picked nothing: the menu is still open with its line.
+        compose.onNodeWithText("No linked record").assertIsDisplayed()
+        assertEquals(listOf(PersonCall.SourceMenus(personId(HARBOR_ARTIST), null)), peoplePages.calls)
     }
 
     @Test

@@ -641,6 +641,7 @@
     <string name="person_edit_none_bio">Bez bia</string>
     <string name="person_edit_none_links">Bez odkazov</string>
     <string name="person_edit_source_needs_key">Potrebuje kľúč Discogs</string>
+    <string name="person_edit_no_linked_record">Žiadny prepojený záznam</string>
     <string name="person_edit_unreachable_name">Offline sa bae k %1$s nedostane, takže meno zostane, ako je.</string>
     <string name="person_edit_unreachable_bio">Offline sa bae k %1$s nedostane, takže biografia zostane, ako je.</string>
     <string name="person_edit_unreachable_links">Offline sa bae k %1$s nedostane, takže odkazy zostanú, ako sú.</string>

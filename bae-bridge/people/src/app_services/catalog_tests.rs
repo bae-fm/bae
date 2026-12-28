@@ -56,7 +56,7 @@ async fn held_catalogs(
 /// A person's source menus list the sources the records the person links lead
 /// to, each asking while the catalogs hold their answers, and name every
 /// source they cannot reach in one line once the catalogs can't be reached; a
-/// person linking no record has none.
+/// person linking no record has no menus of sources.
 #[tokio::test]
 async fn a_persons_menus_follow_their_linked_records_until_each_answers() {
     use crate::MenuState;
@@ -67,7 +67,7 @@ async fn a_persons_menus_follow_their_linked_records_until_each_answers() {
 
     let unlinked = services.subscribe_person_source_menus(&artist, Some("en")).await.unwrap();
     let nobody = unlinked.next().await.unwrap();
-    assert!(nobody.name.rows.is_empty() && nobody.name.unreachable.is_none());
+    assert_eq!(nobody, SourceMenus::NoLinkedRecord);
 
     // The held catalogs answer nothing yet, so the artist links the record
     // with no answer.
@@ -82,7 +82,7 @@ async fn a_persons_menus_follow_their_linked_records_until_each_answers() {
         .await
         .unwrap();
     let watch = services.subscribe_person_source_menus(&artist, Some("en")).await.unwrap();
-    let first = tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap().unwrap();
+    let first = tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap().unwrap().linked();
     let listed: Vec<_> = first.name.rows.iter().map(|row| row.source).collect();
     assert_eq!(listed, [PersonSource::MusicBrainz, PersonSource::Wikipedia]);
     assert!(first.name.rows.iter().all(|row| row.state == MenuState::Asking));
@@ -95,7 +95,7 @@ async fn a_persons_menus_follow_their_linked_records_until_each_answers() {
     release.send(true).expect("the held requests are waiting");
     let mut last = first;
     while !last.name.rows.is_empty() {
-        last = tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap().unwrap();
+        last = tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap().unwrap().linked();
     }
     assert_eq!(
         last.bio.unreachable,

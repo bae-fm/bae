@@ -623,6 +623,7 @@
     <string name="person_edit_none_bio">Ingen bio</string>
     <string name="person_edit_none_links">Inga länkar</string>
     <string name="person_edit_source_needs_key">Behöver en Discogs-nyckel</string>
+    <string name="person_edit_no_linked_record">Ingen länkad post</string>
     <string name="person_edit_unreachable_name">bae kan inte nå %1$s offline, så namnet förblir som det är.</string>
     <string name="person_edit_unreachable_bio">bae kan inte nå %1$s offline, så biografin förblir som den är.</string>
     <string name="person_edit_unreachable_links">bae kan inte nå %1$s offline, så länkarna förblir som de är.</string>

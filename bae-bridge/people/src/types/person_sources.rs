@@ -96,10 +96,21 @@ field_menu_types!(BridgeTextMenu, BridgeTextMenuRow, BridgeTextRowState, String)
 // The menu of the links, which takes the addresses in the order the source gives them.
 field_menu_types!(BridgeLinksMenu, BridgeLinksMenuRow, BridgeLinksRowState, Vec<String>);
 
-/// The source menus of the name, the bio and the links of a person's editor,
-/// for the library language it shows.
+/// What the source menus of a person's editor list, for the library language
+/// it shows.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgePersonSourceMenus {
+    /// The person links no record, so no source is asked: each field's menu
+    /// says "No linked record" in one line.
+    NoLinkedRecord,
+    /// The menus of a person who links a record.
+    Linked { menus: BridgeLinkedSourceMenus },
+}
+
+/// The source menus of the name, the bio and the links of a person who links
+/// a record.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgePersonSourceMenus {
+pub struct BridgeLinkedSourceMenus {
     pub name: BridgeTextMenu,
     pub bio: BridgeTextMenu,
     pub links: BridgeLinksMenu,
@@ -107,10 +118,15 @@ pub struct BridgePersonSourceMenus {
 
 impl BridgePersonSourceMenus {
     pub(crate) fn from_core(menus: crate::SourceMenus) -> Self {
-        Self {
-            name: BridgeTextMenu::from_core(menus.name),
-            bio: BridgeTextMenu::from_core(menus.bio),
-            links: BridgeLinksMenu::from_core(menus.links),
+        match menus {
+            crate::SourceMenus::NoLinkedRecord => Self::NoLinkedRecord,
+            crate::SourceMenus::Linked(menus) => Self::Linked {
+                menus: BridgeLinkedSourceMenus {
+                    name: BridgeTextMenu::from_core(menus.name),
+                    bio: BridgeTextMenu::from_core(menus.bio),
+                    links: BridgeLinksMenu::from_core(menus.links),
+                },
+            },
         }
     }
 }

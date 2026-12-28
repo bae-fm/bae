@@ -43,7 +43,7 @@ extension ShotScene {
             popUp: MacSourceFieldMenu(
                 field: field,
                 checked: source,
-                model: nil
+                answer: nil
             )
         )
     }

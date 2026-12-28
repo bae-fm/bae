@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{text_direction::TextDirection, BridgePersonSource};
-use bae_gpui_bae_kit_services::{SourceMenuLine, SourceMenuModel, SourceMenuRow};
+use bae_gpui_bae_kit_services::{SourceMenuAnswer, SourceMenuLine, SourceMenuModel, SourceMenuRow};
 use bae_gpui_bae_kit_views::{control::Control, MenuKind, PopUpButtonFace, PopUpFace};
 use bae_gpui_library_browse::{source_menu_lines, GpuiSourceField, PersonField};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
@@ -25,9 +25,10 @@ enum Menu {
     Busy,
     Answered,
     Offline,
+    NoLinkedRecord,
 }
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 6] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 7] = [
     component("gpui.component.source-field.name", |window, cx| {
         let pop_up = pop_up("Discogs", false, window, cx);
         preview(field("Name", "Juno Vale", pop_up))
@@ -43,6 +44,9 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 6] = [
         bio(Menu::Answered, px(280.), w, cx)
     }),
     component("gpui.component.source-field.offline", |w, cx| bio(Menu::Offline, px(150.), w, cx)),
+    component("gpui.component.source-field.no-linked-record", |w, cx| {
+        bio(Menu::NoLinkedRecord, px(110.), w, cx)
+    }),
 ];
 
 fn pop_up(value: &'static str, open: bool, window: &mut Window, cx: &mut App) -> AnyElement {
@@ -76,13 +80,18 @@ fn field(label: &'static str, value: &'static str, pop_up: AnyElement) -> gpui::
 /// The bio's field in a row `height` tall, with its menu as `menu` has it.
 fn bio(menu: Menu, height: Pixels, window: &mut Window, cx: &mut App) -> AnyElement {
     let open = !matches!(menu, Menu::Closed);
-    let pop_up = pop_up("Wikipedia", open, window, cx);
+    // A person who links no record has no source to name.
+    let source = match menu {
+        Menu::NoLinkedRecord => "Source",
+        _ => "Wikipedia",
+    };
+    let pop_up = pop_up(source, open, window, cx);
     let frame = field("Bio", BIO, pop_up);
-    let Some(model) = model(menu) else { return preview(frame) };
+    let Some(answer) = answer(menu) else { return preview(frame) };
     let strings = BaeShotLook::strings();
     let entries = source_menu_lines(
         PersonField::Bio,
-        Some(model),
+        Some(answer),
         matches!(menu, Menu::Answered).then_some(BridgePersonSource::Wikipedia),
         String::clone,
         Rc::new(|_, _: &String, _, _| {}),
@@ -96,7 +105,7 @@ fn bio(menu: Menu, height: Pixels, window: &mut Window, cx: &mut App) -> AnyElem
     preview(frame.h(height).relative().child(menu))
 }
 
-fn model(menu: Menu) -> Option<SourceMenuModel<String>> {
+fn answer(menu: Menu) -> Option<SourceMenuAnswer<String>> {
     let sources = [
         BridgePersonSource::Wikipedia,
         BridgePersonSource::Discogs,
@@ -109,15 +118,16 @@ fn model(menu: Menu) -> Option<SourceMenuModel<String>> {
             .map(|(source, line)| SourceMenuRow { source, line })
             .collect()
     };
-    match menu {
-        Menu::Closed => None,
-        Menu::Asking | Menu::Busy => Some(SourceMenuModel {
+    let model = match menu {
+        Menu::Closed => return None,
+        Menu::NoLinkedRecord => return Some(SourceMenuAnswer::NoLinkedRecord),
+        Menu::Asking | Menu::Busy => SourceMenuModel {
             rows: rows([SourceMenuLine::Asking, SourceMenuLine::Asking, SourceMenuLine::Asking]),
             musicbrainz_busy: matches!(menu, Menu::Busy),
             unreachable: None,
             discogs_page: None,
-        }),
-        Menu::Answered => Some(SourceMenuModel {
+        },
+        Menu::Answered => SourceMenuModel {
             rows: rows([
                 SourceMenuLine::Gives(
                     "Juno Vale is a singer and pianist from Bergen who writes slow, close songs \
@@ -132,12 +142,13 @@ fn model(menu: Menu) -> Option<SourceMenuModel<String>> {
             discogs_page: Some(
                 "https://www.discogs.com/artist/1".parse().expect("a valid address"),
             ),
-        }),
-        Menu::Offline => Some(SourceMenuModel {
+        },
+        Menu::Offline => SourceMenuModel {
             rows: Vec::new(),
             musicbrainz_busy: false,
             unreachable: Some(sources.into()),
             discogs_page: None,
-        }),
-    }
+        },
+    };
+    Some(SourceMenuAnswer::Sources(model))
 }

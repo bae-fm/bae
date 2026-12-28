@@ -623,6 +623,7 @@
     <string name="person_edit_none_bio">Χωρίς βιογραφικό</string>
     <string name="person_edit_none_links">Χωρίς συνδέσμους</string>
     <string name="person_edit_source_needs_key">Χρειάζεται κλειδί Discogs</string>
+    <string name="person_edit_no_linked_record">Καμία συνδεδεμένη εγγραφή</string>
     <string name="person_edit_unreachable_name">Εκτός σύνδεσης, το bae δεν μπορεί να προσεγγίσει το %1$s, οπότε το όνομα μένει όπως είναι.</string>
     <string name="person_edit_unreachable_bio">Εκτός σύνδεσης, το bae δεν μπορεί να προσεγγίσει το %1$s, οπότε το βιογραφικό μένει όπως είναι.</string>
     <string name="person_edit_unreachable_links">Εκτός σύνδεσης, το bae δεν μπορεί να προσεγγίσει το %1$s, οπότε οι σύνδεσμοι μένουν όπως είναι.</string>

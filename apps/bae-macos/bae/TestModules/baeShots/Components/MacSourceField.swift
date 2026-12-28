@@ -25,59 +25,83 @@ extension ShotScene {
         sourceField(
             "mac.component.source-field.asking-each-source",
             height: 220,
-            menu: BridgeTextMenu(
-                rows: [.wikipedia, .discogs]
-                    .map { BridgeTextMenuRow(source: $0, state: .asking) },
-                unreachable: nil,
-                musicbrainzBusy: false,
-                discogsPage: nil
+            menu: linked(
+                BridgeTextMenu(
+                    rows: [.wikipedia, .discogs]
+                        .map { BridgeTextMenuRow(source: $0, state: .asking) },
+                    unreachable: nil,
+                    musicbrainzBusy: false,
+                    discogsPage: nil
+                )
             )
         ),
         sourceField(
             "mac.component.source-field.asking-while-musicbrainz-is-busy",
             height: 260,
-            menu: BridgeTextMenu(
-                rows: [.wikipedia, .discogs]
-                    .map { BridgeTextMenuRow(source: $0, state: .asking) },
-                unreachable: nil,
-                musicbrainzBusy: true,
-                discogsPage: nil
+            menu: linked(
+                BridgeTextMenu(
+                    rows: [.wikipedia, .discogs]
+                        .map { BridgeTextMenuRow(source: $0, state: .asking) },
+                    unreachable: nil,
+                    musicbrainzBusy: true,
+                    discogsPage: nil
+                )
             )
         ),
         sourceField(
             "mac.component.source-field.each-source-answered",
             height: 280,
-            menu: BridgeTextMenu(
-                rows: [
-                    BridgeTextMenuRow(
-                        source: .wikipedia,
-                        state: .gives(
-                            value:
-                                "Juno Vale is a singer and pianist from Bergen who writes slow, close songs for voice and piano."
-                        )
-                    ),
-                    BridgeTextMenuRow(
-                        source: .discogs,
-                        state: .gives(value: "Singer and pianist from Bergen.")
-                    ),
-                    BridgeTextMenuRow(source: .musicBrainz, state: .nothing),
-                ],
-                unreachable: nil,
-                musicbrainzBusy: false,
-                discogsPage: boardDiscogsPage
+            menu: linked(
+                BridgeTextMenu(
+                    rows: [
+                        BridgeTextMenuRow(
+                            source: .wikipedia,
+                            state: .gives(
+                                value:
+                                    "Juno Vale is a singer and pianist from Bergen who writes slow, close songs for voice and piano."
+                            )
+                        ),
+                        BridgeTextMenuRow(
+                            source: .discogs,
+                            state: .gives(
+                                value: "Singer and pianist from Bergen."
+                            )
+                        ),
+                        BridgeTextMenuRow(
+                            source: .musicBrainz,
+                            state: .nothing
+                        ),
+                    ],
+                    unreachable: nil,
+                    musicbrainzBusy: false,
+                    discogsPage: boardDiscogsPage
+                )
             )
         ),
         sourceField(
             "mac.component.source-field.offline",
             height: 150,
-            menu: BridgeTextMenu(
-                rows: [],
-                unreachable: [.wikipedia, .discogs],
-                musicbrainzBusy: false,
-                discogsPage: nil
+            menu: linked(
+                BridgeTextMenu(
+                    rows: [],
+                    unreachable: [.wikipedia, .discogs],
+                    musicbrainzBusy: false,
+                    discogsPage: nil
+                )
             )
         ),
+        sourceField(
+            "mac.component.source-field.no-linked-record",
+            height: 110,
+            source: nil,
+            menu: .noLinkedRecord
+        ),
     ]
+
+    /// The answer of a person who links a record, whose bio's menu is `menu`.
+    private static func linked(_ menu: BridgeTextMenu) -> SourceMenuAnswer {
+        .sources(SourceMenuModel(menu, pick: { _, _ in }))
+    }
 
     /// `field` holding `value` from `source`, with `menu` open under it when
     /// it is given.
@@ -87,8 +111,8 @@ extension ShotScene {
         field: PersonField = .bio,
         value: String =
             "Juno Vale is a singer and pianist who writes slow, close songs for voice and piano.",
-        source: BridgePersonSource = .wikipedia,
-        menu: BridgeTextMenu? = nil
+        source: BridgePersonSource? = .wikipedia,
+        menu: SourceMenuAnswer? = nil
     ) -> ShotScene {
         component(id, width: 842, height: height) {
             VStack(alignment: .trailing, spacing: ThemeSpace.inline) {
@@ -98,7 +122,7 @@ extension ShotScene {
                     popUp: MacSourceFieldMenu(
                         field: field,
                         checked: source,
-                        model: nil
+                        answer: nil
                     )
                 )
                 if let menu {
@@ -109,17 +133,16 @@ extension ShotScene {
         }
     }
 
-    /// The menu of `field` listing `menu`'s rows, with `checked` highlighted
-    /// once it has answered.
+    /// The menu of `field` listing what `answer` gives, with `checked`
+    /// highlighted once it has answered.
     private static func sourceMenuInPlace(
-        _ menu: BridgeTextMenu,
+        _ answer: SourceMenuAnswer,
         field: PersonField,
-        checked: BridgePersonSource
+        checked: BridgePersonSource?
     ) -> some View {
-        let model = SourceMenuModel(menu, pick: { _, _ in })
         let entries = MacMenu(
-            SourceMenuModel.popUpEntries(
-                model,
+            SourceMenuAnswer.popUpEntries(
+                answer,
                 offline: field.offline,
                 none: field.none,
                 open: { _ in }
@@ -127,7 +150,13 @@ extension ShotScene {
             selection: checked,
             select: { _ in }
         )
-        let asking = menu.rows.contains { $0.state == .asking }
+        let asking =
+            if case .sources(let model) = answer {
+                model.rows.contains { $0.line.isAsking }
+            }
+            else {
+                false
+            }
         return MacMenuInPlace(
             { entries.entries },
             highlighted: asking ? nil : entries.chosen,
