@@ -198,6 +198,11 @@ pub fn debug_nothing_to_reveal() {
     tracing::debug!("No release is being identified, so there is none to reveal");
 }
 
+/// A choice from a menu whose control left the window, so its action does not run.
+pub fn warn_stale_menu_choice(menu: impl Debug) {
+    tracing::warn!(?menu, "The control of a menu left the window before its choice ran");
+}
+
 /// A request to open something over a window that the window cannot show.
 pub fn warn_presentation(detail: &str) {
     tracing::warn!(detail, "Presentation");

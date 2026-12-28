@@ -713,7 +713,9 @@ impl Presentations {
         let stale = invoker.is_some_and(|invoker| !self.root.contains(&invoker, window));
         self.withdraw(id, window, cx);
         if let MenuEvent::Chosen(action) = event {
-            if !stale {
+            if stale {
+                diagnostics::warn_stale_menu_choice(id);
+            } else {
                 let action = action.clone();
                 window.defer(cx, move |window, cx| action(window, cx));
             }

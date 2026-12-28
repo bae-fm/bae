@@ -2,7 +2,7 @@ use std::{rc::Rc, time::Duration};
 
 use bae_gpui_app_host::screen_reader::screen_reader_opens_and_closes;
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::{bridge_words::FactList, theme::ThemeSpace};
+use bae_gpui_bae_kit::{bridge_words::FactList, capture_warn_logs, theme::ThemeSpace};
 use bae_gpui_bae_kit_views::{
     pop_up_entries, GpuiMenuItem, MenuDetail, MenuEntry, MenuKind, MenuPlacement, MenuRequest,
     MenuSubmenu, PopUpChoose, PopUpEntry, PopUpOption, PresentationId,
@@ -862,8 +862,11 @@ async fn right_click_menu_key_and_shift_f10_open_a_rows_menu(_cx: &mut TestAppCo
         stage.has_row = false;
         cx.notify();
     });
-    stage.layers.component.input.shortcut("enter");
-    stage.settle();
+    let log = capture_warn_logs(|| {
+        stage.layers.component.input.shortcut("enter");
+        stage.settle();
+    });
     assert!(stage.answers().is_empty(), "a recycled row's command does nothing");
+    assert!(log.contains("The control of a menu left the window before its choice ran"), "{log}");
     stage.finish();
 }
