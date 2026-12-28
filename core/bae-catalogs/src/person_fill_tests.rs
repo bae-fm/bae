@@ -1,6 +1,6 @@
 use super::*;
 use crate::catalog::LookupCatalog;
-use crate::person_sources::SourceLink;
+use crate::person_sources::{SourceLink, SourceState};
 use std::collections::BTreeMap;
 
 fn languages() -> Vec<String> {

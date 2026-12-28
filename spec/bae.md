@@ -1610,8 +1610,11 @@ person, and storing the same members again adds nobody. A member or band the
 library lacks joins it with a name and a catalog id alone, and bae downloads
 nothing about them until a release credits them, so a download goes one level
 deep. For a person who keeps no picture, bae fetches Discogs' picture of them,
-which becomes their main picture and names the address Discogs served it from,
-so the person's Pictures sheet shows it as kept. What the person at bae typed
+else the one Wikimedia Commons has for their Wikidata item, which it asks for
+at 960 pixels wide. The picture becomes their main picture and names the
+address it was copied from, so the person's Pictures sheet shows it as kept.
+bae takes Commons' only once Discogs has answered that it has none, or when it
+holds no key to ask Discogs, since a person keeps the first picture stored. What the person at bae typed
 or picked meanwhile stays: a field that has text keeps it, and a person who
 keeps a picture gets none. A Discogs record bae holds no key to ask about gives
 nothing.

@@ -10,8 +10,7 @@ use tracing::{debug, warn};
 
 use crate::catalog::LookupCatalog;
 use crate::person_sources::{
-    CatalogMembership, FetchedSource, PersonSourcesRequest, SourceState, SourceValues,
-    SourcesSnapshot,
+    CatalogMembership, FetchedSource, PersonSourcesRequest, SourceValues, SourcesSnapshot,
 };
 use crate::providers::CatalogSession;
 use crate::rate_limiter::CallClass;
@@ -69,6 +68,11 @@ pub struct FilledMemberships {
     pub bands: Option<Vec<CatalogMembership>>,
 }
 
+/// The width bae asks Wikimedia Commons for a picture at: the smallest of
+/// Commons' standard thumbnail widths that holds the picture bae stores.
+/// Commons refuses a direct request for another width.
+const COMMONS_PICTURE_WIDTH: u32 = 960;
+
 /// The sources whose answers a fill takes.
 const FILL_SOURCES: [FetchedSource; 3] =
     [FetchedSource::MusicBrainz, FetchedSource::Discogs, FetchedSource::Wikipedia];
@@ -91,12 +95,7 @@ impl PersonFill {
     /// - What MusicBrainz says and the other names are what the sources that
     ///   answered give.
     pub fn of(snapshot: &SourcesSnapshot, languages: &[String]) -> Self {
-        let answered = |source: FetchedSource| {
-            snapshot.sources.iter().find_map(|(known, state)| match state {
-                SourceState::Answered(values) if *known == source => Some(values),
-                _ => None,
-            })
-        };
+        let answered = |source| snapshot.answered(source);
         let musicbrainz = answered(FetchedSource::MusicBrainz);
         let discogs = answered(FetchedSource::Discogs);
         let wikipedia = answered(FetchedSource::Wikipedia);
@@ -280,7 +279,8 @@ impl PersonFetcher {
     }
 
     /// What the sources `records` leads to give the person, and, with
-    /// `picture`, Discogs' picture of the person when Discogs has one.
+    /// `picture`, a picture of the person when a source has one
+    /// ([`Self::picture`]).
     pub async fn fetch(&self, records: &PersonRecords, picture: bool) -> FetchedPerson {
         let request = PersonSourcesRequest {
             musicbrainz: records.musicbrainz.clone(),
@@ -292,28 +292,49 @@ impl PersonFetcher {
         let snapshot = states.borrow().clone();
         let fill = PersonFill::of(&snapshot, &self.languages);
         let mut unanswered = FILL_SOURCES.into_iter().any(|source| snapshot.unreachable(source));
-        // A Discogs that answered nothing about the person serves no picture
-        // of them either, so it is not asked a second time.
-        let discogs = records
-            .discogs
-            .as_deref()
-            .filter(|_| picture && !snapshot.unreachable(FetchedSource::Discogs));
-        let picture = match discogs {
-            Some(discogs_id) => match self.discogs_picture(discogs_id).await {
-                Ok(picture) => picture,
-                Err(error) => {
-                    warn!(discogs_artist_id = %discogs_id, "a person's Discogs picture could not be had: {error}");
-                    unanswered |= error.retry_can_help();
-                    None
-                }
-            },
-            None => None,
+        let picture = match picture {
+            true => self.picture(records, &snapshot).await,
+            false => Ok(None),
         };
+        let picture = picture.unwrap_or_else(|PictureLater| {
+            unanswered = true;
+            None
+        });
         FetchedPerson { fill, picture, unanswered }
     }
 
-    /// Discogs' picture of the artist `discogs_id`, downscaled to the JPEG
-    /// bae stores; none when Discogs has none, or no key lets bae ask.
+    /// The picture of the person: Discogs' where it has one, else the one
+    /// Wikimedia Commons has; none when neither has one. A source that may
+    /// have one when asked again gives [`PictureLater`], and none after it
+    /// is taken, since a person keeps the first picture stored.
+    async fn picture(
+        &self,
+        records: &PersonRecords,
+        snapshot: &SourcesSnapshot,
+    ) -> Result<Option<FetchedPicture>, PictureLater> {
+        if let Some(discogs_id) = records.discogs.as_deref() {
+            // A Discogs that answered nothing about the person is not asked
+            // a second time.
+            if snapshot.unreachable(FetchedSource::Discogs) {
+                return Err(PictureLater);
+            }
+            let fetched = self.discogs_picture(discogs_id).await;
+            if let Some(picture) = had("Discogs", discogs_id, fetched)? {
+                return Ok(Some(picture));
+            }
+        }
+        if snapshot.unreachable(FetchedSource::Commons) {
+            return Err(PictureLater);
+        }
+        let commons = snapshot.answered(FetchedSource::Commons);
+        let Some(address) = commons.and_then(|values| values.pictures.first()) else {
+            return Ok(None);
+        };
+        had("Wikimedia Commons", address, self.commons_picture(address).await)
+    }
+
+    /// Discogs' picture of the artist `discogs_id`; none when Discogs has
+    /// none, or no key lets bae ask.
     async fn discogs_picture(
         &self,
         discogs_id: &str,
@@ -321,13 +342,52 @@ impl PersonFetcher {
         let Some(source_url) = self.session.artist_image_url(discogs_id, self.class).await? else {
             return Ok(None);
         };
-        let Some(image) = self.images.fetch(&source_url).await? else {
-            debug!(discogs_artist_id = %discogs_id, %source_url, "Discogs' picture of a person is no image");
+        self.picture_at(&source_url, &source_url).await
+    }
+
+    /// The picture of the Commons file at `address`, which names it in the
+    /// library, asked at [`COMMONS_PICTURE_WIDTH`].
+    async fn commons_picture(
+        &self,
+        address: &str,
+    ) -> Result<Option<FetchedPicture>, PictureFetchError> {
+        let sized = format!("{address}?width={COMMONS_PICTURE_WIDTH}");
+        self.picture_at(&sized, address).await
+    }
+
+    /// The picture served at `url`, downscaled to the JPEG bae stores, which
+    /// `source_url` names; none when `url` serves no image.
+    async fn picture_at(
+        &self,
+        url: &str,
+        source_url: &str,
+    ) -> Result<Option<FetchedPicture>, PictureFetchError> {
+        let Some(image) = self.images.fetch(url).await? else {
+            debug!(%url, "a person's picture is no image");
             return Ok(None);
         };
         let jpeg = self.diagnostics.stored_jpeg("resize an artist picture", image.bytes).await?;
-        Ok(Some(FetchedPicture { source_url, jpeg }))
+        Ok(Some(FetchedPicture { source_url: source_url.to_string(), jpeg }))
     }
+}
+
+/// A source may have a picture of the person when asked again.
+struct PictureLater;
+
+/// What `source`'s fetch of the picture `of` came to. A failure that asking
+/// again cannot pass counts as no picture.
+fn had(
+    source: &str,
+    of: &str,
+    fetched: Result<Option<FetchedPicture>, PictureFetchError>,
+) -> Result<Option<FetchedPicture>, PictureLater> {
+    fetched.or_else(|error| {
+        warn!("{source}'s picture of a person, {of}, could not be had: {error}");
+        match error.retry_can_help() {
+            true => Err(PictureLater),
+            false => Ok(None),
+        }
+    })
 }
 
 #[cfg(test)]

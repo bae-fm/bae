@@ -149,6 +149,14 @@ impl SourcesSnapshot {
         }
     }
 
+    /// What `source` answered; none where it has not.
+    pub(crate) fn answered(&self, source: FetchedSource) -> Option<&SourceValues> {
+        self.sources.iter().find_map(|(known, state)| match state {
+            SourceState::Answered(values) if *known == source => Some(values),
+            _ => None,
+        })
+    }
+
     /// Whether `source` was asked and could not be reached.
     pub(crate) fn unreachable(&self, source: FetchedSource) -> bool {
         self.sources

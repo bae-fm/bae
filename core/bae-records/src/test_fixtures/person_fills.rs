@@ -25,6 +25,16 @@ coven::read!(
 "#
 );
 
+// The pictures kept for the person `person`.
+coven::read!(
+    FilledPicturesOf(person: String),
+    r#"
+    SELECT picture.*
+    FROM @crate::records::person_pictures::KeptPersonPicture AS picture
+    WHERE picture.picture_person = :person
+"#
+);
+
 // What MusicBrainz says of the person `person`; no row when it says nothing.
 coven::read!(
     FilledDescriptionOf(person: String),
@@ -49,6 +59,13 @@ pub async fn description_of(
 pub async fn texts_of(store: &bae_store::Store, person: &str) -> Vec<LanguageText> {
     let rows = store.read_rows(FilledTextsOfParams { person: person.to_string() }).await.unwrap();
     rows.into_iter().map(|row| row.text.into_language()).collect()
+}
+
+/// The addresses the pictures kept for the person `person` were copied from.
+pub async fn picture_origins_of(store: &bae_store::Store, person: &str) -> Vec<Option<String>> {
+    let rows =
+        store.read_rows(FilledPicturesOfParams { person: person.to_string() }).await.unwrap();
+    rows.into_iter().map(|row| row.picture.picture_origin_url).collect()
 }
 
 /// The ids of the bands the person `person` is a member of.

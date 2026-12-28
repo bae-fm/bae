@@ -13,6 +13,7 @@ use bae_util::test_channels::HANG_GUARD;
 const PERSON: &str = "1a000000-0000-4000-8000-000000000001";
 const DISCOGS_ID: &str = "4242";
 const PICTURE: &str = "https://img.example.test/person.png";
+const COMMONS_FILE: &str = "https://commons.wikimedia.org/wiki/Special:FilePath/Some_Picture.jpg";
 
 /// The fakes as a session asks them, with a Discogs key, in English.
 struct FakeSources {
@@ -43,13 +44,14 @@ impl DownloadSources for FakeSources {
     }
 }
 
-/// An image host that serves a picture larger than bae stores at [`PICTURE`].
+/// An image host that serves a picture larger than bae stores, at
+/// [`PICTURE`] and at [`COMMONS_FILE`] asked at Commons' width.
 struct FakeImages;
 
 #[async_trait::async_trait]
 impl PictureImages for FakeImages {
     async fn fetch(&self, url: &str) -> Result<Option<RemoteImage>, CategorizedError> {
-        assert_eq!(url, PICTURE);
+        assert!(url == PICTURE || url == format!("{COMMONS_FILE}?width=960"), "{url}");
         let image = image::RgbImage::from_pixel(1200, 800, image::Rgb([90, 30, 160]));
         let mut bytes = std::io::Cursor::new(Vec::new());
         image::DynamicImage::ImageRgb8(image)
@@ -156,6 +158,48 @@ async fn a_queued_persons_data_is_downloaded_and_stored() {
     let stored = library.store.read_file(&picture, &bae_util::test_files::lease()).await.unwrap();
     let stored = image::load_from_memory(&stored).expect("the stored picture decodes");
     assert_eq!((stored.width(), stored.height()), (600, 400));
+    downloads.close().await;
+}
+
+/// A person Discogs has no picture of takes the one Wikimedia Commons has for
+/// their Wikidata item, named by the file's own address.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_person_without_a_discogs_picture_takes_the_one_on_commons() {
+    let library = Queued::new().await;
+    library.fakes.seed_discogs_artist(
+        DISCOGS_ID,
+        serde_json::json!({
+            "id": 4242,
+            "name": "Some Name",
+            "urls": ["https://www.wikidata.org/wiki/Q42"],
+        })
+        .to_string(),
+    );
+    library.fakes.seed_wikidata_entity(
+        "Q42",
+        Some(
+            serde_json::json!({ "entities": { "Q42": {
+                "type": "item",
+                "id": "Q42",
+                "claims": { "P18": [{ "mainsnak": {
+                    "snaktype": "value",
+                    "property": "P18",
+                    "datavalue": { "value": "Some Picture.jpg", "type": "string" },
+                    "datatype": "commonsMedia",
+                }, "type": "statement", "rank": "normal" }] },
+                "sitelinks": {},
+            } } })
+            .to_string(),
+        ),
+    );
+
+    let downloads = library.start_downloads();
+    library.downloaded().await;
+
+    assert_eq!(
+        crate::test_fixtures::person_fills::picture_origins_of(&library.store, PERSON).await,
+        [Some(COMMONS_FILE.to_string())]
+    );
     downloads.close().await;
 }
 
