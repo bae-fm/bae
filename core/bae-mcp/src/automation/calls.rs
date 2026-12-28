@@ -305,7 +305,7 @@ impl Automation {
         let read = crate::reads::release::release(&self.store, &release_id)
             .await?
             .ok_or_else(|| release_not_found(&release_id))?;
-        Ok(automation_release(read.detail, read.track_groups, read.actions))
+        Ok(automation_release(read.detail, read.track_groups, read.actions, read.move_failure))
     }
 
     /// Enqueue a release to export its files verbatim to `target_dir`. Returns
@@ -326,9 +326,10 @@ impl Automation {
     /// rather than handed to a transfer. Which transitions are available is
     /// core's answer, read off the release's own `storage_actions` — the list the
     /// desktop renders its menu from — so this refuses exactly what the UI hides
-    /// (not syncing, already local, already pinned) without deciding anything
-    /// itself. Cancel is not gated: core dispatches it to whichever transition is
-    /// running and does nothing when none is.
+    /// (not syncing, already local, already pinned, a failed move to the cloud)
+    /// without deciding anything itself. Cancel is not gated: core dispatches it
+    /// to whichever transition is running, ends a failed move, and does nothing
+    /// when there is neither.
     pub(crate) async fn release_storage_action(
         &self,
         release_id: String,
@@ -397,21 +398,15 @@ impl Automation {
         }
     }
 
-    /// The transitions the release offers now, or `NotFound` when no release
-    /// wears that id.
+    /// What the release offers now and what holds it back, or `NotFound` when
+    /// no release wears that id.
     async fn release_storage_actions(
         &self,
         release_id: &str,
-    ) -> Result<Vec<AutomationReleaseStorageAction>, AutomationError> {
-        let actions = crate::reads::release::storage_actions(&self.store, release_id)
+    ) -> Result<bae_transfers::DbStorageActions, AutomationError> {
+        crate::reads::release::storage_actions(&self.store, release_id)
             .await?
-            .ok_or_else(|| release_not_found(release_id))?;
-        Ok(actions
-            .offered
-            .list()
-            .into_iter()
-            .map(AutomationReleaseStorageAction::from_core)
-            .collect())
+            .ok_or_else(|| release_not_found(release_id))
     }
 
     /// The current export-queue snapshot: per-release state, each release as

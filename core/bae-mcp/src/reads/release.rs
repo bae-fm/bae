@@ -2,21 +2,29 @@
 //! beside its tracks by side and the storage actions it offers, and the
 //! storage actions of a release alone.
 
+use crate::automation::AutomationMoveFailure;
 use bae_store::{DbError, Store};
 
 // The release `release` with what records state of it (its columns, files,
-// catalog records, storage and cover), its tracks by side, and the storage
-// actions it offers; no row for a release the library does not hold.
+// catalog records, storage and cover), its tracks by side, the storage
+// actions it offers, and its failed move to the cloud; no row for a release
+// the library does not hold.
 coven::read!(
-    ReleaseOf(release: String),
+    ReleaseOf(release: String) {
+        failed_move_file: Option<String>,
+        failed_move_cause: Option<String>,
+    },
     r#"
-    SELECT detail.*, tracks.*, actions.*
+    SELECT detail.*, tracks.*, actions.*,
+           storage.failed_move_file, storage.failed_move_cause
     FROM @bae_records::records::release_detail::ReleaseDetail AS detail
     JOIN @bae_records::records::release_detail::ReleaseTrackList(
         given: @bae_members::profiles::fragments::OwnTrackRatings) AS tracks
       ON tracks.track_list_release_id = detail.detail_release_id
     JOIN @bae_transfers::storage_actions::ReleaseStorageActions AS actions
       ON actions.actions_release_id = detail.detail_release_id
+    JOIN @bae_records::release_storage::ReleaseStorage AS storage
+      ON storage.release_id = detail.detail_release_id
     WHERE detail.detail_release_id = :release
 "#
 );
@@ -37,6 +45,7 @@ pub(crate) struct ReleaseRead {
     pub(crate) detail: bae_records::DbReleaseDetail,
     pub(crate) track_groups: Vec<bae_records::DbTrackGroup>,
     pub(crate) actions: bae_transfers::DbStorageActions,
+    pub(crate) move_failure: Option<AutomationMoveFailure>,
 }
 
 /// The release `release_id`; `None` when the library holds no such release.
@@ -52,6 +61,10 @@ pub(crate) async fn release(
                 detail: row.detail.decoded()?,
                 track_groups: row.tracks.track_groups()?,
                 actions: row.actions.actions(),
+                move_failure: row.failed_move_file.map(|changed| AutomationMoveFailure {
+                    changed,
+                    detail: row.failed_move_cause,
+                }),
             })
         })
         .transpose()

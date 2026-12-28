@@ -2232,8 +2232,9 @@ page uses only answers to the current request when it assembles a new page
 and keeps showing the previous release while those reads wait.
 The desktop apps' Storage sheet and a phone's album page read a release's
 storage with a query of their own, named by the release: where its files are,
-the storage actions it offers, where its pin or its move to the device stands
-and which change is on its way, which is its upload while files of it wait in
+the storage actions it offers, where its pin or its move to the device stands,
+its failed move to the cloud with the file that changed, and which change is on
+its way, which is its upload while files of it wait in
 the upload queue and else its pin or move while that waits or downloads. A
 phone's page shows its upload line while that change is an upload, shows its
 transfer lines from that query and offers Pin or Unpin once the query answers,
@@ -13309,7 +13310,7 @@ Each is served at `/rest/<name>` and `/rest/<name>.view`.
 | `import_candidate_pressing_fact_set` | choose its area, status or packaging, add or remove one Discogs detail, or set one medium's count: zero removes the medium, a medium the draft lacks is added after the others, and the other counts stay |
 | `import_candidate_cover_set` | choose its cover |
 | `import_start` | import a candidate as stored, or once the pick its run is reading is stored |
-| `release_detail_get` | read a library release |
+| `release_detail_get` | read a library release, with its failed move to the cloud |
 | `release_export` | queue an export of a release's files |
 | `release_storage_action` | move to storage, pin, unpin, queue a move-to-this-device, or cancel |
 | `output_status` | read the export queue |

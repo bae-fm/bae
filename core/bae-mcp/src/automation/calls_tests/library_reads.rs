@@ -92,3 +92,63 @@ async fn a_blank_search_finds_nothing_and_an_unknown_release_is_not_found() {
         .expect_err("no such release");
     assert_eq!(error.kind(), "not_found");
 }
+
+/// A release whose move to the cloud failed offers no storage action. Its
+/// detail names the changed file, an upload is refused with why, and cancel
+/// ends the move.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_release_in_a_failed_move_says_why_it_offers_no_upload() {
+    let folder = bae_util::test_files::TestFolder::new();
+    let (library, storage) = bae_app_base::test_libraries::storage_library(
+        folder.path(),
+        bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
+        bae_util::http::Http::for_test(),
+    )
+    .await;
+    bae_app_base::test_libraries::connect_storage(library.manager(), library.store(), &storage)
+        .await;
+    let release = bae_app_base::test_libraries::insert_release_with_queued_uploads(
+        &library,
+        &folder,
+        "moving",
+        "Album Title",
+        &[("a.flac", b"imported")],
+    )
+    .await;
+    folder.write("moving/a.flac", b"changed since");
+    library.transfers().drain_uploads_expecting_work().await.unwrap();
+    let open = bae_app_base::test_libraries::start_services(&library)
+        .await
+        .expect("the test library's services start");
+    let automation = tools_over(&open);
+    let detail = || async {
+        automation
+            .call_tool(
+                AutomationTool::ReleaseDetailGet,
+                serde_json::json!({ "release_id": release.id }),
+            )
+            .await
+            .expect("the release reads")
+    };
+    let act = |kind: &'static str| {
+        automation.call_tool(
+            AutomationTool::ReleaseStorageAction,
+            serde_json::json!({ "release_id": release.id, "action": { "kind": kind } }),
+        )
+    };
+
+    let failed = detail().await;
+    assert_eq!(failed["summary"]["move_failure"]["changed"], "a.flac");
+    assert_eq!(failed["summary"]["storage_actions"], serde_json::json!([]));
+    let refusal = act("upload").await.expect_err("the failed move offers no upload");
+    assert!(
+        refusal.message().contains("move to the cloud failed"),
+        "unexpected refusal: {}",
+        refusal.message()
+    );
+
+    act("cancel").await.expect("cancel ends the failed move");
+    let cancelled = detail().await;
+    assert_eq!(cancelled["summary"]["move_failure"], serde_json::Value::Null);
+    assert_eq!(cancelled["summary"]["storage_actions"], serde_json::json!(["upload"]));
+}

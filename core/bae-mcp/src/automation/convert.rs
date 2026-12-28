@@ -141,21 +141,26 @@ pub(super) fn automation_output_snapshot(
 }
 
 /// Refuse a transition core does not offer for the release, naming the ones it
-/// does.
+/// does, or, when it offers none, why.
 pub(super) fn require_action(
     release_id: &str,
-    offered: &[AutomationReleaseStorageAction],
+    actions: &bae_transfers::DbStorageActions,
     action: AutomationReleaseStorageAction,
     requested: &str,
 ) -> Result<(), AutomationError> {
+    let offered: Vec<_> =
+        actions.offered.list().into_iter().map(AutomationReleaseStorageAction::from_core).collect();
     if offered.contains(&action) {
         return Ok(());
     }
-    let available = offered.iter().map(storage_action_name).collect::<Vec<_>>();
-    let available = if available.is_empty() {
+    let available = if actions.transitioning {
+        "only cancel (a transfer of the release is under way)".to_string()
+    } else if actions.offered.cancel_only {
+        "only cancel (the release's move to the cloud failed, and cancel ends the move)".to_string()
+    } else if offered.is_empty() {
         "none (this library has no storage)".to_string()
     } else {
-        available.join(", ")
+        offered.iter().map(storage_action_name).collect::<Vec<_>>().join(", ")
     };
     Err(AutomationError::validation(format!(
         "release '{release_id}' cannot {requested} right now; available: {available}"

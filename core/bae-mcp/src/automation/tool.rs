@@ -156,7 +156,7 @@ impl AutomationTool {
         AutomationToolDescriptor {
             tool: AutomationTool::ReleaseStorageAction,
             name: "release_storage_action",
-            description: "Run a release storage transition: upload (optionally pinned), pin, unpin, detach audio, or cancel the one in flight",
+            description: "Run a release storage transition: upload (optionally pinned), pin, unpin, detach audio, or cancel the one in flight or a failed move to the cloud",
             schema: Some(schema_object::<ReleaseStorageActionInput>),
         },
         AutomationToolDescriptor {

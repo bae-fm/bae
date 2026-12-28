@@ -18,6 +18,22 @@ fn every_tool_input_schema_has_root_object_type() {
 mod release_storage_action {
     use super::*;
 
+    /// The storage answer of a release that nothing holds back and that offers
+    /// `offered`.
+    fn offering(offered: &[AutomationReleaseStorageAction]) -> bae_transfers::DbStorageActions {
+        let offers = |action| offered.contains(&action);
+        bae_transfers::DbStorageActions {
+            offered: bae_transfers::DbStorageActionFlags {
+                upload: offers(AutomationReleaseStorageAction::Upload),
+                pin: offers(AutomationReleaseStorageAction::Pin),
+                unpin: offers(AutomationReleaseStorageAction::Unpin),
+                move_to_this_device: offers(AutomationReleaseStorageAction::MoveToThisDevice),
+                cancel_only: false,
+            },
+            transitioning: false,
+        }
+    }
+
     fn parse(args: Value) -> ReleaseStorageActionInput {
         from_value::<ReleaseStorageActionInput>(args).expect("the tool's own input shape")
     }
@@ -71,7 +87,7 @@ mod release_storage_action {
                 "release_id": "release-1",
                 "action": { "kind": name, "destination_dir": "/music/out" },
             }));
-            let refusal = require_action("release-1", &[action], A::Unpin, "unpin")
+            let refusal = require_action("release-1", &offering(&[action]), A::Unpin, "unpin")
                 .err()
                 .filter(|_| action != A::Unpin);
             if let Some(refusal) = refusal {
@@ -98,10 +114,10 @@ mod release_storage_action {
     /// A transition core doesn't offer is refused before any transfer starts.
     #[test]
     fn only_the_transitions_core_offers_are_run() {
-        let pinnable = vec![
+        let pinnable = offering(&[
             AutomationReleaseStorageAction::Pin,
             AutomationReleaseStorageAction::MoveToThisDevice,
-        ];
+        ]);
 
         require_action("release-1", &pinnable, AutomationReleaseStorageAction::Pin, "pin")
             .expect("core offers the pin");
@@ -120,9 +136,13 @@ mod release_storage_action {
     /// A library with no storage says so rather than listing no transitions.
     #[test]
     fn a_release_with_no_transitions_says_why() {
-        let error =
-            require_action("release-1", &[], AutomationReleaseStorageAction::Upload, "upload")
-                .expect_err("a library with no storage cannot move anything to it");
+        let error = require_action(
+            "release-1",
+            &offering(&[]),
+            AutomationReleaseStorageAction::Upload,
+            "upload",
+        )
+        .expect_err("a library with no storage cannot move anything to it");
         assert!(error.message().contains("no storage"), "unexpected refusal: {}", error.message());
     }
 

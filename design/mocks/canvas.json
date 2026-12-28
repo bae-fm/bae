@@ -3035,7 +3035,7 @@
    "y": 1380
   },
   "mac.album.storage.every-state.dc.html": {
-   "h": 402,
+   "h": 770,
    "page": "album",
    "title": "MacOS: Storage\u2026: every state",
    "w": 1452,
@@ -9515,7 +9515,7 @@
    "y": 8540
   },
   "gpui.album.storage.every-state.dc.html": {
-   "h": 402,
+   "h": 580,
    "page": "gpui-album",
    "title": "Windows and Linux: Storage\u2026: every state",
    "w": 1592,

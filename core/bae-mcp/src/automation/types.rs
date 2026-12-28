@@ -750,7 +750,8 @@ pub(crate) enum AutomationStorageAction {
     /// folder of its own named for the release below `destination_dir`, and
     /// plays from there once the copy is done.
     MoveToThisDevice { destination_dir: String },
-    /// Cancel whichever transition is in flight; nothing running is no error.
+    /// Cancel whichever transition is in flight, or end a failed move to the
+    /// cloud; with neither it is no error.
     Cancel,
 }
 

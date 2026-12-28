@@ -4,12 +4,13 @@
 use super::*;
 use bae_records::{DbFile, DbReleaseDetail, DbTrackGroup, DbTrackWithPeople};
 
-/// The release `detail` with its tracks `groups` and the storage `actions` it
-/// offers.
+/// The release `detail` with its tracks `groups`, the storage `actions` it
+/// offers and its failed move to the cloud.
 pub(crate) fn automation_release(
     detail: DbReleaseDetail,
     groups: Vec<DbTrackGroup>,
     actions: bae_transfers::DbStorageActions,
+    move_failure: Option<AutomationMoveFailure>,
 ) -> AutomationRelease {
     let DbReleaseDetail {
         release,
@@ -52,6 +53,7 @@ pub(crate) fn automation_release(
             AutomationReleaseUpload { queued: progress.queued, uploading: progress.uploading }
         }),
         transitioning: actions.transitioning,
+        move_failure,
         file_count: files.count,
         total_size: files.total_size,
         cover: cover_ref.map(AutomationImageRef::from_core),

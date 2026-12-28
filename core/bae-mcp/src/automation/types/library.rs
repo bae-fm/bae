@@ -39,9 +39,21 @@ pub(crate) struct AutomationReleaseSummary {
     /// Whether an upload or a transfer is under way, which leaves
     /// `storage_actions` empty.
     pub transitioning: bool,
+    /// The release's failed move to the cloud, which leaves `storage_actions`
+    /// empty until the `cancel` action ends it; `None` while no move failed.
+    pub move_failure: Option<AutomationMoveFailure>,
     pub file_count: i64,
     pub total_size: u64,
     pub cover: Option<AutomationImageRef>,
+}
+
+/// A release's move to the cloud that failed: the file whose original changed
+/// since import, and the text of the error behind the failure when coven kept
+/// it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct AutomationMoveFailure {
+    pub changed: String,
+    pub detail: Option<String>,
 }
 
 /// A release's files in this device's upload queue.
