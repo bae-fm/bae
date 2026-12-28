@@ -128,6 +128,11 @@ pub(super) fn run_watcher_with_starter(
                         break;
                     }
                     Some(WatcherCommand::Shutdown { completion }) => {
+                        // A written removal's report holds the commit lock,
+                        // which a pass the shutdown waits for may be waiting
+                        // on. Nothing reads reports from here on, so those
+                        // queued and those still to come are dropped.
+                        drop(removal_completion_rx);
                         // The thread ends here whatever the shutdown
                         // does, since its owner joins it next.
                         if let Err(failed) = bae_util::task_failure::caught(

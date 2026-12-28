@@ -606,3 +606,40 @@ async fn coordinator_shutdown_gives_up_a_removal_that_has_not_begun_writing() {
     assert_eq!(harness.removal_backend.calls.lock().unwrap().as_slice(), ["uninstall"]);
     drop(commit);
 }
+
+/// A removal that wrote before the shutdown keeps no pass over another root
+/// waiting: the shutdown reads no more of what removals report, so the commit
+/// lock that the removal's report holds is free for the pass it waits on.
+#[tokio::test]
+async fn coordinator_shutdown_frees_the_lock_of_a_removal_already_written() {
+    let harness = CoordinatorHarness::with_roots(&["/music", "/other"]).await;
+    let commit = harness.folder_state_commit.lock("hold for a test").await;
+    let (completion, result) = tokio::sync::oneshot::channel();
+    harness
+        .commands
+        .send(WatcherCommand::Remove { roots: vec![root_path("/music")], parent: None, completion })
+        .unwrap();
+    tokio::time::timeout(HANG_GUARD, harness.folder_state_commit.waiting_reaches(1))
+        .await
+        .expect("the removal waits its turn to write");
+    // The coordinator waits as it starts the other root's pass, so the
+    // removal writes before the coordinator takes the shutdown.
+    let starts = harness.scans.hold_starts();
+    harness.commands.send(WatcherCommand::Rescan(root_path("/other"))).unwrap();
+    let (shutdown_completion, shutdown_done) = std::sync::mpsc::channel();
+    harness.commands.send(WatcherCommand::Shutdown { completion: shutdown_completion }).unwrap();
+    drop(commit);
+    tokio::time::timeout(HANG_GUARD, harness.removal_backend.removing.notified())
+        .await
+        .expect("the removal writes");
+    drop(starts);
+    harness.scans.wait_for_count(1).await;
+    harness.scans.wait_for_cancellation(0).await;
+
+    // What a pass does before it ends: it takes the commit lock.
+    let lock = harness.folder_state_commit.lock("store a pass's last folder");
+    drop(tokio::time::timeout(HANG_GUARD, lock).await.expect("the pass takes the commit lock"));
+    harness.scans.complete(0);
+    bae_util::test_spawn::on_blocking_pool(move || shutdown_done.recv()).await.unwrap();
+    assert_eq!(result.await.unwrap(), Err("folder scan service stopped".to_string()));
+}

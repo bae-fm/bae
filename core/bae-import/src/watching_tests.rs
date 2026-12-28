@@ -199,6 +199,8 @@ pub(crate) struct FakeRemovalBackend {
     pub(crate) reinstall_started: tokio::sync::Notify,
     pub(crate) release_reinstall: tokio::sync::Notify,
     pub(crate) calls: Mutex<Vec<&'static str>>,
+    /// Told as a removal's write begins.
+    pub(crate) removing: tokio::sync::Notify,
     /// The directory of a library the removal leaves with no readable list
     /// of watched folders, as a read that fails after the removal's write
     /// would find it.
@@ -235,6 +237,7 @@ impl RootRemovalBackend for FakeRemovalBackend {
         _parent: Option<&Path>,
     ) -> Result<crate::tables::WatchedFoldersRemoved, String> {
         self.calls.lock().unwrap().push("remove");
+        self.removing.notify_one();
         let unreadable = self.unreadable_after_remove.lock().unwrap().take();
         if let Some(library) = unreadable {
             crate::tables::ImportTables::lose_watched_folders_for_test(&library).await;
