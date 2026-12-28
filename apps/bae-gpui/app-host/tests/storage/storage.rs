@@ -9,6 +9,7 @@ mod storage_manager_action_tests;
 mod storage_manager_column_tests;
 mod storage_manager_layout_tests;
 mod storage_manager_list_tests;
+mod storage_manager_menu_key_tests;
 mod storage_manager_restore_tests;
 mod storage_manager_selection_tests;
 mod storage_toolbar_tests;

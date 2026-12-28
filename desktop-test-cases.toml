@@ -1303,6 +1303,24 @@ reason = "Foundation gives the Mac's dates the device's time zone, and the Windo
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_menu_key_tests.rs::shift_f10_opens_the_picked_rows_menu",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_menu_key_tests.rs::the_menu_key_after_select_all_opens_the_menu_of_the_first_row_in_view",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_menu_key_tests.rs::the_menu_key_opens_the_picked_rows_menu",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_menu_key_tests.rs::the_menu_key_scrolls_to_the_picked_row_and_opens_its_menu",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_menu_key_tests.rs::the_menu_key_selects_a_release_that_a_control_click_took_out",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_menu_key_tests.rs::the_menu_key_waits_for_the_arrow_before_it",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_menu_key_tests.rs::the_menu_key_with_the_picked_release_gone_opens_no_menu",
+]
+reason = "The Menu key and Shift+F10 open a row's menu on Windows and Linux, and a Mac keyboard has no Menu key."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_menu_key_tests.rs::the_menu_key_opens_the_menu_at_the_right_from_right_to_left",
+]
+reason = "Windows and Linux open a row's menu with the Menu key, and the Mac has no Menu key."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_restore_tests.rs::the_sheet_names_the_file_that_waits_now",
 ]
 reason = "The Mac closes the restore sheet when another file waits, and the Windows and Linux sheet names the new file."
@@ -1312,24 +1330,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_press_picks_the_release_its_row_drew",
 ]
 reason = "A Windows and Linux row's press picks the release the row drew, and the Mac table keeps no release with a drawn row: its press reads the release the list has at that position."
-
-[[one_app]]
-tests = [
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::shift_f10_opens_the_picked_rows_menu",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::the_menu_key_after_select_all_opens_the_menu_of_the_first_row_in_view",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::the_menu_key_opens_the_picked_rows_menu",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::the_menu_key_scrolls_to_the_picked_row_and_opens_its_menu",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::the_menu_key_selects_a_release_that_a_control_click_took_out",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::the_menu_key_waits_for_the_arrow_before_it",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::the_menu_key_with_the_picked_release_gone_opens_no_menu",
-]
-reason = "The Menu key and Shift+F10 open a row's menu on Windows and Linux, and a Mac keyboard has no Menu key."
-
-[[one_app]]
-tests = [
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::the_menu_key_opens_the_menu_at_the_right_from_right_to_left",
-]
-reason = "Windows and Linux open a row's menu with the Menu key, and the Mac has no Menu key."
 
 [[one_app]]
 tests = [
