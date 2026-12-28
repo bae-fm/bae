@@ -28,8 +28,8 @@ class PageError(
 ) {
     /**
      * The error for a list read that failed with [failure]. This app writes [headline], and the notice
-     * shows core's diagnostic under Details. The notice offers Retry, which calls [onRetry], unless core
-     * says reading again cannot fix the failure. A read that answered another list's is worded as
+     * shows core's diagnostic under Details. The notice offers Retry, which calls [onRetry], only when core
+     * says reading again can fix the failure. A read that answered another list's is worded as
      * [failedReadShown] says.
      */
     constructor(
@@ -53,8 +53,7 @@ private fun failedReadShown(
     if (failure.isOtherListsAnswer) {
         return checkNotNull(core) { "core words every diagnostic" }
     }
-    // Core shows nothing for a cancellation, so the notice still offers Retry.
-    return DisplayError(headline, failure.diagnosticDetail, core?.offersRetry != false)
+    return DisplayError(headline, failure.diagnosticDetail, core?.offersRetry == true)
 }
 
 /** What a library list's body draws, from its reads' latest answers. */

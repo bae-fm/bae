@@ -72,7 +72,12 @@ internal object LibraryBrowseBudgets {
             WorkBudgets.FrameException(Interaction.SHOW_ARTISTS, 7, MEASURED),
             WorkBudgets.FrameException(Interaction.SCROLL_ARTISTS, 12, HEADING_SHRINKS),
             WorkBudgets.FrameException(Interaction.SHOW_COMPOSERS, 7, MEASURED),
-            WorkBudgets.FrameException(Interaction.RETURN_TO_FAILED_LIST, 6, MEASURED),
+            WorkBudgets.FrameException(
+                Interaction.RETURN_TO_FAILED_LIST,
+                6,
+                "the menu opens over three frames, the choice draws the failed read's notice again, the heading lays " +
+                    "out once more, and the rows replace the notice when the new reads answer",
+            ),
             WorkBudgets.FrameException(Interaction.SORT_ALBUMS, 5, MEASURED),
             WorkBudgets.FrameException(Interaction.SORT_ARTISTS, 5, MEASURED),
             WorkBudgets.FrameException(Interaction.SORT_COMPOSERS, 5, MEASURED),
