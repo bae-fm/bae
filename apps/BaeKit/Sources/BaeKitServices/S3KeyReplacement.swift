@@ -140,7 +140,10 @@ public final class S3KeyReplacement {
             switch outcome {
             case .saved(let replaced): self = .saved(oldKey: replaced)
             case .refused: self = .refused
-            case .failed(let error): self = .failed(DisplayError(error))
+            case .failed(let error):
+                self = .failed(
+                    logger.failure("Using the new S3 key failed", error)
+                )
             case .cancelled: self = .cancelled
             }
         }
@@ -176,9 +179,6 @@ public final class S3KeyReplacement {
             // A failure with no line is a cancellation, which core says
             // has nothing to show.
             else if let error {
-                logger.error(
-                    "Using a new S3 key failed after its sheet closed: \(error.line), \(error.detail ?? "no detail")"
-                )
                 line = .failed(error)
             }
         case .cancelled:

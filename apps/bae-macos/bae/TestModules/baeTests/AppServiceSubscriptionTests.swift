@@ -524,6 +524,26 @@ extension InvitesSubscriptionTests {
         try await Wait.until { !reads(read, of: handle) }
     }
 
+    @Test("a pairing whose end the library's close ended is no bug")
+    func aPairingEndedByTheCloseIsNoBug() async {
+        let reporter = RecordingBugReporter()
+        let store = MembershipStore(
+            handle: FakeAppHandle(),
+            unanswered: nil,
+            bugReporter: BugReports(reporter)
+        )
+        let logged = LogCapture()
+
+        await LogCapture.$current.withValue(logged) {
+            await store.end(addDevice: "1") { _ in
+                throw BridgeError.ShuttingDown
+            }
+        }
+
+        #expect(reporter.operations.isEmpty)
+        #expect(!logged.lines.contains { $0.hasPrefix("error ") })
+    }
+
     @Test("a person's page reads its person, and drops the value as it closes")
     func aPersonPageReadsItsPerson() async throws {
         let handle = FakeAppHandle()

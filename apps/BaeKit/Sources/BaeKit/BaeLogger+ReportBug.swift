@@ -22,4 +22,25 @@ extension BaeLogger {
             detail: "\(operation): \(bug.localText)"
         )
     }
+
+    /// Reports `error`, which `operation` threw, as the bug `detail`, as
+    /// `reportBug` does, and gives what to show of it. An error with nothing
+    /// to show, as `failure` decides, is no bug: nil, logged at debug level.
+    @discardableResult
+    public func reportFailureAsBug(
+        _ error: any Error,
+        operation: StaticString,
+        detail: StaticString,
+        to reporter: BugReports?
+    ) -> DisplayError? {
+        guard let shown = displayed(error, of: "\(operation) failed") else {
+            return nil
+        }
+        reportBug(
+            operation: operation,
+            detail: AppBug(detail, error: error),
+            to: reporter
+        )
+        return shown
+    }
 }

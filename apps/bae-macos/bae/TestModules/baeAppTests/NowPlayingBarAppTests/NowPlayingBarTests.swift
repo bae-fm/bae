@@ -55,40 +55,41 @@ struct NowPlayingBarTests {
                     detail: "the store is full"
                 )
             }
-            try await run.withKeyFocus {
-                let control = try #require(
-                    run.window.contentView?
-                        .firstDescendant(ofType: VolumeSliderInput.Control.self)
+            try await releaseVolume(in: run, on: line) { control in
+                #expect(
+                    run.app.reportedBugs.operations == ["set the volume"]
                 )
-                let middle = control.convert(
-                    CGPoint(x: control.bounds.midX, y: control.bounds.midY),
-                    to: nil
-                )
-                let calls = line.calls
-                let mark = calls.all.count
-                try await run.checkPlaybackInteraction(
-                    .playback(.changePlaybackVolume),
-                    on: line
-                ) {
-                    try HostedInput.track(
-                        in: run.window,
-                        at: middle,
-                        draggedTo: middle,
-                        releasedAt: middle
-                    )
-                    try await Wait.until("the volume write") {
-                        calls.all.dropFirst(mark)
-                            .contains { $0.name == "setVolume" }
-                    }
-                } shows: { () throws in
-                    #expect(
-                        run.app.reportedBugs.operations == ["set the volume"]
-                    )
-                    #expect(run.target.uiStore.lastError != nil)
-                    #expect(control.accessibilityValue() as? Int == 25)
+                #expect(run.target.uiStore.lastError != nil)
+                #expect(control.accessibilityValue() as? Int == 25)
+            }
+        }
+    }
+
+    @Test("A volume write that the library's close ends reports no bug")
+    func aVolumeWriteEndedByTheCloseIsNoBug() async throws {
+        let logged = LogCapture()
+
+        try await LogCapture.$current.withValue(logged) {
+            try await Fixture.open { playback, run, line in
+                playback.volumeWriteFailure.change { $0 = .ShuttingDown }
+                try await releaseVolume(in: run, on: line) { _ in
+                    #expect(run.app.reportedBugs.operations.isEmpty)
+                    #expect(run.target.uiStore.lastError == nil)
                 }
             }
         }
+
+        // The write's end reached the capture, so the capture saw its task.
+        #expect(
+            logged.lines.contains {
+                $0.contains("set the volume failed, with nothing to show")
+            },
+            "\(logged.lines)"
+        )
+        #expect(
+            !logged.lines.contains { $0.hasPrefix("error ") },
+            "\(logged.lines)"
+        )
     }
 
     @Test("A new playing position runs no body of the bar but the seek bar")
@@ -259,6 +260,46 @@ struct NowPlayingBarTests {
                     #expect(run.target.uiStore.lastError == nil)
                 }
             )
+        }
+    }
+}
+
+extension NowPlayingBarTests {
+    /// Releases the volume slider of `run` at its middle, and checks `shows`,
+    /// given the slider, once core received the volume.
+    private func releaseVolume(
+        in run: HarnessWindow,
+        on line: OwedAnswers,
+        shows: (VolumeSliderInput.Control) throws -> Void
+    ) async throws {
+        try await run.withKeyFocus {
+            let control = try #require(
+                run.window.contentView?
+                    .firstDescendant(ofType: VolumeSliderInput.Control.self)
+            )
+            let middle = control.convert(
+                CGPoint(x: control.bounds.midX, y: control.bounds.midY),
+                to: nil
+            )
+            let calls = line.calls
+            let mark = calls.all.count
+            try await run.checkPlaybackInteraction(
+                .playback(.changePlaybackVolume),
+                on: line
+            ) {
+                try HostedInput.track(
+                    in: run.window,
+                    at: middle,
+                    draggedTo: middle,
+                    releasedAt: middle
+                )
+                try await Wait.until("the volume write") {
+                    calls.all.dropFirst(mark)
+                        .contains { $0.name == "setVolume" }
+                }
+            } shows: { () throws in
+                try shows(control)
+            }
         }
     }
 }

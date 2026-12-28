@@ -175,6 +175,27 @@ final class PlayerInteractionTests: HostedTestCase {
         )
     }
 
+    func testAVolumeWriteThatTheLibrarysCloseEndsReportsNoBug() async throws {
+        let player = try await PlayerFixture.open(for: self, fullPlayer: true)
+        player.library.handle.fakePlayback.volumeWriteFailure.change { $0 = .ShuttingDown }
+        let logged = LogCapture()
+
+        try await LogCapture.$current.withValue(logged) {
+            try await player.screen.adjust("Volume", up: false)
+            try await player.screen.untilSettled("the volume write to end") {
+                logged.lines.contains {
+                    $0.contains("set the volume failed, with nothing to show")
+                }
+            }
+        }
+
+        XCTAssertEqual(player.library.reporter.operations, [])
+        XCTAssertFalse(
+            logged.lines.contains { $0.hasPrefix("error ") },
+            logged.lines.joined(separator: "\n")
+        )
+    }
+
     func testTappingRepeatAsksCoreForRepeatAllAndTheButtonReadsAll() async throws {
         let player = try await PlayerFixture.open(for: self, fullPlayer: true)
         let button = try await player.screen.element(.button("Repeat"))

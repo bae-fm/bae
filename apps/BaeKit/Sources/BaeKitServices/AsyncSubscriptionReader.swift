@@ -45,7 +45,8 @@ public final class AsyncSubscriptionReader<Value: Sendable & Equatable> {
         opening.replace(counting: unanswered) { [weak self] in
             let failed: @MainActor (any Error) -> Void = { error in
                 let what = "a read of \(String(describing: Value.self)) failed"
-                self?.failure = logger.failure(what, error)
+                let failure = logger.failure(what, error)
+                self?.failure = failure
                 onError(error)
             }
             do {

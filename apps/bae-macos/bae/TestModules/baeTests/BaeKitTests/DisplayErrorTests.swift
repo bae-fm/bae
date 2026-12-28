@@ -1,4 +1,5 @@
 import BaeKit
+import FakeCore
 import Foundation
 import OSLog
 import Testing
@@ -428,6 +429,53 @@ extension DisplayErrorTests {
         #expect(
             logged.lines == [
                 "error [DisplayErrorTests] rename failed: \(String(reflecting: error))"
+            ]
+        )
+    }
+
+    @Test("a failure reported as a bug is logged and shown")
+    func aFailureIsReportedAsABugAndShown() {
+        let error = BridgeError.Diagnostic(
+            category: .database,
+            detail: "no such table: albums"
+        )
+        let reporter = RecordingBugReporter()
+
+        let shown = Logger.bae("DisplayErrorTests")
+            .reportFailureAsBug(
+                error,
+                operation: "rename",
+                detail: "renaming failed",
+                to: BugReports(reporter)
+            )
+
+        #expect(shown == DisplayError(error as any Error))
+        #expect(reporter.operations == ["rename"])
+    }
+
+    @Test(
+        "a cancellation or a closed library's call is no bug",
+        arguments: [BridgeError.Cancelled, BridgeError.ShuttingDown]
+    )
+    func nothingToShowReportsNoBug(_ error: BridgeError) {
+        let logged = LogCapture()
+        let reporter = RecordingBugReporter()
+
+        let shown = LogCapture.$current.withValue(logged) {
+            Logger.bae("DisplayErrorTests")
+                .reportFailureAsBug(
+                    error,
+                    operation: "rename",
+                    detail: "renaming failed",
+                    to: BugReports(reporter)
+                )
+        }
+
+        #expect(shown == nil)
+        #expect(reporter.operations.isEmpty)
+        #expect(
+            logged.lines == [
+                "debug [DisplayErrorTests] rename failed, with nothing to show: \(String(reflecting: error))"
             ]
         )
     }

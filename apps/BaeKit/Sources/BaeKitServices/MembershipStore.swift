@@ -580,16 +580,10 @@ private func endAddDevice(
 ) async {
     do { try await end(pairing) }
     catch {
-        // A call that the library's close ended is no failure.
-        guard DisplayError(error) != nil else {
-            logger.debug(
-                "Ending the pairing ended with nothing to show: \(String(reflecting: error))"
-            )
-            return
-        }
-        logger.reportBug(
+        logger.reportFailureAsBug(
+            error,
             operation: "MembershipStore.endAddDevice",
-            detail: AppBug("ending the pairing failed", error: error),
+            detail: "ending the pairing failed",
             to: bugReporter
         )
     }

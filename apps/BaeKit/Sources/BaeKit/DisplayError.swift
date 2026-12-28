@@ -220,13 +220,20 @@ extension BaeLogger {
     @discardableResult
     public func failure(_ message: String, _ error: any Error) -> DisplayError?
     {
+        guard let shown = displayed(error, of: message) else { return nil }
+        self.error("\(message): \(String(reflecting: error))")
+        return shown
+    }
+
+    /// What to show of `error`. Nil for an error with nothing to show, which
+    /// this logs at debug level under `message`.
+    func displayed(_ error: any Error, of message: String) -> DisplayError? {
         guard let shown = DisplayError(error) else {
             debug(
                 "\(message), with nothing to show: \(String(reflecting: error))"
             )
             return nil
         }
-        self.error("\(message): \(String(reflecting: error))")
         return shown
     }
 }

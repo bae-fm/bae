@@ -923,9 +923,7 @@ extension AppDelegate {
             work: { try await host.listLibraries() },
             onSuccess: { self.show($0) },
             onError: {
-                baeAppLogger.error(
-                    "Failed to list libraries: \(String(reflecting: $0))"
-                )
+                baeAppLogger.failure("Failed to list libraries", $0)
             }
         )
     }

@@ -5247,6 +5247,10 @@ reason = "One of the two GPUI tests starts the other in a display of its own."
 
 [[owed]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/NowPlayingBarAppTests/NowPlayingBarTests.swift::aVolumeWriteEndedByTheCloseIsNoBug",
+    "apps/bae-macos/bae/TestModules/baeTests/AppServiceSubscriptionTests.swift::aPairingEndedByTheCloseIsNoBug",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/DisplayErrorTests.swift::aFailureIsReportedAsABugAndShown",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/DisplayErrorTests.swift::failureLogsAnError",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/DisplayErrorTests.swift::nothingToShowLogsNoError",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/DisplayErrorTests.swift::nothingToShowReportsNoBug",
 ]

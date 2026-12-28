@@ -315,16 +315,11 @@ private struct IosVolumeSlider: UIViewRepresentable {
                 "set the volume",
                 receive: { result in
                     finish()
-                    // A call that the library's close ended is no failure.
-                    if case .failure(let error) = result,
-                        DisplayError(error) != nil
-                    {
-                        logger.reportBug(
+                    if case .failure(let error) = result {
+                        logger.reportFailureAsBug(
+                            error,
                             operation: "set the volume",
-                            detail: AppBug(
-                                "playback did not store the volume",
-                                error: error
-                            ),
+                            detail: "playback did not store the volume",
                             to: bugReports
                         )
                     }

@@ -15,6 +15,8 @@ struct FakeLibrary {
     let handle: FakeAppHandle
     let host: FakeBridgeHost
     let service: IosServices.AppService
+    /// The bug reports that the session made.
+    let reporter: RecordingBugReporter
 
     /// The answers the fake owes and the calls it recorded.
     var line: OwedAnswers { handle.line }
@@ -69,7 +71,7 @@ struct FakeLibrary {
         self.handle = handle
         let line = handle.line
         host = FakeBridgeHost(line: line, libraries: libraries)
-        let reporter = RecordingBugReporter()
+        reporter = RecordingBugReporter()
         service = IosServices.AppService(
             appHandle: handle,
             mediaControlService: MediaControlService(),

@@ -458,9 +458,8 @@ extension LibraryRemovals {
             try await DetachedWork.run { try app.closeLibrary(closing: nil) }
         }
         catch {
-            logger.error(
-                "Couldn't close \(libraryId) after its removal stopped: \(String(reflecting: error))"
-            )
+            let what = "Couldn't close \(libraryId) after its removal stopped"
+            logger.failure(what, error)
         }
     }
 }
