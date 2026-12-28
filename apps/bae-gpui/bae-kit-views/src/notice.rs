@@ -200,7 +200,7 @@ impl GpuiNotice {
     fn inks(&self, theme: GpuiTheme) -> Inks {
         match self.look {
             NoticeLook::Filled(_) => {
-                let primary = if StatusGlyph::symbol_path(self.tone).is_some() {
+                let primary = if StatusGlyph::drawn(self.tone, theme).is_some() {
                     theme.color(GpuiThemeColor::ON_NOTICE)
                 } else {
                     theme.color(GpuiThemeColor::TEXT_PRIMARY)
@@ -500,7 +500,7 @@ impl GpuiNotice {
         let title_color = if advice.is_some() { inks.primary } else { inks.secondary };
         let heading = GpuiThemeTextStyle::HEADING;
         let glyph = if on_stage {
-            StatusGlyph::symbol_path(self.tone).map(|path| {
+            StatusGlyph::drawn(self.tone, theme).map(|(path, _)| {
                 symbol(path, notice_glyph_icon(&heading).circle_symbol_size(), inks.secondary)
                     .into_any_element()
             })

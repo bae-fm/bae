@@ -2,7 +2,7 @@ use bae_gpui_bae_kit::{
     bridge_words::StatusTone,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon},
 };
-use gpui::{div, AnyElement, App, IntoElement, ParentElement, SharedString, Styled};
+use gpui::{div, AnyElement, App, IntoElement, ParentElement, Rgba, SharedString, Styled};
 
 use crate::{control::symbol, shot_elements::described_image};
 
@@ -13,13 +13,15 @@ pub struct StatusGlyph {
 }
 
 impl StatusGlyph {
-    /// The symbol a tone draws; the neutral and accent tones draw none.
-    pub(crate) fn symbol_path(tone: StatusTone) -> Option<&'static str> {
+    /// The symbol a tone draws and its ink; the neutral and accent tones draw none.
+    pub(crate) fn drawn(tone: StatusTone, theme: GpuiTheme) -> Option<(&'static str, Rgba)> {
+        let ink = |role| theme.color(role);
         match tone {
             StatusTone::Neutral | StatusTone::Accent => None,
-            StatusTone::Info => Some("info.svg"),
-            StatusTone::Success => Some("check_circle.svg"),
-            StatusTone::Warning | StatusTone::Danger => Some("error.svg"),
+            StatusTone::Info => Some(("info.svg", theme.accent())),
+            StatusTone::Success => Some(("check_circle.svg", ink(GpuiThemeColor::SUCCESS_ICON))),
+            StatusTone::Warning => Some(("error.svg", ink(GpuiThemeColor::WARNING_ICON))),
+            StatusTone::Danger => Some(("error.svg", ink(GpuiThemeColor::DANGER_ICON))),
         }
     }
 
@@ -51,14 +53,7 @@ impl StatusGlyph {
         theme: GpuiTheme,
         cx: &App,
     ) -> Option<AnyElement> {
-        let path = Self::symbol_path(self.tone)?;
-        let color = match self.tone {
-            StatusTone::Neutral | StatusTone::Accent => return None,
-            StatusTone::Info => theme.accent(),
-            StatusTone::Success => theme.color(GpuiThemeColor::SUCCESS_ICON),
-            StatusTone::Warning => theme.color(GpuiThemeColor::WARNING_ICON),
-            StatusTone::Danger => theme.color(GpuiThemeColor::DANGER_ICON),
-        };
+        let (path, color) = Self::drawn(self.tone, theme)?;
         let color = if self.muted { theme.color(GpuiThemeColor::TEXT_SECONDARY) } else { color };
         let graphic = div().flex().items_center().justify_center().child(symbol(
             path,
