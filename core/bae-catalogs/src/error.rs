@@ -5,9 +5,12 @@
 //! payload can read it off the chain.
 
 use crate::catalog::Catalog;
+use crate::discogs::client::DiscogsError;
+use crate::musicbrainz::MusicBrainzError;
 use crate::search::{
     artwork_failure, discogs_failure, musicbrainz_failure, wikidata_failure, RequestFailure,
 };
+use crate::wikidata::WikidataError;
 use bae_diagnostics::UiErrorCategory;
 use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 
@@ -16,16 +19,16 @@ pub enum CatalogError {
     /// A MusicBrainz request failed. Network/Timeout/Provider{status}
     /// distinctions preserved from the wire.
     #[error("MusicBrainz request failed: {0}")]
-    MusicBrainz(#[from] crate::musicbrainz::MusicBrainzError),
+    MusicBrainz(#[from] MusicBrainzError),
 
     /// A Wikidata request failed, with the same wire-level distinctions as
     /// a MusicBrainz one.
     #[error("Wikidata request failed: {0}")]
-    Wikidata(#[from] crate::wikidata::WikidataError),
+    Wikidata(#[from] WikidataError),
 
     /// A Discogs request failed. InvalidApiKey/NotFound preserved.
     #[error("Discogs request failed: {0}")]
-    Discogs(#[from] crate::discogs::client::DiscogsError),
+    Discogs(#[from] DiscogsError),
 
     /// A Discogs operation was requested but no API key is configured.
     #[error("Discogs API key not configured")]
@@ -76,6 +79,17 @@ impl TypedError for CatalogError {
 }
 
 impl CatalogError {
+    /// Whether the catalog answered that it has no page under the id asked
+    /// for, which is its answer and not a failure to give one.
+    pub(crate) fn is_absent(&self) -> bool {
+        matches!(
+            self,
+            Self::MusicBrainz(MusicBrainzError::NotFound(_))
+                | Self::Wikidata(WikidataError::NotFound(_))
+                | Self::Discogs(DiscogsError::NotFound)
+        )
+    }
+
     /// The class a surface words this failure in: a catalog's failure to
     /// answer, or an answer bae cannot read, names the catalog, apart from
     /// bae's own faults.
@@ -100,7 +114,7 @@ impl CatalogError {
     }
 }
 
-impl crate::discogs::client::DiscogsError {
+impl DiscogsError {
     /// The class a surface words a failed Discogs request in.
     pub fn category(&self) -> UiErrorCategory {
         discogs_failure(self).category(Catalog::Discogs.display_name())

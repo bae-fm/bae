@@ -19,10 +19,10 @@ use tracing::warn;
 
 use crate::catalog::{parse_catalog_url, Catalog, CatalogPage};
 use crate::discogs::client::{DiscogsClient, DiscogsError};
-use crate::musicbrainz::MusicBrainzError;
 use crate::providers::Providers;
 use crate::rate_limiter::CallClass;
 use crate::wikidata::WikidataError;
+use crate::CatalogError;
 
 /// A source a person's fields can take a value from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -198,52 +198,14 @@ impl SourcesSnapshot {
     }
 }
 
-/// What a source's failed answer means.
-trait SourceError: std::fmt::Display + Sized {
-    /// Whether the source has nothing about the record, so it answered.
-    fn is_absent(&self) -> bool;
-
-    /// Why the source could not be asked.
-    fn failure(self) -> SourceFailure;
-}
-
-impl SourceError for MusicBrainzError {
-    fn is_absent(&self) -> bool {
-        matches!(self, Self::NotFound(_))
-    }
-
-    fn failure(self) -> SourceFailure {
-        failure_of(self.into())
-    }
-}
-
-impl SourceError for DiscogsError {
-    fn is_absent(&self) -> bool {
-        matches!(self, Self::NotFound)
-    }
-
-    fn failure(self) -> SourceFailure {
-        match self {
-            Self::InvalidApiKey => SourceFailure::KeyRefused,
-            error => failure_of(error.into()),
-        }
-    }
-}
-
-impl SourceError for WikidataError {
-    fn is_absent(&self) -> bool {
-        matches!(self, Self::NotFound(_))
-    }
-
-    fn failure(self) -> SourceFailure {
-        failure_of(self.into())
-    }
-}
-
-/// Whether asking again can get past `error`. A source that refuses the
+/// Why a source could not be asked: a Discogs that refuses the key, or else
+/// whether asking again can get past `error`. A source that refuses the
 /// request itself answers the same way each time, unless it timed the request
 /// out or asks bae to slow down.
-fn failure_of(error: crate::CatalogError) -> SourceFailure {
+fn failure_of(error: CatalogError) -> SourceFailure {
+    if matches!(error, CatalogError::Discogs(DiscogsError::InvalidApiKey)) {
+        return SourceFailure::KeyRefused;
+    }
     let refused = matches!(
         crate::search::provider_failure(&error),
         Some(crate::LookupFailure::Provider { status: Some(status) })
@@ -258,13 +220,13 @@ fn failure_of(error: crate::CatalogError) -> SourceFailure {
 
 /// `answer` as a state: a source without the record has nothing to give; any
 /// other failure leaves it out of reach.
-fn state_of<T: SourceError>(source: &str, answer: Result<SourceValues, T>) -> SourceState {
-    match answer {
+fn state_of<T: Into<CatalogError>>(source: &str, answer: Result<SourceValues, T>) -> SourceState {
+    match answer.map_err(Into::into) {
         Ok(values) => SourceState::Answered(values),
         Err(error) if error.is_absent() => SourceState::Answered(SourceValues::default()),
         Err(error) => {
             warn!("{source} could not be asked about a person: {error}");
-            SourceState::Unreachable(error.failure())
+            SourceState::Unreachable(failure_of(error))
         }
     }
 }

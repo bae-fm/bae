@@ -330,6 +330,7 @@ fn page_key(page: DiscogsPage) -> DocumentKey {
 }
 
 /// What asking for one document came to.
+#[derive(Clone)]
 enum Fetched {
     Document(String),
     /// The catalog answered that there is none to give.
@@ -348,54 +349,38 @@ struct FetchDocuments<'a> {
     wikidata: &'a crate::wikidata::Wikidata,
     discogs: Option<&'a DiscogsClient>,
     class: CallClass,
-    documents: HashMap<DocumentKey, String>,
-    attempted_musicbrainz: HashSet<DocumentKey>,
+    /// What another key for a page already asked for comes to. A lookup by
+    /// Discogs address leads to a MusicBrainz page the walk may reach by its
+    /// own id too.
+    answers: HashMap<DocumentKey, Fetched>,
 }
 
 impl FetchDocuments<'_> {
-    async fn musicbrainz_document(
-        &mut self,
-        source: PayloadSource,
-        id: &str,
-    ) -> Result<Fetched, CatalogError> {
-        let key = (source, id.to_owned());
-        if let Some(json) = self.documents.get(&key) {
-            return Ok(Fetched::Document(json.clone()));
-        }
-        let Some(musicbrainz) = self.musicbrainz else {
-            return Ok(Fetched::NotAsked);
-        };
-        if !self.attempted_musicbrainz.insert(key.clone()) {
-            return Ok(Fetched::FailedEarlier);
-        }
+    /// The page of `source` under `id` as its catalog answers it, or `None`
+    /// on a catalog this walk does not ask.
+    async fn ask(&self, source: PayloadSource, id: &str) -> Result<Option<String>, CatalogError> {
         let json = match source {
-            PayloadSource::MusicBrainz => musicbrainz.lookup_release_by_id(id, self.class).await?.1,
-            PayloadSource::MusicBrainzReleaseGroup => {
-                musicbrainz.fetch_release_group_json(id, self.class).await?
+            PayloadSource::MusicBrainz => {
+                let Some(client) = self.musicbrainz else {
+                    return Ok(None);
+                };
+                client.lookup_release_by_id(id, self.class).await?.1
             }
-            _ => unreachable!("MusicBrainz entity fetch requires a release or group"),
-        };
-        self.documents.insert(key, json.clone());
-        Ok(Fetched::Document(json))
-    }
-
-    async fn document(&mut self, source: PayloadSource, id: &str) -> Result<Fetched, CatalogError> {
-        if let Some(json) = self.documents.get(&(source, id.to_owned())) {
-            return Ok(Fetched::Document(json.clone()));
-        }
-        let json = match source {
-            PayloadSource::MusicBrainz | PayloadSource::MusicBrainzReleaseGroup => {
-                return self.musicbrainz_document(source, id).await
+            PayloadSource::MusicBrainzReleaseGroup => {
+                let Some(client) = self.musicbrainz else {
+                    return Ok(None);
+                };
+                client.fetch_release_group_json(id, self.class).await?
             }
             PayloadSource::Discogs => {
                 let Some(client) = self.discogs else {
-                    return Ok(Fetched::NotAsked);
+                    return Ok(None);
                 };
                 client.get_release(id, self.class).await?.1
             }
             PayloadSource::DiscogsMaster => {
                 let Some(client) = self.discogs else {
-                    return Ok(Fetched::NotAsked);
+                    return Ok(None);
                 };
                 client.get_master(id, self.class).await?.1
             }
@@ -404,8 +389,29 @@ impl FetchDocuments<'_> {
             }
             PayloadSource::Wikidata => self.wikidata.fetch_entity(id, self.class).await?,
         };
-        self.documents.insert((source, id.to_owned()), json.clone());
-        Ok(Fetched::Document(json))
+        Ok(Some(json))
+    }
+
+    /// What the walk's one ask of this page comes to: a catalog answering
+    /// that it has no such page has not failed. Another key for the page gets
+    /// the same, without asking.
+    async fn document(&mut self, source: PayloadSource, id: &str) -> Result<Fetched, CatalogError> {
+        let key = (source, id.to_owned());
+        if let Some(answer) = self.answers.get(&key) {
+            return Ok(answer.clone());
+        }
+        let fetched = match self.ask(source, id).await {
+            Ok(Some(json)) => Ok(Fetched::Document(json)),
+            Ok(None) => Ok(Fetched::NotAsked),
+            Err(error) if error.is_absent() => Ok(Fetched::Absent),
+            Err(error) => Err(error),
+        };
+        let again = match &fetched {
+            Ok(fetched) => fetched.clone(),
+            Err(_) => Fetched::FailedEarlier,
+        };
+        self.answers.insert(key, again);
+        fetched
     }
 
     /// The MusicBrainz document each of `pages` is linked from, the lookups
@@ -430,7 +436,7 @@ impl FetchDocuments<'_> {
                         DiscogsPage::Release(_) => PayloadSource::MusicBrainz,
                         DiscogsPage::Master(_) => PayloadSource::MusicBrainzReleaseGroup,
                     };
-                    self.musicbrainz_document(source, id).await
+                    self.document(source, id).await
                 }
                 Some([]) => Ok(Fetched::Absent),
                 Some(ids) => {
@@ -466,8 +472,7 @@ impl<'a> FetchDocuments<'a> {
             wikidata,
             discogs: discogs.filter(|_| asks(LookupCatalog::Discogs)),
             class,
-            documents: HashMap::new(),
-            attempted_musicbrainz: HashSet::new(),
+            answers: HashMap::new(),
         }
     }
 }
@@ -486,18 +491,14 @@ pub(crate) async fn fetch_documents(
 ) -> Result<ReleasePayloads, CatalogError> {
     let mut fetcher =
         FetchDocuments::new(musicbrainz, wikidata, discogs, release.catalog(), asked, class);
-    let anchor = match fetcher
-        .document(PayloadSource::release_of(release.catalog()), release.key())
-        .await?
-    {
-        Fetched::Document(json) => json,
-        // The walk asks its release's own catalog, so only a Discogs
-        // release with no client to ask leaves it unasked.
-        Fetched::NotAsked => return Err(CatalogError::DiscogsNotConfigured),
-        Fetched::Absent | Fetched::FailedEarlier => {
-            unreachable!("a release's own document is asked for first and by its own id")
-        }
+    // The read fails where its release's own page does, a catalog that has no
+    // such page included. The walk asks its release's own catalog, so only a
+    // Discogs release with no client to ask leaves it unasked.
+    let source = PayloadSource::release_of(release.catalog());
+    let Some(anchor) = fetcher.ask(source, release.key()).await? else {
+        return Err(CatalogError::DiscogsNotConfigured);
     };
+    fetcher.answers.insert((source, release.key().to_string()), Fetched::Document(anchor.clone()));
     let traversal = DocumentTraversal::new(release, anchor, depth)?;
     Ok(walk(fetcher, traversal).await)
 }

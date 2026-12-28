@@ -3639,6 +3639,11 @@ those on a catalog switched on; the rest it names as not asked, and a later
 read asks them once their catalog is switched on. MusicBrainz is asked no more than once every 1.2 seconds, under
 the rate it allows.
 
+When a catalog answers 404 for a page that a release's pages link, bae takes
+that as the catalog's answer and does not read the release again for that
+page. When the catalog answers 404 for the release's own page, the read
+fails.
+
 MusicBrainz turns a request away either for this address's own rate or because
 its servers are too busy for all of their clients. When MusicBrainz turns a
 request away, bae sends that request again until MusicBrainz answers, so
@@ -13099,7 +13104,7 @@ write commits, so the release and the row naming it land in either order.
 | `source_release_work`, `source_release_work_credit` | its MusicBrainz works, each credit with its role and the name MusicBrainz printed |
 | `source_release_link`, `source_release_album_link`, `source_release_record`, `release_group_album_link` | what it says it is on other catalogs. The generated column `own_album_key` of `source_release_record` is the album that the row names there, and an index by it finds the releases of an album |
 | `source_release_cover`, `source_release_cover_copy`, `source_release_archive_group` | the images it offers a picker, a Discogs image with the page of the release or master whose document lists it |
-| `source_release_unfetched` | linked documents the fetch didn't get, and why: the source failed, its catalog was not asked (switched off, or Discogs had no key), or a run's read stopped short of it (the release's own page, where the run read it from a Disc ID answer) |
+| `source_release_unfetched` | linked documents the fetch didn't get, and why: the source failed, its catalog was not asked (switched off, or Discogs had no key), or a run's read stopped short of it (the release's own page, where the run read it from a Disc ID answer). When a catalog answers 404 for a linked page, bae stores no row for that page |
 | `release_cover_fetch` | the library release a gallery fetched covers for, whether it names a catalog release, and the number of its latest opening (the greatest is the release opened last), for at most the 100 releases opened last: a fetch that stores a list deletes the rows of the others, and their entries; deleting a release deletes its rows |
 | `release_cover_entry` | the covers a fetch found for a release, in the order offered, each as a stored cover with its catalog beside it, for the gallery's group of that catalog; deleting the release's fetch row deletes them |
 

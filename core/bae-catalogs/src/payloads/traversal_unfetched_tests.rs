@@ -2,6 +2,8 @@
 //! catalog the read did not ask.
 
 use super::*;
+use crate::discogs::client::DiscogsError;
+use crate::musicbrainz::MusicBrainzError;
 
 /// What a fetch followed a link to and did not get is named with the
 /// release: a source that failed, and a Discogs document with no key to ask
@@ -160,4 +162,149 @@ async fn a_read_asks_a_switched_off_musicbrainz_nothing() {
             },
         ]
     );
+}
+
+/// A linked page a catalog answers 404 for is that catalog's answer: the
+/// release lacks nothing a later read could add, and a read that follows its
+/// links further in the same session is answered without asking for it again.
+#[tokio::test]
+async fn a_page_a_catalog_does_not_have_is_not_missing() {
+    let selected = LookupRef::new(LookupCatalog::MusicBrainz, "gone-links-release");
+    let server = ProviderServer::start(HashMap::from([
+        (
+            "/ws/2/release/gone-links-release".into(),
+            (
+                200,
+                release_json(
+                    selected.key(),
+                    Some("gone-group"),
+                    &[
+                        "https://www.discogs.com/release/930001",
+                        "https://www.wikidata.org/wiki/Q930002",
+                    ],
+                ),
+            ),
+        ),
+        ("/ws/2/release-group/gone-group".into(), (404, String::new())),
+        ("/releases/930001".into(), (404, String::new())),
+        ("/wiki/Special:EntityData/Q930002.json".into(), (404, String::new())),
+    ]))
+    .await;
+    let discogs = server.fakes.discogs_client("fixture-token");
+
+    for depth in [ReadDepth::Identification, ReadDepth::Complete] {
+        let fetched = server
+            .providers
+            .fetch_payloads(
+                Some(&discogs),
+                &LookupCatalog::ALL,
+                &selected,
+                depth,
+                CallClass::REQUESTED,
+            )
+            .await
+            .unwrap();
+        assert_eq!(fetched.unfetched, Vec::new());
+        assert!(!fetched
+            .extract()
+            .unwrap()
+            .fetch_could_add(ReadDepth::Complete, &LookupCatalog::ALL));
+    }
+
+    assert_eq!(
+        server.requests(),
+        HashMap::from([
+            ("/ws/2/release/gone-links-release".into(), 1),
+            ("/ws/2/release-group/gone-group".into(), 1),
+            ("/releases/930001".into(), 1),
+            ("/wiki/Special:EntityData/Q930002.json".into(), 1),
+        ])
+    );
+}
+
+/// A page MusicBrainz does not have, reached through two Discogs addresses,
+/// is absent both times, not a failure the second.
+#[tokio::test]
+async fn a_page_absent_under_one_key_is_absent_under_another() {
+    let server = ProviderServer::start(HashMap::from([(
+        "/ws/2/release-group/gone-shared-group".into(),
+        (404, String::new()),
+    )]))
+    .await;
+    server.fakes.seed_musicbrainz_release(
+        "selected",
+        release_json(
+            "selected",
+            None,
+            &["https://www.discogs.com/master/910001", "https://www.discogs.com/master/910002"],
+        ),
+    );
+    for id in [910001, 910002] {
+        server.fakes.seed_discogs_master(&id.to_string(), serde_json::json!({"id":id}).to_string());
+    }
+    server.fakes.seed_discogs_page_lookup(&[
+        (DiscogsPage::Master("910001".into()), Some("gone-shared-group")),
+        (DiscogsPage::Master("910002".into()), Some("gone-shared-group")),
+    ]);
+    let discogs = server.fakes.discogs_client("fixture-token");
+
+    let fetched = server
+        .providers
+        .fetch_payloads(
+            Some(&discogs),
+            &LookupCatalog::ALL,
+            &LookupRef::new(LookupCatalog::MusicBrainz, "selected"),
+            ReadDepth::Complete,
+            CallClass::REQUESTED,
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(fetched.unfetched, Vec::new());
+    assert_eq!(
+        server.requests(),
+        HashMap::from([("/ws/2/release-group/gone-shared-group".into(), 1)])
+    );
+}
+
+/// What a complete read of `release` fails with, from a catalog answering its
+/// page `path` 404.
+async fn failure_of_a_release_answered_404(path: &str, release: LookupRef) -> CatalogError {
+    let server = ProviderServer::start(HashMap::from([(path.into(), (404, String::new()))])).await;
+    let discogs = server.fakes.discogs_client("fixture-token");
+    server
+        .providers
+        .fetch_payloads(
+            Some(&discogs),
+            &LookupCatalog::ALL,
+            &release,
+            ReadDepth::Complete,
+            CallClass::REQUESTED,
+        )
+        .await
+        .unwrap_err()
+}
+
+/// The release's own page is the read: MusicBrainz having none fails it.
+#[tokio::test]
+async fn a_release_musicbrainz_does_not_have_fails_the_read() {
+    let error = failure_of_a_release_answered_404(
+        "/ws/2/release/gone-release",
+        LookupRef::new(LookupCatalog::MusicBrainz, "gone-release"),
+    )
+    .await;
+
+    assert!(matches!(error, CatalogError::MusicBrainz(MusicBrainzError::NotFound(_))), "{error:?}");
+}
+
+/// The release's own page is the read: Discogs having none fails it.
+#[tokio::test]
+async fn a_release_discogs_does_not_have_fails_the_read() {
+    let error = failure_of_a_release_answered_404(
+        "/releases/940001",
+        LookupRef::new(LookupCatalog::Discogs, "940001"),
+    )
+    .await;
+
+    assert!(matches!(error, CatalogError::Discogs(DiscogsError::NotFound)), "{error:?}");
 }

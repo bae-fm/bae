@@ -154,8 +154,10 @@ fn without_error_document(body: String) -> Result<String, MusicBrainzError> {
 /// code, which the client reports as bugs.
 #[derive(Error)]
 pub enum MusicBrainzError {
-    /// No release matched the DiscID (404 or an empty result set).
-    #[error("No release found for DISCID: {0}")]
+    /// MusicBrainz has nothing under the id asked for: a disc ID no release
+    /// matches (404 or an empty result set), or a release, release group or
+    /// artist it answers 404 for.
+    #[error("MusicBrainz has nothing under {0}")]
     NotFound(String),
     /// The request never reached a response — connection refused, DNS
     /// failure, TLS, a dropped body. Prints every cause below reqwest's own
@@ -578,7 +580,13 @@ impl MusicBrainz {
         debug!("Fetching release-group JSON: {}", url);
 
         self.retried("MusicBrainz release-group fetch", class, || async {
-            let json = self.get(&url, class).await?;
+            let json = match self.get(&url, class).await {
+                Ok(body) => body,
+                Err(MusicBrainzError::Provider { status: Some(404), .. }) => {
+                    return Err(MusicBrainzError::NotFound(release_group_id.to_string()));
+                }
+                Err(error) => return Err(error),
+            };
             parse_release_group(&json).map_err(|error| {
                 MusicBrainzError::Other(format!("Failed to parse release-group JSON: {error}"))
             })?;

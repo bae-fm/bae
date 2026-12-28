@@ -574,7 +574,7 @@ async fn a_fetch_follows_the_item_musicbrainz_names() {
         .any(|record| record.catalog() == Catalog::Spotify));
 }
 
-/// Wikidata not answering is not an identification failure: the release keeps
+/// Wikidata giving no readable item is not an identification failure: the release keeps
 /// every record its own catalogs' documents state, including the item the
 /// url-rel named, and says the item is missing so the next preparation asks
 /// for it again.
@@ -592,7 +592,7 @@ async fn an_item_that_will_not_fetch_leaves_the_other_records_standing() {
         group_id,
         wikidata_linked_release_group(group_id, "Q909090"),
     );
-    fakes.seed_wikidata_entity("Q909090", None);
+    fakes.seed_wikidata_entity("Q909090", Some("{}".to_string()));
 
     let payloads = providers
         .fetch_payloads(
