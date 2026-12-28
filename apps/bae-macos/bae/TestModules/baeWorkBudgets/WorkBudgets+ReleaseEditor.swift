@@ -141,6 +141,9 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     case findReleaseFromCover
     /// Close dismisses the editor while it applies a pressing.
     case closeReleaseEditorWhileApplying
+    /// MusicBrainz starts to keep the apply's read waiting, which the line
+    /// under the action row says.
+    case showReleaseApplyBusy
     /// The editor's cover opens the cover picker.
     case openEditorCoverPicker
     case closeEditorCoverPicker

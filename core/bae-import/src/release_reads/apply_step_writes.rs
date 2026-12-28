@@ -51,8 +51,8 @@ impl ReleaseReads {
         self.during(steps, step, said).await
     }
 
-    /// Tell `step` where `steps` go, in place of the step a running work
-    /// stands at.
+    /// Tell `step` where `steps` go, in place of any step the apply stands
+    /// at.
     async fn stand(
         &self,
         steps: &CatalogApplySteps,
@@ -75,27 +75,26 @@ impl ReleaseReads {
         steps: &'a CatalogApplySteps,
         step: CatalogApplyStep,
     ) -> Result<StartedStep<'a>, DbError> {
-        match &steps.written {
-            StepsWritten::Unread => Ok(StartedStep::Unread),
+        // The guard exists before the write starts, so a drop during the
+        // write deletes the row after the write commits: coven commits a
+        // write whose caller is gone, and runs the library's writes in the
+        // order the callers asked for them.
+        let mut started = match &steps.written {
+            StepsWritten::Unread => StartedStep::Unread,
             StepsWritten::Row(apply) => {
-                // The guard exists before the write starts, so a drop during
-                // the write deletes the row after the write commits: coven
-                // commits a write whose caller is gone, and runs the
-                // library's writes in the order the callers asked for them.
-                let mut running = RunningStep { reads: self, apply, ended: false };
-                if let Err(error) = self.tables.start_catalog_apply_step(apply, step).await {
-                    // The failed write rolled back, so the row holds no step.
-                    running.ended = true;
-                    return Err(error);
-                }
-                Ok(StartedStep::Row(running))
+                StartedStep::Row(RunningStep { reads: self, apply, ended: false })
             }
             #[cfg(any(test, feature = "test-utils"))]
-            StepsWritten::Recorded(record) => {
-                record(Some(step));
-                Ok(StartedStep::Recorded(record))
+            StepsWritten::Recorded(record) => StartedStep::Recorded(record),
+        };
+        if let Err(error) = self.stand(steps, step).await {
+            // The failed write rolled back, so the row holds no step.
+            if let StartedStep::Row(running) = &mut started {
+                running.ended = true;
             }
+            return Err(error);
         }
+        Ok(started)
     }
 }
 

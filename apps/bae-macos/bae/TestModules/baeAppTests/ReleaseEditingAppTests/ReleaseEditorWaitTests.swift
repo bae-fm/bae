@@ -48,33 +48,9 @@ struct ReleaseEditorWaitTests {
         }
     }
 
-    @Test("an apply says MusicBrainz is busy")
-    func applyingSaysMusicBrainzIsBusy() async throws {
-        let session = heldSession(step: .musicBrainzBusy)
-        try await hosted(session) { host in
-            session.apply(MappingFixtures.link)
-            let window = try #require(host.window)
-            try await Wait.untilLaidOut(host) { showsStep(host) }
-            try await SnapshotTestSupport.settle(host)
-            let words =
-                try AccessibilityTree.read(
-                    of: window,
-                    subject: "the editor"
-                )
-                .nodes.compactMap(\.textWords)
-            #expect(
-                words.contains("MusicBrainz is busy. Waiting…"),
-                "the editor shows \(words)"
-            )
-            session.cancelTasks()
-        }
-    }
-
     /// A session whose save and apply never finish, so the editor stays on
-    /// its wait, with each apply at `step`.
-    private func heldSession(
-        step: BridgeCatalogApplyStep = .fetchingCover(catalog: .discogs)
-    ) -> ReleaseMetadataEditSession {
+    /// its wait.
+    private func heldSession() -> ReleaseMetadataEditSession {
         let release = PreviewData.releaseEdit(trackCount: 2)
         let values = release.values
         let held = ReleaseEditFormCommands(
@@ -109,7 +85,7 @@ struct ReleaseEditorWaitTests {
                 open: { _ in opened },
                 albumSearch: { _ in .fixed([]) },
                 catalogApply: {
-                    FixedCatalogApply(step: step)
+                    FixedCatalogApply(step: .fetchingCover(catalog: .discogs))
                 }
             )
         )

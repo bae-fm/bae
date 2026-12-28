@@ -26,6 +26,9 @@ extension WorkBudgets {
         .releaseEditor(.findReleaseFromCover): 0,
         // The closing sheet's buttons turn on again as the apply stops.
         .releaseEditor(.closeReleaseEditorWhileApplying): 186,
+        // The line appears under the action row, and the card below it moves
+        // down.
+        .releaseEditor(.showReleaseApplyBusy): 240,
         // In the active app, SwiftUI lays the closing sheet's views out once
         // more as the sheet detaches, and no view runs its body.
         .releaseEditor(.closeLibraryReleaseEditor): 0,

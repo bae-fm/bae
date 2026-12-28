@@ -172,12 +172,12 @@
         off ? h('fieldset', { disabled: true, 'aria-disabled': true, style: { display: 'contents' } }, cells) : cells);
     }
     // The release's identity and its fields, as both cards draw them under their lead: the cover and identity with the audio line and the album picker, then the Release grid.
-    function releaseHeader(props) {
+    function releaseHeader(props, off) {
       return [
-        h(P.ReleaseIdentity, { key: 'id', cover: props.cover, coverOff: !!(props.reading || props.applying), title: props.title, artist: props.artist, artistChip: props.artistChip, artistPicker: props.artistPicker, year: props.year },
+        h(P.ReleaseIdentity, { key: 'id', cover: props.cover, coverOff: off, title: props.title, artist: props.artist, artistChip: props.artistChip, artistPicker: props.artistPicker, year: props.year },
           audioLine(props.audio),
-          props.album ? h(P.AlbumPicker, { key: 'album', album: props.album, inLibrary: props.albumInLibrary, picked: props.albumPicked, open: props.albumOpen, off: !!(props.reading || props.applying) }) : null),
-        h(P.ReleaseFields, { key: 'fields', year: props.pressingYear, media: props.media, labels: props.labels, country: props.country, countryOpen: props.countryOpen, barcodes: props.barcodes, status: props.status, packaging: props.packaging, details: props.details, off: !!(props.reading || props.applying) })];
+          props.album ? h(P.AlbumPicker, { key: 'album', album: props.album, inLibrary: props.albumInLibrary, picked: props.albumPicked, open: props.albumOpen, off: off }) : null),
+        h(P.ReleaseFields, { key: 'fields', year: props.pressingYear, media: props.media, labels: props.labels, country: props.country, countryOpen: props.countryOpen, barcodes: props.barcodes, status: props.status, packaging: props.packaging, details: props.details, off: off })];
     }
     // The release editor, one component in the import pane and in the album's Edit release sheet; its `actions` row is the only difference. `actions` `import`: where the import goes (`cloud`, `to`) and Import, or Retry import (`retry`), or neither while the folder has nothing to import (`blank`), with the folder's `check` and the audio a picked release leaves out (`leftOut`) in warning notices under that row. `actions` `save`: Cancel once something changed (`changed`), and Save. `reading`: the file a save or an import reads before it writes, while the cover, Unlink, the Metadata menu and the album pop-up are off, since a click on any of them would cancel the save, and the identity, the fields, the track table and the Files list are off too. `applying`: the line that names the read of a picked release before the editor applies it, under the action row, with the editor off as while it reads a file. Everything off is dimmed but the cover. Then, in both: the release's identity and fields; the records under a rule, with Unlink, and under them the Discogs data notice (`discogsNotice`); the folder's or release's images (`images`); the track table, the children (side headings, CUE captions and track rows); the Files list (`files`). `searching`: the first child, identification's results (MacFindOnline), stands in place of the card until a pick or Back, and the images, the track table and the Files list stay under it.
     function ReleaseEditor(props) {
@@ -196,7 +196,7 @@
           props.check && props.actions !== 'save' ? h(P.Notice, { tone: 'warning', title: props.check }) : null,
           // `leftOut`: the folder's audio files that no track of the picked release matches, comma-separated, which the import leaves out. A warning notice says so, names each file, and offers Pick another release…, which opens Search.
           leftOut.length > 0 && props.actions !== 'save' ? h(P.Notice, { tone: 'warning', title: 'Audio left out', subtitle: omittedAudioAdvice(leftOut.length), action: 'Pick another release…' }, leftOut.map(function (f) { return h(OmittedFileName, { key: f, name: f }); })) : null,
-          editable(releaseHeader(props)),
+          editable(releaseHeader(props, off)),
           props.records || props.discogsNotice ? h('div', { className: 'bae-m-idraft-records' },
             props.records ? h(React.Fragment, null, h(P.RecordLinks, { records: props.records }), h('span', { style: { flex: 1 } }), h('button', { type: 'button', className: 'bae-plainbtn bae-accent', disabled: off }, 'Unlink')) : null,
             // `discogsNotice`: the release shows values or a cover from Discogs, so the Discogs data notice goes under the records, or alone under the rule where the release has none.

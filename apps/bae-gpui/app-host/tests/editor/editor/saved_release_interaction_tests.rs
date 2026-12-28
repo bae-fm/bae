@@ -530,10 +530,19 @@ async fn applying_says_musicbrainz_is_busy(_cx: &mut TestAppContext) {
     editor.window.app.host.line.hold("apply_release_edit_catalog");
     editor.press_answering("Pick the pressing", ROW, 2);
 
-    editor.editing.publish_apply_step(BridgeCatalogApplyStep::MusicBrainzBusy);
-    editor.window.app.settle().unwrap();
+    let editing = editor.editing.clone();
+    editor.window.app.counted(WorkBudget::discrete("The read finds MusicBrainz busy"), |_| {
+        editing.publish_apply_step(BridgeCatalogApplyStep::MusicBrainzBusy)
+    });
     assert_eq!(editor.spinners(), 1);
     assert!(editor.paints("MusicBrainz is busy. Waiting…"));
+
+    let catalog = BridgeCatalog::MusicBrainz;
+    editor.window.app.counted(WorkBudget::discrete("A step of the read arrives"), |_| {
+        editing.publish_apply_step(BridgeCatalogApplyStep::ReadingRelease { catalog })
+    });
+    assert!(!editor.paints("MusicBrainz is busy"));
+    assert!(editor.paints("Reading the release from MusicBrainz…"));
 
     editor.window.app.host.line.release("apply_release_edit_catalog");
     editor.window.app.settle().unwrap();

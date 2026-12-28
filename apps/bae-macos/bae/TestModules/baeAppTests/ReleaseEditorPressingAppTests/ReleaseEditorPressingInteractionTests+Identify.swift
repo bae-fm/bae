@@ -102,4 +102,41 @@ extension ReleaseEditorPressingInteractionTests {
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
+
+    @Test("A picked pressing's apply says MusicBrainz is busy while it waits")
+    func applyingSaysMusicBrainzIsBusy() async throws {
+        let busy = "MusicBrainz is busy. Waiting…"
+        let reading = "Reading the release from MusicBrainz…"
+        var fake: FakeReleaseEditing?
+        let handle = EditorFixture.handle(prepare: { handle, _, editing in
+            handle.fakeImport.candidateSearch.answer.change {
+                $0 = Self.settledSearch
+            }
+            fake = editing
+        })
+        let editing = try #require(fake)
+        try await EditorFixture.open(handle: handle) { run in
+            try await EditorFixture.openEditor(in: run)
+            try await Self.pickAPressingThatKeepsApplying(in: run)
+            let sheet = try #require(run.window.attachedSheet)
+
+            let over = try await run.overBudget(
+                .releaseEditor(.showReleaseApplyBusy),
+                settling: "the busy line to show",
+                until: { try run.layerWords(in: sheet).contains(busy) }
+            ) {
+                editing.owe(applyStep: .musicBrainzBusy)
+            }
+
+            editing.owe(applyStep: .readingRelease(catalog: .musicBrainz))
+            try await run.settled("the read to be named again") {
+                let words = try run.layerWords(in: sheet)
+                return words.contains(reading) && !words.contains(busy)
+            }
+            #expect(
+                run.app.line.handOnHeld(call: "applyReleaseEditCatalog")
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
 }

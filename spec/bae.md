@@ -3555,13 +3555,6 @@ nor the search fails for this, however long the wait lasts. Whatever ends the
 run ends the run's wait, and a new search or switching MusicBrainz off ends the
 search's wait.
 
-A pick and the library release editor's apply say so too. While MusicBrainz
-turns everyone away and keeps one of the release read's lookups waiting, the
-line that names the read says "MusicBrainz is busy. Waiting…" in its place, and
-names the read again once MusicBrainz answers. The line says so for a release
-of another catalog as well, when its read follows a link to MusicBrainz. What
-ends the pick or the apply ends the wait.
-
 **Which lookups go first.** Each catalog's calls wait in three lines, and the
 next call allowed goes to the first line holding one, oldest first within it:
 
@@ -4010,6 +4003,11 @@ release, and then each other catalog's release of the pressing, from its
 catalog, or fetching the cover from the catalog that offers it. A release the
 library already holds whole is read without a line, and the rest of the
 pick, which is local, shows none; the row takes no second pick meanwhile.
+While MusicBrainz turns everyone away and keeps one of a release read's lookups
+waiting (§3.4), the line says "MusicBrainz is busy. Waiting…" in place of the
+read's name, and names the read again once MusicBrainz answers. It says so for
+another catalog's release too, when its read follows a link to MusicBrainz.
+What ends the pick ends the wait.
 The pane shows selected the row of its cards that holds the release bae
 linked the candidate to. While bae reads the release a run picked unattended,
 the row that holds it says bae is reading the release, and shows selected too
@@ -4848,7 +4846,8 @@ opens the typed search (§3.5). Their results replace the release summary
 until a pick applies one or *Back* returns to the summary. A pick
 applies its release at once, with no confirm step, and the editor shows what it
 gave (§3.6). While a library release's editor reads a release from its catalog,
-it names the catalog it reads from, as an import's pick does (§3.5).
+it names the catalog it reads from, as an import's pick does, and says in the
+same way while MusicBrainz is busy (§3.5).
 
 **Starting over.** The Metadata menu holds two commands for starting over:
 applying the files' tags and clearing the metadata. Each asks before it runs,

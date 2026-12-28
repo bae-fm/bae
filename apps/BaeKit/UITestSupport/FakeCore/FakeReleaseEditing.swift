@@ -14,6 +14,7 @@
         private let openFailure: Recorded<BridgeError?>
         private let headReads = CallLog<FakeReleaseEditHeadRead>()
         private let trackReads = CallLog<FakeReleaseEditTracksRead>()
+        private let applyStepReads = CallLog<FakeCatalogApplyStepRead>()
 
         public typealias Save =
             @Sendable (FakeReleaseEditSnapshot, Bool) throws -> (
@@ -125,7 +126,14 @@
             apply: BridgeCatalogApply
         ) -> CatalogApplyStepSubscription {
             line.record("subscribeCatalogApplyStep")
-            return FakeCatalogApplyStepRead(line: line)
+            let read = FakeCatalogApplyStepRead(line: line)
+            applyStepReads.record(read)
+            return read
+        }
+
+        /// The reads of each apply's step owe `step`.
+        public func owe(applyStep step: BridgeCatalogApplyStep?) {
+            for read in applyStepReads.all { read.owe(step) }
         }
 
         public override func clearReleaseEdit(form: BridgeReleaseEditForm)
