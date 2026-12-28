@@ -3,7 +3,6 @@ use bae_gpui_bae_kit::{
     ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
-use bae_gpui_bae_kit_views::shot_elements::labelled_image;
 use gpui::{
     div, AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels,
     SharedString, Styled, Window,
@@ -47,8 +46,7 @@ impl Avatar {
         Artwork { mask: ArtworkMask::Round, ..Artwork::square(side, theme) }
     }
 
-    /// The initials are a drawing: a reader hears the person's name where
-    /// [`Self::named`] states it, and nothing for the picture otherwise.
+    /// The initials are a drawing: a screen reader reads nothing for the picture.
     pub fn initials(initials: SharedString, style: Artwork) -> AnyElement {
         let drawn = initials.clone();
         let initials_tile = div()
@@ -65,9 +63,5 @@ impl Avatar {
             .line_height(style.side)
             .child(initials);
         initials_tile.into_any_element()
-    }
-
-    pub fn named(label: SharedString, avatar: impl IntoElement, cx: &App) -> AnyElement {
-        labelled_image("avatar", label, avatar, cx)
     }
 }
