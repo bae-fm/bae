@@ -3,6 +3,7 @@ load("//apps/BaeKit:swift.bzl", "baekit_swift_library")
 baekit_swift_library(
     name = "BaeKitServices",
     srcs = [
+        "ActivityPanelState.swift",
         "ActivityProblems.swift",
         "AddDeviceCalls.swift",
         "AddDevicePairing.swift",

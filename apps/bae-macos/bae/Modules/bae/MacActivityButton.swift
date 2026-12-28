@@ -29,7 +29,7 @@ struct MacActivityButton: View {
     private var libraryLoadError
 
     @State
-    private var listShown = false
+    private var panel = ActivityPanelState()
     /// The details a problem in the panel opened; the alert shows from here,
     /// since the panel's popover has closed by then.
     @State
@@ -55,12 +55,12 @@ struct MacActivityButton: View {
 
     var body: some View {
         let problems = problems
-        let mark = store.mark(panelOpen: listShown)
+        let mark = store.mark(panel: panel)
         let shown = mark != nil || problems.needsAttention
         Group {
             if shown {
                 Button {
-                    listShown = true
+                    panel.isOpen = true
                 } label: {
                     ActivityGlyph(
                         mark: mark,
@@ -76,7 +76,12 @@ struct MacActivityButton: View {
                 .buttonStyle(IconHoverButtonStyle().accentFocus())
                 .help(localizedCoreString("core.activity.title"))
                 .accessibilityLabel(localizedCoreString("core.activity.title"))
-                .macPopover(isPresented: $listShown, arrowEdge: .bottom) {
+                // The popover's modifier makes the binding, so that this
+                // body reads whether the panel is open only for the mark.
+                .macPopover(
+                    readingPresentation: { Bindable(panel).isOpen },
+                    arrowEdge: .bottom
+                ) {
                     MacActivityPanel {
                         MacActivity(
                             problems: problems,
@@ -84,7 +89,7 @@ struct MacActivityButton: View {
                             dismissed: $dismissed,
                             onOpenSettings: openSyncSettings,
                             onOpenStorageManager: {
-                                listShown = false
+                                panel.isOpen = false
                                 openStorageManager()
                             },
                             subsonic: subsonicStore.view.status,
@@ -94,7 +99,7 @@ struct MacActivityButton: View {
                     .environment(
                         \.showErrorDetails,
                         ShowErrorDetailsAction { details in
-                            listShown = false
+                            panel.isOpen = false
                             // The alert is a sheet, which opens on the main
                             // actor's next turn, after SwiftUI has closed
                             // the popover.
@@ -112,19 +117,19 @@ struct MacActivityButton: View {
         }
         .onChange(of: shown) { _, shown in
             if !shown {
-                listShown = false
+                panel.isOpen = false
             }
         }
         .countsLayout(countsBody)
     }
 
     private func openSubsonicSettings() {
-        listShown = false
+        panel.isOpen = false
         settingsNavigation.open(.subsonic, present: { openSettings() })
     }
 
     private func openSyncSettings() {
-        listShown = false
+        panel.isOpen = false
         settingsNavigation.open(.library, present: { openSettings() })
     }
 }

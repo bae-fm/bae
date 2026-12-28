@@ -2158,6 +2158,12 @@ reason = "The Mac's preview wears its ring only while macOS's Keyboard navigatio
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/TitleBarInteractionTests+Activity.swift::thePanelLeavesWithTheButtonAfterMetadataWaited",
+]
+reason = "SwiftUI draws a view again for a value it read in an earlier draw, so the Mac counts its button's draws after the mark once read the panel's state. The GPUI button compares what it shows as its panel opens or closes."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ForcedAppearanceTests.swift::spinnerInACellTakesTheChosenMode",
     "apps/bae-macos/bae/TestModules/baeAppTests/ForcedAppearanceTests.swift::spinnerTakesTheChosenMode",
 ]

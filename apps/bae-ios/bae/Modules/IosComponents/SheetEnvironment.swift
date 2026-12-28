@@ -111,12 +111,13 @@ extension View {
     /// Read the presentation binding in the modifier that presents the sheet.
     public func environmentSheet(
         readingPresentation: @escaping @MainActor () -> Binding<Bool>,
+        onDismiss: (() -> Void)? = nil,
         @ViewBuilder content: @escaping () -> some View
     ) -> some View {
         modifier(
             EnvironmentSheet(
                 presentation: .reading(readingPresentation),
-                onDismiss: nil,
+                onDismiss: onDismiss,
                 sheet: content
             )
         )

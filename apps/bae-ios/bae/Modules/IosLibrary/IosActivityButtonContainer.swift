@@ -21,7 +21,7 @@ struct IosActivityButtonContainer: View {
     @State
     private var dismissed: Set<ActivityProblemID> = []
     @State
-    private var isSheetShown = false
+    private var panel = ActivityPanelState()
     private var sheetDismissal = SheetDismissal()
 
     /// The Activity sheet's height, as the board draws it.
@@ -31,10 +31,15 @@ struct IosActivityButtonContainer: View {
         // The sheet stays presented when its contents clear and the button disappears.
         ZStack {
             IosActivityButton(state(problems)) {
-                isSheetShown = true
+                panel.isOpen = true
             }
         }
-        .environmentSheet(isPresented: $isSheetShown, onDismiss: sheetDismissal.didDismiss) {
+        // The sheet's modifier makes the binding, so that this body reads
+        // whether the sheet is open only for the button's mark.
+        .environmentSheet(
+            readingPresentation: { Bindable(panel).isOpen },
+            onDismiss: sheetDismissal.didDismiss
+        ) {
             IosSheet(
                 Text(verbatim: localizedCoreString("core.activity.title")),
                 end: .done,
@@ -50,7 +55,7 @@ struct IosActivityButtonContainer: View {
     }
 
     private func closeSheet(then action: @escaping () -> Void) {
-        sheetDismissal.close(dismissing: { isSheetShown = false }, then: action)
+        sheetDismissal.close(dismissing: { panel.isOpen = false }, then: action)
     }
 
     private var problems: ActivityProblems {
@@ -67,7 +72,7 @@ struct IosActivityButtonContainer: View {
     /// alone, while a problem needs the person.
     private func state(_ problems: ActivityProblems) -> IosActivityState {
         IosActivityState(
-            mark: store.mark(panelOpen: isSheetShown),
+            mark: store.mark(panel: panel),
             needsAttention: problems.needsAttention
         )
     }

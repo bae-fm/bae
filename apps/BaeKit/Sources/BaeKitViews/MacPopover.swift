@@ -191,6 +191,28 @@ import BaeKit
         }
     }
 
+    /// Where a popover's modifier gets the binding to whether it is open. A
+    /// `DynamicProperty`, so that SwiftUI updates a binding kept in one.
+    private protocol MacPopoverBinding: DynamicProperty {
+        @MainActor
+        var isPresented: Binding<Bool> { get }
+    }
+
+    /// The binding that the presenting view gave.
+    private struct GivenPopoverBinding: MacPopoverBinding {
+        @Binding
+        var value: Bool
+
+        var isPresented: Binding<Bool> { $value }
+    }
+
+    /// A binding that the modifier makes in its own body.
+    private struct ReadPopoverBinding: MacPopoverBinding {
+        let read: @MainActor () -> Binding<Bool>
+
+        var isPresented: Binding<Bool> { read() }
+    }
+
     /// AppKit objects that follow their presenting view's lifetime.
     @MainActor
     private final class MacPopoverPresentation {
@@ -201,9 +223,11 @@ import BaeKit
     /// What presents a bae popover from a view while `isPresented`: the
     /// stand-in for SwiftUI's `popover`, which macOS draws in a system
     /// colour. The panel installs the hosting window's dependencies and appearance.
-    private struct MacPopover<Popover: View>: ViewModifier {
-        @Binding
-        var isPresented: Bool
+    private struct MacPopover<
+        Source: MacPopoverBinding,
+        Popover: View
+    >: ViewModifier {
+        let source: Source
         let arrowEdge: VerticalEdge
         let takesKeyboard: Bool
         let popover: () -> Popover
@@ -224,7 +248,8 @@ import BaeKit
         private var showErrorDetails = ErrorDetailsOpener()
 
         func body(content: Content) -> some View {
-            let shown = isPresented ? self.shown() : nil
+            let isPresented = source.isPresented
+            let shown = isPresented.wrappedValue ? self.shown() : nil
             if let shown {
                 presentation.session?
                     .update(shown, environment: hostedEnvironment)
@@ -232,9 +257,9 @@ import BaeKit
             return
                 content
                 .anchoring(presentation.anchor)
-                .onChange(of: isPresented, initial: true) {
+                .onChange(of: isPresented.wrappedValue, initial: true) {
                     if let shown {
-                        present(shown)
+                        present(shown, isPresented: isPresented)
                     }
                     else {
                         presentation.session?.close()
@@ -252,15 +277,20 @@ import BaeKit
             return hostedWork.install(on: AnyView(content))
         }
 
-        private func present(_ content: AnyView) {
-            guard isPresented, presentation.session == nil else { return }
+        private func present(
+            _ content: AnyView,
+            isPresented: Binding<Bool>
+        ) {
+            guard isPresented.wrappedValue, presentation.session == nil else {
+                return
+            }
             guard let window = presentation.anchor.window else {
                 let error = logger.reportBug(
                     operation: "Open a popover",
                     detail: "The popover's anchor has no window",
                     to: bugReports
                 )
-                isPresented = false
+                isPresented.wrappedValue = false
                 if let details = DisplayError(error)
                     .flatMap(ErrorDetails.init(error:))
                 {
@@ -268,7 +298,6 @@ import BaeKit
                 }
                 return
             }
-            let presented = $isPresented
             presentation.session = MacPopoverSession(
                 content: content,
                 environment: hostedEnvironment,
@@ -278,7 +307,7 @@ import BaeKit
                 takesKeyboard: takesKeyboard
             ) { [weak presentation] in
                 presentation?.session = nil
-                presented.wrappedValue = false
+                isPresented.wrappedValue = false
             }
         }
     }
@@ -296,7 +325,27 @@ import BaeKit
         ) -> some View {
             modifier(
                 MacPopover(
-                    isPresented: isPresented,
+                    source: GivenPopoverBinding(value: isPresented),
+                    arrowEdge: arrowEdge,
+                    takesKeyboard: takesKeyboard,
+                    popover: content
+                )
+            )
+        }
+
+        /// The popover, with the binding to whether it is open made in the
+        /// modifier's body. A view that keeps that in an `@Observable` object
+        /// reads it in its own body only where it shows something by it: a
+        /// binding made in the view's body would read it there on each draw.
+        public func macPopover<Content: View>(
+            readingPresentation: @escaping @MainActor () -> Binding<Bool>,
+            arrowEdge: VerticalEdge = .bottom,
+            takesKeyboard: Bool = true,
+            @ViewBuilder content: @escaping () -> Content
+        ) -> some View {
+            modifier(
+                MacPopover(
+                    source: ReadPopoverBinding(read: readingPresentation),
                     arrowEdge: arrowEdge,
                     takesKeyboard: takesKeyboard,
                     popover: content

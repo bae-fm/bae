@@ -105,11 +105,22 @@ public final class SyncActivityStore {
         failures.answered(.metadata)
     }
 
-    /// The mark of the Activity button beside a problem's, `panelOpen` while
-    /// the Activity panel is open.
-    public func mark(panelOpen: Bool) -> BridgeActivityMark? {
-        indicator.flatMap {
-            bridgeActivityMark(indicator: $0, panelOpen: panelOpen)
+    /// The mark of the Activity button beside a problem's, by core, while
+    /// `panel` is open or closed. Reads `panel` only where core's two marks
+    /// differ, so that a view that asks draws again as the panel opens or
+    /// closes in that case alone.
+    public func mark(panel: ActivityPanelState) -> BridgeActivityMark? {
+        indicator.flatMap { indicator in
+            let closed = bridgeActivityMark(
+                indicator: indicator,
+                panelOpen: false
+            )
+            let open = bridgeActivityMark(
+                indicator: indicator,
+                panelOpen: true
+            )
+            guard closed != open else { return closed }
+            return panel.isOpen ? open : closed
         }
     }
 

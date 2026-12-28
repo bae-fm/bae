@@ -269,6 +269,35 @@ extension TitleBarInteractionTests {
         }
     }
 
+    /// The button's mark depends on the panel while metadata only waits, and
+    /// stops depending on it as bytes move.
+    @Test("After metadata waited, the panel still closes with the button")
+    func thePanelLeavesWithTheButtonAfterMetadataWaited() async throws {
+        try await Self.open { app, run in
+            app.handle.deliverSyncIndicator(
+                BridgeSyncIndicator(
+                    spins: false,
+                    held: false,
+                    metadataWaiting: true,
+                    failure: nil,
+                    fullDisk: nil
+                )
+            )
+            try await run.settled("the downloads to wait")
+            try await Self.startMovingBytes(on: app, run)
+            try await run.withKeyFocus {
+                try await Self.openActivity(run)
+                try await run.checkBudget(.activity(.lastTransferEnds)) {
+                    try await Self.deliverSync(to: app, run)
+                    try await run.settled("the panel to close") {
+                        run.popover == nil
+                    }
+                }
+                #expect(try run.element(named: "Activity", as: .button) == nil)
+            }
+        }
+    }
+
     @Test("Metadata that waits keeps the open panel, its button paused")
     func metadataThatWaitsKeepsTheOpenPanelAndItsButton() async throws {
         try await Self.open { app, run in
