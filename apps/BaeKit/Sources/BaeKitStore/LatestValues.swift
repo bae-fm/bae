@@ -493,7 +493,7 @@ extension LatestStream where Value == Double {
     }
 
     /// Fill from core.
-    public func feedBeforeResetDeletion(
+    public func feedDeletionShare(
         from settings: BridgeSettings,
         bugReporter: BugReports
     ) -> LatestFeed {

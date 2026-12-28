@@ -63,7 +63,7 @@ public final class DeviceStorageStore {
         let shares = LatestStream<Double>.beforeResetDeletion()
         self.init(
             deletionShare: shares,
-            deletionFeed: shares.feedBeforeResetDeletion(
+            deletionFeed: shares.feedDeletionShare(
                 from: handle.settings(),
                 bugReporter: bugReporter
             ),
