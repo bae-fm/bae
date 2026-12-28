@@ -40,6 +40,45 @@ impl Selection {
     fn range(&self) -> Range<usize> {
         self.anchor.min(self.end)..self.anchor.max(self.end)
     }
+
+    /// Takes `text` in place of other words, with none of it selected. The same words keep their
+    /// selection.
+    fn show(&mut self, text: &SharedString) {
+        if self.text != *text {
+            self.text = text.clone();
+            self.anchor = 0;
+            self.end = 0;
+            self.dragging = false;
+        }
+    }
+
+    /// Starts a drag at `index`, selecting from there, or from where the selection starts when
+    /// the press `extends` it.
+    fn press(&mut self, index: usize, extends: bool) {
+        if !extends {
+            self.anchor = index;
+        }
+        self.end = index;
+        self.dragging = true;
+    }
+
+    /// Ends the selection at `index` while a drag runs. Returns whether the selection changed.
+    fn drag_to(&mut self, index: usize) -> bool {
+        let moved = self.dragging && self.end != index;
+        if moved {
+            self.end = index;
+        }
+        moved
+    }
+
+    fn release(&mut self) {
+        self.dragging = false;
+    }
+
+    fn select_all(&mut self) {
+        self.anchor = 0;
+        self.end = self.text.len();
+    }
 }
 
 impl RenderOnce for SelectableText {
@@ -51,14 +90,7 @@ impl RenderOnce for SelectableText {
             end: 0,
             dragging: false,
         });
-        if state.read(cx).text != self.text {
-            state.update(cx, |selection, _| {
-                selection.text = self.text.clone();
-                selection.anchor = 0;
-                selection.end = 0;
-                selection.dragging = false;
-            });
-        }
+        state.update(cx, |selection, _| selection.show(&self.text));
         let selection = state.read(cx);
         let focus = selection.focus.clone();
         let range = selection.range();
@@ -95,28 +127,25 @@ impl RenderOnce for SelectableText {
             .on_mouse_down(MouseButton::Left, move |event, _, cx| {
                 press.update(cx, |selection, cx| {
                     let index = source_index(&press_layout, &selection.text, cut, event.position);
-                    selection.anchor = if event.modifiers.shift { selection.anchor } else { index };
-                    selection.end = index;
-                    selection.dragging = true;
+                    selection.press(index, event.modifiers.shift);
                     cx.notify();
                 });
             })
             .on_mouse_move(move |event, _, cx| {
-                if event.pressed_button == Some(MouseButton::Left) && drag.read(cx).dragging {
+                if event.pressed_button == Some(MouseButton::Left) {
                     drag.update(cx, |selection, cx| {
                         let index = source_index(&layout, &selection.text, cut, event.position);
-                        if selection.end != index {
-                            selection.end = index;
+                        if selection.drag_to(index) {
                             cx.notify();
                         }
                     });
                 }
             })
             .on_mouse_up(MouseButton::Left, move |_, _, cx| {
-                release.update(cx, |selection, _| selection.dragging = false);
+                release.update(cx, |selection, _| selection.release());
             })
             .on_mouse_up_out(MouseButton::Left, move |_, _, cx| {
-                release_outside.update(cx, |selection, _| selection.dragging = false);
+                release_outside.update(cx, |selection, _| selection.release());
             })
             .on_key_down(move |event, window, cx| {
                 if !focus.is_focused(window)
@@ -126,8 +155,7 @@ impl RenderOnce for SelectableText {
                 }
                 match event.keystroke.key.as_str() {
                     "a" => state.update(cx, |selection, cx| {
-                        selection.anchor = 0;
-                        selection.end = selection.text.len();
+                        selection.select_all();
                         cx.notify();
                     }),
                     "c" => {
