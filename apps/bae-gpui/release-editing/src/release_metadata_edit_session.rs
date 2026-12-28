@@ -484,9 +484,9 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
                     shown: session.hold(form, cx),
                     then: Some(ReleaseSessionChange::Saved { album_id }),
                 },
-                // The person stopped the save as it waited, or the library closed: nothing was
-                // written.
-                Err(BridgeError::Cancelled) => Answered::default(),
+                // The person stopped the save as it waited, or the library closed under it:
+                // no failure to log or show.
+                Err(error) if error.is_silent() => Answered::default(),
                 Err(BridgeError::Diagnostic {
                     category: BridgeErrorCategory::TrackDataWouldBeLost,
                     ..
@@ -590,6 +590,8 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
     ) -> Answered {
         match answer {
             Ok(form) => Answered { shown: self.hold(form, cx), then: None },
+            // A cancelled call or a closing library: no failure to log or show.
+            Err(error) if error.is_silent() => Answered::default(),
             Err(error) => {
                 self.fail(&error, cx);
                 Answered::default()

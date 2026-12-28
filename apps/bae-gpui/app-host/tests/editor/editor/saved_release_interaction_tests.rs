@@ -11,6 +11,7 @@ use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_fake_core::{
     FakePeopleFixtures, FakeReleaseEdit, FakeReleaseEditSnapshot, ReleaseEditPart,
 };
+use bae_gpui_test_support::logged;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, size, Modifiers, Pixels, Point, TestAppContext};
 
@@ -289,6 +290,38 @@ async fn refuses_to_save_changed_release(_cx: &mut TestAppContext) {
     assert!(editor.is_open() && editor.field_reads("Stale title"));
     assert!(editor.paints(&error_line(&stale())));
     assert_eq!(editor.calls("save_release_edit").len(), 1);
+    editor.finish();
+}
+
+#[gpui::test]
+async fn a_save_that_the_close_ends_logs_no_error(_cx: &mut TestAppContext) {
+    let mut editor = SavedEditor::open_answering(form(), changed, |editing| {
+        editing.answer_saves(|_, _| Err(BridgeError::ShuttingDown))
+    })
+    .await;
+    editor.retitle("Saved title");
+
+    let ((), events) = logged(|| editor.press_answering("Save", SAVE, 2));
+
+    assert!(!events.iter().any(|event| event.contains("ShuttingDown")), "{events:?}");
+    assert_eq!(editor.calls("save_release_edit").len(), 1);
+    assert!(editor.is_open() && editor.field_reads("Saved title"));
+    assert!(!editor.paints("Save failed"));
+    assert_eq!(editor.alert_message(), None);
+    editor.finish();
+}
+
+#[gpui::test]
+async fn a_replace_that_the_close_ends_logs_no_error(_cx: &mut TestAppContext) {
+    let mut editor = SavedEditor::open(form(), |_, _| Err(BridgeError::ShuttingDown)).await;
+    editor.ask_metadata_command("menu-line-1");
+
+    let ((), events) = logged(|| editor.accept_metadata_command(1));
+
+    assert!(!events.iter().any(|event| event.contains("ShuttingDown")), "{events:?}");
+    assert_eq!(editor.calls("clear_release_edit"), [format!("{RELEASE}, Clear")]);
+    assert!(editor.is_open());
+    assert_eq!(editor.alert_message(), None);
     editor.finish();
 }
 
