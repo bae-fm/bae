@@ -19,8 +19,9 @@
 //!
 //! The series are in three tests, which run beside each other in shards: those
 //! of more albums, of one release's tracks and of the library's people. Each
-//! test grows the libraries that its series compare, and in each the smallest
-//! library and the shared one, and runs every read and write on its series.
+//! test grows the libraries that its series compare and runs every read and
+//! write on its series. The test of the people also says which statements
+//! return or change no row.
 
 mod allowances;
 mod extras;
@@ -247,15 +248,6 @@ fn declared_writes() -> Vec<DeclaredWrite> {
     writes
 }
 
-/// The runs on the two libraries that every test of the check grows: the
-/// smallest one, and the one that two people share.
-async fn small_libraries(
-    reads: &[DeclaredRead],
-    writes: &[DeclaredWrite],
-) -> (LibraryRun, LibraryRun) {
-    tokio::join!(run_on(reads, writes, Holds::FEW), run_on_shared(reads))
-}
-
 /// [`run_on`] the libraries that `holds` makes of each of `sizes`.
 async fn larger(
     reads: &[DeclaredRead],
@@ -270,28 +262,25 @@ async fn larger(
 }
 
 /// Fail for what `part`, some of the series of the check, shows of `reads` and
-/// `writes`. `small` are the runs of [`small_libraries`].
+/// `writes`. `smallest` is the run on the library of [`Holds::FEW`].
 ///
 /// coven judges, over the series it is given, whether a statement returns or
 /// changes a row at all and whether an allowance is needed. A part has only
 /// some of the series, so it leaves to another test what it can't see.
-fn judge(
-    reads: &[DeclaredRead],
-    writes: &[DeclaredWrite],
-    part: &[Series],
-    small: [&LibraryRun; 2],
-) {
-    let has_rows: BTreeSet<&StatementName> = small
-        .iter()
-        .flat_map(|library| library.values().flatten())
+fn judge(reads: &[DeclaredRead], writes: &[DeclaredWrite], part: &[Series], smallest: &LibraryRun) {
+    let has_rows: BTreeSet<&StatementName> = smallest
+        .values()
+        .flatten()
         .filter(|(_, ran)| ran.as_ref().is_ok_and(|ran| ran.rows > 0))
         .map(|(statement, _)| statement)
         .collect();
     let in_part = |of: &str| part.iter().any(|series| series.of == of);
     let left_to_another = |failure: &GrowthFailure| match failure {
-        // The statement returns or changes a row on the smallest library or
-        // the shared one, in a run that this part's series leave out.
-        GrowthFailure::NoRows { statement } => has_rows.contains(statement),
+        // The test of the people says it: its two libraries are the smallest
+        // and the shared one, which together give each statement its row. Its
+        // series has the smallest one's run of whole lists alone, and the test
+        // of the albums judges the other runs there.
+        GrowthFailure::NoRows { statement } => !in_part(PEOPLE) || has_rows.contains(statement),
         // The test of the series that grows `of` says whether it is needed.
         GrowthFailure::NeedlessAllowance { allows: Allows::GrowthWith(of), .. } => {
             !in_part(of) && SERIES.contains(of)
@@ -313,13 +302,12 @@ fn judge(
     assert!(found.is_empty(), "{} failures:\n{}", found.len(), found.join("\n"));
 }
 
-// The shared library's store runs its sync on other threads, in each test.
 #[tokio::test(flavor = "multi_thread")]
 async fn no_read_and_no_save_costs_more_as_the_albums_grow() {
     let reads = &one_for_each_statement(&declared_reads());
     let writes = &declared_writes();
-    let ((smallest, shared), albums, credits) = tokio::join!(
-        small_libraries(reads, writes),
+    let (smallest, albums, credits) = tokio::join!(
+        run_on(reads, writes, Holds::FEW),
         larger(reads, writes, ALBUM_COUNTS, |albums| Holds { albums, ..Holds::FEW }),
         larger(reads, writes, ALBUM_COUNTS, |credits| Holds { credits, ..Holds::FEW }),
     );
@@ -332,28 +320,28 @@ async fn no_read_and_no_save_costs_more_as_the_albums_grow() {
         series((ALBUMS_OF_ONE_PERSON, ALBUM_COUNTS[1]), Asked::Whole, few, &credits),
         series((FILTERED_ALBUMS_OF_ONE_PERSON, ALBUM_COUNTS[1]), Asked::Filtered, few, &credits),
     ];
-    judge(reads, writes, &part, [&smallest, &shared]);
+    judge(reads, writes, &part, &smallest);
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn no_read_and_no_save_costs_more_as_a_release_grows() {
     let reads = &one_for_each_statement(&declared_reads());
     let writes = &declared_writes();
-    let ((smallest, shared), tracks) = tokio::join!(
-        small_libraries(reads, writes),
+    let (smallest, tracks) = tokio::join!(
+        run_on(reads, writes, Holds::FEW),
         larger(reads, writes, TRACK_COUNTS, |tracks| Holds { tracks, ..Holds::FEW }),
     );
     let few = (Holds::EACH, &smallest);
     let part = [series((TRACKS, TRACK_COUNTS[1]), Asked::Whole, few, &tracks)];
-    judge(reads, writes, &part, [&smallest, &shared]);
+    judge(reads, writes, &part, &smallest);
 }
 
+// The shared library's store runs its sync on other threads.
 #[tokio::test(flavor = "multi_thread")]
 async fn no_read_and_no_save_costs_more_as_more_people_share_the_library() {
     let reads = &one_for_each_statement(&declared_reads());
     let writes = &declared_writes();
-    let (smallest, shared) = small_libraries(reads, writes).await;
-    let shared = [(SHARED_BY, shared)];
-    let part = [series((PEOPLE, SHARED_BY), Asked::Whole, (1, &smallest), &shared)];
-    judge(reads, writes, &part, [&smallest, &shared[0].1]);
+    let (smallest, shared) = tokio::join!(run_on(reads, writes, Holds::FEW), run_on_shared(reads));
+    let part = [series((PEOPLE, SHARED_BY), Asked::Whole, (1, &smallest), &[(SHARED_BY, shared)])];
+    judge(reads, writes, &part, &smallest);
 }
