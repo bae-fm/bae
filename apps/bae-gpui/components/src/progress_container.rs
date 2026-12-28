@@ -191,15 +191,21 @@ impl GpuiProgressContainer {
         Self::follow_values(view, steps, move |value| value.map(step), cx);
     }
 
-    /// Show `message` over a bar at the share `percents` has reached, which is empty until it has
-    /// one, and follow that share.
+    /// Show `message` over a bar at the share `percents` has reached, which moves as a wait of
+    /// no known length while it has none, and follow that share.
     pub fn follow_percent(
         view: &Entity<Self>,
         percents: &LatestSource<u32>,
         message: BridgeMessage,
         cx: &mut App,
     ) {
-        Self::follow_share(view, percents, message, |&percent| percent as f32 / 100., cx);
+        let step = move |percent: Option<&u32>| {
+            let fill = percent.map_or(ProgressFill::Indeterminate, |&percent| {
+                ProgressFill::Counted(percent as f32 / 100.)
+            });
+            Some(ProgressStep { label: StepLabel::Message(message.clone()), fill })
+        };
+        Self::follow_values(view, percents, step, cx);
     }
 
     /// Show `message` over a bar at the share `share` reads from the source's value, which is

@@ -2,7 +2,8 @@
 //!
 //! The step is the row's, which the list's live query delivers as the worker writes each one. The
 //! import percents' stream hands the bar each new percent, and the bar glides to it with no
-//! render of the view that shows the line.
+//! render of the view that shows the line. A step with no percent, as one that waits, moves as a
+//! wait of no known length.
 
 use bae_gpui_bae_kit::{
     bridge_words::bridge_import_step_line, strings::Strings, theme::GpuiWindowTheme,
