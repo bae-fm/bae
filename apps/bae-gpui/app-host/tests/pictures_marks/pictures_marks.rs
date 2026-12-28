@@ -18,7 +18,7 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::Artwork;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeImages, OwedAnswers};
 use bae_gpui_services::desktop_motion::DesktopMotion;
-use bae_gpui_test_support::Settling;
+use bae_gpui_test_support::{for_each_case, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, point, px, App, AppContext, Bounds, Context, FocusHandle, IntoElement, ParentElement,
@@ -328,35 +328,6 @@ fn each_marked_catalog_has_its_own_mark() {
     let kinds: HashSet<_> = CATALOGS_WITH_MARKS.map(SiteMarkKind::from).into_iter().collect();
     assert_eq!(kinds.len(), CATALOGS_WITH_MARKS.len());
     assert!(!kinds.contains(&SiteMarkKind::Website));
-}
-
-/// One test of `$check` for each case, in a module of the check's name. A `gpui` check also
-/// takes the test's app context.
-macro_rules! for_each_case {
-    (gpui $check:ident: $($case:ident => $value:expr),+ $(,)?) => {
-        mod $check {
-            use super::*;
-
-            $(
-                #[gpui::test]
-                fn $case(cx: &mut TestAppContext) {
-                    super::$check($value, cx);
-                }
-            )+
-        }
-    };
-    ($check:ident: $($case:ident => $value:expr),+ $(,)?) => {
-        mod $check {
-            use super::*;
-
-            $(
-                #[test]
-                fn $case() {
-                    super::$check($value);
-                }
-            )+
-        }
-    };
 }
 
 fn a_catalog_without_a_mark_draws_the_website_mark(kind: SiteMarkKind) {

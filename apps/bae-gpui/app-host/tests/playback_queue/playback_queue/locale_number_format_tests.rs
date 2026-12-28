@@ -1,19 +1,16 @@
 use bae_gpui_bae_kit::BridgeDurationClock;
+use bae_gpui_test_support::for_each_case;
 
 use crate::test_strings::strings_in;
 
-#[test]
-fn latin_clocks() {
-    for locale in ["en", "fr", "de", "ja"] {
-        let strings = strings_in(locale);
-        assert_eq!(strings.desktop_duration(BridgeDurationClock::of_length(187_000)), "3:07");
-        assert_eq!(strings.desktop_duration(BridgeDurationClock::of_length(4_354_000)), "1:12:34");
-        assert_eq!(
-            strings.desktop_duration(BridgeDurationClock::of_length(360_000_000)),
-            "100:00:00"
-        );
-    }
+fn latin_clocks(locale: &str) {
+    let strings = strings_in(locale);
+    assert_eq!(strings.desktop_duration(BridgeDurationClock::of_length(187_000)), "3:07");
+    assert_eq!(strings.desktop_duration(BridgeDurationClock::of_length(4_354_000)), "1:12:34");
+    assert_eq!(strings.desktop_duration(BridgeDurationClock::of_length(360_000_000)), "100:00:00");
 }
+
+for_each_case!(latin_clocks: en => "en", fr => "fr", de => "de", ja => "ja");
 
 #[test]
 fn countdown_sign() {

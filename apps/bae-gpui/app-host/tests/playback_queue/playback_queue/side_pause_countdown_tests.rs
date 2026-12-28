@@ -5,7 +5,6 @@ use bae_gpui_bae_kit::{
         side_pause_countdown_enabled, BridgeText, CountdownWords, SidePauseWords,
         SIDE_PAUSE_CHOICES,
     },
-    strings::shipped_locales,
     text, BridgeCountdown, BridgeSideHeading, BridgeSidePausePrompt,
 };
 use bae_gpui_bae_kit_views::CountdownTimeline;
@@ -22,26 +21,42 @@ fn picker_follows_the_pause_setting() {
     assert!(!side_pause_countdown_enabled(&config));
 }
 
-#[test]
-fn countdown_strings_have_every_localization() {
-    let words = |locale| {
-        let strings = strings_in(locale);
-        [
-            text!(strings, Localizable, "Pause between sides and discs"),
-            text!(strings, Localizable, "Resume automatically"),
-            text!(strings, Localizable, "Never"),
-            text!(strings, Localizable, "After %@", "5"),
-        ]
-    };
-    let english = words("en");
-    for locale in shipped_locales().iter().filter(|locale| **locale != "en") {
-        for (translated, source) in words(locale).into_iter().zip(&english) {
-            assert!(
-                !translated.is_empty() && translated.as_ref() != source.as_ref(),
-                "{locale} uses the source wording for {source:?}"
-            );
-        }
+/// The countdown's words, as `locale` has them.
+fn countdown_words(locale: &str) -> [String; 4] {
+    let strings = strings_in(locale);
+    [
+        text!(strings, Localizable, "Pause between sides and discs"),
+        text!(strings, Localizable, "Resume automatically"),
+        text!(strings, Localizable, "Never"),
+        text!(strings, Localizable, "After %@", "5"),
+    ]
+    .map(|words| words.into_owned())
+}
+
+/// Each of those strings has words in `locale`, its own ones in a locale other than English.
+fn assert_translated(locale: &str) {
+    for (translated, source) in countdown_words(locale).into_iter().zip(countdown_words("en")) {
+        assert!(!translated.is_empty(), "{locale} has no wording for {source:?}");
+        assert!(
+            locale == "en" || translated != source,
+            "{locale} uses the source wording for {source:?}"
+        );
     }
+}
+
+mod countdown_strings_have_every_localization {
+    macro_rules! locales {
+        ($($test:ident: $locale:literal),+) => {
+            $(
+                #[test]
+                fn $test() {
+                    super::assert_translated($locale);
+                }
+            )+
+        };
+    }
+
+    bae_gpui_bae_kit::shipped_locale_tests!(locales);
 }
 
 fn until() -> SystemTime {

@@ -11,7 +11,7 @@ use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, RecordedCall};
 use bae_gpui_services::library_removal_confirmation::{LibraryRemovalConfirmation, RemovalEnding};
-use bae_gpui_test_support::Settling;
+use bae_gpui_test_support::{for_each_case, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity, TestAppContext};
 
@@ -177,15 +177,15 @@ fn deletion_unfinished() -> BridgeLibraryState {
     BridgeLibraryState::DeletionUnfinished { line_key: "core.error.deletion_unfinished".into() }
 }
 
-fn unopenable_states() -> [BridgeLibraryState; 3] {
-    [
-        BridgeLibraryState::Unreadable { error: BridgeError::config("settings") },
-        BridgeLibraryState::ReplacementUnfinished {
-            by: BridgeReplacedBy::Restore,
-            line_key: "core.error.replacement_unfinished.restore".into(),
-        },
-        deletion_unfinished(),
-    ]
+fn unreadable() -> BridgeLibraryState {
+    BridgeLibraryState::Unreadable { error: BridgeError::config("settings") }
+}
+
+fn replacement_unfinished() -> BridgeLibraryState {
+    BridgeLibraryState::ReplacementUnfinished {
+        by: BridgeReplacedBy::Restore,
+        line_key: "core.error.replacement_unfinished.restore".into(),
+    }
 }
 
 fn library(state: BridgeLibraryState) -> BridgeLibrary {
@@ -224,19 +224,22 @@ fn reading_loses_nothing(cx: &mut TestAppContext) {
     assert_eq!(test.calls(), [RecordedCall::new("unsent_before_removal", "library-1")]);
 }
 
-#[gpui::test]
-fn unopenable_is_uncounted(cx: &mut TestAppContext) {
+fn unopenable_is_uncounted(state: BridgeLibraryState, cx: &mut TestAppContext) {
     let test = RemovalTest::new(cx, BridgeLibraryState::Openable { storage: None });
-    for state in unopenable_states() {
-        test.model.update(cx, |model, cx| model.ask(library(state), cx));
-        test.model.read_with(cx, |model, _| {
-            assert_eq!(model.confirmation().unwrap().loss, RemovalLoss::Uncounted);
-            assert!(model.failure().is_none());
-        });
-    }
+    test.model.update(cx, |model, cx| model.ask(library(state), cx));
+    test.model.read_with(cx, |model, _| {
+        assert_eq!(model.confirmation().unwrap().loss, RemovalLoss::Uncounted);
+        assert!(model.failure().is_none());
+    });
     test.settle(cx);
     assert_eq!(test.calls(), []);
 }
+
+for_each_case!(gpui unopenable_is_uncounted:
+    an_unreadable_library => unreadable(),
+    an_unfinished_replacement => replacement_unfinished(),
+    an_unfinished_deletion => deletion_unfinished(),
+);
 
 #[gpui::test]
 fn confirmed_removal_removes(cx: &mut TestAppContext) {
@@ -345,12 +348,15 @@ fn ending() {
     assert_eq!(RemovalEnding::of(&local), RemovalEnding::Delete);
 }
 
-#[gpui::test]
-fn unopenable_ending() {
-    for state in unopenable_states() {
-        assert_eq!(RemovalEnding::of(&library(state)), RemovalEnding::Remove);
-    }
+fn unopenable_ending(state: BridgeLibraryState) {
+    assert_eq!(RemovalEnding::of(&library(state)), RemovalEnding::Remove);
 }
+
+for_each_case!(unopenable_ending:
+    an_unreadable_library => unreadable(),
+    an_unfinished_replacement => replacement_unfinished(),
+    an_unfinished_deletion => deletion_unfinished(),
+);
 
 #[gpui::test]
 fn warns_of_unsent() {
@@ -374,21 +380,19 @@ fn counted_loss() {
     );
 }
 
-#[gpui::test]
-fn uncounted_loss() {
-    for state in unopenable_states() {
-        assert_eq!(
-            LibraryRemovalConfirmation::message(
-                &library(state),
-                RemovalLoss::Uncounted,
-                &english()
-            ),
-            "bae cannot open this library, so you will lose any changes on this computer that it \
-             has not sent. bae deletes the copy on this computer. A library kept in the cloud \
-             stays there."
-        );
-    }
+fn uncounted_loss(state: BridgeLibraryState) {
+    assert_eq!(
+        LibraryRemovalConfirmation::message(&library(state), RemovalLoss::Uncounted, &english()),
+        "bae cannot open this library, so you will lose any changes on this computer that it has \
+         not sent. bae deletes the copy on this computer. A library kept in the cloud stays there."
+    );
 }
+
+for_each_case!(uncounted_loss:
+    an_unreadable_library => unreadable(),
+    an_unfinished_replacement => replacement_unfinished(),
+    an_unfinished_deletion => deletion_unfinished(),
+);
 
 #[gpui::test]
 fn retry_finishes_an_earlier_removal(cx: &mut TestAppContext) {

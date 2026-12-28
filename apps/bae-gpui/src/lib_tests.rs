@@ -185,24 +185,30 @@ fn bundled_fonts_shape_hebrew_right_to_left() {
     assert_right_to_left_layout("שלום", "Noto Sans Hebrew");
 }
 
+/// Text set in the fonts the app bundles, with no system font, which the layout tests share.
 #[cfg(target_os = "linux")]
-fn assert_right_to_left_layout(text: &str, fallback: &str) {
+fn bundled_platform() -> &'static std::sync::Arc<gpui_renderer_wgpu::CosmicTextSystem> {
     use std::sync::{Arc, OnceLock};
 
-    use bae_gpui_bae_kit::{
-        fonts::{load_bundled_fonts, TEXT_FAMILY},
-        theme::GpuiThemeTextStyle,
-    };
-    use gpui::{font, px, PlatformTextSystem, TestDispatcher, TextRun, WindowTextSystem};
+    use bae_gpui_bae_kit::fonts::{load_bundled_fonts, TEXT_FAMILY};
+    use gpui::PlatformTextSystem;
     use gpui_renderer_wgpu::CosmicTextSystem;
 
     static PLATFORM: OnceLock<Arc<CosmicTextSystem>> = OnceLock::new();
-    let platform = PLATFORM.get_or_init(|| {
+    PLATFORM.get_or_init(|| {
         let platform = Arc::new(CosmicTextSystem::new_without_system_fonts(TEXT_FAMILY));
         assert!(platform.all_font_names().is_empty());
         load_bundled_fonts(platform.as_ref()).unwrap();
         platform
-    });
+    })
+}
+
+#[cfg(target_os = "linux")]
+fn assert_right_to_left_layout(text: &str, fallback: &str) {
+    use bae_gpui_bae_kit::theme::GpuiThemeTextStyle;
+    use gpui::{font, px, PlatformTextSystem, TestDispatcher, TextRun, WindowTextSystem};
+
+    let platform = bundled_platform();
     let cx = TestAppContext::build_with_text_system(TestDispatcher::new(0), None, platform.clone());
     let text_system = WindowTextSystem::new(cx.text_system().clone());
 
@@ -232,45 +238,40 @@ fn system_appearance_resolves_vibrant_variants_and_respects_light() {
     assert_eq!(GpuiTheme::resolve(light, WindowAppearance::Dark), aqua);
 }
 
+/// A `line` in `language` is laid out in the bundled font `family`, in the direction of the
+/// app's words in that language.
 #[cfg(target_os = "linux")]
-#[test]
-fn desktop_text_direction() {
-    use bae_gpui_bae_kit::{
-        fonts::{load_bundled_fonts, TEXT_FAMILY},
-        text_direction::TextDirection,
-        theme::GpuiThemeTextStyle,
-    };
+fn desktop_text_direction((language, line, family): (&'static str, &str, &'static str)) {
+    use bae_gpui_bae_kit::{text_direction::TextDirection, theme::GpuiThemeTextStyle};
     use gpui::{font, px, PlatformTextSystem, TestDispatcher, TextRun, WindowTextSystem};
-    use gpui_renderer_wgpu::CosmicTextSystem;
-    use std::sync::Arc;
 
-    let platform = Arc::new(CosmicTextSystem::new_without_system_fonts(TEXT_FAMILY));
-    load_bundled_fonts(platform.as_ref()).unwrap();
+    let platform = bundled_platform();
     let cx = TestAppContext::build_with_text_system(TestDispatcher::new(0), None, platform.clone());
     let text_system = WindowTextSystem::new(cx.text_system().clone());
     let style = GpuiThemeTextStyle::BODY;
 
-    for (language, line, family) in [
-        ("ar", "مرحبا (FLAC)", "Noto Sans Arabic"),
-        ("he", "שירים (12)", "Noto Sans Hebrew"),
-        ("zh-Hans", "音乐", "Noto Sans SC"),
-        ("zh-Hant", "音樂", "Noto Sans TC"),
-        ("ja", "音楽を再生", "Noto Sans JP"),
-        ("ko", "음악 재생", "Noto Sans KR"),
-    ] {
-        let locales =
-            LocalePreferences { languages: vec![language.into()], ..Default::default() }.resolve();
-        let strings = Strings::new(locales, MessageBugs::new(|message| panic!("{message}")));
-        let direction = TextDirection::translated(&strings);
-        let isolated = direction.line(line);
-        let runs =
-            [TextRun { len: isolated.len(), font: style.font_for(language), ..TextRun::default() }];
-        let layout = text_system.layout_line(isolated.as_str(), style.size, &runs, None);
-        let fallback = platform.font_id(&font(family)).unwrap();
-        assert_eq!(direction.is_rtl(), matches!(language, "ar" | "he"));
-        assert_eq!(&isolated[3..isolated.len() - 3], line);
-        assert!(layout.width > px(0.));
-        assert!(layout.runs.iter().any(|run| run.font_id == fallback), "{family} for {line}");
-        assert!(layout.runs.iter().flat_map(|run| &run.glyphs).all(|glyph| glyph.id.0 != 0));
-    }
+    let locales =
+        LocalePreferences { languages: vec![language.into()], ..Default::default() }.resolve();
+    let strings = Strings::new(locales, MessageBugs::new(|message| panic!("{message}")));
+    let direction = TextDirection::translated(&strings);
+    let isolated = direction.line(line);
+    let runs =
+        [TextRun { len: isolated.len(), font: style.font_for(language), ..TextRun::default() }];
+    let layout = text_system.layout_line(isolated.as_str(), style.size, &runs, None);
+    let fallback = platform.font_id(&font(family)).unwrap();
+    assert_eq!(direction.is_rtl(), matches!(language, "ar" | "he"));
+    assert_eq!(&isolated[3..isolated.len() - 3], line);
+    assert!(layout.width > px(0.));
+    assert!(layout.runs.iter().any(|run| run.font_id == fallback), "{family} for {line}");
+    assert!(layout.runs.iter().flat_map(|run| &run.glyphs).all(|glyph| glyph.id.0 != 0));
 }
+
+#[cfg(target_os = "linux")]
+bae_gpui_test_support::for_each_case!(desktop_text_direction:
+    arabic => ("ar", "مرحبا (FLAC)", "Noto Sans Arabic"),
+    hebrew => ("he", "שירים (12)", "Noto Sans Hebrew"),
+    simplified_chinese => ("zh-Hans", "音乐", "Noto Sans SC"),
+    traditional_chinese => ("zh-Hant", "音樂", "Noto Sans TC"),
+    japanese => ("ja", "音楽を再生", "Noto Sans JP"),
+    korean => ("ko", "음악 재생", "Noto Sans KR"),
+);

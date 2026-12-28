@@ -1917,7 +1917,12 @@ reason = "AppStorage reads each of the Mac's appearance choices on its own and g
 tests = [
     "apps/bae-gpui/src/lib_tests.rs::bundled_fonts_shape_arabic_right_to_left",
     "apps/bae-gpui/src/lib_tests.rs::bundled_fonts_shape_hebrew_right_to_left",
-    "apps/bae-gpui/src/lib_tests.rs::desktop_text_direction",
+    "apps/bae-gpui/src/lib_tests.rs::desktop_text_direction::arabic",
+    "apps/bae-gpui/src/lib_tests.rs::desktop_text_direction::hebrew",
+    "apps/bae-gpui/src/lib_tests.rs::desktop_text_direction::japanese",
+    "apps/bae-gpui/src/lib_tests.rs::desktop_text_direction::korean",
+    "apps/bae-gpui/src/lib_tests.rs::desktop_text_direction::simplified_chinese",
+    "apps/bae-gpui/src/lib_tests.rs::desktop_text_direction::traditional_chinese",
 ]
 reason = "The Mac draws its text in the system's fonts, and the Windows and Linux app bundles its fonts and lays out right-to-left letters in them."
 
@@ -4666,7 +4671,10 @@ mac = [
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/app/window_frame.rs::restores_moved_window",
-    "apps/bae-gpui/src/window_frame_tests.rs::desktop_restore_and_deferred_quit_restores_moved_window",
+    "apps/bae-gpui/src/window_frame_tests.rs::desktop_restore_and_deferred_quit_restores_moved_window::at_a_larger_size",
+    "apps/bae-gpui/src/window_frame_tests.rs::desktop_restore_and_deferred_quit_restores_moved_window::at_the_same_size",
+    "apps/bae-gpui/src/window_frame_tests.rs::desktop_restore_and_deferred_quit_restores_moved_window::on_a_display_scaled_since",
+    "apps/bae-gpui/src/window_frame_tests.rs::desktop_restore_and_deferred_quit_restores_moved_window::whose_display_is_gone",
 ]
 reason = "GPUI checks in several tests what one Mac test checks."
 
@@ -4848,7 +4856,10 @@ mac = [
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/locale_number_format_tests.rs::countdown_sign",
-    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/locale_number_format_tests.rs::latin_clocks",
+    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/locale_number_format_tests.rs::latin_clocks::de",
+    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/locale_number_format_tests.rs::latin_clocks::en",
+    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/locale_number_format_tests.rs::latin_clocks::fr",
+    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/locale_number_format_tests.rs::latin_clocks::ja",
     "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/locale_number_format_tests.rs::locale_digits",
     "apps/bae-gpui/src/desktop_strings_tests.rs::desktop_duration_preserves_bridge_clock_fields",
     "apps/bae-gpui/src/desktop_strings_tests.rs::desktop_duration_uses_the_time_locale",
@@ -4936,7 +4947,9 @@ reason = "The Mac checks this on the state behind the screen, and the GPUI app a
 
 [[pair]]
 gpui = [
-    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/s3_setup_fields_tests.rs::places_by_reason",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/s3_setup_fields_tests.rs::places_by_reason::container_not_found",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/s3_setup_fields_tests.rs::places_by_reason::own_location_required",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/s3_setup_fields_tests.rs::places_by_reason::region_mismatch",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_s3_form_interaction_tests.rs::a_refused_location_is_said_under_its_field",
 ]
 mac = [

@@ -1,5 +1,6 @@
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeStorageFailure};
 use bae_gpui_bae_kit_services::{S3SetupField, S3SetupFields, S3SetupKeyRejection};
+use bae_gpui_test_support::for_each_case;
 
 use crate::test_strings::english;
 
@@ -7,21 +8,20 @@ fn failure(failure: BridgeStorageFailure) -> BridgeError {
     BridgeError::diagnostic(BridgeErrorCategory::Storage { failure }, "")
 }
 
-#[test]
-fn places_by_reason() {
-    for (reason, field) in [
-        (BridgeStorageFailure::RegionMismatch, S3SetupField::Region),
-        (BridgeStorageFailure::ContainerNotFound, S3SetupField::Bucket),
-        (BridgeStorageFailure::OwnLocationRequired, S3SetupField::Bucket),
-    ] {
-        let mut fields = S3SetupFields::default();
-        let error = failure(reason);
-        assert!(fields.place(&error));
-        assert_eq!(fields.field_failure(), Some(&(field, error)));
-        fields.clear_failure();
-        assert_eq!(fields.field_failure(), None);
-    }
+fn places_by_reason((reason, field): (BridgeStorageFailure, S3SetupField)) {
+    let mut fields = S3SetupFields::default();
+    let error = failure(reason);
+    assert!(fields.place(&error));
+    assert_eq!(fields.field_failure(), Some(&(field, error)));
+    fields.clear_failure();
+    assert_eq!(fields.field_failure(), None);
 }
+
+for_each_case!(places_by_reason:
+    region_mismatch => (BridgeStorageFailure::RegionMismatch, S3SetupField::Region),
+    container_not_found => (BridgeStorageFailure::ContainerNotFound, S3SetupField::Bucket),
+    own_location_required => (BridgeStorageFailure::OwnLocationRequired, S3SetupField::Bucket),
+);
 
 #[test]
 fn leaves_the_rest() {

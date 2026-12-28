@@ -3,6 +3,7 @@ use bae_gpui_bae_kit::{
     BridgeSubsonicStatus, BridgeSyncIndicator,
 };
 use bae_gpui_bae_kit_services::{ActivityProblemId::*, ActivityProblems, AppProblem};
+use bae_gpui_test_support::for_each_case;
 
 fn indicator() -> BridgeSyncIndicator {
     BridgeSyncIndicator {
@@ -113,13 +114,13 @@ fn full_disk() {
     assert!(problems.shown().eq([SignInSettings, SyncFailure, SubsonicNotRunning]));
 }
 
-#[test]
-fn subsonic_off_or_running() {
+fn subsonic_off_or_running(status: BridgeSubsonicStatus) {
     let mut problems = ActivityProblems::default();
-    for status in
-        [BridgeSubsonicStatus::Off, BridgeSubsonicStatus::Running { addresses: Vec::new() }]
-    {
-        problems.update(&[], None, None, &status);
-        assert!(!problems.needs_attention());
-    }
+    problems.update(&[], None, None, &status);
+    assert!(!problems.needs_attention());
 }
+
+for_each_case!(subsonic_off_or_running:
+    off => BridgeSubsonicStatus::Off,
+    running => BridgeSubsonicStatus::Running { addresses: Vec::new() },
+);

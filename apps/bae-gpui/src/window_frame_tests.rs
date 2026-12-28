@@ -21,30 +21,58 @@ fn display(key: &str, area: gpui::Bounds<gpui::Pixels>) -> Display {
     Display { key: Some(key.into()), area, usable: area, gpui_id: None, primary: false }
 }
 
-#[test]
-fn desktop_restore_and_deferred_quit_restores_moved_window() {
+fn settings(width: f32, height: f32) -> CompanionWindow {
+    CompanionWindow::Settings { content_size: size(px(width), px(height)) }
+}
+
+/// Where the person moved a Settings window on the left of two displays.
+fn moved() -> gpui::Bounds<gpui::Pixels> {
+    rect(-1500., 220., 500., 320.)
+}
+
+/// The two displays, and the frame saved for the window at [`moved`].
+fn saved_on_the_left_display() -> ([Display; 2], SavedFrame) {
     let left = display("left", rect(-1600., 100., 1600., 1000.));
     let right = display("right", rect(0., 0., 1400., 900.));
-    let original = rect(-1500., 220., 500., 320.);
-    let settings =
-        |width, height| CompanionWindow::Settings { content_size: size(px(width), px(height)) };
-    let saved = settings(500., 320.).sample(original, Some(&left), false).unwrap().unwrap();
-    let displays = [left, right];
-    let preferred = displays.last();
-    for (role, expected) in
-        [(settings(500., 320.), original), (settings(570., 380.), rect(-1500., 220., 570., 380.))]
-    {
-        assert_eq!(role.restore(Some(&saved), &displays, preferred, false).0, expected);
+    let saved = settings(500., 320.).sample(moved(), Some(&left), false).unwrap().unwrap();
+    ([left, right], saved)
+}
+
+mod desktop_restore_and_deferred_quit_restores_moved_window {
+    use super::*;
+
+    #[test]
+    fn at_the_same_size() {
+        let (displays, saved) = saved_on_the_left_display();
+        let restored =
+            settings(500., 320.).restore(Some(&saved), &displays, displays.last(), false);
+        assert_eq!(restored.0, moved());
     }
-    assert_eq!(
-        settings(500., 320.).restore(Some(&saved), &displays[1..], preferred, false).0,
-        rect(450., 290., 500., 320.),
-    );
-    let scaled = display("left", rect(-800., 50., 800., 500.));
-    assert_eq!(
-        settings(570., 380.).restore(Some(&saved), &[scaled], None, false).0,
-        rect(-700., 170., 570., 380.),
-    );
+
+    #[test]
+    fn at_a_larger_size() {
+        let (displays, saved) = saved_on_the_left_display();
+        let restored =
+            settings(570., 380.).restore(Some(&saved), &displays, displays.last(), false);
+        assert_eq!(restored.0, rect(-1500., 220., 570., 380.));
+    }
+
+    #[test]
+    fn whose_display_is_gone() {
+        let (displays, saved) = saved_on_the_left_display();
+        let remaining = &displays[1..];
+        let restored =
+            settings(500., 320.).restore(Some(&saved), remaining, displays.last(), false);
+        assert_eq!(restored.0, rect(450., 290., 500., 320.));
+    }
+
+    #[test]
+    fn on_a_display_scaled_since() {
+        let (_, saved) = saved_on_the_left_display();
+        let scaled = display("left", rect(-800., 50., 800., 500.));
+        let restored = settings(570., 380.).restore(Some(&saved), &[scaled], None, false);
+        assert_eq!(restored.0, rect(-700., 170., 570., 380.));
+    }
 }
 
 /// A scaled display's edges are fractions, so a window's place on it rounds.

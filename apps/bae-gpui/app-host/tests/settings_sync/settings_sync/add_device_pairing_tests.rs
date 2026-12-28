@@ -10,7 +10,7 @@ use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{
     FakeAddDevice, FakeMemberReads, FakeMemberSettings, OwedAnswers, RecordedCall,
 };
-use bae_gpui_test_support::Settling;
+use bae_gpui_test_support::{for_each_case, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity, TestAppContext};
 
@@ -281,19 +281,22 @@ fn add_answers_the_request_of_its_own_sheet(cx: &mut TestAppContext) {
     test.check("Approve the request of the sheet's own pairing");
 }
 
-#[test]
-fn face_of_an_end_without_device() {
-    for end in
-        [BridgeAddDeviceEnd::Declined, BridgeAddDeviceEnd::Expired, BridgeAddDeviceEnd::Refused]
-    {
-        assert_eq!(
-            AddDeviceFace::from(&BridgeAddDeviceStatus::Ended { end: end.clone() }),
-            AddDeviceFace::Ended(end)
-        );
-    }
-    assert_eq!(AddDeviceFace::from(&BridgeAddDeviceStatus::Forgotten), AddDeviceFace::Forgotten);
-    assert_eq!(
-        AddDeviceFace::from(&BridgeAddDeviceStatus::Approved { device_name: "Tablet".into() }),
-        AddDeviceFace::Adding("Tablet".into()),
-    );
+fn face_of_an_end_without_device((status, face): (BridgeAddDeviceStatus, AddDeviceFace)) {
+    assert_eq!(AddDeviceFace::from(&status), face);
 }
+
+/// The status that says a pairing ended in `end`, with the face that says the same.
+fn ended(end: BridgeAddDeviceEnd) -> (BridgeAddDeviceStatus, AddDeviceFace) {
+    (BridgeAddDeviceStatus::Ended { end: end.clone() }, AddDeviceFace::Ended(end))
+}
+
+for_each_case!(face_of_an_end_without_device:
+    declined => ended(BridgeAddDeviceEnd::Declined),
+    expired => ended(BridgeAddDeviceEnd::Expired),
+    refused => ended(BridgeAddDeviceEnd::Refused),
+    forgotten => (BridgeAddDeviceStatus::Forgotten, AddDeviceFace::Forgotten),
+    approved => (
+        BridgeAddDeviceStatus::Approved { device_name: "Tablet".into() },
+        AddDeviceFace::Adding("Tablet".into()),
+    ),
+);

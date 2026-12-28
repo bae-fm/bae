@@ -1,6 +1,7 @@
 //! What tests of the app share: the settle wait, the motion checks, a capture of what a thread
 //! logs and bug reports that panic.
 
+mod for_each_case;
 mod logged;
 #[cfg(debug_assertions)]
 mod motion;
