@@ -6,5 +6,4 @@ mod storage_manager_store_tests;
 mod device_storage_store_tests;
 mod download_store_tests;
 mod outbox_store_tests;
-mod storage_usage_tests;
 mod unpin_ask_tests;

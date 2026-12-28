@@ -39,3 +39,7 @@ impl<'a> StorageUsage<'a> {
         })
     }
 }
+
+#[cfg(test)]
+#[path = "storage_usage_tests.rs"]
+mod tests;

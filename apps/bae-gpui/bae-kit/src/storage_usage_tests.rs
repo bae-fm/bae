@@ -1,9 +1,11 @@
-use bae_gpui_bae_kit::{
-    theme::AccentChoice,
+use bae_bridge_settings::{
     BridgeCacheLimit, BridgeCacheLimitChoice, BridgeDeviceStorage,
     BridgeStorageKind::{self, BeforeReset, Cache, Library, Pinned},
-    BridgeStoragePart, StorageUsage,
+    BridgeStoragePart,
 };
+
+use super::StorageUsage;
+use crate::theme::AccentChoice;
 
 fn storage(parts: &[(BridgeStorageKind, u64)]) -> BridgeDeviceStorage {
     let cache = parts.iter().find(|(kind, _)| *kind == Cache).map_or(0, |(_, bytes)| *bytes);
