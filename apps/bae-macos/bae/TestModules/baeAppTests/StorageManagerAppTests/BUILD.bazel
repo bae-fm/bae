@@ -5,6 +5,7 @@ bae_swift_test_library(
     srcs = [
         "StorageInspectorTests.swift",
         "StorageInspectorTests+Arrows.swift",
+        "StorageInspectorTests+Reads.swift",
         "StorageInspectorTests+Rows.swift",
         "StorageInspectorTests+Transfers.swift",
         "StorageManagerActionTests.swift",
