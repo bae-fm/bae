@@ -102,13 +102,12 @@ coven::fragment!(
 // last call of it failed.
 coven::fragment!(
     PersonArtistListStates with keys(person_id TEXT) {
-        state_holder: sql,
         state_list: sql,
         saved: sql,
         failure: sql
     },
     r#"
-    SELECT wanted.lists_holder AS state_holder, wanted.list_key AS state_list,
+    SELECT wanted.list_key AS state_list,
            EXISTS (SELECT 1 FROM artist_lists_saved AS kept
                    WHERE kept.list_key = wanted.list_key
                      AND kept.artist_key = wanted.artist_key) AS saved,
