@@ -3741,7 +3741,9 @@ number is now worth asking Discogs about. A run therefore goes in rounds:
    That complete read of a Discogs release asks MusicBrainz in one request
    which of its releases links the release's page and which of its release
    groups links the master's, since the release's page names its master; a
-   page MusicBrainz knows nothing of is linked from none.
+   page MusicBrainz knows nothing of is linked from none. A complete read of
+   a MusicBrainz release asks nothing by a Discogs address, not even of the
+   Discogs release it links: its own pages state its links.
 3. Ask what came into effect: a catalog number a found release carries that the
    folder states, searched on MusicBrainz as it stands and on Discogs under
    the artist of each release the run offers, whichever release carries the

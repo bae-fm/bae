@@ -119,28 +119,26 @@ async fn failed_canonical_group_is_not_requested_again_through_another_alias() {
         (400, "Rejected group request".into()),
     )]))
     .await;
-    server.fakes.seed_musicbrainz_release(
-        "selected",
-        release_json(
-            "selected",
-            None,
-            &["https://www.discogs.com/master/910001", "https://www.discogs.com/master/910002"],
-        ),
+    server.fakes.seed_discogs_release(
+        "910001",
+        serde_json::json!({"id":910001,"title":"Album Title","master_id":910002}).to_string(),
     );
-    for id in [910001, 910002] {
-        server.fakes.seed_discogs_master(&id.to_string(), serde_json::json!({"id":id}).to_string());
-    }
+    server.fakes.seed_discogs_master("910002", serde_json::json!({"id":910002}).to_string());
     server.fakes.seed_discogs_page_lookup(&[
-        (DiscogsPage::Master("910001".into()), Some("shared-group")),
+        (DiscogsPage::Release("910001".into()), Some("mb-release")),
         (DiscogsPage::Master("910002".into()), Some("shared-group")),
     ]);
+    server.fakes.seed_musicbrainz_release(
+        "mb-release",
+        release_json("mb-release", Some("shared-group"), &[]),
+    );
     let discogs = server.fakes.discogs_client("fixture-token");
     let payloads = server
         .providers
         .fetch_payloads(
             Some(&discogs),
             &LookupCatalog::ALL,
-            &LookupRef::new(LookupCatalog::MusicBrainz, "selected"),
+            &LookupRef::new(LookupCatalog::Discogs, "910001"),
             ReadDepth::Complete,
             CallClass::REQUESTED,
         )
@@ -148,20 +146,13 @@ async fn failed_canonical_group_is_not_requested_again_through_another_alias() {
         .unwrap();
 
     assert_eq!(server.requests(), HashMap::from([("/ws/2/release-group/shared-group".into(), 1)]));
-    assert_eq!(payloads.supporting.len(), 2);
-    assert!(payloads
-        .supporting
-        .iter()
-        .all(|document| document.source == PayloadSource::DiscogsMaster));
     assert_eq!(
-        payloads
-            .extract()
-            .unwrap()
-            .records()
-            .iter()
-            .filter(|record| record.catalog() == Catalog::MusicBrainz)
-            .count(),
-        1
+        stored_keys(&payloads),
+        vec![
+            (PayloadSource::DiscogsMaster, "910002".into()),
+            (PayloadSource::MusicBrainz, "mb-release".into()),
+            (PayloadSource::MusicBrainzDiscogsXref, "910001".into()),
+        ]
     );
 }
 
@@ -224,9 +215,8 @@ async fn cyclic_release_and_album_links_fetch_each_document_once() {
             ("/ws/2/release-group/cycle-group".into(), 1),
             ("/releases/920001".into(), 1),
             ("/masters/920002".into(), 1),
-            (BOTH_ADDRESSES.into(), 1),
         ]),
-        "the lookups by the Discogs release's address and its master's go out together"
+        "a MusicBrainz release's read asks nothing by Discogs address"
     );
     let mut fetched = HashMap::from([(
         (PayloadSource::MusicBrainz, selected.key().to_string()),
@@ -243,13 +233,13 @@ async fn cyclic_release_and_album_links_fetch_each_document_once() {
             "each fetched key occurs once"
         );
     }
-    assert_eq!(fetched.len(), 6);
+    assert_eq!(fetched.len(), 4);
 }
 
 /// Reading a MusicBrainz release completely fetches the documents of the
 /// Discogs release it names as itself, so reading that release completely
-/// afterwards is answered by the providers' response caches: no request goes
-/// out.
+/// afterwards asks only about its Discogs addresses: the rest is answered by
+/// the providers' response caches.
 #[tokio::test]
 async fn a_linked_release_is_read_from_what_fetching_its_namer_fetched() {
     let server = ProviderServer::start(linked_pair_answers()).await;
@@ -280,7 +270,9 @@ async fn a_linked_release_is_read_from_what_fetching_its_namer_fetched() {
         )
         .await
         .unwrap();
-    assert_eq!(server.requests(), asked, "reading the twin asks nothing");
+    let mut with_addresses = asked;
+    with_addresses.insert(BOTH_ADDRESSES.into(), 1);
+    assert_eq!(server.requests(), with_addresses, "the twin's read asks by its addresses alone");
     assert!(twin.unfetched.is_empty(), "and it reads every document it names");
 }
 
@@ -293,6 +285,61 @@ fn stored_keys(payloads: &ReleasePayloads) -> Vec<DocumentKey> {
         .collect();
     keys.sort_by(|left, right| (left.0.as_str(), &left.1).cmp(&(right.0.as_str(), &right.1)));
     keys
+}
+
+/// A complete read of a Discogs release asks about no address but its own and
+/// its master's, also where the MusicBrainz release linking it links another
+/// Discogs release.
+#[tokio::test]
+async fn a_complete_read_of_a_discogs_release_asks_about_no_other_release_s_address() {
+    let mut answers = linked_pair_answers();
+    answers.insert(
+        "/ws/2/release/cycle-release".into(),
+        (
+            200,
+            release_json(
+                "cycle-release",
+                Some("cycle-group"),
+                &[
+                    "https://www.discogs.com/release/920001",
+                    "https://www.discogs.com/release/920009",
+                ],
+            ),
+        ),
+    );
+    answers.insert(
+        "/releases/920009".into(),
+        (
+            200,
+            serde_json::json!({"id":920009,"title":"Album Title","master_id":920002}).to_string(),
+        ),
+    );
+    let server = ProviderServer::start(answers).await;
+    let discogs = server.fakes.discogs_client("fixture-token");
+    let payloads = server
+        .providers
+        .fetch_payloads(
+            Some(&discogs),
+            &LookupCatalog::ALL,
+            &LookupRef::new(LookupCatalog::Discogs, "920001"),
+            ReadDepth::Complete,
+            CallClass::REQUESTED,
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(
+        server.requests(),
+        HashMap::from([
+            ("/releases/920001".into(), 1),
+            ("/masters/920002".into(), 1),
+            (BOTH_ADDRESSES.into(), 1),
+            ("/ws/2/release/cycle-release".into(), 1),
+            ("/ws/2/release-group/cycle-group".into(), 1),
+            ("/releases/920009".into(), 1),
+        ])
+    );
+    assert!(payloads.unfetched.is_empty(), "{:?}", payloads.unfetched);
 }
 
 /// A complete read of a Discogs release asks MusicBrainz about its address and
@@ -533,8 +580,7 @@ fn statement_answers() -> HashMap<String, (u16, String)> {
 
 /// An identification read of a MusicBrainz release reads what its album
 /// statements read — its release group, the Wikidata item the group links and
-/// the Discogs release it links as itself — and not the Discogs master or any
-/// lookup by a Discogs address. Its statements are the ones a complete read
+/// the Discogs release it links as itself — and not the Discogs master. Its statements are the ones a complete read
 /// finds.
 #[tokio::test]
 async fn an_identification_read_of_a_musicbrainz_release_reads_what_its_statements_read() {
@@ -566,23 +612,11 @@ async fn an_identification_read_of_a_musicbrainz_release_reads_what_its_statemen
     unfetched.sort_by_key(|document| (document.key.clone(), document.document.as_str()));
     assert_eq!(
         unfetched,
-        vec![
-            UnfetchedDocument {
-                document: PayloadSource::MusicBrainzDiscogsXref,
-                key: "920001".into(),
-                reason: UnfetchedReason::StoppedShort,
-            },
-            UnfetchedDocument {
-                document: PayloadSource::DiscogsMaster,
-                key: "920002".into(),
-                reason: UnfetchedReason::StoppedShort,
-            },
-            UnfetchedDocument {
-                document: PayloadSource::MusicBrainzDiscogsMasterXref,
-                key: "920002".into(),
-                reason: UnfetchedReason::StoppedShort,
-            },
-        ]
+        vec![UnfetchedDocument {
+            document: PayloadSource::DiscogsMaster,
+            key: "920002".into(),
+            reason: UnfetchedReason::StoppedShort,
+        },]
     );
 
     let complete_server = ProviderServer::start(statement_answers()).await;
@@ -645,17 +679,7 @@ async fn a_read_from_a_disc_id_answer_asks_for_no_release() {
         unfetched,
         vec![
             UnfetchedDocument {
-                document: PayloadSource::MusicBrainzDiscogsXref,
-                key: "920001".into(),
-                reason: UnfetchedReason::StoppedShort,
-            },
-            UnfetchedDocument {
                 document: PayloadSource::DiscogsMaster,
-                key: "920002".into(),
-                reason: UnfetchedReason::StoppedShort,
-            },
-            UnfetchedDocument {
-                document: PayloadSource::MusicBrainzDiscogsMasterXref,
                 key: "920002".into(),
                 reason: UnfetchedReason::StoppedShort,
             },

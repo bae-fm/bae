@@ -6,10 +6,11 @@ use std::collections::{HashMap, HashSet, VecDeque};
 pub(super) type DocumentKey = (PayloadSource, String);
 
 /// The related entities named by one document — the edges a fetch follows. It
-/// never enumerates an album's pressings.
+/// never enumerates an album's pressings. A lookup by Discogs address is no
+/// document's edge: the walk of a Discogs release starts with its own (see
+/// [`own_addresses`]).
 pub(super) fn related_documents(
     source: PayloadSource,
-    key: &str,
     json: &str,
 ) -> Result<Vec<DocumentKey>, CatalogError> {
     let mut next = Vec::new();
@@ -49,18 +50,13 @@ pub(super) fn related_documents(
         }
         PayloadSource::Discogs => {
             let release = crate::discogs::documents::parse_discogs_release_json(json)?;
-            // The release's page states its master, so the walk holds the
-            // lookups by both addresses at once and asks them together.
             if let Some(master) = release.master_id {
-                next.push((PayloadSource::DiscogsMaster, master.clone()));
-                next.push((PayloadSource::MusicBrainzDiscogsMasterXref, master));
+                next.push((PayloadSource::DiscogsMaster, master));
             }
-            next.push((PayloadSource::MusicBrainzDiscogsXref, key.to_owned()));
             (Vec::new(), false)
         }
         PayloadSource::DiscogsMaster => {
             crate::discogs::documents::parse_discogs_master_json(json)?;
-            next.push((PayloadSource::MusicBrainzDiscogsMasterXref, key.to_owned()));
             (Vec::new(), true)
         }
         PayloadSource::Wikidata => {
@@ -94,12 +90,29 @@ pub(super) fn supporting_document_edges(
     key: &str,
     json: &str,
 ) -> Option<Vec<DocumentKey>> {
-    match related_documents(source, key, json) {
+    match related_documents(source, json) {
         Ok(edges) => Some(edges),
         Err(error) => {
             warn!(?source, entity = key, %error, "Skipping malformed supporting metadata document");
             None
         }
+    }
+}
+
+/// The lookups by Discogs address a read of a Discogs release asks: which
+/// MusicBrainz release links its page, and which release group its master's.
+/// Its own page states its master, so the walk holds both at once and asks
+/// them together. A read of a MusicBrainz release asks by no address: its own
+/// document states its links, and a Discogs release or master it names takes
+/// nothing from what else MusicBrainz links there.
+fn own_addresses(release: &LookupRef, master: Option<&DocumentKey>) -> Vec<DocumentKey> {
+    match release.catalog() {
+        LookupCatalog::MusicBrainz => Vec::new(),
+        LookupCatalog::Discogs => master
+            .map(|(_, master)| (PayloadSource::MusicBrainzDiscogsMasterXref, master.clone()))
+            .into_iter()
+            .chain([(PayloadSource::MusicBrainzDiscogsXref, release.key().to_string())])
+            .collect(),
     }
 }
 
@@ -145,7 +158,7 @@ struct DocumentTraversal {
 impl DocumentTraversal {
     fn new(release: &LookupRef, anchor: String, depth: ReadDepth) -> Result<Self, CatalogError> {
         let source = PayloadSource::release_of(release.catalog());
-        let edges = related_documents(source, release.key(), &anchor)?;
+        let mut edges = related_documents(source, &anchor)?;
         let payloads = ReleasePayloads {
             release: release.clone(),
             anchor,
@@ -158,6 +171,7 @@ impl DocumentTraversal {
             LookupCatalog::Discogs => PayloadSource::DiscogsMaster,
         };
         let album = payloads.anchor_parent()?.map(|album| (album_page, album.key().to_string()));
+        edges.extend(own_addresses(release, album.as_ref()));
         let mut traversal = Self {
             payloads,
             depth,

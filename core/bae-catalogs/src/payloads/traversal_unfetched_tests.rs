@@ -248,12 +248,13 @@ async fn a_full_read_after_an_identification_read_asks_for_the_new_pages_alone()
     assert_eq!(server.requests(), asked);
 
     read(ReadDepth::Complete).await.unwrap();
-    asked.extend([("/masters/920002".into(), 1), (BOTH_ADDRESSES.into(), 1)]);
+    asked.insert("/masters/920002".into(), 1);
     assert_eq!(server.requests(), asked);
 }
 
 /// A page MusicBrainz does not have, reached through two Discogs addresses,
-/// is absent both times, not a failure the second.
+/// is absent both times, not a failure the second: the release's address leads
+/// to a release filed under the group its master's address leads to.
 #[tokio::test]
 async fn a_page_absent_under_one_key_is_absent_under_another() {
     let server = ProviderServer::start(HashMap::from([(
@@ -261,21 +262,19 @@ async fn a_page_absent_under_one_key_is_absent_under_another() {
         (404, String::new()),
     )]))
     .await;
-    server.fakes.seed_musicbrainz_release(
-        "selected",
-        release_json(
-            "selected",
-            None,
-            &["https://www.discogs.com/master/910001", "https://www.discogs.com/master/910002"],
-        ),
+    server.fakes.seed_discogs_release(
+        "910001",
+        serde_json::json!({"id":910001,"title":"Album Title","master_id":910002}).to_string(),
     );
-    for id in [910001, 910002] {
-        server.fakes.seed_discogs_master(&id.to_string(), serde_json::json!({"id":id}).to_string());
-    }
+    server.fakes.seed_discogs_master("910002", serde_json::json!({"id":910002}).to_string());
     server.fakes.seed_discogs_page_lookup(&[
-        (DiscogsPage::Master("910001".into()), Some("gone-shared-group")),
+        (DiscogsPage::Release("910001".into()), Some("mb-release")),
         (DiscogsPage::Master("910002".into()), Some("gone-shared-group")),
     ]);
+    server.fakes.seed_musicbrainz_release(
+        "mb-release",
+        release_json("mb-release", Some("gone-shared-group"), &[]),
+    );
     let discogs = server.fakes.discogs_client("fixture-token");
 
     let fetched = server
@@ -283,7 +282,7 @@ async fn a_page_absent_under_one_key_is_absent_under_another() {
         .fetch_payloads(
             Some(&discogs),
             &LookupCatalog::ALL,
-            &LookupRef::new(LookupCatalog::MusicBrainz, "selected"),
+            &LookupRef::new(LookupCatalog::Discogs, "910001"),
             ReadDepth::Complete,
             CallClass::REQUESTED,
         )
