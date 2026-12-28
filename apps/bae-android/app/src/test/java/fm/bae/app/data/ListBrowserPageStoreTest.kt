@@ -40,7 +40,7 @@ import uniffi.bae_bridge_shared.BridgeSortCriterion
 import uniffi.bae_bridge_shared.BridgeSortDirection
 import uniffi.bae_bridge_shared.BridgeSortField
 
-/** Core's answer for a bug: reading again can't get past it. */
+/** Core's answer for a failure that reading again can't get past. */
 private object NoErrorDisplaysThatOfferNoRetry : ErrorDisplays by NoErrorDisplays {
     override fun display(error: BridgeException) = DisplayError("failed", error.diagnosticDetail, false)
 }
@@ -175,6 +175,8 @@ class ListBrowserPageStoreTest {
         idle()
 
         val failed = store.state as ListPageState.Failed
+        // Core's line for the failure, in place of the list's headline.
+        assertEquals("failed", failed.error.error.line)
         assertEquals(true, failed.error.error.offersRetry)
         assertEquals("bug: Read the artist list failed", reportedBug())
 
@@ -420,15 +422,11 @@ class ListBrowserPageStoreTest {
     /** When core says that reading again cannot fix the failure, such as a damaged database, the store offers no Retry. */
     @Test
     fun aFailedReadNoRetryGetsPastOffersNone() {
-        val noRetry =
-            object : ErrorDisplays by NoErrorDisplays {
-                override fun display(error: BridgeException) = DisplayError("failed", error.diagnosticDetail, false)
-            }
         val fixture =
             open(
                 albums(ids(0..29)),
                 failure = BridgeException.Diagnostic(BridgeErrorCategory.DatabaseDamaged, "damaged"),
-                errors = noRetry,
+                errors = NoErrorDisplaysThatOfferNoRetry,
             )
 
         assertEquals(

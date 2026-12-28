@@ -29,24 +29,32 @@ class PageError(
     /**
      * The error for a list read that failed with [failure]. This app writes [headline], and the notice
      * shows core's diagnostic under Details. The notice offers Retry, which calls [onRetry], unless core
-     * says reading again cannot fix the failure; the failure of a read that answered another list's offers it
-     * all the same.
+     * says reading again cannot fix the failure. A read that answered another list's is worded as
+     * [failedReadShown] says.
      */
     constructor(
         headline: String,
         failure: BridgeException,
         errors: ErrorDisplays,
         onRetry: () -> Unit,
-    ) : this(
-        DisplayError(
-            headline,
-            failure.diagnosticDetail,
-            // Core shows nothing for a cancellation, so the notice still offers Retry. It offers none for a bug, but
-            // a list whose read answered another list's does: Retry opens its reads again.
-            failure.isOtherListsAnswer || errors.display(failure)?.offersRetry != false,
-        ),
-        onRetry,
-    )
+    ) : this(failedReadShown(headline, failure, errors), onRetry)
+}
+
+/**
+ * What a failed list read's notice says. A read that answered another list's is a bug, so it says core's line for one
+ * in place of [headline], and it offers Retry, which opens the list's reads again, though core offers none for a bug.
+ */
+private fun failedReadShown(
+    headline: String,
+    failure: BridgeException,
+    errors: ErrorDisplays,
+): DisplayError {
+    val core = errors.display(failure)
+    if (failure.isOtherListsAnswer) {
+        return checkNotNull(core) { "core words every diagnostic" }.copy(offersRetry = true)
+    }
+    // Core shows nothing for a cancellation, so the notice still offers Retry.
+    return DisplayError(headline, failure.diagnosticDetail, core?.offersRetry != false)
 }
 
 /** What a library list's body draws, from its reads' latest answers. */

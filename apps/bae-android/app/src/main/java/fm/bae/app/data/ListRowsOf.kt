@@ -22,7 +22,7 @@ internal fun <Answer : Any> BugReports.ownListAnswer(
 ): Answer {
     if (answer != null) return answer
     val error = BridgeException.Diagnostic(BridgeErrorCategory.Internal, OTHER_LISTS_ANSWER)
-    // The list shows the failed read, which says that something went wrong.
+    // The failed read shows where the person is looking, with core's line for a bug, so no snackbar says it too.
     reportShownInPlace(operation, error)
     throw error
 }

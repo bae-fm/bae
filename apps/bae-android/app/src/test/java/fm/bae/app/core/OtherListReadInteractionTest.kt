@@ -3,6 +3,7 @@ package fm.bae.app.core
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,10 +28,15 @@ class OtherListReadInteractionTest : InteractionOnFake() {
             )
         }
 
-        compose.waitForText("Could not read your library")
+        compose.waitForIdle()
+        compose.onNodeWithText("Could not read your library").assertIsDisplayed()
         assertEquals(1, ShadowLog.getLogsForTag("bae.BugReports").size)
 
-        compose.clickText("Retry")
-        compose.onNodeWithText("Artist 0200").assertIsDisplayed()
+        perform(Interaction.RETRY_FAILED_LIST, { compose.clickText("Retry") }) {
+            compose.onNodeWithText("Artist 0200").assertIsDisplayed()
+            compose.onNodeWithText("Could not read your library").assertDoesNotExist()
+            assertEquals(listOf(true, false), artists.views.map { it.cancelled })
+            assertEquals(listOf(true, false), artists.counts.map { it.cancelled })
+        }
     }
 }

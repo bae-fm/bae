@@ -9,6 +9,7 @@ import uniffi.bae_bridge.BridgeListCount
 import uniffi.bae_bridge.BridgeListCountExtra
 import uniffi.bae_bridge.BridgeListRows
 import uniffi.bae_bridge.BridgePagedList
+import uniffi.bae_bridge_albums.BridgeAlbumsListCountExtra
 import uniffi.bae_bridge_albums.BridgeAlbumsListRows
 import uniffi.bae_bridge_albums.BridgeAlbumsPagedList
 import uniffi.bae_bridge_albums.BridgeComposerSortCriterion
@@ -24,8 +25,8 @@ import uniffi.bae_bridge_shared.BridgeSortCriterion
 
 /**
  * The library's lists as a media browser reads them, a page at a time: each page a live read of the rows from the
- * row at its first place, and each list's count. A page that answers another list's rows, which core never does, is a
- * bug: it goes to [bugs] and the page's read fails with it.
+ * row at its first place, and each list's count. A page's rows or a count that answer another list's, which core never
+ * does, are a bug: it goes to [bugs] and that read fails with it.
  */
 class PagedLists(
     private val handle: OpenLibraryHandle,
@@ -47,7 +48,13 @@ class PagedLists(
             subscribePage = { offset, limit ->
                 handle.subscribeListPage(list, offset, limit).let { pulled(it::next, it::cancel) }
             },
-            count = { handle.subscribeListPageCount(list).let { pulled(it::next, it::cancel) } },
+            count = {
+                handle.subscribeListPageCount(list).let {
+                    pulled(it::next, it::cancel).map { count ->
+                        bugs.ownListAnswer(count.takeIf { it.extra is BridgeListCountExtra.None }, operation)
+                    }
+                }
+            },
             operation = operation,
             rows = rows,
         )
@@ -71,7 +78,18 @@ class PagedLists(
             count = {
                 handle.albumsArea.subscribeListPageCount(list).let {
                     pulled(it::next, it::cancel).map { count ->
-                        BridgeListCount(count.rows, count.items, BridgeListCountExtra.None)
+                        val own =
+                            when (list) {
+                                is BridgeAlbumsPagedList.AlbumGrid -> {
+                                    count.extra is BridgeAlbumsListCountExtra.AlbumGrid
+                                }
+
+                                is BridgeAlbumsPagedList.Composers, is BridgeAlbumsPagedList.AlbumTracks -> {
+                                    count.extra is BridgeAlbumsListCountExtra.None
+                                }
+                            }
+                        val answered = bugs.ownListAnswer(count.takeIf { own }, operation)
+                        BridgeListCount(answered.rows, answered.items, BridgeListCountExtra.None)
                     }
                 }
             },

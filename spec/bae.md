@@ -8275,10 +8275,11 @@ invite form reading where the library is stored, whose access fields show once
 it has. While Android removes a release's download, its control says so.
 
 A list's read that answers another list's rows or count, which core never does,
-is a bug: bae reports it, logs it at error level and fails the read with
-*Something went wrong*, which the list shows in its rows' place. On Android the
-notice offers *Retry*, which reads the list again, and where a media browser
-waits for a page of such a list, its request fails.
+is a bug: bae reports it, logs it at error level and fails the read. The list
+shows its failed read in its rows' place, as for any other failed read. On
+Android that notice says *Something went wrong*, under *Details* where the
+notice has a title of its own, and offers *Retry*, which reads the list again.
+A media browser's request that waits for such an answer fails.
 
 - **Launching offline.** A failed connect at start-up opens the library with
   sync not running, and the Sync page says why, with *Reconnect* as the fix,
@@ -13615,7 +13616,9 @@ waiting on a download, and a `Storage`, `StorageCheck` or `S3VersioningUnknown` 
 provider reason coven retries by itself: the network, throttling, a conflict,
 an expired session, an object not there yet, a read a transfer changed, the
 provider's quota, a local file, or catching up first. A cancellation, a
-library that isn't there, and every other category offer none.
+library that isn't there, and every other category offer none, except that
+Android's list whose read answered another list's offers *Retry* on its
+`Internal` failure (§9.6).
 
 ### G.2 Why a found release isn't picked
 

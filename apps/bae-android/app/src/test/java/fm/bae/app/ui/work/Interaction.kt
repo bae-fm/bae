@@ -388,6 +388,9 @@ enum class Interaction(
     /** Retry on a failed merge preview reads it again and shows the preview. */
     RETRY_MERGE_PREVIEW,
 
+    /** Retry on a failed library list opens its reads again and shows its rows. */
+    RETRY_FAILED_LIST,
+
     /** A tap on an artist's row in the artists list opens the artist's page. */
     OPEN_ARTIST,
 

@@ -11,6 +11,7 @@ import fm.bae.app.fakecore.FakeAlbumList
 import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.plainCreditText
 import fm.bae.app.ui.PreviewData
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
@@ -69,6 +70,28 @@ class LibraryBrowseTreeTest {
             assertEquals(listOf(BrowseId.Track("rel-main", "trk-2").mediaId), tree.children(album, 1, 2)!!.map { it.mediaId })
             assertTrue(tree.children(album, 2, 2)!!.isEmpty())
             assertEquals(listOf(0..1, 2..3, 4..5), handle.albumTrackList("album-1").pages.map { it.places })
+            tree.close()
+        }
+
+    /** A request waiting for a page fails when the page answers another list's rows, and the next one reads again. */
+    @Test
+    fun aRequestForAPageOfAnotherListsRowsFails() =
+        runBlocking {
+            val handle = FakeAppHandle(albumTracks = mapOf("album-1" to listOf(BridgeFixtures.browseTrack(id = "trk-0"))))
+            val tree = tree(handle)
+            val album = BrowseId.Album("album-1").mediaId
+            val list = handle.albumTrackList("album-1")
+            list.deliverImmediately = false
+
+            val request = async(start = CoroutineStart.UNDISPATCHED) { runCatching { tree.children(album, 0, 10) } }
+            list.emitCount()
+            list.pages.single().deliver(BridgeAlbumsListRows.Albums(emptyList()))
+
+            assertTrue(request.await().exceptionOrNull() is BridgeException.Diagnostic)
+            val report = ShadowLog.getLogsForTag("bae.BugReports").single()
+            assertEquals("bug: Read an album's tracks failed", report.msg.lineSequence().first())
+            list.deliverImmediately = true
+            assertEquals(1, tree.children(album, 0, 10)!!.size)
             tree.close()
         }
 
