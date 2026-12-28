@@ -49,12 +49,12 @@
     };
   }
 
-  // The progress ring of each platform: a hairline track and, over it, an accent stroke with round ends that fills clockwise from the top as far as `value` (0 to 1), or a quarter arc that turns while `turns`. Its measures are those of a 16-unit box, drawn at `side` points. With neither a value nor `turns` the track alone shows. `label` names the ring for a screen reader; without one, what surrounds it names it. `off` marks it off, as iOS marks a ring in a row that is off.
+  // The progress ring of each platform: a hairline track and, over it, an accent stroke with round ends that fills clockwise from the top as far as `value` (0 to 1), or a quarter arc that turns while `turns`. Its measures are those of a 16-unit box, drawn at `side` points. With neither a value nor `turns` the track alone shows. `label` names the ring for a screen reader; without one, what surrounds it names it. `stage` draws it in the dark colours, on a lightbox's stage, which stays dark in both appearance modes. `off` marks it off, as iOS marks a ring in a row that is off.
   function progressRing(side, props) {
     var C = 2 * Math.PI * 6.25;
     var share = props.turns ? 0.25 : Number(props.value || 0);
     var stroke = { cx: 8, cy: 8, r: 6.25, fill: 'none', strokeWidth: 1.75 };
-    return h('svg', { width: side, height: side, viewBox: '0 0 16 16', className: cx('bae-accent', props.turns && 'bae-ringturn'), role: props.label ? 'progressbar' : null, 'aria-label': props.label || null, 'aria-hidden': props.label ? null : true, 'aria-disabled': props.off ? true : null },
+    return h('svg', { width: side, height: side, viewBox: '0 0 16 16', 'data-theme': props.stage ? 'dark' : null, className: cx('bae-accent', props.turns && 'bae-ringturn'), role: props.label ? 'progressbar' : null, 'aria-label': props.label || null, 'aria-hidden': props.label ? null : true, 'aria-disabled': props.off ? true : null },
       h('circle', Object.assign({}, stroke, { stroke: 'var(--hairline)' })),
       share > 0 ? h('circle', Object.assign({}, stroke, { stroke: 'currentColor', strokeLinecap: 'round', strokeDasharray: (C * share) + ' ' + C, transform: 'rotate(-90 8 8)' })) : null);
   }

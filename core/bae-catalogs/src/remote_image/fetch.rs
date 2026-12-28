@@ -21,15 +21,17 @@ pub enum ImageResponse {
 }
 
 /// GET an image URL, repeating transient failures (network errors, 5xx) as
-/// [`RETRY`] says.
+/// [`RETRY`] says. For an answer that states its length, `arrived` hears the
+/// share of the image that is here each time that grows.
 pub async fn send_image_request(
     http: &Http,
     image_url: &str,
     operation: &str,
+    arrived: &(dyn Fn(f64) + Send + Sync),
 ) -> Result<ImageResponse, RemoteImageError> {
     let at = |failure| RemoteImageError::at(image_url, failure);
     match send_artwork_request(http, image_url, operation).await.map_err(at)? {
-        Some(response) => read_image_response(response).await.map_err(at),
+        Some(response) => read_image_response(response, arrived).await.map_err(at),
         None => Ok(ImageResponse::Nothing),
     }
 }
@@ -113,10 +115,12 @@ pub(super) fn artwork_body_error(
 /// Read bytes and content type from a successful image response.
 async fn read_image_response(
     response: reqwest::Response,
+    arrived: &(dyn Fn(f64) + Send + Sync),
 ) -> Result<ImageResponse, RemoteImageFailure> {
-    let bytes = bae_util::http::read_body_capped(response, bae_util::http::MAX_IMAGE_BYTES)
-        .await
-        .map_err(|error| artwork_body_error(error, "Failed to read image response"))?;
+    let bytes =
+        bae_util::http::read_body_capped(response, bae_util::http::MAX_IMAGE_BYTES, arrived)
+            .await
+            .map_err(|error| artwork_body_error(error, "Failed to read image response"))?;
     let content_type = bae_util::stored_image::inspect_image(&bytes).map_err(|error| {
         RemoteImageFailure::Unusable {
             detail: format!("Downloaded file is not a valid image: {error}"),

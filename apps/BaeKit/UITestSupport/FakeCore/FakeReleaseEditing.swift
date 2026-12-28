@@ -220,8 +220,8 @@
             return FakeReleaseEditFiledAlbumRead(line: line)
         }
 
-        public override func feedReleaseSaveShares() -> ReleaseSaveShareStream {
-            NoopReleaseSaveShareStream(line: line)
+        public override func feedReleaseSaveShares() -> ShareStream {
+            FakeShareStream(line: line)
         }
 
         public override func subscribeReleaseEditFilesToRead()

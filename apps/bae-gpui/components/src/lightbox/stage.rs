@@ -15,20 +15,21 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     text_direction::TextDirection,
-    theme::{GpuiTheme, GpuiThemeIcon, ThemeSpace},
+    theme::{GpuiTheme, GpuiThemeIcon, GpuiWindowTheme, ThemeSpace},
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore, LightboxFailure};
+use bae_gpui_bae_kit_store::RingShare;
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::labelled_image, view_work_counter::ViewWorkCounter,
-    ButtonAction, GpuiNotice, GpuiSpinner, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook,
-    NoticeOpening,
+    control::Control, named_wait, shot_elements::labelled_image,
+    view_work_counter::ViewWorkCounter, ButtonAction, GpuiNotice, NoticeAction, NoticeDetails,
+    NoticeHeading, NoticeLook, NoticeOpening,
 };
 use bae_gpui_services::lightbox_place::{LightboxImage, LightboxNeighbors};
 use gpui::{
-    div, point, px, relative, size, AnyElement, App, AvailableSpace, Bounds, Context, Element,
-    ElementId, Entity, FocusHandle, GlobalElementId, InspectorElementId, InteractiveElement,
-    IntoElement, LayoutId, MouseButton, ParentElement, Pixels, Render, SharedString, Style, Styled,
-    WeakEntity, Window,
+    div, point, px, relative, size, AnyElement, App, AppContext, AvailableSpace, Bounds, Context,
+    Element, ElementId, Entity, FocusHandle, GlobalElementId, InspectorElementId,
+    InteractiveElement, IntoElement, LayoutId, MouseButton, ParentElement, Pixels, Render,
+    SharedString, Style, Styled, WeakEntity, Window,
 };
 
 use super::{
@@ -36,7 +37,7 @@ use super::{
     zoom::Frame,
     GpuiLightbox, Lightbox, ARROW, CLOSE,
 };
-use crate::{GpuiIconButton, IconButtonLook};
+use crate::{GpuiIconButton, GpuiProgressRing, IconButtonLook};
 
 /// The height of the row Close is in.
 pub(super) fn top_row() -> Pixels {
@@ -74,6 +75,8 @@ impl Controls {
 
 pub(super) struct Stage<Item: LightboxImage, H> {
     picture: Entity<ShownPicture<H>>,
+    /// The ring beside "Loading the image…", which follows the picture's read share.
+    ring: Entity<GpuiProgressRing>,
     label: SharedString,
     neighbors: Option<LightboxNeighbors<Item::Id>>,
     theme: GpuiTheme,
@@ -104,8 +107,15 @@ where
     ) -> Self {
         cx.subscribe(&picture, |_, _, _: &Changed, cx| cx.notify()).detach();
         cx.observe(&asked.strings, |_, _, cx| cx.notify()).detach();
+        let (theme, source) = (GpuiWindowTheme::fixed(asked.theme, cx), picture.read(cx).share());
+        let ring = cx.new(|cx| {
+            let mut ring = GpuiProgressRing::new(theme, cx);
+            ring.show(RingShare::Followed { source, turns_without_share: true }, cx);
+            ring
+        });
         Self {
             picture,
+            ring,
             label: SharedString::from(asked.place.current.label().to_owned()),
             neighbors: asked.place.neighbors.clone(),
             theme: asked.theme,
@@ -240,7 +250,7 @@ where
         parts
     }
 
-    /// The part that names the picture, over its fitted place, or the spinner or notice in its
+    /// The part that names the picture, over its fitted place, or the ring or notice in its
     /// place. `stage` is where the stage stands in the window.
     fn picture(&self, stage: Bounds<Pixels>, window: &Window, cx: &mut Context<Self>) -> Part {
         let top = top_row();
@@ -253,8 +263,9 @@ where
         let Some(image) = picture.image() else {
             let strings = self.strings.read(cx);
             let words = text!(strings, Localizable, "Loading the image…");
-            let spinner = GpuiSpinner::new(words, self.theme);
-            let centred = div().size_full().flex().items_center().justify_center().child(spinner);
+            let ring = self.ring.clone();
+            let wait = named_wait("lightbox-loading", words.into(), ring, self.theme, cx);
+            let centred = div().size_full().flex().items_center().justify_center().child(wait);
             return (below, centred.into_any_element());
         };
         let fitted = Frame::in_stage(stage, image, window.scale_factor()).rest();

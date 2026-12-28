@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     BridgeArtistField, BridgeCatalogApply, BridgeCatalogApplyStep, BridgeDraftAlbum, BridgeError,
     BridgeMappingFileRow, BridgePressingLink, BridgePressingOffers, BridgeRawReleaseEdit,
     BridgeReleaseEditHead, BridgeReleaseImage, BridgeTrackTableSide, BridgeValidationReason,
-    ReleaseSaveShareChange,
+    ShareChange,
 };
 use bae_gpui_bae_kit_services::{
     CatalogApply, ImportAnswer, ReleaseEditForm, ReleaseEditPartCalls, ReleaseEditRead,
@@ -417,15 +417,15 @@ impl ReleaseEditing for FakeReleaseEditing {
         self.read(ReleaseEditPart::FilesToRead, |snapshot| snapshot.files_to_read.clone()).1
     }
 
-    type SaveShares = FakeStream<ReleaseSaveShareChange>;
+    type SaveShares = FakeStream<ShareChange>;
 
-    fn save_shares(&self) -> Arc<FakeStream<ReleaseSaveShareChange>> {
+    fn save_shares(&self) -> Arc<FakeStream<ShareChange>> {
         let stream = FakeStream::new(&self.line, "feed_release_save_shares");
         if let (Some(share), Some((release, _))) =
             (self.measured_share.get(), self.given.borrow().as_ref())
         {
             let key = release.clone().into_bytes();
-            stream.owe(Ok(vec![ReleaseSaveShareChange { key, value: Some(share) }]));
+            stream.owe(Ok(vec![ShareChange { key, value: Some(share) }]));
         }
         stream
     }

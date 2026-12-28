@@ -26,6 +26,11 @@ extension ShotScene {
             component("mac.component.progress-ring.turning", height: 40) {
                 MacProgressRing(.turning)
             },
+            component("mac.component.progress-ring.on-the-stage", height: 40) {
+                MacProgressRing(.fixed(0.4), onStage: true)
+                    .padding(8)
+                    .background(Theme.backdrop)
+            },
         ]
     }
 }

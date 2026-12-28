@@ -31,7 +31,8 @@ extension ShotScene {
         _ groups: String = BoardGallery.sample,
         cover: String? = nil,
         stalling: Set<String> = [],
-        fullSize: BoardGallery.FullSize = .loads
+        fullSize: BoardGallery.FullSize = .loads,
+        readShare: Double? = nil
     ) -> ShotStage {
         let shot = ShotLibrary()
         let release = BoardAlbum.lowTideHours.shownRelease
@@ -44,7 +45,11 @@ extension ShotScene {
         )
         shot.library = Library(releaseGallery: { read })
         let stalled = BoardGallery.stalled(groups, sources: stalling, shown: cover)
-        let images = BoardGallery.store(stalling: Set(stalled), fullSize: fullSize)
+        let images = BoardGallery.store(
+            stalling: Set(stalled),
+            fullSize: fullSize,
+            readShare: readShare
+        )
         let unanswered = stalled.count + (fullSize == .stalls ? 1 : 0)
         return shot.stage(
             IosAlbumLightbox(releaseId: release.id)

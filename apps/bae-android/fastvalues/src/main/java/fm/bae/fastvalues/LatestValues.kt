@@ -19,10 +19,13 @@ import uniffi.bae_bridge_playback.TrackBufferedStream
 import uniffi.bae_bridge_settings.BeforeResetDeletionStream
 import uniffi.bae_bridge_settings.BridgeSettingsInterface
 import uniffi.bae_bridge_shared.BridgeBootstrapStep
+import uniffi.bae_bridge_shared.BridgeCoverImageSource
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeOpenProgress
+import uniffi.bae_bridge_shared.BridgePictureSlot
 import uniffi.bae_bridge_shared.BridgeSetupProgress
 import uniffi.bae_bridge_shared.BridgeStorageSetupProgress
+import uniffi.bae_bridge_shared.ShareStream
 import uniffi.bae_bridge_transfers.BridgeDownloadTransferProgress
 import uniffi.bae_bridge_transfers.BridgeTransfersFastValue
 import uniffi.bae_bridge_transfers.TransfersFastValueStream
@@ -50,6 +53,8 @@ internal class FastPulls(
 internal fun FastValueStream.pulls() = FastPulls({ next().map { it.key to it.value } }, ::cancel)
 
 internal fun BeforeResetDeletionStream.pulls() = FastPulls({ next().map { it.key to it.value } }, ::cancel)
+
+internal fun ShareStream.pulls() = FastPulls({ next().map { it.key to it.value } }, ::cancel)
 
 internal fun TrackBufferedStream.pulls() = FastPulls({ next().map { it.key to it.value } }, ::cancel)
 
@@ -172,6 +177,9 @@ class LatestStream<V : Any> private constructor(
                 absent = { (it as? BridgeFastValue.ActivityBar)?.bar is BridgeActivityBar.Uncounted },
             ) { ((it as? BridgeFastValue.ActivityBar)?.bar as? BridgeActivityBar.Share)?.fraction }
 
+        /** How far core's read of the picture a viewer shows has got, from 0 to 1. */
+        fun pictureReadShare(): LatestStream<Double> = LatestStream(null) { it as? Double }
+
         /**
          * The parts of the playing track whose bytes this device holds, by track id; a shot's
          * holds [values] and nothing feeds it.
@@ -263,6 +271,16 @@ fun LatestStream<Double>.feed(
     scope: CoroutineScope,
     reportBug: (BridgeException) -> Unit,
 ): LatestFeed = fed(scope, reportBug) { settings.feedBeforeResetDeletion().pulls() }
+
+/** Fill with how far the read of the picture a viewer shows from [source] in [slot] has got. */
+@JvmName("feedPictureReadShare")
+fun LatestStream<Double>.feed(
+    appHandle: AppHandleInterface,
+    source: BridgeCoverImageSource,
+    slot: BridgePictureSlot,
+    scope: CoroutineScope,
+    reportBug: (BridgeException) -> Unit,
+): LatestFeed = fed(scope, reportBug) { appHandle.feedPictureReadShare(source, slot).pulls() }
 
 /** Fill from core. */
 @JvmName("feedTrackBuffered")

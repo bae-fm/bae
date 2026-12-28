@@ -6055,8 +6055,15 @@ pinned file goes.
 A file downloads when it is first read: a cover when it is first shown, a
 track as it plays. Over budget, the least recently used go first. Covers are
 never pinned; an evicted one is fetched again the next time it is shown.
-The desktop lightboxes and the Android and iOS galleries name the image while
-it loads.
+While a picture loads, the desktop lightboxes and the Android and iOS
+galleries show a ring and *Loading the image…*, with no count in words. The
+ring fills with the bytes read of the picture's file: a download from the
+library's cloud storage, or from a catalog whose server states the size. The
+ring turns where there is no count: for a file this device has, for a download
+of no stated size, and for the pictures of an import folder and those embedded
+in its audio, which bae reads from the disk. The share belongs to the file or
+the address, so a load that joins a read under way, such as one a tile started,
+shows how far that read has got. Retry starts with no share.
 
 **Zooming a picture.** The desktop lightboxes and the Android and iOS
 galleries zoom a release’s cover, image files and embedded pictures using

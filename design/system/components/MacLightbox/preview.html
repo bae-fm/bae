@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Album page" height=7000 -->
+<!-- @dsCard section="macOS" group="Album page" height=7700 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacLightbox</title></head>
@@ -21,6 +21,7 @@
     W('Embedded cover, no stored list', box({ groups: FILES + ';Embedded:Front;Cover Art Archive:;Discogs:', selected: 'Embedded:Front', cover: 'Embedded:Front', unknown: 'Discogs,Cover Art Archive' })),
     W('Catalog cover, no stored list', box({ groups: FILES + ';' + CAA + ';Discogs:', selected: CAA, cover: CAA, unknown: 'Discogs,Cover Art Archive' })),
     W('Loading', box({ state: 'loading' })),
+    W('Loading, share known', box({ state: 'loading', share: 0.4 })),
     W('Failed', box({ state: 'failed' })),
     W('Failed, Details', box({ state: 'failed', details: true })),
     W('One image', box({ groups: 'Your files:cover.jpg' })),

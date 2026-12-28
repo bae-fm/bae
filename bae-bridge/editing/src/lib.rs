@@ -33,8 +33,6 @@ mod subscriptions;
 mod types;
 
 #[cfg(desktop)]
-pub use feeds::{ReleaseSaveShareChange, ReleaseSaveShareStream};
-#[cfg(desktop)]
 pub use form::BridgeReleaseEditForm;
 #[cfg(desktop)]
 pub use screens::*;

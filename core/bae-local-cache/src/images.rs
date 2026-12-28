@@ -12,6 +12,7 @@ use bae_diagnostics::{error_kind, Diagnostics, ErrorFields, TypedError};
 use bae_store::{DbError, Store};
 use bae_util::content_type::ContentType;
 use bae_util::http::Http;
+use bae_util::running_shares::{RunningShares, ShareWatch, ShownRun};
 use bae_util::turns::KeyedTurns;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -243,6 +244,8 @@ pub struct RemoteImageCache {
     /// The turns callers take at each address. A download leaves its answer
     /// for the callers waiting on it, whether or not the disk keeps it.
     downloading: Arc<KeyedTurns<String, Option<RemoteImage>>>,
+    /// How far each running download has got, by address.
+    shares: RunningShares<String>,
     disk: Arc<DiskImageCache>,
     /// Hears of a download that fails on a fault in bae's own code.
     diagnostics: Diagnostics,
@@ -292,6 +295,7 @@ impl RemoteImageCache {
         Self {
             http,
             downloading: Arc::new(KeyedTurns::new("remote image downloads")),
+            shares: RunningShares::new(ShownRun::Furthest),
             disk: Arc::new(DiskImageCache::new(dir, budget, store, diagnostics.clone())),
             diagnostics,
             #[cfg(any(test, feature = "test-utils"))]
@@ -315,7 +319,9 @@ impl RemoteImageCache {
 
         debug!("Downloading remote image from {url}");
         const OPERATION: &str = "Picture download";
-        let answer = send_image_request(&self.http, url, OPERATION)
+        let share = self.shares.run(url.to_string());
+        let arrived = |arrived| share.reached(arrived);
+        let answer = send_image_request(&self.http, url, OPERATION, &arrived)
             .await
             .inspect_err(|error| error.report_own_fault(OPERATION, &self.diagnostics))?;
         let entry = match answer {
@@ -331,6 +337,14 @@ impl RemoteImageCache {
         self.disk.put(url, entry).await?;
         turn.leave(image.clone());
         Ok(image)
+    }
+
+    /// The share of the download of `url` now running, as it moves; none
+    /// while no download of it runs, as while the cache keeps its answer, and
+    /// none for a host that states no length. Every caller of one address
+    /// waits on one download, so the share is that download's.
+    pub fn watch_download(&self, url: &str) -> ShareWatch<String> {
+        self.shares.watch_key(url.to_string())
     }
 
     /// Remove every file the cache holds and every row. A write that waits

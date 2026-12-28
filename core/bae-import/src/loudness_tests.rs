@@ -1,5 +1,6 @@
 use super::*;
 use bae_audio::sparse_buffer::create_sparse_buffer;
+use bae_util::running_shares::{RunningShares, ShownRun};
 use bae_util::test_files::TestFolder;
 
 fn progress(event_tx: &crate::ImportEventBus, total: Option<u64>) -> LoudnessProgress {
@@ -23,8 +24,8 @@ async fn sink_with(total: Option<u64>, done: u64, errors: u32) -> LoudnessProgre
 /// A sink whose progress goes to a save's measurement that nothing watches, for
 /// a test that reads only the sink's own counts.
 fn counting_sink(total: Option<u64>, done: u64, errors: u32) -> LoudnessProgressSink {
-    let measurements = crate::release_editor::save_measurements::SaveMeasurements::new();
-    let measurement = Arc::new(measurements.measure("release-1"));
+    let measurements = RunningShares::new(ShownRun::LastStarted);
+    let measurement = Arc::new(measurements.run("release-1".to_string()));
     let progress = LoudnessProgress::of_save(measurement, total);
     let mut sink = LoudnessProgressSink::new(total, progress);
     sink.done_frames = done;
@@ -34,10 +35,10 @@ fn counting_sink(total: Option<u64>, done: u64, errors: u32) -> LoudnessProgress
 
 #[test]
 fn a_release_saves_pass_reports_the_share_it_measured() {
-    let measurements = crate::release_editor::save_measurements::SaveMeasurements::new();
-    let mut watch = measurements.watch();
-    let mut share = move || watch.shares().get("release-1").copied();
-    let measurement = Arc::new(measurements.measure("release-1"));
+    let measurements = RunningShares::new(ShownRun::LastStarted);
+    let mut watch = measurements.watch_key("release-1".to_string());
+    let mut share = move || watch.share();
+    let measurement = Arc::new(measurements.run("release-1".to_string()));
     let progress = LoudnessProgress::of_save(measurement, Some(200));
     assert_eq!(share(), None);
     progress.report_initial();

@@ -145,6 +145,27 @@ impl Painter {
         Self { cx, painted, scale }
     }
 
+    /// A window of `window_size` that has drawn and settled, for a test that reads what it
+    /// paints between the steps it takes.
+    pub fn open<V: Render>(
+        &mut self,
+        window_size: Size<Pixels>,
+        build: impl FnOnce(&mut Window, &mut App) -> Entity<V>,
+    ) -> AnyWindowHandle {
+        let window: AnyWindowHandle =
+            self.cx.open_window(window_size, build).expect("the window opens").into();
+        self.cx.simulate_window_scale_factor_change(window, self.scale);
+        component_settle(&mut self.cx, window).expect("the window draws");
+        window
+    }
+
+    /// What `window` paints once it has settled.
+    pub fn capture(&mut self, window: AnyWindowHandle) -> Painted {
+        component_settle(&mut self.cx, window).expect("the window draws");
+        self.cx.capture_screenshot(window).expect("the renderer keeps the scene");
+        std::mem::take(&mut *self.painted.lock().expect("no renderer call panicked"))
+    }
+
     pub fn paint<V: Render>(
         &mut self,
         build: impl FnOnce(&mut Window, &mut App) -> Entity<V>,
@@ -168,14 +189,9 @@ impl Painter {
         build: impl FnOnce(&mut Window, &mut App) -> Entity<V>,
         change: impl FnOnce(&mut App),
     ) -> Painted {
-        let window: AnyWindowHandle =
-            self.cx.open_window(window_size, build).expect("the window opens").into();
-        self.cx.simulate_window_scale_factor_change(window, self.scale);
-        component_settle(&mut self.cx, window).expect("the window draws");
+        let window = self.open(window_size, build);
         self.cx.update(change);
-        component_settle(&mut self.cx, window).expect("the window draws the change");
-        self.cx.capture_screenshot(window).expect("the renderer keeps the scene");
-        let painted = std::mem::take(&mut *self.painted.lock().expect("no renderer call panicked"));
+        let painted = self.capture(window);
         self.cx
             .update_window(window, |_, window, _| window.remove_window())
             .expect("the window closes");

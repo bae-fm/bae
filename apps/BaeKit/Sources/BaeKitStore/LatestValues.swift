@@ -58,19 +58,19 @@ extension TransfersFastValueStream: FastStream {
             changes.map { (key: $0.key, value: $0.value) }
         }
     }
-
-    extension ReleaseSaveShareStream: FastStream {
-        public static func keyed(
-            _ changes: [ReleaseSaveShareChange]
-        ) -> [(key: Data, value: Double?)] {
-            changes.map { (key: $0.key, value: $0.value) }
-        }
-    }
 #endif
 
 extension BeforeResetDeletionStream: FastStream {
     public static func keyed(
         _ changes: [BeforeResetDeletionChange]
+    ) -> [(key: Data, value: Double?)] {
+        changes.map { (key: $0.key, value: $0.value) }
+    }
+}
+
+extension ShareStream: FastStream {
+    public static func keyed(
+        _ changes: [ShareChange]
     ) -> [(key: Data, value: Double?)] {
         changes.map { (key: $0.key, value: $0.value) }
     }
@@ -516,6 +516,27 @@ extension LatestStream where Value == Double {
             else {
                 nil
             }
+        }
+    }
+
+    /// How far core's read of the picture a viewer shows has got.
+    public static func pictureReadShare() -> LatestStream {
+        LatestStream(holding: [:]) { (share: Double) in share }
+    }
+
+    /// Fill with how far the read of the picture a viewer shows from
+    /// `source` in `slot` has got.
+    public func feedPictureRead(
+        of source: BridgeCoverImageSource,
+        slot: BridgePictureSlot,
+        from appHandle: any AppHandleProtocol,
+        bugReporter: BugReports
+    ) -> LatestFeed {
+        fed(
+            bugReporter: bugReporter,
+            operation: "read how far a picture's read has got"
+        ) {
+            appHandle.feedPictureReadShare(source: source, slot: slot)
         }
     }
 

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -63,16 +64,21 @@ import fm.bae.app.data.LiveValue
 import fm.bae.app.data.LocalImageStore
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.SymbolIcons
+import fm.bae.app.ui.appearance.ThemeIcon
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidIconButton
 import fm.bae.app.ui.components.AndroidNotice
-import fm.bae.app.ui.components.AndroidSpinner
+import fm.bae.app.ui.components.AndroidProgressRing
 import fm.bae.app.ui.components.ErrorAction
 import fm.bae.app.ui.components.IconTone
 import fm.bae.app.ui.components.NoticeLook
+import fm.bae.app.ui.components.RingShare
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
+import fm.bae.fastvalues.LatestSource
+import fm.bae.fastvalues.LatestStream
+import fm.bae.fastvalues.only
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -372,8 +378,8 @@ private fun BoxScope.GalleryFoot(
 }
 
 /**
- * A gallery image decoded to the page bounds, which zooms from core's tiles; a
- * spinner naming the load while it runs, a failure message if it fails.
+ * A gallery image decoded to the page bounds, which zooms from core's tiles; the
+ * progress ring naming the load while it runs, a failure message if it fails.
  */
 @Composable
 private fun GalleryImage(
@@ -391,9 +397,15 @@ private fun GalleryImage(
         val unloaded = stringResource(R.string.image_load_failed)
         val bugs = LocalBugReports.current
         val errors = LocalErrorDisplays.current
+        // How far core's read of the picture has got: a stream for each load, so a Retry starts with none.
+        val readShare = remember(content, fitSize, attempt) { LatestStream.pictureReadShare() }
 
         LaunchedEffect(content, fitSize, attempt) {
             if (fitted != null) return@LaunchedEffect
+            val feed =
+                store.followRead(content, fitSize, readShare, this) {
+                    bugs.report("read how far a picture's read has got", it)
+                }
             try {
                 val loaded = store.image(content, fitSize, imageTurn)
                 if (loaded == null) {
@@ -407,6 +419,8 @@ private fun GalleryImage(
             } catch (e: Exception) {
                 logger.error("Failed to load gallery image $label", e)
                 failure = galleryFailure(errors, bugs, "load a gallery image", e)
+            } finally {
+                feed?.cancel()
             }
         }
 
@@ -439,7 +453,7 @@ private fun GalleryImage(
             }
 
             else -> {
-                GalleryImageLoading()
+                GalleryImageLoading(readShare.only)
             }
         }
     }
@@ -460,15 +474,22 @@ private fun rememberImageTurn(
     return imageTurn
 }
 
-/** The spinner naming the load of a gallery image, on the gallery's backdrop. */
+/**
+ * The ring naming the load of a gallery image, on the gallery's backdrop: it fills as far as core's read of the
+ * picture's file has come, and turns while core counts nothing.
+ */
 @Composable
-private fun GalleryImageLoading() {
+private fun GalleryImageLoading(share: LatestSource<Double>) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
         modifier = Modifier.countsLayout("GalleryImageLoading"),
     ) {
-        AndroidSpinner(color = BaeTheme.colors.onFill)
+        AndroidProgressRing(
+            RingShare.Followed(share, turnsWithoutShare = true),
+            modifier = Modifier.size(ThemeIcon.large),
+            onStage = true,
+        )
         Text(
             text = stringResource(R.string.gallery_loading_image),
             style = ThemeText.body.style,

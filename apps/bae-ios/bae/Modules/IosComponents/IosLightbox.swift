@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import BaeKitViews
 import SwiftUI
 
@@ -46,7 +47,7 @@ public struct IosLightbox<Content: View, Strip: View>: View {
             closeButton
                 .zIndex(1)
                 .accessibilitySortPriority(1)
-            // The picture, or its spinner or failure, comes before the foot,
+            // The picture, or its ring or failure, comes before the foot,
             // which VoiceOver would otherwise read first.
             content
                 .accessibilitySortPriority(0.5)
@@ -126,19 +127,21 @@ extension IosLightbox where Strip == EmptyView {
 }
 
 /// A gallery image that is loading, in its place on the lightbox's stage:
-/// a spinner over "Loading the image…".
+/// the progress ring over "Loading the image…".
 public struct IosLightboxWait: View {
-
-    public init() {}
     @CountsBody(IosLightboxWait.self)
     private var countsBody
 
+    private let share: RingShare
+
+    /// The ring shows `share`, and turns where nothing counts the wait.
+    public init(_ share: RingShare = .turning) {
+        self.share = share
+    }
+
     public var body: some View {
         VStack(spacing: ThemeSpace.group) {
-            ProgressView()
-                .progressViewStyle(.circular)
-                .tint(Theme.onFill)
-                .accessibilityLabel(Text("Loading"))
+            IosProgressRing(share, onStage: true)
             Text("Loading the image…")
                 .themeText(.body)
                 .foregroundStyle(Theme.onFillSecondary)

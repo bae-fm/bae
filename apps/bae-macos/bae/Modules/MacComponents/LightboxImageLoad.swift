@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import OSLog
 import Observation
 import VisionKit
@@ -40,6 +41,14 @@ public final class LightboxImageLoad {
     private(set) var content: ImageContent?
     /// Reads text out of the picture and, once it is zoomed, the screen.
     let textReader: LiveTextReader
+    /// How far core's read of the picture has got, which the stage's ring
+    /// follows while a load runs. A stream takes one feed, so a load that
+    /// fed it puts a new one here once it has its answer, while no ring
+    /// shows: the next load then feeds the stream the ring already follows,
+    /// and a Retry starts with no share.
+    private(set) var readShare = LatestStream<Double>.pictureReadShare()
+    @ObservationIgnored
+    private var readShareFed = false
     /// What the store last answered, and for which image. A load of another
     /// image writes nothing here until the store answers, so the stage, which
     /// reads it, runs no body before it has something else to show.
@@ -72,6 +81,12 @@ public final class LightboxImageLoad {
         bugReporter: BugReports
     ) async {
         let current = restart(showing: image)
+        let feed = followRead(
+            of: image,
+            from: images,
+            slot: slot,
+            bugReporter: bugReporter
+        )
         await images.presentImage(
             image,
             slot: slot,
@@ -94,12 +109,46 @@ public final class LightboxImageLoad {
             }
             answer = Answer(image: image, phase: outcome)
         }
+        if let feed {
+            feed.cancel()
+            if isCurrent(current) {
+                replaceReadShare()
+            }
+        }
         guard isCurrent(current), case .decoded(let decoded) = phase else {
             return
         }
         let analysis = await readText(of: decoded)
         guard isCurrent(current) else { return }
         answer = Answer(image: image, phase: .analysed(decoded, analysis))
+    }
+
+    /// Fill `readShare` while core reads `image`; nil when core reads
+    /// nothing for it, as for a picture the store has decoded.
+    private func followRead(
+        of image: ImageContent,
+        from images: ImageStore,
+        slot: ImageSlot,
+        bugReporter: BugReports
+    ) -> LatestFeed? {
+        guard images.cachedImage(image, slot: slot) == nil else { return nil }
+        // A load that this one replaces fed the stream and had no answer.
+        if readShareFed {
+            replaceReadShare()
+        }
+        let feed = images.followRead(
+            of: image,
+            slot: slot,
+            into: readShare,
+            bugReporter: bugReporter
+        )
+        readShareFed = feed != nil
+        return feed
+    }
+
+    private func replaceReadShare() {
+        readShare = LatestStream<Double>.pictureReadShare()
+        readShareFed = false
     }
 
     /// The phase the store's answer gives the lightbox, if the load ran.
@@ -153,7 +202,7 @@ public final class LightboxImageLoad {
     private func restart(showing next: ImageContent?) -> Int {
         generation += 1
         if let next {
-            // A Retry shows the spinner in place of the failure it retries.
+            // A Retry shows the ring in place of the failure it retries.
             if answer?.image == next, case .failed? = answer?.phase {
                 answer?.phase = .loading
             }

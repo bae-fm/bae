@@ -3,8 +3,12 @@ package fm.bae.app.ui.components
 import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -17,22 +21,27 @@ import androidx.compose.ui.viewinterop.AndroidView
 import fm.bae.app.BugReports
 import fm.bae.app.LocalBugReports
 import fm.bae.app.R
+import fm.bae.app.ui.appearance.LocalAppearanceStore
 import fm.bae.app.ui.appearance.ThemeIcon
+import fm.bae.app.ui.appearance.appearanceColorScheme
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.FastValueArrival
 import fm.bae.fastvalues.LatestSource
 
 /**
  * The progress ring, as far across as the spinner beside small text is: it shows [content] in the accent over a
- * hairline. A followed share reaches the view from its stream, so arriving bytes recompose nothing.
+ * hairline. A followed share reaches the view from its stream, so arriving bytes recompose nothing. [onStage] draws it
+ * in the dark colours, on the gallery's stage, which stays dark in both appearances.
  */
 @Composable
 fun AndroidProgressRing(
     content: RingShare,
     modifier: Modifier = Modifier,
+    onStage: Boolean = false,
 ) {
-    val accent = MaterialTheme.colorScheme.primary
-    val hairline = MaterialTheme.colorScheme.outlineVariant
+    val colors = if (onStage) stageColors() else MaterialTheme.colorScheme
+    val accent = colors.primary
+    val hairline = colors.outlineVariant
     val bugs = LocalBugReports.current
     AndroidView(
         modifier = modifier.size(ThemeIcon.small).countsLayout("AndroidProgressRing"),
@@ -43,6 +52,13 @@ fun AndroidProgressRing(
         },
         onRelease = { view -> view.stopFollowing() },
     )
+}
+
+/** The colour roles of the chosen appearance in its dark mode. */
+@Composable
+private fun stageColors(): ColorScheme {
+    val preferences by LocalAppearanceStore.current.preferences.collectAsState()
+    return remember(preferences) { appearanceColorScheme(preferences, dark = true) }
 }
 
 /**

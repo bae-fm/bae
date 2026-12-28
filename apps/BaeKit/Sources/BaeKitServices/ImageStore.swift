@@ -171,6 +171,18 @@ public final class ImageStore: Sendable, Observable {
             _ x: UInt32,
             _ y: UInt32
         ) async throws -> Data
+    /// Fills `share` with how far core's read of the picture a viewer shows
+    /// from `source` in `slot` has got, while the feed lives; nil for a
+    /// store with no core to ask.
+    private let feedPictureRead:
+        (
+            @MainActor @Sendable (
+                _ source: BridgeCoverImageSource,
+                _ slot: BridgePictureSlot,
+                _ share: LatestStream<Double>,
+                _ bugReporter: BugReports
+            ) -> LatestFeed
+        )?
 
     private let cache: DecodedImageCache
     private let decodeQueue: ImageDecodeQueue
@@ -233,6 +245,15 @@ public final class ImageStore: Sendable, Observable {
             ) async throws -> Data = { _, _, _, _ in
                 throw ImageStoreUnavailable()
             },
+        feedPictureRead:
+            (
+                @MainActor @Sendable (
+                    BridgeCoverImageSource,
+                    BridgePictureSlot,
+                    LatestStream<Double>,
+                    BugReports
+                ) -> LatestFeed
+            )? = nil,
         decodeQueue: ImageDecodeQueue = ImageDecodeQueue(),
         unanswered: UnansweredCount? = nil
     ) {
@@ -244,55 +265,13 @@ public final class ImageStore: Sendable, Observable {
         self.fetchCatalogCover = fetchCatalogCover
         self.fetchPictureTiles = fetchPictureTiles
         self.fetchPictureTile = fetchPictureTile
+        self.feedPictureRead = feedPictureRead
         cache = DecodedImageCache(totalCostLimit: Self.decodedByteBudget)
         self.decodeQueue = decodeQueue
         #if DEBUG
             self.unanswered = unanswered
             asked = UnansweredCount(includesInProcessTotal: unanswered == nil)
         #endif
-    }
-
-    public convenience init(
-        handle: any AppHandleProtocol,
-        unanswered: UnansweredCount? = nil
-    ) {
-        self.init(
-            fetchLibraryImageBytes: {
-                try await handle.fetchLibraryImageBytes(
-                    image: $0,
-                    slot: $1
-                )
-            },
-            fetchReleaseImageBytes: {
-                try await handle.fetchReleaseImageBytes(
-                    releaseId: $0,
-                    source: $1,
-                    slot: $2
-                )
-            },
-            fetchRemoteImage: Self.remoteImages(handle),
-            fetchPicture: Self.pictures(handle),
-            fetchAvatarBytes: {
-                try await handle.settings().avatar(member: $0).map { Data($0) }
-            },
-            fetchCatalogCover: {
-                try await handle.people().fetchCatalogCoverBytes(url: $0)
-            },
-            fetchPictureTiles: {
-                try await handle.pictureTiles(source: $0)
-            },
-            fetchPictureTile: {
-                Data(
-                    try await handle.pictureTile(
-                        source: $0,
-                        level: $1,
-                        x: $2,
-                        y: $3
-                    )
-                )
-            },
-            unanswered: unanswered
-        )
     }
 
     #if DEBUG
@@ -449,6 +428,20 @@ extension ImageStore {
         )
         cache.store(image, for: cacheKey(content, slot: slot))
         return image
+    }
+
+    /// Fill `share` with how far core's read of `content` for `slot` has
+    /// got, while the returned feed lives. Nil for content no viewer shows
+    /// large, and for a store with no core to ask.
+    @MainActor
+    public func followRead(
+        of content: ImageContent,
+        slot: ImageSlot,
+        into share: LatestStream<Double>,
+        bugReporter: BugReports
+    ) -> LatestFeed? {
+        guard let source = content.tiledSource else { return nil }
+        return feedPictureRead?(source, slot.coreSlot, share, bugReporter)
     }
 
     /// The levels of the tiles a viewer zooms `source` from, 0 being the
@@ -914,74 +907,4 @@ final class DecodedImageCache: @unchecked Sendable {
         }
         return bytes
     }
-}
-
-extension ImageStore {
-    // Provider art and an import candidate's pictures are the desktop's: a
-    // phone's bindings hold neither fetch, and no phone screen draws either.
-    #if os(macOS)
-        /// Provider art's bytes, fetched through `handle`.
-        private static func remoteImages(
-            _ handle: any AppHandleProtocol
-        )
-            -> @Sendable (BridgeRemoteImageSet, BridgePictureSlot) async throws
-            -> Data?
-        {
-            {
-                guard
-                    let bytes = try await handle.import()
-                        .fetchRemoteImageBytes(
-                            image: $0,
-                            slot: $1
-                        )
-                else {
-                    return nil
-                }
-                return Data(bytes)
-            }
-        }
-
-        /// An import candidate's picture's bytes, read through `handle`.
-        private static func pictures(
-            _ handle: any AppHandleProtocol
-        )
-            -> @Sendable (
-                BridgeCoverImageSource, BridgePictureSlot,
-                BridgePictureTurnSignal
-            )
-            async throws -> Data
-        {
-            {
-                Data(
-                    try await handle.import()
-                        .picture(
-                            source: $0,
-                            slot: $1,
-                            turn: $2
-                        )
-                )
-            }
-        }
-    #else
-        private static func remoteImages(
-            _: any AppHandleProtocol
-        )
-            -> @Sendable (BridgeRemoteImageSet, BridgePictureSlot) async throws
-            -> Data?
-        {
-            { _, _ in throw ImageStoreUnavailable() }
-        }
-
-        private static func pictures(
-            _: any AppHandleProtocol
-        )
-            -> @Sendable (
-                BridgeCoverImageSource, BridgePictureSlot,
-                BridgePictureTurnSignal
-            )
-            async throws -> Data
-        {
-            { _, _, _ in throw ImageStoreUnavailable() }
-        }
-    #endif
 }

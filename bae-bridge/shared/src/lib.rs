@@ -25,6 +25,7 @@ mod operation_runtime;
 pub mod reads;
 mod screens;
 mod setup_state;
+pub mod share_stream;
 #[cfg(test)]
 mod test_queries;
 pub mod track_lists;

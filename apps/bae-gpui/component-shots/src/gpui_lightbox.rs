@@ -2,11 +2,12 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     strings::Strings, BridgeError, BridgeErrorCategory, BridgePictureFit, BridgePictureTurn,
+    ShareChange,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_views::focus::kept_focus;
 use bae_gpui_components::GpuiLightbox;
-use bae_gpui_fake_core::{FakeImages, FakePictureText};
+use bae_gpui_fake_core::{FakeImages, FakePictureText, SettleStep};
 use bae_gpui_services::lightbox_place::{
     LightboxDiscogsLine, LightboxItem, LightboxNeighbors, LightboxPlace,
 };
@@ -37,6 +38,8 @@ const CATALOGS: &[&str] = &["Discogs", "Cover Art Archive"];
 enum Stage {
     Picture,
     Loading,
+    /// Loading a picture two fifths of which the library has read.
+    LoadingShareKnown,
     Failed,
     /// A failure with core's error behind it.
     FailedWithDetails,
@@ -75,7 +78,7 @@ const fn from_a_catalog(sources: Sources) -> State {
     }
 }
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 10] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 11] = [
     component("gpui.component.lightbox.resting", |w, cx| draw(RESTING, w, cx)),
     component("gpui.component.lightbox.spread-shown", |w, cx| {
         draw(selected(RESTING, "Your files:booklet.jpg"), w, cx)
@@ -101,6 +104,9 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 10] = [
     }),
     component("gpui.component.lightbox.loading", |w, cx| {
         draw(State { stage: Stage::Loading, ..RESTING }, w, cx)
+    }),
+    component("gpui.component.lightbox.loading-share-known", |w, cx| {
+        draw(State { stage: Stage::LoadingShareKnown, ..RESTING }, w, cx)
     }),
     component("gpui.component.lightbox.failed", |w, cx| {
         draw(State { stage: Stage::Failed, ..RESTING }, w, cx)
@@ -177,7 +183,8 @@ pub(super) fn settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> gp
     cx.run_until_parked();
     let capture = cx.update(|cx| cx.global::<Capture>().clone());
     capture.gallery.deliver_thumbnails(cx)?;
-    if capture.state.stage == Stage::Loading {
+    let waits = matches!(capture.state.stage, Stage::Loading | Stage::LoadingShareKnown);
+    if waits {
         capture.gallery.line.hold("fetch_library_image_bytes");
     }
     cx.update_window(window, |_, window, cx| {
@@ -186,7 +193,7 @@ pub(super) fn settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> gp
         window.draw(cx).clear(cx);
     })?;
     cx.run_until_parked();
-    if capture.state.stage != Stage::Loading {
+    if !waits {
         // Joins the stage's request, to wait for its answer.
         let picture: ImageContent = capture.current().image;
         let request = capture.gallery.images().request(
@@ -199,6 +206,17 @@ pub(super) fn settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> gp
         // A failed state's answer is the failure the stage shows.
         let _answer = cx.foreground_executor().block_on(request.result());
         cx.run_until_parked();
+    }
+    if capture.state.stage == Stage::LoadingShareKnown {
+        // The stage follows the read once it has asked for the picture.
+        component_settle(cx, window)?;
+        let share = ShareChange { key: Vec::new(), value: Some(0.4) };
+        capture.gallery.fake.read_shares().owe(Ok(vec![share]));
+        cx.run_until_parked();
+        let line = capture.gallery.line.clone();
+        while line.settle_step(0).map_err(std::io::Error::other)? == SettleStep::Delivered {
+            cx.run_until_parked();
+        }
     }
     component_settle(cx, window)
 }
@@ -244,7 +262,7 @@ fn answer_stage(capture: &Capture) {
     let answer = match capture.state.stage {
         Stage::Picture => Ok(Some(picture_bytes(capture.state.shown, &current.id, &current.label))),
         // Held, so never handed on.
-        Stage::Loading => return,
+        Stage::Loading | Stage::LoadingShareKnown => return,
         Stage::Failed => Ok(None),
         Stage::FailedWithDetails => {
             Err(BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "database is locked"))

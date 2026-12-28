@@ -18,8 +18,7 @@ use bae_gpui_bae_kit::{
     BridgeStorageSetupChange, BridgeStorageSetupProgress, BridgeStorageSetupStream,
     BridgeTrackBuffered, BridgeTrackBufferedChange, BridgeTransfersFastValue,
     BridgeTransfersFastValueChange, BridgeUploadTransfer, FastValueStream, ImportFastValueStream,
-    ReleaseSaveShareChange, ReleaseSaveShareStream, SetupLine, TrackBufferedStream,
-    TransfersFastValueStream,
+    SetupLine, ShareChange, ShareStream, TrackBufferedStream, TransfersFastValueStream,
 };
 use gpui::{App, AsyncApp, Task};
 
@@ -58,15 +57,15 @@ impl FastStream for BridgeStorageSetupStream {
     }
 }
 
-impl FastStream for ReleaseSaveShareStream {
-    type Change = ReleaseSaveShareChange;
+impl FastStream for ShareStream {
+    type Change = ShareChange;
 
     async fn next(self: Arc<Self>) -> Result<Vec<Self::Change>, BridgeError> {
-        ReleaseSaveShareStream::next(self).await
+        ShareStream::next(self).await
     }
 
     fn cancel(&self) {
-        ReleaseSaveShareStream::cancel(self);
+        ShareStream::cancel(self);
     }
 }
 
@@ -416,6 +415,17 @@ impl LatestStream<BridgeUploadTransfer> {
 }
 
 impl LatestStream<f64> {
+    /// Fill with the shares `source` tells, each under its key, as for a stream of one value,
+    /// whose key is empty.
+    pub fn fed_shares<S: FastStream<Change = ShareChange>>(
+        &self,
+        source: Arc<S>,
+        on_error: impl FnMut(BridgeError, &mut App) + 'static,
+        cx: &App,
+    ) -> LatestFeed<f64> {
+        self.fill(source, |change, _| (change.key, Ok(change.value)), on_error, cx)
+    }
+
     /// Fill with the share of each file in flight its object has moved, by file id.
     pub fn fed(
         &self,

@@ -499,6 +499,61 @@ extension AlbumPageTests {
     }
 
     @objc
+    func testTheLightboxRingFollowsThePicturesReadAndRetryStartsWithNone() async throws {
+        let (library, screen) = try await galleryAlbum()
+        let read = "fetchReleaseImageBytes"
+        let source = AlbumGalleryFixture.sleeve.image
+        library.line.hold(call: read)
+        library.handle.seedReleaseImageFailure(
+            BridgeError.Diagnostic(category: .databaseBusy, detail: "busy")
+        )
+        try await screen.tap(.button(Self.album.title))
+        try await screen.untilSettled()
+
+        // How much of its circle the ring of the shown page fills, the
+        // turning arc's quarter while it has no share.
+        func filled() -> CGFloat? {
+            let ring = screen.views(of: IosProgressRingView.self)
+                .first {
+                    let frame = $0.convert($0.bounds, to: nil)
+                    return screen.window.bounds.contains(CGPoint(x: frame.midX, y: frame.midY))
+                }
+            return ring?.layer.sublayers?.compactMap { $0 as? CAShapeLayer }.last?.strokeEnd
+        }
+        func deliver(_ share: Double) async throws {
+            let stream = try XCTUnwrap(library.handle.pictureReadShares.value[source])
+            stream.deliver([ShareChange(key: Data(), value: share)])
+            try await screen.untilSettled("the ring to show the share") { filled() == share }
+        }
+        func answerReads() async throws {
+            while library.line.handOnHeld(call: read) {
+                try await screen.untilSettled()
+            }
+        }
+
+        XCTAssertEqual(filled(), 0.25)
+        try await deliver(0.4)
+        try await answerReads()
+        XCTAssertNotNil(screen.find(.button("Retry")))
+
+        library.handle.seedReleaseImageFailure(nil)
+        try await screen.tap(.button("Retry"))
+        try await screen.untilSettled()
+        XCTAssertEqual(filled(), 0.25)
+        try await deliver(0.6)
+        try await answerReads()
+        XCTAssertNotNil(screen.find(.image("Sleeve scan")))
+        XCTAssertNil(filled())
+
+        // Each load of the picture followed its read.
+        let followed = library.line.calls.all.filter {
+            $0.name == "feedPictureReadShare" && $0.arguments.hasPrefix("\(source), ")
+        }
+        XCTAssertEqual(followed.count, 2)
+        XCTAssertEqual(followed.first, followed.last)
+    }
+
+    @objc
     func testATapOnTheGalleryDiscogsNoticeOpensItsPage() async throws {
         let page = try XCTUnwrap(URL(string: "https://example.com/discogs"))
         var opened: [URL] = []

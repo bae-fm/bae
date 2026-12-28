@@ -17,6 +17,11 @@ extension ShotScene {
             ),
             lightbox("ios.component.lightbox.embedded-cover", cover: "Embedded:Front"),
             lightbox("ios.component.lightbox.loading", fullSize: .stalls),
+            lightbox(
+                "ios.component.lightbox.loading-share-known",
+                fullSize: .stalls,
+                readShare: 0.4
+            ),
             lightbox("ios.component.lightbox.failed", fullSize: .undecodable),
             lightbox("ios.component.lightbox.failed-details", fullSize: .failsToRead),
             lightbox("ios.component.lightbox.one-image", groups: "Your files:front.jpg"),
@@ -31,13 +36,15 @@ extension ShotScene {
         _ id: String,
         groups: String = BoardGallery.sample,
         cover: String? = nil,
-        fullSize: BoardGallery.FullSize = .loads
+        fullSize: BoardGallery.FullSize = .loads,
+        readShare: Double? = nil
     ) -> ShotScene {
         ShotScene(id: id, frame: .component) {
             galleryStage(
                 groups,
                 cover: cover,
-                fullSize: fullSize
+                fullSize: fullSize,
+                readShare: readShare
             )
         }
     }

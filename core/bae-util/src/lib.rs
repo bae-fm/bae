@@ -19,6 +19,7 @@ pub mod natural_order;
 pub mod open_file_limit;
 pub mod path_text;
 pub mod retry;
+pub mod running_shares;
 pub mod sample_time;
 pub mod search_text;
 pub mod server;

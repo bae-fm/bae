@@ -8,9 +8,9 @@ extension WorkBudgets {
         .picture(.scrollZoomedPicture): 0,
         .picture(.dragBesideZoomedPicture): 0,
         .picture(.dragArrowOverZoomedPicture): 0,
-        // The stage's spinner shows while the picture that was asked for
+        // The stage's ring shows while the picture that was asked for
         // again, or the next one, is on its way. A change from the picture
-        // or the notice to the spinner also lays out the stage's image.
+        // or the notice to the ring also lays out the stage's image.
         .lightbox(.retryZoom): 4,
         .lightbox(.clickForwardArrow): 12,
         .lightbox(.pressForwardArrowKey): 12,
@@ -42,8 +42,8 @@ extension WorkBudgets {
         // A spinner answers once as the list scrolls.
         .coverSheet(.scrollPictures): 1,
         .coverSheet(.pressSpaceWithoutPictures): 0,
-        // The lightbox, its caption and its spinner lay out, and then the
-        // picture lays out in the spinner's place.
+        // The lightbox, its caption and its ring lay out, and then the
+        // picture lays out in the ring's place.
         .coverSheet(.openLightboxWithSpace): 21,
         .coverSheet(.closeEmptiedLightbox): 0,
         .coverSheet(.closeReturnedLightbox): 0,

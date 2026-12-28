@@ -5,21 +5,18 @@ use std::sync::Arc;
 
 use bae_app_base::OpenLibrary;
 use bae_bridge_shared::fast_value_stream::{deliver_until, feed};
+use bae_bridge_shared::share_stream::{share_stream, ShareStream};
 
 use crate::BridgeEditing;
-
-bae_bridge_shared::fast_value_stream! {
-    ReleaseSaveShareStream => f64, change: ReleaseSaveShareChange
-}
 
 #[uniffi::export]
 impl BridgeEditing {
     /// Write the share of its audio each running release save has measured,
     /// from 0 to 1, into a stream keyed by release id. A save that measures no
     /// audio, or is still reading its sheets, has no key.
-    pub fn feed_release_save_shares(&self) -> Arc<ReleaseSaveShareStream> {
+    pub fn feed_release_save_shares(&self) -> Arc<ShareStream> {
         let library = self.library.clone();
-        ReleaseSaveShareStream::over(feed(
+        share_stream(feed(
             self.runtime.clone(),
             |stop, writes| {
                 let feeding = async move { writes(&library).await };

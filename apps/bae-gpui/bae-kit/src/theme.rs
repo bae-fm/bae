@@ -99,7 +99,8 @@ impl GpuiWindowTheme {
         })
     }
 
-    /// Uses a supplied appearance for a shot or test.
+    /// Uses a supplied appearance: a shot's or a test's, or that of a view made again when
+    /// its theme changes.
     pub fn fixed(theme: GpuiTheme, cx: &mut App) -> Entity<Self> {
         cx.new(|_| Self { theme, _subscriptions: Vec::new() })
     }

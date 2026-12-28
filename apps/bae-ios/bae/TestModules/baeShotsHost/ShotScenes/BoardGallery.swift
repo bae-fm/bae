@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import FakeCore
 import Foundation
 
 /// The pictures the gallery boards draw, from the boards' own notation:
@@ -181,10 +182,12 @@ enum BoardGallery {
     /// The image store of a gallery scene: each picture answers with the
     /// design system's scan of its name, but a picture in `stalling`, whose
     /// thumbnail stays a pulsing tile, and a full-size copy as `fullSize`
-    /// says.
+    /// says. The library's read of a picture has got `readShare`, or reports
+    /// none for nil.
     static func store(
         stalling: Set<String> = [],
-        fullSize: FullSize = .loads
+        fullSize: FullSize = .loads,
+        readShare: Double? = nil
     ) -> ImageStore {
         /// Copies bigger than this many pixels are the gallery's pictures;
         /// the strip's thumbnails are smaller.
@@ -225,6 +228,9 @@ enum BoardGallery {
                     let name = id.map { String($0.split(separator: "/").last ?? "") } ?? ""
                     return try BoardArtwork.scanData(named: name, of: "Low Tide Hours")
                 }
+            },
+            feedPictureRead: readShare.map {
+                FakeShareStream.pictureReads(at: $0)
             }
         )
     }

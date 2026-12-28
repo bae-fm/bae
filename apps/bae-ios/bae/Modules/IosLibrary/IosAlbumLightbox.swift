@@ -130,7 +130,7 @@ private struct GalleryPager: View {
 }
 
 /// One gallery item: the picture decoded to fit the screen, which zooms
-/// from core's tiles; the spinner while it loads; and the failure notice
+/// from core's tiles; the progress ring while it loads; and the failure notice
 /// when it does not load or zoom.
 private struct GalleryPage: View {
     @CountsBody(GalleryPage.self)
@@ -166,6 +166,13 @@ private struct GalleryPage: View {
     private var phase = Phase.loading
     @State
     private var turn = ImageTurn(.visible)
+    /// How far core's read of the picture has got, which the ring follows
+    /// while a load runs. A stream takes one feed, so the load after one that
+    /// fed it starts with a new stream, and a Retry starts with no share.
+    @State
+    private var readShare = LatestStream<Double>.pictureReadShare()
+    @State
+    private var readShareFed = false
 
     enum Phase {
         case loading
@@ -184,7 +191,7 @@ private struct GalleryPage: View {
                 .accessibilityHidden(true)
             switch phase {
             case .loading:
-                IosLightboxWait()
+                IosLightboxWait(.followed(readShare.only, turnsWithoutShare: true))
             case .loaded(let fit):
                 IosZoomablePicture(
                     picture: content.tiledSource,
@@ -208,9 +215,12 @@ private struct GalleryPage: View {
         .onChange(of: shown, initial: true) { _, shown in
             turn.set(shown ? .focused : .visible)
         }
-        .task(id: side) {
+        // The task loads for the side it started with. Reading `side` when
+        // it runs, the task for the unlaid page would load beside the task
+        // that the first layout starts.
+        .task(id: side) { [side] in
             retrying.cancel()
-            await load()
+            await load(fitting: side)
         }
         .onDisappear { retrying.cancel() }
         .countsLayout(countsBody)
@@ -225,24 +235,37 @@ private struct GalleryPage: View {
     /// Load the picture again, which builds the picture and its tiles anew.
     private func retry() {
         retrying.replace(counting: commandCount) {
-            await load()
+            await load(fitting: side)
         }
     }
 
-    private func load() async {
+    /// Fill `readShare` while core reads the picture for `slot`; nil when
+    /// core reads nothing for it, as for a picture the store has decoded.
+    private func followRead(in slot: ImageSlot) -> LatestFeed? {
+        if readShareFed {
+            readShare = LatestStream<Double>.pictureReadShare()
+            readShareFed = false
+        }
+        guard images.cachedImage(content, slot: slot) == nil else { return nil }
+        let feed = images.followRead(
+            of: content,
+            slot: slot,
+            into: readShare,
+            bugReporter: bugReports
+        )
+        readShareFed = feed != nil
+        return feed
+    }
+
+    private func load(fitting side: CGFloat) async {
         guard side > 0 else { return }
         phase = .loading
+        let slot = ImageSlot(pointSize: side, fit: .contain, displayScale: displayScale)
+        let feed = followRead(in: slot)
+        defer { feed?.cancel() }
         do {
             guard
-                let fit = try await images.image(
-                    content,
-                    slot: ImageSlot(
-                        pointSize: side,
-                        fit: .contain,
-                        displayScale: displayScale
-                    ),
-                    turn: turn
-                )
+                let fit = try await images.image(content, slot: slot, turn: turn)
             else {
                 logger.warning("No bytes for gallery image \(content.description)")
                 phase = .failed(.noBytes)

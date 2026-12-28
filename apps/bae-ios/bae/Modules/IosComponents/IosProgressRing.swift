@@ -8,7 +8,8 @@ import UIKit
 /// plain share says, or turns its arc, in the accent. SwiftUI places it once,
 /// and a stream's value never reruns SwiftUI's update. It is decoration:
 /// VoiceOver reads nothing for it, and the view it is in names what it stands
-/// for.
+/// for. `onStage` draws it in the dark colours, on the lightbox's stage,
+/// which stays dark in both appearances.
 public struct IosProgressRing: UIViewRepresentable {
     /// How far across the ring is, as far as the system's spinner is.
     public nonisolated static let side: CGFloat = 20
@@ -22,9 +23,11 @@ public struct IosProgressRing: UIViewRepresentable {
     @Environment(\.accessibilityReduceMotion)
     private var reducesMotion
     private let content: RingShare
+    private let onStage: Bool
 
-    public init(_ content: RingShare) {
+    public init(_ content: RingShare, onStage: Bool = false) {
         self.content = content
+        self.onStage = onStage
     }
 
     public func makeUIView(context _: Context) -> IosProgressRingView {
@@ -32,10 +35,8 @@ public struct IosProgressRing: UIViewRepresentable {
     }
 
     public func updateUIView(_ view: IosProgressRingView, context _: Context) {
-        view.color(
-            accent: accent.color(in: colorScheme),
-            scheme: colorScheme
-        )
+        let scheme = onStage ? .dark : colorScheme
+        view.color(accent: accent.color(in: scheme), scheme: scheme)
         view.ring.holdsStill = clockNow != nil
         view.ring.reducesMotion = reducesMotion
         view.ring.show(content)

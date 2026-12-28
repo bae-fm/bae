@@ -479,7 +479,7 @@ async fn release_of(manager: &LibraryManager) -> DbRelease {
 /// The viewer opens the original of the embedded picture a cover is made
 /// from, not a copy.
 #[tokio::test]
-async fn read_cover_picture_of_an_embedded_cover_returns_the_pictures_original() {
+async fn a_slot_past_a_covers_copies_reads_the_embedded_picture_it_is_made_from() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let release = release_of(manager).await;
@@ -499,9 +499,11 @@ async fn read_cover_picture_of_an_embedded_cover_returns_the_pictures_original()
         .await
         .unwrap();
 
-    let picture = manager.read_cover_picture(&release.id).await.unwrap();
+    let image = manager.cover_ref(&release.id).await.unwrap().unwrap();
+    let source = bae_records::GallerySource::Cover(image);
+    let picture = manager.read_gallery_bytes(&release.id, &source, whole(1800)).await.unwrap();
 
-    assert_eq!(picture.as_deref(), Some(b"original picture".as_slice()));
+    assert_eq!(picture, b"original picture");
 }
 
 /// A slot sized to the preview reads the preview, and a larger one the
@@ -611,4 +613,101 @@ async fn a_cropping_slot_of_an_embedded_picture_reads_its_preview() {
     let read = manager.read_gallery_bytes(&release.id, &source, slot).await.unwrap();
 
     assert_eq!(read, preview);
+}
+
+/// The bytes of each stored picture that the share tests read.
+const SHARED_SIZE: usize = 3 * 1024 * 1024;
+
+/// Which stored picture of a release a share test's slot reads.
+enum SharedRead {
+    /// An image file of the release.
+    ImageFile,
+    /// The saved cover's copy.
+    CoverCopy,
+    /// The picture the cover is made from.
+    CoverPicture,
+}
+
+/// Read the picture of `shared` from cloud storage, and check that the read
+/// shares how far it has got and that the share goes as the read ends.
+async fn a_read_from_storage_shares_how_far_it_has_got(shared: SharedRead) {
+    let (test, temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let transfers = test.library.transfers();
+    let storage = connect_test_cloud(&test).await;
+    let scan = vec![7u8; SHARED_SIZE];
+    let release = insert_local_release_with_files(
+        &manager.records,
+        &temp_dir,
+        "scanned",
+        "Scanned",
+        &[("scan.jpg", scan.as_slice())],
+    )
+    .await;
+    store_test_cover(manager, &release.id, &vec![9u8; SHARED_SIZE]).await;
+    finish_bound_uploads(manager).await;
+    transfers.upload_release(&release.id).await.unwrap();
+    transfers.drain_uploads_expecting_work().await.unwrap();
+    let file = release_files(manager, &release.id).await.remove(0);
+    let picture = manager.records.cover_picture(&release.id).await.unwrap().unwrap();
+    let copy = cover_file(manager, &release.id).await;
+    let large = manager
+        .records
+        .cover_copy(&release.id, bae_records::CoverCopy::Large)
+        .await
+        .unwrap()
+        .unwrap();
+    for stored in [file.file, picture.file.id(), copy.id(), large.file.id()] {
+        manager.evict_file_for_test(stored).await.unwrap();
+    }
+    let (source, slot) = match shared {
+        SharedRead::ImageFile => {
+            (bae_records::GallerySource::ReleaseFile { file_id: file.id.clone() }, whole(1800))
+        }
+        SharedRead::CoverCopy => (cover_source(manager, &release.id).await, whole(1000)),
+        SharedRead::CoverPicture => (cover_source(manager, &release.id).await, whole(1800)),
+    };
+
+    // Each read of storage takes one permit, so the picture's read stops
+    // after its first request until the test has seen its share.
+    let gate = std::sync::Arc::new(tokio::sync::Semaphore::new(0));
+    storage.gate_reads(gate.clone()).await;
+    let mut share = manager.watch_gallery_read(&release.id, &source, slot).await.unwrap();
+    assert_eq!(share.share(), None);
+    let following = async {
+        gate.add_permits(1);
+        while share.share().is_none() {
+            share.changed().await.unwrap();
+        }
+        let first = share.share().unwrap();
+        assert!(first < 1.0, "{first}");
+        gate.add_permits(100);
+        share
+    };
+
+    let (read, mut share) =
+        tokio::join!(manager.read_gallery_bytes(&release.id, &source, slot), following);
+
+    assert_eq!(read.unwrap().len(), SHARED_SIZE);
+    assert_eq!(share.share(), None, "the share goes as the read ends");
+}
+
+/// The gallery's source of the release's cover.
+async fn cover_source(manager: &LibraryManager, release_id: &str) -> bae_records::GallerySource {
+    bae_records::GallerySource::Cover(manager.cover_ref(release_id).await.unwrap().unwrap())
+}
+
+#[tokio::test]
+async fn a_read_of_an_image_file_from_storage_shares_how_far_it_has_got() {
+    a_read_from_storage_shares_how_far_it_has_got(SharedRead::ImageFile).await;
+}
+
+#[tokio::test]
+async fn a_read_of_a_covers_copy_from_storage_shares_how_far_it_has_got() {
+    a_read_from_storage_shares_how_far_it_has_got(SharedRead::CoverCopy).await;
+}
+
+#[tokio::test]
+async fn a_read_of_a_covers_picture_from_storage_shares_how_far_it_has_got() {
+    a_read_from_storage_shares_how_far_it_has_got(SharedRead::CoverPicture).await;
 }

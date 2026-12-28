@@ -481,11 +481,16 @@ impl std::fmt::Debug for HttpBodyError {
     }
 }
 
+/// The body of `response`, refused past `max_bytes`. For a response that
+/// states its length, `arrived` hears the share of it that is here each time
+/// that grows.
 pub async fn read_body_capped(
     mut response: reqwest::Response,
     max_bytes: usize,
+    arrived: &(dyn Fn(f64) + Send + Sync),
 ) -> Result<Vec<u8>, HttpBodyError> {
-    if let Some(len) = response.content_length() {
+    let stated = response.content_length();
+    if let Some(len) = stated {
         if len > max_bytes as u64 {
             return Err(HttpBodyError::TooLarge { limit: max_bytes });
         }
@@ -497,6 +502,9 @@ pub async fn read_body_capped(
             return Err(HttpBodyError::TooLarge { limit: max_bytes });
         }
         body.extend_from_slice(&chunk);
+        if let Some(len) = stated.filter(|len| *len > 0) {
+            arrived(body.len() as f64 / len as f64);
+        }
     }
     Ok(body)
 }

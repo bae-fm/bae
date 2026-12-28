@@ -10,11 +10,14 @@ import fm.bae.app.data.ImageStore
 import fm.bae.app.data.LiveValue
 import fm.bae.app.data.LocalImageStore
 import fm.bae.app.data.LocalPictureTileStore
+import fm.bae.app.data.PictureReadFeed
 import fm.bae.app.data.PictureTileStore
 import fm.bae.app.fakecore.FakeAppHandle
+import fm.bae.app.fakecore.FakeShareStream
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumpage.AndroidLightbox
 import fm.bae.app.ui.albumpage.GalleryAccess
+import fm.bae.fastvalues.feed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import uniffi.bae_bridge_albums.BridgePictureName
@@ -31,6 +34,8 @@ import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeGalleryGroupKind
 import uniffi.bae_bridge_shared.BridgeGallerySource
+import uniffi.bae_bridge_shared.BridgePictureSlot
+import uniffi.bae_bridge_shared.ShareChange
 
 /** The release the gallery boards draw, and whose art their pictures show. */
 private const val GALLERY_ALBUM = "Low Tide Hours"
@@ -127,7 +132,7 @@ internal fun boardGallery(
  * A store that draws each picture of a board's gallery as the board does: the art of [GALLERY_ALBUM], its own back,
  * disc or booklet for a scan. A picture named `Source:name` in [never] or in a source of [downloading], but the
  * one the gallery [opens] on, never arrives; one in [failing] fails with core's error, and one in [unreadable] arrives
- * as bytes this phone cannot decode.
+ * as bytes this phone cannot decode. The library's read of a picture has got [readShare], or reports none for null.
  */
 internal fun galleryStore(
     opens: String,
@@ -135,6 +140,7 @@ internal fun galleryStore(
     never: Set<String> = emptySet(),
     failing: Set<String> = emptySet(),
     unreadable: Set<String> = emptySet(),
+    readShare: Double? = null,
 ) = ImageStore(
     fetchReleaseImageBytes = { _, source, _ ->
         val picture = (source as BridgeGallerySource.ReleaseFile).fileId
@@ -142,8 +148,21 @@ internal fun galleryStore(
         if (picture in failing) throw BridgeException.Diagnostic(BridgeErrorCategory.Network, "dns error")
         if (picture in unreadable) byteArrayOf(1, 2, 3) else boardScan(picture.substringAfter(':'), GALLERY_ALBUM)
     },
+    feedPictureRead = readShare?.let(::pictureReadFeed),
     dispatcher = Dispatchers.Unconfined,
 )
+
+/** An image store's feed of picture reads from a library whose read of each picture has got [share]. */
+private fun pictureReadFeed(share: Double): PictureReadFeed {
+    val handle =
+        object : FakeAppHandle() {
+            override fun feedPictureReadShare(
+                source: BridgeCoverImageSource,
+                slot: BridgePictureSlot,
+            ) = FakeShareStream().apply { deliver(listOf(ShareChange(ByteArray(0), share))) }
+        }
+    return { source, slot, stream, scope, reportBug -> stream.feed(handle, source, slot, scope, reportBug) }
+}
 
 /** The gallery on the screen, reading [store], in the state [read] says core's read of the pictures is in. */
 @Composable

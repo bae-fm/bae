@@ -53,6 +53,7 @@ baekit_swift_library(
         "HistoryStore.swift",
         "HostWiring.swift",
         "ImageStore.swift",
+        "ImageStore+Handle.swift",
         "ImageStore+Load.swift",
         "ImportListHandle.swift",
         "ImportListHandle+Fixed.swift",

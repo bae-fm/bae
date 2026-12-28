@@ -4,7 +4,7 @@ use bae_util::test_channels::HANG_GUARD;
 
 /// What the download answers for `url`, asked through the direct transport.
 async fn download(url: &str) -> Result<ImageResponse, RemoteImageError> {
-    send_image_request(&direct_http(), url, "Cover art download").await
+    send_image_request(&direct_http(), url, "Cover art download", &|_| {}).await
 }
 
 /// The image the download gives for `url`, where its host serves one.
@@ -115,7 +115,7 @@ async fn artwork_stalled_body_is_a_timeout() {
     let client = bae_util::http::client_builder().read_timeout(HANG_GUARD).build().unwrap();
     let response = client.get(&url).send().await.unwrap();
     tokio::time::pause();
-    let error = match read_image_response(response).await {
+    let error = match read_image_response(response, &|_| {}).await {
         Err(error) => error,
         Ok(_) => panic!("stalled body should time out"),
     };

@@ -334,3 +334,61 @@ async fn a_download_that_cannot_be_asked_for_is_reported_once() {
     let operations: Vec<_> = bugs.reports().into_iter().map(|(operation, _)| operation).collect();
     assert_eq!(operations, ["Picture download"]);
 }
+
+/// A host that answers one request with `body`'s length and its first half,
+/// then the rest once the returned sender says so, and answers no second
+/// request. Returns its origin.
+async fn half_sending_host(body: Vec<u8>) -> (String, tokio::sync::oneshot::Sender<()>) {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let origin = format!("http://{}", listener.local_addr().unwrap());
+    let (release, released) = tokio::sync::oneshot::channel();
+    bae_util::test_spawn::task(async move {
+        let (mut stream, _) = listener.accept().await.unwrap();
+        let mut request = [0u8; 4096];
+        assert!(stream.read(&mut request).await.unwrap() > 0);
+        let head = format!(
+            "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: {}\r\n\
+             Connection: close\r\n\r\n",
+            body.len()
+        );
+        let (first, rest) = body.split_at(body.len() / 2);
+        stream.write_all(head.as_bytes()).await.unwrap();
+        stream.write_all(first).await.unwrap();
+        released.await.unwrap();
+        stream.write_all(rest).await.unwrap();
+    });
+    (origin, release)
+}
+
+/// Every caller of one address waits on one download, whose share goes to
+/// whoever follows the address, and goes away as the download ends.
+#[tokio::test]
+async fn a_load_that_joins_a_download_shows_its_share() {
+    let body = cover_png();
+    let half = (body.len() / 2) as f64 / body.len() as f64;
+    let (origin, release) = half_sending_host(body.clone()).await;
+    let (store, _store_dir) = test_store().await;
+    let cache = RemoteImageCache::for_test(
+        Http::for_test().serve(bae_catalogs::test_image_host::TEST_IMAGE_HOST, &origin),
+        store,
+        Diagnostics::noop(),
+    );
+    let url = format!("https://{}/cover.png", bae_catalogs::test_image_host::TEST_IMAGE_HOST);
+    let mut share = cache.watch_download(&url);
+    assert_eq!(share.share(), None);
+
+    let following = async {
+        while share.share() != Some(half) {
+            share.changed().await.unwrap();
+        }
+        release.send(()).unwrap();
+    };
+    let (first, joined, ()) =
+        tokio::join!(cache.fetch_required(&url), cache.fetch_required(&url), following);
+
+    assert_eq!(first.unwrap().bytes, body);
+    assert_eq!(joined.unwrap().bytes, body);
+    assert_eq!(share.share(), None);
+}

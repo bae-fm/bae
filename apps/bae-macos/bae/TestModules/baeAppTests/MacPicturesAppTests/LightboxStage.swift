@@ -19,6 +19,12 @@ import Testing
 @MainActor
 struct LightboxStage {
     static let size = NSSize(width: 800, height: 600)
+    /// Core's failure of a read while its database is busy, which the person
+    /// may try again.
+    static let busy = BridgeError.Diagnostic(
+        category: .databaseBusy,
+        detail: "busy"
+    )
 
     let component: HostedComponent
     let handle: FakeAppHandle
@@ -34,7 +40,8 @@ struct LightboxStage {
     /// The pictures `discogsPages` names are Discogs', and each has the page
     /// its data notice opens.
     /// A read of a picture throws `pictureFailure`, and a read of a tile
-    /// `tileFailure`, when given.
+    /// `tileFailure`, when given. With `holdingPictureRead`, a read of a
+    /// picture answers once the test hands it on.
     static func open(
         _ names: [String] = ["front.jpg"],
         discogsPages: [String: URL] = [:],
@@ -44,6 +51,7 @@ struct LightboxStage {
         clock: any Clock<Duration> = ContinuousClock(),
         pictureFailure: BridgeError? = nil,
         tileFailure: BridgeError? = nil,
+        holdingPictureRead: Bool = false,
         _ body: (LightboxStage) async throws -> Void
     ) async throws {
         let handle = FakeAppHandle(
@@ -56,6 +64,9 @@ struct LightboxStage {
         )
         handle.seedReleaseImageFailure(pictureFailure)
         handle.seedPictureTileFailure(tileFailure)
+        if holdingPictureRead {
+            handle.line.hold(call: "fetchReleaseImageBytes")
+        }
         let shown = ShownPictures(names, discogsPages: discogsPages)
         let openedLinks = OpenedLinks()
         try await HostedComponent.hosting(
@@ -95,6 +106,17 @@ struct LightboxStage {
                 )
             ]
         )
+    }
+
+    /// How much of its circle the stage's ring fills, the turning arc's
+    /// quarter while it has no share; nil while the stage shows no ring.
+    var ringFilled: CGFloat? {
+        component.host.firstDescendant(ofType: ProgressRingNSView.self)?
+            .layer?
+            .sublayers?
+            .compactMap { $0 as? CAShapeLayer }
+            .last?
+            .strokeEnd
     }
 
     /// The view that zooms the shown picture; nil while the stage shows no

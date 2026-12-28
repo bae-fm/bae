@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import FakeCore
 import SwiftUI
 
 @testable import Fixtures
@@ -16,6 +17,11 @@ extension ShotScene {
     public static let macLightboxScenes: [ShotScene] = [
         lightbox("mac.component.lightbox.resting"),
         lightbox("mac.component.lightbox.loading", state: .loading),
+        lightbox(
+            "mac.component.lightbox.loading-share-known",
+            state: .loading,
+            readShare: 0.4
+        ),
         lightbox("mac.component.lightbox.failed", state: .failed),
         lightbox(
             "mac.component.lightbox.failed-details",
@@ -182,10 +188,12 @@ extension ShotScene {
 
     /// A store that gives the first image's large copy no bytes when it
     /// `failed` and never answers it while `loading`; its thumbnail and every
-    /// other image have their art at once.
-    private static func lightboxStore(_ state: LightboxImageState)
-        -> ImageStore
-    {
+    /// other image have their art at once. The library's read of a picture
+    /// has got `readShare`, or reports none for nil.
+    private static func lightboxStore(
+        _ state: LightboxImageState,
+        readShare: Double?
+    ) -> ImageStore {
         let first = lightboxImages[0]
         return ImageStore(
             fetchLibraryImageBytes: { ref, slot in
@@ -207,6 +215,9 @@ extension ShotScene {
                     }
                 }
                 return try BoardArtwork.data(named: ref.id)
+            },
+            feedPictureRead: readShare.map {
+                FakeShareStream.pictureReads(at: $0)
             }
         )
     }
@@ -214,13 +225,14 @@ extension ShotScene {
     private static func lightbox(
         _ id: String,
         state: LightboxImageState = .shown,
-        single: Bool = false
+        single: Bool = false,
+        readShare: Double? = nil
     ) -> ShotScene {
         ShotScene(
             id: id,
             size: CGSize(width: 800, height: 640)
         ) {
-            let images = lightboxStore(state)
+            let images = lightboxStore(state, readShare: readShare)
             let load = LightboxImageLoad.withoutLiveText()
             let items = lightboxItems()
             let view = MacLightbox(
@@ -262,6 +274,11 @@ extension ShotScene {
                         guard case .loading = load.phase else { return false }
                         // Every image but the one that never answers.
                         return images.unansweredImages <= 1
+                    },
+                    // Nothing observes a stream's value, so the share is
+                    // waited for where the run loop's idles read it.
+                    isDrawn: { _ in
+                        load.readShare.only.holdsValue == (readShare != nil)
                     }
                 )
             case .failed, .failedWithCauses:

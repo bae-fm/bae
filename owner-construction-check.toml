@@ -1494,7 +1494,7 @@ task_types = [
     "bae_bridge_transfers::screens::streams::TransfersFastValueStream",
     "bae_bridge_playback::screens::TrackBufferedStream",
     "bae_bridge_import::screens::streams::ImportFastValueStream",
-    "bae_bridge_editing::feeds::ReleaseSaveShareStream",
+    "bae_bridge_shared::share_stream::ShareStream",
     "bae_bridge_settings::feeds::BeforeResetDeletionStream",
     "bae_bridge_sync::screens::BridgeStorageSetupStream",
     # One subscriber's watch on the Subsonic server, and on a server's status.
@@ -1723,10 +1723,11 @@ task_types = [
 # unfinished, and a watch on the counts.
 "bae_import::scan_counts::PassCount" = "bae_import::scan_counts::ScanCounter"
 "bae_import::scan_counts::ScanCountsWatch" = "bae_import::scan_counts::ScanCounter"
-# One running release save's share of its audio measured, in the counts while
-# the save holds it, and a watch on every running save's share.
-"bae_import::release_editor::save_measurements::SaveMeasurement" = "bae_import::release_editor::save_measurements::SaveMeasurements"
-"bae_import::release_editor::save_measurements::SaveMeasurementsWatch" = "bae_import::release_editor::save_measurements::SaveMeasurements"
+# One running piece of work's share, in the registry while the work holds it,
+# and a watch on every running share or on one key's.
+"bae_util::running_shares::RunningShare" = "bae_util::running_shares::RunningShares"
+"bae_util::running_shares::SharesWatch" = "bae_util::running_shares::RunningShares"
+"bae_util::running_shares::ShareWatch" = "bae_util::running_shares::RunningShares"
 # Where one pane tells the identification queue which candidate it shows,
 # held while the pane's read lives.
 "bae_import::identification::handle::ShownCandidate" = "bae_import::identification::handle::IdentificationHandle"
@@ -2383,10 +2384,10 @@ task_types = [
 # The process starts the panic worker and receives its drain handle at launch.
 "core/bae-diagnostics/src/panic_reports.rs" = ["report_panics", "install"]
 "core/bae-import/src/release_editor.rs" = ["ReleaseEditor::new"]
-# The counts of the folder scans and of the running release saves each make the
-# channel that their watches and writers share.
+# The counts of the folder scans make the channel that their watches and writers
+# share, as does the registry of running work's shares.
 "core/bae-import/src/scan_counts.rs" = ["ScanCounter::new"]
-"core/bae-import/src/release_editor/save_measurements.rs" = ["SaveMeasurements::new"]
+"core/bae-util/src/running_shares.rs" = ["RunningShares::new"]
 "core/bae-members/src/membership.rs" = ["Membership::new"]
 "core/bae-members/src/profiles.rs" = ["Profiles::new"]
 "core/bae-preferences/src/row.rs" = ["PreferencesRow::new"]
@@ -3518,7 +3519,7 @@ live_query_types = ["coven::LiveQuery", "coven::ReconfigurableLiveQuery", "bae_s
 statement_rows = ["coven::Row"]
 column_values = ["coven::types::FromSql"]
 request_query_types = ["coven::ReconfigurableLiveQuery", "bae_store::live_query::CancellableLiveQuery", "bae_store::live_query::read::LiveRead"]
-value_stream_types = ["coven::TransferWatch", "coven::PassProgressWatch", "bae_transfers::release_transfers::ReleaseTransfersWatch", "bae_bridge::screens::streams::FastValueStream", "bae_bridge_import::screens::streams::ImportFastValueStream", "bae_bridge_transfers::screens::streams::TransfersFastValueStream", "bae_bridge_playback::screens::TrackBufferedStream", "bae_bridge_sync::screens::BridgeStorageSetupStream", "bae_bridge_editing::feeds::ReleaseSaveShareStream", "bae_bridge_settings::feeds::BeforeResetDeletionStream"]
+value_stream_types = ["coven::TransferWatch", "coven::PassProgressWatch", "bae_transfers::release_transfers::ReleaseTransfersWatch", "bae_bridge::screens::streams::FastValueStream", "bae_bridge_import::screens::streams::ImportFastValueStream", "bae_bridge_transfers::screens::streams::TransfersFastValueStream", "bae_bridge_playback::screens::TrackBufferedStream", "bae_bridge_sync::screens::BridgeStorageSetupStream", "bae_bridge_shared::share_stream::ShareStream", "bae_bridge_settings::feeds::BeforeResetDeletionStream"]
 kept_state_types = ["std::sync::Mutex", "tokio::sync::Mutex", "std::cell::RefCell", "std::cell::Cell", "std::sync::OnceLock", "std::cell::OnceCell", "std::sync::atomic::AtomicBool", "std::sync::atomic::AtomicU8", "std::sync::atomic::AtomicU32", "std::sync::atomic::AtomicU64"]
 plumbing = [
     "core/bae-store/src/live_query.rs",

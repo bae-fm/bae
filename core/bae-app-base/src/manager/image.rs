@@ -3,7 +3,8 @@
 use super::*;
 use bae_pictures::{HeldOrigin, PictureOrigin};
 use bae_types::picture_slot::PictureSlot;
-use std::io::{BufReader, Read};
+use bae_util::running_shares::ShareWatch;
+use std::io::BufReader;
 
 /// The bytes each read of a stored picture asks coven for.
 const STORED_READ_BYTES: usize = 256 * 1024;
@@ -12,68 +13,126 @@ const STORED_READ_BYTES: usize = 256 * 1024;
 pub(super) type StoredOrigin =
     HeldOrigin<BufReader<bae_store::BlockingFileReader>, coven::FileLease>;
 
-/// Why reading `what` through a blocking reader of a stored file failed: the
-/// read's own failure when the stream failed, else the reader's.
-fn read_error(what: &str, error: std::io::Error) -> LibraryError {
-    let message = error.to_string();
-    match error.into_inner().map(|source| source.downcast::<coven::FileReadError>()) {
-        Some(Ok(failed)) => LibraryError::file_read(format!("read {what}"), *failed),
-        _ => LibraryError::Storage(format!("read {what}: {message}")),
-    }
+/// The stored picture a gallery slot reads.
+enum GalleryPicture<'a> {
+    /// The copy of a saved cover that covers the slot.
+    CoverCopy(&'a bae_records::ImageRef),
+    /// One of the release's image files, as the release holds it.
+    ReleaseFile(DbFile),
+    /// Another stored picture, `what` naming it in a failure.
+    Stored { what: String, file: coven::FileRef },
 }
 
 impl LibraryManager {
-    /// Bytes of one gallery slot, dispatching the read on its [`GallerySource`]
-    /// so no caller picks the byte source itself. `slot` is the slot that
-    /// draws it. A cover slot reads the copy that covers the slot, and an
-    /// image file's slot its preview; a size above the largest copy (the cover's 1536 pixels, the preview's 384) reads the picture
-    /// itself: the cover's picture
-    /// ([`read_cover_picture`](Self::read_cover_picture)), or the image file
-    /// as the release holds it.
-    /// The gallery carries a cover slot only when a cover exists, so a `Cover`
-    /// with no bytes here is exceptional and surfaces rather than being masked.
+    /// The stored picture the gallery slot of `source` reads, `slot` being
+    /// the slot that draws it. A cover slot reads the copy that covers the
+    /// slot, and an image file's slot its preview; a size above the largest
+    /// copy (the cover's 1536 pixels, the preview's 384) reads the picture
+    /// itself: the picture the cover is made from (the image file it names,
+    /// the embedded picture's original, or the catalog image it keeps as its
+    /// original), or the image file as the release holds it.
+    async fn gallery_picture<'a>(
+        &self,
+        release_id: &str,
+        source: &'a GallerySource,
+        slot: PictureSlot,
+    ) -> Result<GalleryPicture<'a>, LibraryError> {
+        Ok(match source {
+            GallerySource::Cover(image)
+                if slot.pixels <= u32::from(CoverCopy::Large.step().edge()) =>
+            {
+                GalleryPicture::CoverCopy(image)
+            }
+            GallerySource::Cover(image) => {
+                let picture = self.records.cover_picture(&image.id).await?.ok_or_else(|| {
+                    LibraryError::Storage(format!("gallery cover {} has no row", image.id))
+                })?;
+                GalleryPicture::Stored {
+                    what: format!("the picture of {}'s cover", image.id),
+                    file: picture.file,
+                }
+            }
+            GallerySource::ReleaseFile { file_id }
+                if slot.pixels <= u32::from(NewReleasePreview::STEP.edge()) =>
+            {
+                // Every image file is written with its preview.
+                let file = self.records.release_preview_file(file_id).await?.ok_or_else(|| {
+                    LibraryError::Storage(format!("release file {file_id} has no preview"))
+                })?;
+                GalleryPicture::Stored { what: format!("preview of release file {file_id}"), file }
+            }
+            GallerySource::ReleaseFile { file_id } => {
+                GalleryPicture::ReleaseFile(self.release_file(release_id, file_id).await?)
+            }
+            GallerySource::EmbeddedPicture { picture_id } => {
+                let files = self.embedded_picture_files(picture_id).await?;
+                if slot.pixels <= u32::from(NewEmbeddedPreview::STEP.edge()) {
+                    GalleryPicture::Stored {
+                        what: format!("preview of embedded picture {picture_id}"),
+                        file: files.preview,
+                    }
+                } else {
+                    GalleryPicture::Stored {
+                        what: format!("embedded picture {picture_id}"),
+                        file: files.original,
+                    }
+                }
+            }
+        })
+    }
+
+    /// Bytes of one gallery slot, read from where this device has them: the
+    /// local copy, the cache, or the release's storage. The gallery carries a
+    /// cover slot only when a cover exists, so a `Cover` with no bytes here is
+    /// exceptional and surfaces rather than being masked.
     pub async fn read_gallery_bytes(
         &self,
         release_id: &str,
         source: &GallerySource,
         slot: PictureSlot,
     ) -> Result<Vec<u8>, LibraryError> {
-        match source {
-            GallerySource::Cover(image)
-                if slot.pixels <= u32::from(CoverCopy::Large.step().edge()) =>
-            {
-                self.records.read_image_bytes(image, Some(slot), &self.files).await?.ok_or_else(
-                    || {
-                        LibraryError::Storage(format!(
-                            "gallery cover image {} has no bytes",
-                            image.id
-                        ))
-                    },
-                )
-            }
-            GallerySource::Cover(image) => {
-                self.read_cover_picture(&image.id).await?.ok_or_else(|| {
-                    LibraryError::Storage(format!("gallery cover {} has no row", image.id))
-                })
-            }
-            GallerySource::ReleaseFile { file_id }
-                if slot.pixels <= u32::from(NewReleasePreview::STEP.edge()) =>
-            {
-                self.read_release_preview(file_id).await
-            }
-            GallerySource::ReleaseFile { file_id } => {
-                self.load_gallery_image(release_id, file_id).await
-            }
-            GallerySource::EmbeddedPicture { picture_id } => {
-                let files = self.embedded_picture_files(picture_id).await?;
-                let (what, file) = if slot.pixels <= u32::from(NewEmbeddedPreview::STEP.edge()) {
-                    (format!("preview of embedded picture {picture_id}"), &files.preview)
-                } else {
-                    (format!("embedded picture {picture_id}"), &files.original)
-                };
-                Ok(self.records.read_image_file(&what, file, &self.files).await?)
+        match self.gallery_picture(release_id, source, slot).await? {
+            GalleryPicture::CoverCopy(image) => self
+                .records
+                .read_image_bytes(image, Some(slot), &self.files)
+                .await?
+                .ok_or_else(|| {
+                    LibraryError::Storage(format!("gallery cover image {} has no bytes", image.id))
+                }),
+            GalleryPicture::ReleaseFile(file) => self.read_release_file(&file).await,
+            GalleryPicture::Stored { what, file } => {
+                Ok(self.records.read_image_file(&what, &file, &self.files).await?)
             }
         }
+    }
+
+    /// The share of the read of the picture that
+    /// [`read_gallery_bytes`](Self::read_gallery_bytes) reads for the same
+    /// slot, as it moves: the picture's, whoever reads it.
+    pub async fn watch_gallery_read(
+        &self,
+        release_id: &str,
+        source: &GallerySource,
+        slot: PictureSlot,
+    ) -> Result<ShareWatch<coven::FileId>, LibraryError> {
+        match self.gallery_picture(release_id, source, slot).await? {
+            GalleryPicture::CoverCopy(image) => self.watch_library_image_read(image, slot).await,
+            GalleryPicture::ReleaseFile(file) => Ok(self.records.watch_file_read(file.file)),
+            GalleryPicture::Stored { file, .. } => Ok(self.records.watch_file_read(file.id())),
+        }
+    }
+
+    /// The share of the read of the library image `image` for `slot`, as it
+    /// moves.
+    pub async fn watch_library_image_read(
+        &self,
+        image: &bae_records::ImageRef,
+        slot: PictureSlot,
+    ) -> Result<ShareWatch<coven::FileId>, LibraryError> {
+        self.records
+            .watch_image_read(image, slot)
+            .await?
+            .ok_or_else(|| LibraryError::Storage(format!("library image {} has no row", image.id)))
     }
 
     /// The coven files of the embedded picture `picture_id`; every embedded
@@ -87,33 +146,8 @@ impl LibraryManager {
         })
     }
 
-    /// The picture the release's cover is made from, which the viewer opens:
-    /// the image file it names, the embedded picture's original, or the
-    /// catalog image it keeps as its original. `None` when the release has no
-    /// cover.
-    pub async fn read_cover_picture(
-        &self,
-        release_id: &str,
-    ) -> Result<Option<Vec<u8>>, LibraryError> {
-        let Some(mut origin) = self.open_cover_picture(release_id).await? else {
-            return Ok(None);
-        };
-        let what = format!("the picture of {release_id}'s cover");
-        let bytes = self
-            .diagnostics
-            .blocking("read a cover's picture", move || {
-                let mut bytes = Vec::new();
-                origin.read_to_end(&mut bytes).map(|_| bytes)
-            })
-            .await
-            .map_err(|failed| LibraryError::Storage(failed.to_string()))?
-            .map_err(|error| read_error(&what, error))?;
-        Ok(Some(bytes))
-    }
-
     /// The picture the release's cover is made from, opened to be read in
-    /// ranges: the one place that decides which picture a cover opens. `None`
-    /// when the release has no cover.
+    /// ranges. `None` when the release has no cover.
     pub(super) async fn open_cover_picture(
         &self,
         release_id: &str,
@@ -148,29 +182,6 @@ impl LibraryManager {
             ),
             lease,
         ))
-    }
-
-    /// The preview of one of a release's image files, which the device that
-    /// imported the release made from the original. A file with no preview is
-    /// an error: every image file is written with its preview.
-    async fn read_release_preview(&self, file_id: &str) -> Result<Vec<u8>, LibraryError> {
-        let file = self.records.release_preview_file(file_id).await?.ok_or_else(|| {
-            LibraryError::Storage(format!("release file {file_id} has no preview"))
-        })?;
-        let what = format!("preview of release file {file_id}");
-        Ok(self.records.read_image_file(&what, &file, &self.files).await?)
-    }
-
-    /// Bytes of one of a release's image files, read from the local copy when it
-    /// exists here and otherwise downloaded from the release's storage (and
-    /// decrypted). The `ReleaseFile` arm of [`read_gallery_bytes`](Self::read_gallery_bytes).
-    async fn load_gallery_image(
-        &self,
-        release_id: &str,
-        file_id: &str,
-    ) -> Result<Vec<u8>, LibraryError> {
-        let file = self.release_file(release_id, file_id).await?;
-        self.read_release_file(&file).await
     }
 
     /// The file `file_id` of release `release_id`; the release has no such file

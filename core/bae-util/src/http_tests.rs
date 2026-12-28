@@ -64,7 +64,8 @@ async fn read_body_capped_rejects_stream_past_limit() {
     raw_response.extend([0xAB; 129]);
     let response = response_from_raw(raw_response).await;
 
-    let error = read_body_capped(response, 128).await.expect_err("over-limit stream should fail");
+    let error =
+        read_body_capped(response, 128, &|_| {}).await.expect_err("over-limit stream should fail");
 
     assert!(matches!(error, HttpBodyError::TooLarge { limit: 128 }));
 }

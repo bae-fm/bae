@@ -154,7 +154,7 @@ extension CoverLightboxTests {
     {
         try await sheet.component.interact(
             .coverSheet(.openLightboxWithSpace),
-            callNames: ["fetchReleaseImageBytes"]
+            callNames: ["feedPictureReadShare", "fetchReleaseImageBytes"]
         ) {
             try HostedInput.keyEquivalent(.space, in: sheet.host)
         }

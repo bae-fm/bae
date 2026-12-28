@@ -27,6 +27,12 @@ class AndroidLightboxShots : BaeBoardShot() {
         shot("android.component.lightbox.loading", enterMillis = SPINNER_ARC_MILLIS) { Opened(FRONT, never = setOf(FRONT)) }
 
     @Test
+    fun androidComponentLightboxLoadingShareKnown() =
+        shot("android.component.lightbox.loading-share-known", enterMillis = SPINNER_ARC_MILLIS) {
+            Opened(FRONT, never = setOf(FRONT), readShare = 0.4)
+        }
+
+    @Test
     fun androidComponentLightboxFailed() = shot("android.component.lightbox.failed") { Opened(FRONT, unreadable = setOf(FRONT)) }
 
     @Test
@@ -48,7 +54,8 @@ internal fun Opened(
     never: Set<String> = emptySet(),
     failing: Set<String> = emptySet(),
     unreadable: Set<String> = emptySet(),
+    readShare: Double? = null,
 ) = GalleryScene(
-    store = galleryStore(opens, downloading, never, failing, unreadable),
+    store = galleryStore(opens, downloading, never, failing, unreadable, readShare),
     read = LiveValue.Current(boardGallery(groups, cover = cover, selected = opens)),
 )

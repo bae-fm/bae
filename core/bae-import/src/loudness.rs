@@ -7,7 +7,7 @@
 
 pub mod meter;
 
-use crate::release_editor::save_measurements::SaveMeasurement;
+use bae_util::running_shares::RunningShare;
 use std::collections::HashMap;
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
@@ -85,7 +85,7 @@ enum ProgressReport {
     },
     /// The release save that runs the pass, whose measurement is told the
     /// share of the audio measured as its whole percent rises.
-    Save(Arc<SaveMeasurement>),
+    Save(Arc<RunningShare<String>>),
 }
 
 impl LoudnessProgress {
@@ -107,7 +107,7 @@ impl LoudnessProgress {
 
     /// The progress of a release save's pass, whose share `measurement` is
     /// told.
-    fn of_save(measurement: Arc<SaveMeasurement>, scan_total_frames: Option<u64>) -> Self {
+    fn of_save(measurement: Arc<RunningShare<String>>, scan_total_frames: Option<u64>) -> Self {
         Self::reporting(ProgressReport::Save(measurement), scan_total_frames)
     }
 
@@ -159,7 +159,7 @@ impl LoudnessProgress {
             }
             ProgressReport::Save(measurement) => {
                 if let Some(percent) = percent {
-                    measurement.measured(f64::from(percent) / 100.0);
+                    measurement.reached(f64::from(percent) / 100.0);
                 }
             }
         }
@@ -754,7 +754,7 @@ pub(crate) async fn measure_library_tracks(
     audio_segments: &[bae_records::DbAudioSegment],
     tracks: &[&bae_records::DbTrack],
     release_files: &[bae_records::DbFile],
-    measurement: Arc<SaveMeasurement>,
+    measurement: Arc<RunningShare<String>>,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<LoudnessResult, crate::ImportError> {
     let by_id: HashMap<&str, &bae_records::DbFile> =

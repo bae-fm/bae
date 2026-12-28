@@ -52,6 +52,17 @@ impl ImportServiceHandle {
         }
     }
 
+    /// The share of the download that
+    /// [`fetch_remote_image_bytes`](Self::fetch_remote_image_bytes) starts
+    /// with for a slot of `pixels`, as it moves.
+    pub fn watch_remote_image_read(
+        &self,
+        image: &bae_catalogs::remote_image::RemoteImageSet,
+        pixels: u32,
+    ) -> bae_util::running_shares::ShareWatch<String> {
+        self.services.remote_images.watch_download(image.url_covering(pixels))
+    }
+
     /// Fetch what the catalogs of the candidate's link offer its picker and
     /// store it in place of the last fetch's, beside the link the handle
     /// fetched them for. A fetch that fails stores nothing, so the picker

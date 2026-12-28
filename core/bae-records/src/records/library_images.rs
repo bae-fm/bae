@@ -5,6 +5,7 @@ use super::*;
 use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_types::library_image::LibraryImage;
 use bae_types::picture_slot::PictureSlot;
+use bae_util::running_shares::ShareWatch;
 
 /// Why a library image's bytes could not be read: its row could not be read,
 /// or coven could not read its file.
@@ -153,21 +154,45 @@ impl Records {
         image_type: &LibraryImageType,
         files: &coven::FileBudget,
     ) -> Result<Option<LibraryImage>, ImageReadError> {
-        let (picture, what) = match image_type {
-            LibraryImageType::Cover => (
-                self.cover_copy(id, CoverCopy::Large).await?,
-                format!("large copy of {id}'s cover"),
-            ),
-            LibraryImageType::Artist => (self.person_picture(id).await?, format!("image {id}")),
-            LibraryImageType::PersonPicture => {
-                (self.kept_person_picture(id).await?, format!("picture {id}"))
-            }
+        let what = match image_type {
+            LibraryImageType::Cover => format!("large copy of {id}'s cover"),
+            LibraryImageType::Artist => format!("image {id}"),
+            LibraryImageType::PersonPicture => format!("picture {id}"),
         };
-        let Some(picture) = picture else {
+        let Some(picture) = self.library_picture(id, image_type, CoverCopy::Large).await? else {
             return Ok(None);
         };
         let bytes = self.read_image_file(&what, &picture.file, files).await?;
         Ok(Some(LibraryImage { content_type: picture.content_type, bytes }))
+    }
+
+    /// The picture of a library image by its subject id and kind, `copy`
+    /// naming which of a cover's copies; `None` when the library holds no
+    /// such image.
+    async fn library_picture(
+        &self,
+        id: &str,
+        image_type: &LibraryImageType,
+        copy: CoverCopy,
+    ) -> Result<Option<files::LibraryPicture>, DbError> {
+        match image_type {
+            LibraryImageType::Cover => self.cover_copy(id, copy).await,
+            LibraryImageType::Artist => self.person_picture(id).await,
+            LibraryImageType::PersonPicture => self.kept_person_picture(id).await,
+        }
+    }
+
+    /// The share of the read of the file that
+    /// [`read_image_bytes`](Self::read_image_bytes) reads for `image` in
+    /// `slot`, as it moves; `None` when the library holds no such image.
+    pub async fn watch_image_read(
+        &self,
+        image: &ImageRef,
+        slot: PictureSlot,
+    ) -> Result<Option<ShareWatch<coven::FileId>>, DbError> {
+        let copy = CoverCopy::covering(slot.pixels);
+        let picture = self.library_picture(&image.id, &image.image_type, copy).await?;
+        Ok(picture.map(|picture| self.watch_file_read(picture.file.id())))
     }
 
     /// The bytes of the image file `file`, which `what` names, read in one
@@ -179,7 +204,7 @@ impl Records {
         files: &coven::FileBudget,
     ) -> Result<Vec<u8>, ImageReadError> {
         let lease = bae_store::lease_one(files).await;
-        self.store.read_file(file, &lease).await.map_err(|error| ImageReadError::FileRead {
+        self.read_whole_file(file, &lease).await.map_err(|error| ImageReadError::FileRead {
             operation: format!("read {what}"),
             error: Box::new(error),
         })

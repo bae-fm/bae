@@ -9,8 +9,8 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
 use gpui::{
-    div, px, radians, svg, App, IntoElement, ParentElement, Pixels, RenderOnce, SharedString,
-    Styled, Svg, Task, TimedTransformation, Transformation, Window,
+    div, px, radians, svg, AnyElement, App, IntoElement, ParentElement, Pixels, RenderOnce,
+    SharedString, Styled, Svg, Task, TimedTransformation, Transformation, Window,
 };
 
 use crate::{progress_indicator, shot_elements::shown_text, MotionSettings};
@@ -81,27 +81,41 @@ impl RenderOnce for GpuiSpinner {
             .flex_shrink_0()
             .text_color(self.theme.color(GpuiThemeColor::TEXT_PRIMARY));
         let spokes = turning(spokes, window, cx);
-        let (name, shown) = match self.label {
+        match self.label {
             SpinnerLabel::Shown(name) => {
-                let words = GpuiThemeTextStyle::DETAIL
-                    .styled_div(true)
-                    .min_w_0()
-                    .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shown_text(name.clone(), cx));
-                (name, Some(words))
+                named_wait("spinner-indicator", name, spokes, self.theme, cx)
             }
-            SpinnerLabel::Spoken(name) => (name, None),
-            SpinnerLabel::Unread => return spokes.into_any_element(),
-        };
-
-        div()
-            .flex()
-            .items_center()
-            .gap(ThemeSpace::RELATED)
-            .child(progress_indicator("spinner-indicator", name, None, spokes, cx))
-            .children(shown)
-            .into_any_element()
+            SpinnerLabel::Spoken(name) => div()
+                .flex()
+                .items_center()
+                .child(progress_indicator("spinner-indicator", name, None, spokes, cx))
+                .into_any_element(),
+            SpinnerLabel::Unread => spokes.into_any_element(),
+        }
     }
+}
+
+/// A wait's `mark`, a spinner or a ring, with the words beside it that say what the app is
+/// doing, which a screen reader calls the mark too.
+pub fn named_wait(
+    id: &'static str,
+    words: SharedString,
+    mark: impl IntoElement,
+    theme: GpuiTheme,
+    cx: &App,
+) -> AnyElement {
+    let shown = GpuiThemeTextStyle::DETAIL
+        .styled_div(true)
+        .min_w_0()
+        .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+        .child(shown_text(words.clone(), cx));
+    div()
+        .flex()
+        .items_center()
+        .gap(ThemeSpace::RELATED)
+        .child(progress_indicator(id, words, None, mark, cx))
+        .child(shown)
+        .into_any_element()
 }
 
 /// `drawing` turning as a spinner does: steadily, once in 800 ms, in eight steps over 2.4 s

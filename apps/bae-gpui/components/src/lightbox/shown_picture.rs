@@ -6,11 +6,12 @@ use std::{rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     diagnostics::AppBug,
     theme::{GpuiTheme, GpuiThemeColor},
-    BridgePictureFit, BridgePictureTiles, BridgePictureTurn,
+    BridgeError, BridgePictureFit, BridgePictureTiles, BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{
     ImageContent, ImageCore, ImageResult, ImageStore, LightboxFailure, PictureTileSource,
 };
+use bae_gpui_bae_kit_store::{LatestFeed, LatestSource, LatestStream};
 use bae_gpui_bae_kit_views::{css_shadow, view_work_counter::ViewWorkCounter};
 use bae_gpui_services::artwork::PictureTextReader;
 use gpui::{
@@ -51,6 +52,11 @@ pub(super) struct ShownPicture<H> {
     source: ImageContent,
     /// Asked once the picture's view knows its size, and again for each other size of it.
     load: Option<PictureLoad<H>>,
+    /// How far the library's read of the picture has got, for the stage's ring: one stream for
+    /// the picture's whole life, which holds a share while a load fetches.
+    share: LatestStream<f64>,
+    /// Fills `share` while the picture loads.
+    share_feed: Option<LatestFeed<f64>>,
     /// None while the picture is fitted.
     zoom: Option<Zoom>,
     /// Where the pointer last was while it drags the picture.
@@ -74,6 +80,8 @@ impl<H: ImageCore> ShownPicture<H> {
         Self {
             source,
             load: None,
+            share: LatestStream::default(),
+            share_feed: None,
             zoom: None,
             drag: None,
             tiles: None,
@@ -86,6 +94,11 @@ impl<H: ImageCore> ShownPicture<H> {
     /// The text the person selected in the picture.
     pub(super) fn selected_text(&self) -> Option<String> {
         self.text.selected()
+    }
+
+    /// The share of the library's read of the picture, which the stage's ring follows.
+    pub(super) fn share(&self) -> LatestSource<f64> {
+        self.share.only()
     }
 
     pub(super) fn shows(&self, source: &ImageContent) -> bool {
@@ -107,12 +120,24 @@ impl<H: ImageCore> ShownPicture<H> {
         let receive = Self::answered;
         let load =
             PictureLoad::ask_after(earlier, images, source, side, fit, scale, turn, cx, receive);
+        // The feed of the load before goes first: dropping it clears the stream.
+        self.share_feed = None;
+        if load.loading() {
+            let pixels = ImageStore::<H>::pixel_width(side.into(), scale);
+            let report_bug = self.report_bug.clone();
+            let failed = move |error: BridgeError, _: &mut App| {
+                report_bug(AppBug::of_error("The picture's read share feed failed", &error));
+            };
+            self.share_feed =
+                images.follow_read(&self.source, pixels, fit, &self.share, failed, cx);
+        }
         self.load = Some(load);
     }
 
     fn answered(&mut self, answer: ImageResult, cx: &mut Context<Self>) {
         let load = self.load.as_mut().expect("only the picture asked for answers");
         load.answer(answer);
+        self.share_feed = None;
         if let Some(failure) = load.lightbox_failure() {
             tracing::warn!(?failure, picture = ?self.source, "Lightbox picture failed");
         }
@@ -121,7 +146,11 @@ impl<H: ImageCore> ShownPicture<H> {
     }
 
     pub(super) fn retry(&mut self, cx: &mut Context<Self>) {
+        // The stream stays, which the stage's ring follows; it holds no share, as each load
+        // drops its feed with its answer.
+        let share = self.share.clone();
         *self = Self::new(self.source.clone(), self.text.reader(), self.report_bug.clone());
+        self.share = share;
         cx.emit(Changed);
         cx.notify();
     }

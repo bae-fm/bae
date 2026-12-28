@@ -8,6 +8,8 @@ Clicking anywhere that is not the picture, a thumbnail, an arrow, the notice or 
 
 Live Text reads the shown picture, and the person selects its words by dragging across them: `text` gives those words and `textBox` where they are.
 
-`state`: `loading`, the spinner named by Loading the image…, or `failed`, the centred notice Could not load the image with Retry; `details` adds Details for a failure with causes behind it, such as a zoom whose tiles core could not read. The folder's lightbox is one group named Images.
+`state`: `loading`, the progress ring beside Loading the image…, or `failed`, the centred notice Could not load the image with Retry; `details` adds Details for a failure with causes behind it, such as a zoom whose tiles core could not read. The folder's lightbox is one group named Images.
+
+While loading, the ring fills as far as `share` (0 to 1) of the picture's file has been read, from the library's cloud or from a catalog, and turns without one, as for a file this computer has and for a folder's picture.
 
 **In the code:** macOS: `MacLightbox` (`apps/bae-macos/bae/Modules/MacComponents/MacLightbox.swift`).

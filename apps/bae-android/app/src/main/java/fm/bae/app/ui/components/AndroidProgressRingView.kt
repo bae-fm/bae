@@ -91,7 +91,8 @@ class AndroidProgressRingView(
     private val end = PixelGlide(::placeEnd)
 
     /** The share the stroke shows; null while the ring is empty or turns. */
-    private var share: Double? = null
+    var share: Double? = null
+        private set
     private var turnsWithoutShare = false
     private var turns = false
     private var shown = false

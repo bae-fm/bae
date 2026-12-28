@@ -60,8 +60,9 @@ async fn read_gallery(http: &Http, url: &str) -> Result<Vec<RemoteCover>, Remote
     let Some(response) = send_artwork_request(http, url, "Cover Art Archive gallery").await? else {
         return Ok(Vec::new());
     };
-    let bytes =
-        bae_util::http::read_body_capped(response, 4 * 1024 * 1024).await.map_err(|error| {
+    let bytes = bae_util::http::read_body_capped(response, 4 * 1024 * 1024, &|_| {})
+        .await
+        .map_err(|error| {
             super::fetch::artwork_body_error(error, "Failed to read Cover Art Archive gallery")
         })?;
     parse_gallery(&bytes)

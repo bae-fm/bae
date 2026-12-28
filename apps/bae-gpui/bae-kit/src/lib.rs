@@ -136,6 +136,7 @@ pub use bae_bridge_shared::bridge_discogs_api_notice;
 pub use bae_bridge_shared::bridge_discogs_data_notice;
 pub use bae_bridge_shared::from_app::{entered_name_is_blank, path as path_from_bytes, path_bytes};
 pub use bae_bridge_shared::lists::view::{BridgeRowsOnScreen, Visible, WindowSpan};
+pub use bae_bridge_shared::share_stream::{ShareChange, ShareStream};
 pub use bae_bridge_shared::{bridge_catalog_apply_step_line, BridgeCatalogApplyStep};
 pub use bae_bridge_shared::{
     bridge_catalog_name, bridge_edition_terms, bridge_medium_label, BridgeBootstrapState,
@@ -178,7 +179,7 @@ pub use bae_bridge_albums::{
 };
 pub use bae_bridge_editing::{
     BridgeEditing, BridgeReleaseEditForm, BridgeReleaseEditHead, BridgeReleaseEditSaved,
-    BridgeReleaseImage, ReleaseSaveShareChange, ReleaseSaveShareStream,
+    BridgeReleaseImage,
 };
 pub use bae_bridge_import::{bridge_candidate_key_text, bridge_reidentify_key};
 pub use bae_bridge_import::{

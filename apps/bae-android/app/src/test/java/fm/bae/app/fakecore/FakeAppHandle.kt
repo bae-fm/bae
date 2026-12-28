@@ -42,11 +42,19 @@ import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import uniffi.bae_bridge_shared.BridgeSortCriterion
 import uniffi.bae_bridge_shared.BridgeTrackList
 import uniffi.bae_bridge_shared.BridgeWorkSummary
+import uniffi.bae_bridge_shared.ShareStream
 
 internal val personPictureJpeg by lazy { TestImages.jpeg(64) }
 
 /** A bridge call a test fake doesn't fake: fail naming it. */
 internal fun unfaked(method: String): Nothing = throw AssertionError("the test reached $method, which its fake doesn't fake")
+
+/** A picture read the app followed: what it read, in which slot, and the stream of its share. */
+internal class FakePictureRead(
+    val source: BridgeCoverImageSource,
+    val slot: BridgePictureSlot,
+    val shares: FakeShareStream,
+)
 
 /**
  * The bridge handle the Android tests run against. It implements every call of
@@ -265,6 +273,18 @@ internal open class FakeAppHandle(
         source: BridgeGallerySource,
         slot: BridgePictureSlot,
     ): ByteArray = ReleaseGalleryPictures.bytes(pictureNamed(source))
+
+    override fun feedPictureReadShare(
+        source: BridgeCoverImageSource,
+        slot: BridgePictureSlot,
+    ): ShareStream {
+        val stream = FakeShareStream()
+        pictureReads += FakePictureRead(source, slot, stream)
+        return stream
+    }
+
+    /** Each picture read whose share the app has followed, oldest first, with the stream that tells it. */
+    val pictureReads = mutableListOf<FakePictureRead>()
 
     override suspend fun pictureTiles(source: BridgeCoverImageSource): BridgePictureTiles =
         ReleaseGalleryPictures.tiles(pictureNamed((source as BridgeCoverImageSource.ReleaseImage).source))

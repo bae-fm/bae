@@ -10,8 +10,8 @@ use bae_gpui_bae_kit::{
     BridgePictureSlot, BridgePictureTiles, BridgePictureTurn, BridgePictureTurnSignal,
     DecodeAdmission, ImageDecodeQueue, ImageLoader,
 };
-use bae_gpui_bae_kit_store::{PendingAnswer, UnansweredCount};
-use gpui::{BackgroundExecutor, Context, RenderImage, Task};
+use bae_gpui_bae_kit_store::{LatestFeed, LatestStream, PendingAnswer, UnansweredCount};
+use gpui::{App, BackgroundExecutor, Context, RenderImage, Task};
 use tokio::sync::watch;
 
 use crate::{image_content::ImageKey, ImageContent, ImageCore, PictureTileKey};
@@ -137,6 +137,23 @@ impl<H> Store<H> {
 }
 
 impl<H: ImageCore> ImageStore<H> {
+    /// Fill `share` with how far the library's read of `content` for a slot of `pixels` that
+    /// shows it as `fit` says has got, until the returned feed is dropped. None for content no
+    /// viewer shows large.
+    pub fn follow_read(
+        &self,
+        content: &ImageContent,
+        pixels: u32,
+        fit: BridgePictureFit,
+        share: &LatestStream<f64>,
+        on_error: impl FnMut(BridgeError, &mut App) + 'static,
+        cx: &App,
+    ) -> Option<LatestFeed<f64>> {
+        let source = content.tiled_source()?.clone();
+        let shares = self.0.core.feed_picture_read_share(source, BridgePictureSlot { pixels, fit });
+        Some(share.fed_shares(shares, on_error, cx))
+    }
+
     /// Register demand before the caller gives control back to the executor.
     pub fn request(
         &self,

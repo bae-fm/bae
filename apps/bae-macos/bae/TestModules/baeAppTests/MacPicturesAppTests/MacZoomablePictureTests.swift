@@ -417,7 +417,9 @@ extension MacZoomablePictureTests {
 
             try await stage.component.interact(
                 .lightbox(.resizeZoomedWindow),
-                callNames: ["fetchReleaseImageBytes"]
+                callNames: [
+                    "feedPictureReadShare", "fetchReleaseImageBytes",
+                ]
             ) {
                 stage.window.setContentSize(NSSize(width: 1000, height: 750))
                 try await stage.taken()
@@ -475,7 +477,9 @@ extension MacZoomablePictureTests {
 
             try await stage.component.interact(
                 .lightbox(.showNextAfterZoom),
-                callNames: ["fetchReleaseImageBytes"]
+                callNames: [
+                    "feedPictureReadShare", "fetchReleaseImageBytes",
+                ]
             ) {
                 try stage.press(.rightArrow)
             }

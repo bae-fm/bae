@@ -8,6 +8,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.exifinterface.media.ExifInterface
 import fm.bae.app.BaeLogger
 import fm.bae.app.OpenLibraryHandle
+import fm.bae.fastvalues.LatestFeed
+import fm.bae.fastvalues.LatestStream
+import fm.bae.fastvalues.feed
 import fm.bae.screensubscription.AnsweringCall
 import fm.bae.screensubscription.UnansweredReads
 import fm.bae.screensubscription.awaitAnswer
@@ -22,6 +25,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import uniffi.bae_bridge_shared.BridgeCoverImageSource
+import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeGallerySource
 import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeLibraryImageType
@@ -148,6 +152,16 @@ private const val DECODE_WIDTH = 3
 @OptIn(ExperimentalCoroutinesApi::class)
 fun boundedDecodeDispatcher(): CoroutineDispatcher = Dispatchers.Default.limitedParallelism(DECODE_WIDTH)
 
+/** Fills a stream with how far core's read of the picture a viewer shows from a source in a slot has got. */
+typealias PictureReadFeed =
+    (
+        BridgeCoverImageSource,
+        BridgePictureSlot,
+        LatestStream<Double>,
+        CoroutineScope,
+        (BridgeException) -> Unit,
+    ) -> LatestFeed
+
 /**
  * The app's image pipeline: bytes → decode at the slot's pixel size through a bounded
  * decode queue, which starts the highest turn first → one bounded decoded cache →
@@ -181,6 +195,8 @@ class ImageStore(
     private val fetchSourcePictureBytes: suspend (address: String) -> ByteArray = { throw ImageStoreUnavailable() },
     /** Bytes of the cover a catalog serves at an address, or null when the address serves no image. */
     private val fetchCatalogCoverBytes: suspend (url: String) -> ByteArray? = { throw ImageStoreUnavailable() },
+    /** Fills a stream with how far core's read of a picture a viewer shows has got; null with no core to ask. */
+    private val feedPictureRead: PictureReadFeed? = null,
     /** What the decoded cache holds at most, in bitmap bytes. */
     decodedBudget: Int = DECODED_IMAGE_BUDGET,
     /** Where fetches and decodes run. Injected so tests drive them on their own
@@ -200,6 +216,9 @@ class ImageStore(
         fetchAvatarBytes = { handle.settingsArea.avatar(it) },
         fetchSourcePictureBytes = { handle.peopleArea.sourcePictureBytes(it) },
         fetchCatalogCoverBytes = { handle.peopleArea.fetchCatalogCoverBytes(it) },
+        feedPictureRead = { source, slot, share, scope, reportBug ->
+            share.feed(handle, source, slot, scope, reportBug)
+        },
         dispatcher = dispatcher,
         reads = reads,
     )
@@ -264,6 +283,21 @@ class ImageStore(
             }
         decoded.put(key, bitmap)
         return bitmap
+    }
+
+    /**
+     * Fill [share] with how far core's read of [content] for [size] has got, pulled in [scope] until the returned feed
+     * is cancelled. Null for content no viewer shows large, and with no core to ask.
+     */
+    fun followRead(
+        content: ImageContent,
+        size: DecodeSize.Slot,
+        share: LatestStream<Double>,
+        scope: CoroutineScope,
+        reportBug: (BridgeException) -> Unit,
+    ): LatestFeed? {
+        val source = content.tiledSource ?: return null
+        return feedPictureRead?.invoke(source, size.slot, share, scope, reportBug)
     }
 
     /**

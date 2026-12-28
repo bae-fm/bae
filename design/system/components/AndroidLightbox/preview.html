@@ -1,4 +1,4 @@
-<!-- @dsCard section="Android" group="Album page" height=9300 -->
+<!-- @dsCard section="Android" group="Album page" height=10400 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>AndroidLightbox</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap"></head>
@@ -14,6 +14,7 @@
     W('Spread shown', h(B.AndroidLightbox, { selected: 'Your files:booklet.jpg' })),
     W('Embedded cover', h(B.AndroidLightbox, { groups: 'Your files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back', selected: 'Embedded:Front', cover: 'Embedded:Front' })),
     W('Loading', h(B.AndroidLightbox, { state: 'loading' })),
+    W('Loading, share known', h(B.AndroidLightbox, { state: 'loading', share: 0.4 })),
     W('Failed', h(B.AndroidLightbox, { state: 'failed', final: true })),
     W('Failed, Details', h(B.AndroidLightbox, { state: 'failed', details: true })),
     W('One image', h(B.AndroidLightbox, { groups: 'Your files:front.jpg' }))));

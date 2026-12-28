@@ -309,6 +309,13 @@
             try await pictures.tile(source: source, level: level, x: x, y: y)
         }
 
+        public override func feedPictureReadShare(
+            source: BridgeCoverImageSource,
+            slot: BridgePictureSlot
+        ) -> ShareStream {
+            pictures.readShare(source: source, slot: slot)
+        }
+
         public override func feedActivityBars() -> FastValueStream {
             fakeSync.feedActivityBars()
         }
@@ -410,6 +417,18 @@
     }
 
     extension FakeAppHandle {
+        /// The stream of the newest read the app follows of each picture,
+        /// which a test delivers the read's share to.
+        public var pictureReadShares:
+            Recorded<[BridgeCoverImageSource: FakeShareStream]>
+        { pictures.readShares }
+
+        /// Each read of a release's picture from now on throws `error`, or
+        /// answers again for nil.
+        public func seedReleaseImageFailure(_ error: BridgeError?) {
+            pictures.releaseImageFailure.change { $0 = error }
+        }
+
         #if os(macOS)
             public func seedReleaseEditing(_ area: FakeReleaseEditing) {
                 precondition(
@@ -428,12 +447,6 @@
             /// or answers again for nil.
             public func seedLibraryImageFailure(_ error: BridgeError?) {
                 pictures.libraryImageFailure.change { $0 = error }
-            }
-
-            /// Each read of a release's picture from now on throws `error`,
-            /// or answers again for nil.
-            public func seedReleaseImageFailure(_ error: BridgeError?) {
-                pictures.releaseImageFailure.change { $0 = error }
             }
 
             /// Each read of a picture's tile from now on throws `error`, or
@@ -533,6 +546,20 @@
         let libraryImageFailure = Recorded<BridgeError?>(nil)
         let releaseImageFailure = Recorded<BridgeError?>(nil)
         let tileFailure = Recorded<BridgeError?>(nil)
+        let readShares = Recorded<[BridgeCoverImageSource: FakeShareStream]>(
+            [:]
+        )
+
+        /// The stream of the share of a read the app follows.
+        func readShare(
+            source: BridgeCoverImageSource,
+            slot: BridgePictureSlot
+        ) -> ShareStream {
+            line.record("feedPictureReadShare", "\(source), \(slot)")
+            let stream = FakeShareStream(line: line)
+            readShares.change { $0[source] = stream }
+            return stream
+        }
 
         /// A cover or portrait the app draws: the fake answers with the one
         /// picture its test gave, or with none.

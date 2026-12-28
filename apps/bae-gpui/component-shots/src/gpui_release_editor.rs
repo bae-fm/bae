@@ -14,7 +14,7 @@ use bae_gpui_bae_kit::{
     BridgeReleaseArea, BridgeReleaseRecord, BridgeReleaseStatus, BridgeSourceAudioDescriptor,
     BridgeSourceAudioLayout, BridgeSourceAudioSummary, BridgeTrackArtistDisplay,
     BridgeTrackAudition, BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow,
-    BridgeTrackTableRun, BridgeTrackTableSide, RecordingBugReporter, ReleaseSaveShareChange,
+    BridgeTrackTableRun, BridgeTrackTableSide, RecordingBugReporter, ShareChange,
 };
 use bae_gpui_bae_kit_services::{album_search_rows, ImageContent, ImageStore};
 use bae_gpui_bae_kit_store::{LatestSource, LatestStream, PulledValues, UnansweredCount};
@@ -367,7 +367,7 @@ fn actions(row: Row, measured: Option<LatestSource<f64>>) -> ReleaseEditorAction
 /// The share of a save that has measured 40% of the release's audio.
 fn measured_share(window: &mut Window, cx: &mut App) -> LatestSource<f64> {
     let shown = window.use_keyed_state("release-save-share", cx, |_, cx| {
-        let change = ReleaseSaveShareChange { key: b"release".to_vec(), value: Some(0.4) };
+        let change = ShareChange { key: b"release".to_vec(), value: Some(0.4) };
         let (stream, feed) = LatestStream::feed(
             Answered::new(vec![change]),
             |change| (change.key, change.value),

@@ -59,7 +59,7 @@
     if (props.state) shown.missing = true;
     return h('div', { className: 'bae-a-screen bae-a-lightbox', role: 'dialog', 'aria-label': shown.name },
       h('span', { className: 'bae-a-lightbox-close' }, h(AndroidIconButton, { icon: 'close', label: 'Close', tone: 'onfill' })),
-      props.state === 'loading' ? h('div', { className: 'bae-a-lightbox-wait' }, h(AndroidSpinner, { onfill: true }), h('span', { className: 'bae-a-lightbox-secondary' }, 'Loading the image…'))
+      props.state === 'loading' ? h('div', { className: 'bae-a-lightbox-wait' }, h(AndroidProgressRing, { value: props.share, turns: props.share == null, stage: true, size: 24 }), h('span', { className: 'bae-a-lightbox-secondary' }, 'Loading the image…'))
         : props.state === 'failed' ? h(AndroidNotice, { layout: 'centered', quiet: true, stage: true, tone: 'danger', title: 'Could not load image', secondary: props.details ? 'Details' : null, action: props.final ? null : 'Retry' })
         : h('div', { style: { width: 412, height: 412 / shown.ratio } }, h(Artwork, { title: shown.image, label: shown.name, className: 'bae-gs-fill', radius: 0 })),
       h('div', { className: 'bae-a-lightbox-foot' }, h(AndroidLightboxCaption, { label: shown.name, discogs: props.discogs }), model.count < 2 ? null : h(GalleryStrip, { platform: 'android', model: model, height: 44 })));

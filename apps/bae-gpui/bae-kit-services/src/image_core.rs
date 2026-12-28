@@ -3,9 +3,21 @@ use std::{future::Future, sync::Arc};
 use bae_gpui_bae_kit::{
     AppHandle, BridgeCoverImageSource, BridgeError, BridgeGallerySource, BridgeImageRef,
     BridgePictureSlot, BridgePictureTiles, BridgePictureTurnSignal, BridgeRemoteImageSet,
+    ShareChange, ShareStream,
 };
+use bae_gpui_bae_kit_store::FastStream;
 
 pub trait ImageCore: Send + Sync + 'static {
+    type ReadShares: FastStream<Change = ShareChange>;
+
+    /// How far the read of the picture a viewer shows from `source` in `slot` has got, from 0 to
+    /// 1, as core writes it.
+    fn feed_picture_read_share(
+        self: &Arc<Self>,
+        source: BridgeCoverImageSource,
+        slot: BridgePictureSlot,
+    ) -> Arc<Self::ReadShares>;
+
     fn fetch_library_image_bytes(
         self: &Arc<Self>,
         image: BridgeImageRef,
@@ -58,6 +70,16 @@ pub trait ImageCore: Send + Sync + 'static {
 }
 
 impl ImageCore for AppHandle {
+    type ReadShares = ShareStream;
+
+    fn feed_picture_read_share(
+        self: &Arc<Self>,
+        source: BridgeCoverImageSource,
+        slot: BridgePictureSlot,
+    ) -> Arc<ShareStream> {
+        AppHandle::feed_picture_read_share(self, source, slot)
+    }
+
     async fn fetch_library_image_bytes(
         self: &Arc<Self>,
         image: BridgeImageRef,

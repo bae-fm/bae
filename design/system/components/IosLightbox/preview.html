@@ -1,4 +1,4 @@
-<!-- @dsCard section="iOS" group="Album page" height=6500 -->
+<!-- @dsCard section="iOS" group="Album page" height=7100 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>IosLightbox</title></head>
@@ -16,6 +16,7 @@
     W('Spread shown', h(B.IosLightbox, { height: 520, selected: 'Your files:booklet.jpg' })),
     W('Embedded cover', h(B.IosLightbox, { height: 520, groups: 'Your files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back', selected: 'Embedded:Front', cover: 'Embedded:Front' })),
     W('Loading', h(B.IosLightbox, { height: 520, state: 'loading' })),
+    W('Loading, share known', h(B.IosLightbox, { height: 520, state: 'loading', share: 0.4 })),
     W('Failed', h(B.IosLightbox, { height: 520, state: 'failed', final: true })),
     W('Failed, Details', h(B.IosLightbox, { height: 520, state: 'failed', details: true })),
     W('One image', h(B.IosLightbox, { height: 520, groups: 'Your files:front.jpg' })),

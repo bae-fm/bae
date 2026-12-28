@@ -1,6 +1,7 @@
 package fm.bae.app.fakecore
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.channels.Channel
 import uniffi.bae_bridge.BridgeFastValue
 import uniffi.bae_bridge.BridgeFastValueChange
 import uniffi.bae_bridge.FastValueStream
@@ -36,6 +37,8 @@ import uniffi.bae_bridge_settings.DeviceStorageSubscription
 import uniffi.bae_bridge_settings.InvitesSubscription
 import uniffi.bae_bridge_settings.RecordedStorageSubscription
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.ShareChange
+import uniffi.bae_bridge_shared.ShareStream
 import uniffi.bae_bridge_sync.BridgeDownloadQueueActivity
 import uniffi.bae_bridge_sync.BridgeMetadataActivity
 import uniffi.bae_bridge_sync.BridgeSyncIndicator
@@ -53,6 +56,7 @@ import uniffi.bae_bridge_transfers.TransfersFastValueStream
 import uniffi.bae_bridge_playback.NoHandle as PlaybackNoHandle
 import uniffi.bae_bridge_playlists.NoHandle as PlaylistsNoHandle
 import uniffi.bae_bridge_settings.NoHandle as SettingsNoHandle
+import uniffi.bae_bridge_shared.NoHandle as SharedNoHandle
 import uniffi.bae_bridge_sync.NoHandle as SyncNoHandle
 import uniffi.bae_bridge_transfers.NoHandle as TransfersNoHandle
 
@@ -95,6 +99,21 @@ internal class FakeTransfersFastValueStream : TransfersFastValueStream(Transfers
 
     override fun cancel() {
         cancelled.complete(Unit)
+    }
+}
+
+/** A stream of the shares a test delivers to it: a pull waits until the test delivers or the stream is cancelled. */
+internal class FakeShareStream : ShareStream(SharedNoHandle) {
+    private val delivered = Channel<List<ShareChange>>(Channel.UNLIMITED)
+
+    fun deliver(changes: List<ShareChange>) {
+        delivered.trySend(changes)
+    }
+
+    override suspend fun next(): List<ShareChange> = delivered.receiveCatching().getOrNull() ?: throw BridgeException.Cancelled()
+
+    override fun cancel() {
+        delivered.close()
     }
 }
 

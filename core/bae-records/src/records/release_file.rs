@@ -32,7 +32,7 @@ impl Records {
         file: coven::FileId,
         lease: &coven::FileLease,
     ) -> Result<Vec<u8>, DbError> {
-        let stream = bae_store::ReleaseFileSource::open(self, file, lease).await?;
-        Ok(stream.read_at(0, stream.plaintext_size()).await?)
+        let file = self.store.file_ref(file).await?;
+        Ok(self.read_whole_file(&file, lease).await?)
     }
 }

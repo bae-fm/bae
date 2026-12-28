@@ -19,7 +19,7 @@ extension WorkBudgets {
             view: "MacLightboxStageImage",
             runs: 3,
             reason:
-                "the lightbox's stage shows the spinner, the decoded picture and its text, or why it has none"
+                "the lightbox's stage shows the ring, the decoded picture and its text, or why it has none"
         ),
     ]
 

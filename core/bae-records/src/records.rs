@@ -4,6 +4,7 @@ use bae_store::Store;
 use bae_store::WriteContext;
 use bae_store::{DbError, WriteError};
 use bae_util::content_type::ContentType;
+use bae_util::running_shares::{RunningShares, ShownRun};
 use std::collections::{HashMap, HashSet};
 
 mod album;
@@ -56,6 +57,7 @@ pub mod name_sort;
 pub mod queued_uploads;
 pub mod release_records;
 pub mod spread_fragments;
+mod stored_reads;
 // Only identifying a release, a desktop operation, changes its records.
 #[cfg(desktop)]
 pub use release_records::RecordsChange;
@@ -193,6 +195,8 @@ pub struct Records {
     /// Where a row a write makes takes its fresh id: a new label known only
     /// by its name.
     ids: coven::IdSourceRef,
+    /// How far each running whole read of a stored file has got.
+    reads: RunningShares<coven::FileId>,
 }
 
 impl std::fmt::Debug for Records {
@@ -218,6 +222,6 @@ impl Records {
     //    ID. A missing row surfaces as `QueryReturnedNoRows`.
 
     pub fn new(store: Store, ids: coven::IdSourceRef) -> Self {
-        Records { store, ids }
+        Records { store, ids, reads: RunningShares::new(ShownRun::Furthest) }
     }
 }

@@ -36,6 +36,7 @@ use super::picture;
 
 mod discogs_data_notice;
 mod picture_text;
+mod read_share;
 mod zoom;
 
 /// The window is 800 wide, its stage's longer side.
@@ -283,8 +284,8 @@ impl Stage {
             line.release("fetch_library_image_bytes");
         });
         let slot = format!("pixels: {}", ImageStore::<FakeImages>::pixel_width(WIDER, 1.));
-        let asked = self.layer.component.app.host.line.calls().into_iter();
-        let asked = asked.filter(|call| call.arguments.contains(&slot)).count();
+        let asked = self.layer.component.app.host.line.calls_of("fetch_library_image_bytes");
+        let asked = asked.iter().filter(|call| call.arguments.contains(&slot)).count();
         (shown.expect("the input runs"), asked)
     }
 

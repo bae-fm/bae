@@ -16,12 +16,12 @@ use bae_records::records::release_edit_rows::SaveCarving;
 use bae_records::records::sheet_files::{DbReleaseAudio, NewTrack, ReboundAudio, SheetFilePick};
 use bae_records::DbFile;
 use bae_types::track_audio::DbAudioSegmentRole;
+use bae_util::running_shares::RunningShare;
 
 use crate::extraction::release::{library_file, scanned_audio};
 use crate::folder_scanner::{SheetBinding, UserSheetBinding};
 use crate::library_audio::LibraryImages;
 use crate::library_documents::LibraryDocuments;
-use crate::release_editor::save_measurements::SaveMeasurement;
 use crate::types::{TrackAudio, TrackFile};
 use crate::ImportError;
 
@@ -54,7 +54,7 @@ pub(crate) async fn rebound_sheet_audio(
     clock: coven::ClockRef,
     ids: coven::IdSourceRef,
     form: &crate::ReleaseEditForm,
-    measurement: Arc<SaveMeasurement>,
+    measurement: Arc<RunningShare<String>>,
 ) -> Result<Option<ReboundAudio>, ImportError> {
     let edits = form.sheet_edits();
     if edits.is_empty() {

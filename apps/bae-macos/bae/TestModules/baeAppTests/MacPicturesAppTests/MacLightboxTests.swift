@@ -12,17 +12,13 @@ import Testing
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
-/// The lightbox answers the person, and shows why a picture did not load.
+/// The lightbox answers the person's clicks and keys.
 @MainActor
 @Suite("Lightbox")
 struct MacLightboxTests {
     private static let pair = ["front.jpg", "back.jpg"]
     private static let discogsPage = URL(
         string: "https://www.discogs.com/release/1"
-    )
-    private static let busy = BridgeError.Diagnostic(
-        category: .databaseBusy,
-        detail: "busy"
     )
 
     @Test(
@@ -58,7 +54,9 @@ struct MacLightboxTests {
 
             try await stage.component.interact(
                 .lightbox(.clickForwardArrow),
-                callNames: ["fetchReleaseImageBytes"]
+                callNames: [
+                    "feedPictureReadShare", "fetchReleaseImageBytes",
+                ]
             ) {
                 try stage.click(at: forward)
             }
@@ -106,24 +104,6 @@ struct MacLightboxTests {
         }
     }
 
-    @Test("A failed tile shows why, and Retry shows the picture fitted")
-    func aFailedTileShowsWhyAndRetryFitsThePicture() async throws {
-        try await LightboxStage.open(tileFailure: Self.busy) { stage in
-            let fitted = try stage.picture
-            try stage.doubleClick(at: try stage.middle)
-            try await stage.component.settle()
-            try #expect(stage.says("Retry"))
-            #expect(stage.zoomIfShown == nil)
-
-            stage.handle.seedPictureTileFailure(nil)
-            try await stage.component.interact(.lightbox(.retryZoom)) {
-                try stage.component.click("Retry")
-            }
-            try #expect(stage.picture == fitted)
-            try #expect(stage.zoom.magnification == 1)
-        }
-    }
-
     @Test("A lightbox of one picture has no arrows and no strip")
     func aLonePictureHasNoArrowsOrStrip() async throws {
         try await LightboxStage.open { stage in
@@ -142,7 +122,9 @@ struct MacLightboxTests {
 
             try await stage.component.interact(
                 .lightbox(.clickForwardArrow),
-                callNames: ["fetchReleaseImageBytes"]
+                callNames: [
+                    "feedPictureReadShare", "fetchReleaseImageBytes",
+                ]
             ) {
                 try stage.click(at: forward)
             }
@@ -169,34 +151,15 @@ struct MacLightboxTests {
         }
     }
 
-    @Test("Retry loads a picture that failed, and Escape then closes")
-    func retryLoadsThePictureAgain() async throws {
-        try await LightboxStage.open(pictureFailure: Self.busy) { stage in
-            #expect(stage.zoomIfShown == nil)
-            stage.handle.seedReleaseImageFailure(nil)
-
-            try await stage.component.interact(
-                .lightbox(.retryLoad),
-                callNames: ["fetchReleaseImageBytes"]
-            ) {
-                try stage.component.click("Retry")
-            }
-            #expect(stage.zoomIfShown != nil)
-            #expect(stage.shown.dismissals == 0)
-
-            try await stage.component.interact(.lightbox(.pressEscape)) {
-                try stage.press(.escape)
-            }
-            #expect(stage.shown.dismissals == 1)
-        }
-    }
-
     @Test(
         "The arrows and Escape work after an arrow takes Retry away",
         AppHost.foreground
     )
     func anArrowFromRetryKeepsTheKeys() async throws {
-        try await LightboxStage.open(Self.pair, pictureFailure: Self.busy) {
+        try await LightboxStage.open(
+            Self.pair,
+            pictureFailure: LightboxStage.busy
+        ) {
             stage in
             try await stage.withRetryFocused {
                 // The next picture loads, so no Retry takes this one's place.
@@ -204,7 +167,9 @@ struct MacLightboxTests {
 
                 try await stage.component.interact(
                     .lightbox(.pressForwardArrowKey),
-                    callNames: ["fetchReleaseImageBytes"]
+                    callNames: [
+                        "feedPictureReadShare", "fetchReleaseImageBytes",
+                    ]
                 ) {
                     try stage.press(.rightArrow)
                 }
@@ -229,13 +194,16 @@ struct MacLightboxTests {
         AppHost.foreground
     )
     func aRetryBySpaceKeepsTheKeys() async throws {
-        try await LightboxStage.open(pictureFailure: Self.busy) { stage in
+        try await LightboxStage.open(pictureFailure: LightboxStage.busy) {
+            stage in
             try await stage.withRetryFocused {
                 stage.handle.seedReleaseImageFailure(nil)
 
                 try await stage.component.interact(
                     .lightbox(.retryLoad),
-                    callNames: ["fetchReleaseImageBytes"]
+                    callNames: [
+                        "feedPictureReadShare", "fetchReleaseImageBytes",
+                    ]
                 ) {
                     try stage.press(.space)
                 }
@@ -247,46 +215,6 @@ struct MacLightboxTests {
                 }
                 #expect(stage.shown.dismissals == 1)
             }
-        }
-    }
-
-    @Test("A larger window keeps the picture until its new size arrives")
-    func aLargerWindowKeepsThePictureUntilItsNewSizeArrives() async throws {
-        try await LightboxStage.open(
-            pixels: CGSize(width: 2048, height: 2048)
-        ) { stage in
-            let before = try stage.copyPixels
-
-            try await stage.component.interact(
-                .lightbox(.resizeWindow),
-                callNames: ["fetchReleaseImageBytes"]
-            ) {
-                stage.window.setContentSize(NSSize(width: 1000, height: 750))
-                try await stage.taken()
-                try #expect(stage.copyPixels == before)
-                try #expect(!stage.says("Loading the image…"))
-            }
-            try #expect(stage.copyPixels > before)
-        }
-    }
-
-    @Test("A picture that fails at a new size says why")
-    func aPictureThatFailsAtANewSizeSaysWhy() async throws {
-        try await LightboxStage.open(
-            pixels: CGSize(width: 2048, height: 2048)
-        ) { stage in
-            stage.handle.seedReleaseImageFailure(Self.busy)
-
-            try await stage.component.interact(
-                .lightbox(.failAtANewSize),
-                callNames: ["fetchReleaseImageBytes"]
-            ) {
-                stage.window.setContentSize(NSSize(width: 1000, height: 750))
-            }
-
-            try #expect(stage.says("Could not load the image"))
-            try #expect(stage.says("Retry"))
-            #expect(stage.zoomIfShown == nil)
         }
     }
 

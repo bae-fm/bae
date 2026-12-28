@@ -27,16 +27,14 @@ mod error;
 mod metadata;
 #[cfg(any(test, feature = "test-utils"))]
 mod parts;
-pub(crate) mod save_measurements;
-
-pub use error::ReleaseEditError;
-#[cfg(any(test, feature = "test-utils"))]
-pub use parts::ReleaseEditParts;
-pub use save_measurements::SaveMeasurementsWatch;
 
 use crate::*;
 use bae_records::DbAlbum;
 use bae_store::Store;
+use bae_util::running_shares::{RunningShares, SharesWatch, ShownRun};
+pub use error::ReleaseEditError;
+#[cfg(any(test, feature = "test-utils"))]
+pub use parts::ReleaseEditParts;
 use std::sync::Arc;
 
 /// The live read of one part of a release editor: the request is the form
@@ -61,7 +59,7 @@ pub struct ReleaseEditor {
     files: coven::FileBudget,
     loudness_parallelism: std::num::NonZeroUsize,
     /// The share of its audio each running save has measured.
-    save_measurements: save_measurements::SaveMeasurements,
+    save_measurements: RunningShares<String>,
     diagnostics: bae_diagnostics::Diagnostics,
     runtime_handle: tokio::runtime::Handle,
     clock: coven::ClockRef,
@@ -92,7 +90,7 @@ impl ReleaseEditor {
             release_reads,
             files,
             loudness_parallelism,
-            save_measurements: save_measurements::SaveMeasurements::new(),
+            save_measurements: RunningShares::new(ShownRun::LastStarted),
             diagnostics,
             runtime_handle,
             clock,
@@ -102,7 +100,7 @@ impl ReleaseEditor {
     }
 
     /// How far each running save that measures audio has got, by release id.
-    pub fn watch_save_measurements(&self) -> SaveMeasurementsWatch {
+    pub fn watch_save_measurements(&self) -> SharesWatch<String> {
         self.save_measurements.watch()
     }
 
@@ -336,7 +334,7 @@ impl ReleaseEditor {
             (GonePick::Unpick, _) => bae_records::GonePicks::Unpick { unpicked: None },
         };
         // Held until the save ends, so the editor's ring stays full while the write runs.
-        let measurement = Arc::new(self.save_measurements.measure(&release_id));
+        let measurement = Arc::new(self.save_measurements.run(release_id.clone()));
         let rebound = service::rebound_sheet_audio(
             &inputs,
             &self.records,

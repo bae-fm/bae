@@ -1,11 +1,12 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import SwiftUI
 import VisionKit
 
-/// What the lightbox's stage shows of its image: the picture, a spinner while
-/// it loads, or why it did not load. This view reads the load's phase, so a
+/// What the lightbox's stage shows of its image: the picture, the progress
+/// ring while it loads, or why it did not load. This view reads the load's phase, so a
 /// change of the phase runs this view and not the lightbox around it.
 struct MacLightboxStageImage: View, @MainActor Equatable {
     @CountsBody(MacLightboxStageImage.self)
@@ -57,13 +58,7 @@ struct MacLightboxStageImage: View, @MainActor Equatable {
             loadFailedView(failure)
         }
         else {
-            MacSpinner(
-                Text(
-                    "Loading the image…",
-                    comment:
-                        "Lightbox, while bae reads the image shown large, which can come from the library's cloud."
-                )
-            )
+            MacLightboxWait(load: load)
         }
     }
 
@@ -110,6 +105,38 @@ struct MacLightboxStageImage: View, @MainActor Equatable {
                     retry()
                 } : nil
         )
+    }
+}
+
+/// The ring beside "Loading the image…", which fills as far as core's read
+/// of the picture's file has come, and turns while core counts nothing. This
+/// view reads the load's share, so a new load's share runs no body of the
+/// stage around it.
+private struct MacLightboxWait: View {
+    @CountsBody(MacLightboxWait.self)
+    private var countsBody
+
+    let load: LightboxImageLoad
+
+    var body: some View {
+        let words = String(
+            localized: "Loading the image…",
+            comment:
+                "Lightbox, while bae reads the image shown large, which can come from the library's cloud."
+        )
+        HStack(spacing: ThemeSpace.related) {
+            MacProgressRing(
+                .followed(load.readShare.only, turnsWithoutShare: true),
+                name: words,
+                onStage: true
+            )
+            Text(words)
+                .themeText(.detail)
+                .foregroundStyle(Theme.textSecondary)
+                // The stage is dark in both appearances.
+                .environment(\.colorScheme, .dark)
+        }
+        .countsLayout(countsBody)
     }
 }
 

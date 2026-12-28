@@ -1,3 +1,4 @@
+import BaeKit
 import BaeKitStore
 import SwiftUI
 
@@ -13,6 +14,11 @@ extension ShotScene {
         },
         component("ios.component.progress-ring.turning") {
             IosProgressRing(.turning)
+        },
+        component("ios.component.progress-ring.on-the-stage") {
+            IosProgressRing(.fixed(0.4), onStage: true)
+                .padding(8)
+                .background(Theme.imageViewer)
         },
     ]
 }

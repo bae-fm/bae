@@ -4,6 +4,6 @@ A release's pictures full screen on black: Close at the top end, the shown pictu
 
 `statusBar` draws the status bar, for a board of the whole screen: Close then sits under the bar and the picture is centred between the bar and the home indicator, as the app lays them out.
 
-`state`: loading, a spinner over Loading the image… in the picture's place; failed, the centred notice Could not load image with Retry, which `details` gives Details for core's error behind it and `final` takes Retry from, for a picture file the phone cannot decode or a bug.
+`state`: loading, the progress ring over Loading the image… in the picture's place, which fills as far as `share` (0 to 1) of the picture's file has been read and turns without one; failed, the centred notice Could not load image with Retry, which `details` gives Details for core's error behind it and `final` takes Retry from, for a picture file the phone cannot decode or a bug.
 
 **In the code:** iOS: `IosLightbox` (`apps/bae-ios/bae/Modules/IosComponents/IosLightbox.swift`).

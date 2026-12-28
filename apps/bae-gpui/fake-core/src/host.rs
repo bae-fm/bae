@@ -838,6 +838,16 @@ impl LibrarySessionHandle for FakeAppHandle {
 }
 
 impl ImageCore for FakeAppHandle {
+    type ReadShares = FakeStream<ShareChange>;
+
+    fn feed_picture_read_share(
+        self: &Arc<Self>,
+        source: BridgeCoverImageSource,
+        slot: BridgePictureSlot,
+    ) -> Arc<FakeStream<ShareChange>> {
+        self.images.feed_picture_read_share(source, slot)
+    }
+
     async fn fetch_library_image_bytes(
         self: &Arc<Self>,
         image: BridgeImageRef,

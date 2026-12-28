@@ -1,16 +1,16 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, Weak},
 };
 
 use bae_gpui_bae_kit::{
     BridgeCoverImageSource, BridgeError, BridgeGallerySource, BridgeImageRef, BridgePictureFit,
     BridgePictureSlot, BridgePictureTiles, BridgePictureTurn, BridgePictureTurnSignal,
-    BridgeRemoteImageSet,
+    BridgeRemoteImageSet, ShareChange,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, PictureTileKey};
 
-use crate::{OwedAnswers, RecordedCall};
+use crate::{FakeStream, OwedAnswers, RecordedCall};
 
 type Bytes = Result<Option<Vec<u8>>, BridgeError>;
 type Levels = Result<BridgePictureTiles, BridgeError>;
@@ -26,6 +26,8 @@ struct Answers {
     never_answered: BTreeSet<RecordedCall>,
     levels: BTreeMap<RecordedCall, Levels>,
     turns: BTreeMap<RecordedCall, Arc<BridgePictureTurnSignal>>,
+    /// The stream of the newest picture read the app follows.
+    read_shares: Weak<FakeStream<ShareChange>>,
 }
 
 #[derive(Clone, Default)]
@@ -41,6 +43,13 @@ impl FakeImages {
 
     pub(super) fn for_session(&self, line: OwedAnswers) -> Arc<Self> {
         Arc::new(Self { line, answers: self.answers.clone() })
+    }
+
+    /// The stream of the newest picture read the app follows, which a test owes the read's
+    /// share.
+    pub fn read_shares(&self) -> Arc<FakeStream<ShareChange>> {
+        let newest = self.answers.lock().unwrap().read_shares.upgrade();
+        newest.expect("the app follows a picture read")
     }
 
     pub fn answer_image(
@@ -179,6 +188,20 @@ fn tile_call(source: &BridgeCoverImageSource, key: PictureTileKey) -> RecordedCa
 }
 
 impl ImageCore for FakeImages {
+    type ReadShares = FakeStream<ShareChange>;
+
+    fn feed_picture_read_share(
+        self: &Arc<Self>,
+        source: BridgeCoverImageSource,
+        slot: BridgePictureSlot,
+    ) -> Arc<FakeStream<ShareChange>> {
+        let arguments = format!("{source:?}, {slot:?}");
+        self.line.record_infallible_with("feed_picture_read_share", &arguments);
+        let stream = FakeStream::new(&self.line, "picture_read_share");
+        self.answers.lock().unwrap().read_shares = Arc::downgrade(&stream);
+        stream
+    }
+
     async fn fetch_library_image_bytes(
         self: &Arc<Self>,
         image: BridgeImageRef,

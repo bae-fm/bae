@@ -259,7 +259,6 @@ pub use list::{
 pub use release_editor::ReleaseEditParts;
 pub use release_editor::{
     GonePick, LiveReleaseEditPart, LostTrackData, ReleaseEditError, ReleaseEditor,
-    SaveMeasurementsWatch,
 };
 pub use release_reads::ReleaseReads;
 pub use scan_counts::{FolderCount, ScanCounts, ScanCountsWatch};
