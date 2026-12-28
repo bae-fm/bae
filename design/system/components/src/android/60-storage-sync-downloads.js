@@ -53,11 +53,12 @@
           props.error ? h(AndroidNotice, { key: 'e', quiet: true, dismiss: true, tone: 'danger', title: props.error }) : null,
           props.attention ? h(AndroidNotice, { key: 'f', quiet: true, dismiss: true, tone: 'warning', title: props.attention, action: 'Open sync settings', buttons: 'below' }) : null].filter(Boolean))))) : null,
       // As on Mac: Transfers is its own labelled group; each transfer is its words, how far it has got, and a bar; the pinning line opens the Pinning screen.
-      props.syncing || props.uploads || props.pins ? h(AndroidEyebrow, null, 'Transfers') : null,
+      props.syncing || props.uploads || props.pins || props.metadata ? h(AndroidEyebrow, null, 'Transfers') : null,
       props.syncing ? xfer('s', 'Syncing changes', null, null) : null,
       props.uploads ? xfer('u', 'Uploading', props.uploadsWait || props.uploads, props.uploadProgress != null ? props.uploadProgress : 0.4) : null,
       props.pins ? xfer('p', 'Pinning', props.downloadsWait || props.pins, props.pinProgress != null ? props.pinProgress : 0.3, true, props.downloadsWait === 'Paused') : null,
-      !(problems || props.syncing || props.uploads || props.pins) ? t('Everything is up to date.', 'bae-a-act-sub') : null);
+      props.metadata ? xfer('d', 'Downloading metadata', props.metadataWait || props.metadata, props.metadataProgress != null ? props.metadataProgress : 0.25) : null,
+      !(problems || props.syncing || props.uploads || props.pins || props.metadata) ? t('Everything is up to date.', 'bae-a-act-sub') : null);
   }
   function AndroidSegmentedControl(props) {
     var o = list(props.options);
