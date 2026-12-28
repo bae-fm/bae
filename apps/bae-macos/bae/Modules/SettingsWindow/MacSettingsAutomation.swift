@@ -190,12 +190,10 @@ struct AutomationSettingsContent: View {
                 logger.debug("MCP settings update task cancelled")
             }
             catch {
-                logger.error(
-                    "MCP settings update failed: \(String(reflecting: error))"
-                )
+                let shown = logger.failure("MCP settings update failed", error)
                 guard !Task.isCancelled else { return }
                 guard
-                    let failure = DisplayError(error)?
+                    let failure = shown?
                         .rewording({
                             String(
                                 localized:
@@ -256,10 +254,8 @@ struct AutomationSettingsContent: View {
                 logger.debug("MCP token task cancelled")
             }
             catch {
-                logger.error(
-                    "MCP token task failed: \(String(reflecting: error))"
-                )
-                guard let shown = DisplayError(error) else { return }
+                guard let shown = logger.failure("MCP token task failed", error)
+                else { return }
                 let failure =
                     switch action {
                     case .copy:

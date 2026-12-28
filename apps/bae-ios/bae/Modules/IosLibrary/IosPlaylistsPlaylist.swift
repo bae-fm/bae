@@ -318,8 +318,7 @@ final class PlaylistOptions {
                 }
             }
             catch {
-                logger.error("delete playlist \(playlistId) failed: \(String(reflecting: error))")
-                if let shown = DisplayError(error) {
+                if let shown = logger.failure("delete playlist \(playlistId) failed", error) {
                     deleteFailure = shown
                 }
             }

@@ -95,8 +95,9 @@ struct LiveReadContainer<Value: Sendable, Content: View>: View {
                 },
                 onError: { error in
                     guard openings == opening else {
-                        logger.error(
-                            "read \(opening), which read \(openings) replaced, failed: \(String(reflecting: error))"
+                        logger.failure(
+                            "read \(opening), which read \(openings) replaced, failed",
+                            error
                         )
                         return
                     }
@@ -111,8 +112,7 @@ struct LiveReadContainer<Value: Sendable, Content: View>: View {
     }
 
     private func fail(_ error: any Error) {
-        logger.error("a live read failed: \(String(reflecting: error))")
-        guard let shown = DisplayError(error) else { return }
+        guard let shown = logger.failure("a live read failed", error) else { return }
         state = .failed(shown)
     }
 }

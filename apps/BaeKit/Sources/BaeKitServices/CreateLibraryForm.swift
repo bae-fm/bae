@@ -75,10 +75,7 @@ public final class CreateLibraryForm {
             }
             catch is CancellationError {}
             catch {
-                logger.error(
-                    "Library creation failed: \(String(reflecting: error))"
-                )
-                self.error = DisplayError(error)
+                self.error = logger.failure("Library creation failed", error)
             }
         }
     }

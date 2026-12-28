@@ -57,10 +57,10 @@ struct AdminChangesSection: View {
                 logger.debug("dismissing an admin change cancelled")
             }
             catch {
-                logger.error(
-                    "dismissing an admin change failed: \(String(reflecting: error))"
+                self.error = logger.failure(
+                    "dismissing an admin change failed",
+                    error
                 )
-                self.error = DisplayError(error)
             }
         }
     }

@@ -80,12 +80,11 @@ public final class RestoreCodeReveal {
                     logger.debug("restore code generation cancelled")
                     return
                 }
-                logger.error(
-                    "Failed to generate the restore code: \(String(reflecting: error))"
-                )
                 // A failure with no line is a cancellation from core; the
                 // screen can open again.
-                state = DisplayError(error).map(State.failed) ?? .closed
+                state =
+                    logger.failure("Failed to generate the restore code", error)
+                    .map(State.failed) ?? .closed
             }
         }
         keepForTests(run)

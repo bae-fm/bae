@@ -165,10 +165,7 @@ public final class CoverGalleryState {
     }
 
     private func fail(read error: any Error) {
-        logger.error(
-            "the cover gallery's read failed: \(String(reflecting: error))"
-        )
-        report(DisplayError(error))
+        report(logger.failure("the cover gallery's read failed", error))
     }
 
     private func report(_ failure: DisplayError?) {
@@ -197,9 +194,7 @@ public final class CoverGalleryState {
         }
         catch is CancellationError { return }
         catch {
-            logger.error(
-                "the cover gallery's lookup failed: \(String(reflecting: error))"
-            )
+            logger.failure("the cover gallery's lookup failed", error)
             failure = Self.lookupFailure(error)
             if let failure { onFailure?(failure) }
         }

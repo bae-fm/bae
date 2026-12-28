@@ -307,7 +307,7 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         ) {
             do { try await discogs.revalidateDiscogsToken() }
             catch {
-                logger.error("Discogs revalidation on launch failed: \(error)")
+                logger.failure("Discogs revalidation on launch failed", error)
             }
         }
     }

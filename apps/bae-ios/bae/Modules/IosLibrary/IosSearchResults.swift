@@ -67,8 +67,7 @@ struct IosSearchResults: View {
             opened.values,
             onValue: { state = .read($0) },
             onError: { error in
-                logger.error("a search read failed: \(String(reflecting: error))")
-                guard let shown = DisplayError(error) else { return }
+                guard let shown = logger.failure("a search read failed", error) else { return }
                 state = .failed(shown)
             }
         )
@@ -82,8 +81,7 @@ struct IosSearchResults: View {
             _ = try search.setQuery(text)
         }
         catch {
-            logger.error("search for \(text) refused: \(String(reflecting: error))")
-            if let shown = DisplayError(error) {
+            if let shown = logger.failure("search for \(text) refused", error) {
                 state = .failed(shown)
             }
         }

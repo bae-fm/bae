@@ -70,10 +70,12 @@ struct MacSettingsStorage: View {
         UnansweredCommand.task(counting: commandCount) {
             do { try await downloads.setAskBeforeUnpinning(asks) }
             catch {
-                logger.error(
-                    "Failed to set ask before unpinning: \(String(reflecting: error))"
-                )
-                uiStore.showError(error)
+                if let failure = logger.failure(
+                    "Failed to set ask before unpinning",
+                    error
+                ) {
+                    uiStore.showError(failure)
+                }
             }
         }
     }

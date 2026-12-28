@@ -65,10 +65,12 @@ private struct UndoneSetupNotice: View {
             defer { dismissTask = nil }
             do { try await sync.dismissUndoneStorageSetup(operation) }
             catch {
-                logger.error(
-                    "Dismissing the undone setup failed: \(String(reflecting: error))"
-                )
-                uiStore.showError(error)
+                if let failure = logger.failure(
+                    "Dismissing the undone setup failed",
+                    error
+                ) {
+                    uiStore.showError(failure)
+                }
             }
         }
     }

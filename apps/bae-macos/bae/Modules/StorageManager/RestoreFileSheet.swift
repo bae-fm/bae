@@ -82,10 +82,8 @@ struct RestoreFileSheet: View {
                 }
             }
             catch {
-                logger.error(
-                    "upload retry failed: \(String(reflecting: error))"
-                )
-                guard let failure = DisplayError(error) else { return }
+                guard let failure = logger.failure("upload retry failed", error)
+                else { return }
                 presence.show(
                     failure,
                     orAlertIn: uiStore,

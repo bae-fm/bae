@@ -1,5 +1,6 @@
 import BaeKit
 import Foundation
+import OSLog
 import Testing
 
 /// These pin that a failure on its way to a human reads as core's keyed line,
@@ -387,5 +388,47 @@ extension DisplayErrorTests {
         let displayed = try #require(DisplayError(error as any Error))
 
         #expect(DisplayError(failure) == displayed)
+    }
+}
+
+/// What a `catch` logs of an error and gets back to show.
+extension DisplayErrorTests {
+    @Test(
+        "a cancellation or a closed library's call logs no error and shows nothing",
+        arguments: [BridgeError.Cancelled, BridgeError.ShuttingDown]
+    )
+    func nothingToShowLogsNoError(_ error: BridgeError) {
+        let logged = LogCapture()
+
+        let shown = LogCapture.$current.withValue(logged) {
+            Logger.bae("DisplayErrorTests").failure("rename failed", error)
+        }
+
+        #expect(shown == nil)
+        #expect(
+            logged.lines == [
+                "debug [DisplayErrorTests] rename failed, with nothing to show: \(String(reflecting: error))"
+            ]
+        )
+    }
+
+    @Test("a failure is logged as an error and shown")
+    func failureLogsAnError() {
+        let error = BridgeError.Diagnostic(
+            category: .database,
+            detail: "no such table: albums"
+        )
+        let logged = LogCapture()
+
+        let shown = LogCapture.$current.withValue(logged) {
+            Logger.bae("DisplayErrorTests").failure("rename failed", error)
+        }
+
+        #expect(shown == DisplayError(error as any Error))
+        #expect(
+            logged.lines == [
+                "error [DisplayErrorTests] rename failed: \(String(reflecting: error))"
+            ]
+        )
     }
 }

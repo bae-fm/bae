@@ -345,10 +345,10 @@ open class AppService: @unchecked Sendable, Observable {
                 }
             ),
             onError: { [weak self] error in
-                logger.error(
-                    "a read of the library's state failed: \(String(reflecting: error))"
-                )
-                self?.showError(error)
+                let what = "a read of the library's state failed"
+                if let shown = logger.failure(what, error) {
+                    self?.showError(shown)
+                }
             }
         )
     }

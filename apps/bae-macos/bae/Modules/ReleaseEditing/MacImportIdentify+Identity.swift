@@ -149,9 +149,7 @@ extension MacImportIdentify {
                 error: nil
             )
         case .failure(let error):
-            logger.error(
-                "Metadata application failed: \(String(reflecting: error))"
-            )
+            logger.failure("Metadata application failed", error)
             if case .pick = application {
                 importStore.metadataApplicationFailed(
                     key: key,

@@ -119,10 +119,7 @@ struct BaeApp: App {
             try OAuthSignIn.load()?.register(host: host)
         }
         catch {
-            logger.error(
-                "OAuth registration failed: \(String(reflecting: error))"
-            )
-            signInSettings = DisplayError(error)
+            signInSettings = logger.failure("OAuth registration failed", error)
         }
         #endif
         return .ready(host, LaunchProblems(signInSettings: signInSettings))

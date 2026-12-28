@@ -332,10 +332,9 @@ public final class StorageFolderBrowser {
                 logger.debug("folder setup step cancelled")
             }
             catch {
-                logger.error(
-                    "folder setup step failed: \(String(reflecting: error))"
-                )
-                problem = DisplayError(error).map(Problem.failed)
+                problem =
+                    logger.failure("folder setup step failed", error)
+                    .map(Problem.failed)
             }
         }
     }

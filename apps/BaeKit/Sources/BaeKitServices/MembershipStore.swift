@@ -243,9 +243,7 @@ public final class MembershipStore {
     ) async {
         // A read of the status failed, or could not start.
         let readFailed: @MainActor (any Error) -> Void = { [weak self] error in
-            self?.log(error)
-            // A cancellation has no line to show.
-            if let shown = DisplayError(error) { onReadFailure(shown) }
+            if let shown = self?.log(error) { onReadFailure(shown) }
         }
         var stop: (@MainActor () -> Void)?
         do {
@@ -311,8 +309,9 @@ public final class MembershipStore {
         show(read, key, subscribe)
     }
 
-    private func log(_ error: any Error) {
-        logger.error("membership read failed: \(String(reflecting: error))")
+    @discardableResult
+    private func log(_ error: any Error) -> DisplayError? {
+        logger.failure("membership read failed", error)
     }
 }
 
@@ -581,6 +580,13 @@ private func endAddDevice(
 ) async {
     do { try await end(pairing) }
     catch {
+        // A call that the library's close ended is no failure.
+        guard DisplayError(error) != nil else {
+            logger.debug(
+                "Ending the pairing ended with nothing to show: \(String(reflecting: error))"
+            )
+            return
+        }
         logger.reportBug(
             operation: "MembershipStore.endAddDevice",
             detail: AppBug("ending the pairing failed", error: error),

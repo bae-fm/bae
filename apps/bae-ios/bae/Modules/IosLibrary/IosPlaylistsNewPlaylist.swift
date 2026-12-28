@@ -137,8 +137,7 @@ struct IosPlaylistsNewPlaylist: View {
                 if !(await dismissal.waitForOutcome()) { dismiss() }
             }
             catch {
-                logger.error("save playlist failed: \(String(reflecting: error))")
-                guard let failed = DisplayError(error) else {
+                guard let failed = logger.failure("save playlist failed", error) else {
                     isSaving = false
                     return
                 }

@@ -145,17 +145,17 @@ struct DiscogsKeySection: View {
                 logger.debug("saveToken cancelled")
             }
             catch {
-                logger.error(
-                    "Saving the key failed: \(String(reflecting: error))"
-                )
                 guard
-                    let failure = DisplayError(error)?
-                        .rewording({ line in
-                            String(
-                                localized:
-                                    "Could not save the Discogs key: \(line)"
-                            )
-                        })
+                    let failure = logger.failure(
+                        "Saving the key failed",
+                        error
+                    )?
+                    .rewording({ line in
+                        String(
+                            localized:
+                                "Could not save the Discogs key: \(line)"
+                        )
+                    })
                 else { return }
                 presence.show(failure, orAlertIn: uiStore) { saveError = $0 }
             }
@@ -174,10 +174,7 @@ struct DiscogsKeySection: View {
                 logger.debug("revalidate cancelled")
             }
             catch {
-                logger.error(
-                    "Re-checking the key failed: \(String(reflecting: error))"
-                )
-                saveError = DisplayError(error)?
+                saveError = logger.failure("Re-checking the key failed", error)?
                     .rewording { line in
                         String(
                             localized:

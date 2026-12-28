@@ -194,12 +194,12 @@ public final class LibraryRemovals {
             return nil
         }
         catch {
-            logger.error(
-                "Couldn't read what removing \(library.id) loses: \(String(reflecting: error))"
-            )
+            let what = "Couldn't read what removing \(library.id) loses"
+            let failure = logger.failure(what, error)
             // A count that was ended asks the person nothing.
             guard !Task.isCancelled else { return nil }
-            failed = DisplayError(error)
+            failed =
+                failure
                 .map {
                     FailedRemoval(library: library, error: $0, retry: .ask)
                 }
@@ -238,10 +238,7 @@ public final class LibraryRemovals {
                 record(try await removal(steps))
             }
             catch {
-                logger.error(
-                    "Could not remove \(library.id): \(String(reflecting: error))"
-                )
-                failed = DisplayError(error)
+                failed = logger.failure("Could not remove \(library.id)", error)
                     .map {
                         FailedRemoval(library: library, error: $0, retry: retry)
                     }
@@ -264,9 +261,8 @@ public final class LibraryRemovals {
     }
 
     private func show(_ removal: BridgeUnfinishedRemoval) {
-        logger.error("A library removal didn't finish: \(removal.error)")
         unfinished = removal.filesRemain ? removal : nil
-        say(DisplayError(removal.error))
+        say(logger.failure("A library removal didn't finish", removal.error))
     }
 
     private func say(_ reason: DisplayError?) {
@@ -308,11 +304,11 @@ public final class LibraryRemovals {
             }
             catch {
                 // Only the wait for core's answer throws.
-                logger.error(
-                    "Couldn't finish removing a library: \(String(reflecting: error))"
-                )
                 // A cancelled wait is no failure, so the reason stays.
-                if let failure = DisplayError(error) {
+                if let failure = logger.failure(
+                    "Couldn't finish removing a library",
+                    error
+                ) {
                     say(failure)
                 }
             }
@@ -424,10 +420,12 @@ extension LibraryRemovals {
             }
         }
         catch {
-            logger.error(
-                "Couldn't read unfinished library removals: \(String(reflecting: error))"
+            say(
+                logger.failure(
+                    "Couldn't read unfinished library removals",
+                    error
+                )
             )
-            say(DisplayError(error))
         }
     }
 

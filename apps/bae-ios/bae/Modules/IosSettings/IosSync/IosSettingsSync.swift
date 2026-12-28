@@ -216,8 +216,9 @@ private struct UndoneSetupNotice: View {
             defer { dismissing = nil }
             do { try await sync.dismissUndoneStorageSetup(operation) }
             catch {
-                logger.error("Dismissing the undone setup failed: \(String(reflecting: error))")
-                messages.show(error)
+                if let failure = logger.failure("Dismissing the undone setup failed", error) {
+                    messages.show(failure)
+                }
             }
         }
     }

@@ -26,9 +26,7 @@ import BaeKitServices
                     openLocalLibrary(id: libraryId)
                 }
                 catch {
-                    baeAppLogger.error(
-                        "Dev reset failed: \(String(reflecting: error))"
-                    )
+                    baeAppLogger.failure("Dev reset failed", error)
                     loadError = LoadError(.devReset, error)
                     screen = .home
                 }

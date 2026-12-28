@@ -93,11 +93,9 @@ struct PlayFailureAlertContainer: View {
                 return
             }
             catch {
-                logger.error(
-                    "Failed to dismiss the playback failure: \(String(reflecting: error))"
-                )
+                let failure = logger.failure("Failed to dismiss the playback failure", error)
                 isClearing = false
-                messages.show(error)
+                if let failure { messages.show(failure) }
             }
         }
     }

@@ -218,12 +218,10 @@ public final class CandidateIdentifyFollower {
                 show(key)
             },
             onError: { [weak self, weak key] error in
-                logger.error(
-                    "a candidate read failed: \(String(reflecting: error))"
-                )
+                let failure = logger.failure("a candidate read failed", error)
                 guard let self, let key, following === key else { return }
                 key.read[keyPath: state] = key.read[keyPath: state]
-                    .failed(error)
+                    .failed(failure)
                 show(key)
             }
         )

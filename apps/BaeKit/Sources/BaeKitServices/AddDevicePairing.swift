@@ -155,10 +155,9 @@ public final class StartedPairing {
                 try await decide(request)
             }
             catch {
-                logger.error(
-                    "Deciding on the request failed: \(String(reflecting: error))"
-                )
-                outcome = DisplayError(error).map { .failed($0) } ?? .idle
+                outcome =
+                    logger.failure("Deciding on the request failed", error)
+                    .map { .failed($0) } ?? .idle
             }
             // Closing Add device cancels the decision, which then leaves
             // the closed pairing as it is.
@@ -288,13 +287,11 @@ public final class AddDevicePairing {
             logger.debug("Add device closed before its code was made")
         }
         catch {
-            logger.error(
-                "Failed to start the pairing: \(String(reflecting: error))"
-            )
+            let failure = logger.failure("Failed to start the pairing", error)
             // A failure with no line is a cancellation from core: the sheet
             // keeps its spinner until it closes. A closed Add device shows
             // nothing more.
-            if !Task.isCancelled, let shown = DisplayError(error) {
+            if !Task.isCancelled, let shown = failure {
                 phase = .failed(shown)
             }
         }

@@ -129,9 +129,7 @@ public struct IosWelcomeReset: View {
             then(try prepare())
         }
         catch {
-            logger.error(
-                "Preparing the reset of \(libraryId) failed: \(String(reflecting: error))"
-            )
+            logger.failure("Preparing the reset of \(libraryId) failed", error)
             prepareFailure = ScreenFailure(resetFailedWith: error, notice: notice)
         }
     }

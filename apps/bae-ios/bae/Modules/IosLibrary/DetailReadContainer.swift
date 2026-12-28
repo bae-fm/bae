@@ -177,10 +177,8 @@ private func detailReader<Value: Sendable, Id: Hashable & Sendable>(
         open: open,
         onValue: { _, value in receive(value.map { .read($0) } ?? .missing) },
         onError: { id, error in
-            logger.error(
-                "detail read of \(String(describing: id)) failed: \(String(reflecting: error))"
-            )
-            guard let shown = DisplayError(error) else { return }
+            let what = "detail read of \(String(describing: id)) failed"
+            guard let shown = logger.failure(what, error) else { return }
             receive(.failed(shown))
         }
     )

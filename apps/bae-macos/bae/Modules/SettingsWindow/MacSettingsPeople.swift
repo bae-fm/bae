@@ -659,10 +659,12 @@ extension MacSettingsPeople {
                 logger.debug("membership change cancelled")
             }
             catch {
-                logger.error(
-                    "membership change failed: \(String(reflecting: error))"
-                )
-                guard let failure = DisplayError(error) else { return }
+                guard
+                    let failure = logger.failure(
+                        "membership change failed",
+                        error
+                    )
+                else { return }
                 presence.show(failure, orAlertIn: uiStore, title: title) {
                     actionError = $0
                 }

@@ -491,10 +491,10 @@ public final class ImportSelection {
         }
         let failed = Set(failures.map(\.candidateKey))
         let reported = failures.compactMap { failure -> DisplayError? in
-            importSelectionLogger.error(
-                "\(String(describing: action)) failed for \(bridgeCandidateKeyText(candidateKey: failure.candidateKey)): \(String(reflecting: failure.error))"
-            )
-            return DisplayError(failure.error)?.addingContext(failure.name)
+            let key = bridgeCandidateKeyText(candidateKey: failure.candidateKey)
+            let what = "\(String(describing: action)) failed for \(key)"
+            return importSelectionLogger.failure(what, failure.error)?
+                .addingContext(failure.name)
         }
         if let joined = DisplayError.joining(reported) {
             uiStore.showError(joined)

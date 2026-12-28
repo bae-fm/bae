@@ -126,9 +126,7 @@ public final class DeviceStorageStore {
             try await command()
         }
         catch {
-            logger.error(
-                "failed to \(what): \(String(reflecting: error))"
-            )
+            logger.failure("failed to \(what)", error)
             showError(error)
         }
     }

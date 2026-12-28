@@ -315,7 +315,10 @@ private struct IosVolumeSlider: UIViewRepresentable {
                 "set the volume",
                 receive: { result in
                     finish()
-                    if case .failure(let error) = result {
+                    // A call that the library's close ended is no failure.
+                    if case .failure(let error) = result,
+                        DisplayError(error) != nil
+                    {
                         logger.reportBug(
                             operation: "set the volume",
                             detail: AppBug(

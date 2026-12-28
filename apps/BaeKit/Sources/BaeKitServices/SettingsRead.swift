@@ -83,11 +83,11 @@ public final class SettingsRead<Value: Equatable & Sendable> {
             subscribe(),
             onValue: { [weak self] value in self?.state = .loaded(value) },
             onError: { [weak self, what] error in
-                logger.error(
-                    "\(what) read failed: \(String(reflecting: error))"
-                )
                 // A cancelled read shows nothing and leaves the value as it was.
-                guard let shown = DisplayError(error) else { return }
+                guard let shown = logger.failure("\(what) read failed", error)
+                else {
+                    return
+                }
                 self?.state = .failed(shown)
             }
         )

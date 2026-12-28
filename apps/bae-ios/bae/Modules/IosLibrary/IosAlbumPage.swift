@@ -306,8 +306,9 @@ private struct AlbumScreen: View {
                         try await library.albumWrites.setHearted(target, hearted)
                     }
                     catch {
-                        logger.error("heart album failed: \(String(reflecting: error))")
-                        messages.show(error)
+                        if let failure = logger.failure("heart album failed", error) {
+                            messages.show(failure)
+                        }
                     }
                 }
             },
@@ -350,8 +351,9 @@ private struct AlbumScreen: View {
                 )
             }
             catch {
-                logger.error("unpin release \(releaseId) failed: \(String(reflecting: error))")
-                messages.show(error)
+                if let failure = logger.failure("unpin release \(releaseId) failed", error) {
+                    messages.show(failure)
+                }
             }
         }
     }
@@ -376,8 +378,7 @@ private struct AlbumScreen: View {
                 }
             }
             catch {
-                logger.error("delete album \(albumId) failed: \(String(reflecting: error))")
-                deleteFailure = DisplayError(error)
+                deleteFailure = logger.failure("delete album \(albumId) failed", error)
             }
         }
     }

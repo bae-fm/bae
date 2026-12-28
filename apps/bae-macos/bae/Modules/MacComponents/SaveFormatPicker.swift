@@ -126,9 +126,7 @@ public final class SaveFormatPicker: NSObject {
     }
 
     private static func log(_ error: any Error) {
-        logger.error(
-            "a save panel's read of the formats failed: \(String(reflecting: error))"
-        )
+        logger.failure("a save panel's read of the formats failed", error)
     }
 
     private func failed(_ error: any Error) {

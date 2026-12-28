@@ -253,8 +253,10 @@ struct SyncFixButton: View {
         UnansweredCommand.task(counting: commandCount) {
             do { try await operation() }
             catch {
-                logger.error("\(String(reflecting: error))")
-                self.error = DisplayError(error)
+                self.error = logger.failure(
+                    "a sync status action failed",
+                    error
+                )
             }
         }
     }

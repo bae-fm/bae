@@ -107,10 +107,12 @@ public struct MacSettingsInvite: View {
                 }
             }
             catch {
-                logger.error(
-                    "invite creation failed: \(String(reflecting: error))"
-                )
-                guard let failure = DisplayError(error) else { return }
+                guard
+                    let failure = logger.failure(
+                        "invite creation failed",
+                        error
+                    )
+                else { return }
                 presence.show(
                     failure,
                     orAlertIn: uiStore,

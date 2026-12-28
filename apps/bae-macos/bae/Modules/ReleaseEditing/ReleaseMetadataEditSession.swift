@@ -320,15 +320,12 @@ public final class ReleaseMetadataEditSession {
                 finish(serial)
                 // The person stopped the save as it waited, or the library
                 // closed under it: there is no failure to show.
-                guard let shown = DisplayError(error) else {
-                    logger.debug(
-                        "The release save ended: \(String(reflecting: error))"
+                guard
+                    let shown = logger.failure(
+                        "Saving the release failed",
+                        error
                     )
-                    return
-                }
-                logger.error(
-                    "Saving the release failed: \(String(reflecting: error))"
-                )
+                else { return }
                 presence.show(
                     shown.rewording {
                         String(localized: "Save failed: \($0)")
@@ -451,10 +448,8 @@ public final class ReleaseMetadataEditSession {
         catch {
             // A cancelled call and a closing runtime end the wait, and have
             // no error to show.
-            if let shown = DisplayError(error) {
-                logger.error(
-                    "Waiting for the editor's parts failed: \(String(reflecting: error))"
-                )
+            let what = "Waiting for the editor's parts failed"
+            if let shown = logger.failure(what, error) {
                 failure = shown
             }
         }

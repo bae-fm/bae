@@ -467,11 +467,11 @@ extension BootstrapCodeForm {
             }
             catch is CancellationError {}
             catch {
-                logger.error(
-                    "listing the joins under way failed: \(String(reflecting: error))"
-                )
                 inviteRouting = .unread
-                self.error = DisplayError(error)
+                self.error = logger.failure(
+                    "listing the joins under way failed",
+                    error
+                )
             }
         }
     }
@@ -561,8 +561,7 @@ extension BootstrapCodeForm {
                 logger.debug("bootstrap cancelled")
             }
             catch {
-                logger.error("bootstrap failed: \(String(reflecting: error))")
-                self.error = DisplayError(error)
+                self.error = logger.failure("bootstrap failed", error)
             }
         }
     }

@@ -208,3 +208,25 @@ public struct DisplayError: Equatable, Sendable {
         )
     }
 }
+
+extension BaeLogger {
+    /// What to show of `error`, which this logs at error level as
+    /// "`message`: <error>". Nil for an error with no `DisplayError`, such as
+    /// a cancellation or a call that the close of its library ended: that is
+    /// no failure, and this logs it at debug level.
+    ///
+    /// A `catch` that logs a failure asks here, so that it logs no error for
+    /// what it shows nothing of.
+    @discardableResult
+    public func failure(_ message: String, _ error: any Error) -> DisplayError?
+    {
+        guard let shown = DisplayError(error) else {
+            debug(
+                "\(message), with nothing to show: \(String(reflecting: error))"
+            )
+            return nil
+        }
+        self.error("\(message): \(String(reflecting: error))")
+        return shown
+    }
+}

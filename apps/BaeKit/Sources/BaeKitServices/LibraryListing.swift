@@ -48,13 +48,12 @@ public final class LibraryListing {
             logger.debug("Local library discovery cancelled")
         }
         catch {
-            guard let failure = DisplayError(error) else {
-                logger.debug("Local library discovery cancelled")
-                return
-            }
-            logger.error(
-                "Local library discovery failed: \(String(reflecting: error))"
-            )
+            guard
+                let failure = logger.failure(
+                    "Local library discovery failed",
+                    error
+                )
+            else { return }
             if !Task.isCancelled {
                 read = .failed(failure)
             }

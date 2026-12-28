@@ -124,7 +124,7 @@ public final class LibrarySessionOpener<
                         onOutcome(.superseded)
                     }
                     catch {
-                        logger.error("Failed to seed library: \(error)")
+                        logger.failure("Failed to seed library", error)
                         let cleanup = await Self.close(handle)
                         onOutcome(
                             Task.isCancelled
@@ -139,8 +139,9 @@ public final class LibrarySessionOpener<
                 catch let error where Task.isCancelled {
                     // Before the keychain's catch: a newer open reads the
                     // keychain itself.
-                    logger.error(
-                        "Failed to open a library whose open was cancelled: \(error)"
+                    logger.failure(
+                        "Failed to open a library whose open was cancelled",
+                        error
                     )
                     onOutcome(.superseded)
                 }
@@ -169,8 +170,9 @@ public final class LibrarySessionOpener<
             return nil
         }
         catch {
-            logger.error(
-                "Could not close the library that did not open: \(error)"
+            logger.failure(
+                "Could not close the library that did not open",
+                error
             )
             return error
         }

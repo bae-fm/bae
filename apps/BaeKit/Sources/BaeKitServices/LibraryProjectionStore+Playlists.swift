@@ -112,13 +112,14 @@ extension LibraryProjectionStore {
                     }
             },
             onError: { [weak self] _, error in
-                logger.error(
-                    "a playlist page read failed: \(String(reflecting: error))"
+                let failure = logger.failure(
+                    "a playlist page read failed",
+                    error
                 )
                 self?
                     .showOnPlaylistPage(read) { store in
                         store[keyPath: state] =
-                            store[keyPath: state].failed(error)
+                            store[keyPath: state].failed(failure)
                     }
             }
         )
@@ -159,11 +160,9 @@ extension LibraryProjectionStore {
                 )
             },
             onError: { [weak self] error in
-                logger.error(
-                    "a playlists read failed: \(String(reflecting: error))"
-                )
+                let failure = logger.failure("a playlists read failed", error)
                 guard let self else { return }
-                self[keyPath: state] = self[keyPath: state].failed(error)
+                self[keyPath: state] = self[keyPath: state].failed(failure)
             }
         )
     }

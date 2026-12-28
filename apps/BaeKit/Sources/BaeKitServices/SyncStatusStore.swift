@@ -25,10 +25,7 @@ public final class SyncStatusStore {
         readError = nil
     }
     public func fail(_ error: any Error) {
-        logger.error(
-            "the sync status read failed: \(String(reflecting: error))"
-        )
-        readError = DisplayError(error)
+        readError = logger.failure("the sync status read failed", error)
     }
 }
 

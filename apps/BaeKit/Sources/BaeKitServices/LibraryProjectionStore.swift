@@ -24,12 +24,14 @@ public struct LibraryProjectionState<Value: Sendable>: Sendable {
     }
 
     /// The state after a read failed: the value already shown stays, with
-    /// the failure over it.
-    public func failed(_ error: any Error) -> LibraryProjectionState<Value> {
+    /// `failure` over it, nil for a read that ended with nothing to show.
+    public func failed(_ failure: DisplayError?) -> LibraryProjectionState<
+        Value
+    > {
         LibraryProjectionState(
             value: value,
             delivered: delivered,
-            error: DisplayError(error)
+            error: failure
         )
     }
 
@@ -239,11 +241,9 @@ public final class LibraryProjectionStore {
     /// A read of the live search failed. It shows only while the search has a
     /// query: after the field is cleared there is no search to say it of.
     private func searchReadFailed(_ error: any Error) {
-        logger.error(
-            "a library search read failed: \(String(reflecting: error))"
-        )
+        let failure = logger.failure("a library search read failed", error)
         guard openedSearch?.query != nil else { return }
-        search = search.failed(error)
+        search = search.failed(failure)
     }
 
     /// Moves the live search to `query`. The search delivers nothing when it
@@ -265,12 +265,13 @@ public final class LibraryProjectionStore {
             }
         }
         catch {
-            logger.error(
-                "the library search could not take its text: \(String(reflecting: error))"
+            let failure = logger.failure(
+                "the library search could not take its text",
+                error
             )
             // A cleared field has no search to say the failure of.
             guard query != nil else { return }
-            search = search.failed(error)
+            search = search.failed(failure)
         }
     }
 

@@ -130,10 +130,10 @@ struct MacSettingsTransfers: View {
         UnansweredCommand.task(counting: commandCount) {
             do { try await set(paused) }
             catch {
-                logger.error(
-                    "Failed to set \(failure): \(String(reflecting: error))"
-                )
-                uiStore.showError(error)
+                if let shown = logger.failure("Failed to set \(failure)", error)
+                {
+                    uiStore.showError(shown)
+                }
             }
         }
     }

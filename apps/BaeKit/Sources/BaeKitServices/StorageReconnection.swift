@@ -79,10 +79,9 @@ public final class StorageReconnection {
             state = .idle
         }
         catch {
-            logger.error(
-                "Signing in to storage again failed: \(String(reflecting: error))"
-            )
-            state = DisplayError(error).map { .failed($0) } ?? .idle
+            state =
+                logger.failure("Signing in to storage again failed", error)
+                .map { .failed($0) } ?? .idle
         }
     }
 

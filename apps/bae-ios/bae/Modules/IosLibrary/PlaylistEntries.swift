@@ -337,8 +337,9 @@ final class PlaylistEntryList {
                 try await writes.moveEntry(playlistId, move.entry, .beside(place: move.beside))
             }
             catch {
-                logger.error("move entry \(move.entry) failed: \(String(reflecting: error))")
-                messages.show(error)
+                if let failure = logger.failure("move entry \(move.entry) failed", error) {
+                    messages.show(failure)
+                }
             }
             // The read has given the stored order by the time the write returns.
             updateRows(answer: answer, placing: nil)

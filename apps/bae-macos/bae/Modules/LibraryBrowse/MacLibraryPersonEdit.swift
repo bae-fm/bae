@@ -181,7 +181,7 @@ private final class PersonEditWrite {
             @escaping @MainActor (BridgePersonEdit) async throws -> Void,
         counting commandCount: UnansweredCount?,
         onDone: @escaping () -> Void,
-        onError: @escaping (any Error) -> Void
+        onError: @escaping (DisplayError) -> Void
     ) {
         guard !isSaving else { return }
         guard let edit else {
@@ -196,11 +196,13 @@ private final class PersonEditWrite {
                 onDone()
             }
             catch {
-                Logger.bae("PersonEditWrite")
-                    .error(
-                        "Could not save person edit: \(String(reflecting: error))"
-                    )
-                onError(error)
+                let logger = Logger.bae("PersonEditWrite")
+                if let failure = logger.failure(
+                    "Could not save person edit",
+                    error
+                ) {
+                    onError(failure)
+                }
             }
         }
     }

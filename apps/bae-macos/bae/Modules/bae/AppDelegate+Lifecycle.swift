@@ -89,10 +89,10 @@ extension AppDelegate {
                     .register(host: requiredApplicationServices.host)
             }
             catch {
-                baeAppLogger.error(
-                    "OAuth registration failed: \(String(reflecting: error))"
+                signInSettings = baeAppLogger.failure(
+                    "OAuth registration failed",
+                    error
                 )
-                signInSettings = DisplayError(error)
             }
         #endif
         launchProblems = LaunchProblems(signInSettings: signInSettings)

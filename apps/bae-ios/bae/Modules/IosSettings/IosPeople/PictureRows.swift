@@ -94,8 +94,9 @@ struct PictureRows: View {
                 try await sync.setAvatar(bytes)
             }
             catch {
-                logger.error("set the avatar failed: \(String(reflecting: error))")
-                messages.show(error)
+                if let failure = logger.failure("set the avatar failed", error) {
+                    messages.show(failure)
+                }
             }
         }
     }

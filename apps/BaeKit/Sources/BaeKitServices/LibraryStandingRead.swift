@@ -25,10 +25,8 @@ public final class LibraryStandingRead {
         }
         catch is CancellationError {}
         catch {
-            guard let failure = DisplayError(error) else { return }
-            logger.error(
-                "Reading how \(libraryId) stands failed: \(String(reflecting: error))"
-            )
+            let what = "Reading how \(libraryId) stands failed"
+            guard let failure = logger.failure(what, error) else { return }
             if !Task.isCancelled {
                 status = .failed(failure)
             }

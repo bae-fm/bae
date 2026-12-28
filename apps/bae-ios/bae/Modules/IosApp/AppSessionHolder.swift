@@ -194,14 +194,12 @@ public final class AppSessionHolder {
         let libraries: [BridgeLibrary]
         do {
             if let unfinished = try await host.unfinishedRemoval() {
-                logger.error(
-                    "A library removal didn't finish: \(String(reflecting: unfinished.error))"
-                )
+                let failure = logger.failure("A library removal didn't finish", unfinished.error)
                 if unfinished.filesRemain {
                     showRemovalIncomplete(unfinished)
                     return
                 }
-                notice = DisplayError(unfinished.error)
+                notice = failure
             }
             libraries =
                 try await host.initialLibraries(
@@ -210,8 +208,7 @@ public final class AppSessionHolder {
                 .libraries
         }
         catch {
-            logger.error("Failed to list libraries: \(String(reflecting: error))")
-            guard let shown = DisplayError(error) else {
+            guard let shown = logger.failure("Failed to list libraries", error) else {
                 screen = .onboarding
                 return
             }
@@ -288,9 +285,7 @@ public final class AppSessionHolder {
                     )
                 )
             case .failed(let error, let cleanup):
-                logger.error(
-                    "Failed to open the restored library: \(String(reflecting: error))"
-                )
+                logger.failure("Failed to open the restored library", error)
                 showFailedBootstrappedOpen(
                     libraryId,
                     reportFailedOpen(error, cleanup: cleanup)
@@ -415,9 +410,7 @@ extension AppSessionHolder {
         case .superseded:
             logger.debug("Library open superseded before it could land")
         case .failed(let error, let cleanup):
-            logger.error(
-                "Failed to open \(libraryId): \(String(reflecting: error))"
-            )
+            logger.failure("Failed to open \(libraryId)", error)
             switch error {
             case BridgeOpenError.ReplacementUnfinished(let by, _):
                 finish(libraryId: libraryId, by: by)
@@ -553,10 +546,7 @@ extension AppSessionHolder {
             return nil
         }
         catch {
-            logger.error(
-                "Failed to close \(open.libraryId): \(String(reflecting: error))"
-            )
-            return DisplayError(error)
+            return logger.failure("Failed to close \(open.libraryId)", error)
         }
     }
 
@@ -716,9 +706,7 @@ extension AppSessionHolder {
             prepared = try prepareDeviceReset(libraryId)
         }
         catch {
-            logger.error(
-                "Preparing the reset of \(libraryId) failed: \(String(reflecting: error))"
-            )
+            logger.failure("Preparing the reset of \(libraryId) failed", error)
             if let open = current, open.libraryId == libraryId {
                 current = nil
                 closeFailure = await closeShowing(open)
@@ -829,13 +817,11 @@ extension AppSessionHolder {
             )
         }
         catch {
-            logger.error(
-                "Finishing the removal of \(libraryId) failed: \(String(reflecting: error))"
-            )
+            let failure = logger.failure("Finishing the removal of \(libraryId) failed", error)
             screen = .recovery(
                 .deletionUnfinished(
                     libraryId: libraryId,
-                    ScreenFailure(step: .removal, error: DisplayError(error))
+                    ScreenFailure(step: .removal, error: failure)
                 )
             )
             return
@@ -844,9 +830,7 @@ extension AppSessionHolder {
         case .removed:
             await openDiscoveredOrOnboard()
         case .unfinished(let leftover):
-            logger.error(
-                "\(libraryId) left its store but its files remain: \(String(reflecting: leftover.error))"
-            )
+            logger.failure("\(libraryId) left its store but its files remain", leftover.error)
             showRemovalIncomplete(leftover)
         }
     }
@@ -863,19 +847,15 @@ extension AppSessionHolder {
         catch {
             // Only the wait for core's answer throws, so the files are
             // still to finish.
-            logger.error(
-                "Finishing the library removal failed: \(String(reflecting: error))"
-            )
-            screen = .removalIncomplete(DisplayError(error), canRetry: true)
+            let failure = logger.failure("Finishing the library removal failed", error)
+            screen = .removalIncomplete(failure, canRetry: true)
             return
         }
         switch finished {
         case .removed:
             await openDiscoveredOrOnboard()
         case .unfinished(let leftover):
-            logger.error(
-                "Finishing the library removal failed: \(String(reflecting: leftover.error))"
-            )
+            logger.failure("Finishing the library removal failed", leftover.error)
             showRemovalIncomplete(leftover)
         }
     }
@@ -897,9 +877,7 @@ extension AppSessionHolder {
         }
         catch {
             steps.stop()
-            logger.error(
-                "Resetting \(libraryId) failed: \(String(reflecting: error))"
-            )
+            logger.failure("Resetting \(libraryId) failed", error)
             screen = .recovery(
                 failed(ScreenFailure(resetFailedWith: error, notice: notice))
             )

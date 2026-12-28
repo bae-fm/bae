@@ -5244,3 +5244,9 @@ gpui = [
     "apps/bae-gpui/tests/launch.rs::native_app_child",
 ]
 reason = "One of the two GPUI tests starts the other in a display of its own."
+
+[[owed]]
+tests = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/DisplayErrorTests.swift::failureLogsAnError",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/DisplayErrorTests.swift::nothingToShowLogsNoError",
+]

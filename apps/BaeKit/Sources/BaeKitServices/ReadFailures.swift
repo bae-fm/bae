@@ -20,10 +20,10 @@ final class ReadFailures<Read: CaseIterable & Hashable> {
     }
 
     func fail(_ error: any Error, in read: Read) {
-        logger.error(
-            "\(String(describing: read)) read failed: \(String(reflecting: error))"
+        errors[read] = logger.failure(
+            "\(String(describing: read)) read failed",
+            error
         )
-        errors[read] = DisplayError(error)
     }
 
     /// `read` has no failure any more. It writes only a failure it clears:

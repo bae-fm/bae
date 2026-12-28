@@ -101,10 +101,9 @@ struct MacSettingsYourName: View {
             }
             catch {
                 isSaving = false
-                logger.error(
-                    "profile rename failed: \(String(reflecting: error))"
-                )
-                guard let failure = DisplayError(error) else { return }
+                guard
+                    let failure = logger.failure("profile rename failed", error)
+                else { return }
                 presence.show(
                     failure,
                     orAlertIn: uiStore,

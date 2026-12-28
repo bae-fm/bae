@@ -186,11 +186,8 @@ public final class WorkPageReader {
                 self.refresh()
             },
             onError: { [weak self] _, error in
-                logger.error(
-                    "a work page read failed: \(String(reflecting: error))"
-                )
+                let displayed = logger.failure("a work page read failed", error)
                 guard let self else { return }
-                let displayed = DisplayError(error)
                 self.failure = displayed
                 self.refresh()
                 if let displayed { self.failed.send(displayed) }

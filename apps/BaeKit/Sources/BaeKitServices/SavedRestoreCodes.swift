@@ -50,13 +50,12 @@ public final class SavedRestoreCodes {
         catch {
             // A refused lookup (such as a locked keychain) isn't the same as
             // no restore codes. No line means core reported a cancellation.
-            guard let failure = DisplayError(error) else {
-                logger.debug("Saved restore code lookup cancelled")
-                return
-            }
-            logger.error(
-                "Saved restore code lookup failed: \(String(reflecting: error))"
-            )
+            guard
+                let failure = logger.failure(
+                    "Saved restore code lookup failed",
+                    error
+                )
+            else { return }
             list = .failed(failure)
         }
     }
@@ -90,13 +89,12 @@ public final class SavedRestoreCodes {
             try await setup.forgetSavedRestoreCode(entry.libraryId)
         }
         catch {
-            guard let failure = DisplayError(error) else {
-                logger.debug("Saved restore code delete cancelled")
-                return
-            }
-            logger.error(
-                "Saved restore code delete failed: \(String(reflecting: error))"
-            )
+            guard
+                let failure = logger.failure(
+                    "Saved restore code delete failed",
+                    error
+                )
+            else { return }
             deleteError = failure
             return
         }

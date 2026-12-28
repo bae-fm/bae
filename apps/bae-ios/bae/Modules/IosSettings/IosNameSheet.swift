@@ -100,8 +100,7 @@ public struct IosNameSheet<Failure: View>: View {
                 if !(await dismissal.waitForOutcome()) { close() }
             }
             catch {
-                guard let failure = DisplayError(error) else { return }
-                logger.error("Failed to save the name: \(String(reflecting: error))")
+                guard let failure = logger.failure("Failed to save the name", error) else { return }
                 await dismissal.show(
                     failure,
                     orAlertIn: messages,

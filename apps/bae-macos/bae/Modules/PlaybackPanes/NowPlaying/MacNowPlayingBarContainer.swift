@@ -89,7 +89,15 @@ public struct MacNowPlayingBarContainer: View {
                     try await playback.setVolume(level)
                 }
                 catch {
-                    // Every way playback can fail to store a volume is a bug.
+                    // Every way playback can fail to store a volume is a bug. A
+                    // call with nothing to show, as one that the library's close
+                    // ended, is no failure.
+                    guard let shown = DisplayError(error) else {
+                        logger.debug(
+                            "Setting the volume ended with nothing to show: \(String(reflecting: error))"
+                        )
+                        return
+                    }
                     logger.reportBug(
                         operation: "set the volume",
                         detail: AppBug(
@@ -98,7 +106,7 @@ public struct MacNowPlayingBarContainer: View {
                         ),
                         to: bugReports
                     )
-                    uiStore.showError(error)
+                    uiStore.showError(shown)
                 }
             },
             onSetMuted: { playback.setMuted($0) },

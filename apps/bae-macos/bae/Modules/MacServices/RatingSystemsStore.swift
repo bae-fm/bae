@@ -79,9 +79,7 @@ public final class RatingSystemsStore {
             subscribe(),
             onValue: { [weak self] systems in self?.systems = systems },
             onError: { [weak self] error in
-                logger.error(
-                    "rating systems read failed: \(String(reflecting: error))"
-                )
+                logger.failure("rating systems read failed", error)
                 self?.showError(error)
             }
         )
@@ -104,9 +102,7 @@ public final class RatingSystemsStore {
                 try await write(items, system)
             }
             catch {
-                logger.error(
-                    "rating system change failed: \(String(reflecting: error))"
-                )
+                logger.failure("rating system change failed", error)
                 showError(error)
             }
             pending[items] = nil

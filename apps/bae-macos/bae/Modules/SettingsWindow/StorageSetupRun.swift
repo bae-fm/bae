@@ -105,13 +105,8 @@ final class StorageSetupRun {
                 )
             case .running:
                 state = .idle
-                if failure is CancellationError {
-                    logger.debug("Storage setup's call dropped")
-                    return
-                }
-                logger.error(
-                    "Storage setup failed: \(String(reflecting: failure))"
-                )
+                guard logger.failure("Storage setup failed", failure) != nil
+                else { return }
                 onFailed(failure)
             }
         }

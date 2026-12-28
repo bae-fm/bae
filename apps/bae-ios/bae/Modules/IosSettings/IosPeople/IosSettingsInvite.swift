@@ -160,8 +160,7 @@ struct IosSettingsInvite: View {
                 if !(await dismissal.waitForOutcome()) { onCreated(invite) }
             }
             catch {
-                logger.error("invite creation failed: \(String(reflecting: error))")
-                guard let failed = DisplayError(error) else { return }
+                guard let failed = logger.failure("invite creation failed", error) else { return }
                 await dismissal.show(
                     failed,
                     orAlertIn: messages,

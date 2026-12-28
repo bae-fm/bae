@@ -62,9 +62,7 @@ public final class LibraryNameStore {
             subscribe(),
             onValue: { [weak self] name in self?.name = name },
             onError: { [weak self] error in
-                logger.error(
-                    "library name read failed: \(String(reflecting: error))"
-                )
+                logger.failure("library name read failed", error)
                 self?.showError(error)
             }
         )

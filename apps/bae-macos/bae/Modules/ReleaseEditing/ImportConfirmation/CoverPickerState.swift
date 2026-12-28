@@ -45,16 +45,16 @@ final class CoverPickerState {
                 onSaved()
             }
             catch {
-                logger.error(
-                    "Changing the cover failed: \(String(reflecting: error))"
-                )
                 guard
-                    let failure = DisplayError(error)?
-                        .rewording({
-                            String(
-                                localized: "Could not change the cover: \($0)"
-                            )
-                        })
+                    let failure = logger.failure(
+                        "Changing the cover failed",
+                        error
+                    )?
+                    .rewording({
+                        String(
+                            localized: "Could not change the cover: \($0)"
+                        )
+                    })
                 else { return }
                 report(failure) { self.error = $0 }
             }

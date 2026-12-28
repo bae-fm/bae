@@ -106,9 +106,9 @@ public final class SessionMessages {
                 _ = receive?(.success(()))
             }
             catch {
-                logger.error("\(operation) failed: \(String(reflecting: error))")
+                let failure = logger.failure("\(operation) failed", error)
                 guard receive?(.failure(error)) != true,
-                    let displayed = DisplayError(error)
+                    let displayed = failure
                 else { return }
                 let retry: (() -> Void)? =
                     displayed.offersRetry

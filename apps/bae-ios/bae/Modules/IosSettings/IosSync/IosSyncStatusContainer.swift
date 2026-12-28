@@ -142,11 +142,11 @@ struct IosSyncStatusContainer: View {
         UnansweredCommand.task(counting: commandCount) {
             do { try await sync.reconnectSync() }
             catch {
-                logger.error("Reconnecting sync failed: \(String(reflecting: error))")
+                let shown = logger.failure("Reconnecting sync failed", error)
                 if presence.isShown {
-                    failure = DisplayError(error)
+                    failure = shown
                 }
-                else if let late = DisplayError(error)?
+                else if let late = shown?
                     .rewording({ String(localized: "Could not reconnect sync: \($0)") })
                 {
                     messages.show(late)
@@ -160,8 +160,7 @@ struct IosSyncStatusContainer: View {
             offered = try actions.prepareDeviceReset()
         }
         catch {
-            logger.error("Preparing the reset failed: \(String(reflecting: error))")
-            failure = DisplayError(error)
+            failure = logger.failure("Preparing the reset failed", error)
         }
     }
 }

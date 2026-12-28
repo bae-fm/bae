@@ -173,16 +173,14 @@ public struct WelcomeScreen: View {
         }
         catch is CancellationError {}
         catch {
-            logger.error(
-                "Listing what is under way failed: \(String(reflecting: error))"
-            )
+            let failure = logger.failure("Listing what is under way failed", error)
             if let libraryId = (error as? BridgeError)?
                 .unreadableInstallationLibraryId
             {
                 unreadableInstallation = libraryId
             }
             else {
-                resumeError = DisplayError(error)
+                resumeError = failure
             }
         }
     }
@@ -198,10 +196,7 @@ public struct WelcomeScreen: View {
             return
         }
         catch {
-            logger.error(
-                "Discarding the unfinished installation failed: \(String(reflecting: error))"
-            )
-            resumeError = DisplayError(error)
+            resumeError = logger.failure("Discarding the unfinished installation failed", error)
             return
         }
         resumed = false

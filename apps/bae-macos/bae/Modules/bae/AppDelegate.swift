@@ -230,10 +230,10 @@ extension AppDelegate {
                 )
             },
             onError: {
-                baeAppLogger.error(
-                    "Failed to read the name of \(libraryId): \(String(reflecting: $0))"
-                )
-                if let shown = DisplayError($0) { appService.showError(shown) }
+                let what = "Failed to read the name of \(libraryId)"
+                if let shown = baeAppLogger.failure(what, $0) {
+                    appService.showError(shown)
+                }
             }
         )
     }
@@ -296,9 +296,7 @@ extension AppDelegate {
             }
             catch {
                 // The welcome screen shows `loadError`.
-                baeAppLogger.error(
-                    "Failed to list libraries: \(String(reflecting: error))"
-                )
+                baeAppLogger.failure("Failed to list libraries", error)
                 loadError = LoadError(.libraryList, error)
                 screen = .home
                 return
@@ -608,9 +606,7 @@ extension AppDelegate {
                 }
             }
             catch {
-                baeAppLogger.error(
-                    "Device reset failed: \(String(reflecting: error))"
-                )
+                baeAppLogger.failure("Device reset failed", error)
                 // A cancel of the sign-in has nothing to show, so the screen
                 // the reset started from shows what it did before.
                 self.loadError =
@@ -695,9 +691,7 @@ extension AppDelegate {
                 }
             }
             catch {
-                baeAppLogger.error(
-                    "Finishing the device reset failed: \(String(reflecting: error))"
-                )
+                baeAppLogger.failure("Finishing the device reset failed", error)
                 self.loadError =
                     LoadError(
                         resetOf: libraryId,
@@ -897,10 +891,8 @@ extension AppDelegate {
             return nil
         }
         catch {
-            baeAppLogger.error(
-                "Closing the library \(service.libraryId) failed: \(String(reflecting: error))"
-            )
-            return DisplayError(error)
+            let what = "Closing the library \(service.libraryId) failed"
+            return baeAppLogger.failure(what, error)
         }
     }
 
@@ -982,11 +974,10 @@ extension AppDelegate {
                 if renameLibrarySheet === sheet { renameLibrarySheet = nil }
             }
             catch {
-                baeAppLogger.error(
-                    "Failed to rename \(libraryId): \(String(reflecting: error))"
-                )
+                let what = "Failed to rename \(libraryId)"
+                let shown = baeAppLogger.failure(what, error)
                 sheet.isSaving = false
-                guard let failure = DisplayError(error) else { return }
+                guard let failure = shown else { return }
                 presence.show(
                     failure,
                     orAlertIn: uiStore,

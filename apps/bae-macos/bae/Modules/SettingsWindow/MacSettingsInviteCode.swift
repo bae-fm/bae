@@ -131,10 +131,9 @@ public struct MacSettingsInviteCode: View {
             defer { isCancelling = false }
             do { try await sync.cancelInvite(invite.id) }
             catch {
-                logger.error(
-                    "invite cancel failed: \(String(reflecting: error))"
-                )
-                guard let failure = DisplayError(error) else { return }
+                guard
+                    let failure = logger.failure("invite cancel failed", error)
+                else { return }
                 presence.show(
                     failure,
                     orAlertIn: uiStore,

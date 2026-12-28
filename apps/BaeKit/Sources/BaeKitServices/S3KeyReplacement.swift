@@ -104,10 +104,11 @@ public final class S3KeyReplacement {
                 finish(id, Ended(outcome))
             }
             catch {
-                logger.error(
-                    "Using the new S3 key failed: \(String(reflecting: error))"
+                let failure = logger.failure(
+                    "Using the new S3 key failed",
+                    error
                 )
-                finish(id, .failed(DisplayError(error)))
+                finish(id, .failed(failure))
             }
         }
     }
@@ -172,13 +173,13 @@ public final class S3KeyReplacement {
             if shown {
                 sheet = .fields(error.map(Failure.failed))
             }
-            else {
+            // A failure with no line is a cancellation, which core says
+            // has nothing to show.
+            else if let error {
                 logger.error(
-                    "Using a new S3 key failed after its sheet closed: \(error?.line ?? "a cancellation"), \(error?.detail ?? "no detail")"
+                    "Using a new S3 key failed after its sheet closed: \(error.line), \(error.detail ?? "no detail")"
                 )
-                // A failure with no line is a cancellation, which core says
-                // has nothing to show.
-                if let error { line = .failed(error) }
+                line = .failed(error)
             }
         case .cancelled:
             break
