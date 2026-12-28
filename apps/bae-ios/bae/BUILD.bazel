@@ -74,15 +74,11 @@ ON_SIMULATOR = select({
 # The actions that sign with the team's identity run on this Mac's worker, the
 # only one that advertises `signing` and has a pool `main`: its codesign reaches
 # the identity, and the display worker's finds none. A target that asks for
-# `signing` asks it of each of its steps, its bundling steps among them, which
-# rules_apple runs in an exec group of their own on any platform, so it also
-# constrains that group to a Mac: no other platform offers `signing`.
+# `signing` asks it of each of its steps, its bundling steps among them.
 SIGNING = {
     "pool": "main",
     "signing": "1",
 }
-
-SIGNING_BUNDLES_ON = {"_xplat_tool_group": ["@platforms//os:macos"]}
 
 # The device types the app runs on.
 FAMILIES = [
@@ -264,7 +260,6 @@ APP_TESTS_HOSTS = {
         name = name,
         bundle_id = bundle_id,
         bundle_name = "bae",
-        exec_group_compatible_with = SIGNING_BUNDLES_ON,
         exec_properties = SIGNING,
         families = ["iphone"],
         features = TEST_BUNDLE_FEATURES,
@@ -412,7 +407,6 @@ SERIAL_HOSTED_TEST_ARGS = [
             "BAE_HOSTED_BUNDLE_ID": APP_TESTS_HOSTS[part][1],
             "BAE_HOSTED_FAKE_INTERACTIONS": "1",
         },
-        bundle_exec_group_compatible_with = SIGNING_BUNDLES_ON,
         bundle_exec_properties = SIGNING,
         exec_properties = HOSTED_TEST_PROPERTIES,
         features = TEST_BUNDLE_FEATURES,
@@ -447,7 +441,6 @@ ios_unit_test(
         "BAE_HOSTED_BUNDLE_ID": SMOKE_TESTS_HOST[1],
         "BAE_UI_TESTING_LIBRARY_FIXTURE": "PlugIns/baeAppSmokeTests.xctest/Library/library.json",
     },
-    bundle_exec_group_compatible_with = SIGNING_BUNDLES_ON,
     bundle_exec_properties = SIGNING,
     exec_properties = HOSTED_TEST_PROPERTIES,
     features = TEST_BUNDLE_FEATURES,

@@ -156,11 +156,9 @@ macos_application(
     bundle_id = "fm.bae.desktop",
     bundle_name = "bae",
     entitlements = "bae/bae.entitlements",
-    # Only a Mac's worker offers `signing`, so each of the app's own steps runs
-    # on a Mac, whichever platform comes first: those of the default group, and
-    # the bundling, which rules_apple runs with the tools of any platform.
+    # Only a Mac's worker offers `signing`, so the steps of the app's default
+    # group run on a Mac, whichever platform comes first.
     exec_compatible_with = ["@platforms//os:macos"],
-    exec_group_compatible_with = {"_xplat_tool_group": ["@platforms//os:macos"]},
     exec_properties = {"signing": "1"},
     infoplists = ["//bazel/macos:signed_info_plist"],
     minimum_os_version = "15.0",

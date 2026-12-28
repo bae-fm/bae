@@ -1,0 +1,13 @@
+diff --git a/apple/internal/apple_toolchains.bzl b/apple/internal/apple_toolchains.bzl
+--- a/apple/internal/apple_toolchains.bzl
++++ b/apple/internal/apple_toolchains.bzl
+@@ -352,6 +352,9 @@
+     """
+     groups = {
+         APPLE_XPLAT_EXEC_GROUP: exec_group(
++            # The bundling's inputs come from steps on a Mac, and the signing
++            # and the tests that read its zips run on one.
++            exec_compatible_with = ["@platforms//os:macos"],
+             toolchains = [config_common.toolchain_type(APPLE_XPLAT_TOOLCHAIN_TYPE)],
+         ),
+         APPLE_MAC_EXEC_GROUP: exec_group(
