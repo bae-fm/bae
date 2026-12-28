@@ -252,15 +252,20 @@ async fn a_pane_edit_lands_while_a_pick_reads_another_folders_tags() {
     picked.expect("the pick lands once its read finishes");
 }
 
-/// Ignoring a folder's sheet redraws its draft from the tags of the audio it
-/// gives back. While that read waits on the volume, an edit in another
-/// candidate's pane lands.
+/// Ignoring a folder's sheet redraws its draft from the stored tags, and reads
+/// an audio file that changed since. While that read waits on the volume, an
+/// edit in another candidate's pane lands.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_pane_edit_lands_while_a_file_decision_reads_another_folders_tags() {
-    let (handle, reader, mut entered, (held_key, held_folder), edited_key, _tmp) =
+    let (handle, reader, mut entered, (held_key, held_folder), edited_key, [tmp, _other]) =
         two_candidates().await;
     let _opens = OpensOnDrop(reader.clone());
     handle.select_candidate_file_tags(held_key.clone()).await.unwrap();
+    set_modified(
+        &tmp,
+        &held_folder.join("01 Track.flac"),
+        std::time::SystemTime::now() + std::time::Duration::from_secs(5),
+    );
     reader.hold(&held_folder);
     let decision = bae_util::test_spawn::task({
         let handle = handle.clone();
@@ -276,7 +281,7 @@ async fn a_pane_edit_lands_while_a_file_decision_reads_another_folders_tags() {
     });
     tokio::time::timeout(HANG_GUARD, entered.recv())
         .await
-        .expect("the decision reads the folder's tags")
+        .expect("the decision reads the changed file's tags")
         .expect("the reader reports its reads");
 
     let landed = tokio::time::timeout(HANG_GUARD, retitle(&handle, &edited_key)).await;
