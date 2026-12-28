@@ -145,6 +145,27 @@ extension PersonEditorInteractionTests {
             words = try run.layerWords(in: sheet)
             #expect(!words.contains(Self.busy), "the sheet shows \(words)")
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+
+            // A search whose read fails runs no more, so the line goes.
+            run.handle.fakePeople.publishArtistSearch(
+                .searching(musicbrainzBusy: true)
+            )
+            try await run.settled("the sheet to say it is busy") {
+                try run.layerWords(in: sheet).contains(Self.busy)
+            }
+            let failure = BridgeError.Diagnostic(
+                category: .config,
+                detail: "Test failure"
+            )
+            run.handle.fakePeople.failArtistSearch(failure)
+            try await run.settled("the failure to show") {
+                sheet.attachedSheet != nil
+            }
+            try await run.closeAlert(
+                saying: try #require(DisplayError(failure)).line
+            )
+            words = try run.layerWords(in: sheet)
+            #expect(!words.contains(Self.busy), "the sheet shows \(words)")
         }
     }
 

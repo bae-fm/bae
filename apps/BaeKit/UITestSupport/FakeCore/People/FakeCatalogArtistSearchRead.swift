@@ -30,6 +30,12 @@
             values.owe(value)
         }
 
+        /// The next pull answers that the read failed with `error`, once the
+        /// test hands it on.
+        func owe(failure error: any Error) {
+            values.owe(failure: error)
+        }
+
         required init(unsafeFromHandle handle: UInt64) {
             preconditionFailure("a fake read is made by init(line:value:)")
         }

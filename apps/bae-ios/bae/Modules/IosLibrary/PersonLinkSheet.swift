@@ -71,38 +71,41 @@ struct PersonLinkSheet: View {
 
     /// The list's place: a spinner while the catalog searches, saying that
     /// MusicBrainz is busy while it keeps the search waiting, the artists it
-    /// found, or why it found none.
+    /// found, or why it found none. A search whose read failed shows nothing
+    /// here, since its message says why and no search runs.
     @ViewBuilder
     private var results: some View {
         let catalogName = bridgeLookupCatalogName(catalog: catalog)
-        switch search.value {
-        case .none, .searching(false):
-            IosSpinner(Text("Searching \(catalogName)…"))
-                .padding(ThemeSpace.edge)
-        case .searching(true):
-            IosSpinner(Text(verbatim: .musicBrainzBusy))
-                .padding(ThemeSpace.edge)
-        case .found(let matches, _, let discogsPage):
-            IosSection {
-                IosList {
-                    ForEach(matches, id: \.recordId) { match in
-                        IosLibraryRow(
-                            title: match.name,
-                            subtitle: match.says.line,
-                            art: .none
-                        ) {
-                            link(match)
+        if search.failure == nil {
+            switch search.value {
+            case .none, .searching(false):
+                IosSpinner(Text("Searching \(catalogName)…"))
+                    .padding(ThemeSpace.edge)
+            case .searching(true):
+                IosSpinner(Text(verbatim: .musicBrainzBusy))
+                    .padding(ThemeSpace.edge)
+            case .found(let matches, _, let discogsPage):
+                IosSection {
+                    IosList {
+                        ForEach(matches, id: \.recordId) { match in
+                            IosLibraryRow(
+                                title: match.name,
+                                subtitle: match.says.line,
+                                art: .none
+                            ) {
+                                link(match)
+                            }
                         }
                     }
                 }
+                if let discogsPage {
+                    IosDiscogsDataNotice(page: discogsPage)
+                }
+            case .needsKey:
+                line(Text("Needs a key"))
+            case .unreachable:
+                line(Text("Cannot be reached"))
             }
-            if let discogsPage {
-                IosDiscogsDataNotice(page: discogsPage)
-            }
-        case .needsKey:
-            line(Text("Needs a key"))
-        case .unreachable:
-            line(Text("Cannot be reached"))
         }
     }
 

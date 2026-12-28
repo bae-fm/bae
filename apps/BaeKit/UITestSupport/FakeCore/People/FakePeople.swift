@@ -627,6 +627,12 @@
             for read in artistSearchReads.all { read.owe(state) }
         }
 
+        /// Makes every open search of a catalog's artists fail with `error`,
+        /// which the reads then owe.
+        public func failArtistSearch(_ error: any Error) {
+            for read in artistSearchReads.all { read.owe(failure: error) }
+        }
+
         private func catalogPeople(named name: String) async throws
             -> CatalogPeopleSubscription
         {

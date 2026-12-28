@@ -1973,11 +1973,11 @@ has, and a link that fails keeps the sheet open and shows why in an alert. The
 sheet selects the best match when the matches load, so Link links it unless the
 person picks another, and a link that succeeds closes the sheet. On Windows and
 Linux, closing the sheet leaves a link running, and one that fails after the
-sheet closed shows why in an alert. There, while MusicBrainz turns everyone
-away and keeps a link waiting (§3.4), the sheet says "MusicBrainz is busy.
-Waiting…" under the matches, and while a link runs, Return in the name field
-starts no search. On iOS and Android, picking a match closes the screen while
-the link runs on. While it searches, the list shows that it is loading, or,
+sheet closed shows why in an alert. On a Mac, Windows and Linux, while
+MusicBrainz turns everyone away and keeps a link waiting (§3.4), the sheet says
+"MusicBrainz is busy. Waiting…" under the matches, and while a link runs,
+Return in the name field starts no search. On iOS and Android, picking a match
+closes the screen while the link runs on. While it searches, the list shows that it is loading, or,
 while MusicBrainz turns everyone away and keeps the search waiting,
 "MusicBrainz is busy. Waiting…"; Discogs without a stored key shows that it
 needs the key, and a catalog bae can't reach shows that bae can't reach it,

@@ -118,28 +118,31 @@ struct MacLibraryPersonLink: View {
 
     /// The list's place: a spinner while the catalog searches, saying that
     /// MusicBrainz is busy while it keeps the search waiting, the artists it
-    /// found, or why it found none.
+    /// found, or why it found none. A search whose read failed shows nothing
+    /// here, since its alert says why and no search runs.
     @ViewBuilder
     private var results: some View {
-        switch search.value {
-        case .none, .searching(false):
-            MacSpinner()
-        case .searching(true):
-            MusicBrainzBusyLine()
-        case .found(let matches, _, _):
-            MacCatalogMatches(
-                matches: matches,
-                preselectedId: preselectedId,
-                pickedId: $pickedId
-            )
-        case .needsKey:
-            Text("Needs a key")
-                .themeText(.body)
-                .foregroundStyle(Theme.textSecondary)
-        case .unreachable:
-            Text("Cannot be reached")
-                .themeText(.body)
-                .foregroundStyle(Theme.textSecondary)
+        if search.failure == nil {
+            switch search.value {
+            case .none, .searching(false):
+                MacSpinner()
+            case .searching(true):
+                MusicBrainzBusyLine()
+            case .found(let matches, _, _):
+                MacCatalogMatches(
+                    matches: matches,
+                    preselectedId: preselectedId,
+                    pickedId: $pickedId
+                )
+            case .needsKey:
+                Text("Needs a key")
+                    .themeText(.body)
+                    .foregroundStyle(Theme.textSecondary)
+            case .unreachable:
+                Text("Cannot be reached")
+                    .themeText(.body)
+                    .foregroundStyle(Theme.textSecondary)
+            }
         }
     }
 

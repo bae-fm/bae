@@ -160,8 +160,8 @@ enum AskPanics {
     Running(tokio::sync::oneshot::Receiver<Bug>),
     /// The asks ended without one.
     Ended,
-    /// The asks panicked, which ends the watch.
-    Panicked(Bug),
+    /// A pull has answered the asks' panic, which ended the watch.
+    Reported,
 }
 
 /// What a pull has seen of its two inputs.
@@ -208,10 +208,15 @@ impl<S: Clone + Send + Sync + 'static, L: Clone + Send + 'static, V> AnswerWatch
 
     /// The next answer: the first once the library read has answered, then
     /// one after each change of the outside answer or of the read. A panic
-    /// of the asks ends the watch with the bug.
+    /// of the asks ends the watch: one pull answers the bug, and each later
+    /// one that the watch was cancelled, so a reader that pulls again after a
+    /// failure stops.
     pub async fn next(&self) -> Result<V, AnswerWatchError> {
         let mut pull = self.pulls.lock().await;
         let pull = &mut *pull;
+        if matches!(pull.panics, AskPanics::Reported) {
+            return Err(LiveQueryError::Cancelled.into());
+        }
         loop {
             if pull.changed {
                 // The read answers for the outside answer as it is now: a
@@ -250,15 +255,17 @@ impl<S: Clone + Send + Sync + 'static, L: Clone + Send + 'static, V> AnswerWatch
     /// without one.
     async fn panicked(panics: &mut AskPanics) -> Bug {
         if let AskPanics::Running(receiver) = panics {
-            *panics = match receiver.await {
-                Ok(bug) => AskPanics::Panicked(bug),
-                Err(_ended) => AskPanics::Ended,
-            };
+            // A pull dropped while it waits here leaves the receiver to the
+            // next.
+            match receiver.await {
+                Ok(bug) => {
+                    *panics = AskPanics::Reported;
+                    return bug;
+                }
+                Err(_ended) => *panics = AskPanics::Ended,
+            }
         }
-        match panics {
-            AskPanics::Panicked(bug) => bug.clone(),
-            AskPanics::Running(_) | AskPanics::Ended => std::future::pending().await,
-        }
+        std::future::pending().await
     }
 
     /// The library read's share of its store's count.
@@ -342,8 +349,9 @@ mod tests {
 
     const HANG_GUARD: std::time::Duration = std::time::Duration::from_secs(5);
 
-    /// Asks that panic end the watch with their bug, on this pull and every
-    /// later one, so the screen shows an error instead of waiting.
+    /// Asks that panic end the watch with their bug, so the screen shows an
+    /// error instead of waiting, and the pulls after it say the watch ended,
+    /// so the screen stops pulling.
     #[tokio::test]
     async fn a_panic_of_the_asks_ends_the_watch_with_its_bug() {
         let (watch, _sender, on_panic) = watch();
@@ -352,12 +360,10 @@ mod tests {
         let bug = Bug::new("ask the catalogs", "the parse panicked");
         on_panic(bug.clone());
 
-        for _ in 0..2 {
-            let ended = tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap();
-            assert!(
-                matches!(ended, Err(AnswerWatchError::AskPanicked(panicked)) if panicked == bug)
-            );
-        }
+        let ended = tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap();
+        assert!(matches!(ended, Err(AnswerWatchError::AskPanicked(panicked)) if panicked == bug));
+        let later = tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap();
+        assert!(matches!(later, Err(AnswerWatchError::Read(LiveQueryError::Cancelled))));
     }
 
     /// Asks that end without a panic leave the watch answering.
