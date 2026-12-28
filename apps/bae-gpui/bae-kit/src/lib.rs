@@ -128,7 +128,7 @@ pub use bae_bridge_settings::{
     BridgeSaveFilenamePattern, BridgeSaveFilenameValue, BridgeSaveFolderPattern,
     BridgeSaveFolderValue, BridgeSaveNameNote, BridgeSaveNamePreviewPart, BridgeSavePreset,
     BridgeSaveQuality, BridgeSaving, BridgeSettings, BridgeSourceAvailability,
-    BridgeSubsonicConfig, BridgeSubsonicNetwork, MembersViewSubscription,
+    BridgeSubsonicConfig, BridgeSubsonicNetwork,
 };
 pub use bae_bridge_shared::bridge_clock;
 pub use bae_bridge_shared::bridge_discogs_api_notice;

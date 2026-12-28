@@ -101,6 +101,8 @@ fn first_answers_count_against_their_own_libraries(cx: &mut TestAppContext) {
     drop(second_read);
     cx.update(|_| {});
     settle(cx, &settling, &second_count);
+    // A dropped view's read is cancelled.
+    assert_eq!(line.call_count("second library.cancel"), 1);
     assert_eq!((first_count.value(), second_count.value()), (0, 0));
     first_read.read_with(cx, |reader, _| assert_eq!(reader.answers, [Ok(1)]));
 }

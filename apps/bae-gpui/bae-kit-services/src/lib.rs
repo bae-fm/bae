@@ -619,9 +619,6 @@ impl LibrarySettings for BridgeSettings {
     }
 }
 
-#[cfg(test)]
-mod bridge_lifecycle;
-
 mod add_device_pairing;
 mod s3_key_replacement;
 

@@ -30,25 +30,13 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{BridgeError, BridgeMembersView, MembersViewSubscription};
+use bae_gpui_bae_kit::BridgeError;
 
 pub trait PulledSubscription: Send + Sync + 'static {
     type Value: 'static;
 
     fn next(self: Arc<Self>) -> impl Future<Output = Result<Self::Value, BridgeError>> + Send;
     fn cancel(self: Arc<Self>) -> impl Future<Output = Result<(), BridgeError>> + Send;
-}
-
-impl PulledSubscription for MembersViewSubscription {
-    type Value = BridgeMembersView;
-
-    fn next(self: Arc<Self>) -> impl Future<Output = Result<Self::Value, BridgeError>> + Send {
-        MembersViewSubscription::next(self)
-    }
-
-    fn cancel(self: Arc<Self>) -> impl Future<Output = Result<(), BridgeError>> + Send {
-        MembersViewSubscription::cancel(self)
-    }
 }
 
 type Pull<T> = Pin<Box<dyn Future<Output = Result<T, BridgeError>> + Send>>;

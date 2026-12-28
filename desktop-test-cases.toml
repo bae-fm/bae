@@ -1601,12 +1601,6 @@ reason = "AppKit sends the Mac menu's Close key to the key window, and GPUI send
 
 [[one_app]]
 tests = [
-    "apps/bae-gpui/bae-kit-services/src/bridge_lifecycle.rs::bridge_lifecycle",
-]
-reason = "The GPUI app calls the bridge's Rust types through traits of its own, and the Mac app calls the Swift that uniffi generates."
-
-[[one_app]]
-tests = [
     "apps/bae-gpui/bae-kit-views/src/css_shadow.rs::tests::gpui_gets_half_the_css_blur_radius",
 ]
 reason = "GPUI's shadow takes half of the blur that a board states, and Core Animation has a shadow of its own."
