@@ -482,7 +482,7 @@ impl TextEditor {
     }
 
     pub(super) fn line_height(&self) -> Pixels {
-        self.style.line_height.unwrap_or(px(20.))
+        self.style.line_height.expect("a field's text style has a line height")
     }
 
     fn text_height(&self) -> Pixels {
