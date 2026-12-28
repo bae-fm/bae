@@ -3,6 +3,7 @@
 mod people;
 mod person_editor;
 mod person_link;
+mod person_merge;
 mod person_pictures;
 mod work;
 
@@ -26,6 +27,7 @@ pub(super) const SCENES: &[&[Scene<Draw>]] = &[
     &people::SCENES,
     &person_editor::SCENES,
     &person_link::SCENES,
+    &person_merge::SCENES,
     &person_pictures::SCENES,
     &work::SCENES,
 ];

@@ -240,6 +240,13 @@ pub fn section_key(person_id: &str, kind: &BridgePersonSectionKind) -> String {
     }
 }
 
+/// The key of the list of the people that the merge sheet of `person_id` finds for `text`, by
+/// which a test gives its rows.
+pub fn merge_finder_key(person_id: &str, text: &str) -> String {
+    let list = BridgePeopleList::PersonMerge { person_id: person_id.into(), text: text.into() };
+    format!("{list:?}")
+}
+
 impl FakePeopleFixtures {
     /// The list of the section `kind` on the page of `person_id` answers `answers`, the
     /// library's rows, which the catalogs add nothing to.

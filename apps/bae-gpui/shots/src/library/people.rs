@@ -5,9 +5,12 @@ use std::sync::Arc;
 use bae_gpui_app_host::SceneHands;
 use bae_gpui_bae_kit::{BridgeLackedAlbumContent, BridgeLackedFailure, BridgeLackedWorkContent};
 use bae_gpui_fake_core::{FakeAnswers, FakeBridgeHost, FakeLibrary};
-use bae_gpui_fixtures::library::{
-    self as fixture, lacked_album as lacked_fixture, lacked_work as lacked_work_fixture,
-    people::{self as person_fixture, Person},
+use bae_gpui_fixtures::{
+    library::{
+        self as fixture, lacked_album as lacked_fixture, lacked_work as lacked_work_fixture,
+        people::{self as person_fixture, Person},
+    },
+    main_window::ALBUM,
 };
 use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 use gpui::px;
@@ -15,11 +18,13 @@ use gpui::px;
 use super::{choose_view, grid, playing, window};
 use crate::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 22] = [
+pub(super) const SCENES: [Scene<Draw>; 24] = [
     shot("gpui.library.artists", artists),
     shot("gpui.library.artists.reading", artists_reading),
     shot("gpui.library.person.composer", composer),
     shot("gpui.library.person.band", band),
+    shot("gpui.library.person.in-place", in_place),
+    shot("gpui.library.person.long", long),
     shot("gpui.library.person.not-in-library", not_in_library),
     shot("gpui.library.person.lists-fetching", lists_fetching),
     shot("gpui.library.person.lists-unreachable", lists_unreachable),
@@ -77,6 +82,21 @@ fn composer(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<Capt
 
 fn band(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
     page(r, name, board, "Artists", person_fixture::quartet(), |_| Ok(()))
+}
+
+/// Leo Brandt's page, opened from the open album's Details in the album's place.
+fn in_place(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    let host = person_fixture::credited_in_details();
+    window(r, name, board, host, |hands| {
+        hands.press(ALBUM)?;
+        hands.press("Details")?;
+        // The sheet names him with a work he wrote before the credit for his mastering.
+        hands.press_last("Leo Brandt")
+    })
+}
+
+fn long(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    page(r, name, board, "Artists", person_fixture::mara(), |_| Ok(()))
 }
 
 fn not_in_library(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {

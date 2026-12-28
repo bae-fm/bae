@@ -312,10 +312,14 @@ gpui.library.person-pictures.musicbrainz-busy
 gpui.library.person-pictures.offline
 gpui.library.person.band
 gpui.library.person.composer
+gpui.library.person.in-place
 gpui.library.person.link
 gpui.library.person.link-ask
 gpui.library.person.link-musicbrainz-busy
+gpui.library.person.long
 gpui.library.person.menu
+gpui.library.person.merge
+gpui.library.person.merge-confirm
 gpui.library.person.merged
 gpui.library.person.scrolled
 gpui.library.view-failed

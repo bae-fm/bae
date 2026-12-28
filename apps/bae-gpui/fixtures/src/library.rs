@@ -4,6 +4,7 @@
 pub mod lacked_album;
 pub mod lacked_work;
 pub mod people;
+pub mod person_merge;
 pub mod person_sheets;
 pub mod work;
 

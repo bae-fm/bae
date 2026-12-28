@@ -11,9 +11,10 @@ use bae_gpui_bae_kit::{
     BridgePersonRoleKey, BridgePersonSectionKind, BridgePersonShownText, BridgePersonSource,
     BridgePersonWork, BridgeTermLabel, BridgeWebLink, BridgeWorkSummary,
 };
-use bae_gpui_fake_core::{section_key, FakeLibrary, FakePeopleFixtures};
+use bae_gpui_fake_core::{section_key, FakeBridgeHost, FakeLibrary, FakePeopleFixtures};
 
 use crate::{
+    album::details::{self, Credits},
     board_picture_bytes,
     library::{album, albums, appearance, composers, listing, Listing},
     main_window::{self, answer_library_picture, cover, GridAlbum, Playing},
@@ -41,7 +42,8 @@ const ARTISTS: [&str; 5] =
     ["Juno Vale", "Mara Quill", "Northlight String Quartet", "Odile Fen", "Tomas Brell"];
 
 /// The board tiles whose pictures the board stands in for, which have no picture file.
-const STOOD_IN: [&str; 4] = ["Bowed Light", "Night Crossing", "Tide Table", "Tin Roof"];
+const STOOD_IN: [&str; 6] =
+    ["Bowed Light", "Kitchen Light", "Night Crossing", "Slow Harbor", "Tide Table", "Tin Roof"];
 
 /// The picture files of the board tiles that have one.
 const PICTURED: [&str; 17] = [
@@ -189,8 +191,23 @@ fn lacked_work(title: &str, composer: &str) -> BridgeLackedItem {
     }
 }
 
-/// The people in a band, each a name and what they play.
+/// The people in a band, each a name and what they play, whom Discogs named, so the section has
+/// its data notice.
 fn members_section(members: &[(&str, &str)]) -> Section {
+    let discogs_pages = BridgeMembershipDiscogsPages {
+        person_page: Some(discogs_page()),
+        see_all: Some(discogs_page()),
+    };
+    memberships_section(BridgePersonSectionKind::Members, members, discogs_pages)
+}
+
+/// The section `kind` of memberships, each a name and what is played in it, with the data notice
+/// that `discogs_pages` links.
+fn memberships_section(
+    kind: BridgePersonSectionKind,
+    members: &[(&str, &str)],
+    discogs_pages: BridgeMembershipDiscogsPages,
+) -> Section {
     let rows = members
         .iter()
         .map(|&(name, plays)| BridgePersonMember {
@@ -201,16 +218,8 @@ fn members_section(members: &[(&str, &str)]) -> Section {
         })
         .collect::<Vec<_>>();
     let count = rows.len() as u64;
-    let rows = BridgePeopleListRows::PersonMembers {
-        count,
-        rows,
-        // Discogs named the members, so the section has its data notice.
-        discogs_pages: BridgeMembershipDiscogsPages {
-            person_page: Some(discogs_page()),
-            see_all: Some(discogs_page()),
-        },
-    };
-    Section::of_library(BridgePersonSectionKind::Members, count, rows)
+    let rows = BridgePeopleListRows::PersonMembers { count, rows, discogs_pages };
+    Section::of_library(kind, count, rows)
 }
 
 /// The page of the Discogs record each person of the boards links.
@@ -310,8 +319,52 @@ and several of their students now play in orchestras and chamber groups of their
     }
 }
 
-/// Mara's page after the other spelling of the name merged into it.
-pub fn mara_merged() -> Person {
+/// Mara's albums, of which her longest page shows these.
+const MARA_ALBUMS: [(&str, i32); 6] = [
+    ("Driftwood", 1972),
+    ("Northbound", 1974),
+    ("Field Recordings", 1979),
+    ("Tide Table", 1983),
+    ("Slow Harbor", 1986),
+    ("Kitchen Light", 1989),
+];
+
+/// Mara's works, of which her longest page shows these.
+const MARA_WORKS: [(&str, &str, bool); 5] = [
+    ("Harbor Lights", "Low Tide Hours", false),
+    ("Night Ferry", "Low Tide Hours", false),
+    ("Field Song", "Field Recordings", false),
+    ("Northbound", "Northbound", false),
+    ("Salt Road", "Driftwood", false),
+];
+
+/// The albums on which Mara plays guitar, of which her longest page shows these.
+const MARA_GUITAR: [(&str, &str, i32); 6] = [
+    ("Harbor Bells", "Ines Varga Trio", 1988),
+    ("Copper Sky", "Odile Fen", 1972),
+    ("Glass Harbor", "Ines Varga Trio", 1959),
+    ("Paper Lanterns", "The Cold Assassins", 1971),
+    ("Late Arrivals", "The Cold Assassins", 1974),
+    ("Long Weekend", "The Cold Assassins", 1976),
+];
+
+/// Mara's *Albums* section showing the first `shown` of her albums.
+fn mara_albums(shown: usize) -> Section {
+    albums_section("Mara Quill", 41, &MARA_ALBUMS[..shown]).with_lacked(24, Vec::new())
+}
+
+/// Mara's *Works* section showing the first `shown` of her works.
+fn mara_works(shown: usize) -> Section {
+    works_section("Mara Quill", 58, &MARA_WORKS[..shown]).with_lacked(31, Vec::new())
+}
+
+/// Mara's *Guitar* section of `count` albums, `held` of them in the library, showing `albums`.
+fn mara_guitar(count: u64, held: u64, albums: &[(&str, &str, i32)]) -> Section {
+    role_section("Guitar", count, albums).with_lacked(held, Vec::new())
+}
+
+/// Mara's page with `sections`, which lists `also_known_as` as her other names.
+fn mara_with(also_known_as: &'static [&'static str], sections: Vec<Section>) -> Person {
     Person {
         name: "Mara Quill",
         bio: "Mara Quill is a singer, guitarist and songwriter who has made records for more \
@@ -322,46 +375,66 @@ She has produced records for younger singers, and she keeps a small label that r
 album a year, always on vinyl first.",
         bio_source: BridgePersonSource::Wikipedia,
         links: &["Wikipedia", "Website", "Discogs", "MusicBrainz", "Wikidata"],
-        also_known_as: &["Mara Quil"],
-        sections: vec![
-            albums_section(
-                "Mara Quill",
-                41,
-                &[
-                    ("Driftwood", 1972),
-                    ("Northbound", 1974),
-                    ("Field Recordings", 1979),
-                    ("Tide Table", 1983),
-                ],
-            )
-            .with_lacked(24, Vec::new()),
-            works_section(
-                "Mara Quill",
-                58,
-                &[
-                    ("Harbor Lights", "Low Tide Hours", false),
-                    ("Night Ferry", "Low Tide Hours", false),
-                ],
-            )
-            .with_lacked(31, Vec::new()),
-            role_section(
-                "Guitar",
-                23,
-                &[
-                    ("Harbor Bells", "Ines Varga Trio", 1988),
-                    ("Copper Sky", "Odile Fen", 1972),
-                    ("Glass Harbor", "Ines Varga Trio", 1959),
-                    ("Paper Lanterns", "The Cold Assassins", 1971),
-                    ("Late Arrivals", "The Cold Assassins", 1974),
-                    ("Long Weekend", "The Cold Assassins", 1976),
-                ],
-            )
-            .with_lacked(15, Vec::new()),
-            role_section("Producer", 1, &[("Harbor Bells", "Ines Varga Trio", 1988)]),
-        ],
+        also_known_as,
+        sections,
         notice: None,
         albums_from_discogs: false,
         described: true,
+    }
+}
+
+/// Mara's page after a long career, whose sections run past the window.
+pub fn mara() -> Person {
+    let member_of = memberships_section(
+        BridgePersonSectionKind::MemberOf,
+        &[
+            ("Mara Quill Quartet", "Guitar and voice"),
+            ("Northlight String Quartet", "First violin"),
+        ],
+        BridgeMembershipDiscogsPages { person_page: None, see_all: None },
+    );
+    mara_with(
+        &[],
+        vec![mara_albums(6), mara_works(5), member_of, mara_guitar(22, 14, &MARA_GUITAR)],
+    )
+}
+
+/// Mara's page as the merge boards draw it behind the sheet: four albums, two works and two
+/// guitar albums, and no bands.
+pub(super) fn mara_behind_merge() -> Person {
+    let guitar = mara_guitar(22, 14, &MARA_GUITAR[1..3]);
+    mara_with(&[], vec![mara_albums(4), mara_works(2), guitar])
+}
+
+/// Mara's page after the other spelling of the name merged into it: one more guitar credit and a
+/// production credit.
+pub fn mara_merged() -> Person {
+    let producer = role_section("Producer", 1, &[("Harbor Bells", "Ines Varga Trio", 1988)]);
+    mara_with(
+        &["Mara Quil"],
+        vec![mara_albums(4), mara_works(2), mara_guitar(23, 15, &MARA_GUITAR), producer],
+    )
+}
+
+/// Leo's page, of whom bae has no bio or picture: a work and a mastering credit.
+fn leo() -> Person {
+    Person {
+        name: "Leo Brandt",
+        bio: "",
+        bio_source: BridgePersonSource::Wikipedia,
+        links: &["Discogs", "MusicBrainz"],
+        also_known_as: &[],
+        sections: vec![
+            works_section(
+                "Juno Vale and Leo Brandt",
+                1,
+                &[("Slow Morning", "Low Tide Hours", false)],
+            ),
+            role_section("Mastering", 1, &[("Low Tide Hours", "Mara Quill", 1992)]),
+        ],
+        notice: None,
+        albums_from_discogs: false,
+        described: false,
     }
 }
 
@@ -667,6 +740,24 @@ fn shown_rows(rows: &BridgePeopleListRows) -> u64 {
     count as u64
 }
 
+/// Has `library` give `person` their page, with the pictures the people boards draw.
+fn give_page(library: &mut FakeLibrary, person: &Person) {
+    for title in PICTURED {
+        let image = cover(title);
+        answer_library_picture(library, &image, board_picture_bytes(title));
+    }
+    for title in STOOD_IN {
+        let image = cover(title);
+        answer_library_picture(library, &image, stand_in_picture_bytes(title));
+    }
+    for lacked in person.sections.iter().flat_map(|section| &section.lacked) {
+        if let Some(url) = &lacked.cover_url {
+            library.images.answer_catalog_cover(url, stand_in_picture_bytes(url));
+        }
+    }
+    library.people = Arc::new(page(person));
+}
+
 /// The library of the people boards, playing Glass Weather: its Artists and Composers views
 /// list the boards' people, and `person` has a page.
 pub fn library(person: &Person) -> FakeLibrary {
@@ -685,19 +776,13 @@ pub fn library(person: &Person) -> FakeLibrary {
         ..Listing::default()
     });
     main_window::play(&mut library, &PLAYING);
-    for title in PICTURED {
-        let image = cover(title);
-        answer_library_picture(&library, &image, board_picture_bytes(title));
-    }
-    for title in STOOD_IN {
-        let image = cover(title);
-        answer_library_picture(&library, &image, stand_in_picture_bytes(title));
-    }
-    for lacked in person.sections.iter().flat_map(|section| &section.lacked) {
-        if let Some(url) = &lacked.cover_url {
-            library.images.answer_catalog_cover(url, stand_in_picture_bytes(url));
-        }
-    }
-    library.people = Arc::new(page(person));
+    give_page(&mut library, person);
     library
+}
+
+/// The main window's library whose open album's Details credit Leo Brandt, who has a page.
+pub fn credited_in_details() -> FakeBridgeHost {
+    let mut library = details::sheet_library(Credits::All);
+    give_page(&mut library, &leo());
+    FakeBridgeHost::with_library(library)
 }

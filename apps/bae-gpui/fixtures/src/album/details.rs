@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
     BridgeSourceAudioSummary, BridgeTermLabel, BridgeTrackCredits, BridgeTrackRun, BridgeWorkPage,
     BridgeWorksHeading,
 };
-use bae_gpui_fake_core::{FakeAnswers, FakeBridgeHost};
+use bae_gpui_fake_core::{FakeAnswers, FakeBridgeHost, FakeLibrary};
 
 use crate::{
     board_picture_bytes, cd_flac,
@@ -158,6 +158,11 @@ pub fn track_credits(work: bool) -> BridgeTrackCredits {
 /// The main window's library with the page of its open album, whose release has `credits` in its
 /// Details and whose fourth track has [`track_credits`].
 pub fn library(credits: Credits) -> FakeBridgeHost {
+    FakeBridgeHost::with_library(sheet_library(credits))
+}
+
+/// The library that [`library`] puts behind a host.
+pub(crate) fn sheet_library(credits: Credits) -> FakeLibrary {
     let page = super::page();
     let release_id = page.release.id.clone();
     let mut library = super::library_showing(page);
@@ -175,7 +180,7 @@ pub fn library(credits: Credits) -> FakeBridgeHost {
     for name in PICTURED {
         answer_library_picture(&library, &picture_of(name), board_picture_bytes(name));
     }
-    FakeBridgeHost::with_library(library)
+    library
 }
 
 /// The person `name`, with their picture when the boards have one.

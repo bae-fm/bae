@@ -5,11 +5,11 @@ use std::time::Duration;
 
 use bae_gpui_bae_kit::{
     BridgeArtistSearchResult, BridgeExistingPerson, BridgeMergeCandidate, BridgeMergePerson,
-    BridgeMergePreview, BridgeMergeSection, BridgeMergedPage, BridgePeopleList,
-    BridgePeopleListRows, BridgePeopleListView, BridgePersonSectionKind,
+    BridgeMergePreview, BridgeMergeSection, BridgeMergedPage, BridgePeopleListRows,
+    BridgePeopleListView, BridgePersonSectionKind,
 };
 use bae_gpui_bae_kit_views::shot_elements::{Role, Semantics};
-use bae_gpui_fake_core::{FakePeople, FakePeopleFixtures};
+use bae_gpui_fake_core::{merge_finder_key, FakePeople, FakePeopleFixtures};
 use gpui::TestAppContext;
 
 use super::person_stage::{fixtures, head, PersonStage, PERSON};
@@ -38,7 +38,7 @@ fn candidate(person_id: &str, name: &str) -> BridgeMergeCandidate {
 
 /// The key of the finder's list for `text`.
 pub(super) fn merge_key(text: &str) -> String {
-    format!("{:?}", BridgePeopleList::PersonMerge { person_id: PERSON.into(), text: text.into() })
+    merge_finder_key(PERSON, text)
 }
 
 /// The finder's rows of the people `found`, by id and name.
