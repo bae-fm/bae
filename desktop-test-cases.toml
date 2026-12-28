@@ -4863,6 +4863,16 @@ reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/LatestFeedTests+ActivityBars.swift::theRingShowsTheShareOfTheLineItFillsBy",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/LatestFeedTests+ActivityBars.swift::theRingTurnsAfterItsLinesBarFailsToRead",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/sync_activity_tests.rs::the_ring_shows_the_share_of_the_line_it_fills_by",
+]
+reason = "One GPUI test checks what several Mac tests check."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/LatestFeedTests.swift::aValueOfAnotherKindIsAReportedBug",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/LatestFeedTests.swift::aValueOfAnotherKindIsAlsoAFailedRead",
 ]

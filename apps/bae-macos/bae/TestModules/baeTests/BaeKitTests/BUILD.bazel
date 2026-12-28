@@ -42,6 +42,7 @@ bae_swift_test_library(
         "ImageStoreTests.swift",
         "KeyedReadTests.swift",
         "LatestFeedTests.swift",
+        "LatestFeedTests+ActivityBars.swift",
         "LibrarySessionOpenerTests.swift",
         "LibraryValueTests.swift",
         "ListReadBugTests.swift",

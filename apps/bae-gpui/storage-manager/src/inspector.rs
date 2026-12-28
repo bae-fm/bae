@@ -18,7 +18,7 @@ use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, RingShare, UnansweredCo
 use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter, FailedReadNotice, Presentations, WindowAction,
 };
-use bae_gpui_components::{GpuiContentUnavailable, GpuiProgressRing};
+use bae_gpui_components::GpuiContentUnavailable;
 use bae_gpui_services::{
     output_store::OutputStore,
     ui_store::{show_error, UiStore},

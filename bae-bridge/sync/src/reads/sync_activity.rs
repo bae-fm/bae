@@ -210,7 +210,7 @@ pub(crate) fn ring(
             _ => Err(DbError::unreadable("the activity ring's line", &name)),
         })
         .transpose()?;
-    Ok(moves.then(|| match line {
+    Ok(moves.then_some(match line {
         Some(line) => BridgeActivityRing::Fills { line },
         None => BridgeActivityRing::Turns,
     }))
