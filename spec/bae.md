@@ -3729,7 +3729,10 @@ number is now worth asking Discogs about. A run therefore goes in rounds:
    but not its annotation: until a pick reads it, its notes are its
    disambiguation alone. The release is read naming every other document
    its pages link as one the read stopped short of, and its own page too
-   where the read took it from a Disc ID answer. A person's pick reads the
+   where the read took it from a Disc ID answer. There is one exception: a run
+   reads a release already stored from a complete read completely again, where
+   asking a catalog again could add a page (below), so that the new reading
+   can replace the stored one. A person's pick reads the
    rest, that page included, before it applies anything. An unattended pick
    reads nothing more: its draft is read from what its run read, and the
    import reads every release the candidate is linked to in full before it
@@ -13135,9 +13138,9 @@ Device-local: any device can fetch a release. A release is stored in the
 write that writes the first row naming it (a match, a draft's provenance, a
 link or a linked pressing's partner), and triggers on those four tables delete
 it in the write that drops the last; a later write's copy replaces every row
-under it only where it read a document the stored copy lists as unfetched
-(§3.4). The provenance, link and partner rows name it by a key checked as the
-write commits, so the release and the row naming it land in either order.
+under it only where it is the fuller of the two readings (§3.4). The
+provenance, link and partner rows name it by a key checked as the write
+commits, so the release and the row naming it land in either order.
 
 | Table | Holds |
 |---|---|
