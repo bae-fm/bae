@@ -251,6 +251,8 @@ impl GrownLibrary {
         Some(match parameter.name.as_str() {
             // What the person does with a release.
             "action" => text("pin"),
+            // A release editor's save, which only the process that runs it names.
+            "save" => text("save"),
 
             // The named release and what is on it.
             "release" | "release_id" => text(MANY_CREDITS_RELEASE),
