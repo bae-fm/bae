@@ -2683,6 +2683,15 @@ reason = "The Mac app's detail read stays open after a move that fails, and the 
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/LibraryValueTests.swift::albumDetailCarriesItsRating",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/LibraryValueTests.swift::albumDetailHoldsItsReleases",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/LibraryValueTests.swift::detailCarriesNameAndCover",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/LibraryValueTests.swift::fromListRow",
+]
+reason = "The Swift apps copy core's release, summary and album page into values of their own, and the GPUI app draws core's bridge types."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/PaginatedListTests.swift::initialLoadAfterAReplacementFailsTheList",
 ]
 reason = "The GPUI app keeps one list and replaces its reads, so no list passes from one kind of load to another."
