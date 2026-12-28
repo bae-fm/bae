@@ -48,7 +48,7 @@ body{margin:0;background:var(--background)}
       </x-import>
     </div>
   </div>
-  <x-import component-from-global-scope="Bae.GpuiSheet" overlay="{{yes}}" dimmed="{{yes}}" width="900" height="720">
+  <x-import component-from-global-scope="Bae.GpuiSheet" overlay="{{yes}}" dimmed="{{yes}}" title="Edit" width="900" height="720">
     <x-import component-from-global-scope="Bae.GpuiModalHeader" title="Edit" subtitle="Juno Vale"></x-import>
     <x-import component-from-global-scope="Bae.GpuiEditForm">
       <x-import component-from-global-scope="Bae.GpuiEditSection" title="Pictures"></x-import>
@@ -71,7 +71,7 @@ body{margin:0;background:var(--background)}
     </x-import>
   </x-import>
   <x-import component-from-global-scope="Bae.GpuiSheet" overlay="{{yes}}" nested="{{yes}}" title="Link MusicBrainz" width="480">
-    <x-import component-from-global-scope="Bae.GpuiTextField" label="Name" label-hidden="{{yes}}" value="Juno Vale" state="selected"></x-import>
+    <x-import component-from-global-scope="Bae.GpuiTextField" label="Name" label-hidden="{{yes}}" value="Juno Vale"></x-import>
     <x-import component-from-global-scope="Bae.GpuiCatalogMatches" matches="Juno Vale|Norwegian singer and pianist, born 1974|7d1c0e52;Juno Vale|Drummer from Leeds|3a9f21b0;Juno Vale &amp; the Low Hours|Band, 2012 to 2016|c48e7d11"></x-import>
     <x-import component-from-global-scope="Bae.GpuiProgress" label="MusicBrainz is busy. Waiting…"></x-import>
     <x-import component-from-global-scope="Bae.GpuiSheetFooter">

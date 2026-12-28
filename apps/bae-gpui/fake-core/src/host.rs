@@ -617,6 +617,11 @@ impl FakeAppHandle {
     pub fn sync(&self) -> Arc<crate::FakeSync> {
         self.settings.sync()
     }
+
+    /// The reads and writes of the people, for the test to answer.
+    pub fn people(&self) -> &FakePeople {
+        &self.people
+    }
 }
 
 impl FakeAppHandle {

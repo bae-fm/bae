@@ -302,7 +302,10 @@ gpui.library.person-edit.sources
 gpui.library.person-edit.svenska
 gpui.library.person.band
 gpui.library.person.composer
+gpui.library.person.link
 gpui.library.person.link-ask
+gpui.library.person.link-musicbrainz-busy
+gpui.library.person.linking-musicbrainz-busy
 gpui.library.person.menu
 gpui.library.person.merged
 gpui.library.person.scrolled

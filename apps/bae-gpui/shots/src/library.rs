@@ -2,6 +2,7 @@
 
 mod people;
 mod person_editor;
+mod person_link;
 mod work;
 
 use std::time::Duration;
@@ -23,6 +24,7 @@ pub(super) const SCENES: &[&[Scene<Draw>]] = &[
     &VIEWS,
     &people::SCENES,
     &person_editor::SCENES,
+    &person_link::SCENES,
     &work::SCENES,
 ];
 
