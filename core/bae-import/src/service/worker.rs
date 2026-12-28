@@ -192,6 +192,14 @@ impl ImportService {
                 // The service stops with its worker, so this ends the rest
                 // of its work before the stop's join returns.
                 tasks_for_worker.close().await;
+                // A write of the set can queue an import after the stop was
+                // taken. The stop cancelled it, so taking it up ends its
+                // claim.
+                while let Ok(message) = commands_rx.try_recv() {
+                    if let ImportWorkerMessage::Import { command, expectation } = message {
+                        service.do_import(command, expectation).await
+                    }
+                }
             });
         });
 

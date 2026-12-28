@@ -313,6 +313,37 @@ async fn concurrent_imports_keep_one_owner_and_later_imports_of_its_files_are_re
     shut_down(handle).await;
 }
 
+/// An import that a write queues after the worker took its stop is ended by
+/// the worker, as a cancelled import is, and leaves no claim on the candidate.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_import_queued_as_the_service_stops_leaves_no_claim() {
+    let (handle, _tmp, key, _hash) = pane_fixture().await;
+    let commit = handle.services.folder_state_commit.lock("hold for a test").await;
+    let start = bae_util::test_spawn::task({
+        let handle = handle.clone();
+        let key = key.clone();
+        async move { handle.start_import(&key).await }
+    });
+    tokio::time::timeout(HANG_GUARD, handle.services.folder_state_commit.waiting_reaches(1))
+        .await
+        .expect("the start parks on the commit lock");
+    // What a stop does first: cancel the imports, and send the worker its
+    // stop, which it takes while the start still waits.
+    handle.services.import_cancels.cancel_for_stop();
+    assert!(handle.worker.send(crate::service::ImportWorkerMessage::Shutdown).is_ok());
+    tokio::time::timeout(HANG_GUARD, handle.tasks.cancelled())
+        .await
+        .expect("the worker takes its stop and ends the service's set");
+    drop(commit);
+    let started = tokio::time::timeout(HANG_GUARD, start).await.expect("the start ends").unwrap();
+    started.unwrap().expect_queued();
+    tokio::time::timeout(HANG_GUARD, handle.worker.ended()).await.expect("the worker ends");
+
+    let claimed = handle.candidate_runtime(&key).await.unwrap();
+    assert!(claimed.is_none_or(|runtime| runtime.import.is_none()), "nothing claims the candidate");
+    shut_down(handle).await;
+}
+
 /// Two folders whose files hash alike share one preparation. Both asked to
 /// import before either runs, both run: the one that writes second finds the
 /// hash taken and fails with the typed error, and the files make one release.
