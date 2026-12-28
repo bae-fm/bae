@@ -10,7 +10,7 @@ use bae_gpui::{
 };
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    strings::{LocalePreferences, MessageBugs, Strings},
+    strings::Strings,
     theme::{GpuiTheme, GpuiThemeColor, ThemeRadius, ThemeSize, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
@@ -28,6 +28,7 @@ use gpui::{
     Window, WindowAppearance, WindowBounds, WindowHandle, WindowOptions,
 };
 
+use crate::test_strings::english;
 use crate::FakeApp;
 
 async fn framed_app() -> FakeApp {
@@ -68,11 +69,7 @@ fn companion_options(
     let main = root(app);
     app.cx.update(|cx| {
         main.update(cx, |_, window, cx| {
-            let strings = Strings::new(
-                LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }
-                    .resolve(),
-                MessageBugs::new(|message| panic!("{message}")),
-            );
+            let strings = english();
             let (options, placement, warnings) =
                 CompanionPlacement::prepare(role, directory, Some(window), &strings, cx).unwrap();
             assert!(warnings.is_empty(), "{warnings:?}");
@@ -599,11 +596,7 @@ async fn caption_fixture(
                 CaptionFixture {
                     frame: GpuiWindow::new(cx),
                     focus,
-                    strings: Strings::new(
-                        LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }
-                            .resolve(),
-                        MessageBugs::new(|message| panic!("{message}")),
-                    ),
+                    strings: english(),
                     maximized: false,
                     requests: 0,
                     title_bar,

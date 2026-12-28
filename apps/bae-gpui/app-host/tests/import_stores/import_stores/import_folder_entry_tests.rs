@@ -1,10 +1,7 @@
 use std::{path::PathBuf, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure,
-    path_bytes,
-    strings::{LocalePreferences, MessageBugs, Strings},
-    BridgeError, BridgeErrorCategory,
+    bridge_words::LocalizedFailure, path_bytes, BridgeError, BridgeErrorCategory,
 };
 use bae_gpui_fake_core::{FakeImporter, OwedAnswers};
 use bae_gpui_services::{
@@ -14,6 +11,8 @@ use bae_gpui_services::{
 };
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, TestAppContext, WindowId};
+
+use crate::test_strings::english;
 
 struct Test {
     line: OwedAnswers,
@@ -34,13 +33,7 @@ impl Test {
         let importer = FakeImporter::new(line.clone());
         let alert = cx.new(AppErrorAlert::new);
         let ui = cx.new(|cx| UiStore::new(alert.clone(), cx));
-        let strings = cx.new(|_| {
-            Strings::new(
-                LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }
-                    .resolve(),
-                MessageBugs::new(|message| panic!("{message}")),
-            )
-        });
+        let strings = cx.new(|_| english());
         let entry = ImportFolderEntry::new(importer.clone(), ui.clone(), strings);
         let directory = tempfile::tempdir().unwrap();
         let window = WindowId::from(1);

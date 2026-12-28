@@ -3,7 +3,7 @@ use std::{cell::Cell, rc::Rc};
 use bae_gpui_app_host::screen_reader::screen_reader_opens_and_closes;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    strings::{LocalePreferences, MessageBugs, Strings},
+    strings::Strings,
     text_direction::TextDirection,
     theme::{GpuiTheme, ThemeSize, ThemeSpace},
 };
@@ -24,6 +24,7 @@ use gpui::{
     WindowAppearance, WindowHandle,
 };
 
+use crate::test_strings::strings_in;
 use crate::FakeApp;
 
 const ADDRESS: &str = "http://192.168.1.20:4533";
@@ -163,11 +164,7 @@ async fn open_window(app: &FakeApp) -> (WindowHandle<SectionsFixture>, HarnessWi
                     expanded: false,
                     copy: cx.focus_handle(),
                     writes: Rc::new(Cell::new(0)),
-                    strings: Strings::new(
-                        LocalePreferences { languages: vec!["en".into()], ..Default::default() }
-                            .resolve(),
-                        MessageBugs::new(|message| panic!("{message}")),
-                    ),
+                    strings: strings_in("en"),
                 }
             })
         })

@@ -4,11 +4,9 @@ use std::{collections::HashSet, sync::Arc, time::Duration};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    assets::site_mark_bytes,
-    strings::{LocalePreferences, MessageBugs, Strings},
-    theme::GpuiTheme,
-    BridgeCatalog, BridgeCoverImageSource, BridgeError, BridgeLinkSite, BridgePictureFit,
-    BridgePictureTurn, SiteMarkKind,
+    assets::site_mark_bytes, strings::Strings, theme::GpuiTheme, BridgeCatalog,
+    BridgeCoverImageSource, BridgeError, BridgeLinkSite, BridgePictureFit, BridgePictureTurn,
+    SiteMarkKind,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_views::{
@@ -102,11 +100,7 @@ impl CoverTest {
                     source,
                     focus: cx.focus_handle(),
                     clicks: 0,
-                    strings: Strings::new(
-                        LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }
-                            .resolve(),
-                        MessageBugs::new(|detail| panic!("{detail}")),
-                    ),
+                    strings: english(),
                 })
             });
             (counter, settling, opening)

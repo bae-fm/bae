@@ -7,9 +7,10 @@ use bae_gpui::MainWindowLayoutState;
 use bae_gpui_album_grid::{
     AlbumGridHost, AlbumGridListSlot, AlbumGridLook, AlbumGridStores, GpuiAlbumGrid,
 };
+use bae_gpui_app_host::test_strings::english;
 use bae_gpui_bae_kit::{
     appearance_preferences::GpuiAppearance,
-    strings::{LocalePreferences, MessageBugs, Strings},
+    strings::Strings,
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeSortField,
 };
@@ -138,11 +139,7 @@ where
         GpuiTheme::resolve(GpuiAppearance::default(), WindowAppearance::Light),
         cx,
     );
-    let strings = Strings::new(
-        LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }.resolve(),
-        MessageBugs::new(|detail| panic!("{detail}")),
-    )
-    .into_entity(cx);
+    let strings = english().into_entity(cx);
     let drag = Rc::new(DragSession::default());
     let layout = Rc::new(MainWindowLayoutState::new(false));
     let side_pane = layout.side_pane();

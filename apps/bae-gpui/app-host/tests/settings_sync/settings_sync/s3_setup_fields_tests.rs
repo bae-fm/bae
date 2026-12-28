@@ -1,8 +1,7 @@
-use bae_gpui_bae_kit::{
-    strings::{LocalePreferences, MessageBugs, Strings},
-    BridgeError, BridgeErrorCategory, BridgeStorageFailure,
-};
+use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeStorageFailure};
 use bae_gpui_bae_kit_services::{S3SetupField, S3SetupFields, S3SetupKeyRejection};
+
+use crate::test_strings::english;
 
 fn failure(failure: BridgeStorageFailure) -> BridgeError {
     BridgeError::diagnostic(BridgeErrorCategory::Storage { failure }, "")
@@ -34,8 +33,7 @@ fn leaves_the_rest() {
 
 #[test]
 fn words_refused_keys() {
-    let locales = LocalePreferences { languages: vec!["en-US".into()], ..Default::default() };
-    let strings = Strings::new(locales.resolve(), MessageBugs::new(|detail| panic!("{detail}")));
+    let strings = english();
     let rejected = S3SetupFields::key_rejection(&failure(BridgeStorageFailure::Authentication));
     let denied = S3SetupFields::key_rejection(&failure(BridgeStorageFailure::PermissionDenied));
 

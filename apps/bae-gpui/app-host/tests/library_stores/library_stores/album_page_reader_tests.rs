@@ -1,9 +1,6 @@
 use std::{cell::Cell, rc::Rc};
 
-use bae_gpui_bae_kit::{
-    strings::{LocalePreferences, MessageBugs, Strings},
-    BridgeAlbumDetailRequest, BridgeError,
-};
+use bae_gpui_bae_kit::{BridgeAlbumDetailRequest, BridgeError};
 use bae_gpui_bae_kit_services::{AlbumGone, AlbumPageReader};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -11,6 +8,8 @@ use bae_gpui_fake_core::{fake_album_page, FakeAlbums, OwedAnswers};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, TestAppContext};
+
+use crate::test_strings::strings_in;
 
 fn request(release: &str) -> BridgeAlbumDetailRequest {
     BridgeAlbumDetailRequest {
@@ -27,12 +26,7 @@ fn discards_old_release_answers_and_retries_the_current_request(cx: &mut TestApp
         cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
     let count = UnansweredCount::default();
     let reads = FakeAlbums::new(line.clone());
-    let strings = cx.new(|_| {
-        Strings::new(
-            LocalePreferences { languages: vec!["en".into()], ..Default::default() }.resolve(),
-            MessageBugs::new(|message| panic!("{message}")),
-        )
-    });
+    let strings = cx.new(|_| strings_in("en"));
     let reader =
         cx.new(|_| AlbumPageReader::new(count.clone(), strings, |error| panic!("{error}")));
     let gone = Rc::new(Cell::new(0));

@@ -1,10 +1,6 @@
 use std::{cell::Cell, rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::{
-    diagnostics::BugReports,
-    strings::{LocalePreferences, MessageBugs, Strings},
-    BridgeError, RecordingBugReporter,
-};
+use bae_gpui_bae_kit::{diagnostics::BugReports, BridgeError, RecordingBugReporter};
 use bae_gpui_bae_kit_services::WorkPageReader;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -12,6 +8,8 @@ use bae_gpui_fake_core::{FakeWorkReads, OwedAnswers, RecordedCall};
 use bae_gpui_test_support::{logged, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity, TestAppContext};
+
+use crate::test_strings::strings_in;
 
 struct Page {
     reads: FakeWorkReads,
@@ -35,10 +33,7 @@ impl Page {
         let reporter = Arc::new(RecordingBugReporter::default());
         let bugs = BugReports::new(reporter.clone());
         let reader = cx.new(|_| {
-            let strings = Rc::new(Strings::new(
-                LocalePreferences { languages: vec!["en".into()], ..Default::default() }.resolve(),
-                MessageBugs::new(|message| panic!("{message}")),
-            ));
+            let strings = Rc::new(strings_in("en"));
             WorkPageReader::new(count.clone(), strings, bugs, |error| {
                 panic!("Work read cancellation failed: {error}")
             })

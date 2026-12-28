@@ -1,11 +1,10 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports,
-    strings::{LocalePreferences, MessageBugs, Strings},
-    BridgeCandidateImages, BridgeCandidatePanePlacement, BridgeLeftOutAudio,
-    BridgeMoveToThisDeviceProgress, BridgeSelectionSummary, BridgeSingleSelection,
-    BridgeTransfersFastValue, BridgeTransfersFastValueChange, RecordingBugReporter,
+    diagnostics::BugReports, BridgeCandidateImages, BridgeCandidatePanePlacement,
+    BridgeLeftOutAudio, BridgeMoveToThisDeviceProgress, BridgeSelectionSummary,
+    BridgeSingleSelection, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::PreparedLibrary;
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
@@ -26,6 +25,7 @@ use tempfile::TempDir;
 
 use super::{check_work, deliver};
 use crate::selection_observation::{head, Test, PARTS};
+use crate::test_strings::english;
 
 fn summary(single: Option<&[u8]>) -> BridgeSelectionSummary {
     BridgeSelectionSummary {
@@ -58,13 +58,7 @@ impl Subscribed {
         let count = UnansweredCount::default();
         let settling = cx.update(|cx| Settling::install(cx, line.clone()));
         let preferences = tempfile::tempdir().unwrap();
-        let strings = cx.new(|_| {
-            Strings::new(
-                LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }
-                    .resolve(),
-                MessageBugs::new(|message| panic!("{message}")),
-            )
-        });
+        let strings = cx.new(|_| english());
         let alert = cx.new(AppErrorAlert::new);
         let ui = cx.new(|cx| UiStore::new(alert, cx));
         let import_store = cx.new(|_| ImportStore::default());

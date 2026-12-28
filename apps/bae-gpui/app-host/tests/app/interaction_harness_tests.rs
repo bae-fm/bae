@@ -9,10 +9,7 @@ use bae_gpui::{MainWindow, WelcomeWindow};
 use bae_gpui_app_host::pictures::library_with_picture;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    appearance_preferences::GpuiAppearance,
-    strings::{LocalePreferences, MessageBugs, Strings},
-    theme::GpuiTheme,
-    BridgeError, BridgeErrorCategory,
+    appearance_preferences::GpuiAppearance, theme::GpuiTheme, BridgeError, BridgeErrorCategory,
 };
 use bae_gpui_bae_kit_views::{
     control::Control,
@@ -30,6 +27,7 @@ use gpui::{
     StatefulInteractiveElement, Styled, TestAppContext, Window, WindowAppearance,
 };
 
+use crate::test_strings::english;
 use crate::FakeApp;
 
 #[gpui::test]
@@ -443,10 +441,7 @@ impl Render for Baseline {
             .into_any_element(),
             Container::MainWindow => {
                 let theme = GpuiTheme::resolve(GpuiAppearance::default(), window.appearance());
-                let strings = Strings::new(
-                    LocalePreferences::default().resolve(),
-                    MessageBugs::new(|detail| panic!("{detail}")),
-                );
+                let strings = english();
                 let body = div().flex_1().flex().flex_col().child(words).child(empty);
                 GpuiWindow::new(cx)
                     .frame(WindowFrame::for_window(window), body, theme, &strings, cx)

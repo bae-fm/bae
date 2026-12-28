@@ -6,7 +6,7 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    strings::{DesktopTimeZone, HistoryWords, LocalePreferences, MessageBugs, Strings},
+    strings::{DesktopTimeZone, HistoryWords},
     BridgeDay, BridgeHistoryPlay, BridgeHistoryShown,
 };
 use bae_gpui_bae_kit_services::{
@@ -17,6 +17,8 @@ use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
 use bae_gpui_fake_core::{fake_history_play, OwedAnswers, PullQueue};
 use bae_gpui_test_support::Settling;
 use gpui::{px, Entity, TestAppContext};
+
+use crate::test_strings::english;
 
 type HistoryCount = LibraryListCount<HistoryCountExtra>;
 
@@ -183,10 +185,7 @@ fn plays_shown_again_forget_where_the_last_page_was(cx: &mut TestAppContext) {
 
 #[test]
 fn day_headings() {
-    let strings = Strings::new(
-        LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }.resolve(),
-        MessageBugs::new(|error| panic!("{error}")),
-    );
+    let strings = english();
     let now = SystemTime::UNIX_EPOCH + Duration::from_millis(1_767_225_605_000);
     let day = |year, month, day| {
         HistoryWords::day(

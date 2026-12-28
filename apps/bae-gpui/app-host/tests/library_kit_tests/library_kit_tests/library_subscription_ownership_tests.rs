@@ -1,10 +1,8 @@
 use std::{collections::HashMap, rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports,
-    strings::{LocalePreferences, MessageBugs, Strings},
-    BridgeAlbumsListRows, BridgeCanCreatePlaylist, BridgeError, BridgeSearchResults,
-    RecordingBugReporter,
+    diagnostics::BugReports, BridgeAlbumsListRows, BridgeCanCreatePlaylist, BridgeError,
+    BridgeSearchResults, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{Library, LibraryProjectionStore, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -17,6 +15,7 @@ use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity, TestAppContext};
 
 use super::{rows, Browse};
+use crate::test_strings::strings_in;
 
 struct Projection {
     line: OwedAnswers,
@@ -41,10 +40,7 @@ impl Projection {
         let (settling, work) =
             cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
         let store = cx.new(|cx| {
-            let strings = Rc::new(Strings::new(
-                LocalePreferences { languages: vec!["en".into()], ..Default::default() }.resolve(),
-                MessageBugs::new(|message| panic!("{message}")),
-            ));
+            let strings = Rc::new(strings_in("en"));
             let reporter = panicking_bug_reports();
             let cancel_failed = |error| panic!("{error}");
             LibraryProjectionStore::new(count.clone(), strings, reporter, cancel_failed, cx)

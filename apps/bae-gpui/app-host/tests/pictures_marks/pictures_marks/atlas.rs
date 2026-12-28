@@ -8,10 +8,7 @@ use std::{
     time::Duration,
 };
 
-use bae_gpui_bae_kit::{
-    strings::{LocalePreferences, MessageBugs, Strings},
-    BridgeCoverImageSource, BridgePictureFit,
-};
+use bae_gpui_bae_kit::{BridgeCoverImageSource, BridgePictureFit};
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_views::view_work_counter::{ElementWork, ViewWorkCounter};
 use bae_gpui_fake_core::{FakeImages, OwedAnswers};
@@ -23,6 +20,7 @@ use gpui::{
 use image::RgbaImage;
 
 use super::{cover, png, CoverFixture, LogoFixture, CALL};
+use crate::test_strings::english;
 
 #[derive(Default)]
 struct Atlas {
@@ -146,11 +144,7 @@ fn recycled_and_moving_pictures_reuse_atlas_entries() {
                 source: Some(old.clone()),
                 focus: cx.focus_handle(),
                 clicks: 0,
-                strings: Strings::new(
-                    LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }
-                        .resolve(),
-                    MessageBugs::new(|detail| panic!("{detail}")),
-                ),
+                strings: english(),
             })
         })
         .unwrap();
