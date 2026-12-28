@@ -44,7 +44,7 @@ pub struct FakePersonEditor {
 pub struct FakePeopleFixtures {
     pub head: FakeAnswers<String, Option<BridgePersonHead>>,
     /// The sections of a person's page, and the notice of its lists.
-    pub listings: FakeAnswers<(String, u64), BridgePersonListing>,
+    pub listings: FakeAnswers<(String, BridgeAlbumLayout), BridgePersonListing>,
     /// The whole rows of the list of each section that lists albums or works, by
     /// [`section_key`].
     pub listed: FakeAnswers<String, BridgeListedRows>,
@@ -354,9 +354,9 @@ impl PersonReads for FakePeople {
     fn person_listing(
         &self,
         id: String,
-        tiles_per_row: u64,
+        album_layout: BridgeAlbumLayout,
     ) -> Result<Arc<PulledValues<BridgePersonListing>>, BridgeError> {
-        let (name, key) = ("subscribe_person_listing", (id.clone(), tiles_per_row));
+        let (name, key) = ("subscribe_person_listing", (id.clone(), album_layout));
         let read = self.queue(name, &key, &self.fixtures.listings)?;
         self.listings.lock().unwrap().point(id, &read);
         Ok(PulledValues::map(read, std::convert::identity))

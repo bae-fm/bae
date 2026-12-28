@@ -72,7 +72,7 @@ internal object PeopleLibrary {
         kind: BridgePersonSectionKind,
         albums: List<BridgeAlbumAppearance>,
     ) = PersonSectionModel(
-        section(kind, albums.size, shown = minOf(2, albums.size), most = 2),
+        section(kind, albums.size, shown = minOf(5, albums.size), most = 5),
         BridgePeopleListRows.Albums(albums, albums.size.toULong()),
     )
 

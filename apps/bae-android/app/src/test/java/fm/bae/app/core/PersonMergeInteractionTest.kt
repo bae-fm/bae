@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.COLD_ARTIST
+import fm.bae.app.HARBOR_ALBUM
 import fm.bae.app.HARBOR_ARTIST
 import fm.bae.app.MARA_ARTIST
 import fm.bae.app.PeopleFakeApp
@@ -97,7 +98,7 @@ class PersonMergeInteractionTest : PersonInteraction() {
             action = { compose.onNodeWithContentDescription("Back").performClick() },
             shows = {
                 compose.onNodeWithText(TITLE).assertDoesNotExist()
-                compose.onNodeWithText("See all").assertIsDisplayed()
+                compose.onNodeWithText(HARBOR_ALBUM).assertIsDisplayed()
             },
         )
     }
@@ -139,7 +140,7 @@ class PersonMergeInteractionTest : PersonInteraction() {
             action = { compose.onNodeWithText("Cancel").performClick() },
             shows = {
                 compose.onNodeWithText(QUESTION).assertDoesNotExist()
-                compose.onNodeWithText("See all").assertIsDisplayed()
+                compose.onNodeWithText(HARBOR_ALBUM).assertIsDisplayed()
                 compose.onNodeWithText("3").assertIsDisplayed()
             },
         )

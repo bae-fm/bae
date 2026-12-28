@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::reads::person_members::{subscribe_person_member_window, MembershipSide};
-use crate::types::{BridgeMergeSection, BridgePersonHead, BridgePersonSection};
+use crate::types::{BridgeAlbumLayout, BridgeMergeSection, BridgePersonHead, BridgePersonSection};
 use crate::types::{BridgePersonRoleKey, BridgePersonSectionKind};
 use bae_bridge_shared::{BridgeCreditRole, BridgeLookupCatalog};
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
@@ -107,7 +107,15 @@ async fn head(db: &Store, artist: &str) -> Option<BridgePersonHead> {
 }
 
 async fn sections(db: &Store, artist: &str, tiles_per_row: u64) -> Vec<BridgePersonSection> {
-    subscribe_person_sections(db, artist, tiles_per_row)
+    sections_laid_out(db, artist, BridgeAlbumLayout::Tiles { per_row: tiles_per_row }).await
+}
+
+async fn sections_laid_out(
+    db: &Store,
+    artist: &str,
+    layout: BridgeAlbumLayout,
+) -> Vec<BridgePersonSection> {
+    subscribe_person_sections(db, artist, layout)
         .next_inline()
         .await
         .expect("the query stays open")
@@ -486,7 +494,8 @@ async fn a_band_lists_its_members_and_a_member_lists_its_bands() {
 }
 
 /// A section says how many the page shows of it at most, also when it lists
-/// fewer: two rows of tiles for albums and a role, else five rows.
+/// fewer: for albums and a role two rows of tiles, or five rows on a page that
+/// lists albums as rows, else five rows.
 #[tokio::test]
 async fn a_section_says_how_many_the_page_shows_of_it_at_most() {
     let (db, _tmp) = seeded().await;
@@ -509,6 +518,12 @@ async fn a_section_says_how_many_the_page_shows_of_it_at_most() {
             (producer(), 8),
         ]
     );
+    let as_rows: Vec<_> = sections_laid_out(&db, PERSON, BridgeAlbumLayout::Rows)
+        .await
+        .into_iter()
+        .map(|section| section.most)
+        .collect();
+    assert_eq!(as_rows, [5, 5, 5, 5, 5]);
     let member_of = sections(&db, &amy, 4).await.remove(0);
     assert_eq!((member_of.kind, member_of.most), (BridgePersonSectionKind::MemberOf, 5));
 }

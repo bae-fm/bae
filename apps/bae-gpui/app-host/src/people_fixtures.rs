@@ -3,11 +3,11 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeDurationClock, BridgeImageRef, BridgeLibraryImageType, BridgeListedSection,
-    BridgeListedTrack, BridgePeopleListRows, BridgePersonHead, BridgePersonListing,
-    BridgePersonSectionKind, BridgePersonShownText, BridgePersonWork, BridgeReleaseName,
-    BridgeTrackDisplay, BridgeTrackRating, BridgeTrackRow, BridgeWebLink, BridgeWorkReleaseSummary,
-    BridgeWorkSections, BridgeWorkSummary,
+    BridgeAlbumLayout, BridgeDurationClock, BridgeImageRef, BridgeLibraryImageType,
+    BridgeListedSection, BridgeListedTrack, BridgePeopleListRows, BridgePersonHead,
+    BridgePersonListing, BridgePersonSectionKind, BridgePersonShownText, BridgePersonWork,
+    BridgeReleaseName, BridgeTrackDisplay, BridgeTrackRating, BridgeTrackRow, BridgeWebLink,
+    BridgeWorkReleaseSummary, BridgeWorkSections, BridgeWorkSummary,
 };
 use bae_gpui_bae_kit_services::WorkPageValue;
 use bae_gpui_fake_core::FakePeopleFixtures;
@@ -65,9 +65,10 @@ pub fn add_person(
     fixtures.head.set(person_id.into(), vec![Ok(Some(head(person_id, name)))]);
     let text = BridgePersonShownText { bio: None, links: Some(links), discogs_page: None };
     fixtures.shown_text.set((person_id.into(), "en-US".into()), vec![Ok(text)]);
-    for tiles in 1..=12 {
+    for per_row in 1..=12 {
         let listing = listing(sections.clone());
-        fixtures.listings.set((person_id.into(), tiles), vec![Ok(listing)]);
+        let layout = BridgeAlbumLayout::Tiles { per_row };
+        fixtures.listings.set((person_id.into(), layout), vec![Ok(listing)]);
     }
 }
 

@@ -30,16 +30,16 @@ public struct PersonReads: Sendable {
     /// The page's header, pointed at each person the page shows in place.
     public let head: @Sendable () -> DetailQuery<BridgePersonHead>
     /// The sections the page of the person `personId` has, for a page that
-    /// fits `tilesPerRow` tiles in a row.
+    /// lays its albums out as `albumLayout`.
     public let sections:
-        @Sendable (_ personId: String, _ tilesPerRow: UInt64)
+        @Sendable (_ personId: String, _ albumLayout: BridgeAlbumLayout)
             -> PulledValues<BridgePersonSections>
     /// The sections the page of the person `personId` lists, each counting
     /// what the catalogs list beyond the library's, and whether each of those
-    /// lists is saved whole, for a page that fits `tilesPerRow` tiles in a
-    /// row.
+    /// lists is saved whole, for a page that lays its albums out as
+    /// `albumLayout`.
     public let listing:
-        @Sendable (_ personId: String, _ tilesPerRow: UInt64)
+        @Sendable (_ personId: String, _ albumLayout: BridgeAlbumLayout)
             -> PulledValues<BridgePersonListing>
     /// The albums of one section's list on the page of `personId`: the
     /// library's, then what the catalogs list beyond them.
@@ -78,7 +78,7 @@ public struct PersonReads: Sendable {
             fatalError("Library person head is not installed")
         },
         sections:
-            @escaping @Sendable (String, UInt64) -> PulledValues<
+            @escaping @Sendable (String, BridgeAlbumLayout) -> PulledValues<
                 BridgePersonSections
             > = {
                 _,
@@ -86,7 +86,7 @@ public struct PersonReads: Sendable {
                 fatalError("Library person sections are not installed")
             },
         listing:
-            @escaping @Sendable (String, UInt64) -> PulledValues<
+            @escaping @Sendable (String, BridgeAlbumLayout) -> PulledValues<
                 BridgePersonListing
             > = {
                 _,
@@ -159,7 +159,7 @@ public struct PersonReads: Sendable {
                     handle.people()
                         .subscribePersonSections(
                             personId: $0,
-                            tilesPerRow: $1
+                            albumLayout: $1
                         ),
                     unanswered: unanswered
                 )
@@ -209,13 +209,16 @@ extension PersonReads {
     private static func listing(
         handle: any AppHandleProtocol,
         unanswered: UnansweredCount?
-    ) -> @Sendable (String, UInt64) -> PulledValues<BridgePersonListing> {
-        { personId, tilesPerRow in
+    )
+        -> @Sendable (String, BridgeAlbumLayout)
+        -> PulledValues<BridgePersonListing>
+    {
+        { personId, albumLayout in
             PulledValues(
                 handle.people()
                     .subscribePersonListing(
                         personId: personId,
-                        tilesPerRow: tilesPerRow
+                        albumLayout: albumLayout
                     ),
                 unanswered: unanswered
             )

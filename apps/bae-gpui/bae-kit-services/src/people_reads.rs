@@ -1,10 +1,11 @@
 use std::sync::Arc;
 
 use bae_bridge_people::{
-    BridgeArtistSearchResult, BridgeCataloguedSection, BridgeListedAlbum, BridgeListedRows,
-    BridgeListedWork, BridgeMergeCandidate, BridgePeople, BridgePeopleList, BridgePeopleListCount,
-    BridgePeopleListRows, BridgePeopleListView, BridgePersonHead, BridgePersonListing,
-    BridgePersonListingView, BridgePersonMember, BridgePersonSectionKind, BridgePersonShownText,
+    BridgeAlbumLayout, BridgeArtistSearchResult, BridgeCataloguedSection, BridgeListedAlbum,
+    BridgeListedRows, BridgeListedWork, BridgeMergeCandidate, BridgePeople, BridgePeopleList,
+    BridgePeopleListCount, BridgePeopleListRows, BridgePeopleListView, BridgePersonHead,
+    BridgePersonListing, BridgePersonListingView, BridgePersonMember, BridgePersonSectionKind,
+    BridgePersonShownText,
 };
 use bae_bridge_shared::BridgeError;
 use bae_gpui_bae_kit::{diagnostics::BugReports, BridgeRowsOnScreen};
@@ -31,7 +32,7 @@ pub trait PersonReads: PeopleLists {
     fn person_listing(
         &self,
         id: String,
-        tiles_per_row: u64,
+        album_layout: BridgeAlbumLayout,
     ) -> Result<Arc<PulledValues<BridgePersonListing>>, BridgeError>;
     fn person_shown_text(
         &self,
@@ -104,9 +105,9 @@ impl PersonReads for BridgePeople {
     fn person_listing(
         &self,
         id: String,
-        tiles_per_row: u64,
+        album_layout: BridgeAlbumLayout,
     ) -> Result<Arc<PulledValues<BridgePersonListing>>, BridgeError> {
-        Ok(pulled!(self.subscribe_person_listing(id, tiles_per_row)))
+        Ok(pulled!(self.subscribe_person_listing(id, album_layout)))
     }
 
     fn person_shown_text(

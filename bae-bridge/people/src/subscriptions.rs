@@ -34,29 +34,29 @@ impl BridgePeople {
 
     /// The sections the page of the person `person_id` has, with their counts
     /// and how many of their tiles or rows the page shows, for a page that
-    /// fits `tiles_per_row` tiles in a row.
+    /// lays its albums out as `album_layout`.
     pub fn subscribe_person_sections(
         &self,
         person_id: String,
-        tiles_per_row: u64,
+        album_layout: crate::types::BridgeAlbumLayout,
     ) -> Arc<crate::PersonSectionsSubscription> {
         crate::screens::person_sections(
-            self.services.subscribe_person_sections(&person_id, tiles_per_row),
+            self.services.subscribe_person_sections(&person_id, album_layout),
             self.runtime.clone(),
         )
     }
 
     /// The sections the page of the person `person_id` lists, each with how
     /// many albums, works or people it lists and how many the library holds,
-    /// for a page that fits `tiles_per_row` tiles in a row, and whether each
+    /// for a page that lays its albums out as `album_layout`, and whether each
     /// list of what the catalogs list is saved whole.
     pub fn subscribe_person_listing(
         &self,
         person_id: String,
-        tiles_per_row: u64,
+        album_layout: crate::types::BridgeAlbumLayout,
     ) -> Arc<crate::PersonListingSubscription> {
         crate::screens::person_listing(
-            self.services.subscribe_person_listing(&person_id, tiles_per_row),
+            self.services.subscribe_person_listing(&person_id, album_layout),
             self.runtime.clone(),
         )
     }

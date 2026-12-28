@@ -128,13 +128,13 @@
         /// A read of the listing of the page of `personId`.
         func listing(
             personId: String,
-            tilesPerRow: UInt64,
+            albumLayout: BridgeAlbumLayout,
             result: Result<BridgePersonListing, any Error>
         ) -> FakePersonListingRead {
             let read = FakePersonListingRead(
                 line: line,
                 personId: personId,
-                arguments: .of("\(personId), \(tilesPerRow)"),
+                arguments: .of("\(personId), \(albumLayout)"),
                 result: result
             )
             listings.record(read)

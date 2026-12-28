@@ -97,26 +97,26 @@
 
         public override func subscribePersonSections(
             personId: String,
-            tilesPerRow: UInt64
+            albumLayout: BridgeAlbumLayout
         ) -> PersonSectionsSubscription {
             line.record(
                 "subscribePersonSections",
-                "\(personId), \(tilesPerRow)"
+                "\(personId), \(albumLayout)"
             )
-            return sectionsRead(personId, tilesPerRow: tilesPerRow)
+            return sectionsRead(personId, albumLayout: albumLayout)
         }
 
         public override func subscribePersonListing(
             personId: String,
-            tilesPerRow: UInt64
+            albumLayout: BridgeAlbumLayout
         ) -> PersonListingSubscription {
             line.record(
                 "subscribePersonListing",
-                "\(personId), \(tilesPerRow)"
+                "\(personId), \(albumLayout)"
             )
             return listingReads.listing(
                 personId: personId,
-                tilesPerRow: tilesPerRow,
+                albumLayout: albumLayout,
                 result: Result { try listing(for: personId) }
             )
         }
@@ -412,13 +412,16 @@
             )
         }
 
-        private func sectionsRead(_ personId: String, tilesPerRow: UInt64)
+        private func sectionsRead(
+            _ personId: String,
+            albumLayout: BridgeAlbumLayout
+        )
             -> FakePersonSectionsRead
         {
             let read = FakePersonSectionsRead(
                 line: line,
                 personId: personId,
-                arguments: .of("\(personId), \(tilesPerRow)"),
+                arguments: .of("\(personId), \(albumLayout)"),
                 result: Result { try sections(for: personId) }
             )
             sectionReads.record(read)

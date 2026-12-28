@@ -64,17 +64,17 @@ final class PersonPageReader {
         }
     }
 
-    /// Read the sections the page of `personId` has, for a page that fits
-    /// `tilesPerRow` tiles in a row, ending the sections read before.
+    /// Read the sections the page of `personId` has, for a page that lays
+    /// its albums out as `albumLayout`, ending the sections read before.
     func openSections(
         personId: String,
-        tilesPerRow: UInt64,
+        albumLayout: BridgeAlbumLayout,
         reads: PersonReads,
         onError: @escaping @MainActor (any Error) -> Void
     ) {
         stopSections?()
         let listing = ScreenSubscription(
-            reads.listing(personId, tilesPerRow),
+            reads.listing(personId, albumLayout),
             onValue: { [weak self] in self?.listing = $0 },
             onError: onError
         )

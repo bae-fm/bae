@@ -5,13 +5,13 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     diagnostics::BugReports,
     theme::{GpuiWindowTheme, ThemeSize, ThemeSpace},
-    BridgeAlbum, BridgeAlbumAppearance, BridgeCoverImageSource, BridgeCreditLine, BridgeCreditRole,
-    BridgeCreditedName, BridgeImageRef, BridgeLibraryImageType, BridgeLinkSite,
-    BridgeListedSection, BridgeMembershipDiscogsPages, BridgeOtherName, BridgePeopleListRows,
-    BridgePersonBio, BridgePersonHead, BridgePersonListing, BridgePersonMember,
-    BridgePersonRoleKey, BridgePersonSectionKind, BridgePersonShownText, BridgePersonSource,
-    BridgePersonWork, BridgePictureFit, BridgeTermLabel, BridgeWebLink, BridgeWorkSummary,
-    RecordingBugReporter,
+    BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumLayout, BridgeCoverImageSource,
+    BridgeCreditLine, BridgeCreditRole, BridgeCreditedName, BridgeImageRef, BridgeLibraryImageType,
+    BridgeLinkSite, BridgeListedSection, BridgeMembershipDiscogsPages, BridgeOtherName,
+    BridgePeopleListRows, BridgePersonBio, BridgePersonHead, BridgePersonListing,
+    BridgePersonMember, BridgePersonRoleKey, BridgePersonSectionKind, BridgePersonShownText,
+    BridgePersonSource, BridgePersonWork, BridgePictureFit, BridgeTermLabel, BridgeWebLink,
+    BridgeWorkSummary, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -298,9 +298,10 @@ fn fixtures(state: State, images: &FakeImages, scale: f32) -> FakePeopleFixtures
     fixtures.shown_text.set((PERSON.into(), "en-US".into()), vec![Ok(shown)]);
 
     let sections = sections(state, images, scale, &mut fixtures);
-    for tiles in 1..=12 {
+    for per_row in 1..=12 {
         let listing = BridgePersonListing { sections: sections.clone(), notice: None };
-        fixtures.listings.set((PERSON.into(), tiles), vec![Ok(listing)]);
+        let layout = BridgeAlbumLayout::Tiles { per_row };
+        fixtures.listings.set((PERSON.into(), layout), vec![Ok(listing)]);
     }
     fixtures
 }

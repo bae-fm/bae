@@ -36,6 +36,7 @@ import fm.bae.app.PeopleFakeApp
 import fm.bae.app.fakecore.BrowseLibrary
 import fm.bae.app.fakecore.PeopleLibrary
 import fm.bae.app.fakecore.PersonSectionModel
+import fm.bae.app.plainCreditText
 import fm.bae.app.ui.components.BAR_SUBJECT_TAG
 import fm.bae.app.ui.work.Interaction
 import fm.bae.app.ui.work.PersonNoticeInteraction
@@ -55,18 +56,23 @@ import uniffi.bae_bridge_people.BridgePersonSection
 import uniffi.bae_bridge_people.BridgePersonSectionKind
 import uniffi.bae_bridge_people.BridgePersonSource
 import uniffi.bae_bridge_people.BridgePersonWork
+import uniffi.bae_bridge_shared.BridgeAlbumAppearance
 
 /**
  * The person's interactions with an artist's or a composer's page and its See all screens over the fake core.
- * [HARBOR_ARTIST] has three albums. The phone lists two on the artist's page and three on See all.
+ * [HARBOR_ARTIST] has three albums, which the phone lists on the artist's page. A test of See all gives the page six,
+ * of which the phone lists five.
  */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = PeopleFakeApp::class, qualifiers = "w411dp-h914dp")
 class PersonPageInteractionTest : PersonInteraction() {
     private companion object {
-        /** The third of [HARBOR_ARTIST]'s albums by title, which only the See all screen lists. */
+        /** The sixth of [HARBOR_ARTIST]'s albums by title, which only the See all screen lists. */
         const val UNLISTED_ALBUM = "Stone Ladle Garden"
         const val LISTED_ALBUM = "Night Kettle Ferry"
+
+        /** The albums a See all test adds to the browse library's, which sort before [LISTED_ALBUM]. */
+        val MORE_ALBUMS = listOf("Cold Harbor Thimble", "Juniper Ledger Songs", "Mill Kettle Waltz")
         const val SEE_ALL_TITLE = "Albums · $HARBOR_ARTIST"
         const val OTHER_NAME = "H. K. Choir"
         const val WIKIPEDIA_LINK = "https://en.wikipedia.org/wiki/Harbor_Kettle_Choir"
@@ -82,6 +88,17 @@ class PersonPageInteractionTest : PersonInteraction() {
     @Before
     fun openTheLibrary() {
         openBrowseLibrary()
+    }
+
+    /** Gives [HARBOR_ARTIST]'s page six albums, one more than the page lists, so that it offers See all. */
+    private fun giveTheArtistSixAlbums() {
+        val browsed = BrowseLibrary.albums.filter { plainCreditText(it.artistLine) == HARBOR_ARTIST }
+        val more = MORE_ALBUMS.map { BridgeFixtures.album("album-$it", it) }
+        val albums = (browsed + more).sortedBy { it.title }.map { BridgeAlbumAppearance(it, false, null) }
+        peoplePages.setSections(
+            personId(HARBOR_ARTIST),
+            listOf(PeopleLibrary.albumSection(BridgePersonSectionKind.Albums, albums)),
+        )
     }
 
     private fun openDescribedArtist() {
@@ -107,6 +124,7 @@ class PersonPageInteractionTest : PersonInteraction() {
 
     @Test
     fun aWholeListSaysThatItsPersonLeftTheLibrary() {
+        giveTheArtistSixAlbums()
         compose.openArtist(HARBOR_ARTIST)
         compose.clickText("See all")
 
@@ -118,6 +136,7 @@ class PersonPageInteractionTest : PersonInteraction() {
 
     @Test
     fun aTapOnAnArtistInTheListOpensTheirPage() {
+        giveTheArtistSixAlbums()
         compose.showArtists()
         perform(
             Interaction.OPEN_ARTIST,
@@ -338,6 +357,7 @@ class PersonPageInteractionTest : PersonInteraction() {
 
     @Test
     fun seeAllListsEveryAlbum() {
+        giveTheArtistSixAlbums()
         compose.openArtist(HARBOR_ARTIST)
         perform(
             Interaction.OPEN_SECTION,
@@ -353,6 +373,7 @@ class PersonPageInteractionTest : PersonInteraction() {
 
     @Test
     fun backOnSeeAllReturnsToThePage() {
+        giveTheArtistSixAlbums()
         compose.openArtist(HARBOR_ARTIST)
         compose.clickText("See all")
         perform(
@@ -368,6 +389,7 @@ class PersonPageInteractionTest : PersonInteraction() {
 
     @Test
     fun aTapOnAnAlbumOnSeeAllOpensIt() {
+        giveTheArtistSixAlbums()
         compose.openArtist(HARBOR_ARTIST)
         compose.clickText("See all")
         perform(

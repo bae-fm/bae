@@ -6,9 +6,9 @@
 
 use bae_gpui_app_host::people_fixtures::work_summary;
 use bae_gpui_bae_kit::{
-    bridge_discogs_data_notice, BridgeLackedItem, BridgeListedAlbum, BridgeListedRows,
-    BridgeListedSection, BridgeListedWork, BridgeListsNotice, BridgePeopleListRows,
-    BridgePersonListing, BridgePersonSectionKind,
+    bridge_discogs_data_notice, BridgeAlbumLayout, BridgeLackedItem, BridgeListedAlbum,
+    BridgeListedRows, BridgeListedSection, BridgeListedWork, BridgeListsNotice,
+    BridgePeopleListRows, BridgePersonListing, BridgePersonSectionKind,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_fake_core::FakePeopleFixtures;
@@ -58,9 +58,10 @@ fn listing_with_notice(
 /// [`listing_with_notice`] with its rows, whose whole list of albums has Discogs' data notice.
 fn listed_fixtures(albums_shown: u64) -> FakePeopleFixtures {
     let mut fixtures = fixtures(Vec::new(), Vec::new());
-    for tiles in 1..=12 {
+    for per_row in 1..=12 {
         let listing = listing_with_notice(albums_shown, None);
-        fixtures.listings.set((PERSON.into(), tiles), vec![Ok(listing)]);
+        let layout = BridgeAlbumLayout::Tiles { per_row };
+        fixtures.listings.set((PERSON.into(), layout), vec![Ok(listing)]);
     }
     let BridgePeopleListRows::Albums { rows: held, .. } = albums(3) else {
         unreachable!("albums gives albums")

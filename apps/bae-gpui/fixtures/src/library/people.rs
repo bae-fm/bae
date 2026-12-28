@@ -3,13 +3,13 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeAlbum, BridgeAlbumAppearance, BridgeArtistSummary, BridgeCountLabel, BridgeCreditRole,
-    BridgeLackedItem, BridgeLinkSite, BridgeLinkedRecord, BridgeListedAlbum, BridgeListedRows,
-    BridgeListedSection, BridgeListedWork, BridgeListsNotice, BridgeLookupCatalog,
-    BridgeMembershipDiscogsPages, BridgeOtherName, BridgePeopleListRows, BridgePersonBio,
-    BridgePersonHead, BridgePersonListing, BridgePersonMember, BridgePersonRoleKey,
-    BridgePersonSectionKind, BridgePersonShownText, BridgePersonSource, BridgePersonWork,
-    BridgeTermLabel, BridgeWebLink, BridgeWorkSummary,
+    BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumLayout, BridgeArtistSummary, BridgeCountLabel,
+    BridgeCreditRole, BridgeLackedItem, BridgeLinkSite, BridgeLinkedRecord, BridgeListedAlbum,
+    BridgeListedRows, BridgeListedSection, BridgeListedWork, BridgeListsNotice,
+    BridgeLookupCatalog, BridgeMembershipDiscogsPages, BridgeOtherName, BridgePeopleListRows,
+    BridgePersonBio, BridgePersonHead, BridgePersonListing, BridgePersonMember,
+    BridgePersonRoleKey, BridgePersonSectionKind, BridgePersonShownText, BridgePersonSource,
+    BridgePersonWork, BridgeTermLabel, BridgeWebLink, BridgeWorkSummary,
 };
 use bae_gpui_fake_core::{section_key, FakeLibrary, FakePeopleFixtures};
 
@@ -594,8 +594,9 @@ fn page(person: &Person) -> FakePeopleFixtures {
         sections: person.sections.iter().map(|section| listed_section(person, section)).collect(),
         notice: person.notice,
     };
-    for tiles in 1..=12 {
-        fixtures.listings.set((id.clone(), tiles), vec![Ok(listing.clone())]);
+    for per_row in 1..=12 {
+        let layout = BridgeAlbumLayout::Tiles { per_row };
+        fixtures.listings.set((id.clone(), layout), vec![Ok(listing.clone())]);
     }
     for section in &person.sections {
         if section.lacked.is_empty() {

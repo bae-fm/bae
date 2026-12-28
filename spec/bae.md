@@ -1808,9 +1808,10 @@ it is.
 Each section heading shows how many tiles or rows the section lists (*Works*
 counts works, not the parts beneath them) and, when the library lacks some of
 them, how many the library holds (*9, 2 in your library*). Nothing else shows a
-count but the merge preview (below). A section shows two rows of tiles; *Works* shows its
-first five works with the parts beneath them, and *Members* and *Member of*
-their first five rows. While the page reads a section's rows, the section keeps
+count but the merge preview (below). An *Albums* or role section shows two rows of
+tiles, and on a phone, which lists albums as rows, its first five rows; *Works*
+shows its first five works with the parts beneath them, and *Members* and *Member
+of* their first five rows. While the page reads a section's rows, the section keeps
 a place for each row or tile it is to show, as tall as that row or tile, so that
 the sections under it stay where they are.
 When a row arrives in or leaves a section, the page

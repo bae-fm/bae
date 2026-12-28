@@ -165,11 +165,11 @@ extension WorkBudgets {
         .closeAlbumGallery: 0,
         // The total includes three questions for each of the page's two unread
         // rows' places.
-        .openListedArtist: 202,
+        .openListedArtist: 232,
         .openListedComposer: 121,
         // The total includes three questions for each of the list's three
         // unread rows' places.
-        .seeAllPersonAlbums: 100,
+        .seeAllPersonAlbums: 130,
         .closePersonSection: 0,
         .openAlbumFromPerson: 215,
         .openBandMember: 121,
@@ -193,7 +193,7 @@ extension WorkBudgets {
         .openPersonOptions: 0,
         // The longer bio moves the list, which asks each of three unread
         // rows' places one question.
-        .expandPersonBio: 48,
+        .expandPersonBio: 54,
         .openPersonBioSources: 17,
         .pickPersonBioSource: 23,
         .openPersonLinkSources: 17,

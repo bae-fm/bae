@@ -3,7 +3,7 @@
 use super::PeopleServices;
 use crate::lists::BridgePeopleListCount;
 use crate::reads::person_listing::{self, ListingWindow};
-use crate::types::{BridgeListedRows, BridgePersonListing};
+use crate::types::{BridgeAlbumLayout, BridgeListedRows, BridgePersonListing};
 use bae_bridge_shared::lists::reads::{list_reads, list_window};
 use bae_bridge_shared::lists::values::ListWindowValue;
 use bae_bridge_shared::lists::view::ListReads;
@@ -13,16 +13,16 @@ use bae_views::person_page::PersonSectionKind;
 
 impl PeopleServices {
     /// The sections the page of `person_id` lists, with what the catalogs list
-    /// for them, for a page that fits `tiles_per_row` tiles in a row.
+    /// for them, for a page that lays its albums out as `layout`.
     pub(crate) fn subscribe_person_listing(
         &self,
         person_id: &str,
-        tiles_per_row: u64,
+        layout: BridgeAlbumLayout,
     ) -> LiveValues<BridgePersonListing> {
         self.library.manager().values_until_closed(person_listing::subscribe_person_listing(
             self.library.store(),
             person_id,
-            tiles_per_row,
+            layout,
         ))
     }
 

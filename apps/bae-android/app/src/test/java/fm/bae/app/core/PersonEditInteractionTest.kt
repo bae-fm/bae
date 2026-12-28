@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.HARBOR_ALBUM
 import fm.bae.app.HARBOR_ARTIST
 import fm.bae.app.PeopleFakeApp
 import fm.bae.app.fakecore.PersonCall
@@ -111,7 +112,7 @@ class PersonEditInteractionTest : PersonInteraction() {
             action = { compose.onNodeWithContentDescription("Close").performClick() },
             shows = {
                 compose.onNodeWithText("Save").assertDoesNotExist()
-                compose.onNodeWithText("See all").assertIsDisplayed()
+                compose.onNodeWithText(HARBOR_ALBUM).assertIsDisplayed()
             },
         )
     }

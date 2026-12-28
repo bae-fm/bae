@@ -56,6 +56,19 @@ enum PersonPageFixture {
     static let listedAlbums = [
         pageAlbum.appearance, FakeAlbumPage.twelveDiscs.appearance, wholeListAlbum,
     ]
+    /// Six albums of the artist's, one more than the page shows, so that See
+    /// all lists the last of them alone.
+    static let longListAlbums =
+        [pageAlbum.appearance, FakeAlbumPage.twelveDiscs.appearance]
+        + ["Kelp Loom", "Slate Orrery", "Marsh Cartography"].map(album)
+        + [wholeListAlbum]
+
+    private static func album(_ title: String) -> BridgeAlbumAppearance {
+        var album = wholeListAlbum
+        album.album.id = title
+        album.album.title = title
+        return album
+    }
     static let work = AlbumPageFixture.work
     static let part = BridgeWorkSummary(
         workId: "survey-outward",
@@ -121,7 +134,7 @@ enum PersonPageFixture {
     static let artistPage = FakePerson(
         head: artistHead,
         sections: [
-            BridgePersonSection(kind: .albums, count: 3, shown: 2, most: 2, showsSeeAll: true),
+            BridgePersonSection(kind: .albums, count: 3, shown: 3, most: 5, showsSeeAll: false),
             BridgePersonSection(kind: .members, count: 1, shown: 1, most: 5, showsSeeAll: false),
         ],
         shownText: BridgePersonShownText(
@@ -135,10 +148,10 @@ enum PersonPageFixture {
     static let artistWithAlbums = FakePerson(
         head: artistHead,
         sections: [
-            BridgePersonSection(kind: .albums, count: 3, shown: 2, most: 2, showsSeeAll: true)
+            BridgePersonSection(kind: .albums, count: 6, shown: 5, most: 5, showsSeeAll: true)
         ],
         shownText: emptyText,
-        albums: [.albums: listedAlbums]
+        albums: [.albums: longListAlbums]
     )
     static let composerPage = FakePerson(
         head: composerHead,

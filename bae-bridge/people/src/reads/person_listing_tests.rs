@@ -2,7 +2,9 @@
 //! beyond it, in windows across the two, and where each list stands.
 
 use super::*;
-use crate::types::{BridgeListedAlbum, BridgeListedWork, BridgeListsNotice, BridgePersonListing};
+use crate::types::{
+    BridgeAlbumLayout, BridgeListedAlbum, BridgeListedWork, BridgeListsNotice, BridgePersonListing,
+};
 use bae_catalogs::artist_lists::{
     AlbumPage, AlbumSection, ArtistList, ListedAlbum, ListedItem, ListedWork as CatalogWork,
 };
@@ -31,6 +33,9 @@ const GROUP_UNCREDITED: &str = "11111111-0000-4000-8000-000000000003";
 
 const WORK_CREDITED: &str = "0a1b2c3d-0005-4000-8000-000000000001";
 const WORK_UNCREDITED: &str = "0a1b2c3d-0005-4000-8000-000000000002";
+
+/// A page whose rows of tiles hold four.
+const FOUR_TILES: BridgeAlbumLayout = BridgeAlbumLayout::Tiles { per_row: 4 };
 
 async fn library() -> (Store, Records, bae_util::test_files::TestFolder) {
     let (db, folder) = temp_db(bae_app_base::SCHEMA).await;
@@ -118,7 +123,11 @@ async fn save_album_lists(records: &Records) {
 }
 
 async fn listing(db: &Store) -> BridgePersonListing {
-    subscribe_person_listing(db, PERSON, 4)
+    listing_laid_out(db, FOUR_TILES).await
+}
+
+async fn listing_laid_out(db: &Store, layout: BridgeAlbumLayout) -> BridgePersonListing {
+    subscribe_person_listing(db, PERSON, layout)
         .next_inline()
         .await
         .expect("the query stays open")
@@ -206,6 +215,50 @@ async fn an_album_both_catalogs_list_is_one_item_after_the_held_ones() {
     // Discogs named the lacked albums, among those the page shows too.
     assert!(listing.sections[0].discogs_page.is_some());
     assert!(read.discogs);
+}
+
+/// The limit of a section of albums, what it shows, its **See all** and its
+/// Discogs notice follow how the page lays albums out.
+#[tokio::test]
+async fn a_section_of_albums_shows_two_rows_of_tiles_or_five_rows() {
+    let (db, records, _folder) = library().await;
+    // The library's one album, five that only MusicBrainz lists, and after
+    // those one that only Discogs does.
+    let lacked = (1..=5)
+        .map(|at| group_album(&format!("11111111-0000-4000-8000-00000000001{at}"), "Lacked", 1990));
+    records
+        .save_artist_list_for_test(
+            ArtistList::MusicBrainzAlbums,
+            MUSICBRAINZ_ARTIST,
+            lacked.collect(),
+        )
+        .await
+        .unwrap();
+    records
+        .save_artist_list_for_test(
+            ArtistList::Discogs,
+            DISCOGS_ARTIST,
+            vec![master_album("11", "Album Unlinked", 1995, None)],
+        )
+        .await
+        .unwrap();
+
+    let albums = |listing: BridgePersonListing| {
+        let section = listing
+            .sections
+            .into_iter()
+            .find(|section| section.kind == crate::types::BridgePersonSectionKind::Albums)
+            .expect("an Albums section");
+        let notice = section.discogs_page.is_some();
+        (section.count, section.most, section.shown, section.shows_see_all, notice)
+    };
+
+    let one_tile = listing_laid_out(&db, BridgeAlbumLayout::Tiles { per_row: 1 }).await;
+    assert_eq!(albums(one_tile), (7, 2, 2, true, false));
+    let rows = listing_laid_out(&db, BridgeAlbumLayout::Rows).await;
+    assert_eq!(albums(rows), (7, 5, 5, true, false));
+    let four_tiles = listing_laid_out(&db, FOUR_TILES).await;
+    assert_eq!(albums(four_tiles), (7, 8, 7, false, true));
 }
 
 #[tokio::test]
@@ -397,7 +450,7 @@ async fn a_list_is_unreachable_while_the_device_has_no_network() {
     installation.lose_network();
 
     // The listing answers again once coven has heard of the loss.
-    let mut followed = subscribe_person_listing(&db, PERSON, 4);
+    let mut followed = subscribe_person_listing(&db, PERSON, FOUR_TILES);
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
             let read = followed.next_inline().await.expect("the query stays open").unwrap();
@@ -413,7 +466,7 @@ async fn a_list_is_unreachable_while_the_device_has_no_network() {
 #[tokio::test]
 async fn a_person_with_no_catalog_record_has_no_lists() {
     let (db, _records, _folder) = library().await;
-    let listing = subscribe_person_listing(&db, COMPOSER, 4)
+    let listing = subscribe_person_listing(&db, COMPOSER, FOUR_TILES)
         .next_inline()
         .await
         .expect("the query stays open")

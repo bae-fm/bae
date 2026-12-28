@@ -457,9 +457,8 @@ fn shared(name: &str, ty: &str) -> Option<Value> {
     let number = ty.contains("i64") || ty.contains("u64") || ty.contains("u32");
     Some(match name {
         // A window at the list's top, of one page.
-        "limit" | "cap" | "count" | "rows" | "works" | "tiles" | "artist_limit" | "album_limit"
+        "limit" | "cap" | "count" | "rows" | "works" | "artist_limit" | "album_limit"
         | "song_limit" | "most" | "targets" => Value::Integer(WINDOW),
-        "tile_rows" => Value::Integer(2),
         "place" | "from" | "top" | "artist_offset" | "album_offset" | "song_offset" | "cursor"
             if number =>
         {

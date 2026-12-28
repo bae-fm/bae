@@ -192,18 +192,18 @@ impl PeopleServices {
     }
 
     /// The sections the page of `person_id` has, each with its count and how
-    /// many of its tiles or rows the page shows, for a page that fits
-    /// `tiles_per_row` tiles in a row.
+    /// many of its tiles or rows the page shows, for a page that lays its
+    /// albums out as `layout`.
     pub(crate) fn subscribe_person_sections(
         &self,
         person_id: &str,
-        tiles_per_row: u64,
+        layout: crate::types::BridgeAlbumLayout,
     ) -> bae_store::live_query::LiveValues<crate::types::BridgePersonSections> {
         let manager = self.library.manager();
         manager.values_until_closed(crate::reads::person_page::subscribe_person_sections(
             self.library.store(),
             person_id,
-            tiles_per_row,
+            layout,
         ))
     }
 

@@ -135,6 +135,6 @@ internal object PersonPageBudgets {
             WorkBudgets.FrameException(Interaction.PICK_SOURCE_BIO, 2, MEASURED),
             WorkBudgets.FrameException(Interaction.PICK_SOURCE_LINKS, 2, MEASURED),
             WorkBudgets.FrameException(Interaction.PICK_SOURCE_NAME, 2, MEASURED),
-            WorkBudgets.FrameException(Interaction.SCROLL_PERSON, 5, SWIPE_FRAMES),
+            WorkBudgets.FrameException(Interaction.SCROLL_PERSON, 7, SWIPE_FRAMES),
         )
 }

@@ -1,9 +1,11 @@
 //! The sections a person's page lists, with what the catalogs list beyond the
 //! library's counted in, and whether each list is saved whole.
 
-use crate::reads::person_page::{ROWS_SHOWN, TILE_ROWS_SHOWN};
+use crate::reads::person_page::{albums_shown_at_most, ROWS_SHOWN};
 use crate::reads::person_text::discogs_page_beside;
-use crate::types::{BridgeListedSection, BridgeListsNotice, BridgePersonListing};
+use crate::types::{
+    BridgeAlbumLayout, BridgeListedSection, BridgeListsNotice, BridgePersonListing,
+};
 use bae_records::records::artist_list_fragments::{list_state, ListState, ListedKind};
 use bae_store::query::to_u64;
 use bae_store::{DbError, Store};
@@ -175,12 +177,12 @@ pub(super) fn whole_list_discogs_page(
     }
 }
 
-/// Follow the listing of the page of `artist`, for a page that fits
-/// `tiles_per_row` tiles in a row of tiles.
+/// Follow the listing of the page of `artist`, for a page that lays its albums
+/// out as `layout`.
 pub(crate) fn subscribe_person_listing(
     store: &Store,
     artist: &str,
-    tiles_per_row: u64,
+    layout: BridgeAlbumLayout,
 ) -> coven::LiveQuery<BridgePersonListing, DbError> {
     let library = LibrarySectionsOfParams { artist: artist.to_string(), rows: ROWS_SHOWN };
     let works = CatalogWorksCountParams { artist: artist.to_string() };
@@ -190,7 +192,7 @@ pub(crate) fn subscribe_person_listing(
     let catalog = coven::Both(works, coven::Both(albums, places));
     let reads = coven::Both(coven::Both(library, catalog), states);
     store.subscribe(reads).process(move |((library, (works, (albums, places))), states)| {
-        let sections = listed_sections(library, works, albums, places, tiles_per_row)?;
+        let sections = listed_sections(library, works, albums, places, layout)?;
         let state = |kind| {
             let lists = states
                 .iter()
@@ -221,13 +223,13 @@ struct SectionTally {
 
 /// The sections of the page, in its order (albums, works, members, member of,
 /// then each role, musicians before production before the rest), with how much
-/// of each a page shows that fits `tiles_per_row` tiles in a row.
+/// of each a page shows that lays its albums out as `layout`.
 fn listed_sections(
     library: Vec<LibrarySectionsOfRow>,
     works: Vec<CatalogWorksCountRow>,
     albums: Vec<CatalogAlbumCountsRow>,
     places: Vec<LackedDiscogsPlacesRow>,
-    tiles_per_row: u64,
+    layout: BridgeAlbumLayout,
 ) -> Result<Vec<BridgeListedSection>, DbError> {
     let mut sections = BTreeMap::<(i64, Option<String>, Option<String>), SectionTally>::new();
     for row in library {
@@ -261,9 +263,7 @@ fn listed_sections(
     }
     sections
         .into_iter()
-        .map(|((_, role, role_words), tally)| {
-            listed_section(tally, role, role_words, tiles_per_row)
-        })
+        .map(|((_, role, role_words), tally)| listed_section(tally, role, role_words, layout))
         .collect()
 }
 
@@ -272,7 +272,7 @@ fn listed_section(
     tally: SectionTally,
     role: Option<String>,
     role_words: Option<String>,
-    tiles_per_row: u64,
+    layout: BridgeAlbumLayout,
 ) -> Result<BridgeListedSection, DbError> {
     let is_works = tally.kind == "works";
     let shows_rows = matches!(tally.kind.as_str(), "works" | "members" | "member_of");
@@ -281,11 +281,8 @@ fn listed_section(
     let listed = to_u64(tally.listed, "a count")?;
     let count = library + listed;
     let held = library + to_u64(tally.listed_held, "a count")?;
-    let most = if shows_rows {
-        to_u64(ROWS_SHOWN, "a count")?
-    } else {
-        to_u64(TILE_ROWS_SHOWN, "a count")?.saturating_mul(tiles_per_row)
-    };
+    let most =
+        if shows_rows { to_u64(ROWS_SHOWN, "a count")? } else { albums_shown_at_most(layout) };
     let shown = if is_works {
         works_rows_shown(to_u64(tally.works_rows, "a count")?, library, listed)?
     } else {

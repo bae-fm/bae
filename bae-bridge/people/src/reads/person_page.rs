@@ -2,14 +2,24 @@
 //! the page two people become when they merge ("Editing a person"). Each read
 //! answers for the artist the asked one shows as after merges.
 
+use crate::types::BridgeAlbumLayout;
 use bae_store::query::to_u64;
 use bae_store::{DbError, Store, WindowRead};
 
 /// How many rows of tiles an *Albums* or a role section shows.
-pub(crate) const TILE_ROWS_SHOWN: i64 = 2;
-/// How many works the *Works* section shows, and how many rows *Members* and
-/// *Member of* show.
+const TILE_ROWS_SHOWN: u64 = 2;
+/// How many works the *Works* section shows, and how many rows *Members*,
+/// *Member of* and a list of albums show.
 pub(crate) const ROWS_SHOWN: i64 = 5;
+
+/// How many albums a page that lays them out as `layout` shows of an *Albums*
+/// or a role section at most.
+pub(crate) fn albums_shown_at_most(layout: BridgeAlbumLayout) -> u64 {
+    match layout {
+        BridgeAlbumLayout::Tiles { per_row } => TILE_ROWS_SHOWN.saturating_mul(per_row),
+        BridgeAlbumLayout::Rows => ROWS_SHOWN.unsigned_abs(),
+    }
+}
 
 /// One window of an *Albums*, role, *Members* or *Member of* section, with how
 /// many rows the section has, both read on one snapshot.
@@ -110,11 +120,12 @@ pub(crate) fn shown_works_rows_read(artist: &str) -> ShownWorksRowsOfParams {
 
 // The sections of the page of the artist `artist` shows as, in the page's
 // order: how many albums, works or people each lists, how many of its tiles or
-// rows the page shows for a row of `tiles` tiles, how many albums, works or
-// people the page shows of it at most, and whether it lists more. A *Works*
-// section shows the rows that cover its first `rows` works, parts among them.
+// rows the page shows, how many albums, works or people the page shows of it at
+// most, and whether it lists more. A section of albums shows `album_limit` at
+// most, and a *Works* section the rows that cover its first `rows` works, parts
+// among them.
 coven::read!(
-    PersonSectionsOf(artist: String, tiles: i64, tile_rows: i64, rows: i64) {
+    PersonSectionsOf(artist: String, album_limit: i64, rows: i64) {
         section_kind: String,
         section_role: Option<String>,
         section_role_words: Option<String>,
@@ -142,7 +153,7 @@ coven::read!(
            listed.section_entries > listed.most AS shows_see_all
     FROM (SELECT section.*,
                  CASE WHEN section.section_kind IN ('works', 'members', 'member_of') THEN :rows
-                      ELSE :tile_rows * :tiles END AS most
+                      ELSE :album_limit END AS most
           FROM @bae_views::person_page::PersonSectionRow(keys: (
                    SELECT asked.shown_person_id AS person_id
                    FROM @bae_records::records::browse_fragments::ShownPerson AS asked
@@ -291,18 +302,17 @@ pub(crate) async fn person_linked_records(
     Ok(PersonHeadOfRow::records(rows)?.map(|head| head.linked))
 }
 
-/// Follow the sections the page of `artist` has, for a page that fits
-/// `tiles_per_row` tiles in a row of tiles.
+/// Follow the sections the page of `artist` has, for a page that lays its
+/// albums out as `layout`.
 pub(crate) fn subscribe_person_sections(
     store: &Store,
     artist: &str,
-    tiles_per_row: u64,
+    layout: BridgeAlbumLayout,
 ) -> coven::LiveQuery<crate::types::BridgePersonSections, DbError> {
     store
         .subscribe(PersonSectionsOfParams {
             artist: artist.to_string(),
-            tiles: bae_store::list_windows::sql_bound(tiles_per_row),
-            tile_rows: TILE_ROWS_SHOWN,
+            album_limit: bae_store::list_windows::sql_bound(albums_shown_at_most(layout)),
             rows: ROWS_SHOWN,
         })
         .process(|rows| {

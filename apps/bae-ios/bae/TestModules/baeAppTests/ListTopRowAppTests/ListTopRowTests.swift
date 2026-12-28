@@ -651,7 +651,7 @@ extension ListTopRowTests {
         )
     }
 
-    /// A library with one person, whose page a phone cuts to two of `albums`
+    /// A library with one person, whose page a phone cuts to five of `albums`
     /// over five of its members, so the page is taller than the screen.
     @MainActor
     private static func libraryWithPerson(albums: [BridgeAlbumAppearance]) -> FakeLibrary {
@@ -661,8 +661,8 @@ extension ListTopRowTests {
                 BridgePersonSection(
                     kind: .albums,
                     count: UInt64(albums.count),
-                    shown: 2,
-                    most: 2,
+                    shown: 5,
+                    most: 5,
                     showsSeeAll: true
                 ),
                 section(.members, rows: 5),

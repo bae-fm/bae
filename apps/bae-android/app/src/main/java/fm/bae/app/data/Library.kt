@@ -23,6 +23,7 @@ import uniffi.bae_bridge_albums.BridgeRelease
 import uniffi.bae_bridge_albums.BridgeReleaseDetails
 import uniffi.bae_bridge_albums.BridgeReleaseStorageBand
 import uniffi.bae_bridge_albums.BridgeTrackCredits
+import uniffi.bae_bridge_people.BridgeAlbumLayout
 import uniffi.bae_bridge_people.BridgeCatalogSearchState
 import uniffi.bae_bridge_people.BridgeMergeCandidate
 import uniffi.bae_bridge_people.BridgeMergePreview
@@ -380,7 +381,7 @@ class Library(
 
     /** The sections the page of [personId] has, with their counts and how many rows the page shows of each. */
     fun personSections(personId: String): PulledSubscription<BridgePersonSections> =
-        handle.peopleArea.subscribePersonSections(personId, PHONE_TILES_PER_ROW).let { pulled(it::next, it::cancel) }
+        handle.peopleArea.subscribePersonSections(personId, BridgeAlbumLayout.Rows).let { pulled(it::next, it::cancel) }
 
     /** The bio and links the page of [personId] shows for a device set to the language [deviceLanguage], a tag. */
     fun personShownText(
@@ -631,6 +632,3 @@ private fun <Row> viewDelivery(
     topRowMovedBy: Long,
     sectionEnd: PersonSectionEnd? = null,
 ) = ListViewDelivery(start.toInt(), rows, topRowMovedBy.toInt(), sectionEnd)
-
-/** How many tiles fit in a row of a phone's page: its tiles are rows. */
-private const val PHONE_TILES_PER_ROW = 1UL

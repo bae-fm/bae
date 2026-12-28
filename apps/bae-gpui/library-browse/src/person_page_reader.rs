@@ -1,5 +1,6 @@
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeListedSection, BridgePersonHead, BridgePersonListing, BridgePersonShownText,
+    BridgeAlbumLayout, BridgeError, BridgeListedSection, BridgePersonHead, BridgePersonListing,
+    BridgePersonShownText,
 };
 use bae_gpui_bae_kit_services::{DetailReader, PersonReads};
 use bae_gpui_bae_kit_store::{Delivery, PulledValues, ScreenSubscription};
@@ -144,7 +145,8 @@ impl PersonPageReader {
         window: WindowId,
         cx: &mut Context<Self>,
     ) {
-        match services.pictures.people().person_listing(person_id.to_owned(), tiles_per_row) {
+        let layout = BridgeAlbumLayout::Tiles { per_row: tiles_per_row };
+        match services.pictures.people().person_listing(person_id.to_owned(), layout) {
             Ok(values) => {
                 read(&mut self.sections_read, values, services, window, cx, |reader, value| {
                     reader.listing = Some(value)

@@ -34,6 +34,16 @@ impl BridgeCataloguedSection {
     }
 }
 
+/// How a person's page lays out its sections of albums, which sets how many
+/// albums one shows on the page.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeAlbumLayout {
+    /// Tiles, `per_row` of them in a row: a section shows two rows.
+    Tiles { per_row: u64 },
+    /// A list with one album to a row: a section shows five rows.
+    Rows,
+}
+
 /// Why the lists of what the catalogs list for a person are not saved whole,
 /// which their page says above its sections.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -119,9 +129,9 @@ pub enum BridgeListedWork {
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeListedRows {
     /// The rows of an album or role section of `count` albums: the person's
-    /// page shows as many of them as its rows of tiles hold. `discogs_page` is
-    /// where the Discogs data notice under the whole list opens, when Discogs
-    /// named an album in it that the library lacks.
+    /// page shows as many of them as its layout of albums sets.
+    /// `discogs_page` is where the Discogs data notice under the whole list
+    /// opens, when Discogs named an album in it that the library lacks.
     Albums { rows: Vec<BridgeListedAlbum>, count: u64, discogs_page: Option<url::Url> },
     /// The rows of the *Works* section: the person's page shows the list's
     /// first `shown` rows, its first works with the parts beneath them.

@@ -254,7 +254,7 @@ private struct PersonPageReads: View {
         ) { shown, retryShown in
             LiveReadContainer(
                 key: head.personId,
-                open: { library.personReads.sections(head.personId, Self.tilesPerRow) }
+                open: { library.personReads.sections(head.personId, .rows) }
             ) { sections, retrySections in
                 if let failure = shown.failure ?? sections.failure {
                     DetailReadFailure(
@@ -283,7 +283,4 @@ private struct PersonPageReads: View {
         }
         .countsLayout(countsBody)
     }
-
-    /// A phone page lists each section's albums as rows, one tile to a row.
-    private static var tilesPerRow: UInt64 { 1 }
 }

@@ -1,5 +1,6 @@
 package fm.bae.app.fakecore
 
+import uniffi.bae_bridge_people.BridgeAlbumLayout
 import uniffi.bae_bridge_people.BridgeComposerDetailRow
 import uniffi.bae_bridge_people.BridgeKeptName
 import uniffi.bae_bridge_people.BridgeOpenPersonPage
@@ -128,7 +129,7 @@ internal class FakePeople(
 
     override fun subscribePersonSections(
         personId: String,
-        tilesPerRow: ULong,
+        albumLayout: BridgeAlbumLayout,
     ): PersonSectionsSubscription = personPages?.sections(personId) ?: FakePersonSectionsSubscription(line)
 
     override suspend fun subscribePersonSourceMenus(

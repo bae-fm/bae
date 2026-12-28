@@ -80,7 +80,7 @@ public struct MacPersonPage: View {
             guard columns > 0 else { return }
             reader.openSections(
                 personId: personId,
-                tilesPerRow: UInt64(columns),
+                albumLayout: .tiles(perRow: UInt64(columns)),
                 reads: library.personReads,
                 onError: { [uiStore] in uiStore.showError($0) }
             )
