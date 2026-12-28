@@ -694,7 +694,7 @@ extension ListTopRowTests {
     private static func libraryWithPerson(
         sections: [BridgeListedSection],
         albums: [BridgePersonSectionKind: [BridgeAlbumAppearance]] = [:],
-        members: [BridgePersonSectionKind: [BridgePersonMember]] = [:],
+        members: [BridgeMembershipSection: [BridgePersonMember]] = [:],
         works: [BridgePersonWork] = []
     ) -> FakeLibrary {
         let person = FakePerson(

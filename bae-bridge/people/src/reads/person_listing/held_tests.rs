@@ -183,9 +183,9 @@ const MOVEMENT: &str = "2d3e8b5f-1c2e-4d4f-9a6b-7c8d9e0f1b03";
 /// A work part of none, with no parts.
 const SOLO: &str = "2d3e8b5f-1c2e-4d4f-9a6b-7c8d9e0f1b07";
 
-/// The rows of a *Works* window, and how many rows from the list's top the
-/// page shows.
-fn works_and_shown(window: ListingWindow) -> (Vec<BridgePersonWork>, u64, u64) {
+/// The rows of a *Works* window, how many rows of the list come before them, and
+/// how many rows from the list's top the page shows.
+fn works_before_and_shown(window: ListingWindow) -> (Vec<BridgePersonWork>, u64, u64) {
     let ListingWindow::Works { read, shown } = window else {
         panic!("the Works section's window");
     };
@@ -217,7 +217,7 @@ async fn the_works_window_lists_each_work_with_its_parts_beneath() {
         let db = &db;
         async move {
             let read = read_window(db, COMPOSER, &PersonSectionKind::Works, window).await;
-            let (rows, _before, shown) = works_and_shown(read);
+            let (rows, _before, shown) = works_before_and_shown(read);
             let rows: Vec<_> = rows
                 .into_iter()
                 .map(|row| (row.work.work_id, row.part, row.page_work_id))
@@ -243,7 +243,7 @@ async fn the_works_window_lists_each_work_with_its_parts_beneath() {
 /// Where a *Works* window's value places its first row, how many rows it has,
 /// and how many rows from the list's top the page shows.
 fn extent(window: ListingWindow) -> (u64, usize, u64) {
-    let (rows, before, shown) = works_and_shown(window);
+    let (rows, before, shown) = works_before_and_shown(window);
     (before, rows.len(), shown)
 }
 

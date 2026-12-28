@@ -45,6 +45,9 @@ pub trait WholeRows: Clone + Send + 'static {
 
     /// The lists of this type of rows that a test changes and answers.
     fn lists(people: &FakePeople) -> &Lists<Self>;
+
+    /// Whether the read of a section's list from `source` answers rows of this type.
+    fn answers(source: &PersonSectionSource) -> bool;
 }
 
 /// The lists of one type of rows: what a test changed them to, and their live windows.
@@ -192,6 +195,10 @@ impl WholeRows for BridgePeopleListRows {
     fn lists(people: &FakePeople) -> &Lists<Self> {
         &people.lists
     }
+
+    fn answers(source: &PersonSectionSource) -> bool {
+        matches!(source, PersonSectionSource::Membership(_))
+    }
 }
 
 impl WholeRows for BridgeListedRows {
@@ -242,6 +249,10 @@ impl WholeRows for BridgeListedRows {
     fn lists(people: &FakePeople) -> &Lists<Self> {
         &people.listed
     }
+
+    fn answers(source: &PersonSectionSource) -> bool {
+        matches!(source, PersonSectionSource::Catalogued(_))
+    }
 }
 
 /// The key of the list of one section of the page of `person_id` with what the catalogs list.
@@ -268,6 +279,17 @@ pub fn merge_finder_key(person_id: &str, text: &str) -> String {
     format!("{list:?}")
 }
 
+/// [`section_key`] for a test that gives the section rows of type `R`, which must be the type
+/// that the section's read answers.
+fn key_of_rows<R: WholeRows>(person_id: &str, kind: &BridgePersonSectionKind) -> String {
+    assert!(
+        R::answers(&person_section_source(kind)),
+        "the read of the list of {kind:?} answers no {}",
+        std::any::type_name::<R>()
+    );
+    section_key(person_id, kind)
+}
+
 impl FakePeopleFixtures {
     /// The list of the section `kind` on the page of `person_id` answers `answers`, whose rows
     /// are of the type that the section's read answers.
@@ -277,7 +299,7 @@ impl FakePeopleFixtures {
         kind: &BridgePersonSectionKind,
         answers: Vec<Result<R, BridgeError>>,
     ) {
-        R::given(self).set(section_key(person_id, kind), answers);
+        R::given(self).set(key_of_rows::<R>(person_id, kind), answers);
     }
 }
 
@@ -300,7 +322,7 @@ impl FakePeople {
         kind: &BridgePersonSectionKind,
         answers: Vec<Result<R, BridgeError>>,
     ) {
-        R::lists(self).set(section_key(person_id, kind), answers);
+        R::lists(self).set(key_of_rows::<R>(person_id, kind), answers);
     }
 
     /// Each live window of the list of key `list` hears `answer`.
@@ -317,7 +339,7 @@ impl FakePeople {
         rows: R,
         top_row_moved_by: i64,
     ) {
-        let key = section_key(person_id, kind);
+        let key = key_of_rows::<R>(person_id, kind);
         R::lists(self).answer_window(&key, Ok(rows.whole_view(top_row_moved_by)));
     }
 

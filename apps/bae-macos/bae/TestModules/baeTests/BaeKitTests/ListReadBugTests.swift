@@ -434,10 +434,10 @@ struct ListReadBugTests {
         #expect(bugs.operations == ["Read the artist search"])
     }
 
-    /// A section's rows say where the section ends, so rows of another list,
-    /// which say no end, are refused.
+    /// A section refuses the rows of another list, and a section of albums or
+    /// of works refuses the other's rows.
     @Test(
-        "A person's section refuses rows that say no section end",
+        "A person's section refuses rows that aren't its own",
         arguments: ["albums", "members", "works"]
     )
     func personSection(section: String) async throws {
