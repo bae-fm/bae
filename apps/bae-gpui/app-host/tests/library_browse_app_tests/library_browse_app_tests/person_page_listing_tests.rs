@@ -167,7 +167,8 @@ mod the_notice_shows {
 
     #[gpui::test]
     fn while_bae_fetches_more(cx: &mut TestAppContext) {
-        shows_notice(BridgeListsNotice::Fetching, "Fetching more albums and works", cx);
+        let fetching = BridgeListsNotice::Fetching { share: Some(0.4) };
+        shows_notice(fetching, "Fetching more albums and works", cx);
     }
 
     #[gpui::test]

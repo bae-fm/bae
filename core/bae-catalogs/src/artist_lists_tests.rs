@@ -70,6 +70,7 @@ async fn the_album_browse_reads_a_page_at_a_time() {
 
     let first = read(&fakes, ArtistList::MusicBrainzAlbums, ARTIST, 0).await;
     assert_eq!(first.next, ListNext::From(1));
+    assert_eq!(first.entries, ListEntries { total: 2, fetched: 1 });
     let album = album_in(&first.items[0]);
     assert_eq!(
         (&album.page, album.year),
@@ -81,6 +82,7 @@ async fn the_album_browse_reads_a_page_at_a_time() {
 
     let second = read(&fakes, ArtistList::MusicBrainzAlbums, ARTIST, 1).await;
     assert_eq!(second.next, ListNext::Done);
+    assert_eq!(second.entries, ListEntries { total: 2, fetched: 2 });
     assert_eq!(album_in(&second.items[0]).year, None);
 }
 
@@ -190,6 +192,8 @@ async fn the_roles_list_names_what_is_still_to_resolve() {
 
     let read = read(&fakes, ArtistList::MusicBrainzRoles, ARTIST, 0).await;
     let producer = CreditRole::Kind(CreditRoleKind::Producer);
+    // The release and the recording left to resolve are the list's entries.
+    assert_eq!(read.entries, ListEntries { total: 2, fetched: 0 });
     assert_eq!(read.items.len(), 1);
     assert_eq!(album_in(&read.items[0]).sections, [AlbumSection::Role(producer.clone())]);
     assert_eq!(
@@ -304,7 +308,7 @@ async fn a_discogs_master_takes_the_release_group_that_links_it() {
         DISCOGS_ARTIST,
         1,
         serde_json::json!({
-            "pagination": { "pages": 2 },
+            "pagination": { "pages": 2, "items": 104 },
             "releases": [
                 entry(10, "master", "Main", "Linked Title"),
                 entry(11, "master", "Main", "Unlinked Title"),
@@ -329,6 +333,8 @@ async fn a_discogs_master_takes_the_release_group_that_links_it() {
 
     let read = read(&fakes, ArtistList::Discogs, DISCOGS_ARTIST, 0).await;
     assert_eq!(read.next, ListNext::From(2));
+    // Each entry of the page counts, also the appearance that is no item.
+    assert_eq!(read.entries, ListEntries { total: 104, fetched: 4 });
     let listed: Vec<_> = read
         .items
         .iter()
@@ -361,7 +367,7 @@ async fn a_master_that_two_albums_link_stays_its_own() {
         DISCOGS_ARTIST,
         1,
         serde_json::json!({
-            "pagination": { "pages": 1 },
+            "pagination": { "pages": 1, "items": 1 },
             "releases": [{ "id": 10, "type": "master", "role": "Main", "title": "Title" }],
         })
         .to_string(),

@@ -200,9 +200,7 @@ impl ListWorker {
         let (written, failed) = match answer {
             Answer::Closing | Answer::GiveWay => return Ok(()),
             Answer::Unread(error) => return Err(error),
-            Answer::Nothing => {
-                (self.records.store_list_read(&step, ListRead::default()).await, None)
-            }
+            Answer::Nothing => (self.records.finish_list(&step).await, None),
             Answer::Read(Ok(read)) => (self.records.store_list_read(&step, read).await, None),
             Answer::Resolved(targets, Ok(items)) => {
                 (self.records.store_resolved_roles(&step, targets, items).await, None)

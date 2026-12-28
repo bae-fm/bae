@@ -11,7 +11,7 @@ extension BoardPerson {
     /// ones it shows.
     static let odileDiscogs = page("Odile Fen", odileWholeContent(albumsFromDiscogs: true))
 
-    static let odileFetching = page("Odile Fen", odileContent(notice: .fetching))
+    static let odileFetching = page("Odile Fen", odileContent(notice: .fetching(share: 0.4)))
 
     static let odileUnreachable = page(
         "Odile Fen",

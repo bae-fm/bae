@@ -79,7 +79,10 @@ extension PersonPageTests {
 
     @objc
     func testALineSaysMoreAlbumsAndWorksAreBeingFetched() async throws {
-        try await checkTheLine(.fetching, "Fetching more albums and works")
+        try await checkTheLine(
+            .fetching(share: 0.4),
+            "Fetching more albums and works"
+        )
     }
 
     @objc

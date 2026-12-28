@@ -89,6 +89,56 @@ extension PersonPageInteractionTests {
         }
     }
 
+    /// A page of a list that bae stores moves the share of the line above the
+    /// sections.
+    @Test(
+        "Another share as a section below changes leaves the top row in place"
+    )
+    func anotherShareAsASectionBelowChangesLeavesTheTopRowInPlace()
+        async throws
+    {
+        let works = Self.section(.works, rows: 30, shown: 20)
+        let listing = { (share: Double, members: UInt32) in
+            BridgePersonListing(
+                sections: [
+                    works,
+                    Self.section(.members, rows: 30, shown: members),
+                ],
+                notice: .fetching(share: share)
+            )
+        }
+        let handle = PeopleWindow.handle { people in
+            people.persons[0].sections = listing(0.25, 20).sections
+            people.persons[0].members = [
+                .members: Self.members(30, named: "Member")
+            ]
+            people.persons[0].works = Self.works(30)
+        }
+        try await PeopleWindow.open(.artists, handle: handle) { run in
+            try await run.pickPerson("Artist", showing: "Works")
+            let person = FakePeopleState.personId("Artist")
+            run.handle.fakePeople.publishListing(
+                listing(0.25, 20),
+                for: person
+            )
+            try await run.settled("the line to show") {
+                try run.listsHeading("Fetching more albums and works")
+            }
+            let scroll = try Self.pageScroll(in: run)
+            try await Self.scrollToTop("Work 08", of: scroll, in: run)
+            try await run.settled()
+            let top = try run.window.elementFrame("Work 08")
+
+            run.handle.fakePeople.publishListing(
+                listing(0.5, 10),
+                for: person
+            )
+            try await run.settled()
+
+            #expect(try run.window.elementFrame("Work 08") == top)
+        }
+    }
+
     /// The list's answer says where the page ends a Works section, and a part
     /// under one of the first five works moves that end.
     @Test(

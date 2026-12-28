@@ -730,7 +730,7 @@ private val odileFenFetching =
                 ),
                 section(BridgePersonSectionKind.Works, "Works", odileWorks),
             ),
-        notice = BridgeListsNotice.FETCHING,
+        notice = BridgeListsNotice.Fetching(share = 0.4),
     )
 
 private val odileFenUnreachable =
@@ -742,7 +742,7 @@ private val odileFenUnreachable =
                 section(BridgePersonSectionKind.Albums, "Albums", albums(odileHeld)),
                 section(BridgePersonSectionKind.Works, "Works", odileWorks),
             ),
-        notice = BridgeListsNotice.UNREACHABLE,
+        notice = BridgeListsNotice.Unreachable,
     )
 
 private val tomasBrell =
@@ -757,7 +757,7 @@ private val tomasBrell =
                     albums(listOf("Night Crossing" to 1982, "Tin Roof" to 1985)),
                 ),
             ),
-        notice = BridgeListsNotice.NO_RECORD,
+        notice = BridgeListsNotice.NoRecord,
     )
 
 /** Juno Vale with a second role, whose rows make the page long enough to scroll Works under the bar. */

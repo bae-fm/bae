@@ -7,8 +7,15 @@
 //! a read goes on after a restart from where it stopped. The write of the last
 //! answer marks the list saved, takes it off the queue and, when the list was
 //! saved before, takes away what this read no longer answered.
+//!
+//! `artist_list_batch` counts the lists of a person's batch, which the ring on
+//! their page fills with. A list that joins the queue starts its row
+//! (records.sql), each write of an answer counts it, and the write that leaves
+//! a batch with no queued list but those held for a key deletes its rows.
 
 use super::*;
+#[cfg(any(test, feature = "test-utils"))]
+use bae_catalogs::artist_lists::ListEntries;
 use bae_catalogs::artist_lists::{
     AlbumPage, AlbumSection, ArtistList, ListNext, ListRead, ListedItem, RoleTargetKind,
     UnresolvedRole,
@@ -45,9 +52,67 @@ coven::write!(
 "#
 );
 
+// The counts of each batch that has ended: the rows of the lists that no person
+// who links them has a queued list beside, and that are not queued themselves,
+// in each case other than a list held for a key.
+coven::write!(
+    DropEndedBatches,
+    r#"
+    DELETE FROM artist_list_batch
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM artist_list_queue AS own
+        WHERE own.list_key = artist_list_batch.list_key
+          AND own.artist_key = artist_list_batch.artist_key
+          AND own.failure IS NOT 'needs_key')
+      AND NOT EXISTS (
+        SELECT 1
+        FROM people AS person
+        CROSS JOIN artist_list_kinds AS kind
+        CROSS JOIN artist_list_queue AS queued
+                ON queued.list_key = kind.list_key
+                   AND queued.artist_key = CASE kind.catalog
+                           WHEN 'musicbrainz' THEN person.musicbrainz_artist_id
+                           ELSE person.discogs_artist_id END
+        WHERE ((artist_list_batch.list_key <> 'discogs'
+                AND person.musicbrainz_artist_id = artist_list_batch.artist_key)
+            OR (artist_list_batch.list_key = 'discogs'
+                AND person.discogs_artist_id = artist_list_batch.artist_key))
+          AND queued.failure IS NOT 'needs_key')
+"#
+);
+
+// What a list has, and how much of it is fetched, after a call that answered;
+// with no total, a list that starts over.
+coven::write!(
+    CountList(list_key: &'p str, artist_key: &'p str, total: Option<u32>, fetched: u32),
+    r#"
+    INSERT INTO artist_list_batch (list_key, artist_key, total, fetched)
+    VALUES (:list_key, :artist_key, :total, :fetched)
+    ON CONFLICT (list_key, artist_key) DO UPDATE SET
+        total = excluded.total, fetched = excluded.fetched
+"#
+);
+
+// What a list of roles has fetched once a call resolved some of its targets:
+// its total less those left.
+coven::write!(
+    CountResolvedRoles(list_key: &'p str, artist_key: &'p str),
+    r#"
+    UPDATE artist_list_batch
+    SET fetched = total - (
+            SELECT COUNT(*) FROM (
+                SELECT DISTINCT waiting.target, waiting.target_key
+                FROM artist_list_unresolved AS waiting
+                WHERE waiting.list_key = :list_key AND waiting.artist_key = :artist_key))
+    WHERE list_key = :list_key AND artist_key = :artist_key
+"#
+);
+
 // The first list to read now of the first person of the JSON array `pages` who
-// has one: one `pages` names sooner before one it names later, and a person's
-// lists in the order bae reads them.
+// has one: one `pages` names sooner before one it names later. A person's lists
+// that no call has answered come first, so each gets its total before any is
+// read on, and then each in the order bae reads them.
 coven::read!(
     NextListOnPages(pages: String, now: i64) {
         list_key: String,
@@ -67,12 +132,13 @@ coven::read!(
     CROSS JOIN artist_list_queue AS queued
             ON queued.list_key = wanted.list_key AND queued.artist_key = wanted.artist_key
     WHERE queued.next_at IS NOT NULL AND queued.next_at <= :now
-    ORDER BY page.key, wanted.list_order
+    ORDER BY page.key, queued.listed OR queued.from_position > 0, wanted.list_order
     LIMIT 1
 "#
 );
 
-// The list queued first of those to read now.
+// The list queued first of those to read now, one that no call has answered
+// before any that is to be read on.
 coven::read!(
     NextListQueued(now: i64) {
         list_key: String,
@@ -84,7 +150,8 @@ coven::read!(
     SELECT queued.list_key, queued.artist_key, queued.from_position, queued.listed
     FROM artist_list_queue AS queued
     WHERE queued.next_at IS NOT NULL AND queued.next_at <= :now
-    ORDER BY queued.queued_at, queued.list_key, queued.artist_key
+    ORDER BY queued.listed OR queued.from_position > 0, queued.queued_at, queued.list_key,
+             queued.artist_key
     LIMIT 1
 "#
 );
@@ -490,6 +557,7 @@ fn finish_list_on(
     sql.run(&MarkListSavedParams { list_key, artist_key, saved_at })?;
     sql.run(&TakeListOffParams { list_key, artist_key })?;
     sql.run(&ForgetListedSeenParams { list_key, artist_key })?;
+    sql.run(&DropEndedBatchesParams {})?;
     Ok(())
 }
 
@@ -508,6 +576,9 @@ impl Records {
         let stale_before = (now - FRESH_FOR).to_rfc3339();
         self.store
             .write(move |sql| {
+                // A batch that a change of the people's records ended is gone
+                // before a list joins it.
+                sql.run(&DropEndedBatchesParams {})?;
                 sql.run(&QueueArtistListsParams {
                     person_id: &person_id,
                     queued_at: &queued_at,
@@ -627,15 +698,22 @@ impl Records {
                     artist_key,
                     roles: &json(&unresolved),
                 })?;
-                let (from_position, listed) = match read.next {
-                    ListNext::Done => (step.from, true),
-                    ListNext::From(next) => (next, false),
+                let entries = Some(read.entries);
+                let (from_position, listed, entries) = match read.next {
+                    ListNext::Done => (step.from, true, entries),
+                    ListNext::From(next) => (next, false, entries),
                     ListNext::Start => {
                         sql.run(&ForgetListedSeenParams { list_key, artist_key })?;
                         sql.run(&ForgetUnresolvedRolesParams { list_key, artist_key })?;
-                        (0, false)
+                        (0, false, None)
                     }
                 };
+                sql.run(&CountListParams {
+                    list_key,
+                    artist_key,
+                    total: entries.map(|entries| entries.total),
+                    fetched: entries.map_or(0, |entries| entries.fetched),
+                })?;
                 sql.run(&ReadListFromParams { list_key, artist_key, from_position, listed })?;
                 if listed && !has_unresolved_on(&sql, list_key, artist_key)? {
                     finish_list_on(&sql, list_key, artist_key, &saved_at)?;
@@ -673,11 +751,22 @@ impl Records {
                     from_position: step.from,
                     listed: true,
                 })?;
+                sql.run(&CountResolvedRolesParams { list_key, artist_key })?;
                 if !has_unresolved_on(&sql, list_key, artist_key)? {
                     finish_list_on(&sql, list_key, artist_key, &saved_at)?;
                 }
                 Ok(())
             })
+            .await
+    }
+
+    /// Mark `step`'s list saved, which the catalog has answered whole and which
+    /// has no role left to resolve.
+    pub(super) async fn finish_list(&self, step: &ListStep) -> Result<(), DbError> {
+        let step = step.clone();
+        let saved_at = self.store.now_utc().to_rfc3339();
+        self.store
+            .write(move |sql| finish_list_on(&sql, step.list.key(), &step.artist_key, &saved_at))
             .await
     }
 
@@ -698,6 +787,7 @@ impl Records {
                     next_at,
                     failure: failure.key(),
                 })?;
+                sql.run(&DropEndedBatchesParams {})?;
                 Ok(())
             })
             .await
@@ -782,7 +872,9 @@ impl Records {
         artist_key: &str,
         items: Vec<ListedItem>,
     ) -> Result<(), DbError> {
-        let read = ListRead { items, unresolved: Vec::new(), next: ListNext::Done };
+        let total = u32::try_from(items.len()).expect("a test lists few items");
+        let entries = ListEntries { total, fetched: total };
+        let read = ListRead { items, unresolved: Vec::new(), next: ListNext::Done, entries };
         self.store_list_read_for_test(list, artist_key, read).await
     }
 

@@ -412,7 +412,12 @@ async fn catalogued(records: &bae_records::Records, holds: Holds) {
         id: "release".to_string(),
         role: CreditRole::Kind(CreditRoleKind::Arranger),
     };
-    let read = ListRead { items: Vec::new(), unresolved: vec![waiting], next: ListNext::Done };
+    let read = ListRead {
+        items: Vec::new(),
+        unresolved: vec![waiting],
+        next: ListNext::Done,
+        ..ListRead::default()
+    };
     records
         .store_list_read_for_test(ArtistList::MusicBrainzRoles, MUSICBRAINZ_PERSON, read)
         .await

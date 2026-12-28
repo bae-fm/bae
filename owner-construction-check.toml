@@ -3041,6 +3041,7 @@ tables = [
     "artist_list_sections",
     "artist_lists_saved",
     "artist_list_queue",
+    "artist_list_batch",
     "artist_list_unresolved",
     "artist_list_seen",
     "lacked_albums",

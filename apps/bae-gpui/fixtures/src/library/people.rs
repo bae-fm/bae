@@ -573,7 +573,7 @@ const ODILE_ANSWERED: [(&str, u32); 2] = [("Lantern Year", 1968), ("Quiet Machin
 
 /// Odile's page while the catalogs have more to answer.
 pub fn odile_fetching() -> Person {
-    odile_lists(&ODILE_ANSWERED, Some(BridgeListsNotice::Fetching))
+    odile_lists(&ODILE_ANSWERED, Some(BridgeListsNotice::Fetching { share: Some(0.4) }))
 }
 
 /// Odile's page while bae cannot reach the catalogs.

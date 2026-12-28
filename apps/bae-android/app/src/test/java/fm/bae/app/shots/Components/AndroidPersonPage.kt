@@ -54,11 +54,11 @@ class AndroidPersonPageShots : BaeBoardShot() {
 
     @Test
     fun androidComponentPersonPageListsFetching() =
-        component("android.component.person-page.lists-fetching") { Page(height = 520, notice = BridgeListsNotice.FETCHING) }
+        component("android.component.person-page.lists-fetching") { Page(height = 520, notice = BridgeListsNotice.Fetching(share = 0.4)) }
 
     @Test
     fun androidComponentPersonPageListsUnreachable() =
-        component("android.component.person-page.lists-unreachable") { Page(height = 520, notice = BridgeListsNotice.UNREACHABLE) }
+        component("android.component.person-page.lists-unreachable") { Page(height = 520, notice = BridgeListsNotice.Unreachable) }
 
     @Test
     fun androidComponentPersonPageMembers() =

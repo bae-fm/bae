@@ -463,5 +463,7 @@ fn length_read(artist: &str, section: &PersonSectionKind) -> coven::ReadAs<(i64,
 #[cfg(test)]
 mod held_tests;
 #[cfg(test)]
+mod share_tests;
+#[cfg(test)]
 #[path = "person_listing_tests.rs"]
 mod tests;

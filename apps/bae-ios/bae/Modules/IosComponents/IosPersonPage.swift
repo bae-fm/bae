@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import SwiftUI
 
@@ -128,8 +129,9 @@ public struct IosPersonPage<Sections: View>: View {
 }
 
 /// What the page says above its sections where the lists of what the catalogs
-/// list for the person are not saved whole, on the headings' edge: a spinner
-/// beside the words while bae fetches them, else the words alone.
+/// list for the person are not saved whole, on the headings' edge: while bae
+/// fetches them, a ring beside the words that fills with how much of the lists
+/// is fetched, else the words alone.
 private struct IosPersonListsNotice: View {
     @CountsBody(IosPersonListsNotice.self)
     private var countsBody
@@ -139,19 +141,26 @@ private struct IosPersonListsNotice: View {
     var body: some View {
         Group {
             switch notice {
-            case .fetching:
-                IosSpinner(Text(verbatim: notice.words))
+            case .fetching(let share):
+                HStack(spacing: ThemeSpace.related) {
+                    IosProgressRing(share.map(RingShare.fixed) ?? .turning)
+                    words
+                }
             case .unreachable, .noRecord:
-                Text(verbatim: notice.words)
-                    .themeText(.detail)
-                    .foregroundStyle(Theme.textSecondary)
-                    .multilineTextAlignment(.leading)
+                words
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, ThemeSpace.section)
         .padding(.horizontal, ThemeSpace.edge)
         .countsLayout(countsBody)
+    }
+
+    private var words: some View {
+        Text(verbatim: notice.words)
+            .themeText(.detail)
+            .foregroundStyle(Theme.textSecondary)
+            .multilineTextAlignment(.leading)
     }
 }
 

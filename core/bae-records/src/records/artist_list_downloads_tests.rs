@@ -47,7 +47,7 @@ fn seed_discogs_releases(library: &Queued) {
     library.fakes.seed_discogs_artist_releases(
         DISCOGS_ID,
         1,
-        serde_json::json!({ "pagination": { "pages": 1 }, "releases": [] }).to_string(),
+        serde_json::json!({ "pagination": { "pages": 1, "items": 0 }, "releases": [] }).to_string(),
     );
 }
 

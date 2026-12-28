@@ -219,19 +219,19 @@ class PersonPageListingInteractionTest : PersonInteraction() {
     }
 
     @Test
-    fun aLineAboveTheSectionsSaysThatBaeFetchesTheLists() = assertLineAboveTheSections(BridgeListsNotice.FETCHING, FETCHING)
+    fun aLineAboveTheSectionsSaysThatBaeFetchesTheLists() = assertLineAboveTheSections(BridgeListsNotice.Fetching(share = 0.4), FETCHING)
 
     @Test
-    fun aLineAboveTheSectionsSaysThatBaeCannotReachTheCatalogs() = assertLineAboveTheSections(BridgeListsNotice.UNREACHABLE, UNREACHABLE)
+    fun aLineAboveTheSectionsSaysThatBaeCannotReachTheCatalogs() = assertLineAboveTheSections(BridgeListsNotice.Unreachable, UNREACHABLE)
 
     @Test
-    fun aLineAboveTheSectionsSaysThatNoCatalogRecordsThePerson() = assertLineAboveTheSections(BridgeListsNotice.NO_RECORD, NO_RECORD)
+    fun aLineAboveTheSectionsSaysThatNoCatalogRecordsThePerson() = assertLineAboveTheSections(BridgeListsNotice.NoRecord, NO_RECORD)
 
     @Test
     fun theWholeListSaysNothingOfTheListsNotSavedWhole() {
         list(albumsShown = 2)
         compose.openArtist(HARBOR_ARTIST)
-        peoplePages.setNotice(personId(HARBOR_ARTIST), BridgeListsNotice.UNREACHABLE)
+        peoplePages.setNotice(personId(HARBOR_ARTIST), BridgeListsNotice.Unreachable)
         compose.onNodeWithText(UNREACHABLE).assertIsDisplayed()
 
         compose.clickText("See all")

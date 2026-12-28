@@ -44,7 +44,6 @@ import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidDiscogsDataNotice
 import fm.bae.app.ui.components.AndroidLibraryRowPlaceholder
 import fm.bae.app.ui.components.AndroidSearchSection
-import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.PageErrorNotice
 import fm.bae.app.ui.components.PersonPicture
 import fm.bae.app.ui.components.SiteLinkRow
@@ -177,36 +176,6 @@ fun AndroidPersonPage(
 
 /** How many of the section's items the library holds, where it lists some that the library lacks. */
 private fun BridgeListedSection.heldIfSomeAreLacked(): Int? = if (held < count) held.toInt() else null
-
-/** The line above the sections, while what the catalogs list for the person is not saved whole. */
-@Composable
-private fun ShownListsNotice(notice: State<BridgeListsNotice?>) {
-    val shown = notice.value ?: return
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(start = ThemeSpace.edge, end = ThemeSpace.edge, top = ThemeSpace.edge)
-                .countsLayout("ShownListsNotice"),
-    ) {
-        when (shown) {
-            BridgeListsNotice.FETCHING -> AndroidSpinner(text = stringResource(R.string.person_lists_fetching))
-            BridgeListsNotice.UNREACHABLE -> ListsLine(stringResource(R.string.person_lists_unreachable))
-            BridgeListsNotice.NO_RECORD -> ListsLine(stringResource(R.string.person_lists_no_record))
-        }
-    }
-}
-
-/** A line that says why the lists stay short, in the detail style. */
-@Composable
-private fun ListsLine(words: String) {
-    Text(
-        text = words,
-        style = ThemeText.detail.style,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.countsLayout("ListsLine"),
-    )
-}
 
 /** The bio, once the text has one. */
 @Composable

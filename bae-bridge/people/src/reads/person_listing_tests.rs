@@ -414,7 +414,7 @@ async fn the_works_window_ends_where_the_listing_does_with_parts_beneath_held_wo
 #[tokio::test]
 async fn a_list_says_why_it_is_not_saved_whole() {
     let (db, records, _folder) = library().await;
-    assert_eq!(listing(&db).await.notice, Some(BridgeListsNotice::Fetching));
+    assert_eq!(listing(&db).await.notice, Some(BridgeListsNotice::Fetching { share: None }));
 
     records.queue_artist_lists_for_test(PERSON).await.unwrap();
     records

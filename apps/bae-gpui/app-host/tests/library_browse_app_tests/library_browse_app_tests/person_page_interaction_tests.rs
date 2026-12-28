@@ -6,9 +6,9 @@ use bae_gpui_bae_kit::{
     text,
     theme::{ThemeRadius, ThemeSpace},
     BridgeError, BridgeErrorCategory, BridgeLinkSite, BridgeListedRows, BridgeListedSection,
-    BridgeMembershipDiscogsPages, BridgePeopleListCount, BridgePeopleListRows, BridgePersonBio,
-    BridgePersonListing, BridgePersonMember, BridgePersonSectionKind, BridgePersonShownText,
-    BridgePersonSource, BridgePersonWork, BridgeWebLink,
+    BridgeListsNotice, BridgeMembershipDiscogsPages, BridgePeopleListCount, BridgePeopleListRows,
+    BridgePersonBio, BridgePersonListing, BridgePersonMember, BridgePersonSectionKind,
+    BridgePersonShownText, BridgePersonSource, BridgePersonWork, BridgeWebLink,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_fake_core::{FakePeople, FakePeopleFixtures, WholeRows};
@@ -574,6 +574,27 @@ fn a_row_that_arrives_above_in_its_section_leaves_the_top_row_in_place(cx: &mut 
     stage.work.take();
     stage.list_changed(kind, rows, 1, cx);
     person_rows_arrive().check(&stage.work.take()).unwrap();
+    assert_eq!(stage.tops("Work Title "), before);
+    stage.close();
+}
+
+/// A page of a list that bae stores moves the share of the line above the sections.
+#[gpui::test]
+fn another_share_as_a_section_below_changes_leaves_the_top_row_in_place(cx: &mut TestAppContext) {
+    let listed = works_section(30, 20);
+    let mut stage = works_above_bands(listed.clone(), works(30, 20, false), cx);
+    let fetching = |share, bands| {
+        let bands = section(BridgePersonSectionKind::MemberOf, 20, bands);
+        let mut listing = listing(vec![listed.clone(), bands]);
+        listing.notice = Some(BridgeListsNotice::Fetching { share: Some(share) });
+        listing
+    };
+    stage.people.answer_listing(PERSON, fetching(0.25, 20));
+    stage.settle(cx);
+    scroll_into_works(&mut stage, 8, cx);
+    let before = stage.tops("Work Title ");
+    stage.people.answer_listing(PERSON, fetching(0.5, 10));
+    stage.settle(cx);
     assert_eq!(stage.tops("Work Title "), before);
     stage.close();
 }

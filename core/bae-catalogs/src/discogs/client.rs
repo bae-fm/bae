@@ -761,7 +761,7 @@ impl DiscogsClient {
 mod artist;
 mod releases;
 pub use artist::{DiscogsArtistDocument, DiscogsArtistMatch};
-pub(crate) use releases::DiscogsListedRelease;
+pub(crate) use releases::{DiscogsListedRelease, DiscogsReleasesPage};
 
 #[cfg(test)]
 #[path = "client_tests.rs"]

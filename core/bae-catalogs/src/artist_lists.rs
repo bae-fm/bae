@@ -26,7 +26,7 @@ use bae_types::credit_role::musicbrainz::{credits, Attributes, Reading, Subject}
 use bae_types::credit_role::{CreditRole, CreditedAs};
 
 use crate::catalog::LookupCatalog;
-use crate::discogs::client::{DiscogsClient, DiscogsListedRelease};
+use crate::discogs::client::{DiscogsClient, DiscogsListedRelease, DiscogsReleasesPage};
 use crate::discogs::documents::without_suffix;
 use crate::musicbrainz::{
     DiscogsPage, MbArtistCredit, MbListedRelease, MbListedReleaseGroup, MbListedWork, MbRelation,
@@ -169,6 +169,18 @@ pub struct ListRead {
     /// Roles to resolve, which only the MusicBrainz roles list has.
     pub unresolved: Vec<UnresolvedRole>,
     pub next: ListNext,
+    pub entries: ListEntries,
+}
+
+/// How much of a list the calls from its start through one have answered. An
+/// entry that the catalog answered counts, also one that is no item.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ListEntries {
+    /// How many entries the list has: for the MusicBrainz roles list, the
+    /// releases and recordings left to resolve after its first call.
+    pub total: u32,
+    /// How many of them the calls have answered.
+    pub fetched: u32,
 }
 
 /// Where the next call of a list reads.
@@ -373,6 +385,15 @@ fn browsed_to(from: u32, answered: usize, count: usize) -> Result<ListNext, Musi
     }
 }
 
+/// The entries of a browse that answered `answered` of `count` from `from`.
+fn browsed_entries(from: u32, answered: usize, count: usize) -> ListEntries {
+    let answered = u32::try_from(answered).unwrap_or(u32::MAX);
+    ListEntries {
+        total: u32::try_from(count).unwrap_or(u32::MAX),
+        fetched: from.saturating_add(answered),
+    }
+}
+
 async fn albums(
     musicbrainz: &MusicBrainz,
     artist_key: &str,
@@ -382,6 +403,7 @@ async fn albums(
     let (groups, count) =
         musicbrainz.browse_release_groups(artist_key, from as usize, class).await?;
     let next = browsed_to(from, groups.len(), count)?;
+    let entries = browsed_entries(from, groups.len(), count);
     let items = groups
         .iter()
         .map(|group| {
@@ -391,7 +413,7 @@ async fn albums(
             ListedItem::Album(album)
         })
         .collect();
-    Ok(ListRead { items, unresolved: Vec::new(), next })
+    Ok(ListRead { items, unresolved: Vec::new(), next, entries })
 }
 
 /// The roles `relation` states on `subject`, without the writing roles: a
@@ -430,9 +452,10 @@ async fn works(
 ) -> Result<ListRead, MusicBrainzError> {
     let (works, count) = musicbrainz.browse_works(artist_key, from as usize, class).await?;
     let next = browsed_to(from, works.len(), count)?;
+    let entries = browsed_entries(from, works.len(), count);
     let items =
         works.iter().filter_map(|work| work_of(work, artist_key)).map(ListedItem::Work).collect();
-    Ok(ListRead { items, unresolved: Vec::new(), next })
+    Ok(ListRead { items, unresolved: Vec::new(), next, entries })
 }
 
 /// `work` as a work of the Works section; none where the artist holds no
@@ -497,7 +520,11 @@ async fn roles(
         }
     }
     let items = albums.into_values().map(ListedItem::Album).collect();
-    Ok(ListRead { items, unresolved, next: ListNext::Done })
+    let targets: BTreeSet<(RoleTargetKind, &str)> =
+        unresolved.iter().map(|role| (role.kind, role.id.as_str())).collect();
+    let total = u32::try_from(targets.len()).unwrap_or(u32::MAX);
+    let entries = ListEntries { total, fetched: 0 };
+    Ok(ListRead { items, unresolved, next: ListNext::Done, entries })
 }
 
 /// The sections Discogs' `role` lists an entry in: Albums for the artist's
@@ -544,7 +571,8 @@ async fn discogs_releases(
     class: CallClass,
 ) -> Result<ListRead, CatalogError> {
     let page = from.max(1);
-    let (listed, pages) = discogs.artist_releases(artist_key, page, class).await?;
+    let DiscogsReleasesPage { releases: listed, pages, entries } =
+        discogs.artist_releases(artist_key, page, class).await?;
     let mut albums: BTreeMap<String, (DiscogsPage, ListedAlbum)> = BTreeMap::new();
     for (discogs_page, album) in listed.into_iter().filter_map(discogs_album) {
         match albums.get_mut(&album.page.key()) {
@@ -568,7 +596,7 @@ async fn discogs_releases(
         })
         .collect();
     let next = if page < pages { ListNext::From(page + 1) } else { ListNext::Done };
-    Ok(ListRead { items, unresolved: Vec::new(), next })
+    Ok(ListRead { items, unresolved: Vec::new(), next, entries })
 }
 
 /// The MusicBrainz release group of each of `pages` that exactly one links: a

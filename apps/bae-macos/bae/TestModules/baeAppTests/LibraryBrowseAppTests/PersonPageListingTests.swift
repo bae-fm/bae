@@ -157,7 +157,10 @@ struct PersonPageListingTests {
     @Test(
         "One line says why the lists are not saved whole",
         arguments: [
-            (BridgeListsNotice.fetching, "Fetching more albums and works"),
+            (
+                BridgeListsNotice.fetching(share: 0.4),
+                "Fetching more albums and works"
+            ),
             (
                 BridgeListsNotice.unreachable,
                 "bae cannot reach MusicBrainz or Discogs"

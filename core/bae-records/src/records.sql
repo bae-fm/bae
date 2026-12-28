@@ -406,6 +406,31 @@ CREATE TABLE IF NOT EXISTS artist_list_queue (
 CREATE INDEX IF NOT EXISTS idx_artist_list_queue_due
     ON artist_list_queue (next_at, queued_at) WHERE next_at IS NOT NULL;
 
+-- The lists of each batch that this device counts for a person's page: a batch
+-- is the lists of a person queued since it began, and ends once the person has
+-- no queued list but those held for a key, when its rows go. `total` is how
+-- many entries the list has, NULL until a call of it has answered, and
+-- `fetched` how many of them the calls have answered; for a list of roles, the
+-- releases and recordings it resolves. A list keeps its row after it is saved,
+-- so the share the page's ring shows does not fall as one list finishes. This
+-- device's own.
+CREATE TABLE IF NOT EXISTS artist_list_batch (
+    list_key TEXT NOT NULL,
+    artist_key TEXT NOT NULL,
+    total INTEGER CHECK (total >= 0),
+    fetched INTEGER NOT NULL DEFAULT 0 CHECK (fetched >= 0),
+    CHECK (total IS NOT NULL OR fetched = 0),
+    PRIMARY KEY (list_key, artist_key)
+) STRICT;
+
+-- A list that joins the queue is counted afresh: with no total and nothing
+-- fetched.
+CREATE TRIGGER IF NOT EXISTS artist_list_counted AFTER INSERT ON artist_list_queue
+BEGIN
+    INSERT INTO artist_list_batch (list_key, artist_key) VALUES (new.list_key, new.artist_key)
+    ON CONFLICT (list_key, artist_key) DO UPDATE SET total = NULL, fetched = 0;
+END;
+
 -- The roles on releases and recordings that the reading of a list of roles has
 -- still to resolve to albums. This device's own.
 CREATE TABLE IF NOT EXISTS artist_list_unresolved (

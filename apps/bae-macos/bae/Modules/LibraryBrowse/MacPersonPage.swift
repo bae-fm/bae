@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import LibraryKit
 import MacComponents
@@ -257,8 +258,13 @@ public struct MacPersonPage: View {
     private func listsNotice(_ notice: BridgeListsNotice) -> some View {
         Group {
             switch notice {
-            case .fetching:
-                MacSpinner(Text(verbatim: notice.words))
+            case .fetching(let share):
+                HStack(spacing: ThemeSpace.related) {
+                    MacProgressRing(share.map(RingShare.fixed) ?? .turning)
+                    Text(verbatim: notice.words)
+                        .themeText(.detail)
+                        .foregroundStyle(Theme.textSecondary)
+                }
             case .unreachable, .noRecord:
                 MacNote(Text(verbatim: notice.words))
             }

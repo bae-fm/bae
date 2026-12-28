@@ -216,6 +216,9 @@ const DEVICE_LOCAL_TABLES: &[&str] = &[
     // reading, the roles it has still to resolve to albums, and the rows its
     // read in progress has answered. What a read saves syncs (spec §2.3).
     "artist_list_queue",
+    // How many entries each list of an open batch has and how many this
+    // device has fetched, which its person pages' ring fills with (spec §2.3).
+    "artist_list_batch",
     "artist_list_unresolved",
     "artist_list_seen",
     // The albums and works the library lacks whose page this device's last

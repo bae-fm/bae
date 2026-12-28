@@ -6,11 +6,12 @@
 //! to a request with a key.
 
 use super::*;
+use crate::artist_lists::ListEntries;
 use crate::catalog::Catalog;
 use crate::remote_image::served_address;
 
 /// How many entries one page answers: the most Discogs serves.
-const RELEASES_PAGE: &str = "100";
+const RELEASES_PAGE: u32 = 100;
 
 /// One entry of an artist's list.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,6 +29,16 @@ pub(crate) struct DiscogsListedRelease {
     pub thumbnail: Option<String>,
 }
 
+/// One page of an artist's list.
+pub(crate) struct DiscogsReleasesPage {
+    pub releases: Vec<DiscogsListedRelease>,
+    /// How many pages the list has.
+    pub pages: u32,
+    /// How many entries the list has, and how many of them the pages through
+    /// this one answered.
+    pub entries: ListEntries,
+}
+
 #[derive(Deserialize)]
 struct ReleasesResponse {
     pagination: ReleasesPagination,
@@ -38,6 +49,8 @@ struct ReleasesResponse {
 #[derive(Deserialize)]
 struct ReleasesPagination {
     pages: u32,
+    /// How many entries the list has.
+    items: u32,
 }
 
 #[derive(Deserialize)]
@@ -65,17 +78,23 @@ fn releases_url(artist_id: &str, page: u32) -> String {
 
 impl DiscogsClient {
     /// Page `page`, counted from 1, of the artist's list, with how many pages
-    /// it has.
+    /// and entries it has.
     pub(crate) async fn artist_releases(
         &self,
         artist_id: &str,
         page: u32,
         class: CallClass,
-    ) -> Result<(Vec<DiscogsListedRelease>, u32), DiscogsError> {
+    ) -> Result<DiscogsReleasesPage, DiscogsError> {
         let url = releases_url(artist_id, page);
         let answer = self.retried("Discogs artist releases", || async {
             let body = self.get_unkept(self.get(&url), class).await?;
             let response: ReleasesResponse = serde_json::from_str(&body)?;
+            // Each page before this one is full.
+            let answered = u32::try_from(response.releases.len()).unwrap_or(u32::MAX);
+            let entries = ListEntries {
+                total: response.pagination.items,
+                fetched: (page - 1).saturating_mul(RELEASES_PAGE).saturating_add(answered),
+            };
             let releases = response
                 .releases
                 .into_iter()
@@ -105,7 +124,7 @@ impl DiscogsClient {
                     })
                 })
                 .collect();
-            Ok((releases, response.pagination.pages))
+            Ok(DiscogsReleasesPage { releases, pages: response.pagination.pages, entries })
         });
         self.observed(answer).await
     }

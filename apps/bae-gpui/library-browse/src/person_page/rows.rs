@@ -17,16 +17,19 @@ use bae_gpui_bae_kit_services::{ImageContent, ImageCore};
 use bae_gpui_bae_kit_views::{
     control::Control,
     shot_elements::{shown_text, unspoken},
-    GpuiNotice, GpuiSpinner, NoticeAction, NoticeCentered, NoticeDetails, NoticeHeading,
-    NoticeLook, NoticeRow, VisiblePositions,
+    GpuiNotice, NoticeAction, NoticeCentered, NoticeDetails, NoticeHeading, NoticeLook, NoticeRow,
+    VisiblePositions,
 };
-use bae_gpui_components::{Artwork, ArtworkMask, GpuiDiscogsDataNotice, GpuiNote};
+use bae_gpui_components::{
+    Artwork, ArtworkMask, GpuiDiscogsDataNotice, GpuiNote, PROGRESS_RING_SIDE,
+};
 use bae_gpui_library_kit::{
     LibraryRowAction, LibraryRowFace, LibraryRowPicture, LibraryRowPlace, LibraryRowShown,
 };
 use gpui::{
     div, px, AnyElement, Context, ElementId, FocusHandle, InteractiveElement, IntoElement,
-    ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement, Styled, Window,
+    ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement, StyleRefinement, Styled,
+    Window,
 };
 
 use super::{GpuiPersonPage, SIDEBAR};
@@ -51,7 +54,7 @@ pub(crate) enum Row {
     HeadEnd,
     /// What the page says above its sections where the lists of what the catalogs list for
     /// the person are not saved whole.
-    ListsNotice(BridgeListsNotice),
+    ListsNotice(ListsLine),
     /// The section's title and person over its whole list.
     Title(BridgePersonSectionKind),
     Heading(BridgePersonSectionKind),
@@ -68,20 +71,40 @@ pub(crate) enum Row {
     SectionEnd(BridgePersonSectionKind),
 }
 
+/// Which line the page shows above its sections. It leaves out the share that the line's ring
+/// fills with, which the ring follows itself, so the line's row stays the same as the share
+/// moves and the list keeps its place.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum ListsLine {
+    Fetching,
+    Unreachable,
+    NoRecord,
+}
+
+impl From<BridgeListsNotice> for ListsLine {
+    fn from(notice: BridgeListsNotice) -> Self {
+        match notice {
+            BridgeListsNotice::Fetching { .. } => Self::Fetching,
+            BridgeListsNotice::Unreachable => Self::Unreachable,
+            BridgeListsNotice::NoRecord => Self::NoRecord,
+        }
+    }
+}
+
 /// What the page says above its sections where the lists of what the catalogs list for the
 /// person are not saved whole, so that it does not pass for the page of a person whose albums
 /// the library holds whole.
-fn notice_words(notice: BridgeListsNotice, strings: &Strings) -> SharedString {
+fn notice_words(notice: ListsLine, strings: &Strings) -> SharedString {
     let words = match notice {
-        BridgeListsNotice::Fetching => {
+        ListsLine::Fetching => {
             text!(strings, Person, "Fetching more albums and works…")
         }
-        BridgeListsNotice::Unreachable => text!(
+        ListsLine::Unreachable => text!(
             strings,
             Person,
             "bae cannot reach MusicBrainz or Discogs, so these lists may be missing albums and works."
         ),
-        BridgeListsNotice::NoRecord => text!(
+        ListsLine::NoRecord => text!(
             strings,
             Person,
             "bae has no MusicBrainz or Discogs record of this person, so this page lists your library only."
@@ -120,7 +143,8 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         if self.has_head_end(cx) {
             rows.push(Row::HeadEnd);
         }
-        rows.extend(reader.listing().and_then(|listing| listing.notice).map(Row::ListsNotice));
+        let notice = reader.listing().and_then(|listing| listing.notice);
+        rows.extend(notice.map(|notice| Row::ListsNotice(notice.into())));
         let Some(columns) = self.columns else { return rows };
         let Some(sections) = reader.sections() else { return rows };
         let grid = GpuiArtistAlbumGrid::with_columns(columns.preview);
@@ -462,14 +486,28 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
 
     fn lists_notice(
         &self,
-        notice: BridgeListsNotice,
+        notice: ListsLine,
         theme: GpuiTheme,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let words = notice_words(notice, self.services.pictures.strings().read(cx));
         let content = match notice {
-            BridgeListsNotice::Fetching => GpuiSpinner::new(words, theme).into_any_element(),
-            BridgeListsNotice::Unreachable | BridgeListsNotice::NoRecord => {
+            ListsLine::Fetching => {
+                let ring = StyleRefinement::default().size(PROGRESS_RING_SIDE);
+                let words = GpuiThemeTextStyle::DETAIL
+                    .styled_div(true)
+                    .min_w_0()
+                    .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+                    .child(shown_text(words, cx));
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(ThemeSpace::RELATED)
+                    .child(self.lists_ring.clone().cached(ring))
+                    .child(words)
+                    .into_any_element()
+            }
+            ListsLine::Unreachable | ListsLine::NoRecord => {
                 GpuiNote(words).element(theme, cx).into_any_element()
             }
         };

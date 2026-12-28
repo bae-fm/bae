@@ -1901,7 +1901,9 @@ bae reads each list a page at a time, the catalogs' calls about 1.2 seconds
 apart, in the Background line, and in the Awaited line while the page is open. It
 saves each page as it arrives and records where it has read the list to, so it
 goes on with a list of thousands of works after a restart, and it reads the lists
-of the pages open first. A list that the catalog no longer has at the page bae
+of the pages open first, the page opened last before the others. It makes the
+first call of each queued list of a person before it reads any of them on, so
+each list's size is known early. A list that the catalog no longer has at the page bae
 reads on from, as after a merge of artists, bae reads from the start again. bae
 stores each list under the catalog's id of the artist, not under the person, so a
 merge of two people moves nothing and linking an artist again finds its list. The
@@ -1918,11 +1920,35 @@ shows those apart from a whole list. A catalog that asks for a key bae does not
 have counts only when no other catalog lists that kind. One line above the
 sections says it: *bae cannot reach MusicBrainz or Discogs, so these lists may
 be missing albums and works.* while any of the three cannot be read; else
-*Fetching more albums and works…*, beside a spinner, while any has no answer
-yet; else, when the person links no record that lists any of the three, *bae
+*Fetching more albums and works…*, beside a progress ring, while any has no
+answer yet; else, when the person links no record that lists any of the three, *bae
 has no MusicBrainz or Discogs record of this person, so this page lists your
 library only.* The line is above the sections on the person's page, not in the
 list *See all* opens.
+
+The ring shows one share: the entries fetched of the entries in all the lists of
+the person's batch (`artist_list_batch`). The words give no count. A batch is the
+lists of the person queued since it began, a list read again after thirty days
+included. It begins when a list is queued while no batch is open, and ends once
+the person has no queued list other than those held for a key, and bae then
+deletes its counts. Queuing a list starts its counts afresh. A list keeps its
+total and how many of its entries are fetched after it is saved, until the batch
+ends, so the share does not fall as one list finishes. A list that is still being
+read keeps its counts also while no person links its artist. An entry that the
+catalog answered counts, also when bae keeps nothing of it:
+
+- For MusicBrainz' albums and works, the total is the answer's count of entries.
+- For MusicBrainz' roles, the first call answers the relationships whole, and the
+  total is the releases and recordings left to resolve after it. With none, the
+  list is done.
+- For Discogs' releases, the total is the answer's count of entries (`items`).
+
+A later page that answers another count replaces the list's total, and a list
+counts no more than its total. A list that bae reads from the start again forgets
+its counts. The ring leaves out a list held for a key, saved or not, and a saved
+list whose new read failed before it answered, until that list answers. While a
+list that the ring covers has not answered once, or the lists have no entry, a
+quarter arc turns in place of the share.
 
 bae downloads the cover of an album that the library lacks when a tile that shows
 it is on screen, and keeps it (`catalog_covers`). An album whose catalog serves no
@@ -13217,6 +13243,7 @@ Beside them, device-local tables:
 | `artist_list_queue` | a list this device is reading, keyed by the list and the artist, with where its next call reads from, whether only its roles are left to resolve, when to read it on and why its last call failed. Owned by the records domain |
 | `lacked_album_failures` | a lacked album whose release this device's last read did not keep, keyed by the album, with why and the catalog that failed (§2.3, *A lacked album's page*). Owned by the records domain |
 | `lacked_work_failures` | a lacked work that this device's last read did not keep, keyed by the work, with why (§2.3, *A lacked work's page*). Owned by the records domain |
+| `artist_list_batch` | a list of a batch whose fetching a person's page shows, keyed by the list and the artist, with how many entries it has once it has answered and how many are fetched. Owned by the records domain |
 | `artist_list_unresolved` | a role on a release or recording that a list of roles is to resolve to an album, keyed by the list, the artist, the release or recording and the role. Owned by the records domain |
 | `artist_list_seen` | a section row that the read in progress has answered, so that the read's end deletes what it did not answer. Owned by the records domain |
 | `person_download_batch` | person bae has had to download data for since none was left, keyed by the person, which the Activity panel's Downloading metadata line counts (§6.4). Owned by the records domain |

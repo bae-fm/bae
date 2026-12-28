@@ -6,7 +6,10 @@ use crate::reads::person_text::discogs_page_beside;
 use crate::types::{
     BridgeAlbumLayout, BridgeListedSection, BridgeListsNotice, BridgePersonListing,
 };
-use bae_records::records::artist_list_fragments::{list_state, ListState, ListedKind};
+use bae_catalogs::artist_lists::ListEntries;
+use bae_records::records::artist_list_fragments::{
+    fetched_share, list_state, ListStanding, ListState, ListedKind,
+};
 use bae_store::query::to_u64;
 use bae_store::{DbError, Store};
 use std::collections::BTreeMap;
@@ -127,10 +130,14 @@ coven::read!(
         state_list: String,
         saved: bool,
         failure: Option<String>,
+        covered: bool,
+        total: Option<u32>,
+        fetched: Option<u32>,
         network_usable: Option<bool>,
     },
     r#"
-    SELECT state.state_list, state.saved, state.failure, network.network_usable
+    SELECT state.state_list, state.saved, state.failure, state.covered, state.total,
+           state.fetched, network.network_usable
     FROM @bae_records::records::artist_list_fragments::PersonArtistListStates(keys: (
              SELECT shown.shown_person_id AS person_id
              FROM @bae_records::records::browse_fragments::ShownPerson AS shown
@@ -193,16 +200,25 @@ pub(crate) fn subscribe_person_listing(
     let reads = coven::Both(coven::Both(library, catalog), states);
     store.subscribe(reads).process(move |((library, (works, (albums, places))), states)| {
         let sections = listed_sections(library, works, albums, places, layout)?;
-        let state = |kind| {
-            let lists = states
-                .iter()
-                .map(|row| (row.state_list.as_str(), row.saved, row.failure.as_deref()));
-            let network = states.first().and_then(|row| row.network_usable);
-            list_state(kind, lists, network)
+        let lists = || {
+            states.iter().map(|row| ListStanding {
+                list_key: &row.state_list,
+                saved: row.saved,
+                failure: row.failure.as_deref(),
+                covered: row.covered,
+                // A list with no counts has neither column.
+                entries: row
+                    .total
+                    .zip(row.fetched)
+                    .map(|(total, fetched)| ListEntries { total, fetched }),
+            })
         };
-        let states =
+        let network = states.first().and_then(|row| row.network_usable);
+        let state = |kind| list_state(kind, lists(), network);
+        let kinds =
             [state(ListedKind::Albums)?, state(ListedKind::Works)?, state(ListedKind::Roles)?];
-        Ok(BridgePersonListing { sections, notice: lists_notice(states) })
+        let notice = lists_notice(kinds, fetched_share(lists()));
+        Ok(BridgePersonListing { sections, notice })
     })
 }
 
@@ -316,12 +332,13 @@ pub(super) fn works_rows_shown(works_rows: u64, library: u64, listed: u64) -> Re
 /// What a page says of the states of its lists: that one could not be read
 /// first, as the lists then may stay short, then that one is still being read.
 /// A person with a record for some lists has no notice for the others, so only
-/// a person with no record for any has the last one.
-fn lists_notice(states: [ListState; 3]) -> Option<BridgeListsNotice> {
+/// a person with no record for any has the last one. `share` is how much of
+/// the lists is fetched, which the page shows while one is being read.
+fn lists_notice(states: [ListState; 3], share: Option<f64>) -> Option<BridgeListsNotice> {
     if states.contains(&ListState::Unreachable) {
         Some(BridgeListsNotice::Unreachable)
     } else if states.contains(&ListState::NotAnswered) {
-        Some(BridgeListsNotice::Fetching)
+        Some(BridgeListsNotice::Fetching { share })
     } else {
         states
             .iter()

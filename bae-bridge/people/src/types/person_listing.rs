@@ -46,10 +46,12 @@ pub enum BridgeAlbumLayout {
 
 /// Why the lists of what the catalogs list for a person are not saved whole,
 /// which their page says above its sections.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+#[derive(Debug, Clone, Copy, PartialEq, uniffi::Enum)]
 pub enum BridgeListsNotice {
-    /// A catalog has not answered all of a list yet.
-    Fetching,
+    /// A catalog has not answered all of a list yet. `share` is how much of
+    /// the person's lists bae has fetched, from 0 to 1; none until each list
+    /// has answered once.
+    Fetching { share: Option<f64> },
     /// bae could not reach a catalog, or has no key to ask it.
     Unreachable,
     /// The person links no record of any catalog that lists anything of them.

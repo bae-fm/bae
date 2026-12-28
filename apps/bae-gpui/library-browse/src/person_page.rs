@@ -4,18 +4,20 @@ use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiThemeColor, ThemeSpace},
-    BridgeError, BridgeListedSection, BridgePersonSectionKind,
+    BridgeError, BridgeListedSection, BridgeListsNotice, BridgePersonSectionKind,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ListAnchor};
+use bae_gpui_bae_kit_store::RingShare;
 use bae_gpui_bae_kit_views::{
     keep_anchor, top_anchor, view_work_counter::ViewWorkCounter, VirtualRows, VisiblePositions,
 };
+use bae_gpui_components::GpuiProgressRing;
 use bae_gpui_library_kit::PersonSeeAll;
 use bae_gpui_page_heading::PageScroll;
 use gpui::{
-    canvas, div, list, point, px, size, AnyElement, AnyView, App, AvailableSpace, Context, Entity,
-    InteractiveElement, IntoElement, ListState, ParentElement, Pixels, Render, StyleRefinement,
-    Styled, Subscription, Window, WindowId,
+    canvas, div, list, point, px, size, AnyElement, AnyView, App, AppContext as _, AvailableSpace,
+    Context, Entity, InteractiveElement, IntoElement, ListState, ParentElement, Pixels, Render,
+    StyleRefinement, Styled, Subscription, Window, WindowId,
 };
 
 use crate::{
@@ -140,6 +142,8 @@ pub struct GpuiPersonPage<S: PersonPageCore, H: ImageCore> {
     window: WindowId,
     columns: Option<Columns>,
     scroll: PageScroll,
+    /// The ring beside the line that says bae is fetching the lists.
+    lists_ring: Entity<GpuiProgressRing>,
     shown: ShownPerson<S, H>,
 }
 
@@ -158,7 +162,10 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         cx.observe(services.pictures.theme(), |_, _, cx| cx.notify()).detach();
         let scroll = PageScroll::appeared(&services.scrolls, px(0.), true, cx);
         let shown = ShownPerson::open(&services, person_id, window, cx);
-        let mut page = Self { services, place, actions, window, columns: None, scroll, shown };
+        let theme = services.pictures.theme().clone();
+        let lists_ring = cx.new(|cx| GpuiProgressRing::new(theme, cx));
+        let mut page =
+            Self { services, place, actions, window, columns: None, scroll, lists_ring, shown };
         page.follow_see_all(cx);
         page
     }
@@ -390,7 +397,21 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                     .retain(|(kind, _)| sections.iter().any(|section| section.kind == *kind));
             }
         }
+        self.show_lists_share(cx);
         self.follow_rows(cx);
+    }
+
+    /// Fill the ring as far as the listing says the lists are fetched, or turn it while the
+    /// listing says no share.
+    fn show_lists_share(&mut self, cx: &mut Context<Self>) {
+        let listing = self.shown.reader.read(cx).listing();
+        let Some(BridgeListsNotice::Fetching { share }) =
+            listing.and_then(|listing| listing.notice)
+        else {
+            return;
+        };
+        let share = share.map_or(RingShare::Turning, RingShare::Fixed);
+        self.lists_ring.update(cx, |ring, cx| ring.show(share, cx));
     }
 
     /// A list's read failed after its rows arrived.

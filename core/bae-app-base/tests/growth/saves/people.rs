@@ -61,6 +61,7 @@ async fn catalogued(records: &Records) {
         items: vec![catalogued_master(0)],
         unresolved: vec![waiting],
         next: ListNext::From(2),
+        ..ListRead::default()
     };
     records.store_list_read_for_test(ArtistList::Discogs, "7001", page).await.unwrap();
     let moved = ListRead { next: ListNext::Start, ..ListRead::default() };

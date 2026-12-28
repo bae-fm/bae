@@ -2,7 +2,7 @@
 //! bae (§2.3, "A person's page"): what the catalogs list for a person, which
 //! of it the library holds, and whether each list is saved whole.
 
-use bae_catalogs::artist_lists::ArtistList;
+use bae_catalogs::artist_lists::{ArtistList, ListEntries};
 use bae_store::DbError;
 
 /// What a catalog lists for a person that bae tells the state of.
@@ -41,19 +41,57 @@ pub enum ListState {
     NoRecord,
 }
 
-/// The state of `kind` from the states of a person's lists
-/// ([`PersonArtistListStates`]): each list's key, whether it is saved and why
-/// its last call failed. A list whose catalog asks for a key that bae has none
-/// of counts only when the kind has no other list. While `network_usable` says
-/// the device has no usable network, a list not saved is unreachable.
+/// Where one of a person's lists stands, as [`PersonArtistListStates`] gives
+/// it.
+#[derive(Debug, Clone, Copy)]
+pub struct ListStanding<'a> {
+    pub list_key: &'a str,
+    /// Whether the list is saved whole.
+    pub saved: bool,
+    /// Why this device's last call of it failed.
+    pub failure: Option<&'a str>,
+    /// Whether the person's batch covers it: this device is reading it, or
+    /// counts it.
+    pub covered: bool,
+    /// What the batch counts of it, once a call of it has answered.
+    pub entries: Option<ListEntries>,
+}
+
+/// How much of a person's batch is fetched, from the standing of each of their
+/// lists: the entries fetched of the entries in all the lists of the batch.
+/// None until each of them has answered once, and while they have no entry.
+/// A list held for a key is left out, and so is a saved list whose new read
+/// failed before it answered, so the share waits for the answer of neither.
+pub fn fetched_share<'a>(lists: impl Iterator<Item = ListStanding<'a>>) -> Option<f64> {
+    let needs_key = super::artist_lists::ListFailure::NeedsKey.key();
+    let (mut total, mut fetched) = (0, 0);
+    for list in lists {
+        let unanswered_again = list.saved && list.entries.is_none() && list.failure.is_some();
+        let left_out = list.failure == Some(needs_key) || unanswered_again;
+        if !list.covered || left_out {
+            continue;
+        }
+        let entries = list.entries?;
+        total += u64::from(entries.total);
+        // A later page may answer a smaller count than the calls before it
+        // answered entries.
+        fetched += u64::from(entries.fetched.min(entries.total));
+    }
+    (total > 0).then(|| fetched as f64 / total as f64)
+}
+
+/// The state of `kind` from the standing of a person's lists. A list whose
+/// catalog asks for a key that bae has none of counts only when the kind has no
+/// other list. While `network_usable` says the device has no usable network, a
+/// list not saved is unreachable.
 pub fn list_state<'a>(
     kind: ListedKind,
-    states: impl Iterator<Item = (&'a str, bool, Option<&'a str>)>,
+    lists: impl Iterator<Item = ListStanding<'a>>,
     network_usable: Option<bool>,
 ) -> Result<ListState, DbError> {
     let needs_key = super::artist_lists::ListFailure::NeedsKey.key();
     let (mut wanted, mut askable, mut saved, mut failed) = (false, false, true, false);
-    for (key, kept, failure) in states {
+    for ListStanding { list_key: key, saved: kept, failure, .. } in lists {
         let list = ArtistList::from_key(key)
             .ok_or_else(|| DbError::unreadable("a saved list", key.to_owned()))?;
         if !kind.lists().contains(&list) {
@@ -98,23 +136,31 @@ coven::fragment!(
 "#
 );
 
-// Each of those lists, with whether it is saved whole and why this device's
-// last call of it failed.
+// Each of those lists, with whether it is saved whole, why this device's last
+// call of it failed, whether the batch covers it, and what the batch counts of
+// it.
 coven::fragment!(
     PersonArtistListStates with keys(person_id TEXT) {
         state_list: sql,
         saved: sql,
-        failure: sql
+        failure: sql,
+        covered: sql,
+        total: sql,
+        fetched: sql
     },
     r#"
     SELECT wanted.list_key AS state_list,
            EXISTS (SELECT 1 FROM artist_lists_saved AS kept
                    WHERE kept.list_key = wanted.list_key
                      AND kept.artist_key = wanted.artist_key) AS saved,
-           queued.failure
+           queued.failure,
+           queued.list_key IS NOT NULL OR counted.list_key IS NOT NULL AS covered,
+           counted.total, counted.fetched
     FROM @crate::records::artist_list_fragments::PersonArtistLists(keys: (SELECT * FROM keys)) AS wanted
     LEFT JOIN artist_list_queue AS queued
            ON queued.list_key = wanted.list_key AND queued.artist_key = wanted.artist_key
+    LEFT JOIN artist_list_batch AS counted
+           ON counted.list_key = wanted.list_key AND counted.artist_key = wanted.artist_key
 "#
 );
 

@@ -371,7 +371,7 @@ extension BoardPerson {
     /// Odile's page while the catalogs have more to answer.
     static var odileFetching: BoardPerson {
         var person = odileLists(lacked: odileAnswered)
-        person.notice = .fetching
+        person.notice = .fetching(share: 0.4)
         return person
     }
 

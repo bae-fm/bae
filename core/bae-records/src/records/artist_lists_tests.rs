@@ -103,7 +103,15 @@ async fn a_list_of_roles_is_saved_once_each_role_is_resolved() {
         })
         .to_vec();
     records
-        .store_list_read(&step, ListRead { items: Vec::new(), unresolved, next: ListNext::Done })
+        .store_list_read(
+            &step,
+            ListRead {
+                items: Vec::new(),
+                unresolved,
+                next: ListNext::Done,
+                entries: ListEntries { total: 2, fetched: 0 },
+            },
+        )
         .await
         .unwrap();
 
@@ -115,4 +123,24 @@ async fn a_list_of_roles_is_saved_once_each_role_is_resolved() {
 
     assert_eq!(records.unresolved_roles(&step, 1).await.unwrap(), None);
     assert!(!queued(&records).await.contains(&ArtistList::MusicBrainzRoles));
+}
+
+#[tokio::test]
+async fn each_list_gets_its_first_call_before_one_is_read_on() {
+    let (records, _clock, _folder) = linked().await;
+    records.queue_artist_lists(PERSON, false).await.unwrap();
+    let page = [PERSON.to_string()];
+    for list in
+        [ArtistList::MusicBrainzAlbums, ArtistList::MusicBrainzWorks, ArtistList::MusicBrainzRoles]
+    {
+        // With no page open, too, the next list is one that no call has read.
+        let (closed, _) = records.next_list_step(&[], i64::MAX).await.unwrap().expect("a list");
+        assert_eq!((closed.from, closed.listed), (0, false));
+        let (step, _) = records.next_list_step(&page, i64::MAX).await.unwrap().expect("a list");
+        assert_eq!(step.list, list);
+        let read = ListRead { next: ListNext::From(1), ..ListRead::default() };
+        records.store_list_read(&step, read).await.unwrap();
+    }
+    let (step, _) = records.next_list_step(&page, i64::MAX).await.unwrap().expect("a list");
+    assert_eq!((step.list, step.from), (ArtistList::MusicBrainzAlbums, 1));
 }
