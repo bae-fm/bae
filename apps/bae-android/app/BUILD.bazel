@@ -400,6 +400,8 @@ exports_files(
 )
 
 # Builds the APK and installs it on the connected phone (install.sh).
+# `builds-next bazel` reads the `person-app` tag, and builds the APK as it
+# builds the tests, whose Kotlin and Rust the APK then takes.
 sh_binary(
     name = "install",
     srcs = ["install.sh"],
@@ -411,6 +413,7 @@ sh_binary(
         ":app.apk",
         "@android_sdk//:adb",
     ],
+    tags = ["person-app"],
 )
 
 # The interaction tests drive the app activity. The host bridge supplies the
