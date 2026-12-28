@@ -862,10 +862,14 @@ mac.storage.release-menu.move-failed
 mac.storage.unpin-several
 mac.storage.window
 mac.storage.window.cloud-only
+mac.storage.window.columns-narrow
+mac.storage.window.columns-narrowed
+mac.storage.window.compact
 mac.storage.window.every-row-state
 mac.storage.window.file-failed
 mac.storage.window.file-selected
 mac.storage.window.filter-no-match
+mac.storage.window.inspector-empty
 mac.storage.window.inspector-failed
 mac.storage.window.loading
 mac.storage.window.move-failed
@@ -876,6 +880,7 @@ mac.storage.window.no-library
 mac.storage.window.pin-failed
 mac.storage.window.pin-queued
 mac.storage.window.pinning
+mac.storage.window.release-selected
 mac.storage.window.upload-queued
 mac.storage.window.upload-waiting
 mac.storage.window.uploading-inspector

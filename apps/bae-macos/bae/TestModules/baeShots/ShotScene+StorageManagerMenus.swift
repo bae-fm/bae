@@ -130,7 +130,7 @@ extension ShotScene {
             transfers: [
                 .moveFailed(
                     release: BridgeInspectedRelease(
-                        id: "rel-row-8",
+                        id: "rel-row-9",
                         title: "Northbound",
                         fileCount: 12,
                         totalSize: 415_000_000
@@ -157,12 +157,12 @@ extension ShotScene {
         )
     }
 
-    /// The menu of the eighth release, whose move failed, with Cancel under
+    /// The menu of the ninth release, whose move failed, with Cancel under
     /// the pointer.
     private static func moveFailedMenuStage() -> ShotStage {
         let rows = boardStorageRows.map { row in
             var row = row
-            if row.id == "rel-row-8" {
+            if row.id == "rel-row-9" {
                 row.status = .moveFailed(fileName: "01 Northbound.flac")
                 row.cancelOnly = true
             }
@@ -171,13 +171,13 @@ extension ShotScene {
         return storageManagerStage(
             width: storageManagerSize.width,
             height: storageManagerSize.height,
-            selected: "rel-row-8",
+            selected: "rel-row-9",
             inspector: true,
             rows: rows,
-            inspectors: ["rel-row-8": failedNorthbound],
+            inspectors: ["rel-row-9": failedNorthbound],
             contextMenu: StorageContextMenu(
-                row: 7,
-                origin: CGPoint(x: 190, y: 304),
+                row: 8,
+                origin: CGPoint(x: 190, y: 332),
                 highlighted: 2
             )
         )

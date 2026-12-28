@@ -605,7 +605,7 @@ extension ShotScene {
             size: storageManagerSize,
             frame: .window(title: "Storage Manager", titleBar: .themed)
         ) {
-            let pinned: Set<String> = ["rel-row-3", "rel-row-10", "rel-row-12"]
+            let pinned: Set<String> = ["rel-row-3", "rel-row-7", "rel-row-12"]
             // Core's answer for the three: core returns no storage actions
             // for these rows, none of them is being transferred and no move
             // has failed, and core names no single release because three are

@@ -61,6 +61,15 @@ extension ShotScene {
             added: "2026-10-12"
         ),
         BoardRow(
+            title: "Long Weekend",
+            artist: "The Cold Assassins",
+            media: PreviewData.media(.cd),
+            status: .inStorage,
+            files: 11,
+            megabytes: 377,
+            added: "2026-05-19"
+        ),
+        BoardRow(
             title: "Low Tide Hours",
             artist: "Mara Quill",
             media: PreviewData.media(.cd),
@@ -86,15 +95,6 @@ extension ShotScene {
             files: 9,
             megabytes: 288,
             added: "2026-06-03"
-        ),
-        BoardRow(
-            title: "Long Weekend",
-            artist: "The Cold Assassins",
-            media: PreviewData.media(.cd),
-            status: .inStorage,
-            files: 11,
-            megabytes: 377,
-            added: "2026-05-19"
         ),
         BoardRow(
             title: "Small Hours",

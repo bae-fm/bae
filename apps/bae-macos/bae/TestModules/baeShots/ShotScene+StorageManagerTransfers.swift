@@ -502,27 +502,27 @@ extension ShotScene {
             )
         }
         return [
+            row("Blue Room Sessions", .movingToThisDevice(step: .queued)),
+            row("Copper Sky", .onOneDevice),
+            row("Driftwood", .pinned),
+            row("Field Recordings", .uploading(step: .sending)),
             row("Glass Harbor", .downloadFailed(error: connectionLost)),
-            row("Northbound", .moveFailed(fileName: "01 Northbound.flac")),
+            row("Harbor Bells", .uploading(step: .queued)),
+            row("Late Arrivals", .pinning(step: .running)),
             row(
                 "Long Weekend",
                 .moveToThisDeviceFailed(error: connectionLost)
             ),
-            row("Field Recordings", .uploading(step: .sending)),
-            row("Harbor Bells", .uploading(step: .queued)),
+            row("Low Tide Hours", .movingToThisDevice(step: .running)),
+            row("Midnight Circuit", .pinning(step: .running)),
+            row("Northbound", .moveFailed(fileName: "01 Northbound.flac")),
+            row("Paper Lanterns", .pinning(step: .queued)),
             row(
                 "Small Hours",
                 .uploading(
                     step: .waitingForFile(fileName: "01 Small Hours.flac")
                 )
             ),
-            row("Late Arrivals", .pinning(step: .running)),
-            row("Paper Lanterns", .pinning(step: .queued)),
-            row("Blue Room Sessions", .movingToThisDevice(step: .queued)),
-            row("Low Tide Hours", .movingToThisDevice(step: .running)),
-            row("Midnight Circuit", .pinning(step: .running)),
-            row("Copper Sky", .onOneDevice),
-            row("Driftwood", .pinned),
             row("Winter Kitchen", .inStorage),
         ]
     }()
@@ -551,10 +551,10 @@ extension ShotScene {
                 pinning: "rel-row-7",
                 pins: [
                     "rel-row-7": pinProgress(103_000_000, of: 344_000_000),
-                    "rel-row-11": pinProgress(239_000_000, of: 398_000_000),
+                    "rel-row-10": pinProgress(239_000_000, of: 398_000_000),
                 ],
                 moves: [
-                    "rel-row-10": BridgeMoveToThisDeviceProgress(
+                    "rel-row-9": BridgeMoveToThisDeviceProgress(
                         file: nil,
                         bytesDone: 181_000_000,
                         bytesTotal: 402_000_000,
