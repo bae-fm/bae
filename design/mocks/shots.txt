@@ -197,6 +197,7 @@ gpui.album.delete-release
 gpui.album.edit
 gpui.album.edit.album-picker
 gpui.album.edit.artist
+gpui.album.edit.artist-musicbrainz-busy
 gpui.album.edit.artist-new
 gpui.album.edit.artist-search
 gpui.album.edit.artist-searching

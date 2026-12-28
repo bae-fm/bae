@@ -16,12 +16,13 @@ use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 use super::choose_in_album_menu;
 use crate::{shot, Draw};
 
-pub(crate) const SCENES: [Scene<Draw>; 17] = [
+pub(crate) const SCENES: [Scene<Draw>; 18] = [
     shot("gpui.album.change-cover", change_cover),
     shot("gpui.album.change-cover.no-linked-release", change_cover_no_linked_release),
     shot("gpui.album.edit", edit),
     shot("gpui.album.edit.album-picker", edit_album_picker),
     shot("gpui.album.edit.artist", edit_artist),
+    shot("gpui.album.edit.artist-musicbrainz-busy", edit_artist_musicbrainz_busy),
     shot("gpui.album.edit.artist-new", edit_artist_new),
     shot("gpui.album.edit.artist-search", edit_artist_search),
     shot("gpui.album.edit.artist-searching", edit_artist_searching),
@@ -179,6 +180,14 @@ fn edit_artist(
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
     open_on_mara(renderer, name, board, None)
+}
+
+fn edit_artist_musicbrainz_busy(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    open_on_mara(renderer, name, board, Some(Catalogs::Busy))
 }
 
 fn edit_artist_new(
