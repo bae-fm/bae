@@ -42,8 +42,8 @@ pub struct CoverLightboxParts<H> {
 
 impl<H> CoverLightboxParts<H> {
     /// The lightbox reads the text of the picture it shows with `text_reader`, and
-    /// `report_bug` takes the bugs it finds as it draws a picture or reads its text.
-    /// `open_web_page` opens the page of Discogs' data notice.
+    /// `report_bug` takes the bugs it finds as it draws a picture, reads its text or keeps its
+    /// tiles. `open_web_page` opens the page of Discogs' data notice.
     pub fn new(
         images: ImageStore<H>,
         strings: Entity<Strings>,

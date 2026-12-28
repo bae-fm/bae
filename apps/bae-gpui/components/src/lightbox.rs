@@ -67,7 +67,8 @@ where
     /// `on_select` answers an arrow or a thumbnail, `on_dismiss` Close, Escape and a click
     /// beside what the lightbox shows, and `open_causes` the failed picture's Details.
     /// `report_bug` takes a failure to draw the picture or to read its text, which `text_reader`
-    /// reads. `open_web_page` opens the page of Discogs' data notice.
+    /// reads, and a tile too large to keep off screen. `open_web_page` opens the page of Discogs'
+    /// data notice.
     #[expect(
         clippy::too_many_arguments,
         reason = "what the lightbox shows with, and what it asks of its caller"
@@ -159,7 +160,10 @@ where
                     window.focus(&lightbox.focus, cx);
                 }
                 let reader = lightbox.text_reader.clone();
-                (cx.new(|_| shown_picture::ShownPicture::new(source.clone(), reader)), None)
+                let report_bug = lightbox.report_bug.clone();
+                let picture = cx
+                    .new(|_| shown_picture::ShownPicture::new(source.clone(), reader, report_bug));
+                (picture, None)
             }
         };
         let (pixels, stage) = match stage {

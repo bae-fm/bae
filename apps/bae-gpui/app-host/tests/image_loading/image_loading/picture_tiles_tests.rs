@@ -91,7 +91,7 @@ pub(super) fn picture() -> BridgeCoverImageSource {
 pub(super) fn source(f: &Fixture, cx: &TestAppContext) -> Entity<PictureTileSource<FakeImages>> {
     let picture = picture();
     f.fake.answer_levels(&picture, Ok(tiles()));
-    cx.update(|cx| cx.new(|_| PictureTileSource::new(picture, f.store.clone())))
+    cx.update(|cx| cx.new(|_| PictureTileSource::new(picture, f.store.clone(), f.report_bug())))
 }
 
 pub(super) fn show_at_scale(

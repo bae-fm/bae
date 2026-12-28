@@ -61,10 +61,16 @@ pub(super) struct ShownPicture<H> {
     unpainted: bool,
     /// The text read of the picture, and what is selected of it.
     text: PictureText,
+    /// Takes the bugs the picture's tiles find.
+    report_bug: Rc<dyn Fn(AppBug)>,
 }
 
 impl<H: ImageCore> ShownPicture<H> {
-    pub(super) fn new(source: ImageContent, reader: Arc<dyn PictureTextReader>) -> Self {
+    pub(super) fn new(
+        source: ImageContent,
+        reader: Arc<dyn PictureTextReader>,
+        report_bug: Rc<dyn Fn(AppBug)>,
+    ) -> Self {
         Self {
             source,
             load: None,
@@ -73,6 +79,7 @@ impl<H: ImageCore> ShownPicture<H> {
             tiles: None,
             unpainted: false,
             text: PictureText::new(reader),
+            report_bug,
         }
     }
 
@@ -114,7 +121,7 @@ impl<H: ImageCore> ShownPicture<H> {
     }
 
     pub(super) fn retry(&mut self, cx: &mut Context<Self>) {
-        *self = Self::new(self.source.clone(), self.text.reader());
+        *self = Self::new(self.source.clone(), self.text.reader(), self.report_bug.clone());
         cx.emit(Changed);
         cx.notify();
     }
@@ -218,7 +225,9 @@ impl<H: ImageCore> ShownPicture<H> {
     fn set_zoom(&mut self, zoom: Option<Zoom>, images: &ImageStore<H>, cx: &mut Context<Self>) {
         let Some(picture) = self.source.tiled_source() else { return };
         if zoom.is_some() && self.tiles.is_none() {
-            let tiles = cx.new(|_| PictureTileSource::new(picture.clone(), images.clone()));
+            let report_bug = self.report_bug.clone();
+            let tiles =
+                cx.new(|_| PictureTileSource::new(picture.clone(), images.clone(), report_bug));
             cx.observe(&tiles, |_, tiles, cx| {
                 if tiles.read(cx).failure().is_some() {
                     cx.emit(Changed);

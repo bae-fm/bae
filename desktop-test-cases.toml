@@ -508,6 +508,12 @@ reason = "ImageIO scales the Mac's pictures, and the GPUI app shrinks them in it
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/image_loading/image_loading/picture_tile_failure_tests.rs::a_tile_too_large_to_keep_off_screen_is_read_again",
+]
+reason = "NSCache keeps the Mac's tiles off screen within their budget, and the GPUI app counts the bytes of its own."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_folder_entry_tests.rs::an_address_elsewhere_is_reported",
     "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_folder_entry_tests.rs::open_arguments_name_local_paths",
     "apps/bae-gpui/app-host/tests/import_stores/import_stores/open_requests_tests.rs::each_address_of_a_launch_is_reported",

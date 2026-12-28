@@ -3,14 +3,14 @@ mod image_store_tests;
 mod picture_tile_failure_tests;
 mod picture_tiles_tests;
 
-use bae_gpui_bae_kit::{BridgePictureFit, ImageTurn};
+use bae_gpui_bae_kit::{diagnostics::AppBug, BridgePictureFit, ImageTurn};
 use bae_gpui_bae_kit_services::{ImageContent, ImageRequest, ImageResult, ImageStore};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{FakeImages, OwedAnswers};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
-use std::sync::Arc;
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use crate::pictures::{blank_png, cover, png};
 use bae_gpui_app_host::answer::answer_of;
@@ -18,6 +18,8 @@ use bae_gpui_app_host::answer::answer_of;
 type Picture = Arc<gpui::RenderImage>;
 
 struct Fixture {
+    /// The bugs reported, as the log words them.
+    bugs: Rc<RefCell<Vec<String>>>,
     line: OwedAnswers,
     fake: Arc<FakeImages>,
     store: ImageStore<FakeImages>,
@@ -32,7 +34,12 @@ impl Fixture {
         let store = ImageStore::new(fake.clone(), cx.executor());
         let (settling, work) =
             cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
-        Self { line, fake, store, settling, work }
+        Self { bugs: Rc::default(), line, fake, store, settling, work }
+    }
+
+    fn report_bug(&self) -> Rc<dyn Fn(AppBug)> {
+        let bugs = self.bugs.clone();
+        Rc::new(move |bug| bugs.borrow_mut().push(bug.to_string()))
     }
 
     fn settle(&self, cx: &TestAppContext) {

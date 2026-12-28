@@ -3,6 +3,7 @@ use bae_gpui_bae_kit_services::LightboxFailure;
 use gpui::{AppContext, TestAppContext};
 
 use super::{
+    blank_png,
     picture_tiles_tests::{area, key, picture, show, show_at_scale, source, tiles},
     png, Fixture,
 };
@@ -38,8 +39,10 @@ fn failures_are_told_with_their_cause(cx: &mut TestAppContext) {
         assert!(matches!(failure, LightboxFailure::Read(BridgeError::Diagnostic { category: BridgeErrorCategory::Internal, detail, .. }) if detail == "no tile"));
         assert!(!failure.offers_retry());
     });
-    let fresh =
-        cx.new(|_| bae_gpui_bae_kit_services::PictureTileSource::new(picture(), f.store.clone()));
+    let fresh = cx.new(|_| {
+        let store = f.store.clone();
+        bae_gpui_bae_kit_services::PictureTileSource::new(picture(), store, f.report_bug())
+    });
     f.fake.answer_tile(&picture(), key(0, 0, 0), Ok(vec![1, 2, 3]));
     show(&fresh, area(0.0, 0.0, 10.0, 10.0), cx);
     f.settle(cx);
@@ -93,4 +96,29 @@ fn cancelled_levels_reads_do_not_fail(cx: &mut TestAppContext) {
         assert!(source.failure().is_none());
         assert_eq!(source.tiles().count(), 1);
     });
+}
+
+#[gpui::test]
+fn a_tile_too_large_to_keep_off_screen_is_read_again(cx: &mut TestAppContext) {
+    let f = Fixture::new(cx);
+    let source = source(&f, cx);
+    // 4097 pixels a side decode to more than the 64 MiB of tiles kept off screen.
+    f.fake.answer_tile(&picture(), key(0, 0, 0), Ok(blank_png(4097, 4097)));
+    let visible = area(0.0, 0.0, 10.0, 10.0);
+    show(&source, visible, cx);
+    f.settle(cx);
+    // At this scale the fitted copy is as sharp as the screen, so the tile leaves it.
+    show_at_scale(&source, 2.0, visible, cx);
+    f.settle(cx);
+    // Any tile shows that the source asks core again.
+    f.fake.answer_tile(&picture(), key(0, 0, 0), Ok(png()));
+    show(&source, visible, cx);
+    f.settle(cx);
+    source.read_with(cx, |source, _| assert_eq!(source.tiles().count(), 1));
+    assert_eq!(f.line.call_count("picture_tile"), 2);
+    let bugs = f.bugs.borrow();
+    assert!(
+        matches!(&bugs[..], [bug] if bug.starts_with("A picture tile is too large")),
+        "{bugs:?}"
+    );
 }

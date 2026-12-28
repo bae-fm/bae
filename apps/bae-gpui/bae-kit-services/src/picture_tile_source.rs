@@ -1,10 +1,13 @@
 use std::{
     collections::{BTreeMap, HashSet, VecDeque},
+    rc::Rc,
     sync::Arc,
 };
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
-use bae_gpui_bae_kit::{BridgeCoverImageSource, BridgePictureTiles, ImageLoader};
+use bae_gpui_bae_kit::{
+    diagnostics::AppBug, BridgeCoverImageSource, BridgePictureTiles, ImageLoader,
+};
 use gpui::{Bounds, Context, Pixels, RenderImage, Size, Task};
 
 use crate::{
@@ -33,12 +36,17 @@ pub struct PictureTileSource<H> {
     reads: BTreeMap<PictureTileKey, Task<()>>,
     visible: BTreeMap<PictureTileKey, Arc<RenderImage>>,
     offscreen: VecDeque<(PictureTileKey, Arc<RenderImage>, usize)>,
-    offscreen_bytes: usize,
     failure: Option<LightboxFailure>,
+    report_bug: Rc<dyn Fn(AppBug)>,
 }
 
 impl<H: ImageCore> PictureTileSource<H> {
-    pub fn new(picture: BridgeCoverImageSource, images: ImageStore<H>) -> Self {
+    /// `report_bug` hears a tile that does not fit what is kept off screen.
+    pub fn new(
+        picture: BridgeCoverImageSource,
+        images: ImageStore<H>,
+        report_bug: Rc<dyn Fn(AppBug)>,
+    ) -> Self {
         Self {
             picture,
             images,
@@ -48,8 +56,8 @@ impl<H: ImageCore> PictureTileSource<H> {
             reads: BTreeMap::new(),
             visible: BTreeMap::new(),
             offscreen: VecDeque::new(),
-            offscreen_bytes: 0,
             failure: None,
+            report_bug,
         }
     }
 
@@ -104,7 +112,6 @@ impl<H: ImageCore> PictureTileSource<H> {
 
     pub fn release_offscreen(&mut self) {
         self.offscreen.clear();
-        self.offscreen_bytes = 0;
     }
 
     fn grid(&self) -> Option<PictureTileGrid<'_>> {
@@ -158,9 +165,8 @@ impl<H: ImageCore> PictureTileSource<H> {
             self.visible.keys().copied().filter(|key| !on_screen(*key)).collect();
         self.reads.retain(|key, _| wanted_keys.contains(key));
 
-        self.offscreen.retain(|(key, image, cost)| {
+        self.offscreen.retain(|(key, image, _)| {
             if to_show.contains(key) {
-                self.offscreen_bytes -= cost;
                 self.visible.insert(*key, image.clone());
                 false
             } else {
@@ -181,16 +187,20 @@ impl<H: ImageCore> PictureTileSource<H> {
 
     fn keep_offscreen(&mut self, key: PictureTileKey, image: Arc<RenderImage>) {
         // Core cuts a picture into tiles of at most 512 pixels a side.
-        let cost = ImageLoader::decoded_byte_cost(&image)
-            .filter(|cost| *cost <= OFFSCREEN_BYTES)
-            .expect("a tile fits the offscreen budget");
-        while self.offscreen_bytes > OFFSCREEN_BYTES - cost {
-            let (_, _, evicted_cost) =
-                self.offscreen.pop_front().expect("offscreen bytes exceed budget");
-            self.offscreen_bytes -= evicted_cost;
-        }
+        // A tile that is not kept is read again when it comes back on screen.
+        let Some(cost) = ImageLoader::decoded_byte_cost(&image).filter(|c| *c <= OFFSCREEN_BYTES)
+        else {
+            (self.report_bug)(AppBug::with_local_detail(
+                "A picture tile is too large to keep off screen",
+                format!("{key:?}, {:?}", image.size(0)),
+            ));
+            return;
+        };
         self.offscreen.push_back((key, image, cost));
-        self.offscreen_bytes += cost;
+        // The newest tile fits by itself, so the older ones leave before it would.
+        while self.offscreen.iter().map(|(_, _, cost)| cost).sum::<usize>() > OFFSCREEN_BYTES {
+            self.offscreen.pop_front();
+        }
     }
 
     fn read_tile(&mut self, key: PictureTileKey, cx: &Context<Self>) {
