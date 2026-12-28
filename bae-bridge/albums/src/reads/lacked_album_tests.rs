@@ -40,6 +40,12 @@ async fn a_kept_page_has_the_releases_tracks_and_works() {
         &[1_000, 2_000],
     );
     document["release-group"] = serde_json::json!({ "id": GROUP, "title": "Album Title" });
+    // The first track's work has a writer, and the second's has none.
+    document["media"][0]["tracks"][0]["recording"]["relations"][1]["work"]["relations"] = serde_json::json!([{
+        "target-type": "artist",
+        "type": "composer",
+        "artist": { "id": "lacked-writer", "name": "Writer Name" },
+    }]);
     fakes.seed_musicbrainz_release(RELEASE, document.to_string());
     let releases = serde_json::json!({
         "release-count": 1,
@@ -75,6 +81,15 @@ async fn a_kept_page_has_the_releases_tracks_and_works() {
         _ => None,
     });
     assert_eq!(works.map(Vec::len), Some(2));
+    let writers: Vec<Option<Vec<&str>>> = works
+        .into_iter()
+        .flatten()
+        .map(|work| {
+            let line = work.composers.as_ref()?;
+            Some(line.people.iter().map(|person| person.name.as_str()).collect())
+        })
+        .collect();
+    assert_eq!(writers, [Some(vec!["Writer Name"]), None]);
     // The library holds neither work, so each row opens the page of a lacked one.
     for work in works.into_iter().flatten() {
         assert_eq!(work.page, BridgeWorkPage::Lacked { work_key: work.work_id.clone() });

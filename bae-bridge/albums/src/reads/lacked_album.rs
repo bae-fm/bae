@@ -126,6 +126,8 @@ coven::read!(
 "#
 );
 
+// Each writer's page is looked up beside its row: under a left join, SQLite builds the pages
+// of every artist of the library to find these.
 coven::read!(
     LackedAlbumWorksOf(item: String) {
         work_track: i64,
@@ -139,10 +141,13 @@ coven::read!(
     },
     r#"
     SELECT work.work_track, work.work_key, work.work_title, work.writer_id, work.writer_name,
-           page.page AS writer_page, page.picture AS writer_picture, work.work_held
+           (SELECT page.page FROM @bae_views::person_pages::PersonPages AS page
+            WHERE page.person_id = work.writer_id) AS writer_page,
+           (SELECT page.picture FROM @bae_views::person_pages::PersonPages AS page
+            WHERE page.person_id = work.writer_id) AS writer_picture,
+           work.work_held
     FROM @bae_records::records::lacked_album_fragments::KeptLackedAlbumWork(item_key: :item)
          AS work
-    LEFT JOIN @bae_views::person_pages::PersonPages AS page ON page.person_id = work.writer_id
     ORDER BY work.work_track, work.work_position, work.writer_position
 "#
 );
