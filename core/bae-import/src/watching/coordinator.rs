@@ -541,7 +541,11 @@ async fn check_network_folder(
         })
         .await
     {
-        Ok(changes) => changes,
+        Ok(Ok(changes)) => changes,
+        Ok(Err(crate::volume::CutShort)) => {
+            debug!("the check of {} was cut short", root.display());
+            return NetworkCheck::Unfinished;
+        }
         // Reported as it failed.
         Err(bae_util::task_failure::TaskFailed::Panicked(_)) => None,
         Err(failed) => {

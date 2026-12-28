@@ -100,11 +100,12 @@ async fn the_network_check_names_the_folders_that_moved() {
     let recorded = tables.load_folder_scan_directories(root).await.unwrap();
     let stop = Default::default();
     let unchanged = network_changes(root, &recorded, &bae_util::test_files::lease(), &stop);
-    assert_eq!(unchanged, Some(Vec::new()));
+    assert_eq!(unchanged, Ok(Some(Vec::new())));
 
     write_disc(&fixture.test.temp, &root.join("Artist/Album/Disc 1"), 2);
     write_disc(&fixture.test.temp, &root.join("New/Record"), 1);
     let mut changes = network_changes(root, &recorded, &bae_util::test_files::lease(), &stop)
+        .expect("the check runs to its end")
         .expect("the record answers");
     changes.sort();
     let changes: Vec<&Path> = changes.iter().map(PathBuf::as_path).collect();

@@ -96,9 +96,14 @@ pub fn directory_modified_at(path: &Path) -> Option<i64> {
     }
 }
 
+/// A check of recorded directories that a stop cut short, which says nothing
+/// of what changed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CutShort;
+
 /// Which of the directories a walk recorded — each a path and the mtime it
-/// had — have been touched since, or `None` when nothing was recorded, or when
-/// `stop` was cancelled before the last of them was read.
+/// had — have been touched since, or `None` when nothing was recorded.
+/// [`CutShort`] when `stop` was cancelled before the last of them was read.
 ///
 /// A directory's mtime moves when a file in it is created, removed or renamed,
 /// and creating a directory moves its parent's, so the recorded set answers for
@@ -108,20 +113,20 @@ pub fn directory_modified_at(path: &Path) -> Option<i64> {
 pub fn changed_directories(
     directories: &[(std::path::PathBuf, i64)],
     stop: &tokio_util::sync::CancellationToken,
-) -> Option<Vec<std::path::PathBuf>> {
+) -> Result<Option<Vec<std::path::PathBuf>>, CutShort> {
     if directories.is_empty() {
-        return None;
+        return Ok(None);
     }
     let mut touched = Vec::new();
     for (path, recorded) in directories {
         if stop.is_cancelled() {
-            return None;
+            return Err(CutShort);
         }
         if directory_modified_at(path) != Some(*recorded) {
             touched.push(path.clone());
         }
     }
-    Some(touched)
+    Ok(Some(touched))
 }
 
 /// The filesystem `path` is on, as `statfs` describes it, or `None` when the

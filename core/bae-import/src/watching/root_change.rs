@@ -2,7 +2,7 @@
 //! changes a watch's events report, the roots they reach, and the folders
 //! directly under a root they reach, or the whole root.
 
-use crate::volume::changed_directories;
+use crate::volume::{changed_directories, CutShort};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use tracing::warn;
@@ -156,6 +156,8 @@ pub(super) fn root_change(
 
 /// The paths the directory-mtime check of a network root found changed, in the
 /// form a filesystem event gives them, or `None` when the root has to be walked.
+/// [`CutShort`] when `stop` was cancelled before the recorded directories were
+/// read.
 ///
 /// When the root's own mtime moved, the folders that came or went are found by
 /// listing it against the record, and a root with audio directly in it names
@@ -171,8 +173,10 @@ pub(super) fn network_changes(
     recorded: &[(PathBuf, i64)],
     lease: &coven::FileLease,
     stop: &tokio_util::sync::CancellationToken,
-) -> Option<Vec<PathBuf>> {
-    let moved = changed_directories(recorded, stop)?;
+) -> Result<Option<Vec<PathBuf>>, CutShort> {
+    let Some(moved) = changed_directories(recorded, stop)? else {
+        return Ok(None);
+    };
     let mut changes = Vec::new();
     for directory in moved {
         if directory != root {
@@ -187,7 +191,7 @@ pub(super) fn network_changes(
                     "can't list {} against what the last scan saw, so it is walked: {error}",
                     root.display()
                 );
-                return None;
+                return Ok(None);
             }
         };
         let mut present = HashSet::new();
@@ -199,7 +203,7 @@ pub(super) fn network_changes(
                         "can't read an entry of {} against what the last scan saw, so it is walked: {error}",
                         root.display()
                     );
-                    return None;
+                    return Ok(None);
                 }
             };
             if path.is_dir() {
@@ -215,7 +219,7 @@ pub(super) fn network_changes(
             .collect();
         changes.extend(present.symmetric_difference(&known).cloned());
     }
-    Some(changes)
+    Ok(Some(changes))
 }
 
 /// The watched roots that contain at least one of the `changed` paths, in
