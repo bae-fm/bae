@@ -530,11 +530,3 @@ impl<H: LibrarySessionHandle + LibraryCalls> Library<H> {
         }
     }
 }
-
-impl Library<AppHandle> {
-    pub fn membership(
-        &self,
-    ) -> Arc<impl crate::MembershipReads<InviteHold = crate::InviteScreenSync>> {
-        self.handle.settings()
-    }
-}

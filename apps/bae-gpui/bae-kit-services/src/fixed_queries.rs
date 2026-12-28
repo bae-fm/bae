@@ -8,10 +8,7 @@ use std::{
 use bae_gpui_bae_kit::{BridgeError, BridgeRowsOnScreen, Visible, WindowSpan};
 use bae_gpui_bae_kit_store::PulledValues;
 
-use crate::{
-    BridgeListQueries, KeyedDetailDelivery, KeyedDetailQuery, LibraryListCount, ListViewDelivery,
-    ListViewQuery,
-};
+use crate::{BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery};
 
 struct Open<R> {
     pending: Option<R>,
@@ -25,17 +22,17 @@ impl<R> Requests<R> {
         Arc::new(Self(Mutex::new(Some(Open { pending: Some(first), waiter: None }))))
     }
 
-    fn request(&self, request: R) -> Result<(), BridgeError> {
+    fn request(&self, request: R) {
         let waker = {
             let mut state = self.0.lock().unwrap();
-            let open = state.as_mut().ok_or(BridgeError::Cancelled)?;
+            // A report can race the fixed query's cancellation, which takes no more requests.
+            let Some(open) = state.as_mut() else { return };
             open.pending = Some(request);
             open.waiter.take()
         };
         if let Some(waker) = waker {
             waker.wake();
         }
-        Ok(())
     }
 
     async fn take(&self) -> Result<R, BridgeError> {
@@ -89,17 +86,6 @@ pub fn fixed_value<V: Clone + Send + Sync + 'static>(value: V) -> Arc<PulledValu
     fixed_read(Requests::new(()), move |()| value.clone())
 }
 
-impl<Id: Send + 'static, V: 'static> KeyedDetailQuery<Id, V> {
-    pub fn fixed(id: Id, lookup: impl Fn(&Id) -> Option<V> + Send + Sync + 'static) -> Self {
-        let requests = Requests::new(id);
-        let values = fixed_read(requests.clone(), move |id| {
-            let value = lookup(&id);
-            KeyedDetailDelivery { id: Some(id), value }
-        });
-        Self { set_id: Box::new(move |id| requests.request(id)), values }
-    }
-}
-
 impl<Row, Extra, Sections> BridgeListQueries<Row, Extra, Sections>
 where
     Row: Clone + Send + Sync + 'static,
@@ -125,8 +111,7 @@ where
                     ListViewDelivery::rows_alone(window.start, rows[window].to_vec(), 0)
                 });
                 let set_visible = Box::new(move |shown: BridgeRowsOnScreen| {
-                    // A report can race the fixed query's cancellation.
-                    drop(requests.request(shown.first..=shown.last));
+                    requests.request(shown.first..=shown.last);
                 });
                 Ok(ListViewQuery { set_visible, set_marks: Box::new(|_| {}), values })
             }),
