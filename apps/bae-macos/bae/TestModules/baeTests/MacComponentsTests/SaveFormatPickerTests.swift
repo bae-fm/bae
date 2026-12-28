@@ -38,11 +38,9 @@ private final class FakeSaveChoice: @unchecked Sendable {
         }
     }
 
+    /// Mark no format chosen in each answer from the next one on.
     func markNone() {
-        lock.withLock {
-            marksNone = true
-            for read in reads { read.feed.emit(rows(selected: read.selected)) }
-        }
+        lock.withLock { marksNone = true }
     }
 
     func set(_ presets: [BridgeSavePreset]) {
@@ -372,7 +370,11 @@ extension SaveFormatPickerTests {
         defer { open.picker.stop() }
         await open.log.untilReports(1)
 
+        // The person picks "a", and the read's answer to the pick marks none.
         open.core.markNone()
+        let popup = open.picker.popup
+        popup.selectItem(at: 0)
+        _ = popup.target?.perform(popup.action, with: popup)
         var iterator = failures.makeAsyncIterator()
         let failure = try #require(await iterator.next())
 

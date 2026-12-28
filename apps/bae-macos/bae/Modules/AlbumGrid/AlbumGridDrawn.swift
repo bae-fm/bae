@@ -45,8 +45,8 @@ struct AlbumGridNames {
 
     /// What shows in the place `cell` of the rows. Nil for the detail of no
     /// card, which the rows can't have, since the grid gives core a detail
-    /// to lay out only from `detail`: a bug, which `AlbumGridDrawn.named`
-    /// tells its caller.
+    /// to lay out only from `detail`: a bug, which a layout pass and a carry
+    /// of the anchor report.
     func cell(_ cell: BridgeAlbumGridCell) -> AlbumGridCell? {
         switch cell {
         case .card(let position):

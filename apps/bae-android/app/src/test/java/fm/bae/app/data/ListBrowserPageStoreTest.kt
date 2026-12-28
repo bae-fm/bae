@@ -3,6 +3,7 @@ package fm.bae.app.data
 import android.os.Looper
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
+import fm.bae.app.BugReports
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.NoErrorDisplays
@@ -22,6 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
 import uniffi.bae_bridge_albums.BridgeAlbumsListRows
 import uniffi.bae_bridge_albums.BridgeAlbumsListView
 import uniffi.bae_bridge_shared.BridgeAlbum
@@ -56,8 +58,15 @@ class ListBrowserPageStoreTest {
         failure: BridgeException? = null,
         errors: ErrorDisplays = NoErrorDisplays,
         deliverImmediately: Boolean = true,
+        countWithoutGrid: Boolean = false,
     ): Fixture {
-        val list = FakeAlbumList(albums, deliverImmediately = deliverImmediately, windowFailure = failure)
+        val list =
+            FakeAlbumList(
+                albums,
+                deliverImmediately = deliverImmediately,
+                windowFailure = failure,
+                countWithoutGrid = countWithoutGrid,
+            )
         val handle = FakeAppHandle(albumList = list)
         val store =
             AlbumPageStore(
@@ -65,6 +74,7 @@ class ListBrowserPageStoreTest {
                 RuntimeEnvironment.getApplication(),
                 errors,
                 CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+                BugReports(),
             )
         store.screenRows = 30
         store.activate(sort)
@@ -101,6 +111,16 @@ class ListBrowserPageStoreTest {
         val fixture = open(emptyList())
 
         assertEquals(ListPageState.Listed(isEmpty = true), fixture.store.state)
+    }
+
+    /** A count without what the grid's count always carries is a bug: the page shows a failed read, reported once. */
+    @Test
+    fun aCountWithoutTheGridsExtraFailsTheRead() {
+        val fixture = open(albums(ids(0..29)), countWithoutGrid = true)
+
+        assertTrue(fixture.store.state is ListPageState.Failed)
+        val report = ShadowLog.getLogsForTag("bae.BugReports").single()
+        assertEquals("bug: Read the album grid failed", report.msg.lineSequence().first())
     }
 
     /** The store opens the list's view with as many rows on screen as the screen fits, before any row arrives. */

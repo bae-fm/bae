@@ -21,7 +21,8 @@ private let logger = Logger.bae("SaveFormatPicker")
 /// panel selects when it hears the add. A selection whose row has not arrived
 /// shows the last used format until it does. `onChange` hears the chosen
 /// format each time the read answers. A read that fails shows through `host`,
-/// and the pop-up keeps what it showed. Call `stop()` when the panel closes.
+/// and the pop-up draws the format it had chosen. Call `stop()` when the panel
+/// closes.
 ///
 /// Each item is keyed by its preset's id, never by its title: a format name
 /// is unique in core, but `NSPopUpButton.addItems(withTitles:)` keeps one item
@@ -133,6 +134,8 @@ public final class SaveFormatPicker: NSObject {
     private func failed(_ error: any Error) {
         Self.log(error)
         host.showError(error)
+        // An item the person picked is not the format the panel saves with.
+        drawChosen()
     }
 
     /// Ask the choice read for the format `presetId`.

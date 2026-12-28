@@ -395,12 +395,19 @@ final class AlbumGridLists {
                 in: viewport,
                 models: models
             )
-            return switch carry {
-            case .keep: .keeps
-            case .move(let anchor):
-                names.anchor(anchor).map { .moves($0) } ?? .releases
-            case .release: .releases
-            case .wait: .waits
+            switch carry {
+            case .keep: return .keeps
+            case .move(let carried):
+                if let anchor = names.anchor(carried) {
+                    return .moves(anchor)
+                }
+                viewport.reportBug(
+                    "carry the album on top into other rows",
+                    "the rows keep a detail of no card on top"
+                )
+                return .releases
+            case .release: return .releases
+            case .wait: return .waits
             }
         }
     }

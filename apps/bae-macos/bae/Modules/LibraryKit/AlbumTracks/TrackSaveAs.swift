@@ -16,8 +16,8 @@ public struct TrackSaveAs {
     let export: TrackSave
     let configStore: ConfigStore
     let outputs: Outputs
-    /// Open the settings page that sets the save formats.
-    let openFormats: @MainActor () -> Void
+    /// What the panel's format pop-up asks of the window that shows it.
+    let formats: SaveFormatPicker.Host
 
     public init(
         panels: any FilePanelPresenter,
@@ -25,14 +25,14 @@ public struct TrackSaveAs {
         export: TrackSave,
         configStore: ConfigStore,
         outputs: Outputs,
-        openFormats: @escaping @MainActor () -> Void
+        formats: SaveFormatPicker.Host
     ) {
         self.panels = panels
         self.bugReporter = bugReporter
         self.export = export
         self.configStore = configStore
         self.outputs = outputs
-        self.openFormats = openFormats
+        self.formats = formats
     }
 
     /// Save `trackId` in a new task, which nothing cancels: the person asked
@@ -54,8 +54,7 @@ public struct TrackSaveAs {
                 try await save(
                     trackId,
                     as: stem.get(),
-                    counting: commandCount,
-                    failed: failed
+                    counting: commandCount
                 )
             }
             catch is CancellationError {
@@ -71,18 +70,14 @@ public struct TrackSaveAs {
     private func save(
         _ trackId: String,
         as stem: String,
-        counting commandCount: UnansweredCount?,
-        failed: @escaping @MainActor (any Error) -> Void
+        counting commandCount: UnansweredCount?
     ) async throws {
         let panel = TrackSavePanel.make(
             panels: panels,
             suggestedStem: stem,
             configStore: configStore,
             outputs: outputs,
-            formats: SaveFormatPicker.Host(
-                openFormats: openFormats,
-                showError: failed
-            )
+            formats: formats
         )
         defer { panel.picker.stop() }
         guard

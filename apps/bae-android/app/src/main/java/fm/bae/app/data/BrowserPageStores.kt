@@ -79,6 +79,7 @@ class AlbumPageStore(
     appContext: Context,
     errors: ErrorDisplays,
     scope: CoroutineScope,
+    private val bugs: BugReports,
 ) : ListBrowserPageStore<AlbumBrowseParameters, BridgeAlbumAppearance>(
         appContext,
         errors,
@@ -92,7 +93,7 @@ class AlbumPageStore(
     }
 
     override fun open(parameter: AlbumBrowseParameters): ListReads<BridgeAlbumAppearance> =
-        library.albumList(listOf(parameter.criterion), parameter.groupByArtist)
+        library.albumList(listOf(parameter.criterion), parameter.groupByArtist, bugs)
 }
 
 class ArtistPageStore(
@@ -203,6 +204,7 @@ class PersonSectionPageStore(
     appContext: Context,
     errors: ErrorDisplays,
     scope: CoroutineScope,
+    private val bugs: BugReports,
 ) : ListBrowserPageStore<PersonSectionRequest, PersonRow>(
         appContext,
         errors,
@@ -216,7 +218,7 @@ class PersonSectionPageStore(
     val sectionEnd: PersonSectionEnd? by derivedStateOf { viewDelivery?.sectionEnd }
 
     override fun open(parameter: PersonSectionRequest): ListReads<PersonRow> =
-        library.personSectionList(parameter.personId, parameter.section)
+        library.personSectionList(parameter.personId, parameter.section, bugs)
 }
 
 class BrowserPageStores(
@@ -224,12 +226,12 @@ class BrowserPageStores(
     private val appContext: Context,
     private val errors: ErrorDisplays,
     private val scope: CoroutineScope,
-    bugs: BugReports,
+    private val bugs: BugReports,
 ) {
     /** A store for one section of a person's page, which its page deactivates when it leaves. */
-    fun personSection() = PersonSectionPageStore(library, appContext, errors, scope)
+    fun personSection() = PersonSectionPageStore(library, appContext, errors, scope, bugs)
 
-    val albums = AlbumPageStore(library, appContext, errors, scope)
+    val albums = AlbumPageStore(library, appContext, errors, scope, bugs)
     val artists = ArtistPageStore(library, appContext, errors, scope)
     val personMerge = PersonMergePageStore(library, appContext, errors, scope)
     val composers = ComposerPageStore(library, appContext, errors, scope)

@@ -136,9 +136,15 @@ private struct InstallsListedTrackActions: ViewModifier {
             export: export,
             configStore: configStore,
             outputs: outputs,
-            openFormats: { [settingsNavigation, openSettings] in
-                settingsNavigation.open(.saveAs, present: { openSettings() })
-            }
+            formats: SaveFormatPicker.Host(
+                openFormats: { [settingsNavigation, openSettings] in
+                    settingsNavigation.open(
+                        .saveAs,
+                        present: { openSettings() }
+                    )
+                },
+                showError: { uiStore.showError($0) }
+            )
         )
         return ListedTrackActions(
             addNext: { queue.addPickedNext($0, $1) },

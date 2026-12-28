@@ -605,7 +605,10 @@ extension AlbumDetailView {
             export: export,
             configStore: configStore,
             outputs: outputs,
-            openFormats: openSaveAsSettings
+            formats: SaveFormatPicker.Host(
+                openFormats: openSaveAsSettings,
+                showError: { [uiStore] in uiStore.showError($0) }
+            )
         )
         let uiStore = uiStore
         saveAs.start(

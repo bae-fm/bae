@@ -46,6 +46,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
 import uniffi.bae_bridge_people.BridgeMembershipDiscogsPages
 import uniffi.bae_bridge_people.BridgePeopleList
 import uniffi.bae_bridge_people.BridgePeopleListRows
@@ -555,6 +556,20 @@ class PersonPageInteractionTest : PersonInteraction() {
         compose.waitForIdle()
 
         assertEquals(under - pitch, topOf("Member of"))
+    }
+
+    @Test
+    fun aSectionThatDeliversAnotherListsRowsShowsAFailedReadAndReportsIt() {
+        val composer = personId(HARBOR_COMPOSER)
+        val kind = BridgePersonSectionKind.Members
+        peoplePages.setSections(composer, listOf(membersSection(kind, listOf(member(100)), most = 5), below))
+        peoplePages.answerSectionRows(composer, kind, BridgePeopleListRows.ComposerPage(emptyList()), movedBy = 0)
+
+        compose.openComposer(HARBOR_COMPOSER)
+
+        compose.waitForText("Could not load this person")
+        val report = ShadowLog.getLogsForTag("bae.BugReports").single()
+        assertEquals("bug: Read a person's section failed", report.msg.lineSequence().first())
     }
 
     @Test

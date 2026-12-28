@@ -281,6 +281,8 @@ internal class FakeAlbumList(
     windowFailure: BridgeException? = null,
     /** Whether the grid groups its albums by artist, so that its cards show no artist line of their own. */
     grouped: Boolean = false,
+    /** Whether the count answers without what the grid's count always carries, which core never does. */
+    countWithoutGrid: Boolean = false,
     line: AnswerLine? = null,
 ) : FakeList<BridgeAlbum>(
         albums,
@@ -296,7 +298,13 @@ internal class FakeAlbumList(
                 },
             )
         },
-        extra = { BridgeAlbumsListCountExtra.AlbumGrid(it > 0, grouped = grouped, everyCardShowsArtistLine = !grouped) },
+        extra = {
+            if (countWithoutGrid) {
+                BridgeAlbumsListCountExtra.None
+            } else {
+                BridgeAlbumsListCountExtra.AlbumGrid(it > 0, grouped = grouped, everyCardShowsArtistLine = !grouped)
+            }
+        },
         deliverImmediately = deliverImmediately,
         windowFailure = windowFailure,
         line = line,

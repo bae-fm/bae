@@ -13,6 +13,8 @@ import uniffi.bae_bridge_albums.BridgeAlbumHead
 import uniffi.bae_bridge_albums.BridgeAlbumReleaseChoices
 import uniffi.bae_bridge_albums.BridgeAlbumTrackList
 import uniffi.bae_bridge_albums.BridgeAlbumsList
+import uniffi.bae_bridge_albums.BridgeAlbumsListCount
+import uniffi.bae_bridge_albums.BridgeAlbumsListCountExtra
 import uniffi.bae_bridge_albums.BridgeAlbumsListRows
 import uniffi.bae_bridge_albums.BridgeArtistSortCriterion
 import uniffi.bae_bridge_albums.BridgeComposerSortCriterion
@@ -111,10 +113,14 @@ private class BridgeDetailRead<Id, Value>(
 class Library(
     private val handle: OpenLibraryHandle,
 ) {
-    /** The album grid under one sort and grouping: its view and count, each a live read of its own. */
+    /**
+     * The album grid under one sort and grouping: its view and count, each a live read of its own. A count without
+     * what the grid's count carries is a bug, which goes to [bugs], and the read fails with it.
+     */
     fun albumList(
         sortCriteria: List<BridgeSortCriterion>,
-        groupByArtist: Boolean = false,
+        groupByArtist: Boolean,
+        bugs: BugReports,
     ): ListReads<BridgeAlbumAppearance> =
         albumsListReads(
             BridgeAlbumsList.AlbumGrid(sortCriteria, groupByArtist),
@@ -126,6 +132,14 @@ class Library(
                 } else {
                     null
                 },
+            counted = { count ->
+                ownListAnswer(
+                    count.takeIf { it.extra is BridgeAlbumsListCountExtra.AlbumGrid },
+                    "Read the album grid",
+                    "the album grid's count does not say whether it is grouped",
+                    bugs,
+                )
+            },
             rows = ::albumRows,
         )
 
@@ -171,10 +185,11 @@ class Library(
             sections = sections,
         )
 
-    /** The window and count of an album or browse list. */
+    /** The window and count of an album or browse list, whose count [counted] takes as it arrives. */
     private fun <Row> albumsListReads(
         list: BridgeAlbumsList,
         sections: (() -> PulledSubscription<List<BridgeLibraryBrowseSection>>)? = null,
+        counted: (BridgeAlbumsListCount) -> BridgeAlbumsListCount = { it },
         rows: (BridgeAlbumsListRows) -> List<Row>,
     ): ListReads<Row> =
         ListReads(
@@ -187,7 +202,7 @@ class Library(
                 ),
             count = {
                 handle.albumsArea.subscribeListCount(list).let {
-                    pulled(it::next, it::cancel).map { count -> LibraryListCount.Albums(count) }
+                    pulled(it::next, it::cancel).map { count -> LibraryListCount.Albums(counted(count)) }
                 }
             },
             sections = sections,
@@ -394,26 +409,35 @@ class Library(
 
     /**
      * The rows of one section of [personId]'s page: albums for the Albums and role sections, the works with their
-     * parts for Works, people for Members and Member of.
+     * parts for Works, people for Members and Member of. Rows of another list are a bug, which goes to [bugs], and the
+     * read fails with it.
      */
     internal fun personSectionList(
         personId: String,
         section: BridgePersonSectionKind,
+        bugs: BugReports,
     ): ListReads<PersonRow> =
         peopleListReads(BridgePeopleList.PersonSection(personId, section)) { rows ->
-            when (section) {
-                BridgePersonSectionKind.Works -> {
-                    personWorkRows(rows).map(PersonRow::Work)
-                }
+            val sectionRows: List<PersonRow>? =
+                when (section) {
+                    BridgePersonSectionKind.Works -> {
+                        (rows as? BridgePeopleListRows.PersonWorks)?.rows?.map(PersonRow::Work)
+                    }
 
-                BridgePersonSectionKind.Members, BridgePersonSectionKind.MemberOf -> {
-                    personMemberRows(rows).map(PersonRow::Member)
-                }
+                    BridgePersonSectionKind.Members, BridgePersonSectionKind.MemberOf -> {
+                        (rows as? BridgePeopleListRows.PersonMembers)?.rows?.map(PersonRow::Member)
+                    }
 
-                else -> {
-                    peopleAlbumRows(rows).map(PersonRow::Album)
+                    else -> {
+                        (rows as? BridgePeopleListRows.Albums)?.rows?.map(PersonRow::Album)
+                    }
                 }
-            }
+            ownListAnswer(
+                sectionRows,
+                "Read a person's section",
+                "a person's section delivered rows of another list",
+                bugs,
+            )
         }
 
     internal fun workHead(): DetailRead<String, BridgeWorkSummary> =
@@ -539,8 +563,8 @@ class Library(
         }
 
     /**
-     * The phones' Releases page under [filter], by album title. A count without the releases' total size is a bug,
-     * which goes to [bugs], and the read fails with it.
+     * The phones' Releases page under [filter], by album title. Rows of another list, or a count without the
+     * releases' total size, are a bug, which goes to [bugs], and the read fails with it.
      */
     internal fun phoneReleaseList(
         filter: BridgePhoneReleaseFilter,
@@ -549,21 +573,20 @@ class Library(
         transfersListReads(
             BridgeTransfersList.PhoneReleases(filter),
             rows = { rows ->
-                (rows as? BridgeTransfersListRows.PhoneReleases)?.rows
-                    ?: error("the release list delivered rows of another list")
+                ownListAnswer(
+                    (rows as? BridgeTransfersListRows.PhoneReleases)?.rows,
+                    "Read the release list",
+                    "the release list delivered rows of another list",
+                    bugs,
+                )
             },
             counted = { count ->
-                if (count.extra !is BridgeTransfersListCountExtra.Storage) {
-                    val error =
-                        BridgeException.Diagnostic(
-                            BridgeErrorCategory.Internal,
-                            "the release list's count has no total size",
-                        )
-                    // The page shows the failed read, which says that something went wrong.
-                    bugs.reportShownInPlace("Read the release list", error)
-                    throw error
-                }
-                count
+                ownListAnswer(
+                    count.takeIf { it.extra is BridgeTransfersListCountExtra.Storage },
+                    "Read the release list",
+                    "the release list's count has no total size",
+                    bugs,
+                )
             },
         )
 
@@ -572,6 +595,23 @@ class Library(
         handle.search().use { search ->
             BridgeLibrarySearch(search.subscribeLibrarySearch())
         }
+}
+
+/**
+ * [answer], which is null when a list's read answered without what core always gives it. That is a bug of
+ * [operation], which goes to [bugs] as [problem], and the read fails with it.
+ */
+private fun <Answer : Any> ownListAnswer(
+    answer: Answer?,
+    operation: String,
+    problem: String,
+    bugs: BugReports,
+): Answer {
+    if (answer != null) return answer
+    val error = BridgeException.Diagnostic(BridgeErrorCategory.Internal, problem)
+    // The page shows the failed read, which says that something went wrong.
+    bugs.reportShownInPlace(operation, error)
+    throw error
 }
 
 /** A live library search: point it at a query, and each value it is pulled for names the query it answers. */
