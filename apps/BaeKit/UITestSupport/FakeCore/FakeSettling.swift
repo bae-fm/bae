@@ -16,13 +16,22 @@
     /// fake hands on its next answer.
     public enum FakeSettling {
         /// What a settle wait waits for before it looks at the app again.
-        public enum Awaited: CustomStringConvertible, Sendable {
+        public enum Awaited: Sendable {
             case frame
             case idle
             /// The Mac's wait for the window's sheet to take the keys.
             case sheetKeys
 
-            public var description: String {
+            /// What the failure of a wait that ran out while it waited for
+            /// this says the app was doing: what the last look `found`, or,
+            /// with no look since `start`, that this did not come.
+            public func atTheEnd(found: String?, since start: String) -> String
+            {
+                guard let found else { return "\(missing) since \(start)" }
+                return "\(found), and it waited for \(name)"
+            }
+
+            private var name: String {
                 switch self {
                 case .frame: "a frame of the display"
                 case .idle: "an idle of the main run loop"
@@ -30,8 +39,8 @@
                 }
             }
 
-            /// What the failure says did not happen when it kept the wait
-            /// from looking at the app again.
+            /// What did not happen when this kept the wait from looking at
+            /// the app again.
             fileprivate var missing: String {
                 switch self {
                 case .frame: "no frame of the display came"
@@ -118,9 +127,9 @@
             }
 
             /// What the failure of a wait that ran out while it waited for
-            /// `awaited` says the app was doing: what the last look found, or,
-            /// when no look came since the last answer, that `awaited` did not
-            /// come. Once the wait handed on more answers than it takes, it
+            /// `awaited` says the app was doing (`Awaited.atTheEnd`), where a
+            /// look that handed on an answer says nothing of the app after
+            /// it. Once the wait handed on more answers than it takes, it
             /// says that too, with the last calls and reads answered, which
             /// show what the app keeps asking for.
             public func atTheEnd(waitingFor awaited: Awaited) -> String {
@@ -129,13 +138,11 @@
                     return
                         "\(found ?? awaited.missing); the wait had handed on more than \(mostAnswers) answers, more than a wait takes, the last of them to \(last.joined(separator: ", "))"
                 }
-                if let found, !lastLookAnswered {
-                    return "\(found), and it waited for \(awaited)"
-                }
-                let since =
-                    line.answersHandedOn == answersBefore
-                    ? "the wait began" : "the last answer"
-                return "\(awaited.missing) since \(since)"
+                return awaited.atTheEnd(
+                    found: lastLookAnswered ? nil : found,
+                    since: line.answersHandedOn == answersBefore
+                        ? "the wait began" : "the last answer"
+                )
             }
 
             private var askedWithoutEnd: Bool {

@@ -324,9 +324,7 @@ extension Wait {
         source: (file: StaticString, line: UInt),
         reading: @MainActor () async throws -> String?,
         atTheEnd: @MainActor (String?, FakeSettling.Awaited) -> String = {
-            busy,
-            awaited in
-            "\(busy ?? "the wait had yet to read the app"), and it waited for \(awaited)"
+            $1.atTheEnd(found: $0, since: "the wait began")
         }
     ) async throws {
         var busy: String?
