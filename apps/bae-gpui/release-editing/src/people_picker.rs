@@ -24,8 +24,8 @@ use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter, Presentations, WindowAction,
 };
 use bae_gpui_components::{
-    Artwork, ArtworkMask, GpuiDiscogsDataNotice, GpuiPickList, GpuiSearchSection, OpenWebPage,
-    PickListContent,
+    Artwork, ArtworkMask, GpuiDiscogsDataNotice, GpuiPickList, GpuiProgressContainer,
+    GpuiSearchSection, OpenWebPage, PickListContent,
 };
 use bae_gpui_form_fields::TextEditor;
 use bae_gpui_library_kit::{
@@ -111,6 +111,9 @@ pub struct GpuiPeoplePicker<S, H> {
     followed: String,
     catalogs: AsyncSubscriptionReader<BridgeCatalogPeopleState>,
     catalog_pause: Task<()>,
+    /// The line that says MusicBrainz is busy, in the catalogs' people's place while it keeps
+    /// their search waiting.
+    busy: Entity<GpuiProgressContainer>,
     /// The found rows that `list.found` has: the library's part, then the catalogs'.
     library_rows: LibraryPart,
     catalog_rows: Vec<CatalogRow>,
@@ -131,6 +134,8 @@ struct LibraryPart {
 #[derive(PartialEq, Eq)]
 enum CatalogRow {
     Loading,
+    /// The line that says MusicBrainz is busy, in the loading row's place.
+    Busy,
     Failure,
     Person {
         record_id: String,
@@ -180,7 +185,13 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
             cx.observe(pictures.theme(), |_, _, cx| cx.notify()),
             cx.observe(pictures.strings(), |_, _, cx| cx.notify()),
         ];
+        let busy = GpuiProgressContainer::musicbrainz_busy(
+            services.pictures.strings().clone(),
+            services.pictures.theme().clone(),
+            cx,
+        );
         Self {
+            busy,
             services,
             stack,
             list,
@@ -448,7 +459,11 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
                         .chain(discogs_page.as_ref().map(|_| CatalogRow::DiscogsDataNotice))
                         .collect()
                 }
-                Some(Ok(BridgeCatalogPeopleState::Searching)) | None => vec![CatalogRow::Loading],
+                Some(Ok(BridgeCatalogPeopleState::Searching { musicbrainz_busy: true })) => {
+                    vec![CatalogRow::Busy]
+                }
+                Some(Ok(BridgeCatalogPeopleState::Searching { musicbrainz_busy: false }))
+                | None => vec![CatalogRow::Loading],
             }
         };
         splice_changed(&self.list.found, library.rows, &self.catalog_rows, &catalog);
@@ -483,7 +498,10 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
                 };
                 div().p(ThemeSpace::RELATED).child(notice).into_any_element()
             }
-            Some(Ok(BridgeCatalogPeopleState::Searching)) | None => {
+            Some(Ok(BridgeCatalogPeopleState::Searching { musicbrainz_busy: true })) => {
+                div().p(ThemeSpace::RELATED).child(self.busy.clone()).into_any_element()
+            }
+            Some(Ok(BridgeCatalogPeopleState::Searching { musicbrainz_busy: false })) | None => {
                 self.row("people-catalogs-loading".into(), LibraryRowFace::Loading, window, cx)
             }
         }

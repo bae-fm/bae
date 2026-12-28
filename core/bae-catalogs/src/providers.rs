@@ -309,21 +309,22 @@ impl CatalogSession {
         crate::person_fill::PersonFill::of(&answered, &languages, reach)
     }
 
-    /// The artists `catalog` lists under `name`; Discogs is refused without a
-    /// key.
-    pub async fn search_artists(
+    /// Search the catalogs a person's page asks for `name`, publishing on
+    /// `states`, which starts searching, whether a busy MusicBrainz keeps the
+    /// search waiting and then the people they found.
+    pub async fn ask_people_search(
         &self,
-        catalog: LookupCatalog,
         name: &str,
-    ) -> Result<Vec<crate::artist_search::CatalogArtistMatch>, CatalogError> {
-        crate::artist_search::search_catalog_artists(
+        states: &tokio::sync::watch::Sender<crate::artist_search::CatalogPeopleState>,
+    ) {
+        crate::artist_search::ask_catalog_people(
             &self.providers,
             self.client.as_deref(),
-            catalog,
+            self.asked(),
             name,
-            CallClass::REQUESTED,
+            states,
         )
-        .await
+        .await;
     }
 
     /// Search `catalog` for `name`, publishing on `states`, which starts

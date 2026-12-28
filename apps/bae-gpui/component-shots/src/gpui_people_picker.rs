@@ -34,6 +34,7 @@ use crate::{
 #[derive(Clone, Copy)]
 pub(super) enum Catalogs {
     Answering,
+    Busy,
     Answered,
     OutOfReach,
     Failed,
@@ -50,7 +51,7 @@ struct Sample {
 
 const CREDIT: Sample = Sample { credits: &[("Mara Quill", false)], suggested: false, typed: None };
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 7] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 8] = [
     component("gpui.component.people-picker.credit", |w, cx| draw(CREDIT, w, cx)),
     component("gpui.component.people-picker.new-credit-with-suggestions", |w, cx| {
         draw(Sample { credits: &[("Juno Vale", true)], suggested: true, ..CREDIT }, w, cx)
@@ -63,6 +64,9 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 7] = [
     }),
     component("gpui.component.people-picker.catalogs-answering", |w, cx| {
         draw(Sample { typed: Some(Catalogs::Answering), ..CREDIT }, w, cx)
+    }),
+    component("gpui.component.people-picker.musicbrainz-busy", |w, cx| {
+        draw(Sample { typed: Some(Catalogs::Busy), ..CREDIT }, w, cx)
     }),
     component("gpui.component.people-picker.catalogs-out-of-reach", |w, cx| {
         draw(Sample { typed: Some(Catalogs::OutOfReach), ..CREDIT }, w, cx)
@@ -217,7 +221,8 @@ fn answers(fixtures: &mut FakePeopleFixtures, catalogs: Catalogs) {
         .picture_bytes
         .set(thumbnail.clone(), vec![Ok(stand_in_picture_bytes("Mara Quinn"))]);
     let answer = match catalogs {
-        Catalogs::Answering => Ok(BridgeCatalogPeopleState::Searching),
+        Catalogs::Answering => Ok(BridgeCatalogPeopleState::Searching { musicbrainz_busy: false }),
+        Catalogs::Busy => Ok(BridgeCatalogPeopleState::Searching { musicbrainz_busy: true }),
         Catalogs::Answered => Ok(BridgeCatalogPeopleState::Answered {
             people: vec![
                 cataloged("Mara Quell", musicbrainz("singer-songwriter", "CA", "1990", None)),

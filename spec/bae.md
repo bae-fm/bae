@@ -1710,8 +1710,9 @@ Discogs' data notice (§2.5, *Discogs' data notice*) is the last line of the
 catalogs' people. The notice names Discogs once for the list, is a link and no
 person to pick, and opens Discogs' search page for the typed name, which has
 those people together. The library people show at once; until the catalogs
-answer, a loading row stands where their people will be. A catalog bae cannot
-reach, because the device is offline or the catalog fails, is named in one
+answer, a loading row stands where their people will be, or, while MusicBrainz
+turns everyone away and keeps their search waiting (§3.4), "MusicBrainz is
+busy. Waiting…". A catalog bae cannot reach, because the device is offline or the catalog fails, is named in one
 line in their place ("bae cannot reach MusicBrainz or Discogs."), and the rest
 of the dropdown works as before. When a read of the library's people or of the
 catalogs' answer fails, a line in their place says why, with *Details* for the

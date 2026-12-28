@@ -151,7 +151,7 @@ async fn catalog_people_leave_out_the_records_the_library_holds() {
 
     let watch = services.subscribe_catalog_people("Test Artist").await.unwrap();
     let mut state = tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap().unwrap();
-    while state == CatalogPeopleState::Searching {
+    while matches!(state, CatalogPeopleState::Searching { .. }) {
         state = tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap().unwrap();
     }
 

@@ -308,7 +308,9 @@ pub struct BridgeCatalogPerson {
 /// stands.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeCatalogPeopleState {
-    Searching,
+    /// A catalog has not answered; `musicbrainz_busy` while MusicBrainz keeps
+    /// the search waiting by turning everyone away.
+    Searching { musicbrainz_busy: bool },
     /// The people the catalogs that answered found that the library doesn't
     /// hold, MusicBrainz's first, and the catalogs bae could not reach, when
     /// there are any.
@@ -325,7 +327,7 @@ impl BridgeCatalogPeopleState {
     pub(crate) fn from_core(state: bae_catalogs::artist_search::CatalogPeopleState) -> Self {
         use bae_catalogs::artist_search::CatalogPeopleState as State;
         match state {
-            State::Searching => Self::Searching,
+            State::Searching { musicbrainz_busy } => Self::Searching { musicbrainz_busy },
             State::Answered { people, unreachable, discogs_page } => Self::Answered {
                 discogs_page,
                 people: people

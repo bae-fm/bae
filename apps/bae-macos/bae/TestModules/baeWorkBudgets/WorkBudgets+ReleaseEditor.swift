@@ -14,6 +14,11 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     /// A click on Discogs' notice under the catalogs' people opens its search
     /// page.
     case openCatalogPeopleDiscogsNotice
+    /// The artist dropdown's loading row gives way to the line that says
+    /// MusicBrainz is busy.
+    case showCatalogPeopleBusy
+    /// The loading row takes the busy line's place again.
+    case hideCatalogPeopleBusy
     /// Details in the artist dropdown opens why the catalogs' read failed.
     case openArtistCatalogsFailureDetails
     /// Details in the album picker opens why its search failed.
@@ -198,6 +203,8 @@ extension WorkBudgets {
         openLibraryReleaseEditorExceptions,
         removeLibraryReleaseArtistExceptions,
         addLibraryReleaseArtistExceptions,
+        showCatalogPeopleBusyExceptions,
+        hideCatalogPeopleBusyExceptions,
         openArtistCatalogsFailureDetailsExceptions,
         openAlbumSearchFailureDetailsExceptions,
         creditSuggestedPersonExceptions,
@@ -259,6 +266,26 @@ extension WorkBudgets {
 }
 
 extension WorkBudgets {
+
+    static let showCatalogPeopleBusyExceptions = exceptions(
+        of: .releaseEditor(.showCatalogPeopleBusy),
+        [
+            (
+                "The dropdown's list runs for the busy line and again as the line's height sizes it",
+                ["ContentSizedScrollView": [.body: 2]]
+            )
+        ]
+    )
+
+    static let hideCatalogPeopleBusyExceptions = exceptions(
+        of: .releaseEditor(.hideCatalogPeopleBusy),
+        [
+            (
+                "The dropdown's list runs for the loading row and again as the row's height sizes it",
+                ["ContentSizedScrollView": [.body: 2]]
+            )
+        ]
+    )
 
     static let moveReleaseCueSheetExceptions = exceptions(
         of: .releaseEditor(.moveReleaseCueSheet),

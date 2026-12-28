@@ -95,6 +95,10 @@ extension WorkBudgets {
         .releaseEditor(.unlinkReleaseRecords): 164,
         .releaseEditor(.openDiscogsNotice): 0,
         .releaseEditor(.openCatalogPeopleDiscogsNotice): 0,
+        // The busy line is taller than the loading row, so the dropdown sizes
+        // anew around it, and again around the loading row.
+        .releaseEditor(.showCatalogPeopleBusy): 141,
+        .releaseEditor(.hideCatalogPeopleBusy): 34,
         // The editor lays out the replaced form, then again as the head read
         // drops Discogs' data notice.
         .releaseEditor(.resetReleaseToFileMetadata): 310,

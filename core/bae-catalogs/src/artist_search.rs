@@ -185,7 +185,9 @@ impl ShownCatalogPeople {
 /// stands, as the picker shows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CatalogPeopleState {
-    Searching,
+    /// A catalog has not answered; `musicbrainz_busy` while MusicBrainz keeps
+    /// the search waiting by turning everyone away.
+    Searching { musicbrainz_busy: bool },
     /// The people the catalogs that answered found, MusicBrainz's first, and
     /// the catalogs bae could not reach, in `LookupCatalog::ALL`'s order.
     Answered {
@@ -236,7 +238,9 @@ impl CatalogPeopleState {
     /// search still running stays as it is.
     pub fn showing(&self, shown: ShownCatalogPeople) -> Self {
         match self {
-            Self::Searching => Self::Searching,
+            Self::Searching { musicbrainz_busy } => {
+                Self::Searching { musicbrainz_busy: *musicbrainz_busy }
+            }
             Self::Answered { unreachable, discogs_page, .. } => Self::Answered {
                 discogs_page: discogs_page.clone().filter(|_| shown.from_discogs),
                 people: shown.people,
@@ -248,10 +252,34 @@ impl CatalogPeopleState {
     /// The people the catalogs found: none while they search.
     pub fn people(&self) -> &[CatalogPerson] {
         match self {
-            Self::Searching => &[],
+            Self::Searching { .. } => &[],
             Self::Answered { people, .. } => people,
         }
     }
+}
+
+/// Search each of `catalogs` for `name` as [`search_catalog_artists`] does,
+/// publishing on `states`, which starts searching, whether MusicBrainz keeps
+/// the search waiting by turning everyone away, and then what the catalogs
+/// found once each has answered.
+pub(crate) async fn ask_catalog_people(
+    providers: &Providers,
+    discogs: Option<&DiscogsClient>,
+    catalogs: &[LookupCatalog],
+    name: &str,
+    states: &watch::Sender<CatalogPeopleState>,
+) {
+    let (class, work) = CallClass::REQUESTED.in_work(|| providers.new_work());
+    let say = |musicbrainz_busy| {
+        states.send_replace(CatalogPeopleState::Searching { musicbrainz_busy });
+        std::future::ready(Ok::<(), Infallible>(()))
+    };
+    let searches = futures_util::future::join_all(catalogs.iter().map(|&catalog| {
+        let search = search_catalog_artists(providers, discogs, catalog, name, class);
+        async move { (catalog, search.await) }
+    }));
+    let Ok((answers, _)) = providers.saying_musicbrainz_waits(work, searches, say).await;
+    states.send_replace(CatalogPeopleState::of(name, answers));
 }
 
 #[cfg(test)]

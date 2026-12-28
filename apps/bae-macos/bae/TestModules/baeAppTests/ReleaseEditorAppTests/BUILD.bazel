@@ -5,6 +5,7 @@ bae_swift_test_library(
     srcs = [
         "AlbumPickerTests.swift",
         "PeoplePickerTests.swift",
+        "PeoplePickerTests+MusicBrainzBusy.swift",
         "ReleaseEditorInteractionTests.swift",
         "ReleaseEditorInteractionTests+Close.swift",
         "ReleaseEditorInteractionTests+Cue.swift",

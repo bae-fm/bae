@@ -15,7 +15,8 @@ import SwiftUI
 /// name, and closes the dropdown, which never opens a person's page. The
 /// library search is its own live query, open while the dropdown is; the
 /// catalogs' search starts once typing pauses, with a loading row in its
-/// people's place until they answer and one line naming a catalog bae cannot
+/// people's place until they answer, or the line that says MusicBrainz is busy
+/// while it keeps the search waiting, and one line naming a catalog bae cannot
 /// reach. A read that fails says why in its people's place, with Details.
 struct MacPeoplePicker: View {
     @CountsBody(MacPeoplePicker.self)
@@ -65,7 +66,8 @@ struct MacPeoplePicker: View {
             foundRevision: {
                 FoundPeopleRevision(
                     library: searches.library?.list?.contentRevision,
-                    cataloged: catalogAnswer?.people.map(\.found.recordId)
+                    cataloged: catalogAnswer?.people.map(\.found.recordId),
+                    catalogsBusy: catalogsBusy
                 )
             }
         ) {
@@ -131,8 +133,9 @@ struct MacPeoplePicker: View {
     }
 
     /// The people the catalogs found that the library doesn't hold, drawn as
-    /// the library's are, or the loading row until the catalogs answer; why
-    /// their read failed in their place.
+    /// the library's are, or the loading row until the catalogs answer, which
+    /// the busy line replaces while MusicBrainz keeps them waiting; why their
+    /// read failed in their place.
     @ViewBuilder
     private var catalogPeople: some View {
         if let failure = searches.catalogs.failure {
@@ -155,9 +158,21 @@ struct MacPeoplePicker: View {
                     .keptRow(id: page)
             }
         }
+        else if catalogsBusy {
+            MusicBrainzBusyLine()
+                .padding(ThemeSpace.related)
+        }
         else {
             MacLibraryRowButton(loading: true, action: {})
         }
+    }
+
+    /// Whether MusicBrainz keeps the catalogs' search waiting.
+    private var catalogsBusy: Bool {
+        guard case .searching(true) = searches.catalogs.value else {
+            return false
+        }
+        return true
     }
 
     /// The catalogs' answer for the typed name; nil while nothing is typed,
@@ -250,13 +265,16 @@ private struct CatalogAnswer {
     let discogsPage: URL?
 }
 
-/// The revision of the found people's rows: the library list's, and the record
-/// ids of the catalogs' people listed after the library's, in order.
+/// The revision of the found people's rows: the library list's, the record ids
+/// of the catalogs' people listed after the library's, in order, and whether
+/// the busy line stands in their place.
 private struct FoundPeopleRevision: Equatable {
     // periphery:ignore - tells revisions apart: compared, never read.
     let library: UInt64?
     // periphery:ignore - tells revisions apart: compared, never read.
     let cataloged: [String]?
+    // periphery:ignore - tells revisions apart: compared, never read.
+    let catalogsBusy: Bool
 }
 
 /// The people of the library that the search found, a row for each of its

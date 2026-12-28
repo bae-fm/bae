@@ -25,21 +25,14 @@ impl PeopleServices {
     ) -> Result<CatalogPeopleWatch, PersonCatalogError> {
         let session = self.person_catalog_session().await?;
         let name = name.to_string();
-        let (sender, states) = tokio::sync::watch::channel(CatalogPeopleState::Searching);
+        let searching = CatalogPeopleState::Searching { musicbrainz_busy: false };
+        let (sender, states) = tokio::sync::watch::channel(searching);
         let stop = bae_app_base::CancellationToken::new();
         let (on_panic, panics) = ask_panics();
         self.library.manager().spawn_stoppable_task(
             "search the catalogs for a typed name",
             stop.clone(),
-            async move {
-                let answers =
-                    futures_util::future::join_all(session.asked().iter().map(|catalog| {
-                        let (catalog, name, session) = (*catalog, &name, &session);
-                        async move { (catalog, session.search_artists(catalog, name).await) }
-                    }))
-                    .await;
-                sender.send_replace(CatalogPeopleState::of(&name, answers));
-            },
+            async move { session.ask_people_search(&name, &sender).await },
             on_panic,
         )?;
         // The library answers for the people the catalogs found, and the read

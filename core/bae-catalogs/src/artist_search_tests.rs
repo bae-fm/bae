@@ -213,7 +213,7 @@ fn the_discogs_search_page_encodes_the_typed_name() {
 fn the_pickers_answer_names_the_discogs_search_while_it_lists_a_discogs_person() {
     let page = |state: &CatalogPeopleState| match state {
         CatalogPeopleState::Answered { discogs_page, .. } => discogs_page.clone().map(String::from),
-        CatalogPeopleState::Searching => panic!("a finished search answers"),
+        CatalogPeopleState::Searching { .. } => panic!("a finished search answers"),
     };
     let searched = "https://www.discogs.com/search/?q=Test+Artist&type=artist";
     let found = CatalogPeopleState::of(
@@ -290,4 +290,35 @@ async fn a_search_says_musicbrainz_is_busy_until_it_answers() {
         panic!("the search finishes with its artists: {:?}", *states.borrow());
     };
     assert_eq!(matches.len(), 2);
+}
+
+/// While MusicBrainz turns everyone away, the picker's search says it is busy,
+/// and then gives what the catalogs answer.
+#[tokio::test]
+async fn a_people_search_says_musicbrainz_is_busy_until_it_answers() {
+    const SEARCH: &str = "/ws/2/artist";
+    let host = FakeHost::start().await;
+    host.reroute_with_headers(SEARCH, 503, "x-ratelimit-zone: global\r\nretry-after: 1\r\n");
+    host.hold(SEARCH);
+    let providers = FakeCatalogs::over(http_over(host.base_url())).providers();
+    let searching = CatalogPeopleState::Searching { musicbrainz_busy: false };
+    let (states, mut watch) = watch::channel(searching);
+    let asking =
+        ask_catalog_people(&providers, None, &[LookupCatalog::MusicBrainz], "Test Artist", &states);
+    let answering = async {
+        // The first refusal begins the row, and the second goes on with it.
+        host.wait_for_request(SEARCH, 1).await;
+        host.let_one_through();
+        host.wait_for_request(SEARCH, 2).await;
+        watch
+            .wait_for(|state| *state == CatalogPeopleState::Searching { musicbrainz_busy: true })
+            .await
+            .unwrap();
+        host.reroute(SEARCH, 200, MB_SEARCH);
+        host.release();
+    };
+    tokio::time::timeout(HANG_GUARD, async { tokio::join!(asking, answering) })
+        .await
+        .expect("the search finishes");
+    assert_eq!(states.borrow().people().len(), 2);
 }

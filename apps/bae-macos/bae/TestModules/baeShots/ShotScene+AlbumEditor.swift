@@ -103,6 +103,16 @@ extension ShotScene {
             )
         },
         ShotScene(
+            id: "mac.album.edit.artist-musicbrainz-busy",
+            size: albumEditorSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumEditorStage(
+                stage: .artistPicker(.catalogsBusy),
+                release: artistPickerRelease(.catalogsBusy)
+            )
+        },
+        ShotScene(
             id: "mac.album.edit.artist-unreachable",
             size: albumEditorSize,
             frame: .window(title: "bae", titleBar: .hidden)
@@ -573,6 +583,8 @@ private final class AlbumArtistPickerShot {
             nodes.contains {
                 $0.controlName?.hasPrefix("Mara Quill Quartet") == true
             }
+        case .catalogsBusy:
+            nodes.contains { $0.words?.contains("MusicBrainz is busy") == true }
         case .catalogsUnreachable:
             nodes.contains { $0.words?.contains("cannot reach") == true }
         case .catalogsFailed:

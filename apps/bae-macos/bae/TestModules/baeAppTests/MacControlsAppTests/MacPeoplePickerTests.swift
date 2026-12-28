@@ -17,7 +17,9 @@ struct MacPeoplePickerTests {
         let found = (0..<200).map(MacPeoplePickerFixture.person)
         var people = FakePeopleState()
         people.artistMatches = ["Person": found]
-        people.catalogPeople = ["Person": .success(.searching)]
+        people.catalogPeople = [
+            "Person": .success(.searching(musicbrainzBusy: false))
+        ]
         let line = OwedAnswers()
         let handle = FakeAppHandle(line: line, people: people)
         let clock = ManualClock()

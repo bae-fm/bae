@@ -25,6 +25,8 @@ serde = { workspace = true, features = ["derive"] }
 # `raw_value`: a MusicBrainz Disc ID answer lists whole release documents,
 # each kept as the bytes MusicBrainz sent for a read to start from.
 serde_json = { workspace = true, features = ["raw_value"] }
+# The artist picker's catalogs are searched at once.
+futures-util = { workspace = true }
 # The clock the rate limiter stamps admissions on and waits out its spacing on.
 coven = { workspace = true }
 # The rate limiter's wakeups.

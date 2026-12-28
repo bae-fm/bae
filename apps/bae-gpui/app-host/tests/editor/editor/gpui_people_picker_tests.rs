@@ -245,6 +245,29 @@ async fn catalogs_failure_shows_in_the_dropdown(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn the_dropdown_says_music_brainz_is_busy(_cx: &mut TestAppContext) {
+    let searching = |musicbrainz_busy| BridgeCatalogPeopleState::Searching { musicbrainz_busy };
+    let mut fixtures = FakePeopleFixtures::default();
+    library_finds(&mut fixtures, "Mara", &[]);
+    fixtures.editor.catalog_people.set("Mara".into(), vec![Ok(searching(false))]);
+    let mut picker = open(Vec::new(), fixtures).await;
+    picker.type_text("Mara");
+    picker.pause(500);
+    assert_eq!(picker.loading_rows(), 1);
+
+    picker.people.answer_catalog_people("Mara", searching(true));
+    picker.window.app.settle().unwrap();
+    assert!(picker.shows("MusicBrainz is busy. Waiting…"));
+    assert_eq!(picker.loading_rows(), 0);
+
+    picker.people.answer_catalog_people("Mara", searching(false));
+    picker.window.app.settle().unwrap();
+    assert!(!picker.shows("MusicBrainz is busy. Waiting…"));
+    assert_eq!(picker.loading_rows(), 1);
+    picker.finish();
+}
+
+#[gpui::test]
 async fn catalogs_answer_replaces_the_failure(cx: &mut TestAppContext) {
     let answered = catalogs_answer(&["Mara Quell"], None);
     let (mut picker, line) = after_catalog_answers(&[], [None, Some(answered)], cx).await;

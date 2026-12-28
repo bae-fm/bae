@@ -32,6 +32,11 @@ extension ShotScene {
             height: 600
         ),
         peoplePicker(
+            "mac.component.people-picker.musicbrainz-busy",
+            .catalogsBusy,
+            height: 600
+        ),
+        peoplePicker(
             "mac.component.people-picker.catalogs-out-of-reach",
             .catalogsUnreachable,
             height: 600

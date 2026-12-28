@@ -18,14 +18,14 @@ extension ShotScene {
     /// with their read failed, a typed new person, and the people suggested
     /// for a new credit.
     public enum ArtistPickerExample {
-        case open, searching, catalogsAnswering, catalogsUnreachable,
-            catalogsFailed, typedNew, suggested
+        case open, searching, catalogsAnswering, catalogsBusy,
+            catalogsUnreachable, catalogsFailed, typedNew, suggested
 
         /// Whether the person has typed into the picker's search.
         var searches: Bool {
             switch self {
-            case .searching, .catalogsAnswering, .catalogsUnreachable,
-                .catalogsFailed:
+            case .searching, .catalogsAnswering, .catalogsBusy,
+                .catalogsUnreachable, .catalogsFailed:
                 true
             case .open, .typedNew, .suggested: false
             }
@@ -54,8 +54,8 @@ extension ShotScene {
             )
         }
         switch example {
-        case .open, .searching, .catalogsAnswering, .catalogsUnreachable,
-            .catalogsFailed:
+        case .open, .searching, .catalogsAnswering, .catalogsBusy,
+            .catalogsUnreachable, .catalogsFailed:
             return BridgeArtistField(
                 standing: .library,
                 credits: [mara(join: nil)]
@@ -150,7 +150,9 @@ extension ShotScene {
     {
         switch example {
         case .catalogsAnswering:
-            return .success(.searching)
+            return .success(.searching(musicbrainzBusy: false))
+        case .catalogsBusy:
+            return .success(.searching(musicbrainzBusy: true))
         case .catalogsUnreachable:
             return .success(
                 .answered(

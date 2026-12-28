@@ -3882,6 +3882,14 @@
    "x": 21980,
    "y": 26560
   },
+  "mac.album.edit.artist-musicbrainz-busy.dc.html": {
+   "h": 1100,
+   "page": "home",
+   "title": "MacOS: Edit\u2026: searching for an artist while the catalogs answer, MusicBrainz busy",
+   "w": 1200,
+   "x": 27100,
+   "y": 26560
+  },
   "mac.album.edit.artist-unreachable.dc.html": {
    "h": 1100,
    "page": "home",
@@ -9658,6 +9666,14 @@
    "x": 1280,
    "y": 6880
   },
+  "gpui.album.edit.artist-musicbrainz-busy.dc.html": {
+   "h": 1100,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Edit\u2026: searching for an artist while the catalogs answer, MusicBrainz busy",
+   "w": 1200,
+   "x": 7680,
+   "y": 6880
+  },
   "gpui.album.edit.artist-search.dc.html": {
    "h": 1100,
    "page": "gpui-album",
@@ -14148,6 +14164,7 @@
   "mac.album.edit.artist.dc.html",
   "mac.album.edit.artist-search.dc.html",
   "mac.album.edit.artist-searching.dc.html",
+  "mac.album.edit.artist-musicbrainz-busy.dc.html",
   "mac.album.edit.artist-unreachable.dc.html",
   "mac.album.edit.artist-new.dc.html",
   "mac.album.edit.artist-suggested.dc.html",
@@ -14776,6 +14793,7 @@
   "gpui.album.edit.save-waiting-on-musicbrainz.dc.html",
   "gpui.album.edit.artist.dc.html",
   "gpui.album.edit.artist-searching.dc.html",
+  "gpui.album.edit.artist-musicbrainz-busy.dc.html",
   "gpui.album.edit.artist-search.dc.html",
   "gpui.album.edit.artist-unreachable.dc.html",
   "gpui.album.edit.artist-new.dc.html",
