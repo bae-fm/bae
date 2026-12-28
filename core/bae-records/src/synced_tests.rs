@@ -46,6 +46,7 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
             "person_texts",
             "person_links",
             "person_members",
+            "person_data_downloaded",
         ])
     );
     for table in &tables {
@@ -67,6 +68,7 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
                 | "person_descriptions"
                 | "person_texts"
                 | "person_members"
+                | "person_data_downloaded"
         );
         assert_eq!(
             table.identity(),
@@ -158,6 +160,12 @@ const DEVICE_LOCAL_TABLES: &[&str] = &[
     // can fetch, so each keeps its own (spec A.8).
     "release_cover_fetch",
     "release_cover_entry",
+    // The people whose data this device is still to download: the device
+    // that wrote their credit downloads it (spec §2.3).
+    "person_download_queue",
+    // What this device's downloads gave a queued person, which only the
+    // device that downloads them reads.
+    "person_download_parts",
 ];
 
 #[test]
