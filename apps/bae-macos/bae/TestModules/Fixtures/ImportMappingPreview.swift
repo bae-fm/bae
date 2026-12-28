@@ -95,6 +95,7 @@ enum ImportMappingPreview {
             onUnlink: {},
             onEditCover: {},
             onDropCoverImage: { _ in },
+            onDropFailed: { _ in },
             onNavigateToPlacement: { _ in },
         )
         .environment(store)

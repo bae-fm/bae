@@ -1,3 +1,4 @@
+import BaeKit
 import BaeKitStore
 import Foundation
 import UniformTypeIdentifiers
@@ -52,5 +53,15 @@ extension [NSItemProvider] {
             }
             receive(loaded)
         }
+    }
+}
+
+extension DisplayError {
+    /// Says that dropped items can't be read, with why as the details.
+    public init(unread items: [UnreadDroppedItem]) {
+        self.init(
+            line: String(localized: "Could not read dropped item"),
+            detail: items.map(\.reason).joined(separator: "; ")
+        )
     }
 }

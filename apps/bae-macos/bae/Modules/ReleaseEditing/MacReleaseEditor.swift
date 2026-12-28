@@ -305,6 +305,8 @@ struct ReleaseCoverDrop {
     let enabled: Reading<Bool>
     /// Send the image, by its file id, for core to make the cover or refuse.
     let send: (String) -> Void
+    /// Shows that a drop's items failed to load.
+    let failed: @MainActor (DisplayError) -> Void
 }
 
 /// What the editor shows under its card: the release's images, its track
@@ -698,11 +700,15 @@ struct ReleaseCoverWell: View, @MainActor Equatable {
                 get: { dropTargeted },
                 set: { dropTargeted = $0 && drop?.enabled() == true }
             ),
-            accepts: { drop?.enabled() == true }
-        ) { fileIds in
-            guard let drop, let fileId = fileIds.first else { return }
-            drop.send(fileId)
-        }
+            accepts: { drop?.enabled() == true },
+            failed: { drop?.failed($0) },
+            then: { fileIds in
+                // The folder can stop taking changes while the drop loads.
+                guard let drop, drop.enabled(), let fileId = fileIds.first
+                else { return }
+                drop.send(fileId)
+            }
+        )
         .countsLayout(countsBody)
     }
 }

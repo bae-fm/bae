@@ -51,6 +51,8 @@ struct MacNowPlayingBar: View {
     /// The repeat mode the repeat button steps to.
     let onSetRepeatMode: (BridgeRepeatMode) -> Void
     let onDropToQueue: ([String]) -> Void
+    /// Shows that a drop's items failed to load.
+    let onDropFailed: @MainActor (DisplayError) -> Void
     let onNavigateToAlbum: () -> Void
     let queueAddPublisher: AnyPublisher<Int, Never>
     /// The Cast control from the container; an empty view in shots.
@@ -222,6 +224,7 @@ extension MacNowPlayingBar {
                 isPresented: isQueuePresented,
                 setPresented: onSetQueuePresented,
                 onDrop: onDropToQueue,
+                onDropFailed: onDropFailed,
                 added: queueAddPublisher
             )
             .accessibilitySortPriority(ReadingOrder.rightControls)
@@ -255,6 +258,7 @@ private struct NowPlayingQueueButtonContainer: View {
     let isPresented: () -> Bool
     let setPresented: (Bool) -> Void
     let onDrop: ([String]) -> Void
+    let onDropFailed: @MainActor (DisplayError) -> Void
     let added: AnyPublisher<Int, Never>
 
     @State
@@ -270,7 +274,10 @@ private struct NowPlayingQueueButtonContainer: View {
         ) {
             setPresented(!presented)
         }
-        .takesDroppedText(isTargeted: $dropTargeted) { droppedIds in
+        .takesDroppedText(
+            isTargeted: $dropTargeted,
+            failed: onDropFailed
+        ) { droppedIds in
             onDrop(droppedIds)
         }
         .overlay(alignment: .topTrailing) {

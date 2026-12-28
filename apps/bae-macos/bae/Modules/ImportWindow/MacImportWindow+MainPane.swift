@@ -166,6 +166,7 @@ extension MacImportWindow {
             onDropCoverImage: { fileId in
                 selectCover(.releaseImage(fileId: fileId), for: candidate)
             },
+            onDropFailed: { uiStore.showError($0) },
             onNavigateToPlacement: { key in
                 uiStore.navigateToImportCandidate(key)
             },

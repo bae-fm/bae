@@ -105,6 +105,7 @@ public struct MacNowPlayingBarContainer: View {
             onSetQueuePresented: { uiStore.setSidePanePresented($0) },
             onSetRepeatMode: { playback.setRepeatMode($0) },
             onDropToQueue: onDropToQueue,
+            onDropFailed: { uiStore.showError($0) },
             onNavigateToAlbum: {
                 let action = NowPlayingNavigationAction(
                     playbackStore: playbackStore,

@@ -81,6 +81,7 @@ struct NowPlayingBarPreview: View {
             onSetQueuePresented: { showQueue = $0 },
             onSetRepeatMode: { _ in },
             onDropToQueue: { _ in },
+            onDropFailed: { _ in },
             onNavigateToAlbum: {},
             queueAddPublisher: Empty().eraseToAnyPublisher(),
             castControl: AnyView(CastButton()),

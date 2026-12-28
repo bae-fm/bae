@@ -497,7 +497,8 @@ struct ImportMetadataCardLayoutTests {
                     onEdit: nil,
                     drop: ReleaseCoverDrop(
                         enabled: .value(true),
-                        send: { _ in }
+                        send: { _ in },
+                        failed: { _ in }
                     )
                 ),
                 sourceAudio: { candidate.draft.summary?.sourceAudio },

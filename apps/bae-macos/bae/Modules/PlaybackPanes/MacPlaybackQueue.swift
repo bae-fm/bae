@@ -172,7 +172,7 @@ struct MacPlaybackQueue: View {
             description: "Drag tracks here or play an album"
         )
         .frame(maxHeight: .infinity)
-        .takesDroppedText { dropped in
+        .takesDroppedText(failed: onDropFailed) { dropped in
             onInsertTracks(dropped, 0)
         }
     }

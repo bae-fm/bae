@@ -11,14 +11,12 @@ extension DropInfo {
     /// `loadPlainText` of the plain-text items the drop carries.
     public func loadPlainText(
         counting unanswered: UnansweredCount?,
-        bugReporter: BugReports,
         failed: @escaping @MainActor (DisplayError) -> Void,
         then receive: @escaping @MainActor ([String]) -> Void
     ) {
         itemProviders(for: [UTType.plainText])
             .loadPlainText(
                 counting: unanswered,
-                bugReporter: bugReporter,
                 failed: failed,
                 then: receive
             )
@@ -29,13 +27,12 @@ extension [NSItemProvider] {
     /// Read each provider's plain-text string, and hand them to `receive`, in
     /// the providers' order, on the main actor once every item has loaded.
     /// The drop counts in `unanswered` until then, as `loadDropped` counts
-    /// it. bae's own drags carry only text, so an item that fails to load, or
-    /// loads as something else, is a bug: the drop reports it to
-    /// `bugReporter`, logs it, hands `failed` the line that says something
-    /// went wrong, and writes none of what it carried.
+    /// it. A drag can come from any app, so an item that fails to load, or
+    /// loads as something else, is an expected failure: the drop logs it,
+    /// hands `failed` the line that says it could not be read, with why, and
+    /// writes none of what it carried.
     public func loadPlainText(
         counting unanswered: UnansweredCount?,
-        bugReporter: BugReports,
         failed: @escaping @MainActor (DisplayError) -> Void,
         then receive: @escaping @MainActor ([String]) -> Void
     ) {
@@ -52,29 +49,17 @@ extension [NSItemProvider] {
             },
             then: { loaded in
                 var strings: [String] = []
-                var failures: [String] = []
+                var failures: [UnreadDroppedItem] = []
                 for item in loaded {
                     switch item {
                     case .success(let string): strings.append(string)
-                    case .failure(let unread): failures.append(unread.reason)
+                    case .failure(let unread): failures.append(unread)
                     }
                 }
                 guard failures.isEmpty else {
-                    logger.reportBug(
-                        operation: "load a drop's text",
-                        detail: AppBug(
-                            "a dropped item did not load as text",
-                            localDetail: failures.joined(separator: "; ")
-                        ),
-                        to: bugReporter
-                    )
-                    failed(
-                        DisplayError(
-                            line: localizedCoreString(
-                                "core.error.category.internal"
-                            )
-                        )
-                    )
+                    let reasons = failures.map(\.reason).joined(separator: "; ")
+                    logger.error("could not read a drop's text: \(reasons)")
+                    failed(DisplayError(unread: failures))
                     return
                 }
                 receive(strings)

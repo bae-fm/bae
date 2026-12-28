@@ -2696,7 +2696,9 @@ folder. It refuses a file and says to choose a folder. It takes in each item of
 a drop on its own, so it watches each folder dropped and refuses each file. When core refuses the
 folder, as for a folder inside a watched one, bae says that it could not add
 the folder and why. bae also says that it could not add a folder that it cannot
-read, such as one that is gone, and why.
+read, such as one that is gone, and why. When a dropped item does not load, bae
+says *Could not read dropped item*, with why in the details, and adds nothing
+for it.
 
 Ana watches `~/Music`. bae reads several of the folders directly in it at
 once, each a directory at a time, and reports candidates as it finds them: a
@@ -6714,6 +6716,9 @@ why.
 A drag, or an add from the album grid, that names no track the library holds,
 such as albums deleted since the drag began, adds nothing to Up Next or a
 playlist and says why.
+On a Mac, when the text of a drag does not load, after a drop on a playlist, its
+tracks, the empty queue, the Queue button or an import folder's cover, bae says
+*Could not read dropped item*, with why in the details, and writes nothing.
 On Android and iOS the Playlists screen, opened from the person's menu, lists
 the playlists and then *New playlist*, or shows *No playlists yet* and then
 *New playlist* when there are none. The button opens a dialog, on iOS a sheet,
@@ -12070,7 +12075,9 @@ for the person to stop typing counts from the end of that wait. A write that
 waits for an earlier one to save, such as a
 Detail choice in Settings or a change of the release editor's form, is part of
 that one's command: the two count once, and not while a call of either waits in
-the fake. The end of an Add device pairing counts from the press that closes the
+the fake. On a Mac, a drop of a folder on the window, and a drop of tracks,
+albums or a folder's image in the app, counts as a command from the drop, while
+bae loads what the person dropped, until what it starts ends. The end of an Add device pairing counts from the press that closes the
 sheet. A read that a command opens and a screen keeps reading is no part of
 the command, and neither is the open of a library, which the loading screen
 covers. A command keeps the app from settling while it runs. When a question,

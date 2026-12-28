@@ -49,6 +49,8 @@ public struct MacImportFolder: View {
     let onUnlink: () -> Void
     let onEditCover: () -> Void
     let onDropCoverImage: (String) -> Void
+    /// Shows that a drop's items failed to load.
+    let onDropFailed: @MainActor (DisplayError) -> Void
     let onNavigateToPlacement: (Data) -> Void
 
     public init(
@@ -75,6 +77,7 @@ public struct MacImportFolder: View {
         onUnlink: @escaping () -> Void,
         onEditCover: @escaping () -> Void,
         onDropCoverImage: @escaping (String) -> Void,
+        onDropFailed: @escaping @MainActor (DisplayError) -> Void,
         onNavigateToPlacement: @escaping (Data) -> Void
     ) {
         self.candidate = candidate
@@ -99,6 +102,7 @@ public struct MacImportFolder: View {
         self.onUnlink = onUnlink
         self.onEditCover = onEditCover
         self.onDropCoverImage = onDropCoverImage
+        self.onDropFailed = onDropFailed
         self.onNavigateToPlacement = onNavigateToPlacement
     }
 
@@ -175,7 +179,8 @@ public struct MacImportFolder: View {
                         onEdit: hasCoverOptions ? onEditCover : nil,
                         drop: ReleaseCoverDrop(
                             enabled: actionable,
-                            send: onDropCoverImage
+                            send: onDropCoverImage,
+                            failed: onDropFailed
                         )
                     ),
                     sourceAudio: { summary.sourceAudio },

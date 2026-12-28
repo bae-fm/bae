@@ -94,12 +94,7 @@ public struct ImportFolderEntry {
     /// Says that a dropped item can't be read, with why as the details.
     private func report(dropped unread: UnreadDroppedItem) {
         logger.error("could not read a dropped item: \(unread.reason)")
-        uiStore.showError(
-            DisplayError(
-                line: String(localized: "Could not read dropped item"),
-                detail: unread.reason
-            )
-        )
+        uiStore.showError(DisplayError(unread: [unread]))
     }
 
     /// Says why the path at `url` can't be read, with the system's error for

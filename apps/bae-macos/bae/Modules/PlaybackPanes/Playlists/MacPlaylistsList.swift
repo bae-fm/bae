@@ -156,10 +156,12 @@ private struct PlaylistListEntry: View, Equatable {
                 get: { dropTargeted },
                 set: { dropTargeted = $0 && row.yours }
             ),
-            accepts: { row.yours }
-        ) { dropped in
-            append(dropped, to: playlist.id)
-        }
+            accepts: { row.yours },
+            failed: { uiStore.showError($0) },
+            then: { dropped in
+                append(dropped, to: playlist.id)
+            }
+        )
         .countsLayout(countsBody)
     }
 

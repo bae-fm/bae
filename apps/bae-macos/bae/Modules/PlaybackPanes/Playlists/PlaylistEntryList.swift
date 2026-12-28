@@ -43,8 +43,6 @@ struct PlaylistEntryList: View {
     private var commandCount
     @Environment(UiStore.self)
     private var uiStore
-    @Environment(BugReports.self)
-    private var bugReports
     @Environment(\.listedTrackActions)
     private var listedTrackActions
 
@@ -127,7 +125,6 @@ struct PlaylistEntryList: View {
                 dropping: $dropping,
                 drop: drop,
                 failed: { uiStore.showError($0) },
-                bugReporter: bugReports,
                 commandCount: commandCount
             )
         )
@@ -275,8 +272,6 @@ private struct PlaylistDropDelegate: DropDelegate {
     let drop: (_ dropped: [String], _ target: PlaylistDropTarget) -> Void
     /// Shows that a drop's items failed to load.
     let failed: @MainActor (DisplayError) -> Void
-    /// Where a drop's items that fail to load are reported as a bug.
-    let bugReporter: BugReports
     /// Where a drop counts while its items load.
     let commandCount: UnansweredCount?
 
@@ -316,7 +311,6 @@ private struct PlaylistDropDelegate: DropDelegate {
         guard let target else { return false }
         info.loadPlainText(
             counting: commandCount,
-            bugReporter: bugReporter,
             failed: failed
         ) { dropped in
             drop(dropped, target)

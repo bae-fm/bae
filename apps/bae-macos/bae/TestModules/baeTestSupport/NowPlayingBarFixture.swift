@@ -54,6 +54,7 @@ enum NowPlayingBarFixture {
             onSetQueuePresented: { _ in },
             onSetRepeatMode: { _ in },
             onDropToQueue: { _ in },
+            onDropFailed: { _ in },
             onNavigateToAlbum: {},
             queueAddPublisher: queueAdds,
             castControl: castControl
