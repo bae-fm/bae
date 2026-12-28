@@ -6,9 +6,9 @@ use std::{
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    BridgeCoverImageSource, BridgeError, BridgePictureFit, BridgePictureSlot, BridgePictureTiles,
-    BridgePictureTurn, BridgePictureTurnSignal, DecodeAdmission, ImageDecodeQueue, ImageLoader,
-    ImageTurn,
+    bridge_words::BridgeErrorDetails, BridgeCoverImageSource, BridgeError, BridgePictureFit,
+    BridgePictureSlot, BridgePictureTiles, BridgePictureTurn, BridgePictureTurnSignal,
+    DecodeAdmission, ImageDecodeQueue, ImageLoader, ImageTurn,
 };
 use bae_gpui_bae_kit_store::{PendingAnswer, UnansweredCount};
 use gpui::{BackgroundExecutor, Context, RenderImage, Task};
@@ -209,12 +209,7 @@ impl<H: ImageCore> ImageStore<H> {
                     match &image {
                         Ok(Some(image)) => state.cache.insert(load_key.clone(), image.clone()),
                         Err(error)
-                            if !matches!(
-                                error,
-                                ImageFailure::Read(
-                                    BridgeError::Cancelled | BridgeError::ShuttingDown
-                                )
-                            ) =>
+                            if !matches!(error, ImageFailure::Read(read) if read.is_silent()) =>
                         {
                             tracing::warn!(?load_key, ?error, "Could not load picture");
                         }

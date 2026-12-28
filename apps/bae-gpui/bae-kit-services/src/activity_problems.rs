@@ -1,6 +1,8 @@
 use std::collections::HashSet;
 
-use bae_gpui_bae_kit::{BridgeError, BridgeSubsonicStatus, BridgeSyncIndicator};
+use bae_gpui_bae_kit::{
+    bridge_words::BridgeErrorDetails, BridgeError, BridgeSubsonicStatus, BridgeSyncIndicator,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ActivityProblemId {
@@ -39,14 +41,14 @@ impl ActivityProblems {
         use ActivityProblemId::*;
         let before = std::mem::take(&mut self.listed);
         self.listed = app.iter().map(|problem| problem.id).collect();
-        if status_error.is_some_and(has_diagnostic) {
+        let worth_listing = |error: &BridgeError| !error.is_silent();
+        if status_error.is_some_and(worth_listing) {
             self.listed.push(SyncStatusUnread);
         }
-        if indicator.and_then(|indicator| indicator.failure.as_ref()).is_some_and(has_diagnostic) {
+        if indicator.and_then(|indicator| indicator.failure.as_ref()).is_some_and(worth_listing) {
             self.listed.push(SyncFailure);
         }
-        if indicator.and_then(|indicator| indicator.full_disk.as_ref()).is_some_and(has_diagnostic)
-        {
+        if indicator.and_then(|indicator| indicator.full_disk.as_ref()).is_some_and(worth_listing) {
             self.listed.push(FullDisk);
         }
         if matches!(subsonic, BridgeSubsonicStatus::NotRunning { .. }) {
@@ -73,8 +75,4 @@ impl ActivityProblems {
             self.dismissed.insert(id);
         }
     }
-}
-
-fn has_diagnostic(error: &BridgeError) -> bool {
-    !matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown)
 }

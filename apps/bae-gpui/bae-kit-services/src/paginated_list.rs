@@ -1,7 +1,8 @@
 use std::{future::Future, ops::Range, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumGridWindowGroup, BridgeAlbumGridWindowMark, BridgeError, BridgeRowsOnScreen,
+    bridge_words::BridgeErrorDetails, BridgeAlbumGridWindowGroup, BridgeAlbumGridWindowMark,
+    BridgeError, BridgeRowsOnScreen,
 };
 use bae_gpui_bae_kit_store::{
     await_answer, Delivery, ScreenSubscription, SubscriptionEnd, UnansweredCount,
@@ -335,7 +336,7 @@ where
     }
 
     fn failed(&mut self, read: ListRead, error: BridgeError, cx: &mut Context<Self>) {
-        if matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown) {
+        if error.is_silent() {
             return;
         }
         self.waiting.release_all();

@@ -1,6 +1,6 @@
 use bae_gpui_bae_kit::{
-    strings::Strings, BridgeError, BridgeFolderImages, BridgeFolderImagesRequest,
-    BridgeFolderImagesSnapshot, BridgeMappingImage,
+    bridge_words::BridgeErrorDetails, strings::Strings, BridgeError, BridgeFolderImages,
+    BridgeFolderImagesRequest, BridgeFolderImagesSnapshot, BridgeMappingImage,
 };
 use bae_gpui_bae_kit_services::{FolderImagesQuery, ImportErrorReporter};
 use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription, UnansweredCount};
@@ -122,7 +122,7 @@ impl FolderImagesLightbox {
     }
 
     fn failed(&mut self, error: BridgeError, cx: &mut Context<Self>) {
-        if !matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown) {
+        if !error.is_silent() {
             (self.report)(error, cx);
         }
     }

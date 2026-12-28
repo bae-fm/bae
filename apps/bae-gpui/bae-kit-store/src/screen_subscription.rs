@@ -1,7 +1,7 @@
 use std::{cell::Cell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
-use bae_gpui_bae_kit::BridgeError;
+use bae_gpui_bae_kit::{bridge_words::BridgeErrorDetails, BridgeError};
 use gpui::{Context, Task};
 
 use crate::{await_answer, PendingAnswer, PulledSubscription, UnansweredCount};
@@ -145,7 +145,7 @@ impl ScreenSubscription {
         let pulls = cx.spawn(async move |weak, cx| loop {
             let answer = read.clone().next().await;
             let Some(request) = key.upgrade() else { break };
-            if matches!(&answer, Err(BridgeError::Cancelled | BridgeError::ShuttingDown)) {
+            if matches!(&answer, Err(error) if error.is_silent()) {
                 request.end();
                 weak.update_unless_released(cx, |entity, _| on_end(entity));
                 break;

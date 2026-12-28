@@ -1,6 +1,8 @@
 use std::{future::Future, ops::Range, rc::Rc};
 
-use bae_gpui_bae_kit::{diagnostics, unless_released::UpdateUnlessReleased};
+use bae_gpui_bae_kit::{
+    bridge_words::BridgeErrorDetails, diagnostics, unless_released::UpdateUnlessReleased,
+};
 use bae_gpui_bae_kit::{
     BridgeError, BridgeFolderReleaseDecisionKey, BridgeImportListCount, BridgeImportListFolds,
     BridgeImportListItem, BridgeImportListOpening, BridgeImportListOrder, BridgeImportListRelease,
@@ -752,9 +754,7 @@ impl ImportListSlot {
         if revealing || open.shown.is_none() {
             open.reveal = None;
         }
-        if let Some(error) = error
-            .filter(|error| !matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown))
-        {
+        if let Some(error) = error.filter(|error| !error.is_silent()) {
             self.failed(error, cx);
         }
         cx.notify();

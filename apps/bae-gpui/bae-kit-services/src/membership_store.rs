@@ -6,6 +6,7 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
+    bridge_words::BridgeErrorDetails,
     diagnostics::{AppBug, BugReports},
     BridgeAddDeviceStatus, BridgeAdminChangePlace, BridgeAdminChanges, BridgeError, BridgeInvite,
     BridgeInviteEntry, BridgeLibraryMember, BridgeMembersView, BridgeProfile,
@@ -605,7 +606,7 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
             .chain(self.invites.values().map(|read| failure(read, cx)))
             .flatten()
             // A cancelled read shows nothing.
-            .find(|error| !matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown))
+            .find(|error| !error.is_silent())
             .cloned();
         write(&self.error, error, cx);
     }

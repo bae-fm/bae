@@ -135,6 +135,10 @@ impl PendingReasonFailure for BridgePendingReason {
 
 pub trait BridgeErrorDetails {
     fn unreadable_installation_library_id(&self) -> Option<&str>;
+
+    /// Whether the failure has nothing to tell anyone: the call was cancelled, or the closing
+    /// app dropped it.
+    fn is_silent(&self) -> bool;
 }
 
 impl BridgeErrorDetails for BridgeError {
@@ -146,6 +150,10 @@ impl BridgeErrorDetails for BridgeError {
             } => Some(library_id),
             _ => None,
         }
+    }
+
+    fn is_silent(&self) -> bool {
+        matches!(self, Self::Cancelled | Self::ShuttingDown)
     }
 }
 

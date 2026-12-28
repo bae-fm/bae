@@ -4,8 +4,9 @@
 use std::{cell::RefCell, collections::BTreeSet, future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, strings::Strings, text, BridgeCoverSelection, BridgeError,
-    BridgePaneOutcome, BridgeSheetLineId,
+    bridge_words::{BridgeErrorDetails, LocalizedFailure},
+    strings::Strings,
+    text, BridgeCoverSelection, BridgeError, BridgePaneOutcome, BridgeSheetLineId,
 };
 use bae_gpui_bae_kit_services::{ImportAnswer, PreviewAudio, ReleaseFormChange};
 use bae_gpui_bae_kit_store::{await_answer, UnansweredCount};
@@ -624,7 +625,7 @@ impl ImportMappingFlow {
                 Ok(value) => return Some(value),
                 Err(error) => error,
             };
-            if !matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown) {
+            if !error.is_silent() {
                 cx.update(|cx| {
                     let strings = strings.read(cx);
                     let failure = error

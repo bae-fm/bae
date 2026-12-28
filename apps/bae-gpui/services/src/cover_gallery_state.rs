@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, LocalizedFailure},
+    bridge_words::{BridgeErrorDetails, DisplayError, LocalizedFailure},
     diagnostics::AppBug,
     strings::Strings,
     text, BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverKey, BridgeError,
@@ -284,14 +284,13 @@ impl CoverGalleryState {
     /// Logs `error`, which `failure` names. An internal error is a bug in bae, so it goes to the
     /// crash reporter too.
     fn record_failure(&self, failure: &'static str, error: &BridgeError) {
-        match error {
-            BridgeError::Cancelled | BridgeError::ShuttingDown => {}
-            BridgeError::Diagnostic { category: BridgeErrorCategory::Internal, .. } => {
-                (self.report_bug)(AppBug::of_error(failure, error));
-            }
-            BridgeError::Diagnostic { .. } | BridgeError::NotFound { .. } => {
-                tracing::warn!(%error, "{failure}");
-            }
+        if error.is_silent() {
+            return;
+        }
+        if let BridgeError::Diagnostic { category: BridgeErrorCategory::Internal, .. } = error {
+            (self.report_bug)(AppBug::of_error(failure, error));
+        } else {
+            tracing::warn!(%error, "{failure}");
         }
     }
 }

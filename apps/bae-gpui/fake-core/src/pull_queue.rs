@@ -3,7 +3,7 @@ use std::future::poll_fn;
 use std::sync::{Arc, Mutex};
 use std::task::Poll;
 
-use bae_gpui_bae_kit::BridgeError;
+use bae_gpui_bae_kit::{bridge_words::BridgeErrorDetails, BridgeError};
 use bae_gpui_bae_kit_services::KeyedDetailDelivery;
 use bae_gpui_bae_kit_store::FastStream;
 use bae_gpui_bae_kit_store::{PulledSubscription, PulledValues};
@@ -164,7 +164,7 @@ impl<T: Send + 'static> PulledSubscription for PullQueue<T> {
 
     async fn next(self: Arc<Self>) -> Result<T, BridgeError> {
         let answer = self.pull().await;
-        if matches!(answer, Err(BridgeError::Cancelled | BridgeError::ShuttingDown)) {
+        if matches!(&answer, Err(error) if error.is_silent()) {
             self.end();
         }
         answer

@@ -1,7 +1,9 @@
 use std::future::Future;
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
-use bae_gpui_bae_kit::{AppHandle, BridgeError, BridgeRatingTarget, BridgeStars};
+use bae_gpui_bae_kit::{
+    bridge_words::BridgeErrorDetails, AppHandle, BridgeError, BridgeRatingTarget, BridgeStars,
+};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::Context;
 
@@ -102,7 +104,7 @@ impl PendingHeart {
             owner.update_unless_released(cx, |store, cx| {
                 store.choices.retain(|(key, _)| *key != target);
                 if let Err(error) = result {
-                    if !matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown) {
+                    if !error.is_silent() {
                         report(error, cx);
                     }
                 }

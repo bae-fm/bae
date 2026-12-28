@@ -1,8 +1,9 @@
 use std::borrow::Cow;
 
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, strings::Strings, text, BridgeCloudProvider, BridgeError,
-    BridgeErrorCategory, BridgeOpenError, BridgeReplacedBy,
+    bridge_words::{BridgeErrorDetails, LocalizedFailure},
+    strings::Strings,
+    text, BridgeCloudProvider, BridgeError, BridgeErrorCategory, BridgeOpenError, BridgeReplacedBy,
 };
 use bae_gpui_bae_kit_services::{ActivityProblemId, AppProblem};
 
@@ -107,11 +108,7 @@ impl LoadError {
     }
 
     fn new(step: LoadStep, error: BridgeError, action: Option<LoadAction>) -> Option<Self> {
-        (!matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown)).then_some(Self {
-            step,
-            error,
-            action,
-        })
+        (!error.is_silent()).then_some(Self { step, error, action })
     }
 
     /// The library whose open failed, when the failed step is an open.

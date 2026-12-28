@@ -1,7 +1,7 @@
 use std::{collections::HashMap, future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, LocalizedFailure},
+    bridge_words::{BridgeErrorDetails, DisplayError, LocalizedFailure},
     strings::Strings,
     BridgeCatalogApplyStep, BridgeError, BridgeErrorCategory, BridgeLookupRef, BridgePaneOutcome,
     BridgePressingLink,
@@ -335,7 +335,7 @@ impl<I: Importer> CandidatePicks<I> {
             }
             Ok(_) => Delivery::Unchanged,
             Err(error) => {
-                if !matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown) {
+                if !error.is_silent() {
                     (self.report)(error, cx);
                 }
                 Delivery::Unchanged
