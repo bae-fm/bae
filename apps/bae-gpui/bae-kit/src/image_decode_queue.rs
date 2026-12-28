@@ -10,19 +10,21 @@ use tokio::sync::oneshot;
 
 use crate::ImageTurn;
 
-#[derive(Default)]
 enum Admission {
-    #[default]
     Waiting,
     Started,
     Cancelled,
 }
 
 /// The last request and the worker compete to cancel or start a decode.
-#[derive(Default)]
 pub struct DecodeAdmission(Mutex<Admission>);
 
 impl DecodeAdmission {
+    /// A request that no worker has started.
+    pub fn waiting() -> Self {
+        Self(Mutex::new(Admission::Waiting))
+    }
+
     pub fn cancel_before_start(&self) -> bool {
         let mut state = self.0.lock().unwrap();
         if matches!(*state, Admission::Started) {
@@ -49,12 +51,15 @@ struct Job {
     work: Box<dyn FnOnce(bool) + Send>,
 }
 
-#[derive(Default)]
-struct Jobs {
-    next_id: u64,
-    waiting: Vec<Job>,
-    closed: bool,
-    failure: Option<BridgeError>,
+enum Jobs {
+    Open {
+        next_id: u64,
+        waiting: Vec<Job>,
+    },
+    /// A worker failed, so the queue refuses work with its failure.
+    Failed(BridgeError),
+    /// The app dropped the queue.
+    Dropped,
 }
 
 #[cfg(debug_assertions)]
@@ -70,30 +75,31 @@ struct Workers {
 impl Workers {
     fn stop(&self, failure: Option<BridgeError>) {
         let mut jobs = self.jobs.lock().unwrap();
-        if !jobs.closed {
-            jobs.closed = true;
-            jobs.failure = failure;
-            jobs.waiting.clear();
+        if matches!(*jobs, Jobs::Open { .. }) {
+            *jobs = match failure {
+                Some(failure) => Jobs::Failed(failure),
+                None => Jobs::Dropped,
+            };
             self.available.notify_all();
         }
     }
 
     fn run(&self) {
         loop {
-            let mut jobs = self.jobs.lock().unwrap();
-            while jobs.waiting.is_empty() && !jobs.closed {
-                jobs = self.available.wait(jobs).unwrap();
-            }
-            if jobs.closed {
-                return;
-            }
-            let (index, _) = jobs
-                .waiting
+            let mut jobs = self
+                .available
+                .wait_while(
+                    self.jobs.lock().unwrap(),
+                    |jobs| matches!(jobs, Jobs::Open { waiting, .. } if waiting.is_empty()),
+                )
+                .unwrap();
+            let Jobs::Open { waiting, .. } = &mut *jobs else { return };
+            let (index, _) = waiting
                 .iter()
                 .enumerate()
                 .max_by_key(|(_, job)| (ImageTurn::from(job.turn.turn()), Reverse(job.id)))
                 .expect("a decode is waiting");
-            let job = jobs.waiting.swap_remove(index);
+            let job = waiting.swap_remove(index);
             let admitted = job.admission.start();
             drop(jobs);
             #[cfg(debug_assertions)]
@@ -114,7 +120,7 @@ pub struct ImageDecodeQueue(Arc<Workers>);
 impl Default for ImageDecodeQueue {
     fn default() -> Self {
         let workers = Arc::new(Workers {
-            jobs: Mutex::default(),
+            jobs: Mutex::new(Jobs::Open { next_id: 0, waiting: Vec::new() }),
             available: Condvar::new(),
             #[cfg(debug_assertions)]
             observer: Mutex::default(),
@@ -154,7 +160,10 @@ impl ImageDecodeQueue {
 
     #[cfg(debug_assertions)]
     pub fn waiting(&self) -> usize {
-        self.0.jobs.lock().unwrap().waiting.len()
+        match &*self.0.jobs.lock().unwrap() {
+            Jobs::Open { waiting, .. } => waiting.len(),
+            Jobs::Failed(_) | Jobs::Dropped => 0,
+        }
     }
 
     pub async fn run<R: Send + 'static>(
@@ -166,12 +175,14 @@ impl ImageDecodeQueue {
         let (send, receive) = oneshot::channel();
         let ticket = {
             let mut jobs = self.0.jobs.lock().unwrap();
-            if let Some(failure) = &jobs.failure {
-                return Err(failure.clone());
-            }
-            let id = jobs.next_id;
-            jobs.next_id += 1;
-            jobs.waiting.push(Job {
+            let (next_id, waiting) = match &mut *jobs {
+                Jobs::Open { next_id, waiting } => (next_id, waiting),
+                Jobs::Failed(failure) => return Err(failure.clone()),
+                Jobs::Dropped => unreachable!("a dropped queue is asked for no work"),
+            };
+            let id = *next_id;
+            *next_id += 1;
+            waiting.push(Job {
                 id,
                 turn,
                 admission: admission.clone(),
@@ -184,10 +195,11 @@ impl ImageDecodeQueue {
             DecodeTicket { jobs: &self.0.jobs, id, admission }
         };
         self.0.available.notify_one();
-        let result = receive.await.map_err(|error| {
-            self.0.jobs.lock().unwrap().failure.clone().unwrap_or_else(|| {
+        let result = receive.await.map_err(|error| match &*self.0.jobs.lock().unwrap() {
+            Jobs::Failed(failure) => failure.clone(),
+            Jobs::Open { .. } | Jobs::Dropped => {
                 BridgeError::internal(format!("image decode worker ended: {error}"))
-            })
+            }
         });
         drop(ticket);
         result
@@ -203,9 +215,11 @@ struct DecodeTicket<'a> {
 impl Drop for DecodeTicket<'_> {
     fn drop(&mut self) {
         if self.admission.cancel_before_start() {
-            let mut jobs = self.jobs.lock().unwrap();
-            if let Some(index) = jobs.waiting.iter().position(|job| job.id == self.id) {
-                jobs.waiting.swap_remove(index);
+            // A queue that closed has dropped what waited.
+            if let Jobs::Open { waiting, .. } = &mut *self.jobs.lock().unwrap() {
+                if let Some(index) = waiting.iter().position(|job| job.id == self.id) {
+                    waiting.swap_remove(index);
+                }
             }
         }
     }

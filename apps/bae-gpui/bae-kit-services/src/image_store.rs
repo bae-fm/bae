@@ -127,7 +127,7 @@ impl<H> Store<H> {
         turn: BridgePictureTurn,
     ) -> Result<Arc<RenderImage>, ImageFailure> {
         let turn = BridgePictureTurnSignal::new(turn);
-        let admission = Arc::<DecodeAdmission>::default();
+        let admission = Arc::new(DecodeAdmission::waiting());
         self.queue
             .run(turn, admission, move || ImageLoader::decode(&bytes, pixels, fit))
             .await?
@@ -156,7 +156,7 @@ impl<H: ImageCore> ImageStore<H> {
         state.next_waiter += 1;
         let load = state.loads.entry(key.clone()).or_insert_with(|| {
             let signal = BridgePictureTurnSignal::new(turn.into());
-            let admission = Arc::<DecodeAdmission>::default();
+            let admission = Arc::new(DecodeAdmission::waiting());
             let (send, result) = watch::channel(None);
             let weak = Arc::downgrade(&self.0);
             let load_key = key.clone();
