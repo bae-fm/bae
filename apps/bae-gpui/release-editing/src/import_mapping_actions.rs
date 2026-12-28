@@ -72,8 +72,7 @@ pub type TakeSheetLineAnswer =
     Rc<dyn Fn(String, Result<Option<BridgeSheetLineOptions>, BridgeError>, &mut App)>;
 
 /// Reads what a sheet's `FILE` line can play from: for the open menu that lists the choices, the
-/// sheet's file id, then the line's text. What takes the answers gets each one until that menu
-/// closes.
+/// sheet's file id, then the line's text. The answers go to the menu until it closes.
 pub type ReadSheetLine = Rc<
     dyn Fn(
         PresentationId,

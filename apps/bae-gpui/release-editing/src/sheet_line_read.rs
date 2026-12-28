@@ -11,11 +11,10 @@ use gpui::{Context, Entity, Subscription};
 
 use crate::import_mapping_actions::TakeSheetLineAnswer;
 
-/// The menu that asked for the read, the line it lists, and what takes the answers.
+/// The menu that asked for the read, and the line it lists.
 struct Asked {
     menu: PresentationId,
     line: BridgeSheetLineId,
-    take: TakeSheetLineAnswer,
 }
 
 /// The read of one FILE line's choices for one open menu. The read moves to the line that the
@@ -55,9 +54,9 @@ impl SheetLineRead {
         }
     }
 
-    /// Reads the choices of `line`, which the open menu `menu` lists, and hands `take` each
-    /// answer. A menu asks again for the line it asked for last only after a failure, which
-    /// starts a new read.
+    /// Reads the choices of `line`, which the open menu `menu` lists. The `take` that starts a
+    /// read gets its answers, those for the menu's later lines too. A menu asks again for the
+    /// line it asked for last only after a failure, which starts a new read.
     pub(crate) fn read(
         &mut self,
         menu: PresentationId,
@@ -68,16 +67,15 @@ impl SheetLineRead {
         if self.asked.as_ref().is_some_and(|asked| asked.menu != menu || asked.line == line) {
             self.close();
         }
-        self.asked = Some(Asked { menu, line: line.clone(), take });
+        self.asked = Some(Asked { menu, line: line.clone() });
         let (pane, cancel_failed) = (&self.pane, self.cancel_failed.clone());
         self.reader.show_with_context(
             line,
             |id| pane.read(cx).sheet_line_choices(id.clone()),
             &self.unanswered,
             cx,
-            |read: &mut Self, id, answer, cx| {
-                let Some(asked) = &read.asked else { return Delivery::Stale };
-                (asked.take)(id.file_reference, answer, cx);
+            move |_: &mut Self, id, answer, cx| {
+                take(id.file_reference, answer, cx);
                 Delivery::Changed
             },
             move |error| cancel_failed(error),
