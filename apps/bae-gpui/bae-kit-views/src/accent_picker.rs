@@ -55,16 +55,15 @@ impl GpuiAccentPicker {
                     .flex_none()
                     .rounded_full()
                     .bg(AccentChoice::CHOICES[index].colors().fill)
-                    .when(selected, |swatch| {
-                        swatch.child(
-                            div()
-                                .absolute()
-                                .inset(px(-3.5))
-                                .rounded_full()
-                                .border(px(1.5))
-                                .border_color(theme.color(GpuiThemeColor::TEXT_PRIMARY)),
-                        )
-                    })
+                    .child(
+                        div()
+                            .absolute()
+                            .inset(px(-3.5))
+                            .rounded_full()
+                            .border(px(1.5))
+                            .border_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
+                            .when(!selected, |ring| ring.invisible()),
+                    )
             },
             move |id, window, cx| {
                 let accent = AccentChoice::from_key(id.as_ref())
