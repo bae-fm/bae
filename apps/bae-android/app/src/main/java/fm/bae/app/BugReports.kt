@@ -56,7 +56,7 @@ class BugReports {
         channel.trySend(Unit)
     }
 
-    /** Report a bug whose "Something went wrong" the caller shows itself, where the person is looking. */
+    /** Report a bug that the caller shows itself, where the person is looking, so no snackbar says it too. */
     fun reportShownInPlace(
         operation: String,
         error: Throwable,
