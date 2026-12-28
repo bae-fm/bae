@@ -16,10 +16,11 @@ use bae_gpui_shots_harness::Scene;
 use gpui::{div, px, AnyElement, App, Context, ParentElement, Styled, Task, Window};
 
 use crate::{
-    gpui_people_picker::{field, services, standing_credit},
+    gpui_people_picker::services,
     gpui_presentations::stack,
     scenes::{component, preview, ComponentDraw},
 };
+use bae_gpui_fixtures::people_picker::{field, standing_credit};
 
 /// What one row of the preview shows. Each row draws in a table of its own, under the
 /// columns' headings.

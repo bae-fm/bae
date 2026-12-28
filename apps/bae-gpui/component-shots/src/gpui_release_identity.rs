@@ -22,10 +22,11 @@ use gpui::{
 
 use crate::{
     gpui_album_picker::library_album_picker,
-    gpui_people_picker::{field, services, standing_credit},
+    gpui_people_picker::services,
     gpui_presentations::stack,
     scenes::{board_picture, component, preview, ComponentDraw},
 };
+use bae_gpui_fixtures::people_picker::{field, standing_credit};
 
 const TITLE: &str = "Low Tide Hours";
 

@@ -38,10 +38,11 @@ use gpui::{
 use crate::{
     gpui_album_picker::press_open,
     gpui_find_online::release_search,
-    gpui_people_picker::{field, services, standing_credit},
+    gpui_people_picker::services,
     gpui_presentations::{stack, strings},
     scenes::{board_picture_bytes, component, preview, ComponentDraw},
 };
+use bae_gpui_fixtures::people_picker::{field, standing_credit};
 
 const COVER: &str = "Northbound";
 const WIDTH: gpui::Pixels = px(720.);

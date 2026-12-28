@@ -1,11 +1,12 @@
 //! The open album in the main window, with what its boards show over it.
 
+pub(crate) mod editor;
 pub(crate) mod save_as;
 
 use bae_gpui_app_host::SceneHands;
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_fixtures::{
-    album::{self as fixture, editor, lightbox, storage},
+    album::{self as fixture, lightbox, storage},
     main_window::ALBUM,
 };
 use bae_gpui_shot_staging::MainWindowStage;
@@ -14,16 +15,9 @@ use gpui::{point, px};
 
 use crate::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 22] = [
-    shot("gpui.album.change-cover", change_cover),
-    shot("gpui.album.change-cover.no-linked-release", change_cover_no_linked_release),
+pub(super) const SCENES: [Scene<Draw>; 15] = [
     shot("gpui.album.delete-album", delete_album),
     shot("gpui.album.delete-release", delete_release),
-    shot("gpui.album.edit", edit),
-    shot("gpui.album.edit.country", edit_country),
-    shot("gpui.album.edit.cue-image", edit_cue_image),
-    shot("gpui.album.edit.musicbrainz-busy", edit_musicbrainz_busy),
-    shot("gpui.album.edit.save-waiting-on-musicbrainz", edit_save_waiting),
     shot("gpui.album.lightbox", lightbox_on_the_cover),
     shot("gpui.album.lightbox.catalogs-loading", lightbox_catalogs_loading),
     shot("gpui.album.lightbox.failed", lightbox_failed),
@@ -50,22 +44,6 @@ fn open_album(
 ) -> gpui::Result<CapturedShot> {
     let stage = MainWindowStage { host, open_album: Some(ALBUM), active: true };
     stage.capture(renderer, name, board, act)
-}
-
-/// The release editor over the page of the album that the editor boards open, in the library
-/// `host`, after `act` did what the scene shows over it.
-fn open_editor(
-    renderer: &ShotRenderer,
-    name: &str,
-    board: BoardSize,
-    host: FakeBridgeHost,
-    act: impl FnOnce(&mut SceneHands<'_>) -> gpui::Result<()>,
-) -> gpui::Result<CapturedShot> {
-    let stage = MainWindowStage { host, open_album: Some(editor::ALBUM.title), active: true };
-    stage.capture(renderer, name, board, |hands| {
-        choose_in_album_menu(hands, "Edit…")?;
-        act(hands)
-    })
 }
 
 /// Opens the menu of the open album's page, whose button paints after the one on each of the
@@ -107,53 +85,6 @@ fn delete_release(
     })
 }
 
-fn edit(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
-    open_editor(renderer, name, board, editor::library(), |_| Ok(()))
-}
-
-fn edit_country(
-    renderer: &ShotRenderer,
-    name: &str,
-    board: BoardSize,
-) -> gpui::Result<CapturedShot> {
-    open_editor(renderer, name, board, editor::library(), |hands| hands.press("United States"))
-}
-
-fn edit_cue_image(
-    renderer: &ShotRenderer,
-    name: &str,
-    board: BoardSize,
-) -> gpui::Result<CapturedShot> {
-    open_editor(renderer, name, board, editor::cue_image(), |_| Ok(()))
-}
-
-/// The editor while it reads a release picked on Find online, which closes on the pick, and
-/// MusicBrainz is busy.
-fn edit_musicbrainz_busy(
-    renderer: &ShotRenderer,
-    name: &str,
-    board: BoardSize,
-) -> gpui::Result<CapturedShot> {
-    open_editor(renderer, name, board, editor::applying_while_busy(), |hands| {
-        hands.press("Automatic")?;
-        hands.host.line.hold("apply_release_edit_catalog");
-        // The European pressing's row: the folder's catalog number is also a chip above it.
-        hands.press("Europe")
-    })
-}
-
-/// The editor while its save waits on a busy MusicBrainz.
-fn edit_save_waiting(
-    renderer: &ShotRenderer,
-    name: &str,
-    board: BoardSize,
-) -> gpui::Result<CapturedShot> {
-    open_editor(renderer, name, board, editor::saving_while_busy(), |hands| {
-        hands.host.line.hold("save_release_edit");
-        hands.press("Save")
-    })
-}
-
 fn record_sides(
     renderer: &ShotRenderer,
     name: &str,
@@ -163,24 +94,6 @@ fn record_sides(
     open_album(renderer, name, board, fixture::record(), |hands| {
         hands.scroll("Paper Lanterns", px(64.))
     })
-}
-
-fn change_cover(
-    renderer: &ShotRenderer,
-    name: &str,
-    board: BoardSize,
-) -> gpui::Result<CapturedShot> {
-    let host = editor::choosing_a_cover(true);
-    open_editor(renderer, name, board, host, |hands| hands.press("Change cover"))
-}
-
-fn change_cover_no_linked_release(
-    renderer: &ShotRenderer,
-    name: &str,
-    board: BoardSize,
-) -> gpui::Result<CapturedShot> {
-    let host = editor::choosing_a_cover(false);
-    open_editor(renderer, name, board, host, |hands| hands.press("Change cover"))
 }
 
 /// The lightbox of the release of `host`'s open album, which the cover of the album's panel

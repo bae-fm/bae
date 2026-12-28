@@ -77,6 +77,7 @@ pub fn take() -> gpui::Result<()> {
                 .chain(welcome_screen::SCENES)
                 .chain(activity::SCENES)
                 .chain(album::SCENES)
+                .chain(album::editor::SCENES)
                 .chain(album::save_as::SCENES)
                 .chain(errors::SCENES)
                 .chain(history::SCENES)

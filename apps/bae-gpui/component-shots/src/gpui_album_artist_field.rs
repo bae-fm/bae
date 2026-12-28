@@ -8,10 +8,11 @@ use bae_gpui_shots_harness::Scene;
 use gpui::{div, px, AnyElement, App, AppContext, ParentElement, Styled, Window};
 
 use crate::{
-    gpui_people_picker::{field, services, standing_credit},
+    gpui_people_picker::services,
     gpui_presentations::stack,
     scenes::{component, preview, ComponentDraw},
 };
+use bae_gpui_fixtures::people_picker::{field, standing_credit};
 
 /// What the field of one row of the preview shows.
 #[derive(Clone, Copy)]

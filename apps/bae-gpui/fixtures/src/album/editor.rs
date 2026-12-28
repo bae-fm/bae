@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     bridge_reidentify_key, BridgeAlbumLine, BridgeArtistField, BridgeBarcodeRow, BridgeCatalog,
     BridgeCatalogApplyStep, BridgeCoverChoice, BridgeCoverImageSource, BridgeCoverImageType,
     BridgeCoverKey, BridgeCoverLabel, BridgeCoverSelection, BridgeCredited, BridgeDiscogsDetail,
-    BridgeDraftAlbum, BridgeDurationClock, BridgeExistingPerson, BridgeFileAudition,
+    BridgeDraftAlbum, BridgeDurationClock, BridgeError, BridgeErrorCategory, BridgeFileAudition,
     BridgeGalleryGroupKind, BridgeGallerySource, BridgeLabelRow, BridgeListPlace,
     BridgeMappingContainer, BridgeMappingFile, BridgeMappingFileRow, BridgeMappingRole,
     BridgeMediaCount, BridgeMedium, BridgeMediumSide, BridgePeopleStanding, BridgePersonAssignment,
@@ -29,7 +29,8 @@ use super::{answer_gallery, page_of};
 use crate::{
     board_picture_bytes, cd_flac,
     import::{answer_catalog_cover, low_tide_hours_matches, Matches},
-    main_window::{self, GridAlbum},
+    main_window::{self, answer_library_picture, GridAlbum},
+    people_picker::{self, Catalogs},
     release_gallery::show,
 };
 
@@ -55,11 +56,17 @@ pub fn library() -> FakeBridgeHost {
 }
 
 fn northbound() -> FakeLibrary {
-    let mut snapshot = snapshot(vec![
+    editing(filled())
+}
+
+/// What the editor opens on for [`library`].
+fn filled() -> FakeReleaseEditSnapshot {
+    let mut snapshot = imported_snapshot();
+    let pressing = &mut snapshot.values.pressing;
+    pressing.labels = vec![
         label("Harbor Records", "HR-0412", BridgeListPlace { labelled: true, adds_row: false }),
         label("Tidewater Music", "TW-88", BridgeListPlace { labelled: false, adds_row: true }),
-    ]);
-    let pressing = &mut snapshot.values.pressing;
+    ];
     pressing.barcodes = vec![BridgeBarcodeRow {
         barcode: BridgeRawBarcodeEdit { id: "barcode-1".into(), code: "0 41234 56789 2".into() },
         place: BridgeListPlace { labelled: true, adds_row: true },
@@ -67,32 +74,109 @@ fn northbound() -> FakeLibrary {
     pressing.facts.discogs_details =
         vec![BridgeDiscogsDetail::Reissue, BridgeDiscogsDetail::Remastered];
     pressing.discogs_details_are_empty = false;
-    let mut rows: Vec<_> = TRACKS
-        .iter()
-        .zip(1..)
-        .map(|(&(title, seconds), number)| {
-            let file = format!("{number:02} {title}.flac");
-            track_row(title, number, seconds, BridgeTrackSource::File { name: file })
-        })
-        .collect();
     let guest = credit(GUEST, BridgePersonStanding::Library { image: None });
-    rows[1].artist = BridgeTrackArtistDisplay::Own {
+    let sides = snapshot.tracks.as_mut().expect("the release has tracks");
+    let BridgeTrackTableRun::Track { row } = &mut sides[0].runs[1] else {
+        panic!("each track of the release has a file of its own");
+    };
+    row.artist = BridgeTrackArtistDisplay::Own {
         field: BridgeArtistField { standing: BridgePeopleStanding::Library, credits: vec![guest] },
     };
-    let runs = rows.into_iter().map(|row| BridgeTrackTableRun::Track { row }).collect();
+    snapshot
+}
+
+/// [`library`] before the person filled it in: one label, no barcode or detail, and each track
+/// by the album's artists.
+pub fn as_imported() -> FakeBridgeHost {
+    FakeBridgeHost::with_library(editing(imported_snapshot()))
+}
+
+fn imported_snapshot() -> FakeReleaseEditSnapshot {
+    let mut snapshot = snapshot(vec![only_label()]);
+    let rows = TRACKS.iter().zip(1..).map(|(&(title, seconds), number)| {
+        let file = format!("{number:02} {title}.flac");
+        track_row(title, number, seconds, BridgeTrackSource::File { name: file })
+    });
+    let runs = rows.map(|row| BridgeTrackTableRun::Track { row }).collect();
     snapshot.tracks = Some(vec![BridgeTrackTableSide { side: BridgeTrackSide::Flat, runs }]);
     snapshot.files = Some(vec![file("rip.log", 4_000, BridgeMappingRole::Document)]);
-    editing(snapshot)
+    snapshot
 }
+
+/// [`library`] where the album artist field credits `credited`, the library has a picture of
+/// each person the field's dropdown pictures, and, with `catalogs`, a search for
+/// [`people_picker::TYPED`] answers as they say.
+pub fn crediting(credited: BridgeArtistField, catalogs: Option<Catalogs>) -> FakeBridgeHost {
+    let mut snapshot = filled();
+    snapshot.album_artists = Some(credited);
+    let mut library = editing(snapshot);
+    for name in people_picker::PICTURED {
+        let picture = board_picture_bytes(name);
+        answer_library_picture(&library, &people_picker::picture_of(name), picture);
+    }
+    if let Some(catalogs) = catalogs {
+        let people = Arc::get_mut(&mut library.people).expect("no session reads the people");
+        people_picker::answer_search(people, catalogs);
+    }
+    FakeBridgeHost::with_library(library)
+}
+
+/// The image of the release that one cue sheet divides into the four tracks, and the rip of it
+/// that the release has beside it.
+const CUE_IMAGE: &str = "Northbound.flac";
+const CUE_RIP: &str = "Northbound (2019 rip).flac";
+const CUE_SHEET: &str = "Northbound.cue";
 
 /// [`library`] with a release that is one image, which a cue sheet divides into the four
 /// tracks.
 pub fn cue_image() -> FakeBridgeHost {
-    let mut snapshot = snapshot(vec![label(
-        "Harbor Records",
-        "HR-0412",
-        BridgeListPlace { labelled: true, adds_row: true },
-    )]);
+    FakeBridgeHost::with_library(editing(dividing(CUE_IMAGE, CUE_RIP)))
+}
+
+/// [`cue_image`] after the person gave the sheet the rip to play, so that a save reads the rip
+/// before it writes. The third track has a listed length.
+pub fn reading_a_file() -> FakeBridgeHost {
+    let mut snapshot = dividing(CUE_RIP, CUE_IMAGE);
+    let sides = snapshot.tracks.as_mut().expect("the release has tracks");
+    let BridgeTrackTableRun::Sheet { rows, .. } = &mut sides[0].runs[0] else {
+        panic!("the sheet divides the image");
+    };
+    rows[2].listed_length = Some(clock(327));
+    snapshot.files_to_read = Some(vec![CUE_RIP.into()]);
+    FakeBridgeHost::with_library(editing(snapshot))
+}
+
+/// [`cue_image`] with the sheet ignored, so that the release is the rip as one new track, and
+/// with a save that deletes the data of the sheet's tracks only once the person says to.
+pub fn dropping_tracks() -> FakeBridgeHost {
+    let mut snapshot = snapshot(vec![only_label()]);
+    let mut ignored = sheet(1, CUE_SHEET, Some(CUE_RIP));
+    ignored.assigned = None;
+    let seconds = TRACKS.iter().map(|&(_, seconds)| seconds).sum();
+    let source = BridgeTrackSource::File { name: CUE_RIP.into() };
+    let mut row = track_row(CUE_RIP.trim_end_matches(".flac"), 1, seconds, source);
+    row.audition = BridgeTrackAudition::Unsaved;
+    let runs = vec![BridgeTrackTableRun::Track { row }];
+    snapshot.tracks = Some(vec![BridgeTrackTableSide { side: BridgeTrackSide::Flat, runs }]);
+    snapshot.files = Some(vec![
+        BridgeMappingFileRow::Sheet { sheet: ignored },
+        file("Northbound.log", 4_000, BridgeMappingRole::Document),
+    ]);
+    let mut library = editing(snapshot);
+    library.release_edit_save = Some(Arc::new(|saved, accepts_track_data_loss| {
+        if !accepts_track_data_loss {
+            let lost = BridgeErrorCategory::TrackDataWouldBeLost;
+            return Err(BridgeError::diagnostic(lost, "4 tracks"));
+        }
+        Ok((ALBUM.id.into(), saved.clone()))
+    }));
+    FakeBridgeHost::with_library(library)
+}
+
+/// What the editor opens on where [`CUE_SHEET`] divides `played` into the four tracks, and the
+/// release also has `unplayed`.
+fn dividing(played: &str, unplayed: &str) -> FakeReleaseEditSnapshot {
+    let mut snapshot = snapshot(vec![only_label()]);
     let mut start = 0;
     let rows = TRACKS
         .iter()
@@ -103,15 +187,15 @@ pub fn cue_image() -> FakeBridgeHost {
             track_row(title, number, seconds, source)
         })
         .collect();
-    let sheet = sheet(1, "Northbound.cue", Some("Northbound.flac"));
+    let sheet = sheet(1, CUE_SHEET, Some(played));
     let run = BridgeTrackTableRun::Sheet { sheet, rows };
     snapshot.tracks =
         Some(vec![BridgeTrackTableSide { side: BridgeTrackSide::Flat, runs: vec![run] }]);
     snapshot.files = Some(vec![
-        file("Northbound (2019 rip).flac", 121_000_000, BridgeMappingRole::Other),
+        file(unplayed, 121_000_000, BridgeMappingRole::Other),
         file("Northbound.log", 4_000, BridgeMappingRole::Document),
     ]);
-    FakeBridgeHost::with_library(editing(snapshot))
+    snapshot
 }
 
 /// [`library`] where the editor's identification of the release lists releases, and an apply of
@@ -156,6 +240,15 @@ fn editing(snapshot: FakeReleaseEditSnapshot) -> FakeLibrary {
 /// [`library`] where the Change cover sheet lists the release's cover file and, when
 /// `catalog_linked`, the front of the record that the release is linked to.
 pub fn choosing_a_cover(catalog_linked: bool) -> FakeBridgeHost {
+    offering_covers(northbound(), catalog_linked)
+}
+
+/// [`choosing_a_cover`] over the release of [`as_imported`], linked to its record.
+pub fn choosing_a_cover_as_imported() -> FakeBridgeHost {
+    offering_covers(editing(imported_snapshot()), true)
+}
+
+fn offering_covers(mut library: FakeLibrary, catalog_linked: bool) -> FakeBridgeHost {
     let file = picture(
         BridgeCoverKey::File { file_id: COVER_FILE.into() },
         release_picture(BridgeGallerySource::ReleaseFile { file_id: COVER_FILE.into() }),
@@ -185,7 +278,6 @@ pub fn choosing_a_cover(catalog_linked: bool) -> FakeBridgeHost {
         let page = "https://www.discogs.com/release/1".parse().expect("a fixed address parses");
         groups.push(BridgeReleasePictureGroup { discogs_page: Some(page), ..group(kind, front) });
     }
-    let mut library = northbound();
     let artwork = board_picture_bytes(ALBUM.title);
     for group in &groups {
         for picture in &group.pictures {
@@ -282,6 +374,11 @@ fn snapshot(labels: Vec<BridgeLabelRow>) -> FakeReleaseEditSnapshot {
     snapshot
 }
 
+/// The label of a release that has one.
+fn only_label() -> BridgeLabelRow {
+    label("Harbor Records", "HR-0412", BridgeListPlace { labelled: true, adds_row: true })
+}
+
 fn label(name: &str, catalog_number: &str, place: BridgeListPlace) -> BridgeLabelRow {
     BridgeLabelRow {
         label: BridgeRawLabelEdit {
@@ -295,13 +392,7 @@ fn label(name: &str, catalog_number: &str, place: BridgeListPlace) -> BridgeLabe
 }
 
 pub(crate) fn credit(name: &str, standing: BridgePersonStanding) -> BridgeStandingCredit {
-    let artist = BridgeExistingPerson {
-        person_id: name.into(),
-        name: name.into(),
-        sort_name: None,
-        musicbrainz_artist_id: None,
-        discogs_artist_id: None,
-    };
+    let artist = people_picker::person(name, name);
     let artist = BridgePersonAssignment::Picked { artist, credit_name: None };
     BridgeStandingCredit { credited: BridgeCredited { artist, join: None }, standing }
 }

@@ -32,6 +32,8 @@ pub mod library;
 #[cfg(all(debug_assertions, target_os = "linux"))]
 pub mod main_window;
 #[cfg(all(debug_assertions, target_os = "linux"))]
+pub mod people_picker;
+#[cfg(all(debug_assertions, target_os = "linux"))]
 pub mod playback;
 #[cfg(all(debug_assertions, target_os = "linux"))]
 pub mod playlists;
