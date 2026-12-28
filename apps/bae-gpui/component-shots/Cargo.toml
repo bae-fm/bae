@@ -48,14 +48,3 @@ serde_json = { workspace = true }
 
 [lints]
 workspace = true
-
-# The crate layout declares the Mac module imports before the Rust port uses them.
-[package.metadata.cargo-machete]
-ignored = [
-    "bae-gpui-bae-kit",
-    "bae-gpui-album-grid",
-    "bae-gpui-bae-kit-services",
-    "bae-gpui-bae-kit-views",
-    "bae-gpui-import-window",
-    "bae-gpui-sort-pills",
-]

@@ -89,7 +89,6 @@ rust_library(
     }),
     deps = select({
         "//bazel/config:dev": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -129,7 +128,6 @@ rust_library(
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_baeium": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -169,7 +167,6 @@ rust_library(
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_linux": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -219,7 +216,6 @@ rust_library(
             "@crates//:x11rb-0.13.2",
         ],
         "//bazel/config:gpui_windows": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -267,7 +263,6 @@ rust_library(
             "@crates//:windows-sys-0.61.2",
         ],
         "//bazel/config:dev_windows": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -315,7 +310,6 @@ rust_library(
             "@crates//:windows-sys-0.61.2",
         ],
         "//bazel/config:dev_windows_baeium": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -363,7 +357,6 @@ rust_library(
             "@crates//:windows-sys-0.61.2",
         ],
         "//bazel/config:windows": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -411,7 +404,6 @@ rust_library(
             "@crates_bridge//:windows-sys-0.61.2",
         ],
         "//bazel/config:windows_baeium": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -459,7 +451,6 @@ rust_library(
             "@crates_bridge//:windows-sys-0.61.2",
         ],
         "//bazel/config:gpui_linux_release": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -509,7 +500,6 @@ rust_library(
             "@crates_bridge//:x11rb-0.13.2",
         ],
         "//bazel/config:gpui_linux_baeium_release": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -559,7 +549,6 @@ rust_library(
             "@crates_bridge//:x11rb-0.13.2",
         ],
         "//bazel/config:macos_opt": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -599,7 +588,6 @@ rust_library(
             "@crates_mac//:url-2.5.9",
         ],
         "//bazel/config:app_lint": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -751,7 +739,6 @@ rust_binary(
     }),
     deps = select({
         "//bazel/config:dev": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -792,7 +779,6 @@ rust_binary(
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_baeium": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -833,7 +819,6 @@ rust_binary(
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_linux": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -884,7 +869,6 @@ rust_binary(
             "@crates//:x11rb-0.13.2",
         ],
         "//bazel/config:gpui_windows": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -933,7 +917,6 @@ rust_binary(
             "@crates//:windows-sys-0.61.2",
         ],
         "//bazel/config:dev_windows": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -982,7 +965,6 @@ rust_binary(
             "@crates//:windows-sys-0.61.2",
         ],
         "//bazel/config:dev_windows_baeium": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -1031,7 +1013,6 @@ rust_binary(
             "@crates//:windows-sys-0.61.2",
         ],
         "//bazel/config:windows": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -1080,7 +1061,6 @@ rust_binary(
             "@crates_bridge//:windows-sys-0.61.2",
         ],
         "//bazel/config:windows_baeium": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -1129,7 +1109,6 @@ rust_binary(
             "@crates_bridge//:windows-sys-0.61.2",
         ],
         "//bazel/config:gpui_linux_release": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -1180,7 +1159,6 @@ rust_binary(
             "@crates_bridge//:x11rb-0.13.2",
         ],
         "//bazel/config:gpui_linux_baeium_release": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -1231,7 +1209,6 @@ rust_binary(
             "@crates_bridge//:x11rb-0.13.2",
         ],
         "//bazel/config:macos_opt": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -1272,7 +1249,6 @@ rust_binary(
             "@crates_mac//:url-2.5.9",
         ],
         "//bazel/config:app_lint": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -1439,7 +1415,6 @@ rust_test(
     }),
     data = [
         "//:Cargo.toml",
-        "//apps/bae-gpui/album-grid:files",
         "//apps/bae-gpui/album-page:files",
         "//apps/bae-gpui/album-tracks:files",
         "//apps/bae-gpui/bae-kit-services:files",
@@ -1516,7 +1491,6 @@ rust_test(
     }),
     deps = select({
         "//bazel/config:dev": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -1558,7 +1532,6 @@ rust_test(
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_baeium": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -1600,7 +1573,6 @@ rust_test(
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_linux": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -1655,7 +1627,6 @@ rust_test(
             "@crates//:zip-8.6.0",
         ],
         "//bazel/config:dev_windows": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -1706,7 +1677,6 @@ rust_test(
             "@crates//:zip-8.6.0",
         ],
         "//bazel/config:dev_windows_baeium": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -1776,7 +1746,6 @@ rust_test(
     }),
     data = [
         "//:Cargo.toml",
-        "//apps/bae-gpui/album-grid:files",
         "//apps/bae-gpui/album-page:files",
         "//apps/bae-gpui/album-tracks:files",
         "//apps/bae-gpui/bae-kit-services:files",

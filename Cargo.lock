@@ -1462,7 +1462,6 @@ name = "bae-gpui"
 version = "0.0.0-dev"
 dependencies = [
  "async-channel",
- "bae-gpui-album-grid",
  "bae-gpui-album-page",
  "bae-gpui-album-tracks",
  "bae-gpui-bae-kit",
@@ -1614,15 +1613,7 @@ name = "bae-gpui-app-test-support"
 version = "0.0.0-dev"
 dependencies = [
  "accesskit_consumer",
- "bae-gpui-bae-kit",
- "bae-gpui-bae-kit-services",
- "bae-gpui-bae-kit-store",
  "bae-gpui-bae-kit-views",
- "bae-gpui-components",
- "bae-gpui-fake-core",
- "bae-gpui-services",
- "bae-gpui-shots-harness",
- "bae-gpui-test-support",
  "gpui",
  "serde_json",
 ]
@@ -1803,15 +1794,7 @@ dependencies = [
  "bae-gpui-bae-kit",
  "bae-gpui-bae-kit-services",
  "bae-gpui-bae-kit-store",
- "bae-gpui-components",
  "bae-gpui-fake-core",
- "bae-gpui-import-confirmation",
- "bae-gpui-library-kit",
- "bae-gpui-library-screen",
- "bae-gpui-now-playing",
- "bae-gpui-release-editing",
- "bae-gpui-services",
- "bae-gpui-settings-window",
  "bae-gpui-shots-harness",
  "gpui",
  "image",
@@ -1853,9 +1836,7 @@ dependencies = [
  "bae-gpui-library-kit",
  "bae-gpui-library-screen",
  "bae-gpui-picture-gallery",
- "bae-gpui-playback-panes",
  "bae-gpui-services",
- "bae-gpui-shots-harness",
  "bae-gpui-storage-cells",
  "bae-gpui-storage-manager",
  "bae-gpui-test-support",
@@ -1911,7 +1892,6 @@ dependencies = [
 name = "bae-gpui-library-browse"
 version = "0.0.0-dev"
 dependencies = [
- "bae-gpui-album-grid",
  "bae-gpui-bae-kit",
  "bae-gpui-bae-kit-services",
  "bae-gpui-bae-kit-store",
@@ -1937,7 +1917,6 @@ dependencies = [
  "bae-gpui-bae-kit-store",
  "bae-gpui-bae-kit-views",
  "bae-gpui-components",
- "bae-gpui-picture-gallery",
  "bae-gpui-services",
  "gpui",
 ]
@@ -1997,7 +1976,6 @@ dependencies = [
 name = "bae-gpui-page-heading"
 version = "0.0.0-dev"
 dependencies = [
- "bae-gpui-album-grid",
  "bae-gpui-bae-kit",
  "bae-gpui-bae-kit-services",
  "bae-gpui-bae-kit-store",
@@ -2029,10 +2007,8 @@ dependencies = [
  "bae-gpui-album-tracks",
  "bae-gpui-bae-kit",
  "bae-gpui-bae-kit-services",
- "bae-gpui-bae-kit-store",
  "bae-gpui-bae-kit-views",
  "bae-gpui-components",
- "bae-gpui-library-browse",
  "bae-gpui-library-kit",
  "bae-gpui-playlists",
  "bae-gpui-services",
@@ -2082,7 +2058,6 @@ name = "bae-gpui-search-signals"
 version = "0.0.0-dev"
 dependencies = [
  "bae-gpui-bae-kit",
- "gpui",
 ]
 
 [[package]]
@@ -2137,30 +2112,11 @@ dependencies = [
 name = "bae-gpui-shot-staging"
 version = "0.0.0-dev"
 dependencies = [
- "bae-gpui",
- "bae-gpui-album-grid",
- "bae-gpui-album-page",
- "bae-gpui-album-tracks",
  "bae-gpui-app-host",
- "bae-gpui-app-test-support",
- "bae-gpui-bae-kit",
- "bae-gpui-bae-kit-services",
- "bae-gpui-bae-kit-store",
  "bae-gpui-bae-kit-views",
- "bae-gpui-components",
  "bae-gpui-fake-core",
  "bae-gpui-fixtures",
- "bae-gpui-import-confirmation",
- "bae-gpui-library-kit",
- "bae-gpui-library-screen",
- "bae-gpui-picture-gallery",
- "bae-gpui-playlists",
- "bae-gpui-release-editing",
- "bae-gpui-services",
- "bae-gpui-settings-window",
  "bae-gpui-shots-harness",
- "bae-gpui-test-support",
- "bae-gpui-welcome-screen",
  "gpui",
 ]
 
@@ -2169,37 +2125,19 @@ name = "bae-gpui-shots"
 version = "0.0.0-dev"
 dependencies = [
  "bae-gpui",
- "bae-gpui-album-grid",
- "bae-gpui-album-page",
- "bae-gpui-album-tracks",
  "bae-gpui-app-host",
  "bae-gpui-app-test-support",
  "bae-gpui-bae-kit",
  "bae-gpui-bae-kit-services",
- "bae-gpui-bae-kit-store",
  "bae-gpui-bae-kit-views",
  "bae-gpui-component-shots",
- "bae-gpui-components",
  "bae-gpui-fake-core",
  "bae-gpui-fixtures",
- "bae-gpui-import-confirmation",
- "bae-gpui-import-window",
- "bae-gpui-library-browse",
- "bae-gpui-library-kit",
- "bae-gpui-library-screen",
- "bae-gpui-now-playing",
- "bae-gpui-picture-gallery",
- "bae-gpui-playback-panes",
- "bae-gpui-playlists",
- "bae-gpui-release-editing",
  "bae-gpui-services",
  "bae-gpui-settings-window",
  "bae-gpui-shot-staging",
  "bae-gpui-shots-harness",
- "bae-gpui-storage-cells",
- "bae-gpui-storage-manager",
  "bae-gpui-test-support",
- "bae-gpui-welcome-screen",
  "gpui",
 ]
 
@@ -2252,7 +2190,6 @@ dependencies = [
  "bae-gpui-bae-kit-views",
  "bae-gpui-components",
  "bae-gpui-form-fields",
- "bae-gpui-release-editing",
  "bae-gpui-services",
  "bae-gpui-storage-cells",
  "gpui",
@@ -2263,18 +2200,10 @@ dependencies = [
 name = "bae-gpui-test-support"
 version = "0.0.0-dev"
 dependencies = [
- "bae-gpui-album-grid",
  "bae-gpui-bae-kit",
- "bae-gpui-bae-kit-services",
- "bae-gpui-bae-kit-store",
  "bae-gpui-bae-kit-views",
  "bae-gpui-components",
  "bae-gpui-fake-core",
- "bae-gpui-fixtures",
- "bae-gpui-now-playing",
- "bae-gpui-services",
- "bae-gpui-shots-harness",
- "bae-gpui-storage-manager",
  "gpui",
 ]
 
@@ -2284,7 +2213,6 @@ version = "0.0.0-dev"
 dependencies = [
  "bae-gpui-bae-kit",
  "bae-gpui-bae-kit-services",
- "bae-gpui-bae-kit-store",
  "bae-gpui-bae-kit-views",
  "bae-gpui-components",
  "bae-gpui-form-fields",
@@ -2296,9 +2224,6 @@ dependencies = [
 [[package]]
 name = "bae-gpui-work-budget-table"
 version = "0.0.0-dev"
-dependencies = [
- "bae-gpui-bae-kit-views",
-]
 
 [[package]]
 name = "bae-gpui-work-budgets"

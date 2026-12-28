@@ -65,7 +65,6 @@ rust_library(
     }),
     deps = select({
         "//bazel/config:dev": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
@@ -80,7 +79,6 @@ rust_library(
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_baeium": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
@@ -95,7 +93,6 @@ rust_library(
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_linux": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
@@ -110,7 +107,6 @@ rust_library(
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:gpui_windows": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
@@ -125,7 +121,6 @@ rust_library(
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_windows": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
@@ -140,7 +135,6 @@ rust_library(
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_windows_baeium": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
@@ -155,7 +149,6 @@ rust_library(
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:windows": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
@@ -170,7 +163,6 @@ rust_library(
             "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:windows_baeium": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
@@ -185,7 +177,6 @@ rust_library(
             "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:gpui_linux_release": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
@@ -200,7 +191,6 @@ rust_library(
             "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:gpui_linux_baeium_release": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
@@ -215,7 +205,6 @@ rust_library(
             "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:macos_opt": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
@@ -230,7 +219,6 @@ rust_library(
             "@crates_mac//:url-2.5.9",
         ],
         "//bazel/config:app_lint": [
-            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
