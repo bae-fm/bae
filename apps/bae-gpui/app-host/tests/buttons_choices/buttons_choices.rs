@@ -33,6 +33,7 @@ use crate::component_window::ComponentWindow;
 use crate::painted_scene::{Painted, Painter};
 use crate::{test_strings::strings_in, FakeApp};
 
+mod control_edge_tests;
 mod tab_tests;
 mod theme_tests;
 

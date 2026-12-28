@@ -1,14 +1,18 @@
-//! The ring around a focused control, or around a focused or refused field.
+//! The ring around a focused control, or around a focused or refused field, and the thin edge
+//! around a button with a control's fill.
 
 use bae_gpui_bae_kit::theme::GpuiTheme;
 use gpui::{
     accesskit::Node, px, quad, transparent_black, A11ySubtreeBuilder, App, BorderStyle, Bounds,
     Edges, Element, ElementId, FocusHandle, GlobalElementId, Hitbox, InspectorElementId,
-    InteractiveElement, Interactivity, LayoutId, Pixels, Rgba, Role, Style, Window,
+    InteractiveElement, Interactivity, LayoutId, Pixels, Rgba, Role, Style, Visibility, Window,
 };
 
 /// The ring's width, which is also how far it reaches past the outline it follows.
 const WIDTH: Pixels = px(3.);
+
+/// The width of each line of a button's edge.
+const EDGE: Pixels = px(0.5);
 
 /// The color of the ring on a view that has focus.
 pub fn focus_color(theme: GpuiTheme) -> Rgba {
@@ -32,6 +36,8 @@ pub(crate) enum Ring {
 pub struct Ringed<E> {
     view: E,
     ring: Option<Ring>,
+    /// The color of the view's edge, which stays whether or not the view shows its ring.
+    edge: Option<Rgba>,
 }
 
 impl<E> Ringed<E> {
@@ -46,7 +52,12 @@ impl<E> Ringed<E> {
     }
 
     pub(crate) fn with(view: E, ring: Option<Ring>) -> Self {
-        Self { view, ring }
+        Self { view, ring, edge: None }
+    }
+
+    pub(crate) fn edged(mut self, color: Option<Rgba>) -> Self {
+        self.edge = color;
+        self
     }
 
     pub(crate) fn show(&mut self, color: Option<Rgba>) {
@@ -126,14 +137,27 @@ where
         self.view.paint(id, inspector, bounds, layout, prepaint, window, cx);
         let keyboard_on =
             |focus: &FocusHandle| focus.is_focused(window) && window.last_input_was_keyboard();
-        let (color, reach) = match &self.ring {
-            Some(Ring::Shown(color)) => (*color, WIDTH),
-            Some(Ring::KeyboardFocus(focus, color)) if keyboard_on(focus) => (*color, WIDTH),
-            Some(Ring::KeyboardFocusInside(focus, color)) if keyboard_on(focus) => (*color, px(0.)),
-            _ => return,
+        let ring = match &self.ring {
+            Some(Ring::Shown(color)) => Some((*color, WIDTH)),
+            Some(Ring::KeyboardFocus(focus, color)) if keyboard_on(focus) => Some((*color, WIDTH)),
+            Some(Ring::KeyboardFocusInside(focus, color)) if keyboard_on(focus) => {
+                Some((*color, px(0.)))
+            }
+            _ => None,
         };
+        if ring.is_none() && self.edge.is_none() {
+            return;
+        }
         let style = self.view.interactivity().compute_style(id, prepaint.as_ref(), window, cx);
-        paint_ring(&style, bounds, reach, color, window);
+        if style.visibility == Visibility::Hidden {
+            return;
+        }
+        if let Some(color) = self.edge {
+            paint_edge(&style, bounds, color, window);
+        }
+        if let Some((color, reach)) = ring {
+            paint_ring(&style, bounds, reach, color, window);
+        }
     }
 }
 
@@ -145,7 +169,36 @@ fn paint_ring(
     color: Rgba,
     window: &mut Window,
 ) {
-    let bounds = bounds.dilate(reach);
+    paint_outline(style, bounds.dilate(reach), reach, Edges::all(WIDTH), color, window);
+}
+
+/// Paints the edge of a view that drew `style` in `bounds`: a ring just around the view and a
+/// drop along the ring's bottom. Both are outlines outside the view, so a fill that shows what
+/// is under it shows no edge through it, as a `box-shadow` of CSS shows none. GPUI's shadows
+/// fill their whole shape, under the view included.
+fn paint_edge(style: &Style, bounds: Bounds<Pixels>, color: Rgba, window: &mut Window) {
+    // Whole device pixels, at least one. GPUI rounds each side of a quad to the nearest pixel,
+    // which would move a part of a pixel onto the view on two of its sides.
+    let scale = window.scale_factor();
+    let line = px((EDGE.as_f32() * scale).round().max(1.) / scale);
+    let ring = bounds.dilate(line);
+    paint_outline(style, ring, line, Edges::all(line), color, window);
+    let mut drop = ring;
+    drop.origin.y += line;
+    let bottom = Edges { bottom: line, ..Default::default() };
+    paint_outline(style, drop, line, bottom, color, window);
+}
+
+/// Paints the lines of `widths` inside `bounds`, which reach `reach` past the view that drew
+/// `style`, rounded as that view's corners are.
+fn paint_outline(
+    style: &Style,
+    bounds: Bounds<Pixels>,
+    reach: Pixels,
+    widths: Edges<Pixels>,
+    color: Rgba,
+    window: &mut Window,
+) {
     let radii = style
         .corner_radii
         .to_pixels(window.rem_size())
@@ -155,7 +208,7 @@ fn paint_ring(
         bounds,
         radii,
         transparent_black(),
-        Edges::all(WIDTH),
+        widths,
         color.opacity(style.opacity.unwrap_or(1.)),
         BorderStyle::Solid,
     ));

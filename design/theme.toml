@@ -54,6 +54,9 @@ logoWordEdge = "#59FFFFFF"
 hairline = "#1A000000"
 # A text field's edge, softer than hairline (design/system/tokens.json `field-edge`).
 fieldEdge = "#14000000"
+# The thin ring and drop under a control-filled button (design/system/tokens.json
+# `control-edge`). None in dark.
+controlEdge = "#1F000000"
 hairlineStrong = "#2E000000"
 hover = "#0F000000"
 insetPanel = "#12000000"
@@ -96,6 +99,7 @@ logoPoolMiddle = "#0F9B6CF6"
 logoWordEdge = "#59FFFFFF"
 hairline = "#1AFFFFFF"
 fieldEdge = "#00FFFFFF"
+controlEdge = "#00000000"
 hairlineStrong = "#2EFFFFFF"
 hover = "#0FFFFFFF"
 insetPanel = "#47000000"

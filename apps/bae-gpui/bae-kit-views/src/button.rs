@@ -149,6 +149,11 @@ impl GpuiButton {
             };
             (fill.opacity(opacity), color)
         };
+        // The design draws no edge around an alert's button.
+        let edged = matches!(self.kind, ButtonKind::Secondary | ButtonKind::FieldAction)
+            && !matches!(self.size, ButtonSize::Alert);
+        let edge = theme.color(GpuiThemeColor::CONTROL_EDGE);
+        let edge = if control.enabled { edge } else { edge.opacity(Self::disabled_opacity()) };
         let (padding, radius, text) = match self.size {
             ButtonSize::Small => (ThemeSpace::RELATED, ThemeRadius::BAR, GpuiThemeTextStyle::CELL),
             ButtonSize::Regular => (ThemeSpace::GROUP, ThemeRadius::CHIP, GpuiThemeTextStyle::BODY),
@@ -193,10 +198,13 @@ impl GpuiButton {
         } else {
             Role::Button
         };
-        let mut view = control.element(view, role, theme).when(control.enabled, |view| {
-            view.hover(|style| style.bg(over(fill, theme.color(GpuiThemeColor::HOVER))))
-                .active(|style| style.bg(over(fill, theme.color(GpuiThemeColor::PRESSED))))
-        });
+        let mut view = control
+            .element(view, role, theme)
+            .when(edged, |view| view.edged(edge))
+            .when(control.enabled, |view| {
+                view.hover(|style| style.bg(over(fill, theme.color(GpuiThemeColor::HOVER))))
+                    .active(|style| style.bg(over(fill, theme.color(GpuiThemeColor::PRESSED))))
+            });
         if let ButtonAction::Menu { expanded } = activation {
             view = view.aria_expanded(expanded);
         }

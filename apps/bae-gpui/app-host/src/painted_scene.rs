@@ -9,9 +9,9 @@ use std::{
 
 use bae_gpui_shots_harness::{bundled_text_system, component_settle, headless_context};
 use gpui::{
-    px, size, AnyWindowHandle, App, Background, Bounds, DevicePixels, Entity, HeadlessAppContext,
-    HeadlessAtlas, Hsla, Pixels, PlatformAtlas, PlatformHeadlessRenderer, Point, Render,
-    ScaledPixels, Scene, Size, SpriteAnimationId, Window,
+    px, size, AnyWindowHandle, App, Background, Bounds, DevicePixels, Edges, Entity,
+    HeadlessAppContext, HeadlessAtlas, Hsla, Pixels, PlatformAtlas, PlatformHeadlessRenderer,
+    Point, Render, ScaledPixels, Scene, Size, SpriteAnimationId, Window,
 };
 use gpui_renderer_wgpu::CosmicTextSystem;
 use image::RgbaImage;
@@ -28,6 +28,7 @@ pub struct PaintedQuad {
     pub bounds: Bounds<ScaledPixels>,
     pub background: Background,
     pub border_color: Hsla,
+    pub border_widths: Edges<ScaledPixels>,
 }
 
 /// A glyph or an icon.
@@ -77,6 +78,7 @@ impl PlatformHeadlessRenderer for Renderer {
             bounds: quad.bounds,
             background: quad.background,
             border_color: quad.border_color,
+            border_widths: quad.border_widths,
         });
         let icons = scene.monochrome_sprites.iter().map(|sprite| PaintedSprite {
             bounds: sprite.bounds,

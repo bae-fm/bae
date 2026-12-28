@@ -175,8 +175,13 @@ impl GpuiIconButton {
             .child(glyph);
         let menu = matches!(activation, ButtonAction::Menu { .. });
         let role = Role::Button;
+        let edged = matches!(
+            look,
+            IconButtonLook::Boxed { .. } | IconButtonLook::Push | IconButtonLook::Back
+        );
         let mut view = control
             .element(view, role, theme)
+            .when(edged, |view| view.edged(theme.color(GpuiThemeColor::CONTROL_EDGE)))
             .when(changes_on_hover, |view| {
                 view.group("icon-button").hover(|style| style.bg(over(fill, hover)))
             })

@@ -90,14 +90,14 @@ impl Control {
         let ring =
             self.enabled.then(|| Ring::KeyboardFocus(self.focus.clone(), focus_color(theme)));
         let off_focus = (!self.enabled).then(|| self.focus.clone().tab_stop(false));
-        ControlView { view, name, ring, off_focus }
+        ControlView { view, name, ring, edge: None, off_focus }
     }
 
     /// The element of a control that handles its input itself, as the stepper
     /// does with its arrows and keys.
     pub fn state(&self, view: ControlView) -> ControlElement {
         ControlElement {
-            view: Ringed::with(view.view, view.ring),
+            view: Ringed::with(view.view, view.ring).edged(view.edge),
             off_focus: view.off_focus,
             enabled: self.enabled,
             press: None,
@@ -204,7 +204,7 @@ impl Control {
             })
         });
         ControlElement {
-            view: Ringed::with(view.view, view.ring),
+            view: Ringed::with(view.view, view.ring).edged(view.edge),
             off_focus: view.off_focus,
             enabled: self.enabled,
             press: Some(press),
@@ -221,10 +221,18 @@ pub struct ControlView {
     view: Stateful<Div>,
     name: SharedString,
     ring: Option<Ring>,
+    edge: Option<gpui::Rgba>,
     off_focus: Option<FocusHandle>,
 }
 
 impl ControlView {
+    /// Draw a thin ring and drop in `color` around the control, which give a button with a
+    /// control's fill its edge on a pale surface.
+    pub fn edged(mut self, color: gpui::Rgba) -> Self {
+        self.edge = Some(color);
+        self
+    }
+
     /// Give the control a help tag that says `help`, which is also its description to a screen
     /// reader where the control's name leaves those words out.
     pub fn help_tag(self, help: SharedString, theme: GpuiTheme) -> Self {

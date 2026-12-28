@@ -255,6 +255,22 @@ reason = "On Windows and Linux, Return toggles a focused section or disclosure h
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices/control_edge_tests.rs::a_back_button_has_the_ring_and_drop",
+    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices/control_edge_tests.rs::a_borderless_button_has_no_edge",
+    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices/control_edge_tests.rs::a_boxed_icon_button_has_the_ring_and_drop",
+    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices/control_edge_tests.rs::a_disabled_buttons_edge_fades_and_stays_outside_its_face",
+    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices/control_edge_tests.rs::a_disabled_icon_buttons_edge_fades_with_it",
+    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices/control_edge_tests.rs::a_field_button_has_the_ring_and_drop",
+    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices/control_edge_tests.rs::a_push_icon_button_has_the_ring_and_drop",
+    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices/control_edge_tests.rs::a_secondary_button_has_the_ring_and_drop",
+    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices/control_edge_tests.rs::a_tinted_buttons_edge_stays_outside_its_tint",
+    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices/control_edge_tests.rs::an_alerts_button_has_no_edge",
+    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices/control_edge_tests.rs::an_edge_stays_outside_the_face_at_one_pixel_a_point",
+]
+reason = "AppKit draws a Mac button's edge, and the GPUI app draws the ring and drop of its buttons itself."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/candidates/candidates/done_row_tests.rs::a_group_header_is_tall_enough_for_its_chevron",
     "apps/bae-gpui/app-host/tests/candidates/candidates/done_row_tests.rs::a_three_line_row_is_tall_enough_for_the_record_arrow",
 ]
