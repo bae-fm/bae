@@ -5,9 +5,9 @@ use bae_gpui_bae_kit::{
     strings::LocalePreferences,
     text,
     theme::{ThemeRadius, ThemeSpace},
-    BridgeError, BridgeErrorCategory, BridgeLinkSite, BridgeMembershipDiscogsPages,
-    BridgePeopleListCount, BridgePeopleListRows, BridgePersonBio, BridgePersonMember,
-    BridgePersonSection, BridgePersonSectionKind, BridgePersonSections, BridgePersonShownText,
+    BridgeError, BridgeErrorCategory, BridgeLinkSite, BridgeListedSection,
+    BridgeMembershipDiscogsPages, BridgePeopleListCount, BridgePeopleListRows, BridgePersonBio,
+    BridgePersonListing, BridgePersonMember, BridgePersonSectionKind, BridgePersonShownText,
     BridgePersonSource, BridgePersonWork, BridgeWebLink,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
@@ -24,7 +24,7 @@ use gpui::{point, px, Bounds, Pixels, ScrollDelta, ScrollEvent, TestAppContext};
 use crate::test_strings::strings_in;
 
 use super::person_stage::{
-    add_person, albums, below, box_of, fixtures, head, list_key, section, showing, works,
+    add_person, albums, below, box_of, fixtures, head, list_key, listing, section, showing, works,
     works_from, PersonStage, PERSON, WIDTH,
 };
 
@@ -34,7 +34,7 @@ const OTHER: &str = "person-2";
 fn albums_fixtures() -> FakePeopleFixtures {
     let kind = BridgePersonSectionKind::Albums;
     let mut fixtures = fixtures(vec![section(kind.clone(), 10, 4)], Vec::new());
-    fixtures.lists.set(list_key(kind), vec![Ok(albums(10))]);
+    fixtures.set_section_list(PERSON, &kind, vec![Ok(albums(10))]);
     fixtures
 }
 
@@ -256,7 +256,7 @@ fn a_link_that_fails_under_see_all_says_so(cx: &mut TestAppContext) {
     let kind = BridgePersonSectionKind::Albums;
     let links = vec![link("https://example.invalid/article", BridgeLinkSite::Wikipedia, true)];
     let mut fixtures = fixtures(vec![section(kind.clone(), 10, 4)], links);
-    fixtures.lists.set(list_key(kind), vec![Ok(albums(10))]);
+    fixtures.set_section_list(PERSON, &kind, vec![Ok(albums(10))]);
     let mut stage = PersonStage::open(fixtures, cx);
     let start = Duration::from_secs(1);
     stage.takes.set(start);
@@ -278,7 +278,7 @@ fn a_link_that_fails_under_see_all_says_so(cx: &mut TestAppContext) {
 fn a_heading_held_after_a_jump_comes_before_its_rows(cx: &mut TestAppContext) {
     let kind = BridgePersonSectionKind::Works;
     let mut fixtures = fixtures(vec![section(kind.clone(), 30, 20)], Vec::new());
-    fixtures.lists.set(list_key(kind), vec![Ok(works(30, 20, false))]);
+    fixtures.set_section_list(PERSON, &kind, vec![Ok(works(30, 20, false))]);
     let mut stage = PersonStage::open(fixtures, cx);
     let natural = stage.control(Role::Text, "Works");
     stage.work.take();
@@ -306,8 +306,8 @@ fn a_heading_that_the_next_one_pushes_stays_inside_the_cards_corner(cx: &mut Tes
     let albums_kind = BridgePersonSectionKind::Albums;
     let sections = vec![section(works_kind.clone(), 3, 3), section(albums_kind.clone(), 40, 40)];
     let mut fixtures = fixtures(sections, Vec::new());
-    fixtures.lists.set(list_key(works_kind), vec![Ok(works(3, 3, false))]);
-    fixtures.lists.set(list_key(albums_kind), vec![Ok(albums(40))]);
+    fixtures.set_section_list(PERSON, &works_kind, vec![Ok(works(3, 3, false))]);
+    fixtures.set_section_list(PERSON, &albums_kind, vec![Ok(albums(40))]);
     let mut stage = PersonStage::open(fixtures, cx);
     stage.window.wheel(point(px(400.), px(400.)), point(0., -12.));
     stage.settle(cx);
@@ -411,7 +411,7 @@ fn a_member_opens_their_page(cx: &mut TestAppContext) {
         count: 1,
         discogs_pages: BridgeMembershipDiscogsPages { person_page: None, see_all: None },
     };
-    fixtures.lists.set(list_key(kind), vec![Ok(rows)]);
+    fixtures.set_section_list(PERSON, &kind, vec![Ok(rows)]);
     let mut stage = PersonStage::open(fixtures, cx);
     let row = (Role::Button, "Second Name");
     let calls = press_within_budget(&mut stage, row, "person-member", cx);
@@ -426,15 +426,15 @@ fn a_member_opens_their_page(cx: &mut TestAppContext) {
 fn a_section_that_left_ends_its_list(cx: &mut TestAppContext) {
     let kind = BridgePersonSectionKind::Works;
     let mut fixtures = fixtures(vec![section(kind.clone(), 8, 5)], Vec::new());
-    fixtures.lists.set(list_key(kind.clone()), vec![Ok(works(8, 5, false))]);
+    fixtures.set_section_list(PERSON, &kind, vec![Ok(works(8, 5, false))]);
     let mut stage = PersonStage::open(fixtures, cx);
-    let key = list_key(kind);
-    stage.people.set_list(key.clone(), vec![Ok(works(0, 0, false))]);
-    stage.people.answer_sections(PERSON, BridgePersonSections { sections: Vec::new() });
-    stage.people.answer_count(&key, Ok(BridgePeopleListCount { rows: 0, items: 0 }));
+    stage.people.set_section_list(PERSON, &kind, vec![Ok(works(0, 0, false))]);
+    stage.people.answer_listing(PERSON, listing(Vec::new()));
+    let count = BridgePeopleListCount { rows: 0, items: 0 };
+    stage.people.answer_count(&list_key(kind.clone()), Ok(count));
     stage.settle(cx);
     assert!(!named(&mut stage, "Works"));
-    stage.people.answer_window(&key, Err(failure()));
+    stage.people.answer_section_window(PERSON, &kind, Err(failure()));
     stage.settle(cx);
     assert_eq!(stage.take_error(), None);
     stage.close();
@@ -446,15 +446,14 @@ fn a_section_that_left_ends_its_list(cx: &mut TestAppContext) {
 fn a_section_that_counts_nothing_reads_its_list_once(cx: &mut TestAppContext) {
     let kind = BridgePersonSectionKind::Works;
     let mut fixtures = fixtures(vec![section(kind.clone(), 8, 5)], Vec::new());
-    fixtures.lists.set(list_key(kind.clone()), vec![Ok(works(8, 5, false))]);
+    fixtures.set_section_list(PERSON, &kind, vec![Ok(works(8, 5, false))]);
     let mut stage = PersonStage::open(fixtures, cx);
-    let key = list_key(kind);
-    stage.window_answers(key, works(0, 0, false), 0, cx);
+    stage.window_answers(kind, works(0, 0, false), 0, cx);
     assert_eq!(stage.calls("subscribe_person_listing_count").len(), 1);
     let words = stage.words();
     assert!(words.iter().any(|word| word == "Works"), "{words:?}");
     assert!(!words.iter().any(|word| word == "Work Title 0"), "{words:?}");
-    stage.people.answer_sections(PERSON, BridgePersonSections { sections: Vec::new() });
+    stage.people.answer_listing(PERSON, listing(Vec::new()));
     stage.settle(cx);
     assert!(!named(&mut stage, "Works"));
     stage.close();
@@ -465,8 +464,8 @@ fn works_below_bands(cx: &mut TestAppContext) -> PersonStage {
     let (bands, works_kind) = (BridgePersonSectionKind::MemberOf, BridgePersonSectionKind::Works);
     let sections = vec![section(bands.clone(), 2, 2), section(works_kind.clone(), 30, 20)];
     let mut fixtures = fixtures(sections, Vec::new());
-    fixtures.lists.set(list_key(bands), vec![Ok(members(0, 2))]);
-    fixtures.lists.set(list_key(works_kind), vec![Ok(works(30, 20, false))]);
+    fixtures.set_section_list(PERSON, &bands, vec![Ok(members(0, 2))]);
+    fixtures.set_section_list(PERSON, &works_kind, vec![Ok(works(30, 20, false))]);
     PersonStage::open(fixtures, cx)
 }
 
@@ -512,32 +511,32 @@ fn part_of(work: &BridgePersonWork, number: usize) -> BridgePersonWork {
 }
 
 /// A *Works* section of `count` works, whose first five fill `shown` rows.
-fn works_section(count: u64, shown: u64) -> BridgePersonSection {
+fn works_section(count: u64, shown: u64) -> BridgeListedSection {
     let kind = BridgePersonSectionKind::Works;
-    BridgePersonSection { kind, count, shown, most: 5, shows_see_all: count > 5 }
+    BridgeListedSection { most: 5, shows_see_all: count > 5, ..section(kind, count, shown) }
 }
 
 /// A *Members* section of `count` people, at most the five that the page shows of it.
-fn members_section(count: u64) -> BridgePersonSection {
+fn members_section(count: u64) -> BridgeListedSection {
     let kind = BridgePersonSectionKind::Members;
-    BridgePersonSection { kind, count, shown: count, most: 5, shows_see_all: false }
+    BridgeListedSection { most: 5, ..section(kind, count, count) }
 }
 
 /// The sections of a person with the section `works` above twenty bands.
-fn above_bands(works: BridgePersonSection) -> Vec<BridgePersonSection> {
+fn above_bands(works: BridgeListedSection) -> Vec<BridgeListedSection> {
     vec![works, section(BridgePersonSectionKind::MemberOf, 20, 20)]
 }
 
 /// The page of a person whose section `works` lists `rows`, above twenty bands.
 fn works_above_bands(
-    works: BridgePersonSection,
+    works: BridgeListedSection,
     rows: BridgePeopleListRows,
     cx: &mut TestAppContext,
 ) -> PersonStage {
-    let works_list = list_key(works.kind.clone());
+    let works_kind = works.kind.clone();
     let mut fixtures = fixtures(above_bands(works), Vec::new());
-    fixtures.lists.set(works_list, vec![Ok(rows)]);
-    fixtures.lists.set(list_key(BridgePersonSectionKind::MemberOf), vec![Ok(members(0, 20))]);
+    fixtures.set_section_list(PERSON, &works_kind, vec![Ok(rows)]);
+    fixtures.set_section_list(PERSON, &BridgePersonSectionKind::MemberOf, vec![Ok(members(0, 20))]);
     PersonStage::open(fixtures, cx)
 }
 
@@ -564,8 +563,8 @@ fn a_row_in_a_section_above_leaves_the_top_row_in_place(cx: &mut TestAppContext)
     assert!(stage.reported(works_kind.clone()).0 > 0);
     let before = stage.tops("Work Title ");
     let sections = vec![section(bands.clone(), 3, 3), section(works_kind, 30, 20)];
-    stage.people.answer_sections(PERSON, BridgePersonSections { sections });
-    stage.list_changed(list_key(bands), members(0, 3), 0, cx);
+    stage.people.answer_listing(PERSON, listing(sections));
+    stage.list_changed(bands, members(0, 3), 0, cx);
     assert_eq!(stage.tops("Work Title "), before);
     stage.close();
 }
@@ -578,7 +577,7 @@ fn a_row_that_arrives_above_in_its_section_leaves_the_top_row_in_place(cx: &mut 
     let before = stage.tops("Work Title ");
     let rows = below(works_from(100, 1), works(30, 20, false));
     stage.work.take();
-    stage.list_changed(list_key(kind), rows, 1, cx);
+    stage.list_changed(kind, rows, 1, cx);
     person_rows_arrive().check(&stage.work.take()).unwrap();
     assert_eq!(stage.tops("Work Title "), before);
     stage.close();
@@ -597,9 +596,9 @@ fn a_row_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place(
     assert_eq!(stage.reported(kind.clone()), (2, true));
     let before = stage.tops("Work Title ");
     let rows = showing(below(works_from(100, 1), works(3, 3, false)), 4);
-    stage.list_changed(list_key(kind), rows, 1, cx);
+    stage.list_changed(kind, rows, 1, cx);
     let sections = above_bands(works_section(4, 4));
-    stage.people.answer_sections(PERSON, BridgePersonSections { sections });
+    stage.people.answer_listing(PERSON, listing(sections));
     stage.settle(cx);
     assert_eq!(stage.tops("Work Title "), before);
     stage.close();
@@ -624,10 +623,10 @@ fn a_part_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_place(
     rows.insert(1, part_of(&rows[0], 1));
     stage.work.take();
     let rows = BridgePeopleListRows::PersonWorks { rows, shown: 4 };
-    stage.list_changed(list_key(kind), rows, 1, cx);
+    stage.list_changed(kind, rows, 1, cx);
     person_rows_arrive().check(&stage.work.take()).unwrap();
     let sections = above_bands(works_section(3, 4));
-    stage.people.answer_sections(PERSON, BridgePersonSections { sections });
+    stage.people.answer_listing(PERSON, listing(sections));
     stage.settle(cx);
     person_rows_arrive().check(&stage.work.take()).unwrap();
     assert_eq!(stage.tops("Work Title "), before);
@@ -648,10 +647,10 @@ fn a_work_with_parts_ahead_of_its_section_count_leaves_the_top_row_in_place(
     let top = stage.tops("Work Title ")[0].clone();
     let rows = showing(below(works_with_parts(100, 1, 4), seven), 17);
     stage.work.take();
-    stage.list_changed(list_key(kind), rows, 5, cx);
+    stage.list_changed(kind, rows, 5, cx);
     person_rows_reach_kept_row().check(&stage.work.take()).unwrap();
     let sections = above_bands(works_section(8, 17));
-    stage.people.answer_sections(PERSON, BridgePersonSections { sections });
+    stage.people.answer_listing(PERSON, listing(sections));
     stage.settle(cx);
     person_rows_arrive().check(&stage.work.take()).unwrap();
     assert_eq!(stage.tops("Work Title ")[0], top);
@@ -676,11 +675,11 @@ fn a_part_above_the_last_shown_row_leaves_the_top_row_in_place(cx: &mut TestAppC
     rows.insert(3, part_of(&rows[0], 3));
     let rows = BridgePeopleListRows::PersonWorks { rows, shown: 16 };
     let count = FakePeople::count_of(&rows);
-    let key = list_key(kind);
-    stage.window_answers(key.clone(), rows, 1, cx);
+    let key = list_key(kind.clone());
+    stage.window_answers(kind, rows, 1, cx);
     assert_eq!(stage.tops("Work Title "), before);
     let sections = above_bands(works_section(7, 16));
-    stage.people.answer_sections(PERSON, BridgePersonSections { sections });
+    stage.people.answer_listing(PERSON, listing(sections));
     stage.settle(cx);
     assert_eq!(stage.tops("Work Title "), before);
     stage.people.answer_count(&key, Ok(count));
@@ -704,10 +703,10 @@ fn a_member_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_plac
     let rows = below(members(200, 1), members(100, 3));
     let count = FakePeople::count_of(&rows);
     let key = list_key(kind.clone());
-    stage.window_answers(key.clone(), rows, 1, cx);
+    stage.window_answers(kind.clone(), rows, 1, cx);
     assert_eq!(stage.tops("Band Name "), before);
     let sections = above_bands(members_section(4));
-    stage.people.answer_sections(PERSON, BridgePersonSections { sections });
+    stage.people.answer_listing(PERSON, listing(sections));
     stage.settle(cx);
     assert_eq!(stage.tops("Band Name "), before);
     stage.people.answer_count(&key, Ok(count));
@@ -731,7 +730,7 @@ fn a_first_window_shorter_than_its_section_leaves_the_section_its_places(cx: &mu
     };
     let mut stage = works_above_bands(members_section(5), first, cx);
     let under = stage.tops("Member of");
-    stage.window_answers(list_key(kind), members(100, 5), 0, cx);
+    stage.window_answers(kind, members(100, 5), 0, cx);
     assert_eq!(stage.tops("Member of"), under);
     stage.close();
 }
@@ -743,15 +742,15 @@ fn a_member_that_leaves_before_the_count_leaves_no_blank_row(cx: &mut TestAppCon
     let before = stage.tops("Member of");
     let rows = stage.tops("Band Name ");
     let pitch = rows[1].1 - rows[0].1;
-    let key = list_key(kind);
-    stage.window_answers(key.clone(), members(100, 2), 0, cx);
+    let key = list_key(kind.clone());
+    stage.window_answers(kind, members(100, 2), 0, cx);
     let under = stage.tops("Member of");
     assert_eq!(under[0].1, before[0].1 - pitch);
     stage.people.answer_count(&key, Ok(FakePeople::count_of(&members(100, 2))));
     stage.settle(cx);
     assert_eq!(stage.tops("Member of"), under);
     let sections = above_bands(members_section(2));
-    stage.people.answer_sections(PERSON, BridgePersonSections { sections });
+    stage.people.answer_listing(PERSON, listing(sections));
     stage.settle(cx);
     assert_eq!(stage.tops("Member of"), under);
     stage.close();
@@ -762,11 +761,11 @@ fn the_last_member_that_leaves_before_the_sections_leaves_no_blank_row(cx: &mut 
     let kind = BridgePersonSectionKind::Members;
     let mut stage = works_above_bands(members_section(1), members(100, 1), cx);
     let before = stage.tops("Member of");
-    stage.window_answers(list_key(kind), members(0, 0), 0, cx);
+    stage.window_answers(kind, members(0, 0), 0, cx);
     let under = stage.tops("Member of");
     assert!(under[0].1 < before[0].1);
     let sections = above_bands(members_section(0));
-    stage.people.answer_sections(PERSON, BridgePersonSections { sections });
+    stage.people.answer_listing(PERSON, listing(sections));
     stage.settle(cx);
     assert_eq!(stage.tops("Member of"), under);
     stage.close();
@@ -782,10 +781,10 @@ fn a_section_stops_keeping_a_top_row_that_leaves_it(cx: &mut TestAppContext) {
     let report = format!("({:?}, ", list_key(kind.clone()));
     let reported = stage.calls("people_list_view.set_visible").len();
     let rows = below(works_from(100, 40), works(30, 20, false));
-    stage.list_changed(list_key(kind.clone()), rows, 40, cx);
+    stage.list_changed(kind.clone(), rows, 40, cx);
     let bands = section(BridgePersonSectionKind::MemberOf, 2, 2);
     let sections = vec![bands, section(kind, 70, 20)];
-    stage.people.answer_sections(PERSON, BridgePersonSections { sections });
+    stage.people.answer_listing(PERSON, listing(sections));
     stage.settle(cx);
     let reports = stage.calls("people_list_view.set_visible").split_off(reported);
     assert!(
@@ -801,8 +800,8 @@ fn the_section_with_the_top_row_alone_reports_that_it_keeps_it(cx: &mut TestAppC
         (BridgePersonSectionKind::Works, BridgePersonSectionKind::Albums);
     let sections = vec![section(works_kind.clone(), 30, 20), section(albums_kind.clone(), 40, 8)];
     let mut fixtures = fixtures(sections, Vec::new());
-    fixtures.lists.set(list_key(works_kind.clone()), vec![Ok(works(30, 20, false))]);
-    fixtures.lists.set(list_key(albums_kind.clone()), vec![Ok(albums(40))]);
+    fixtures.set_section_list(PERSON, &works_kind, vec![Ok(works(30, 20, false))]);
+    fixtures.set_section_list(PERSON, &albums_kind, vec![Ok(albums(40))]);
     let mut stage = PersonStage::open(fixtures, cx);
     scroll_into_works(&mut stage, 17, cx);
     assert!(stage.reported(works_kind).1);
@@ -815,20 +814,20 @@ fn works_between_bands_and_members(cx: &mut TestAppContext) -> PersonStage {
     let (bands, works_kind) = (BridgePersonSectionKind::MemberOf, BridgePersonSectionKind::Works);
     let members_kind = BridgePersonSectionKind::Members;
     let mut fixtures = fixtures(bands_works_members(2, 8).sections, Vec::new());
-    fixtures.lists.set(list_key(bands), vec![Ok(members(0, 2))]);
-    fixtures.lists.set(list_key(works_kind), vec![Ok(works(8, 8, false))]);
-    fixtures.lists.set(list_key(members_kind), vec![Ok(members(200, 30))]);
+    fixtures.set_section_list(PERSON, &bands, vec![Ok(members(0, 2))]);
+    fixtures.set_section_list(PERSON, &works_kind, vec![Ok(works(8, 8, false))]);
+    fixtures.set_section_list(PERSON, &members_kind, vec![Ok(members(200, 30))]);
     PersonStage::open(fixtures, cx)
 }
 
 /// The sections of [`works_between_bands_and_members`] with `bands` bands and `works` works.
-fn bands_works_members(bands: u64, works: u64) -> BridgePersonSections {
+fn bands_works_members(bands: u64, works: u64) -> BridgePersonListing {
     let sections = vec![
         section(BridgePersonSectionKind::MemberOf, bands, bands),
         section(BridgePersonSectionKind::Works, works, works),
         section(BridgePersonSectionKind::Members, 30, 30),
     ];
-    BridgePersonSections { sections }
+    listing(sections)
 }
 
 #[gpui::test]
@@ -842,8 +841,8 @@ fn the_header_at_the_top_stays_as_a_row_arrives(cx: &mut TestAppContext) {
     // The header is on top, so no section keeps a top row, and core moves no window.
     assert!(!stage.reported(kind.clone()).1);
     stage.work.take();
-    stage.people.answer_sections(PERSON, bands_works_members(3, 8));
-    stage.list_changed(list_key(kind), below(members(100, 1), members(0, 2)), 0, cx);
+    stage.people.answer_listing(PERSON, bands_works_members(3, 8));
+    stage.list_changed(kind, below(members(100, 1), members(0, 2)), 0, cx);
     person_section_gains_row().check(&stage.work.take()).unwrap();
     assert_eq!(stage.tops("Person Name")[0], name);
     assert_eq!(stage.tops("Member of"), heading);
@@ -861,9 +860,9 @@ fn a_row_that_arrives_first_shows_under_the_heading_at_the_top(cx: &mut TestAppC
     let first = stage.tops("Work Title ")[0].clone();
     assert_eq!(first.0, "Work Title 0");
     stage.work.take();
-    stage.people.answer_sections(PERSON, bands_works_members(2, 9));
+    stage.people.answer_listing(PERSON, bands_works_members(2, 9));
     let rows = showing(below(works_from(100, 1), works(8, 8, false)), 9);
-    stage.list_changed(list_key(kind), rows, 0, cx);
+    stage.list_changed(kind, rows, 0, cx);
     person_section_gains_row().check(&stage.work.take()).unwrap();
     assert_eq!(stage.tops("Work Title ")[0], ("Work Title 100".to_owned(), first.1));
     stage.close();
@@ -909,7 +908,7 @@ fn works_leave_from_the_top(on_top: Option<usize>, cx: &mut TestAppContext) {
         section(BridgePersonSectionKind::Members, 30, 30),
     ];
     stage.work.take();
-    stage.people.answer_sections(PERSON, BridgePersonSections { sections });
+    stage.people.answer_listing(PERSON, listing(sections));
     stage.settle(cx);
     person_section_leaves().check(&stage.work.take()).unwrap();
     assert_eq!(stage.tops(&member), [(member.clone(), before - height)]);
@@ -922,8 +921,8 @@ fn a_row_pushed_past_its_sections_end_leaves_the_page_there(cx: &mut TestAppCont
     let (kind, members_kind) = (BridgePersonSectionKind::Works, BridgePersonSectionKind::Members);
     let sections = vec![section(kind.clone(), 30, 8), section(members_kind.clone(), 30, 30)];
     let mut fixtures = fixtures(sections, Vec::new());
-    fixtures.lists.set(list_key(kind.clone()), vec![Ok(works(30, 8, false))]);
-    fixtures.lists.set(list_key(members_kind), vec![Ok(members(200, 30))]);
+    fixtures.set_section_list(PERSON, &kind, vec![Ok(works(30, 8, false))]);
+    fixtures.set_section_list(PERSON, &members_kind, vec![Ok(members(200, 30))]);
     let mut stage = PersonStage::open(fixtures, cx);
     stage.show_errors();
     // The last row the page shows of the works is on top.
@@ -935,7 +934,7 @@ fn a_row_pushed_past_its_sections_end_leaves_the_page_there(cx: &mut TestAppCont
     let members_heading = stage.tops("Members");
     stage.work.take();
     let rows = showing(below(works_from(100, 1), works(30, 8, false)), 8);
-    stage.list_changed(list_key(kind), rows, 1, cx);
+    stage.list_changed(kind, rows, 1, cx);
     person_row_leaves_preview().check(&stage.work.take()).unwrap();
     assert_eq!(stage.tops("Work Title ").pop(), Some(("Work Title 6".to_owned(), last.1)));
     assert_eq!(stage.tops("Members"), members_heading);
@@ -948,11 +947,10 @@ fn a_row_pushed_past_its_sections_end_leaves_the_page_there(cx: &mut TestAppCont
 fn each_failure_after_the_rows_shows(cx: &mut TestAppContext) {
     let kind = BridgePersonSectionKind::Works;
     let mut fixtures = fixtures(vec![section(kind.clone(), 8, 5)], Vec::new());
-    fixtures.lists.set(list_key(kind.clone()), vec![Ok(works(8, 5, false))]);
+    fixtures.set_section_list(PERSON, &kind, vec![Ok(works(8, 5, false))]);
     let mut stage = PersonStage::open(fixtures, cx);
-    let key = list_key(kind);
     for _ in 0..2 {
-        stage.people.answer_window(&key, Err(failure()));
+        stage.people.answer_section_window(PERSON, &kind, Err(failure()));
         stage.settle(cx);
         assert!(stage.take_error().is_some());
     }

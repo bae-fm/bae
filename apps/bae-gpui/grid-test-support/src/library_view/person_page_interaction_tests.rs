@@ -1,10 +1,10 @@
 //! A person's page opened in place in the Library or picked beside a list of people, and Back
 //! from it.
 
-use bae_gpui_app_host::people_fixtures::{add_person, head, section, section_key, works, PERSON};
+use bae_gpui_app_host::people_fixtures::{add_person, head, section, works, PERSON};
 use bae_gpui_bae_kit::{
-    BridgeMembershipDiscogsPages, BridgeOtherName, BridgePeopleListRows, BridgePersonHead,
-    BridgePersonMember, BridgePersonSection, BridgePersonSectionKind,
+    BridgeListedSection, BridgeMembershipDiscogsPages, BridgeOtherName, BridgePeopleListRows,
+    BridgePersonHead, BridgePersonMember, BridgePersonSectionKind,
 };
 use bae_gpui_fake_core::FakePeopleFixtures;
 use bae_gpui_services::ui_store::LibraryBrowserMode;
@@ -17,13 +17,13 @@ use super::stage::{numbered_album, Fixture, LibraryStage};
 fn people_with(
     person_id: &str,
     name: &str,
-    section: BridgePersonSection,
+    section: BridgeListedSection,
     rows: BridgePeopleListRows,
 ) -> FakePeopleFixtures {
     let mut people = FakePeopleFixtures::default();
-    let key = section_key(person_id, section.kind.clone());
+    let kind = section.kind.clone();
     add_person(&mut people, person_id, name, vec![section], Vec::new());
-    people.lists.set(key, vec![Ok(rows)]);
+    people.set_section_list(person_id, &kind, vec![Ok(rows)]);
     people
 }
 

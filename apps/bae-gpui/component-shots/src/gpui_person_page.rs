@@ -7,9 +7,9 @@ use bae_gpui_bae_kit::{
     theme::{GpuiWindowTheme, ThemeSize, ThemeSpace},
     BridgeAlbum, BridgeAlbumAppearance, BridgeCoverImageSource, BridgeCreditLine, BridgeCreditRole,
     BridgeCreditedName, BridgeImageRef, BridgeLibraryImageType, BridgeLinkSite,
-    BridgeMembershipDiscogsPages, BridgeOtherName, BridgePeopleListRows, BridgePersonBio,
-    BridgePersonHead, BridgePersonMember, BridgePersonRoleKey, BridgePersonSection,
-    BridgePersonSectionKind, BridgePersonSections, BridgePersonShownText, BridgePersonSource,
+    BridgeListedSection, BridgeMembershipDiscogsPages, BridgeOtherName, BridgePeopleListRows,
+    BridgePersonBio, BridgePersonHead, BridgePersonListing, BridgePersonMember,
+    BridgePersonRoleKey, BridgePersonSectionKind, BridgePersonShownText, BridgePersonSource,
     BridgePersonWork, BridgePictureFit, BridgeTermLabel, BridgeWebLink, BridgeWorkSummary,
     RecordingBugReporter,
 };
@@ -17,8 +17,7 @@ use bae_gpui_bae_kit_services::{ImageContent, ImageStore, Library, PreparedLibra
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
 use bae_gpui_fake_core::{
-    section_key, FakeBridgeHost, FakeImages, FakeLibrary, FakePeople, FakePeopleFixtures,
-    OwedAnswers,
+    FakeBridgeHost, FakeImages, FakeLibrary, FakePeople, FakePeopleFixtures, OwedAnswers,
 };
 use bae_gpui_library_browse::{
     GpuiArtistAlbumGrid, GpuiPersonPage, LibraryPagePlace, LibraryPageServices, PersonPageActions,
@@ -300,18 +299,22 @@ fn fixtures(state: State, images: &FakeImages, scale: f32) -> FakePeopleFixtures
 
     let sections = sections(state, images, scale, &mut fixtures);
     for tiles in 1..=12 {
-        let sections = BridgePersonSections { sections: sections.clone() };
-        fixtures.sections.set((PERSON.into(), tiles), vec![Ok(sections)]);
+        let listing = BridgePersonListing { sections: sections.clone(), notice: None };
+        fixtures.listings.set((PERSON.into(), tiles), vec![Ok(listing)]);
     }
     fixtures
 }
 
-fn key(section: &BridgePersonSectionKind) -> String {
-    section_key(PERSON, section)
-}
-
-fn section(kind: BridgePersonSectionKind, count: u64) -> BridgePersonSection {
-    BridgePersonSection { kind, count, shown: count, most: count, shows_see_all: false }
+fn section(kind: BridgePersonSectionKind, count: u64) -> BridgeListedSection {
+    BridgeListedSection {
+        kind,
+        count,
+        held: count,
+        shown: count,
+        most: count,
+        shows_see_all: false,
+        discogs_page: None,
+    }
 }
 
 fn sections(
@@ -319,7 +322,7 @@ fn sections(
     images: &FakeImages,
     scale: f32,
     fixtures: &mut FakePeopleFixtures,
-) -> Vec<BridgePersonSection> {
+) -> Vec<BridgeListedSection> {
     match state {
         State::AlbumsAndARole => {
             let albums = BridgePersonSectionKind::Albums;
@@ -344,7 +347,7 @@ fn sections(
                     })
                     .collect::<Vec<_>>();
                 let rows = BridgePeopleListRows::Albums { count: rows.len() as u64, rows };
-                fixtures.lists.set(key(kind), vec![Ok(rows)]);
+                fixtures.set_section_list(PERSON, kind, vec![Ok(rows)]);
             };
             tiles(
                 fixtures,
@@ -376,7 +379,7 @@ fn sections(
                     member("The Low Hours", "Voice and piano", false),
                 ],
             };
-            fixtures.lists.set(key(&kind), vec![Ok(rows)]);
+            fixtures.set_section_list(PERSON, &kind, vec![Ok(rows)]);
             vec![section(kind, 2)]
         }
         State::SectionHeadingHeld => {
@@ -411,7 +414,7 @@ fn sections(
                 })
                 .collect();
             let rows = BridgePeopleListRows::PersonWorks { rows, shown: 8 };
-            fixtures.lists.set(key(&kind), vec![Ok(rows)]);
+            fixtures.set_section_list(PERSON, &kind, vec![Ok(rows)]);
             vec![section(kind, 8)]
         }
         State::OtherNames | State::DiscogsNotice | State::NoPicture | State::MenuOpen => Vec::new(),

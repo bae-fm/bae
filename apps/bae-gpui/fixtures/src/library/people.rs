@@ -7,9 +7,9 @@ use bae_gpui_bae_kit::{
     BridgeLackedItem, BridgeLinkSite, BridgeLinkedRecord, BridgeListedAlbum, BridgeListedRows,
     BridgeListedSection, BridgeListedWork, BridgeListsNotice, BridgeLookupCatalog,
     BridgeMembershipDiscogsPages, BridgeOtherName, BridgePeopleListRows, BridgePersonBio,
-    BridgePersonHead, BridgePersonListing, BridgePersonListingView, BridgePersonMember,
-    BridgePersonRoleKey, BridgePersonSectionKind, BridgePersonShownText, BridgePersonSource,
-    BridgePersonWork, BridgeTermLabel, BridgeWebLink, BridgeWorkSummary,
+    BridgePersonHead, BridgePersonListing, BridgePersonMember, BridgePersonRoleKey,
+    BridgePersonSectionKind, BridgePersonShownText, BridgePersonSource, BridgePersonWork,
+    BridgeTermLabel, BridgeWebLink, BridgeWorkSummary,
 };
 use bae_gpui_fake_core::{section_key, FakeLibrary, FakePeopleFixtures};
 
@@ -598,13 +598,11 @@ fn page(person: &Person) -> FakePeopleFixtures {
         fixtures.listings.set((id.clone(), tiles), vec![Ok(listing.clone())]);
     }
     for section in &person.sections {
-        let key = section_key(&id, &section.kind);
         if section.lacked.is_empty() {
-            fixtures.lists.set(key, vec![Ok(section.rows.clone())]);
+            fixtures.set_section_list(&id, &section.kind, vec![Ok(section.rows.clone())]);
         } else {
             let rows = listed_rows(person, section);
-            let view = BridgePersonListingView { start: 0, rows, top_row_moved_by: 0 };
-            fixtures.listed.set(key, vec![Ok(view)]);
+            fixtures.listed.set(section_key(&id, &section.kind), vec![Ok(rows)]);
         }
     }
     fixtures
@@ -641,9 +639,10 @@ fn listed_rows(person: &Person, section: &Section) -> BridgeListedRows {
         BridgePeopleListRows::Albums { rows, .. } => {
             let held = rows.into_iter().map(|album| BridgeListedAlbum::Held { album });
             let lacked = lacked.map(|item| BridgeListedAlbum::Lacked { item });
+            let rows: Vec<_> = held.chain(lacked).collect();
             BridgeListedRows::Albums {
-                rows: held.chain(lacked).collect(),
-                count: section.count,
+                count: rows.len() as u64,
+                rows,
                 discogs_page: albums_discogs_page(person, section),
             }
         }

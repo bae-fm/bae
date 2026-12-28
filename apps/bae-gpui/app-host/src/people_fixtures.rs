@@ -3,9 +3,9 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeDurationClock, BridgeImageRef, BridgeLibraryImageType, BridgeListedTrack,
-    BridgePeopleListRows, BridgePersonHead, BridgePersonSection, BridgePersonSectionKind,
-    BridgePersonSections, BridgePersonShownText, BridgePersonWork, BridgeReleaseName,
+    BridgeDurationClock, BridgeImageRef, BridgeLibraryImageType, BridgeListedSection,
+    BridgeListedTrack, BridgePeopleListRows, BridgePersonHead, BridgePersonListing,
+    BridgePersonSectionKind, BridgePersonShownText, BridgePersonWork, BridgeReleaseName,
     BridgeTrackDisplay, BridgeTrackRating, BridgeTrackRow, BridgeWebLink, BridgeWorkReleaseSummary,
     BridgeWorkSections, BridgeWorkSummary,
 };
@@ -17,8 +17,21 @@ pub const PERSON: &str = "person-1";
 
 /// A section of `count`, of which the page shows the first `shown`, `shown` its most too: a test
 /// whose section can show more gives `most` itself.
-pub fn section(kind: BridgePersonSectionKind, count: u64, shown: u64) -> BridgePersonSection {
-    BridgePersonSection { kind, count, shown, most: shown, shows_see_all: count > shown }
+pub fn section(kind: BridgePersonSectionKind, count: u64, shown: u64) -> BridgeListedSection {
+    BridgeListedSection {
+        kind,
+        count,
+        held: count,
+        shown,
+        most: shown,
+        shows_see_all: count > shown,
+        discogs_page: None,
+    }
+}
+
+/// The listing of a page with `sections`, whose lists are saved whole.
+pub fn listing(sections: Vec<BridgeListedSection>) -> BridgePersonListing {
+    BridgePersonListing { sections, notice: None }
 }
 
 pub fn head(person_id: &str, name: &str) -> BridgePersonHead {
@@ -34,7 +47,7 @@ pub fn head(person_id: &str, name: &str) -> BridgePersonHead {
 
 /// A library that holds [`PERSON`] with `sections` and `links`, and answers any count of tiles.
 pub fn fixtures(
-    sections: Vec<BridgePersonSection>,
+    sections: Vec<BridgeListedSection>,
     links: Vec<BridgeWebLink>,
 ) -> FakePeopleFixtures {
     let mut fixtures = FakePeopleFixtures::default();
@@ -46,15 +59,15 @@ pub fn add_person(
     fixtures: &mut FakePeopleFixtures,
     person_id: &str,
     name: &str,
-    sections: Vec<BridgePersonSection>,
+    sections: Vec<BridgeListedSection>,
     links: Vec<BridgeWebLink>,
 ) {
     fixtures.head.set(person_id.into(), vec![Ok(Some(head(person_id, name)))]);
     let text = BridgePersonShownText { bio: None, links: Some(links), discogs_page: None };
     fixtures.shown_text.set((person_id.into(), "en-US".into()), vec![Ok(text)]);
     for tiles in 1..=12 {
-        let sections = BridgePersonSections { sections: sections.clone() };
-        fixtures.sections.set((person_id.into(), tiles), vec![Ok(sections)]);
+        let listing = listing(sections.clone());
+        fixtures.listings.set((person_id.into(), tiles), vec![Ok(listing)]);
     }
 }
 

@@ -11024,6 +11024,7 @@
   "row-gpui-person-pictures",
   "row-gpui-person-merge",
   "row-gpui-errors",
+  "row-gpui-person-lists",
   "canvas-key-gpui-search",
   "needs-gpui-search",
   "row-gpui-search",
@@ -13154,6 +13155,15 @@
    "w": 240,
    "x": 0,
    "y": 15700
+  },
+  "row-gpui-person-lists": {
+   "kind": "title1",
+   "maxW": 5040,
+   "page": "gpui-library",
+   "text": "Person page: the catalogs' lists",
+   "w": 240,
+   "x": 0,
+   "y": 16860
   },
   "canvas-key-gpui-search": {
    "bold": true,

@@ -20,8 +20,6 @@ struct Answers {
     bytes: BTreeMap<RecordedCall, Bytes>,
     /// What a picture answers at a size that `bytes` has no answer for, by its source.
     at_every_size: BTreeMap<String, Bytes>,
-    /// The covers that the catalogs serve, by address.
-    catalog_covers: BTreeMap<String, Vec<u8>>,
     /// The catalogs' pictures that never arrive.
     never_arriving: BTreeSet<String>,
     /// The single reads that never answer, of pictures that other reads are answered for.
@@ -89,7 +87,7 @@ impl FakeImages {
 
     /// Serves `bytes` at `url` as the cover a catalog has of an album the library lacks.
     pub fn answer_catalog_cover(&self, url: &str, bytes: Vec<u8>) {
-        self.answers.lock().unwrap().catalog_covers.insert(url.to_owned(), bytes);
+        self.answers.lock().unwrap().bytes.insert(catalog_cover_call(url), Ok(Some(bytes)));
     }
 
     pub fn answer_levels(&self, source: &BridgeCoverImageSource, answer: Levels) {
@@ -150,7 +148,7 @@ fn image_call(content: &ImageContent, slot: BridgePictureSlot) -> RecordedCall {
     use BridgeCoverImageSource::*;
     match content {
         ImageContent::Avatar { member, .. } => RecordedCall::new("avatar", member),
-        ImageContent::CatalogCover { url } => RecordedCall::new("fetch_catalog_cover_bytes", url),
+        ImageContent::CatalogCover { url } => catalog_cover_call(url),
         ImageContent::Picture(Library { image }) => {
             RecordedCall::new("fetch_library_image_bytes", &format!("{image:?}, {slot:?}"))
         }
@@ -165,6 +163,11 @@ fn image_call(content: &ImageContent, slot: BridgePictureSlot) -> RecordedCall {
             RecordedCall::new("picture", &format!("{source:?}, {slot:?}"))
         }
     }
+}
+
+/// The read of a catalog's cover, which the catalog serves at one size.
+fn catalog_cover_call(url: &str) -> RecordedCall {
+    RecordedCall::new("fetch_catalog_cover_bytes", url)
 }
 
 fn levels_call(source: &BridgeCoverImageSource) -> RecordedCall {
@@ -223,14 +226,8 @@ impl ImageCore for FakeImages {
         self.bytes(RecordedCall::new("avatar", &member)).await
     }
 
-    /// An address that [`FakeImages::answer_catalog_cover`] gave no cover serves no image, so
-    /// its album shows the plain tile.
     async fn fetch_catalog_cover_bytes(self: &Arc<Self>, url: String) -> Bytes {
-        self.line
-            .image("fetch_catalog_cover_bytes", &url, || {
-                Ok(self.answers.lock().unwrap().catalog_covers.get(&url).cloned())
-            })
-            .await
+        self.bytes(catalog_cover_call(&url)).await
     }
 
     async fn picture_tiles(self: &Arc<Self>, source: BridgeCoverImageSource) -> Levels {

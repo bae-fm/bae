@@ -9,8 +9,7 @@ use bae_gpui_work_budgets::person_rows_arrive;
 use gpui::{Pixels, TestAppContext};
 
 use super::person_stage::{
-    albums, albums_from, below, cover, fixtures, list_key, section, works, works_from, PersonStage,
-    PERSON,
+    albums, albums_from, below, cover, fixtures, section, works, works_from, PersonStage, PERSON,
 };
 
 /// Core caps neither a person's work count nor their credits, so the whole list of a prolific
@@ -21,7 +20,7 @@ fn loads_only_near_the_viewport(cx: &mut TestAppContext) {
     let count = 5_000;
     let kind = BridgePersonSectionKind::Works;
     let mut fixtures = fixtures(vec![section(kind.clone(), count as u64, 5)], Vec::new());
-    fixtures.lists.set(list_key(kind.clone()), vec![Ok(works(count, 5, true))]);
+    fixtures.set_section_list(PERSON, &kind, vec![Ok(works(count, 5, true))]);
     let pixels = ImageStore::<FakeImages>::pixel_width(ThemeSize::ROW_ARTWORK.into(), 1.);
     let covers = |images: &FakeImages| {
         for number in 0..count {
@@ -53,7 +52,7 @@ fn see_all_in_the_middle(
     cx: &mut TestAppContext,
 ) -> PersonStage {
     let mut fixtures = fixtures(vec![section(kind.clone(), 60, 4)], Vec::new());
-    fixtures.lists.set(list_key(kind.clone()), vec![Ok(rows)]);
+    fixtures.set_section_list(PERSON, &kind, vec![Ok(rows)]);
     let mut stage = PersonStage::open(fixtures, cx);
     let see_all = PersonSeeAll { person_id: PERSON.into(), section: kind };
     stage.browse.session().update(cx, |session, cx| session.open_see_all(see_all, cx));
@@ -82,7 +81,7 @@ fn arrive_above(
     assert!(top > 0, "the list is scrolled past its first row");
     let before = stage.tops(prefix);
     stage.work.take();
-    stage.list_changed(list_key(kind), rows, arrived as i64, cx);
+    stage.list_changed(kind, rows, arrived as i64, cx);
     person_rows_arrive().check(&stage.work.take()).unwrap();
     assert_eq!(stage.tops(prefix), before);
 }

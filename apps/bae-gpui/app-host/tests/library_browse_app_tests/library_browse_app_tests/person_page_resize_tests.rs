@@ -5,7 +5,7 @@ use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_work_budgets::person_drag;
 use gpui::{px, size, TestAppContext};
 
-use super::person_stage::{albums, fixtures, list_key, section, PersonStage};
+use super::person_stage::{albums, fixtures, section, PersonStage, PERSON};
 
 /// How far the window narrows, a point at a time.
 const STEPS: usize = 30;
@@ -13,7 +13,7 @@ const STEPS: usize = 30;
 fn stage(cx: &mut TestAppContext) -> PersonStage {
     let kind = BridgePersonSectionKind::Albums;
     let mut fixtures = fixtures(vec![section(kind.clone(), 40, 12)], Vec::new());
-    fixtures.lists.set(list_key(kind), vec![Ok(albums(40))]);
+    fixtures.set_section_list(PERSON, &kind, vec![Ok(albums(40))]);
     PersonStage::open(fixtures, cx)
 }
 

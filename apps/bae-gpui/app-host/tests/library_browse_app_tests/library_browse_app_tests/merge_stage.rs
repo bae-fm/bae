@@ -6,10 +6,10 @@ use std::time::Duration;
 use bae_gpui_bae_kit::{
     BridgeArtistSearchResult, BridgeExistingPerson, BridgeMergeCandidate, BridgeMergePerson,
     BridgeMergePreview, BridgeMergeSection, BridgeMergedPage, BridgePeopleList,
-    BridgePeopleListRows, BridgePersonSectionKind,
+    BridgePeopleListRows, BridgePeopleListView, BridgePersonSectionKind,
 };
 use bae_gpui_bae_kit_views::shot_elements::{Role, Semantics};
-use bae_gpui_fake_core::FakePeopleFixtures;
+use bae_gpui_fake_core::{FakePeople, FakePeopleFixtures};
 use gpui::TestAppContext;
 
 use super::person_stage::{fixtures, head, PersonStage, PERSON};
@@ -56,7 +56,12 @@ pub(super) fn found_more(
     moved_by: i64,
     cx: &mut TestAppContext,
 ) {
-    stage.list_changed(merge_key(text), rows(found), moved_by, cx);
+    let (key, rows) = (merge_key(text), rows(found));
+    stage.people.answer_count(&key, Ok(FakePeople::count_of(&rows)));
+    stage.people.set_list(key.clone(), vec![Ok(rows.clone())]);
+    let view = BridgePeopleListView { start: 0, rows, top_row_moved_by: moved_by };
+    stage.people.answer_window(&key, Ok(view));
+    stage.settle(cx);
 }
 
 /// What the finder finds for `text`.

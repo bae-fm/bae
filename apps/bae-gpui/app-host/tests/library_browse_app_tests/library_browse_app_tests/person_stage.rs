@@ -43,7 +43,8 @@ use gpui::{
 };
 
 pub(super) use bae_gpui_app_host::people_fixtures::{
-    add_person, cover, fixtures, head, list_key, section, showing, works, works_from, PERSON,
+    add_person, cover, fixtures, head, list_key, listing, section, showing, works, works_from,
+    PERSON,
 };
 
 use crate::{
@@ -463,31 +464,31 @@ impl PersonStage {
         (first.parse().expect("a position"), report.ends_with(", keeps"))
     }
 
-    /// The list of key `key` now has `rows`, which its live count and window hear, and core
-    /// says it moved the top row of the screen `moved_by` rows further down.
+    /// The list of the section `kind` now has `rows`, which its live count and window hear, and
+    /// core says it moved the top row of the screen `moved_by` rows further down.
     pub(super) fn list_changed(
         &mut self,
-        key: String,
+        kind: BridgePersonSectionKind,
         rows: BridgePeopleListRows,
         moved_by: i64,
         cx: &TestAppContext,
     ) {
-        self.people.answer_count(&key, Ok(FakePeople::count_of(&rows)));
-        self.window_answers(key, rows, moved_by, cx);
+        self.people.answer_count(&list_key(kind.clone()), Ok(FakePeople::count_of(&rows)));
+        self.window_answers(kind, rows, moved_by, cx);
     }
 
-    /// The window of the list of key `key` answers `rows`, its top row moved `moved_by` rows
-    /// further down, while its count does not answer yet.
+    /// The window of the list of the section `kind` answers `rows`, its top row moved
+    /// `moved_by` rows further down, while its count does not answer yet.
     pub(super) fn window_answers(
         &mut self,
-        key: String,
+        kind: BridgePersonSectionKind,
         rows: BridgePeopleListRows,
         moved_by: i64,
         cx: &TestAppContext,
     ) {
-        self.people.set_list(key.clone(), vec![Ok(rows.clone())]);
+        self.people.set_section_list(PERSON, &kind, vec![Ok(rows.clone())]);
         let view = BridgePeopleListView { start: 0, rows, top_row_moved_by: moved_by };
-        self.people.answer_window(&key, Ok(view));
+        self.people.answer_section_window(PERSON, &kind, Ok(view));
         self.settle(cx);
     }
 

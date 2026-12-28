@@ -12,7 +12,7 @@ use gpui::TestAppContext;
 
 use super::{
     person_edit_stage::{editor_fixtures, kept_pictures, open_editor},
-    person_stage::{fixtures, list_key, section, PersonStage, PERSON},
+    person_stage::{fixtures, section, PersonStage, PERSON},
 };
 
 const PAGE: &str = "https://www.discogs.com/artist/1";
@@ -50,7 +50,7 @@ fn members_stage(
         .collect::<Vec<_>>();
     let count = rows.len() as u64;
     let rows = BridgePeopleListRows::PersonMembers { rows, count, discogs_pages };
-    fixtures.lists.set(list_key(kind), vec![Ok(rows)]);
+    fixtures.set_section_list(PERSON, &kind, vec![Ok(rows)]);
     PersonStage::open(fixtures, cx)
 }
 

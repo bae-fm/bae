@@ -8,11 +8,12 @@ use bae_gpui_app_host::people_fixtures::work_summary;
 use bae_gpui_bae_kit::{
     bridge_discogs_data_notice, BridgeLackedItem, BridgeListedAlbum, BridgeListedRows,
     BridgeListedSection, BridgeListedWork, BridgeListsNotice, BridgePeopleListRows,
-    BridgePersonListing, BridgePersonListingView, BridgePersonSectionKind,
+    BridgePersonListing, BridgePersonSectionKind,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_fake_core::FakePeopleFixtures;
 use bae_gpui_services::ui_store::LibraryPage;
+use bae_gpui_work_budgets::person_press;
 use gpui::TestAppContext;
 
 use super::person_stage::{albums, fixtures, list_key, works_from, PersonStage, PERSON};
@@ -34,7 +35,10 @@ fn lacked(id: &str, title: &str, year: Option<u32>, credit: Option<&str>) -> Bri
 
 /// The listing of a page with four albums, one of which the library lacks, of which the page
 /// shows the first `albums_shown`, and three works, one of which it lacks.
-fn listing(albums_shown: u64, notice: Option<BridgeListsNotice>) -> BridgePersonListing {
+fn listing_with_notice(
+    albums_shown: u64,
+    notice: Option<BridgeListsNotice>,
+) -> BridgePersonListing {
     let section = |kind, count, shown| BridgeListedSection {
         kind,
         count,
@@ -55,7 +59,7 @@ fn listing(albums_shown: u64, notice: Option<BridgeListsNotice>) -> BridgePerson
 fn listed_fixtures(albums_shown: u64) -> FakePeopleFixtures {
     let mut fixtures = fixtures(Vec::new(), Vec::new());
     for tiles in 1..=12 {
-        let listing = listing(albums_shown, None);
+        let listing = listing_with_notice(albums_shown, None);
         fixtures.listings.set((PERSON.into(), tiles), vec![Ok(listing)]);
     }
     let BridgePeopleListRows::Albums { rows: held, .. } = albums(3) else {
@@ -67,8 +71,7 @@ fn listed_fixtures(albums_shown: u64) -> FakePeopleFixtures {
     rows.push(BridgeListedAlbum::Lacked { item });
     let discogs_page = Some(DISCOGS_PAGE.parse().expect("a valid address"));
     let rows = BridgeListedRows::Albums { rows, count: 4, discogs_page };
-    let view = BridgePersonListingView { start: 0, rows, top_row_moved_by: 0 };
-    fixtures.listed.set(list_key(BridgePersonSectionKind::Albums), vec![Ok(view)]);
+    fixtures.listed.set(list_key(BridgePersonSectionKind::Albums), vec![Ok(rows)]);
 
     let BridgePeopleListRows::PersonWorks { rows: credited, .. } = works_from(0, 1) else {
         unreachable!("works_from gives works")
@@ -80,8 +83,7 @@ fn listed_fixtures(albums_shown: u64) -> FakePeopleFixtures {
     let item = lacked("lacked-work", "Lacked Work", None, Some("Person Name"));
     rows.push(BridgeListedWork::Lacked { item });
     let rows = BridgeListedRows::Works { rows, shown: 3 };
-    let view = BridgePersonListingView { start: 0, rows, top_row_moved_by: 0 };
-    fixtures.listed.set(list_key(BridgePersonSectionKind::Works), vec![Ok(view)]);
+    fixtures.listed.set(list_key(BridgePersonSectionKind::Works), vec![Ok(rows)]);
     fixtures
 }
 
@@ -142,33 +144,46 @@ fn a_catalogued_work_opens(cx: &mut TestAppContext) {
         .iter()
         .find(|name| name.starts_with("Catalogued Work"))
         .unwrap_or_else(|| panic!("no catalogued work among {buttons:?}"));
-    stage.press(Role::Button, name, cx);
+    stage.click_within(Role::Button, name, person_press("person-catalogued-work"), cx);
     let shown = stage.browse.ui.read_with(cx, |ui, _| ui.library_pages().last().cloned());
     assert_eq!(shown, Some(LibraryPage::Work("work-catalogued".into())));
     stage.close();
 }
 
-#[gpui::test]
-fn the_notice_shows(cx: &mut TestAppContext) {
-    let notices = [
-        (BridgeListsNotice::Fetching, "Fetching more albums and works"),
-        (BridgeListsNotice::Unreachable, "bae cannot reach MusicBrainz or Discogs"),
-        (BridgeListsNotice::NoRecord, "bae has no MusicBrainz or Discogs record"),
-    ];
+/// Checks that the page has the line that starts with `start` while its lists have `notice`, and
+/// not while they have none.
+fn shows_notice(notice: BridgeListsNotice, start: &str, cx: &mut TestAppContext) {
     let mut stage = PersonStage::open(listed_fixtures(4), cx);
-    let says = |stage: &mut PersonStage, start: &str| {
-        stage.words().iter().any(|word| word.starts_with(start))
-    };
-    for (notice, start) in notices {
-        assert!(!says(&mut stage, start));
-        stage.people.answer_listing(PERSON, listing(4, Some(notice)));
-        stage.settle(cx);
-        assert!(says(&mut stage, start), "{notice:?}: {:?}", stage.words());
-        stage.people.answer_listing(PERSON, listing(4, None));
-        stage.settle(cx);
-        assert!(!says(&mut stage, start));
-    }
+    let says = |stage: &mut PersonStage| stage.words().iter().any(|word| word.starts_with(start));
+    assert!(!says(&mut stage));
+    stage.people.answer_listing(PERSON, listing_with_notice(4, Some(notice)));
+    stage.settle(cx);
+    assert!(says(&mut stage), "{:?}", stage.words());
+    stage.people.answer_listing(PERSON, listing_with_notice(4, None));
+    stage.settle(cx);
+    assert!(!says(&mut stage));
     stage.close();
+}
+
+mod the_notice_shows {
+    use super::*;
+
+    #[gpui::test]
+    fn while_bae_fetches_more(cx: &mut TestAppContext) {
+        shows_notice(BridgeListsNotice::Fetching, "Fetching more albums and works", cx);
+    }
+
+    #[gpui::test]
+    fn where_bae_cannot_reach_the_catalogs(cx: &mut TestAppContext) {
+        let start = "bae cannot reach MusicBrainz or Discogs";
+        shows_notice(BridgeListsNotice::Unreachable, start, cx);
+    }
+
+    #[gpui::test]
+    fn where_the_catalogs_have_no_record(cx: &mut TestAppContext) {
+        let start = "bae has no MusicBrainz or Discogs record";
+        shows_notice(BridgeListsNotice::NoRecord, start, cx);
+    }
 }
 
 /// The person's page shows no album that Discogs named, so it has no notice, and the whole list

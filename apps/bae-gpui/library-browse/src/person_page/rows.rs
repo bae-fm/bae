@@ -61,8 +61,9 @@ pub(crate) enum Row {
         kind: BridgePersonSectionKind,
         index: usize,
     },
-    /// What is under a section's rows: the notice of a membership section, and on the preview
-    /// the space before the next section.
+    /// What is under a section's rows: Discogs' data notice, where Discogs named a membership
+    /// or a lacked album that the view shows, and on the preview the space before the next
+    /// section.
     SectionEnd(BridgePersonSectionKind),
 }
 
@@ -652,7 +653,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             };
             let ui = self.services.pictures.ui().clone();
             let open = move |_: &mut Window, cx: &mut gpui::App| {
-                // An album the library lacks has no page to open yet.
+                // The tile of an album the library lacks opens nothing.
                 if let Some(album) = &album {
                     ui.update(cx, |ui, cx| ui.navigate_to_album(album.clone(), None, None, cx));
                 }
@@ -747,7 +748,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             subtitle: subtitle.map(Into::into),
             chip: None,
             action: LibraryRowAction::Opens(row_press(&id, window, cx, move |_, cx| {
-                // A work the library lacks has no page to open yet.
+                // The row of a work the library lacks opens nothing.
                 if let Some(work) = &page_work {
                     ui.update(cx, |ui, cx| ui.open_work(work.clone(), cx));
                 }

@@ -4,8 +4,8 @@
 use std::ops::Range;
 
 use bae_gpui_bae_kit::{
-    BridgeCataloguedSection, BridgeError, BridgeListedAlbum, BridgeListedSection, BridgeListedWork,
-    BridgePersonMember, BridgePersonSectionKind,
+    catalogued_section, BridgeCataloguedSection, BridgeError, BridgeListedAlbum,
+    BridgeListedSection, BridgeListedWork, BridgePersonMember, BridgePersonSectionKind,
 };
 use bae_gpui_bae_kit_services::{
     BridgeListQueries, ListAnchor, ListReadFailed, PaginatedList, PersonReads, PersonSectionEnd,
@@ -29,19 +29,6 @@ pub(crate) enum SectionContent {
     Albums(Vec<(usize, Option<BridgeListedAlbum>)>),
     Member(Option<BridgePersonMember>),
     Work(Option<BridgeListedWork>),
-}
-
-/// The section `kind` as the reads of its list with the catalogs' items name it, none for
-/// Members and Member of, which list the library's people alone.
-pub(crate) fn catalogued(kind: &BridgePersonSectionKind) -> Option<BridgeCataloguedSection> {
-    match kind {
-        BridgePersonSectionKind::Albums => Some(BridgeCataloguedSection::Albums),
-        BridgePersonSectionKind::Works => Some(BridgeCataloguedSection::Works),
-        BridgePersonSectionKind::Role { role, .. } => {
-            Some(BridgeCataloguedSection::Role { role: role.clone() })
-        }
-        BridgePersonSectionKind::Members | BridgePersonSectionKind::MemberOf => None,
-    }
 }
 
 /// One section's live list, which tells the view that reads it of each change and of each
@@ -76,7 +63,7 @@ impl PersonSectionList {
         let people = services.pictures.people().clone();
         let person = person_id.to_owned();
         let reporter = services.pictures.reporter().clone();
-        match catalogued(kind) {
+        match catalogued_section(kind) {
             Some(BridgeCataloguedSection::Works) => {
                 let queries = people.person_listed_works(person, reporter);
                 Self::follow(PersonSectionRows::Works, queries, services, cx, changed, failed)

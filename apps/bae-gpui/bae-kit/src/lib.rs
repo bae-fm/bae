@@ -14,6 +14,7 @@ mod image_decode_queue;
 mod image_loader;
 mod library_track;
 pub mod line_clock;
+mod person_sections;
 pub mod playback_line;
 pub mod restore_preference;
 mod site_mark_kind;
@@ -24,6 +25,8 @@ pub mod theme;
 pub mod unless_released;
 
 pub mod bridge_words;
+
+pub use person_sections::catalogued_section;
 
 #[cfg(feature = "test-utils")]
 pub use bae_bridge_album_grid::{frame_checks, BridgeAlbumGridFrame};
@@ -293,10 +296,10 @@ pub use bae_bridge_people::{
     BridgePeopleListRows, BridgePeopleListView, BridgePersonBio, BridgePersonEdit,
     BridgePersonEditText, BridgePersonEditTextRequest, BridgePersonHead, BridgePersonListing,
     BridgePersonListingView, BridgePersonMember, BridgePersonPicture, BridgePersonPictures,
-    BridgePersonRoleKey, BridgePersonSection, BridgePersonSectionKind, BridgePersonSections,
-    BridgePersonShownText, BridgePersonSource, BridgePersonSourceMenus, BridgePersonSourcePictures,
-    BridgePersonWork, BridgeTextMenu, BridgeTextMenuRow, BridgeTextRowState, BridgeWebLink,
-    BridgeWorkReleaseSummary, BridgeWorkSections,
+    BridgePersonRoleKey, BridgePersonSectionKind, BridgePersonShownText, BridgePersonSource,
+    BridgePersonSourceMenus, BridgePersonSourcePictures, BridgePersonWork, BridgeTextMenu,
+    BridgeTextMenuRow, BridgeTextRowState, BridgeWebLink, BridgeWorkReleaseSummary,
+    BridgeWorkSections,
 };
 pub use bae_bridge_people::{
     BridgeFetchedSource, BridgePictureSection, BridgePictureSectionState, BridgeSourcePicture,
