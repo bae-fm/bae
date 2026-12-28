@@ -28,7 +28,13 @@ pub(crate) async fn save(library: &GrownLibrary) {
         .unwrap();
     moved(store, &downloads, DownloadRequest::Pin).await;
     let exported = OutputRequest { target_dir: "/exports".into(), kind: OutputKind::Export };
-    moved(store, &Outputs::new(store.clone()), exported).await;
+    let outputs = Outputs::new(store.clone());
+    moved(store, &outputs, exported.clone()).await;
+    // One export waits as the queues are cleared, in the smallest library too,
+    // whose other one the person cancels above.
+    let waits =
+        ReleaseQueueEntry { release_id: credited_release(0), created_at: 0, payload: exported };
+    outputs.enqueue_all(vec![waits]).await.unwrap();
     store.call(tables::clear_transfers_on).await.unwrap();
     // The saves that follow open the library, whose worker would run what the
     // queue has.

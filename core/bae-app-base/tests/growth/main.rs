@@ -16,6 +16,11 @@
 //! The reads run on each library more than once ([`Asked`]): a list that a
 //! filter narrows, or a queue whose last track plays, can make SQLite pass
 //! every row to find a few.
+//!
+//! The series are in three tests, which run beside each other in shards: those
+//! of more albums, of one release's tracks and of the library's people. Each
+//! test grows the libraries that its series compare, and in each the smallest
+//! library and the shared one, and runs every read and write on its series.
 
 mod allowances;
 mod extras;
@@ -28,11 +33,12 @@ mod shared;
 mod values;
 
 use coven::growth::{
-    failures, DeclaredRead, DeclaredStatement, DeclaredWrite, Ran, Series, StatementName, StoreRun,
+    failures, Allows, DeclaredRead, DeclaredStatement, DeclaredWrite, GrowthFailure, Ran, Series,
+    StatementName, StoreRun,
 };
 use library::{GrownLibrary, Holds};
 use shared::Shared;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The most steps a read or a write may take: about 15 ms of SQLite's work on an Apple
 /// Silicon Mac.
@@ -68,6 +74,18 @@ const TRACKS: &str = "tracks of one release";
 
 /// The series whose libraries more and more people share.
 const PEOPLE: &str = "people of the library";
+
+/// Each series of the check.
+const SERIES: [&str; 8] = [
+    ALBUMS,
+    FILTERED_ALBUMS,
+    ALBUMS_AFTER_THE_PLAYING,
+    ALBUMS_BEFORE_THE_PLAYING,
+    ALBUMS_OF_ONE_PERSON,
+    FILTERED_ALBUMS_OF_ONE_PERSON,
+    TRACKS,
+    PEOPLE,
+];
 
 /// How many people have the library that is shared: its owner, and the one who
 /// asked to join.
@@ -229,42 +247,113 @@ fn declared_writes() -> Vec<DeclaredWrite> {
     writes
 }
 
-// The shared library's store runs its sync on other threads.
-#[tokio::test(flavor = "multi_thread")]
-async fn no_read_and_no_save_costs_more_as_the_library_grows() {
-    let reads = &one_for_each_statement(&declared_reads());
-    let writes = &declared_writes();
-    let larger = |sizes: [usize; 2], holds: fn(usize) -> Holds| async move {
-        let [small, large] = sizes;
-        let of = |size| run_on(reads, writes, holds(size));
-        let runs = tokio::join!(of(small), of(large));
-        [(small, runs.0), (large, runs.1)]
+/// The runs on the two libraries that every test of the check grows: the
+/// smallest one, and the one that two people share.
+async fn small_libraries(
+    reads: &[DeclaredRead],
+    writes: &[DeclaredWrite],
+) -> (LibraryRun, LibraryRun) {
+    tokio::join!(run_on(reads, writes, Holds::FEW), run_on_shared(reads))
+}
+
+/// [`run_on`] the libraries that `holds` makes of each of `sizes`.
+async fn larger(
+    reads: &[DeclaredRead],
+    writes: &[DeclaredWrite],
+    sizes: [usize; 2],
+    holds: fn(usize) -> Holds,
+) -> [(usize, LibraryRun); 2] {
+    let [small, large] = sizes;
+    let of = |size| run_on(reads, writes, holds(size));
+    let runs = tokio::join!(of(small), of(large));
+    [(small, runs.0), (large, runs.1)]
+}
+
+/// Fail for what `part`, some of the series of the check, shows of `reads` and
+/// `writes`. `small` are the runs of [`small_libraries`].
+///
+/// coven judges, over the series it is given, whether a statement returns or
+/// changes a row at all and whether an allowance is needed. A part has only
+/// some of the series, so it leaves to another test what it can't see.
+fn judge(
+    reads: &[DeclaredRead],
+    writes: &[DeclaredWrite],
+    part: &[Series],
+    small: [&LibraryRun; 2],
+) {
+    let has_rows: BTreeSet<&StatementName> = small
+        .iter()
+        .flat_map(|library| library.values().flatten())
+        .filter(|(_, ran)| ran.as_ref().is_ok_and(|ran| ran.rows > 0))
+        .map(|(statement, _)| statement)
+        .collect();
+    let in_part = |of: &str| part.iter().any(|series| series.of == of);
+    let left_to_another = |failure: &GrowthFailure| match failure {
+        // The statement returns or changes a row on the smallest library or
+        // the shared one, in a run that this part's series leave out.
+        GrowthFailure::NoRows { statement } => has_rows.contains(statement),
+        // The test of the series that grows `of` says whether it is needed.
+        GrowthFailure::NeedlessAllowance { allows: Allows::GrowthWith(of), .. } => {
+            !in_part(of) && SERIES.contains(of)
+        }
+        // A statement takes more than the most steps on the libraries of the
+        // most albums, so their test says whether each still does.
+        GrowthFailure::NeedlessAllowance { allows: Allows::MoreSteps, .. } => !in_part(ALBUMS),
+        _ => false,
     };
-    let (smallest, albums, tracks, credits, shared) = tokio::join!(
-        run_on(reads, writes, Holds::FEW),
-        larger(ALBUM_COUNTS, |albums| Holds { albums, ..Holds::FEW }),
-        larger(TRACK_COUNTS, |tracks| Holds { tracks, ..Holds::FEW }),
-        larger(ALBUM_COUNTS, |credits| Holds { credits, ..Holds::FEW }),
-        run_on_shared(reads),
-    );
-    let few = (Holds::EACH, &smallest);
-    let all = [
-        series((ALBUMS, MOST_ALBUMS), Asked::Whole, few, &albums),
-        series((FILTERED_ALBUMS, MOST_ALBUMS), Asked::Filtered, few, &albums),
-        series((ALBUMS_AFTER_THE_PLAYING, MOST_ALBUMS), Asked::FirstPlays, few, &albums),
-        series((ALBUMS_BEFORE_THE_PLAYING, MOST_ALBUMS), Asked::LastPlays, few, &albums),
-        series((TRACKS, TRACK_COUNTS[1]), Asked::Whole, few, &tracks),
-        series((ALBUMS_OF_ONE_PERSON, ALBUM_COUNTS[1]), Asked::Whole, few, &credits),
-        series((FILTERED_ALBUMS_OF_ONE_PERSON, ALBUM_COUNTS[1]), Asked::Filtered, few, &credits),
-        series((PEOPLE, SHARED_BY), Asked::Whole, (1, &smallest), &[(SHARED_BY, shared)]),
-    ];
     let statements = reads
         .iter()
         .flat_map(DeclaredRead::statement_names)
         .chain(writes.iter().map(DeclaredWrite::name));
-    let found: Vec<String> = failures(statements, &all, MOST_STEPS, &allowances::allowances())
+    let found: Vec<String> = failures(statements, part, MOST_STEPS, &allowances::allowances())
         .iter()
+        .filter(|failure| !left_to_another(failure))
         .map(ToString::to_string)
         .collect();
     assert!(found.is_empty(), "{} failures:\n{}", found.len(), found.join("\n"));
+}
+
+// The shared library's store runs its sync on other threads, in each test.
+#[tokio::test(flavor = "multi_thread")]
+async fn no_read_and_no_save_costs_more_as_the_albums_grow() {
+    let reads = &one_for_each_statement(&declared_reads());
+    let writes = &declared_writes();
+    let ((smallest, shared), albums, credits) = tokio::join!(
+        small_libraries(reads, writes),
+        larger(reads, writes, ALBUM_COUNTS, |albums| Holds { albums, ..Holds::FEW }),
+        larger(reads, writes, ALBUM_COUNTS, |credits| Holds { credits, ..Holds::FEW }),
+    );
+    let few = (Holds::EACH, &smallest);
+    let part = [
+        series((ALBUMS, MOST_ALBUMS), Asked::Whole, few, &albums),
+        series((FILTERED_ALBUMS, MOST_ALBUMS), Asked::Filtered, few, &albums),
+        series((ALBUMS_AFTER_THE_PLAYING, MOST_ALBUMS), Asked::FirstPlays, few, &albums),
+        series((ALBUMS_BEFORE_THE_PLAYING, MOST_ALBUMS), Asked::LastPlays, few, &albums),
+        series((ALBUMS_OF_ONE_PERSON, ALBUM_COUNTS[1]), Asked::Whole, few, &credits),
+        series((FILTERED_ALBUMS_OF_ONE_PERSON, ALBUM_COUNTS[1]), Asked::Filtered, few, &credits),
+    ];
+    judge(reads, writes, &part, [&smallest, &shared]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn no_read_and_no_save_costs_more_as_a_release_grows() {
+    let reads = &one_for_each_statement(&declared_reads());
+    let writes = &declared_writes();
+    let ((smallest, shared), tracks) = tokio::join!(
+        small_libraries(reads, writes),
+        larger(reads, writes, TRACK_COUNTS, |tracks| Holds { tracks, ..Holds::FEW }),
+    );
+    let few = (Holds::EACH, &smallest);
+    let part = [series((TRACKS, TRACK_COUNTS[1]), Asked::Whole, few, &tracks)];
+    judge(reads, writes, &part, [&smallest, &shared]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn no_read_and_no_save_costs_more_as_more_people_share_the_library() {
+    let reads = &one_for_each_statement(&declared_reads());
+    let writes = &declared_writes();
+    let (smallest, shared) = small_libraries(reads, writes).await;
+    let shared = [(SHARED_BY, shared)];
+    let part = [series((PEOPLE, SHARED_BY), Asked::Whole, (1, &smallest), &shared)];
+    judge(reads, writes, &part, [&smallest, &shared[0].1]);
 }

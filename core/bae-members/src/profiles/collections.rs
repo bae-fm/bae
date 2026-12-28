@@ -50,33 +50,43 @@ coven::write!(
     r#"DELETE FROM playlist_entries WHERE playlist_id = :playlist AND position_id = :entry"#
 );
 
+/// Set `profile`'s rating of `target` to `stars`, or remove the rating.
+pub(super) fn rate_on(
+    sql: &impl WriteStatements,
+    profile: coven::MemberId,
+    target: RatingTarget,
+    stars: Option<Stars>,
+) -> Result<(), DbError> {
+    let (kind, target_id, album, track) = match target {
+        RatingTarget::Album(id) => ("album", id.clone(), Some(id), None),
+        RatingTarget::Track(id) => ("track", id.clone(), None, Some(id)),
+    };
+    let id = format!("{profile}:{kind}:{target_id}");
+    match stars {
+        Some(stars) => {
+            sql.run(&KeepRatingParams {
+                id: &id,
+                profile,
+                album: album.as_deref(),
+                track: track.as_deref(),
+                stars: stars as i64,
+            })?;
+        }
+        None => {
+            sql.run(&DeleteRatingParams { id: &id })?;
+        }
+    }
+    Ok(())
+}
+
 impl Profiles {
     pub async fn set_rating(
         &self,
         target: RatingTarget,
         stars: Option<Stars>,
     ) -> Result<(), CollectionError> {
-        let (kind, target_id, album, track) = match target {
-            RatingTarget::Album(id) => ("album", id.clone(), Some(id), None),
-            RatingTarget::Track(id) => ("track", id.clone(), None, Some(id)),
-        };
         self.write_as_self(move |sql, profile| {
-            let profile = profile.id;
-            let id = format!("{profile}:{kind}:{target_id}");
-            match stars {
-                Some(stars) => {
-                    sql.run(&KeepRatingParams {
-                        id: &id,
-                        profile,
-                        album: album.as_deref(),
-                        track: track.as_deref(),
-                        stars: stars as i64,
-                    })?;
-                }
-                None => {
-                    sql.run(&DeleteRatingParams { id: &id })?;
-                }
-            }
+            rate_on(sql, profile.id, target, stars)?;
             Ok(Ok(()))
         })
         .await

@@ -1,5 +1,9 @@
+#[cfg(any(test, feature = "test-utils"))]
+use super::collections::rate_on;
 use super::profile::{writer_on, Writer};
 use super::*;
+#[cfg(any(test, feature = "test-utils"))]
+use crate::collections::{RatingTarget, Stars};
 use crate::history::{HistoryEntry, HistoryPlay, PlayRecordError};
 use bae_store::WriteStatements;
 use bae_util::timestamp::StoredTimestamp as _;
@@ -22,6 +26,21 @@ coven::write!(
     ON CONFLICT (id) DO UPDATE SET played_ms = MAX(history.played_ms, excluded.played_ms)
 "#
 );
+
+/// Write the row of the play `entry`. The first write stores the day, and the
+/// play keeps it.
+fn record_play_on(sql: &impl WriteStatements, entry: &HistoryEntry) -> Result<(), DbError> {
+    sql.run(&RecordPlayParams {
+        id: &entry.id.to_string(),
+        profile: entry.member,
+        track: &entry.track_id,
+        started_at: &entry.started_at.to_rfc3339(),
+        played_on: &entry.played_on.to_string(),
+        played_ms: bae_store::query::to_i64(entry.played.as_millis(), "played_ms")?,
+        audience: entry.audience.clone(),
+    })?;
+    Ok(())
+}
 
 impl Profiles {
     /// Capture the person's setting once. A later setting change cannot publish this play.
@@ -64,24 +83,39 @@ impl Profiles {
             return Ok(false);
         }
         let entry = play.entry.clone();
-        let played_ms = bae_store::query::to_i64(entry.played.as_millis(), "played_ms")?;
         self.inner
             .store
             .call(move |sql| {
                 if writer_on(sql)?.map(|writer| writer.member) != Some(entry.member) {
                     return Ok(Err(PlayRecordError::MemberChanged(entry.member)));
                 }
-                // The first write stores the day, and the play keeps it.
-                sql.run(&RecordPlayParams {
-                    id: &entry.id.to_string(),
-                    profile: entry.member,
-                    track: &entry.track_id,
-                    started_at: &entry.started_at.to_rfc3339(),
-                    played_on: &entry.played_on.to_string(),
-                    played_ms,
-                    audience: entry.audience,
-                })?;
+                record_play_on(sql, &entry)?;
                 Ok(Ok(true))
+            })
+            .await?
+    }
+
+    /// [`Self::record_play`] of `play` and [`Self::set_rating`] of its track to
+    /// `stars`, in one write, which commits once: what a test fills a long
+    /// history with.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub async fn record_rated_play_for_test(
+        &self,
+        play: &HistoryPlay,
+        stars: Stars,
+    ) -> Result<(), PlayRecordError> {
+        assert!(play.qualifies(), "a play that is kept");
+        let entry = play.entry.clone();
+        self.inner
+            .store
+            .call(move |sql| {
+                if writer_on(sql)?.map(|writer| writer.member) != Some(entry.member) {
+                    return Ok(Err(PlayRecordError::MemberChanged(entry.member)));
+                }
+                record_play_on(sql, &entry)?;
+                let track = RatingTarget::Track(entry.track_id.clone());
+                rate_on(sql, entry.member, track, Some(stars))?;
+                Ok(Ok(()))
             })
             .await?
     }

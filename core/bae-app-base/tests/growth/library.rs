@@ -8,7 +8,7 @@ use crate::shared::Shares;
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::person_fill::{FetchedPerson, FilledMemberships, PersonFill, PersonRecords};
 use bae_catalogs::person_sources::CatalogMembership;
-use bae_members::collections::{RatingTarget, Stars};
+use bae_members::collections::Stars;
 use bae_members::profiles::Sharing;
 use bae_playback::tables::{ContextFill, ManualPlace, PlaybackQueueTables, TracksStart};
 use bae_records::test_fixtures::audio::store_audio;
@@ -183,6 +183,8 @@ impl GrownLibrary {
             )
             .await
             .unwrap();
+        // One write for each track, as each write of a play waits to be sent on
+        // its own.
         for (number, track) in tracks.iter().enumerate() {
             let started = bulk_library::created_at(number as u64);
             let mut play = profiles
@@ -197,11 +199,7 @@ impl GrownLibrary {
                 .unwrap()
                 .expect("a new member's plays are kept");
             play.set_played(std::time::Duration::from_secs(300));
-            assert!(profiles.record_play(&play).await.unwrap());
-            profiles
-                .set_rating(RatingTarget::Track(track.clone()), Some(Stars::Four))
-                .await
-                .unwrap();
+            profiles.record_rated_play_for_test(&play, Stars::Four).await.unwrap();
         }
         let member = profiles.history().await.unwrap()[0].member.to_string();
 
