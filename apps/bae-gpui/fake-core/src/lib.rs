@@ -1,6 +1,8 @@
 //! The fake core for tests of services and screens.
 
 #[cfg(any(test, feature = "test-utils"))]
+mod add_device;
+#[cfg(any(test, feature = "test-utils"))]
 mod album_browse;
 #[cfg(any(test, feature = "test-utils"))]
 mod albums;
@@ -8,6 +10,8 @@ mod albums;
 mod answers;
 #[cfg(any(test, feature = "test-utils"))]
 mod beside;
+#[cfg(any(test, feature = "test-utils"))]
+mod device_storage;
 #[cfg(any(test, feature = "test-utils"))]
 mod fake_album_commands;
 #[cfg(any(test, feature = "test-utils"))]
@@ -47,6 +51,8 @@ mod library_bootstrap;
 #[cfg(any(test, feature = "test-utils"))]
 mod library_calls;
 #[cfg(any(test, feature = "test-utils"))]
+mod library_name;
+#[cfg(any(test, feature = "test-utils"))]
 mod library_setup;
 #[cfg(any(test, feature = "test-utils"))]
 mod list_reads;
@@ -65,9 +71,13 @@ mod progress;
 #[cfg(any(test, feature = "test-utils"))]
 mod pull_queue;
 #[cfg(any(test, feature = "test-utils"))]
+mod rating_systems;
+#[cfg(any(test, feature = "test-utils"))]
 mod receivers;
 #[cfg(any(test, feature = "test-utils"))]
 mod release_editing;
+#[cfg(any(test, feature = "test-utils"))]
+mod restore_code;
 mod scanner_camera;
 #[cfg(any(test, feature = "test-utils"))]
 mod search;
@@ -82,10 +92,12 @@ mod works;
 
 #[cfg(any(test, feature = "test-utils"))]
 pub use {
+    add_device::FakeAddDevice,
     album_browse::{FakeAlbumBrowse, FakeAlbumListing, FakeSelectableAlbums},
     albums::{FakeAlbums, FakeDetailAnswers},
     answers::FakeAnswers,
     desktop_reads::FakeDesktopReads,
+    device_storage::FakeDeviceStorage,
     fake_album_commands::FakeAlbumCommands,
     fake_cast::{FakeCast, FakeCode},
     fake_playback::FakePlayback,
@@ -107,6 +119,7 @@ pub use {
     import_list::{FakeImportList, FakeImportListFixtures, FakeImportListPage},
     importer::FakeImporter,
     library_bootstrap::{FakeBootstrap, FakeJoinControl},
+    library_name::FakeLibraryName,
     library_setup::{FakeLibraryRemovals, FakeLibrarySetup},
     membership::{FakeInviteScreenSync, FakeMemberReads, FakeMemberReplies, FakeMemberSettings},
     outputs::FakeOutputs,
@@ -114,14 +127,16 @@ pub use {
     people::{FakePeople, FakePeopleFixtures, FakePersonEditor},
     progress::{FakeClosing, FakeOpening, FakeSteps},
     pull_queue::PullQueue,
+    rating_systems::FakeRatingSystems,
     release_editing::{
         FakeReleaseEdit, FakeReleaseEditForm, FakeReleaseEditSnapshot, FakeReleaseEditing,
         LibraryReleaseEditChange, LibraryReleaseEditSave, ReleaseEditPart,
     },
+    restore_code::FakeRestoreCode,
     search::FakeSearch,
     storage::{
-        Answers, FakeDeviceStorage, FakeStorage, FakeStorageSetupRun, FakeTransferValues, Ranges,
-        Selections, StockStorage,
+        Answers, FakeStorage, FakeStorageSetupRun, FakeTransferValues, Ranges, Selections,
+        StockStorage,
     },
     track_lists::FakeTrackLists,
     transfers::{FakeAppHandleDownloads, FakeDownloads, FakeOutbox, FakeReleaseEditor},
@@ -134,22 +149,40 @@ pub use picture_text::FakePictureText;
 pub use pull_queue::FakeStream;
 pub use scanner_camera::{code_picture, fake_now, FakeScannerCamera};
 
+#[cfg(test)]
+mod add_device_tests;
 #[cfg(any(test, feature = "test-utils"))]
 mod config_settings;
+#[cfg(test)]
+mod config_settings_tests;
 #[cfg(any(test, feature = "test-utils"))]
 mod desktop_reads;
+#[cfg(test)]
+mod device_storage_tests;
 #[cfg(test)]
 mod fake_core_contract;
 #[cfg(test)]
 mod fake_settling_limit_tests;
 #[cfg(test)]
+mod library_name_tests;
+#[cfg(test)]
+mod membership_tests;
+#[cfg(test)]
 mod owed_answers_tests;
+#[cfg(test)]
+mod rating_systems_tests;
+#[cfg(test)]
+mod restore_code_tests;
 #[cfg(any(test, feature = "test-utils"))]
 mod servers;
 #[cfg(any(test, feature = "test-utils"))]
 mod session_read;
 #[cfg(any(test, feature = "test-utils"))]
 mod stored_settings;
+#[cfg(test)]
+mod stored_settings_tests;
+#[cfg(test)]
+mod sync_tests;
 #[cfg(any(test, feature = "test-utils"))]
 pub use {
     config_settings::{FakeConfigSettings, FakeDiscogs},
@@ -158,16 +191,6 @@ pub use {
 };
 
 #[cfg(any(test, feature = "test-utils"))]
-mod settings_sync;
-#[cfg(any(test, feature = "test-utils"))]
-pub use settings_sync::{
-    FakeAccessKey, FakeAddDevice, FakePersonalSettings, FakeRatingSystems, FakeRestoreCode,
-};
-
-#[cfg(any(test, feature = "test-utils"))]
 mod sync;
 #[cfg(any(test, feature = "test-utils"))]
 pub use sync::{sync_shown, FakeAppHandleSync, FakeSetupReport, FakeSync, FakeSyncReplies};
-
-#[cfg(test)]
-mod settings_sync_tests;

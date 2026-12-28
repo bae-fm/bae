@@ -446,20 +446,6 @@ where
     }
 }
 
-pub struct FakeDeviceStorage {
-    pub usage: Arc<PullQueue<bae_gpui_bae_kit::BridgeDeviceStorage>>,
-}
-
-impl FakeDeviceStorage {
-    pub fn new(line: &OwedAnswers) -> Self {
-        Self { usage: PullQueue::new(line, "subscribe_device_storage") }
-    }
-
-    pub fn subscribe(&self) -> Arc<PulledValues<bae_gpui_bae_kit::BridgeDeviceStorage>> {
-        PulledValues::map(self.usage.clone(), std::convert::identity)
-    }
-}
-
 pub struct FakeStorageSetupRun {
     pub steps: Arc<crate::FakeStream<bae_gpui_bae_kit::BridgeStorageSetupChange>>,
     pub finishing: Arc<PullQueue<bool>>,

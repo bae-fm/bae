@@ -556,10 +556,10 @@ async fn retry_reads_the_name_again_after_it_failed(_cx: &mut TestAppContext) {
     let mut pane = PaneWindow::open(library()).await;
     let failure = busy();
     let line = failure.localized_line(&english()).expect("a busy read says why");
-    pane.handle.settings().personal.publish_library_name(Err(failure));
+    pane.handle.settings().library_name.publish_library_name(Err(failure));
     pane.app.settle().expect("the failure arrives");
     assert!(pane.window.painted_words().contains(&line));
-    pane.handle.settings().personal.answer_next_library_name(Ok("Renamed elsewhere".into()));
+    pane.handle.settings().library_name.answer_next_library_name(Ok("Renamed elsewhere".into()));
 
     let budget = WorkBudget::discrete("retry_reads_the_name_again_after_it_failed")
         .allow_draws(4, "the press, the release, the notice leaving and the name");

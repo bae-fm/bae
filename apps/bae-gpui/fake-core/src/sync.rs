@@ -277,32 +277,6 @@ impl FakeSync {
         run
     }
 
-    pub async fn use_access_key(
-        &self,
-        access_key: String,
-        _secret_key: String,
-        cancellation: Arc<BridgeCancellation>,
-    ) -> Result<BridgeAccessKeyOutcome, BridgeError> {
-        let (cancelled, _guard) = cancellation.watched();
-        self.line
-            .write("use_access_key", &access_key, || {
-                let outcome = self.replies.lock().unwrap().access_key.clone();
-                if matches!(outcome, BridgeAccessKeyOutcome::Cancelled) {
-                    assert!(*cancelled.borrow(), "The model cancelled the key check");
-                }
-                if matches!(outcome, BridgeAccessKeyOutcome::Saved { .. }) {
-                    self.recorded.lock().unwrap().change(|storage| {
-                        storage.access = Some(BridgeMemberAccess::S3AccessKey {
-                            access_key_id: access_key.clone(),
-                        });
-                        Ok(())
-                    })?;
-                }
-                Ok(outcome)
-            })
-            .await
-    }
-
     pub async fn save_sync_config(
         &self,
         config: BridgeSaveSyncConfig,
@@ -593,7 +567,7 @@ impl Sync for FakeAppHandleSync {
     }
 
     async fn rename_library(self: Arc<Self>, name: String) -> Result<(), BridgeError> {
-        self.settings.personal.rename_library(name).await
+        self.settings.library_name.rename_library(name).await
     }
 
     async fn cancel_release_transition(
@@ -628,11 +602,11 @@ impl SyncNudges for FakeAppHandleSync {
 
 impl AddDeviceCalls for FakeAppHandleSync {
     async fn add_device(self: Arc<Self>) -> Result<BridgeAddDevice, BridgeError> {
-        self.settings.personal.pairing.clone().add_device().await
+        self.settings.pairing.clone().add_device().await
     }
 
     async fn end_add_device(self: Arc<Self>, id: String) -> Result<(), BridgeError> {
-        self.settings.personal.pairing.clone().end_add_device(id).await
+        self.settings.pairing.clone().end_add_device(id).await
     }
 
     async fn decide_add_device(
@@ -640,13 +614,13 @@ impl AddDeviceCalls for FakeAppHandleSync {
         request: Arc<BridgeAddDeviceRequest>,
         approve: bool,
     ) -> Result<(), BridgeError> {
-        self.settings.personal.pairing.clone().decide_add_device(request, approve).await
+        self.settings.pairing.clone().decide_add_device(request, approve).await
     }
 }
 
 impl RestoreCodeCalls for FakeAppHandleSync {
     async fn generate_restore_code(self: Arc<Self>) -> Result<BridgeRestoreCodeShare, BridgeError> {
-        self.settings.personal.restore.clone().generate_restore_code().await
+        self.settings.restore.clone().generate_restore_code().await
     }
 }
 
@@ -658,6 +632,34 @@ impl S3KeyCalls for FakeAppHandleSync {
         cancellation: Arc<BridgeCancellation>,
     ) -> Result<BridgeAccessKeyOutcome, BridgeError> {
         self.settings.sync().use_access_key(access_key, secret_key, cancellation).await
+    }
+}
+
+impl S3KeyCalls for FakeSync {
+    async fn use_access_key(
+        self: Arc<Self>,
+        access_key: String,
+        _secret_key: String,
+        cancellation: Arc<BridgeCancellation>,
+    ) -> Result<BridgeAccessKeyOutcome, BridgeError> {
+        let (cancelled, _guard) = cancellation.watched();
+        self.line
+            .write("use_access_key", &access_key, || {
+                let outcome = self.replies.lock().unwrap().access_key.clone();
+                if matches!(outcome, BridgeAccessKeyOutcome::Cancelled) {
+                    assert!(*cancelled.borrow(), "The model cancelled the key check");
+                }
+                if matches!(outcome, BridgeAccessKeyOutcome::Saved { .. }) {
+                    self.recorded.lock().unwrap().change(|storage| {
+                        storage.access = Some(BridgeMemberAccess::S3AccessKey {
+                            access_key_id: access_key.clone(),
+                        });
+                        Ok(())
+                    })?;
+                }
+                Ok(outcome)
+            })
+            .await
     }
 }
 

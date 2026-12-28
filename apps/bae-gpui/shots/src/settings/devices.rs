@@ -133,7 +133,7 @@ fn reporting(
     status: BridgeAddDeviceStatus,
 ) -> gpui::Result<CapturedShot> {
     sheet(renderer, name, board, |scene, open| {
-        open.handle.settings().personal.pairing.deliver(status);
+        open.handle.settings().pairing.deliver(status);
         scene.settle()
     })
 }
@@ -151,7 +151,7 @@ fn request(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Resul
 fn added(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
     sheet(renderer, name, board, |scene, open| {
         open.library.set_members(Ok(fixture::people(&[(5, "Tablet")])));
-        open.handle.settings().personal.pairing.deliver(BridgeAddDeviceStatus::Ended {
+        open.handle.settings().pairing.deliver(BridgeAddDeviceStatus::Ended {
             end: BridgeAddDeviceEnd::Added { name: "Tablet".into() },
         });
         scene.settle()

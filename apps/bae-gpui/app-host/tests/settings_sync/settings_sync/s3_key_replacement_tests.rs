@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{BridgeAccessKeyOutcome, BridgeError, BridgeErrorCategory}
 use bae_gpui_bae_kit_services::{S3KeyFailure, S3KeyLine, S3KeyReplacement};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_fake_core::{FakeAccessKey, OwedAnswers, RecordedCall};
+use bae_gpui_fake_core::{FakeSync, OwedAnswers, RecordedCall};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity, TestAppContext};
@@ -32,7 +32,8 @@ impl ReplacementTest {
     }
 
     fn save(&self, access_key: &str, outcome: BridgeAccessKeyOutcome, cx: &mut TestAppContext) {
-        let calls = Arc::new(FakeAccessKey::new(self.line.clone(), outcome));
+        let calls = Arc::new(FakeSync::open(&self.line));
+        calls.replies.lock().unwrap().access_key = outcome;
         self.model.update(cx, |model, cx| {
             model.open(cx);
             model.save(access_key.into(), "secret".into(), calls, &self.count, cx);
@@ -137,7 +138,7 @@ fn save_after_cancel_shows_the_line(cx: &mut TestAppContext) {
         assert!(!model.is_open());
         assert_eq!(model.line(), Some(&S3KeyLine::Saved { old_key: Some("OLD".into()) }));
     });
-    assert_eq!(test.line.calls(), [RecordedCall::new("use_access_key", "NEW")]);
+    assert_eq!(test.line.calls_of("use_access_key"), [RecordedCall::new("use_access_key", "NEW")]);
 }
 
 #[gpui::test]

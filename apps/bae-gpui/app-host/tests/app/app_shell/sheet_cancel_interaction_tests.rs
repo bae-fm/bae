@@ -90,7 +90,7 @@ async fn a_name_that_a_sync_brings_reads_the_libraries_again(_cx: &mut TestAppCo
     let reads = app.host.line.call_count("list_libraries");
 
     let settings = app.host.opened_library().settings();
-    settings.personal.publish_library_name(Ok("Synced".into()));
+    settings.library_name.publish_library_name(Ok("Synced".into()));
     app.settle().unwrap();
 
     assert_eq!(app.host.line.call_count("list_libraries"), reads + 1);

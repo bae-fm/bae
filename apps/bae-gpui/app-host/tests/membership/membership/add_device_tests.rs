@@ -20,7 +20,7 @@ async fn with_a_request() -> Page {
     let mut page = Page::open().await;
     page.window.click("devices-add");
     page.settle();
-    let pairing = page.open.handle.settings().personal.pairing.clone();
+    let pairing = page.open.handle.settings().pairing.clone();
     pairing.deliver(waiting_for_tablet());
     page.settle();
     page
@@ -58,7 +58,7 @@ async fn add_approves_the_device(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn failed_read_takes_the_requests_place(_cx: &mut TestAppContext) {
     let mut page = with_a_request().await;
-    let pairing = page.open.handle.settings().personal.pairing.clone();
+    let pairing = page.open.handle.settings().pairing.clone();
 
     pairing.fail_status(BridgeError::internal("The status could not be read"));
     page.settle();
@@ -84,7 +84,7 @@ async fn failed_read_takes_the_requests_place(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn failed_read_takes_the_adding_steps_place(_cx: &mut TestAppContext) {
     let mut page = with_a_request().await;
-    let pairing = page.open.handle.settings().personal.pairing.clone();
+    let pairing = page.open.handle.settings().pairing.clone();
     page.window.click("add-device-add");
     page.settle();
 
@@ -122,7 +122,7 @@ async fn a_failed_read_of_the_pairing_takes_the_codes_place(_cx: &mut TestAppCon
     let instruction = "Scan or enter the code on the new device.".to_string();
     let texts = page.texts();
     assert!(texts.contains(&instruction), "{texts:?}");
-    let pairing = page.open.handle.settings().personal.pairing.clone();
+    let pairing = page.open.handle.settings().pairing.clone();
 
     pairing.fail_status(BridgeError::internal("The status could not be read"));
     page.settle();
@@ -179,7 +179,7 @@ async fn done_ends_the_pairing(_cx: &mut TestAppContext) {
     let mut page = Page::open().await;
     page.window.click("devices-add");
     page.settle();
-    let pairing = page.open.handle.settings().personal.pairing.clone();
+    let pairing = page.open.handle.settings().pairing.clone();
     pairing.fail_status(BridgeError::internal("The status could not be read"));
     page.settle();
     let texts = page.texts();
@@ -251,7 +251,7 @@ async fn the_next_sheet_starts_with_the_code(_cx: &mut TestAppContext) {
     let mut page = Page::open().await;
     page.window.click("devices-add");
     page.settle();
-    let pairing = page.open.handle.settings().personal.pairing.clone();
+    let pairing = page.open.handle.settings().pairing.clone();
     pairing.deliver(BridgeAddDeviceStatus::Ended { end: BridgeAddDeviceEnd::Expired });
     page.settle();
     let texts = page.texts();

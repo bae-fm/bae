@@ -14,7 +14,11 @@ pub struct FakeSettings {
     pub config: crate::FakeConfigSettings,
     pub stored: crate::FakeStoredSettings,
     pub members: Arc<crate::FakeMemberSettings>,
-    pub personal: crate::FakePersonalSettings,
+    pub library_name: crate::FakeLibraryName,
+    pub device_storage: crate::FakeDeviceStorage,
+    pub ratings: Arc<crate::FakeRatingSystems>,
+    pub pairing: Arc<crate::FakeAddDevice>,
+    pub restore: Arc<crate::FakeRestoreCode>,
     pub(super) sync: OnceLock<Arc<crate::FakeSync>>,
 }
 
@@ -24,7 +28,15 @@ impl FakeSettings {
             library.seed.as_ref().map(|seed| seed.recorded_storage.clone()).map_err(Clone::clone);
         let saving = library.seed.as_ref().map(|seed| seed.saving.clone()).map_err(Clone::clone);
         library.members.lock().unwrap().seed_membership(library.membership.clone());
-        let personal = crate::FakePersonalSettings::new(line.clone(), &library);
+        let library_name = crate::FakeLibraryName::new(line.clone(), &library);
+        let device_storage = crate::FakeDeviceStorage::new(line.clone(), &library);
+        let ratings =
+            Arc::new(crate::FakeRatingSystems::new(line.clone(), library.ratings.clone(), Ok(())));
+        let pairing = Arc::new(crate::FakeAddDevice::new(line.clone(), library.pairing.clone()));
+        let restore = Arc::new(crate::FakeRestoreCode::new(
+            line.clone(),
+            Ok(library.restore_code.lock().unwrap().clone()),
+        ));
         let stored = crate::FakeStoredSettings::new(line.clone(), saving);
         if let Some(script) = library.script_saving {
             script(&stored);
@@ -46,10 +58,14 @@ impl FakeSettings {
             members: Arc::new(crate::FakeMemberSettings::for_library(
                 line.clone(),
                 member_reads,
-                personal.pairing.clone(),
+                pairing.clone(),
                 library.members.clone(),
             )),
-            personal,
+            library_name,
+            device_storage,
+            ratings,
+            pairing,
+            restore,
             line,
             library,
             recorded_storage: Arc::new(Mutex::new(SessionRead::new(storage))),

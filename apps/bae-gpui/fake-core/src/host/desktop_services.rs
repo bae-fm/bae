@@ -90,7 +90,7 @@ impl DesktopServices for FakeAppHandle {
     }
 
     fn rating_systems_calls(&self) -> Arc<crate::FakeRatingSystems> {
-        self.settings.personal.ratings.clone()
+        self.settings.ratings.clone()
     }
 
     fn library_name_calls(&self) -> Arc<FakeSettings> {

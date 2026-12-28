@@ -2,9 +2,10 @@ use std::sync::{Arc, Mutex};
 
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_store::PulledValues;
+use bae_gpui_services::{automation::Automation, subsonic_server::SubsonicServer};
 
 use crate::session_read::SessionRead;
-use crate::{FakeServers, OwedAnswers};
+use crate::{FakeServers, FakeSettings, OwedAnswers};
 
 pub struct FakeConfigSettings {
     line: OwedAnswers,
@@ -453,5 +454,56 @@ fn update_catalog_choices(config: &mut BridgeConfig) {
     config.has_source_to_search = on != 0;
     for row in &mut config.lookup_catalogs {
         row.can_change = on != 1 || row.availability != BridgeSourceAvailability::On;
+    }
+}
+
+impl SubsonicServer for FakeSettings {
+    async fn set_enabled(self: Arc<Self>, enabled: bool) -> Result<(), BridgeError> {
+        self.config.set_subsonic_enabled(enabled).await
+    }
+
+    async fn set_port(self: Arc<Self>, port: u32) -> Result<(), BridgeError> {
+        self.config.set_subsonic_port(port).await
+    }
+
+    async fn set_username(self: Arc<Self>, username: String) -> Result<(), BridgeError> {
+        self.config.set_subsonic_username(username).await
+    }
+
+    async fn set_network(
+        self: Arc<Self>,
+        network: BridgeSubsonicNetwork,
+    ) -> Result<(), BridgeError> {
+        self.config.set_subsonic_network(network).await
+    }
+
+    async fn set_password(self: Arc<Self>, password: String) -> Result<(), BridgeError> {
+        self.config.set_subsonic_password(password).await
+    }
+}
+
+impl Automation for FakeSettings {
+    fn mcp_server_status(&self) -> Arc<PulledValues<BridgeServerStatus>> {
+        self.config.subscribe_mcp_server_status()
+    }
+
+    async fn set_mcp_server_config(
+        self: Arc<Self>,
+        enabled: bool,
+        port: u16,
+    ) -> Result<(), BridgeError> {
+        self.config.set_mcp_server_config(enabled, port).await
+    }
+
+    async fn get_mcp_token(self: Arc<Self>) -> Result<String, BridgeError> {
+        self.config.get_mcp_token().await
+    }
+
+    fn generate_mcp_token(&self) -> String {
+        self.config.generate_mcp_token()
+    }
+
+    async fn set_mcp_token(self: Arc<Self>, token: String) -> Result<(), BridgeError> {
+        self.config.set_mcp_token(token).await
     }
 }

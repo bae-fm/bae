@@ -41,7 +41,7 @@ impl Followed {
     fn start(cx: &mut TestAppContext) -> Self {
         let host = FakeBridgeHost::device_with_a_library();
         let settings = host.prepared(host.libraries[0].clone()).open(false).unwrap().settings();
-        settings.personal.publish_device_storage(Ok(measured()));
+        settings.device_storage.publish_device_storage(Ok(measured()));
         let count = UnansweredCount::default();
         let reporter = Arc::new(RecordingBugReporter::default());
         let (store, settling) = cx.update(|cx| {

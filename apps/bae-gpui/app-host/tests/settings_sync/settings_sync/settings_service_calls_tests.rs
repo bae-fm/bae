@@ -267,7 +267,7 @@ fn library_name_is_kept_after_a_failed_read(cx: &mut TestAppContext) {
     test.wait(cx);
     let name = test.host.libraries[0].library.name.clone();
     let failure = BridgeError::internal("The name could not be read");
-    test.handle.settings().personal.publish_library_name(Err(failure.clone()));
+    test.handle.settings().library_name.publish_library_name(Err(failure.clone()));
     test.wait(cx);
     names.read_with(cx, |names, _| {
         assert_eq!(names.name(), name.as_deref());

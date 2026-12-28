@@ -34,6 +34,77 @@ pub(super) fn open(host: &Arc<FakeBridgeHost>, id: &str) -> Arc<FakeAppHandle> {
     .unwrap()
 }
 
+/// A command that the line holds until its release, answers once when handed on, and cancels
+/// when the line closes.
+pub(super) fn command<T, F: Future<Output = Result<T, BridgeError>>>(
+    line: &OwedAnswers,
+    name: &str,
+    make: impl Fn() -> F,
+    check: impl FnOnce(T),
+) {
+    line.hold(name);
+    let mut call = Box::pin(make());
+    assert!(poll(&mut call).is_pending(), "{name}");
+    assert!(!line.hand_on_next(), "{name}");
+    assert!(matches!(line.snapshot().pending_calls.as_slice(), [call] if call.name == name));
+    line.release(name);
+    assert!(line.hand_on_next(), "{name}");
+    let Poll::Ready(Ok(value)) = poll(&mut call) else { panic!("The fake did not answer {name}") };
+    check(value);
+
+    let mut late = Box::pin(make());
+    assert!(poll(&mut late).is_pending(), "{name}");
+    assert!(line.hand_on_next(), "{name}");
+    line.close();
+    assert!(matches!(poll(&mut late), Poll::Ready(Err(BridgeError::Cancelled))), "{name}");
+    assert!(line.check_for_failure().is_ok());
+}
+
+/// A write that changes what `read` shows: its answer follows the changed read, and a close
+/// cancels both.
+pub(super) fn change<T, R, S, F>(
+    line: &OwedAnswers,
+    name: &str,
+    read: Arc<S>,
+    make: impl Fn() -> F,
+    check: impl FnOnce(T, R),
+) where
+    S: PulledSubscription<Value = T>,
+    F: Future<Output = Result<R, BridgeError>>,
+{
+    drop(answer(line, read.clone().next()).unwrap());
+    let mut update = Box::pin(read.clone().next());
+    assert!(poll(&mut update).is_pending());
+    line.hold(name);
+    let mut write = Box::pin(make());
+    assert!(poll(&mut write).is_pending());
+    assert!(!line.hand_on_next());
+    assert!(poll(&mut update).is_pending());
+    line.release(name);
+    assert!(line.hand_on_next());
+    assert!(poll(&mut write).is_pending(), "{name} answered ahead of the changed read");
+    assert!(line.hand_on_next());
+    let Poll::Ready(Ok(value)) = poll(&mut update) else {
+        panic!("{name} did not publish its read")
+    };
+    let mut update = Box::pin(read.next());
+    assert!(poll(&mut update).is_pending());
+    assert!(line.hand_on_next());
+    let Poll::Ready(Ok(reply)) = poll(&mut write) else { panic!("{name} did not answer") };
+    check(value, reply);
+
+    let mut late = Box::pin(make());
+    assert!(poll(&mut late).is_pending());
+    assert!(line.hand_on_next());
+    line.close();
+    assert!(matches!(poll(&mut late), Poll::Ready(Err(BridgeError::Cancelled))));
+    assert!(matches!(poll(&mut update), Poll::Ready(Err(BridgeError::Cancelled))));
+}
+
+pub(super) fn host() -> Arc<FakeBridgeHost> {
+    Arc::new(FakeBridgeHost::device_with_a_library())
+}
+
 #[test]
 fn orders_reads_then_calls_and_keeps_held_answers_pending() {
     let line = OwedAnswers::default();
