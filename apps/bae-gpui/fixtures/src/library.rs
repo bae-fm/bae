@@ -115,30 +115,62 @@ pub fn scrolled_albums() -> Vec<BridgeAlbumAppearance> {
     albums().into_iter().chain(later).collect()
 }
 
-/// The albums of the grid grouped by artist, with their sections. A card under its artist's
-/// heading names no artist.
-pub fn grouped() -> Listing {
-    let albums = [
-        ("Paper Lanterns", "The Cold Assassins", 1971),
-        ("Long Weekend", "The Cold Assassins", 1976),
-        ("Late Arrivals", "The Cold Assassins", 1974),
-        ("Small Hours", "Tomas Brell", 1965),
-    ]
-    .map(|(title, artist, year)| BridgeAlbumAppearance {
-        display_artist_line: None,
-        ..appearance(album(title, artist, year))
-    })
-    .into();
-    let section = |artist: &str, first_position, album_count| BridgeLibraryBrowseSection {
-        id: artist.into(),
-        title: artist.into(),
-        image: Some(cover(artist)),
-        first_position,
-        album_count,
-        artist_lines: vec![false; album_count as usize],
-    };
-    let sections = vec![section("The Cold Assassins", 0, 3), section("Tomas Brell", 3, 1)];
+/// `albums` grouped by artist, as `sections` lists them: each artist's name and how many of
+/// the albums are theirs. A card under its artist's heading names no artist.
+fn by_artist(albums: &[(&str, &str, i32)], sections: &[(&str, u64)]) -> Listing {
+    let albums = albums
+        .iter()
+        .map(|&(title, artist, year)| BridgeAlbumAppearance {
+            display_artist_line: None,
+            ..appearance(album(title, artist, year))
+        })
+        .collect();
+    let mut first_position = 0;
+    let sections = sections
+        .iter()
+        .map(|&(artist, album_count)| {
+            let section = BridgeLibraryBrowseSection {
+                id: artist.into(),
+                title: artist.into(),
+                image: Some(cover(artist)),
+                first_position,
+                album_count,
+                artist_lines: vec![false; album_count as usize],
+            };
+            first_position += album_count;
+            section
+        })
+        .collect();
     Listing { albums, sections, ..Listing::default() }
+}
+
+/// The albums of the grid grouped by artist, with their sections.
+pub fn grouped() -> Listing {
+    by_artist(
+        &[
+            ("Paper Lanterns", "The Cold Assassins", 1971),
+            ("Long Weekend", "The Cold Assassins", 1976),
+            ("Late Arrivals", "The Cold Assassins", 1974),
+            ("Small Hours", "Tomas Brell", 1965),
+        ],
+        &[("The Cold Assassins", 3), ("Tomas Brell", 1)],
+    )
+}
+
+/// The grouped grid with enough albums to scroll the first artist's heading out of it.
+pub fn grouped_long() -> Listing {
+    by_artist(
+        &[
+            ("Low Tide Hours", "Mara Quill", 1992),
+            ("Field Recordings", "Mara Quill", 1979),
+            ("Northbound", "Mara Quill", 1974),
+            ("Driftwood", "Mara Quill", 1972),
+            ("Copper Sky", "Odile Fen", 1972),
+            ("Winter Kitchen", "Odile Fen", 1971),
+            ("Small Hours", "Tomas Brell", 1965),
+        ],
+        &[("Mara Quill", 4), ("Odile Fen", 2), ("Tomas Brell", 1)],
+    )
 }
 
 /// The composers that the Composers view lists, each of one work.

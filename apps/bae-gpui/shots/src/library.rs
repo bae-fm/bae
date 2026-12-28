@@ -23,7 +23,7 @@ pub(super) const SCENES: &[&[Scene<Draw>]] = &[&VIEWS, &people::SCENES, &work::S
 /// How long the pointer rests on a control before its help tag shows.
 const HELP_TAG_DELAY: Duration = Duration::from_millis(500);
 
-const VIEWS: [Scene<Draw>; 15] = [
+const VIEWS: [Scene<Draw>; 18] = [
     shot("gpui.library.albums", albums),
     shot("gpui.library.albums.empty", empty),
     shot("gpui.library.albums.no-covers", no_covers),
@@ -31,12 +31,15 @@ const VIEWS: [Scene<Draw>; 15] = [
     shot("gpui.library.albums.sorted-two-fields", sorted_two_fields),
     shot("gpui.library.view-menu", view_menu),
     shot("gpui.library.albums.album-open", album_open),
+    shot("gpui.library.albums.album-open-more-detail", album_open_more_detail),
     shot("gpui.library.albums.album-two-releases", album_two_releases),
     shot("gpui.library.albums.album-not-on-this-device", album_not_on_this_device),
     shot("gpui.library.artists.empty", artists_empty),
     shot("gpui.library.composers.empty", composers_empty),
     shot("gpui.library.composers", composers),
     shot("gpui.library.albums.grouped", grouped),
+    shot("gpui.library.albums.grouped-scrolled", grouped_scrolled),
+    shot("gpui.library.albums.inactive", inactive),
     shot("gpui.library.albums.failed", albums_failed),
     shot("gpui.library.view-failed", view_failed),
 ];
@@ -123,6 +126,15 @@ fn album_open(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<Ca
     window(r, name, board, host, |hands| hands.press(ALBUM))
 }
 
+fn album_open_more_detail(
+    r: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let host = album_fixture::library_with_more_detail();
+    window(r, name, board, host, |hands| hands.press(ALBUM))
+}
+
 fn album_two_releases(
     r: &ShotRenderer,
     name: &str,
@@ -171,6 +183,22 @@ fn composers(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<Cap
 fn grouped(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
     let library = fixture::listing(fixture::grouped());
     playing(r, name, board, library, |hands| hands.press("Group by artist"))
+}
+
+fn grouped_scrolled(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    let library = fixture::listing(fixture::grouped_long());
+    playing(r, name, board, library, |hands| {
+        hands.press("Group by artist")?;
+        hands.scroll("Field Recordings", px(160.))?;
+        // Off the grid, whose card under the pointer and scroll thumb the board does not draw.
+        hands.hover("1:42")
+    })
+}
+
+fn inactive(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    let host = FakeBridgeHost::with_library(grid());
+    let stage = MainWindowStage { host, open_album: None, active: false };
+    stage.capture(r, name, board, |_| Ok(()))
 }
 
 fn albums_failed(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {

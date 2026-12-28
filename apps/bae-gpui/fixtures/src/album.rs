@@ -3,10 +3,11 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumHead, BridgeAlbumRating, BridgeCoverKey, BridgeCurrentTrackState,
-    BridgeDurationClock, BridgePersonLink, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
-    BridgeReleaseName, BridgeSideHeading, BridgeStars, BridgeTrack, BridgeTrackGroup,
-    BridgeTrackRating,
+    bridge_edition_terms, bridge_media_terms, BridgeAlbumHead, BridgeAlbumHeadDetail,
+    BridgeAlbumRating, BridgeCoverKey, BridgeCurrentTrackState, BridgeDurationClock,
+    BridgeDurationUnits, BridgeEditionLabel, BridgeMediaCount, BridgeMedium, BridgePersonLink,
+    BridgeReleaseArea, BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeReleaseName,
+    BridgeSideHeading, BridgeStars, BridgeTrack, BridgeTrackGroup, BridgeTrackRating,
 };
 use bae_gpui_bae_kit_store::AlbumDetail;
 use bae_gpui_fake_core::{fake_album_page, FakeBridgeHost, FakeLibrary};
@@ -38,6 +39,25 @@ const TRACKS: [(&str, u64); 10] = [
 /// The main window's library with the page of its open album.
 pub fn library() -> FakeBridgeHost {
     showing(page())
+}
+
+/// [`library`] with Detail at More, so the page's head shows the release's edition and copy
+/// lines.
+pub fn library_with_more_detail() -> FakeBridgeHost {
+    let mut page = page();
+    let label = BridgeEditionLabel {
+        name: Some("Harbor Records".into()),
+        catalog_numbers: vec!["HR-1042".into()],
+    };
+    let area = BridgeReleaseArea::Country { code: "US".into() };
+    page.release.edition_terms = bridge_edition_terms(None, vec![label], Some(area));
+    let cd = BridgeMediaCount { medium: BridgeMedium::Cd, count: 1 };
+    page.release.media_terms = bridge_media_terms(vec![cd]);
+    page.release.total_duration = Some(BridgeDurationUnits::MinutesOnly { minutes: 52 });
+    let mut library = library_showing(page);
+    let config = library.config.as_mut().expect("the fixture has settings");
+    config.album_head_detail = BridgeAlbumHeadDetail::More;
+    FakeBridgeHost::with_library(library)
 }
 
 /// [`library`] with the album as a record that the person rated four stars: its first five

@@ -256,10 +256,13 @@ gpui.import.several.identifying
 gpui.library.albums
 gpui.library.albums.album-not-on-this-device
 gpui.library.albums.album-open
+gpui.library.albums.album-open-more-detail
 gpui.library.albums.album-two-releases
 gpui.library.albums.empty
 gpui.library.albums.failed
 gpui.library.albums.grouped
+gpui.library.albums.grouped-scrolled
+gpui.library.albums.inactive
 gpui.library.albums.no-covers
 gpui.library.albums.scrolled
 gpui.library.albums.sorted-two-fields
