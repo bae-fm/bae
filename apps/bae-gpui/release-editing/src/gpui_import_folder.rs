@@ -35,6 +35,7 @@ use gpui::{
 
 use crate::{
     import_folder_pane::{candidate_line, folder_pane, FolderKeyAction, ImportFolderPlaces},
+    sheet_line_read::SheetLineRead,
     AlbumSearchServices, CoverWellCommands, DropPicture, FindOnlineBrowserParts, GpuiReleaseEditor,
     ImportCommitControls, ImportDestinationChoice, ImportImageList, ImportMappingActions,
     ImportMappingFlow, ImportMappingServices, ImportOnlineMetadataBrowser, LinkedRecords,
@@ -141,6 +142,8 @@ struct Actions {
 pub struct GpuiImportFolder<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> {
     parts: ImportFolderParts<I, P, S, H>,
     banners: ImportBannersFocus,
+    /// Reads what a FILE line of the shown candidate's sheets can play from.
+    sheet_lines: Entity<SheetLineRead>,
     shown: Option<Shown<I, S, H>>,
     _subscriptions: [Subscription; 6],
 }
@@ -165,7 +168,9 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             details: cx.focus_handle(),
             error_details: cx.focus_handle(),
         };
-        let mut folder = Self { parts, banners, shown: None, _subscriptions: subscriptions };
+        let sheet_lines = parts.mapping.sheet_line_read(parts.stack.clone(), cx);
+        let mut folder =
+            Self { parts, banners, sheet_lines, shown: None, _subscriptions: subscriptions };
         folder.follow(window, cx);
         folder
     }
@@ -221,8 +226,12 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             cx.observe_in(&state, window, |folder, _, window, cx| folder.show_search(window, cx)),
         ];
         let writer = ImportMappingFlow::writer(reads.key.clone(), &self.parts.mapping);
-        let mapping =
-            ImportMappingFlow::actions(reads.key.clone(), writer.clone(), &self.parts.mapping, cx);
+        let mapping = ImportMappingFlow::actions(
+            reads.key.clone(),
+            writer.clone(),
+            &self.sheet_lines,
+            &self.parts.mapping,
+        );
         let tracks = Rc::new(ReleaseTrackTableActions {
             sheet_caption: mapping.sheet_caption.clone(),
             audition: mapping.audition.clone(),

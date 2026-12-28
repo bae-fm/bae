@@ -137,12 +137,11 @@ impl<I: Importer, P: PreviewAudio, H: ImageCore> GpuiImportFolderSkipped<I, P, H
     }
 
     fn show(&self, reads: InvalidFolder, cx: &mut Context<Self>) -> ShownFolder {
-        let actions =
-            ImportMappingFlow::reading_actions(reads.key.clone(), &self.parts.mapping, cx);
+        let actions = ImportMappingFlow::reading_actions(reads.key.clone(), &self.parts.mapping);
         let line = self.part(reads.head.clone(), self.draw_line(reads.key.clone()), cx);
         let pictures = self.draw_pictures(reads.key, actions.open_images);
         let pictures = self.part(reads.images, pictures, cx);
-        let files = self.draw_files(actions.sheet_caption.open.clone(), actions.audition);
+        let files = self.draw_files(actions.open_document, actions.audition);
         let files = self.part(reads.files, files, cx);
         let head = cx.observe(&reads.head, |_, _, cx| cx.notify());
         ShownFolder { head: reads.head, line, pictures, files, _head: head }

@@ -77,6 +77,7 @@ mod release_metadata_edit_session;
 mod release_metadata_header;
 mod remove_entry_button;
 mod search_manually_button;
+mod sheet_line_read;
 mod sheet_lines_menu;
 mod source_audition_button;
 mod sourced_value;
@@ -134,8 +135,8 @@ pub use import_folder_line::{
 pub use import_folder_pane::ImportFolderPlaces;
 pub use import_images::{GpuiImportImages, ImportImageList, OpenCover, PictureDrag, PictureOrigin};
 pub use import_mapping_actions::{
-    ImportMappingActions, OpenFile, OpenSheetLineChoices, SheetCaptionActions,
-    SheetLineChoicesRead, SheetLineSource,
+    ImportMappingActions, OpenFile, ReadSheetLine, SheetCaptionActions, SheetLineChoicesRead,
+    SheetLineSource, TakeSheetLineAnswer,
 };
 pub use import_mapping_flow::{
     ImportMappingFlow, ImportMappingServices, OpenDocumentOfCandidate, OpenImagesOfCandidate,

@@ -8,18 +8,16 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     unless_released::UpdateUnlessReleased,
-    BridgeSheetBindingOption, BridgeSheetLine, BridgeSheetLineChoices, BridgeSheetLineId,
+    BridgeError, BridgeSheetBindingOption, BridgeSheetLine, BridgeSheetLineChoices,
     BridgeSheetLineOptions, BridgeSheetLines,
 };
-use bae_gpui_bae_kit_services::KeyedDetailReader;
-use bae_gpui_bae_kit_store::Delivery;
 use bae_gpui_bae_kit_views::{
     GpuiMenuItem, MenuEntry, MenuSubmenu, PresentationId, Presentations, SubmenuOpened,
 };
 use gpui::{App, Context, Entity, Subscription, WeakEntity, Window};
 
 use crate::{
-    import_mapping_actions::{SheetCaptionActions, SheetLineSource},
+    import_mapping_actions::{SheetCaptionActions, SheetLineSource, TakeSheetLineAnswer},
     import_sheet_binding_menu::{line_choices, BindLine},
 };
 
@@ -52,13 +50,12 @@ struct OpenMenu {
     listed: Option<Listed>,
 }
 
-/// A caption's open menu of FILE lines. The menu reads the choices of an import candidate's line
-/// while it lists them, and shows *Reading…* until core answers.
+/// A caption's open menu of FILE lines. The menu asks for the choices of an import candidate's
+/// line as it lists them, and shows *Reading…* until core answers.
 pub(crate) struct SheetLinesMenu {
     stack: Entity<Presentations>,
     strings: Entity<Strings>,
     open: Option<OpenMenu>,
-    reader: KeyedDetailReader<BridgeSheetLineId, BridgeSheetLineOptions>,
     _stack_changes: Subscription,
 }
 
@@ -70,10 +67,8 @@ impl SheetLinesMenu {
         cx: &mut Context<Self>,
     ) -> Self {
         let changes = cx.observe(&stack, |menu, stack, cx| {
-            // The read ends with the menu that lists its choices.
             if menu.open.as_ref().is_some_and(|open| !stack.read(cx).is_open(open.id)) {
                 menu.open = None;
-                drop(menu.reader.close());
             }
         });
         // A caption that leaves the window takes its open menu with it.
@@ -83,16 +78,10 @@ impl SheetLinesMenu {
             }
         })
         .detach();
-        Self {
-            stack,
-            strings,
-            open: None,
-            reader: KeyedDetailReader::default(),
-            _stack_changes: changes,
-        }
+        Self { stack, strings, open: None, _stack_changes: changes }
     }
 
-    /// Takes the menu `id` of `lines` that opened, and reads its one line's choices.
+    /// Takes the menu `id` of `lines` that opened, and lists its one line's choices.
     pub(crate) fn opened(
         &mut self,
         id: PresentationId,
@@ -109,59 +98,50 @@ impl SheetLinesMenu {
         }
     }
 
-    /// Reads the choices of `line`, which the open menu lists now. A line whose submenu opens
-    /// again keeps the read it has, and reads again after a failure.
+    /// Asks for the choices of `line`, which the open menu lists now. A line whose submenu opens
+    /// again keeps what the menu has of it, and asks again after a failure.
     fn list(&mut self, line: &BridgeSheetLine, cx: &mut Context<Self>) {
         if !matches!(line.choices, BridgeSheetLineChoices::ReadOnOpen) {
             return;
         }
         let Some(open) = &self.open else { return };
-        match &open.listed {
-            Some(Listed { line: listed, choices }) if *listed == line.file_reference => {
-                if !matches!(choices, Choices::Unread(_)) {
-                    return;
-                }
-                drop(self.reader.close());
-            }
-            _ => {}
+        let listed = open.listed.as_ref().filter(|listed| listed.line == line.file_reference);
+        if listed.is_some_and(|listed| !matches!(listed.choices, Choices::Unread(_))) {
+            return;
         }
         let line = line.file_reference.clone();
-        let read = match &open.lines.actions.choices {
-            SheetLineSource::Read(read) => read.clone(),
+        let reads = match &open.lines.actions.choices {
+            SheetLineSource::Read(reads) => reads.clone(),
             SheetLineSource::Listed(bugs) => {
                 bugs.report("List a FILE line's choices", "a library release's line lists none");
                 return self.show(line, Choices::Unread(None), cx);
             }
         };
-        let id = BridgeSheetLineId {
-            candidate_key: read.candidate_key,
-            sheet_id: open.lines.sheet_id.clone(),
-            file_reference: line.clone(),
-        };
+        let (id, sheet_id) = (open.id, open.lines.sheet_id.clone());
         self.show(line.clone(), Choices::Reading, cx);
-        let cancel_failed = read.cancel_failed.clone();
-        let opened = self.reader.show_with_context(
-            id,
-            |id| (read.open)(id.clone(), cx),
-            &read.unanswered,
-            cx,
-            |menu: &mut Self, id, answer, cx| {
-                let choices = match answer {
-                    // A line with no audio file to list returns no value.
-                    Ok(value) => {
-                        Choices::Read(value.map(|value| value.options).unwrap_or_default())
-                    }
-                    Err(error) => Choices::Unread(error.display_error(menu.strings.read(cx))),
-                };
-                menu.show(id.file_reference, choices, cx);
-                Delivery::Changed
-            },
-            move |error| cancel_failed(error),
-        );
-        if let Err(error) = opened {
+        let menu = cx.weak_entity();
+        let take: TakeSheetLineAnswer = Rc::new(move |line, answer, cx| {
+            menu.update_unless_released(cx, |menu, cx| menu.answered(line, answer, cx));
+        });
+        if let Err(error) = (reads.read)(id, sheet_id, line.clone(), take, cx) {
             let error = error.display_error(self.strings.read(cx));
             self.show(line, Choices::Unread(error), cx);
         }
+    }
+
+    /// Shows what core answered about the choices of `line`.
+    fn answered(
+        &mut self,
+        line: String,
+        answer: Result<Option<BridgeSheetLineOptions>, BridgeError>,
+        cx: &mut Context<Self>,
+    ) {
+        let choices = match answer {
+            // A line with no audio file to list returns no value.
+            Ok(value) => Choices::Read(value.map(|value| value.options).unwrap_or_default()),
+            Err(error) => Choices::Unread(error.display_error(self.strings.read(cx))),
+        };
+        self.show(line, choices, cx);
     }
 
     fn show(&mut self, line: String, choices: Choices, cx: &mut Context<Self>) {

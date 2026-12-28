@@ -5,10 +5,11 @@ use std::{cell::RefCell, collections::BTreeSet, future::Future, rc::Rc, sync::Ar
 
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, strings::Strings, text, BridgeCoverSelection, BridgeError,
-    BridgePaneOutcome,
+    BridgePaneOutcome, BridgeSheetLineId,
 };
 use bae_gpui_bae_kit_services::{ImportAnswer, PreviewAudio, ReleaseFormChange};
 use bae_gpui_bae_kit_store::{await_answer, UnansweredCount};
+use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_import_confirmation::SaveCover;
 use bae_gpui_services::{
     app_error_alert::ShowWordedError,
@@ -20,12 +21,14 @@ use bae_gpui_services::{
     serial_commands::{all_stored, SerialCommands},
 };
 use futures_util::future::FutureExt;
-use gpui::{App, Context, Entity, Subscription, Task, Window};
+use gpui::{App, AppContext, Context, Entity, Subscription, Task, Window};
 
 use crate::{
     import_mapping_actions::{
-        ImportMappingActions, SheetCaptionActions, SheetLineChoicesRead, SheetLineSource,
+        ImportMappingActions, OpenDocument, ReadingActions, SheetCaptionActions,
+        SheetLineChoicesRead, SheetLineSource,
     },
+    sheet_line_read::SheetLineRead,
     AuditionActions, ReleaseFieldWriter,
 };
 
@@ -116,6 +119,17 @@ impl<I: Importer, P: PreviewAudio> ImportMappingServices<I, P> {
         let reads = pane.shown(cx)?.clone();
         let state = pane.state().expect("a candidate the pane shows has a pane state");
         Some((reads, state.clone()))
+    }
+
+    /// The read of what a `FILE` line of the shown candidate's sheets can play from, for the
+    /// menus in `stack`.
+    pub(crate) fn sheet_line_read(
+        &self,
+        stack: Entity<Presentations>,
+        cx: &mut App,
+    ) -> Entity<SheetLineRead> {
+        let (pane, unanswered) = (self.pane.clone(), self.unanswered.clone());
+        cx.new(|cx| SheetLineRead::new(stack, pane, unanswered, cx))
     }
 
     /// Whether the candidate at `key` is the one selected.
@@ -424,42 +438,19 @@ impl ImportMappingFlow {
         })
     }
 
-    /// The editor's actions on the candidate at `key`, for a pane that sends no change.
+    /// What a pane that sends no change opens and plays of the candidate at `key`.
     pub(crate) fn reading_actions<I: Importer, P: PreviewAudio>(
         key: Vec<u8>,
         services: &Rc<ImportMappingServices<I, P>>,
-        cx: &App,
-    ) -> ImportMappingActions {
-        Self::actions(key.clone(), Self::writer(key, services), services, cx)
-    }
-
-    /// A writer of changes to the candidate at `key`, in turn with the other writes of its
-    /// draft.
-    pub(crate) fn writer<I: Importer, P: PreviewAudio>(
-        key: Vec<u8>,
-        services: &Rc<ImportMappingServices<I, P>>,
-    ) -> ReleaseFieldWriter {
-        let draft = services.writes.draft_writes.of(&key);
-        let services = services.clone();
-        ReleaseFieldWriter::over(draft, move |change, _, cx| {
-            Self::change(&services, key.clone(), change, Task::ready(Ok(())), cx)
-        })
-    }
-
-    /// The editor's actions on the candidate at `key`, whose changes go through `writer`.
-    pub(crate) fn actions<I: Importer, P: PreviewAudio>(
-        key: Vec<u8>,
-        writer: ReleaseFieldWriter,
-        services: &Rc<ImportMappingServices<I, P>>,
-        cx: &App,
-    ) -> ImportMappingActions {
+    ) -> ReadingActions {
+        let open_services = services.clone();
         let (images_services, images_key) = (services.clone(), key.clone());
         let preview_services = services.clone();
         let stop_services = services.clone();
-        let sheet_caption = Self::sheet_caption(key, &writer, services, cx);
-        ImportMappingActions {
-            writer,
-            sheet_caption,
+        ReadingActions {
+            open_document: Rc::new(move |name, file_id, window, cx| {
+                (open_services.open_document)(key.clone(), name, file_id, window, cx);
+            }),
             open_images: Rc::new(move |file_id, window, cx| {
                 (images_services.open_images)(images_key.clone(), file_id, window, cx);
             }),
@@ -477,29 +468,53 @@ impl ImportMappingFlow {
         }
     }
 
+    /// A writer of changes to the candidate at `key`, in turn with the other writes of its
+    /// draft.
+    pub(crate) fn writer<I: Importer, P: PreviewAudio>(
+        key: Vec<u8>,
+        services: &Rc<ImportMappingServices<I, P>>,
+    ) -> ReleaseFieldWriter {
+        let draft = services.writes.draft_writes.of(&key);
+        let services = services.clone();
+        ReleaseFieldWriter::over(draft, move |change, _, cx| {
+            Self::change(&services, key.clone(), change, Task::ready(Ok(())), cx)
+        })
+    }
+
+    /// The editor's actions on the candidate at `key`, whose changes go through `writer` and
+    /// whose `FILE` lines' choices `lines` reads.
+    pub(crate) fn actions<I: Importer, P: PreviewAudio>(
+        key: Vec<u8>,
+        writer: ReleaseFieldWriter,
+        lines: &Entity<SheetLineRead>,
+        services: &Rc<ImportMappingServices<I, P>>,
+    ) -> ImportMappingActions {
+        let ReadingActions { open_document, open_images, audition } =
+            Self::reading_actions(key.clone(), services);
+        let sheet_caption = Self::sheet_caption(key, open_document, &writer, lines, services);
+        ImportMappingActions { writer, sheet_caption, open_images, audition }
+    }
+
     fn sheet_caption<I: Importer, P: PreviewAudio>(
         key: Vec<u8>,
+        open: OpenDocument,
         writer: &ReleaseFieldWriter,
+        lines: &Entity<SheetLineRead>,
         services: &Rc<ImportMappingServices<I, P>>,
-        cx: &App,
     ) -> SheetCaptionActions {
+        let lines = lines.clone();
         let choices = SheetLineChoicesRead {
-            candidate_key: key.clone(),
-            open: {
-                let pane = services.pane.clone();
-                Rc::new(move |line, cx| pane.read(cx).sheet_line_choices(line))
-            },
-            unanswered: services.unanswered.clone(),
-            cancel_failed: services.pane.read(cx).cancel_failed(),
+            read: Rc::new(move |menu, sheet_id, file_reference, take, cx| {
+                let candidate_key = key.clone();
+                let line = BridgeSheetLineId { candidate_key, sheet_id, file_reference };
+                lines.update(cx, |lines, cx| lines.read(menu, line, take, cx))
+            }),
             show_details: services.on_error.clone(),
         };
-        let open_services = services.clone();
         let (place_commit, place_writer) = (services.commit.clone(), writer.clone());
         let (bind_commit, bind_writer) = (services.commit.clone(), writer.clone());
         SheetCaptionActions {
-            open: Rc::new(move |name, file_id, window, cx| {
-                (open_services.open_document)(key.clone(), name, file_id, window, cx);
-            }),
+            open,
             place: Rc::new(move |sheet_file_id, place, window, cx| {
                 let change = ReleaseFormChange::SheetPlace { sheet_file_id, place };
                 Self::change_sheet(&place_commit, &place_writer, change, window, cx);

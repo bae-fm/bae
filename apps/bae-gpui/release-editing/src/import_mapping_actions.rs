@@ -4,11 +4,9 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports, BridgeError, BridgeSheetLineId, BridgeSheetLineOptions,
-    BridgeSheetPlace,
+    diagnostics::BugReports, BridgeError, BridgeSheetLineOptions, BridgeSheetPlace,
 };
-use bae_gpui_bae_kit_services::KeyedDetailQuery;
-use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_bae_kit_views::PresentationId;
 use bae_gpui_services::app_error_alert::ShowWordedError;
 use gpui::{App, Window};
 
@@ -36,6 +34,16 @@ pub struct ImportMappingActions {
     pub audition: AuditionActions,
 }
 
+/// What a pane that sends no change opens and plays of one candidate.
+pub(crate) struct ReadingActions {
+    /// Opens a document in the viewer.
+    pub open_document: OpenDocument,
+    /// Opens the folder's images in the lightbox at the image the person clicked.
+    pub open_images: OpenFile,
+    /// Plays a row's source on the second player, and stops it.
+    pub audition: AuditionActions,
+}
+
 /// What a track sheet caption's controls do.
 #[derive(Clone)]
 pub struct SheetCaptionActions {
@@ -59,22 +67,27 @@ pub enum SheetLineSource {
     Listed(BugReports),
 }
 
-/// Opens the live read of what one `FILE` line can play from.
-pub type OpenSheetLineChoices = Rc<
+/// Takes an answer to the read of what a `FILE` line can play from, with the line's text.
+pub type TakeSheetLineAnswer =
+    Rc<dyn Fn(String, Result<Option<BridgeSheetLineOptions>, BridgeError>, &mut App)>;
+
+/// Reads what a sheet's `FILE` line can play from: for the open menu that lists the choices, the
+/// sheet's file id, then the line's text. What takes the answers gets each one until that menu
+/// closes.
+pub type ReadSheetLine = Rc<
     dyn Fn(
-        BridgeSheetLineId,
-        &App,
-    ) -> Result<KeyedDetailQuery<BridgeSheetLineId, BridgeSheetLineOptions>, BridgeError>,
+        PresentationId,
+        String,
+        String,
+        TakeSheetLineAnswer,
+        &mut App,
+    ) -> Result<(), BridgeError>,
 >;
 
 /// How a menu reads the choices of the `FILE` lines of one import candidate.
 #[derive(Clone)]
 pub struct SheetLineChoicesRead {
-    pub candidate_key: Vec<u8>,
-    pub open: OpenSheetLineChoices,
-    pub unanswered: UnansweredCount,
-    /// Takes the failure to cancel the read.
-    pub cancel_failed: Rc<dyn Fn(BridgeError)>,
+    pub read: ReadSheetLine,
     /// Shows why a read failed.
     pub show_details: ShowWordedError,
 }
