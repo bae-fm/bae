@@ -954,11 +954,10 @@ async fn a_redirect_loop_is_musicbrainz_s_failure() {
     assert_eq!(reported(&bugs), []);
 }
 
-#[tokio::test]
-async fn a_redirect_to_no_web_address_is_musicbrainz_s_failure() {
-    let hop = "HTTP/1.1 302 Found\r\nLocation: ftp://files.example/release\r\n\
-               Content-Length: 0\r\n\r\n";
-    let (url, _, _) = raw_server(vec![hop.to_string()]).await;
+/// The lookup of a release that MusicBrainz redirects to `location`.
+async fn redirected_to(location: &str) {
+    let hop = format!("HTTP/1.1 302 Found\r\nLocation: {location}\r\nContent-Length: 0\r\n\r\n");
+    let (url, _, _) = raw_server(vec![hop]).await;
     let (diagnostics, bugs) = recording_diagnostics();
     let musicbrainz =
         MusicBrainz::new(Http::for_test().serve("musicbrainz.org", &url), diagnostics);
@@ -968,4 +967,16 @@ async fn a_redirect_to_no_web_address_is_musicbrainz_s_failure() {
 
     assert!(matches!(&error, MusicBrainzError::Redirected(_)), "{error}");
     assert_eq!(reported(&bugs), []);
+}
+
+#[tokio::test]
+async fn a_redirect_to_another_scheme_is_musicbrainz_s_failure() {
+    redirected_to("ftp://files.example/release").await;
+}
+
+/// An address that reqwest's URL parser refuses fails before the redirect
+/// policy sees it.
+#[tokio::test]
+async fn a_redirect_to_an_address_that_does_not_parse_is_musicbrainz_s_failure() {
+    redirected_to("http://256.256.256.256/").await;
 }

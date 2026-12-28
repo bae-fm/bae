@@ -447,9 +447,15 @@ pub enum TransportFailure {
 impl TransportFailure {
     /// How `error`, from a build, a send or a body read, failed.
     pub fn of(error: &reqwest::Error) -> Self {
-        if error.is_builder() {
+        // reqwest gives each error of a sent request the request's address,
+        // and a build error none, or one that is no web address. So a builder
+        // error that names a web address came from sending: a redirect to a
+        // `Location` its URL parser refuses, which fails before the redirect
+        // policy sees it.
+        let sent = error.url().is_some_and(|url| matches!(url.scheme(), "http" | "https"));
+        if error.is_builder() && !sent {
             Self::Unmakeable
-        } else if error.is_redirect() {
+        } else if error.is_builder() || error.is_redirect() {
             Self::Redirected
         } else if error.is_timeout() {
             Self::Timeout
