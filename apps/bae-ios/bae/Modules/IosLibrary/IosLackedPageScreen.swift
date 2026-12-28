@@ -10,7 +10,7 @@ import SwiftUI
 /// `subject` is what the bar shows of the page, and `content` draws the page
 /// under the bar's `scroll`.
 struct IosLackedPageScreen<Page, Content: View>: View {
-    @CountsBody(IosLackedPageScreen<Page, Content>.self)
+    @CountsBody(IosLackedPageScreen.self)
     private var countsBody
 
     let state: DetailReadState<Page>
