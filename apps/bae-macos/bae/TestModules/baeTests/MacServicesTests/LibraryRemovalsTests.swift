@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import FakeCore
 import Testing
 
@@ -541,6 +542,53 @@ struct LibraryRemovalsUnfinishedTests {
             await bridge.setups.last === shown?.setup,
             "the retry writes its steps where they show"
         )
+    }
+
+    @Test("a count asked for while removals finish waits for them")
+    func aCountWaitsForTheFinishing() async throws {
+        let (finishes, finish) = AsyncStream.makeStream(
+            of: CheckedContinuation<Void, Never>.self
+        )
+        let counts = Recorded(0)
+        let removals = LibraryRemovals(
+            makeOpenProgress: { host.openProgress() },
+            makeRemovalSteps: { host.closingSteps() },
+            makeFinishingSteps: { host.setupSteps() },
+            unsentOfClosed: { _, _ in
+                counts.change { $0 += 1 }
+                return false
+            },
+            removeClosed: { _, _, _ in .removed },
+            removeUnopenable: { _, _ in .removed },
+            finishDeletion: { _, _ in .removed },
+            findUnfinished: {
+                BridgeUnfinishedRemoval(
+                    error: .Diagnostic(category: .network, detail: "offline"),
+                    filesRemain: true,
+                    canRetry: true
+                )
+            },
+            finishUnfinished: { _ in
+                await withCheckedContinuation { finish.yield($0) }
+                return .removed
+            }
+        )
+        await removals.loadUnfinished()
+        var held = finishes.makeAsyncIterator()
+        removals.retryUnfinished()
+        let end = try #require(await held.next())
+        let (asked, ask) = AsyncStream.makeStream(of: Void.self)
+        let loss = Task {
+            ask.yield()
+            return await removals.loss(closedLibrary: openable)
+        }
+        for await _ in asked { break }
+
+        #expect(counts.value == 0, "the count waits for the finishing")
+
+        end.resume()
+        #expect(await loss.value != nil)
+        #expect(counts.value == 1)
     }
 
     @Test("a removal that stopped before the delete shows without Retry")

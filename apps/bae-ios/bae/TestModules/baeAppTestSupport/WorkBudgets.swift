@@ -163,6 +163,11 @@ enum Interaction: Hashable {
     case leaveRemovalUnfinished
     /// A tap on Retry finishes deleting the files of a removed library.
     case retryRemoval
+    /// A tap on Retry on the Libraries screen's dialog about files a removal
+    /// left shows the finishing's steps until it ends.
+    case retryLibraryFiles
+    /// A tap on OK on that dialog, where no retry can help, closes it.
+    case acknowledgeLibraryFiles
     /// A tap on Retry on a failed step runs the step again.
     case retryFailedStep
     /// A tap on Details on a failed step shows its cause.
@@ -633,6 +638,7 @@ enum WorkBudgets: WorkBudgetTable {
             removePersonOtherNameExceptions,
             resetAgainExceptions,
             restoreOverCopyExceptions,
+            retryLibraryFilesExceptions,
             addRestoreOverKeyExceptions,
             followRestoreOverExceptions,
             replaceS3KeyExceptions,

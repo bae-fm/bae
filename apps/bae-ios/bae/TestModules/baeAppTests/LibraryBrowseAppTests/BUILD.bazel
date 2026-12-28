@@ -3,6 +3,7 @@ load("//bazel/ios:swift.bzl", "bae_ios_swift_test_library")
 bae_ios_swift_test_library(
     name = "LibraryBrowseAppTests",
     srcs = [
+        "LibrariesRemovalTests.swift",
         "LibrariesScreenTests.swift",
         "LibraryRowHeightTests.swift",
         "LibraryScreenTests.swift",

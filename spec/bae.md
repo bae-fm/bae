@@ -8427,9 +8427,13 @@ fail, saying the laptop left the library and its files are still on it.
   device's files goes on to the screen that finishes deleting them. On a
   phone's Libraries screen, a dialog says why the files remain instead, with
   *Retry*, which finishes deleting them, and *Cancel* when core says another
-  try can work, or *OK* alone; the open library stays open. On a
-  Mac, another *Remove*, or leaving the first screen, before a count ends drops
-  that count's question.
+  try can work, or *OK* alone; the open library stays open. While that *Retry*
+  runs, the iPhone shows the finishing's steps in place of the list of
+  libraries, and a try that fails opens the dialog again with its new reason, on
+  the Libraries screen that shows then or else on the next one. A removal asked
+  for while that *Retry* runs, as from the open library's sync page, is counted
+  and asked about once it ends. On a Mac, another *Remove*, or leaving the first
+  screen, before a count ends drops that count's question.
 - **Unsent edits.** Dan's laptop still holds edits it hasn't sent. Before
   removing, bae asks coven what this device hasn't sent, and the confirmation
   says so: it leads with "Unsent changes will be lost", which a Mac's alert

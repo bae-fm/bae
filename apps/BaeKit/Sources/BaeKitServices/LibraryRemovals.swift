@@ -41,6 +41,9 @@ public final class LibraryRemovals {
     /// Why `unfinished` stopped, why reading it at launch failed, or why
     /// finishing it failed.
     public private(set) var unfinishedError: DisplayError?
+    /// Whether the person closed the dialog that says `unfinishedError`,
+    /// which a new reason opens again.
+    public private(set) var unfinishedDismissed = false
     /// The last removal started from where libraries are listed that failed,
     /// for the person to retry or drop.
     public private(set) var failed: FailedRemoval?
@@ -130,10 +133,13 @@ public final class LibraryRemovals {
     /// What removing `library`, which isn't open, would lose, for the
     /// person to confirm first; nil after a failure, kept as `failed`, and
     /// once the caller's task is cancelled. A library that can't open isn't
-    /// opened to count.
+    /// opened to count. A finishing lets no removal start, so the count waits
+    /// for one that runs.
     public func loss(closedLibrary library: BridgeLibrary) async
         -> RemovalLoss?
     {
+        while isRetrying { await task?.value }
+        guard !Task.isCancelled else { return nil }
         dismissFailure()
         guard library.isOpenable else {
             logger.info(
@@ -266,7 +272,18 @@ public final class LibraryRemovals {
     private func show(_ removal: BridgeUnfinishedRemoval) {
         logger.error("A library removal didn't finish: \(removal.error)")
         unfinished = removal.filesRemain ? removal : nil
-        unfinishedError = DisplayError(removal.error)
+        say(DisplayError(removal.error))
+    }
+
+    private func say(_ reason: DisplayError?) {
+        unfinishedError = reason
+        unfinishedDismissed = false
+    }
+
+    /// The person closed the dialog that says why a removal left files. They
+    /// are still to delete.
+    public func dismissUnfinished() {
+        unfinishedDismissed = true
     }
 
     /// Drop the failure the person has seen.
@@ -275,8 +292,10 @@ public final class LibraryRemovals {
     }
 
     /// Delete the files unfinished removals left. Why they remain shows until
-    /// this ends: success drops it, and a failure replaces it.
-    public func retryUnfinished() {
+    /// this ends: success drops it, and a failure replaces it. Returns the
+    /// finishing's task, which runs to the end.
+    @discardableResult
+    public func retryUnfinished() -> Task<Void, Never> {
         precondition(
             unfinished != nil,
             "Retry shows only for an unfinished removal"
@@ -284,10 +303,10 @@ public final class LibraryRemovals {
         precondition(task == nil, "one library removal at a time")
         let steps = makeFinishingSteps()
         finishing = steps
-        task = UnansweredCommand.task(counting: unanswered) { [self] in
+        let task = UnansweredCommand.task(counting: unanswered) { [self] in
             defer {
                 finishing = nil
-                task = nil
+                self.task = nil
             }
             do {
                 record(try await finishUnfinished(steps.setup))
@@ -299,10 +318,12 @@ public final class LibraryRemovals {
                 )
                 // A cancelled wait is no failure, so the reason stays.
                 if let failure = DisplayError(error) {
-                    self.unfinishedError = failure
+                    say(failure)
                 }
             }
         }
+        self.task = task
+        return task
     }
 }
 
@@ -370,7 +391,7 @@ extension LibraryRemovals {
             logger.error(
                 "Couldn't read unfinished library removals: \(String(reflecting: error))"
             )
-            self.unfinishedError = DisplayError(error)
+            say(DisplayError(error))
         }
     }
 

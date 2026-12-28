@@ -11,7 +11,7 @@ extension View {
         removal: ClosedLibraryRemoval,
         removals: LibraryRemovals,
         relist: @escaping () async -> Void,
-        onFilesRemain: @escaping (BridgeUnfinishedRemoval) -> Void
+        onFilesRemain: ((BridgeUnfinishedRemoval) -> Void)? = nil
     ) -> some View {
         modifier(
             LibraryRemovalAlertsInstall(
@@ -26,7 +26,9 @@ extension View {
 /// What the screen that lists libraries does after a removal.
 private struct RemovalFollowUp {
     let relist: () async -> Void
-    let onFilesRemain: (BridgeUnfinishedRemoval) -> Void
+    /// Goes on to a screen that says why a removal left files; nil where the
+    /// screen that lists libraries says it itself.
+    let onFilesRemain: ((BridgeUnfinishedRemoval) -> Void)?
 }
 
 private struct LibraryRemovalAlertsInstall: ViewModifier {
@@ -72,8 +74,11 @@ private struct IosWelcomeRemove: View {
             await removals.remove(closedLibrary: confirmed.library, losing: confirmed.loss)
                 .value
             await followUp.run.relist()
-            if removals.failed == nil, let unfinished = removals.unfinished {
-                followUp.run.onFilesRemain(unfinished)
+            if removals.failed == nil, let unfinished = removals.unfinished,
+                let onFilesRemain = followUp.run.onFilesRemain
+            {
+                removals.dismissUnfinished()
+                onFilesRemain(unfinished)
             }
         }
     }

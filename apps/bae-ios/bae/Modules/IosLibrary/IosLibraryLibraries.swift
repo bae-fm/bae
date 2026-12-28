@@ -13,7 +13,9 @@ import SwiftUI
 /// of the open one. Each row's More menu holds Details…, which shows the
 /// library's details in a sheet, and Remove…, which asks first, as the
 /// welcome's rows do; removing the open library closes it first and returns
-/// to the welcome, which asks there.
+/// to the welcome, which asks there. A removal that left files asks whether
+/// to finish it, and the finishing's steps take the list's place while it
+/// runs.
 public struct IosLibraryLibraries: View {
     @CountsBody(IosLibraryLibraries.self)
     private var countsBody
@@ -36,10 +38,6 @@ public struct IosLibraryLibraries: View {
     private var details: BridgeLibrary?
     @State
     private var removal = ClosedLibraryRemoval()
-    /// A removal that left the store but not this iPhone's files for it,
-    /// which bae's next start finishes deleting.
-    @State
-    private var filesRemain: DisplayError?
 
     public init(back: Text) {
         self.back = back
@@ -66,15 +64,9 @@ public struct IosLibraryLibraries: View {
         .libraryRemovalAlerts(
             removal: removal,
             removals: removals,
-            relist: { await listing.load(using: actions.listLibraries) },
-            onFilesRemain: { removal in
-                filesRemain = DisplayError(removal.error)
-                    .map {
-                        DisplayError(line: FailedStep.removal.title, detail: $0.detailText)
-                    }
-            }
+            relist: { await listing.load(using: actions.listLibraries) }
         )
-        .failureAlert($filesRemain)
+        .modifier(FilesRemainAlert(removals: removals))
         .environmentSheet(item: $details) { library in
             IosWelcomeLibraryDetails(library: library, readStanding: setup.libraryStanding)
         }
@@ -97,6 +89,39 @@ public struct IosLibraryLibraries: View {
         }
     }
 }
+
+/// The dialog about files a removal left: why, with Retry and Cancel when
+/// another try can work, and OK alone otherwise. It waits while the finishing
+/// runs, and `LibraryRemovals` keeps whether the person closed it, so a
+/// Libraries screen opened again says how a try ended.
+private struct FilesRemainAlert: ViewModifier {
+    @CountsBody(FilesRemainAlert.self)
+    private var countsBody
+
+    let removals: LibraryRemovals
+
+    func body(content: Content) -> some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        content.overlay {
+            if let reason = removals.unfinishedError, !removals.isRetrying,
+                !removals.unfinishedDismissed
+            {
+                FailureAlert(
+                    reason,
+                    title: FailedStep.removal.title,
+                    retry: removals.unfinished?.canRetry == true
+                        ? { removals.retryUnfinished() } : nil,
+                    isPresented: Binding(
+                        get: { true },
+                        set: { if !$0 { removals.dismissUnfinished() } }
+                    )
+                )
+            }
+        }
+    }
+}
+
 private struct LibrariesContents: View {
     @CountsBody(LibrariesContents.self)
     private var countsBody
@@ -108,31 +133,46 @@ private struct LibrariesContents: View {
 
     var body: some View {
         Group {
-            switch listing.read {
-            case .loading:
-                EmptyView()
-            case .failed(let error):
-                GeometryReader { _ in
-                    ScrollView {
-                        DetailReadFailure(
-                            title: Text("Could not load your libraries"),
-                            error: error,
-                            retry: retry
-                        )
-                    }
-                    .iosFillsScrollView()
+            // While removals finish, no library can be opened or removed.
+            if let finishing = removals.finishing {
+                IosProgressContainer(steps: finishing.steps) {
+                    IosSpinner(LoadingWork.removing.title)
+                        .frame(maxWidth: .infinity)
                 }
-            case .loaded(let listed):
+                .centredAsAWait()
+            }
+            else {
+                libraries
+            }
+        }
+        .countsLayout(countsBody)
+    }
+
+    @ViewBuilder
+    private var libraries: some View {
+        switch listing.read {
+        case .loading:
+            EmptyView()
+        case .failed(let error):
+            GeometryReader { _ in
                 ScrollView {
-                    IosSection {
-                        IosList {
-                            ListedLibraryRows(listed: listed, removals: removals, actions: actions)
-                        }
+                    DetailReadFailure(
+                        title: Text("Could not load your libraries"),
+                        error: error,
+                        retry: retry
+                    )
+                }
+                .iosFillsScrollView()
+            }
+        case .loaded(let listed):
+            ScrollView {
+                IosSection {
+                    IosList {
+                        ListedLibraryRows(listed: listed, removals: removals, actions: actions)
                     }
                 }
             }
         }
-        .countsLayout(countsBody)
     }
 }
 

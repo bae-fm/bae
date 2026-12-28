@@ -23,11 +23,19 @@ struct InProgressScreen<Content: View>: View {
             VStack(spacing: ThemeSpace.section) {
                 content
             }
-            .multilineTextAlignment(.center)
-            .padding(ThemeSpace.page)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .centredAsAWait()
         }
         .countsLayout(countsBody)
+    }
+}
+
+extension View {
+    /// Where what a wait shows stands in the space it fills: centred, across
+    /// the width less its margins.
+    public func centredAsAWait() -> some View {
+        multilineTextAlignment(.center)
+            .padding(ThemeSpace.page)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

@@ -271,6 +271,10 @@ extension WorkBudgets {
         .finishRemoval: 0,
         .leaveRemovalUnfinished: 0,
         .retryRemoval: 0,
+        // The finishing's steps take the list's place, then the list and
+        // the dialog about the files return.
+        .retryLibraryFiles: 73,
+        .acknowledgeLibraryFiles: 0,
         .retryFailedStep: 0,
         .showFailureDetails: 13,
         .openWorkPart: 163,

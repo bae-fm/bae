@@ -5,23 +5,27 @@ import SwiftUI
 /// A failure as an alert over the whole screen: a bug, which asks for the
 /// causes in a bug report; a failure with Retry beside Cancel when making
 /// the same call again can get past it (`retry`); or a failure with OK. Each
-/// offers its causes to copy when the error says more than its line; the
-/// alert's title is that line, so the causes follow it.
+/// offers its causes to copy when the error says more than its line. The
+/// alert's title is that line, so the causes follow it, unless `title` names
+/// what failed: then the line is the message under it.
 public struct FailureAlert: View {
     @CountsBody(FailureAlert.self)
     private var countsBody
 
     private let error: DisplayError
+    private let title: String?
     private let retry: (() -> Void)?
     @Binding
     private var isPresented: Bool
 
     public init(
         _ error: DisplayError,
+        title: String? = nil,
         retry: (() -> Void)? = nil,
         isPresented: Binding<Bool>
     ) {
         self.error = error
+        self.title = title
         self.retry = retry
         self._isPresented = isPresented
     }
@@ -30,7 +34,7 @@ public struct FailureAlert: View {
         Group {
             if error.isBug {
                 IosAlert(
-                    error.line,
+                    title ?? error.line,
                     message: String(localized: "Copy the details and send them with a bug report."),
                     isPresented: $isPresented,
                     buttons: [IosAlertButton(String(localized: "OK"), preferred: true)]
@@ -40,7 +44,8 @@ public struct FailureAlert: View {
             }
             else if let retry {
                 IosAlert(
-                    error.line,
+                    title ?? error.line,
+                    message: message,
                     isPresented: $isPresented,
                     buttons: [
                         IosAlertButton(String(localized: "Cancel")),
@@ -52,7 +57,8 @@ public struct FailureAlert: View {
             }
             else {
                 IosAlert(
-                    error.line,
+                    title ?? error.line,
+                    message: message,
                     isPresented: $isPresented,
                     buttons: [IosAlertButton(String(localized: "OK"), preferred: true)]
                 ) {
@@ -61,6 +67,11 @@ public struct FailureAlert: View {
             }
         }
         .countsLayout(countsBody)
+    }
+
+    /// The error's line, under a title that isn't that line.
+    private var message: String? {
+        title == nil ? nil : error.line
     }
 
     @ViewBuilder

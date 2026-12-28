@@ -245,6 +245,8 @@
         public let removalClosing = Recorded<BridgeLibraryClosing?>(nil)
         /// What the removal fails with, when a test sets it.
         public let removalError = Recorded<BridgeError?>(nil)
+        /// What the removal leaves on the device, when a test sets it.
+        public let removalLeaves = Recorded<BridgeUnfinishedRemoval?>(nil)
 
         /// The removal of this library, which leaves it out of the host's
         /// listing.
@@ -255,7 +257,8 @@
             return try await line.cancellableCall("removeLibrary", libraryId) {
                 if let error = removalError.value { throw error }
                 removed()
-                return .removed
+                return removalLeaves.value.map { .unfinished(removal: $0) }
+                    ?? .removed
             }
         }
 
