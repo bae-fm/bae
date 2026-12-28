@@ -45,17 +45,27 @@ extension View {
     public func readTaskUntilComplete(
         _ action: @escaping @MainActor @Sendable () async -> Void
     ) -> some View {
+        readTaskUntilComplete(id: ReadsOnce(), action)
+    }
+
+    /// `readTaskUntilComplete(_:)` for a finite task that runs again when
+    /// `id` changes, with `reads` as `readTask(id:reads:_:)` takes it.
+    public func readTaskUntilComplete<ID: Equatable>(
+        id: ID,
+        reads: Bool = true,
+        _ action: @escaping @MainActor @Sendable () async -> Void
+    ) -> some View {
         #if DEBUG
             modifier(
                 ScheduledReadTask(
-                    id: ReadsOnce(),
-                    reads: true,
+                    id: id,
+                    reads: reads,
                     countsCompletion: true,
                     action: action
                 )
             )
         #else
-            modifier(UncoveredTask(id: ReadsOnce(), action: action))
+            modifier(UncoveredTask(id: id, action: action))
         #endif
     }
 

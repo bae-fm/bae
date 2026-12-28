@@ -44,7 +44,7 @@ public struct IosWelcomeLibraryDetails: View {
                             storageRows(storage)
                                 .modifier(LibraryStandingRows(standing: standing))
                         }
-                        .task(id: library.id) {
+                        .readTaskUntilComplete(id: library.id) {
                             await standing.load(library.id, using: readStanding)
                         }
                     }

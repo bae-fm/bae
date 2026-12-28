@@ -44,7 +44,7 @@ struct MacWelcomeLibraryDetails: View {
         .padding(.bottom, popoverInset)
         .frame(width: 348)
         .background(Theme.surfaceElevated)
-        .readTask(id: library.id, reads: storage != nil) {
+        .readTaskUntilComplete(id: library.id, reads: storage != nil) {
             if storage != nil {
                 await standing.load(library.id, using: readStanding)
             }

@@ -1,5 +1,7 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
+import BaeKitViews
 import SwiftUI
 
 @testable import IosComponents
@@ -10,13 +12,16 @@ import SwiftUI
 /// restore codes saved in iCloud Keychain, an unfinished join it can't read,
 /// what counting a library's unsent changes answers, and how a library
 /// stands when its details read it. It serves the reads
-/// the welcome makes as it shows, counted as they are answered, and starts
-/// no restore, join or removal of its own. A scene builds its screen with
-/// `stage`, which is ready once the reads it names have been answered.
+/// the welcome makes as it shows, and starts no restore, join or removal of
+/// its own. A scene builds its screen with `stage`, which is drawn once the
+/// read tasks of the screen's views have ended.
 @MainActor
 final class ShotWelcome {
-    /// The reads answered so far.
-    private let answered = AnsweredReads()
+    /// The read tasks of the screen's views that have yet to end. A task
+    /// ends once the screen has what it read, which is later than the answer.
+    private let pending = WindowPendingWork()
+    /// The removals' counts and removals that run.
+    private let removing = UnansweredCount()
 
     /// The libraries on this iPhone.
     let libraries: [BridgeLibrary]
@@ -49,21 +54,11 @@ final class ShotWelcome {
         self.standing = standing ?? BoardWelcome.standing(unsent: false)
     }
 
-    /// The reads the welcome's first screen makes as it shows: its two lists
-    /// and the look for an unfinished setup.
-    static let firstScreenReads = 3
-
-    /// The reads the first screen makes under a code's flow, which lists
-    /// libraries and codes alone.
-    static let homeReads = 2
-
     /// `screen` drawn as the app's window draws it, over the screen's
-    /// colour, with what the welcome reads; ready once `reads` reads have
-    /// been answered and `isReady` holds, and drawn once `isDrawn` holds.
+    /// colour, with what the welcome reads; drawn once the read tasks of its
+    /// views have ended and `isDrawn` holds.
     func stage(
         _ screen: some View,
-        reads: Int,
-        isReady: @escaping @MainActor () -> Bool = { true },
         isDrawn: @escaping @MainActor (UIView) -> Bool = { _ in true }
     ) -> ShotStage {
         ShotStage(
@@ -72,9 +67,11 @@ final class ShotWelcome {
                 .environment(setup)
                 .environment(removals)
                 .environment(bugReports)
-                .environment(WelcomeListings()),
-            isReady: { [answered] in answered.count >= reads && isReady() },
-            isDrawn: isDrawn
+                .environment(WelcomeListings())
+                .environment(\.windowPendingWork, pending),
+            isDrawn: { [pending] in
+                pending.waiting == nil && pending.unfinishedActions == nil && isDrawn($0)
+            }
         )
     }
 
@@ -93,7 +90,10 @@ final class ShotWelcome {
                 onFilesRemain: { _ in },
                 findCamera: { nil }
             ),
-            reads: Self.firstScreenReads + (removalRequest == nil ? 0 : 1)
+            // The removal's question, or why its count failed, shows once the
+            // count ends. The screen's read task starts the count and does
+            // not wait for it.
+            isDrawn: { [removing] _ in removalRequest == nil || removing.value == 0 }
         )
     }
 
@@ -119,7 +119,6 @@ final class ShotWelcome {
                     onRestoreSaved: { _ in }
                 )
             },
-            reads: scanner == nil ? Self.homeReads : 0,
             isDrawn: isDrawn
         )
     }
@@ -147,25 +146,14 @@ final class ShotWelcome {
         removals.remove(closedLibrary: library, losing: .counted(holdsUnsent: false))
     }
 
-    private func answer() {
-        answered.count += 1
-    }
-
     private func makeSetup() -> LibrarySetup {
         LibrarySetup(
-            listLibraries: { [self] in
-                await answer()
-                return .stub(libraries)
-            },
+            listLibraries: { [libraries] in .stub(libraries) },
             libraryStanding: { [standing] _ in standing },
             createLibrary: { _, _ in throw UnservedRead() },
-            savedRestoreCodes: { [self] in
-                await answer()
-                return .preview(savedCodes)
-            },
+            savedRestoreCodes: { [savedCodes] in .preview(savedCodes) },
             forgetSavedRestoreCode: { _ in throw UnservedRead() },
-            unfinishedSetup: { [self] _ in
-                await answer()
+            unfinishedSetup: { [unreadableInstallation] _ in
                 guard let unreadableInstallation else { return nil }
                 throw BridgeError.Diagnostic(
                     category: .unfinishedInstallationUnreadable(
@@ -198,10 +186,7 @@ final class ShotWelcome {
                 return LibraryClosingSteps(host: TemporaryHost.shared, at: step)
             },
             makeFinishingSteps: { preconditionFailure("a shot finishes no removal") },
-            unsentOfClosed: { [self] _, _ in
-                await answer()
-                return try unsent.get()
-            },
+            unsentOfClosed: { [unsent] _, _ in try unsent.get() },
             removeClosed: { _, _, _ in
                 try await Task.sleep(for: .seconds(3_600))
                 throw UnservedRead()
@@ -209,17 +194,10 @@ final class ShotWelcome {
             removeUnopenable: { _, _ in throw UnservedRead() },
             finishDeletion: { _, _ in throw UnservedRead() },
             findUnfinished: { nil },
-            finishUnfinished: { _ in .removed }
+            finishUnfinished: { _ in .removed },
+            unanswered: removing
         )
     }
-}
-
-/// How many of a scene's reads have been answered, which the harness
-/// observes to know when the scene is ready.
-@MainActor
-@Observable
-private final class AnsweredReads {
-    var count = 0
 }
 
 /// A call a welcome scene serves no answer to.

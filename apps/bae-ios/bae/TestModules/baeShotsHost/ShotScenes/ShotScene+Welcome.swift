@@ -88,7 +88,7 @@ extension ShotScene {
             return shot.firstScreen()
         },
         ShotScene(id: "ios.welcome.opening.finding-libraries") {
-            ShotWelcome().stage(LoadingScreen(work: .findingLibraries), reads: 0)
+            ShotWelcome().stage(LoadingScreen(work: .findingLibraries))
         },
         ShotScene(id: "ios.welcome.opening.steps") {
             ShotWelcome()
@@ -104,8 +104,7 @@ extension ShotScene {
                             )
                         ),
                         title: LoadingWork.opening.title
-                    ),
-                    reads: 0
+                    )
                 )
         },
         // An open whose step has nothing to count: its bar moves without
@@ -124,15 +123,13 @@ extension ShotScene {
                             )
                         ),
                         title: LoadingWork.opening.title
-                    ),
-                    reads: 0
+                    )
                 )
         },
         ShotScene(id: "ios.welcome.opening.resetting") {
             ShotWelcome()
                 .stage(
-                    ResettingScreen(status: .loading, steps: BoardWelcome.loadingSteps(done: 5)),
-                    reads: 0
+                    ResettingScreen(status: .loading, steps: BoardWelcome.loadingSteps(done: 5))
                 )
         },
         ShotScene(id: "ios.welcome.opening.damaged") {
@@ -152,8 +149,7 @@ extension ShotScene {
                         prepare: { throw UnpreparedReset() },
                         onReset: { _, _ in },
                         onSignIn: { _, _ in }
-                    ),
-                    reads: 0
+                    )
                 )
         },
         ShotScene(id: "ios.welcome.opening.failed") {
@@ -170,8 +166,7 @@ extension ShotScene {
                             )
                         ),
                         onRetry: {}
-                    ),
-                    reads: 0
+                    )
                 )
         },
         ShotScene(id: "ios.welcome.opening.start-failed") {
@@ -188,8 +183,7 @@ extension ShotScene {
                             )
                         ),
                         onRetry: {}
-                    ),
-                    reads: 0
+                    )
                 )
         },
         ShotScene(id: "ios.welcome.reset.offered") {
@@ -201,8 +195,7 @@ extension ShotScene {
                         prepare: { throw UnpreparedReset() },
                         onReset: { _, _ in },
                         onSignIn: { _, _ in }
-                    ),
-                    reads: 0
+                    )
                 )
         },
         ShotScene(id: "ios.welcome.reset.confirm", touches: "Reset from cloud…") {
@@ -220,15 +213,13 @@ extension ShotScene {
                         },
                         onReset: { _, _ in },
                         onSignIn: { _, _ in }
-                    ),
-                    reads: 0
+                    )
                 )
         },
         ShotScene(id: "ios.welcome.reset.unfinished") {
             ShotWelcome()
                 .stage(
-                    IosWelcomeResetUnfinished(failure: nil, onFinish: {}, onSignIn: { _ in }),
-                    reads: 0
+                    IosWelcomeResetUnfinished(failure: nil, onFinish: {}, onSignIn: { _ in })
                 )
         },
         ShotScene(id: "ios.welcome.reset.sign-in-refused") {
@@ -240,8 +231,7 @@ extension ShotScene {
                         prepare: { throw UnpreparedReset() },
                         onReset: { _, _ in },
                         onSignIn: { _, _ in }
-                    ),
-                    reads: 0
+                    )
                 )
         },
         ShotScene(id: "ios.welcome.reset.unfinished-sign-in-refused") {
@@ -251,8 +241,7 @@ extension ShotScene {
                         failure: refusedReset,
                         onFinish: {},
                         onSignIn: { _ in }
-                    ),
-                    reads: 0
+                    )
                 )
         },
         ShotScene(id: "ios.welcome.join.name") {
@@ -266,7 +255,6 @@ extension ShotScene {
                         onJoin: {},
                         onBack: {}
                     ),
-                    reads: 0,
                     isDrawn: { $0.windowHoldsFocus }
                 )
         },
@@ -281,15 +269,13 @@ extension ShotScene {
                         cancellable: false,
                         onCancel: {},
                         onBack: {}
-                    ),
-                    reads: 0
+                    )
                 )
         },
         ShotScene(id: "ios.welcome.join.ended") {
             ShotWelcome()
                 .stage(
-                    IosWelcomeJoinEnded(inviter: BoardWelcome.invite.inviter, onOK: {}),
-                    reads: 0
+                    IosWelcomeJoinEnded(inviter: BoardWelcome.invite.inviter, onOK: {})
                 )
         },
         ShotScene(id: "ios.welcome.add-this-device.waiting") {
@@ -301,12 +287,11 @@ extension ShotScene {
                         cancellable: false,
                         onCancel: {},
                         onBack: {}
-                    ),
-                    reads: 0
+                    )
                 )
         },
         ShotScene(id: "ios.welcome.add-this-device.ended") {
-            ShotWelcome().stage(IosWelcomeAddThisDeviceEnded(onOK: {}), reads: 0)
+            ShotWelcome().stage(IosWelcomeAddThisDeviceEnded(onOK: {}))
         },
         ShotScene(id: "ios.welcome.add-code.adding") {
             ShotWelcome()
@@ -317,8 +302,7 @@ extension ShotScene {
                         steps: BoardWelcome.loadingSteps(done: 3),
                         cancellable: true,
                         onCancel: {}
-                    ),
-                    reads: 0
+                    )
                 )
         },
         ShotScene(id: "ios.welcome.add-code.scanning") {

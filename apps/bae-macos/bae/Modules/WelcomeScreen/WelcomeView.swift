@@ -109,7 +109,7 @@ public struct WelcomeView: View {
             switch step.mode {
             case .choose:
                 chooser
-                    .readTask { await resumeUnfinished() }
+                    .readTaskUntilComplete { await resumeUnfinished() }
             case .create:
                 MacWelcomeCreate(
                     form: setup.createForm { onLibraryReady($0, nil) },

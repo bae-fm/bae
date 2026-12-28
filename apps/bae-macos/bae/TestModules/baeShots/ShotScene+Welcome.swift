@@ -52,7 +52,7 @@ extension ShotScene {
                 overWelcomeStage(
                     libraries: PreviewData.boardLibraries,
                     unreadableInstallation: PreviewData.unreadableInstallationId
-                ) { _, window in
+                ) { window in
                     OverWindow.alert(
                         InstallationDiscardAlert.confirmation,
                         over: window
@@ -65,7 +65,7 @@ extension ShotScene {
                 size: WelcomeWindow.size,
                 frame: .window(title: "bae", titleBar: .hidden)
             ) {
-                overWelcomeStage { _, window in
+                overWelcomeStage { window in
                     OverWindow.menu(
                         MacMenuInPlace {
                             MacWelcomeLibraryList.addLibraryEntries(
@@ -84,7 +84,7 @@ extension ShotScene {
                 size: WelcomeWindow.size,
                 frame: .window(title: "bae", titleBar: .hidden)
             ) {
-                overWelcomeStage { _, window in
+                overWelcomeStage { window in
                     OverWindow.menu(
                         MacMenuInPlace {
                             LibraryRow.menuEntries(
@@ -208,7 +208,7 @@ extension ShotScene {
                 size: WelcomeWindow.size,
                 frame: .window(title: "bae", titleBar: .hidden)
             ) {
-                let reads = CountedReads(libraries: PreviewData.boardLibraries)
+                let reads = WelcomeReads(libraries: PreviewData.boardLibraries)
                 let removals = PreviewData.welcomeRemovals(
                     stoppedAt: BridgeClosingProgress(
                         step: .leavingLibrary,
@@ -224,15 +224,16 @@ extension ShotScene {
                         initialMode: .choose,
                         setup: reads.setup,
                         removals: removals
-                    )
-                ) { reads.answered == 2 }
+                    ),
+                    drawnAfter: reads.pending
+                )
             },
             ShotScene(
                 id: "mac.welcome.remove.failed",
                 size: WelcomeWindow.size,
                 frame: .window(title: "bae", titleBar: .hidden)
             ) {
-                overWelcomeStage { _, window in
+                overWelcomeStage { window in
                     OverWindow.alert(
                         LibraryRemovalAlerts.failure(
                             FailedRemoval(
@@ -254,7 +255,7 @@ extension ShotScene {
                 size: WelcomeWindow.size,
                 frame: .window(title: "bae", titleBar: .hidden)
             ) {
-                overWelcomeStage(savedCodes: savedCodes) { _, window in
+                overWelcomeStage(savedCodes: savedCodes) { window in
                     OverWindow.alert(
                         SavedCodeDeletion.alert(
                             for: SavedRestoreEntry(savedCodes[0])
@@ -710,23 +711,20 @@ extension ShotScene {
         let welcome = welcomeStage(libraries: [])
         return ShotStage(
             OverWindow.attachedSheet(sheet, over: welcome.view),
-            isReady: welcome.isReady,
-            isDrawn: isDrawn
+            isDrawn: { welcome.isDrawn($0) && isDrawn($0) }
         )
         .awaitingSheet()
     }
 
     /// The library list with the dialog `laid` over it.
-    /// `extraReads` counts the reads the dialog makes itself.
     private static func overWelcomeStage<Dialog: View>(
         size: CGSize = WelcomeWindow.size,
         libraries: [BridgeLibrary] = PreviewData.boardLibraries,
         savedCodes: [BridgeSavedRestoreEntry] = [],
         unreadableInstallation: String? = nil,
-        extraReads: Int = 0,
-        laid dialog: @escaping @MainActor (CountedReads, AnyView) -> Dialog
+        laid dialog: @escaping @MainActor (AnyView) -> Dialog
     ) -> ShotStage {
-        let reads = CountedReads(
+        let reads = WelcomeReads(
             libraries: libraries,
             savedCodes: savedCodes,
             unreadableInstallation: unreadableInstallation
@@ -748,9 +746,7 @@ extension ShotScene {
         .environment(reads.setup)
         .environment(PreviewData.welcomeRemovals())
         .environment(WelcomeListings())
-        return ShotStage(dialog(reads, AnyView(window))) {
-            reads.answered == reads.reads + extraReads
-        }
+        return ShotStage(dialog(AnyView(window)), drawnAfter: reads.pending)
     }
 
     /// A restore code for an S3 library whose key the code doesn't hold.
@@ -797,7 +793,7 @@ extension ShotScene {
         _ library: BridgeLibrary,
         losing loss: RemovalLoss = .counted(holdsUnsent: false)
     ) -> ShotStage {
-        overWelcomeStage { _, window in
+        overWelcomeStage { window in
             OverWindow.alert(
                 LibraryRemovalAlerts.confirmation(
                     for: library,
@@ -821,14 +817,11 @@ extension ShotScene {
     private static func detailsStage(
         _ status: BridgeLibraryStanding
     ) -> ShotStage {
-        overWelcomeStage(
-            size: detailsSize,
-            extraReads: 1
-        ) { reads, window in
+        overWelcomeStage(size: detailsSize) { window in
             OverWindow.popover(
                 ShotScenes.welcomeLibraryDetails(
                     PreviewData.homeMusic,
-                    readStanding: reads.readStanding(status)
+                    readStanding: { _ in status }
                 ),
                 top: 402,
                 trailing: (WelcomeWindow.size.width - 420) / 2 - 21,

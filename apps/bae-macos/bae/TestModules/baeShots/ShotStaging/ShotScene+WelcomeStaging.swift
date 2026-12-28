@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import BaeKitViews
 import SwiftUI
 
 @testable import MacServices
@@ -11,12 +12,13 @@ import SwiftUI
 
 struct UnservedReadError: Error {}
 
-/// Lookups a scene's view makes on appear, counted as they are answered: the
-/// view is ready once they are in.
+/// What the reads of a welcome scene's views answer, and the read tasks of
+/// those views that have yet to end.
 @MainActor
-@Observable
-final class CountedReads {
-    private(set) var answered = 0
+final class WelcomeReads {
+    /// The read tasks that have yet to end. A task ends once its view has
+    /// what it read, which is later than the answer.
+    let pending = WindowPendingWork()
     /// The libraries on this Mac the listing answers.
     let libraries: [BridgeLibrary]
     /// The restore codes the saved-code listing answers.
@@ -35,27 +37,16 @@ final class CountedReads {
         self.unreadableInstallation = unreadableInstallation
     }
 
-    /// How many reads the welcome window makes as it appears: the two lists,
-    /// and the listing of joins when it fails.
-    var reads: Int { unreadableInstallation == nil ? 2 : 3 }
-
     var setup: LibrarySetup {
         let base = LibrarySetup.stub()
         return LibrarySetup(
-            listLibraries: { [self] in
-                await answer()
-                return .stub(libraries)
-            },
+            listLibraries: { [libraries] in .stub(libraries) },
             libraryStanding: { _ in throw UnservedReadError() },
             createLibrary: { _, _ in throw UnservedReadError() },
-            savedRestoreCodes: { [self] in
-                await answer()
-                return .preview(savedCodes)
-            },
+            savedRestoreCodes: { [savedCodes] in .preview(savedCodes) },
             forgetSavedRestoreCode: { _ in throw UnservedReadError() },
-            unfinishedSetup: { [self] _ in
+            unfinishedSetup: { [unreadableInstallation] _ in
                 guard let unreadableInstallation else { return nil }
-                await answer()
                 throw BridgeError.Diagnostic(
                     category: .unfinishedInstallationUnreadable(
                         libraryId: unreadableInstallation
@@ -76,19 +67,18 @@ final class CountedReads {
             bugReporter: BugReports(CoreBugReporter())
         )
     }
+}
 
-    /// A read of a closed library's status that answers `status`.
-    func readStanding(_ status: BridgeLibraryStanding)
-        -> @Sendable (String) async -> BridgeLibraryStanding
-    {
-        { [self] _ in
-            await answer()
-            return status
-        }
-    }
-
-    private func answer() {
-        answered += 1
+extension ShotStage {
+    /// `view`, drawn once the read tasks of its views, counted in `pending`,
+    /// have ended.
+    init(_ view: some View, drawnAfter pending: WindowPendingWork) {
+        self.init(
+            view.environment(\.windowPendingWork, pending),
+            isDrawn: { _ in
+                pending.waiting == nil && pending.unfinishedActions == nil
+            }
+        )
     }
 }
 
@@ -102,7 +92,7 @@ extension ShotScene {
         unreadableInstallation: String? = nil,
         removals: LibraryRemovals = PreviewData.welcomeRemovals()
     ) -> ShotStage {
-        let reads = CountedReads(
+        let reads = WelcomeReads(
             libraries: libraries,
             savedCodes: savedCodes,
             unreadableInstallation: unreadableInstallation
@@ -113,8 +103,9 @@ extension ShotScene {
                 setup: reads.setup,
                 removals: removals,
                 loadError: loadError
-            )
-        ) { reads.answered == reads.reads }
+            ),
+            drawnAfter: reads.pending
+        )
     }
 
     /// The welcome window's content over `libraries`, with a placeholder
@@ -124,7 +115,7 @@ extension ShotScene {
         libraries: [BridgeLibrary],
         savedCodes: [BridgeSavedRestoreEntry]
     ) -> ShotStage {
-        let reads = CountedReads(
+        let reads = WelcomeReads(
             libraries: libraries,
             savedCodes: savedCodes,
             unreadableInstallation: nil
@@ -138,8 +129,9 @@ extension ShotScene {
                             .frame(maxWidth: WelcomeLayout.columnWidth)
                     )
                 }
-            )
-        ) { reads.answered == reads.reads }
+            ),
+            drawnAfter: reads.pending
+        )
     }
 
     /// The Enter code sheet's state: the code is read as `info` when the

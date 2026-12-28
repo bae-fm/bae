@@ -134,7 +134,11 @@ extension ShotScene {
                 back: Text("Library"),
                 keyReplacement: S3KeyReplacement(sheet: sheet, line: line),
                 typed: typed
-            ),
+            )
+            // The page makes the restore code as it shows, and has Show code
+            // only once it has the code, which is later than the answer. Its
+            // command counts in the scene's answers until then.
+            .environment(\.commandCount, library.answers),
             isDrawn: { caret ? $0.windowHoldsFocus : true }
         )
     }
