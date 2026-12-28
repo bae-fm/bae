@@ -3424,7 +3424,7 @@ nb = "Slår opp nye personer…"
 fi = "Haetaan uusien henkilöiden tietoja…"
 
 [messages."core.import.prepare.musicbrainz_busy"]
-comment = "Import progress: MusicBrainz's servers are turning everyone away because they are too busy, and the import waits for them to answer."
+comment = "MusicBrainz's servers are turning everyone away because they are too busy, and the work on the screen waits for them to answer. Shown by an import's step, an identification, a typed search, the release editor, and a person's source menu and pictures sheet."
 value = "MusicBrainz is busy. Waiting…"
 
 [messages."core.import.prepare.musicbrainz_busy".translations]

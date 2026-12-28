@@ -206,22 +206,20 @@ extension ShotScene {
             return BridgePersonSourcePictures(
                 sections: [section(.commons, 3), section(.discogs, 4)],
                 asking: nil,
-                unreachable: nil,
-                musicbrainzBusy: false
+                unreachable: nil
             )
         case .fetching, .busy:
             return BridgePersonSourcePictures(
                 sections: [],
-                asking: [.commons, .discogs],
-                unreachable: nil,
-                musicbrainzBusy: shot == .busy
+                asking: shot == .busy
+                    ? .musicBrainzBusy : .named(sources: [.commons, .discogs]),
+                unreachable: nil
             )
         case .offline:
             return BridgePersonSourcePictures(
                 sections: [],
                 asking: nil,
-                unreachable: [.commons, .discogs],
-                musicbrainzBusy: false
+                unreachable: [.commons, .discogs]
             )
         }
     }

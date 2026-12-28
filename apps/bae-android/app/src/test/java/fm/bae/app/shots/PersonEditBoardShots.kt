@@ -25,6 +25,7 @@ import fm.bae.app.ui.library.SourcesShown
 import fm.bae.app.ui.library.TextMenuItems
 import fm.bae.app.ui.library.ViewedPicture
 import org.junit.Test
+import uniffi.bae_bridge_people.BridgeAskingSources
 import uniffi.bae_bridge_people.BridgeCatalogArtistMatch
 import uniffi.bae_bridge_people.BridgeCatalogSays
 import uniffi.bae_bridge_people.BridgeCatalogSearchState
@@ -321,7 +322,6 @@ private fun pictureSources() =
             ),
         asking = null,
         unreachable = null,
-        musicbrainzBusy = false,
     )
 
 /** The pictures screen when Wikimedia Commons and Discogs cannot be reached. */
@@ -330,7 +330,6 @@ private fun unreachablePictures() =
         sections = emptyList(),
         asking = null,
         unreachable = listOf(BridgeFetchedSource.COMMONS, BridgeFetchedSource.DISCOGS),
-        musicbrainzBusy = false,
     )
 
 private fun head(otherNames: List<String>) =
@@ -437,9 +436,13 @@ internal fun previewUnreachablePictures() = unreachablePictures()
 internal fun previewFetchingPictures(musicBrainzBusy: Boolean = false) =
     BridgePersonSourcePictures(
         sections = emptyList(),
-        asking = listOf(BridgeFetchedSource.COMMONS, BridgeFetchedSource.DISCOGS),
+        asking =
+            if (musicBrainzBusy) {
+                BridgeAskingSources.MusicBrainzBusy
+            } else {
+                BridgeAskingSources.Named(listOf(BridgeFetchedSource.COMMONS, BridgeFetchedSource.DISCOGS))
+            },
         unreachable = null,
-        musicbrainzBusy = musicBrainzBusy,
     )
 
 internal fun previewKeptPicture(

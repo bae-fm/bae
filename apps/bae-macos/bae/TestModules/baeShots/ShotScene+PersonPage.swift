@@ -232,8 +232,7 @@ extension ShotScene {
         var pictures = BridgePersonSourcePictures(
             sections: [],
             asking: nil,
-            unreachable: nil,
-            musicbrainzBusy: false
+            unreachable: nil
         )
         var search = BridgeCatalogSearchState.searching
         switch modal {

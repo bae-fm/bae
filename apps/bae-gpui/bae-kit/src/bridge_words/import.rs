@@ -6,7 +6,7 @@ use bae_bridge_import::{
     bridge_folder_check_key, bridge_import_phase_key, bridge_invalid_reason_advice_key,
     bridge_invalid_reason_key, bridge_prepare_step_key, BridgeBadgeTone, BridgeFolderCheck,
     BridgeImportStep, BridgeInvalidReason, BridgeMediumConflict, BridgeNeedsYouReason,
-    BridgePendingBadge, BridgePrepareStep,
+    BridgePendingBadge,
 };
 use bae_bridge_shared::BridgeMessage;
 
@@ -115,14 +115,6 @@ pub fn bridge_import_step_line(step: &BridgeImportStep) -> BridgeMessage {
         BridgeImportStep::Running { phase } => bridge_import_phase_key(*phase),
     };
     BridgeMessage { key, args: Vec::new() }
-}
-
-/// What a place where a person waits for MusicBrainz says while it turns everyone away: the
-/// words an import's line has.
-pub fn bridge_musicbrainz_busy_line() -> BridgeMessage {
-    bridge_import_step_line(&BridgeImportStep::Preparing {
-        step: BridgePrepareStep::MusicBrainzBusy,
-    })
 }
 
 /// The line that says why bae can't import a folder.

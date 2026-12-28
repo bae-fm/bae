@@ -1,9 +1,10 @@
 //! Working in a person's editor, opened from their page over a fake library.
 
 use bae_gpui_bae_kit::{
-    text, theme::ThemeSpace, BridgeFetchedSource, BridgeLookupCatalog, BridgeNameChange,
-    BridgePersonEditTextRequest, BridgePersonHead, BridgePersonSource, BridgePersonSourcePictures,
-    BridgePictureSection, BridgePictureSectionState, BridgeTextRowState,
+    text, theme::ThemeSpace, BridgeAskingSources, BridgeFetchedSource, BridgeLookupCatalog,
+    BridgeNameChange, BridgePersonEditTextRequest, BridgePersonHead, BridgePersonSource,
+    BridgePersonSourcePictures, BridgePictureSection, BridgePictureSectionState,
+    BridgeTextRowState,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_work_budgets::{
@@ -264,8 +265,7 @@ fn browse_sources_opens_the_pictures(cx: &mut TestAppContext) {
             source: BridgeFetchedSource::Discogs,
             state: BridgePictureSectionState::NeedsKey,
         }],
-        asking: Some(vec![BridgeFetchedSource::Commons]),
-        musicbrainz_busy: false,
+        asking: Some(BridgeAskingSources::Named { sources: vec![BridgeFetchedSource::Commons] }),
         unreachable: None,
     };
     fixtures.editor.source_pictures.set(PERSON.into(), vec![Ok(sources)]);
@@ -318,8 +318,7 @@ fn the_pictures_sheet_says_music_brainz_is_busy(cx: &mut TestAppContext) {
     let mut fixtures = editor_fixtures();
     let sources = BridgePersonSourcePictures {
         sections: Vec::new(),
-        asking: Some(vec![BridgeFetchedSource::Commons]),
-        musicbrainz_busy: true,
+        asking: Some(BridgeAskingSources::MusicBrainzBusy),
         unreachable: None,
     };
     fixtures.editor.source_pictures.set(PERSON.into(), vec![Ok(sources)]);

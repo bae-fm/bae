@@ -8,6 +8,7 @@ mod import;
 mod lookup;
 mod measurements;
 mod metadata;
+mod musicbrainz;
 mod playback;
 mod sheets;
 mod statements;
@@ -26,15 +27,13 @@ pub use errors::{
     PendingReasonFailure, PlayOutcomeLine, PlaybackFailureWords, SyncRetryFailure,
 };
 pub use files::DamageWords;
-pub use import::{
-    bridge_import_step_line, bridge_musicbrainz_busy_line, FolderCheckWords, InvalidReasonNotice,
-    NeedsYouWords,
-};
+pub use import::{bridge_import_step_line, FolderCheckWords, InvalidReasonNotice, NeedsYouWords};
 pub use lookup::{CatalogFailureWords, LookupFailureWords};
 pub use measurements::{
     percent_points, transfer_throughput, ShownBytesProgress, ShownFileSize, ShownText,
 };
 pub use metadata::{sample_rate_text, FactList, HeadingText, PressingText, SpokenAudioText};
+pub use musicbrainz::bridge_musicbrainz_busy_line;
 pub use playback::{
     side_pause_countdown_enabled, AirPlayCodeWords, CountdownWords, ProductName, SidePauseWords,
     SIDE_PAUSE_CHOICES,

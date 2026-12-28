@@ -15,7 +15,7 @@ pub(crate) use person_catalogs::{
     CatalogSearchWatch, PersonCatalogError, PersonSourceMenusWatch, PersonSourcePicturesWatch,
 };
 pub(crate) use person_source_menus::{
-    FieldMenu, MenuState, PicturesState, SourceMenus, SourcePictureSections,
+    AskingSources, FieldMenu, MenuState, PicturesState, SourceMenus, SourcePictureSections,
 };
 
 #[derive(Clone)]

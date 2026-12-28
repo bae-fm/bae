@@ -150,6 +150,27 @@ pub struct BridgePictureSection {
     pub state: BridgePictureSectionState,
 }
 
+/// What the pictures screen's line says while sources are still asked.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeAskingSources {
+    /// The sources still asked, which the line names.
+    Named { sources: Vec<BridgeFetchedSource> },
+    /// A busy MusicBrainz keeps them waiting, which the line says instead.
+    MusicBrainzBusy,
+}
+
+impl BridgeAskingSources {
+    fn from_core(asking: crate::AskingSources) -> Self {
+        use crate::AskingSources as A;
+        match asking {
+            A::Named(sources) => Self::Named {
+                sources: sources.into_iter().map(BridgeFetchedSource::from_core).collect(),
+            },
+            A::MusicBrainzBusy => Self::MusicBrainzBusy,
+        }
+    }
+}
+
 /// The sections of the pictures screen after the kept pictures, in the order
 /// sources show, the sources still asked, and the sources that could not be
 /// reached. A source still asked or out of reach has no section: the screen
@@ -158,14 +179,11 @@ pub struct BridgePictureSection {
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgePersonSourcePictures {
     pub sections: Vec<BridgePictureSection>,
-    /// The sources still asked, which the screen names in one line while they
-    /// ask; none when every source has answered.
-    pub asking: Option<Vec<BridgeFetchedSource>>,
+    /// The line for the sources still asked; none when every source has
+    /// answered.
+    pub asking: Option<BridgeAskingSources>,
     /// None while every source can be reached.
     pub unreachable: Option<Vec<BridgeFetchedSource>>,
-    /// Whether MusicBrainz turns everyone away and keeps the sources asked
-    /// waiting, which the screen says in place of their names.
-    pub musicbrainz_busy: bool,
 }
 
 impl BridgePersonSourcePictures {
@@ -196,13 +214,10 @@ impl BridgePersonSourcePictures {
                     },
                 })
                 .collect(),
-            asking: pictures
-                .asking
-                .map(|sources| sources.into_iter().map(BridgeFetchedSource::from_core).collect()),
+            asking: pictures.asking.map(BridgeAskingSources::from_core),
             unreachable: pictures
                 .unreachable
                 .map(|sources| sources.into_iter().map(BridgeFetchedSource::from_core).collect()),
-            musicbrainz_busy: pictures.musicbrainz_busy,
         }
     }
 }

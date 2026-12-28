@@ -5,8 +5,8 @@ use bae_gpui_bae_kit::{
     bridge_words::{bridge_musicbrainz_busy_line, SourceNamed, SourceNames},
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
-    BridgePersonPicture, BridgePersonSourcePictures, BridgePictureSectionState, BridgePictureTurn,
-    BridgeSourcePicture,
+    BridgeAskingSources, BridgePersonPicture, BridgePersonSourcePictures,
+    BridgePictureSectionState, BridgePictureTurn, BridgeSourcePicture,
 };
 use bae_gpui_bae_kit_services::{
     AsyncSubscriptionReader, ImageCore, PersonEditorReads, PersonSources, PersonWrites,
@@ -213,11 +213,14 @@ where
             }
         }
         if let Some(asking) = &sources.asking {
-            let line = if sources.musicbrainz_busy {
-                strings.message(&bridge_musicbrainz_busy_line())
-            } else {
-                let names = asking.named_together(strings);
-                text!(strings, Localizable, "Fetching pictures from %@…", names)
+            let line = match asking {
+                BridgeAskingSources::Named { sources } => {
+                    let names = sources.named_together(strings);
+                    text!(strings, Localizable, "Fetching pictures from %@…", names)
+                }
+                BridgeAskingSources::MusicBrainzBusy => {
+                    strings.message(&bridge_musicbrainz_busy_line())
+                }
             };
             rows.push(Row::Note { line: line.into_owned().into(), asking: true });
         }

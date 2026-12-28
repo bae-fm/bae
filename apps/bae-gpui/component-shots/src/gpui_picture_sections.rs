@@ -4,9 +4,9 @@ use std::{io::Cursor, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme},
-    BridgeCoverImageSource, BridgeFetchedSource, BridgeImageRef, BridgeLibraryImageType,
-    BridgePersonPicture, BridgePersonPictures, BridgePersonSourcePictures, BridgePictureFit,
-    BridgePictureSection, BridgePictureSectionState, BridgeSourcePicture,
+    BridgeAskingSources, BridgeCoverImageSource, BridgeFetchedSource, BridgeImageRef,
+    BridgeLibraryImageType, BridgePersonPicture, BridgePersonPictures, BridgePersonSourcePictures,
+    BridgePictureFit, BridgePictureSection, BridgePictureSectionState, BridgeSourcePicture,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -184,8 +184,11 @@ pub(super) fn services(
     let answered = sample.remote == Remote::Answered;
     let sources = BridgePersonSourcePictures {
         sections: if answered { sections } else { Vec::new() },
-        asking: matches!(sample.remote, Remote::Fetching | Remote::Busy).then(|| asked.clone()),
-        musicbrainz_busy: sample.remote == Remote::Busy,
+        asking: match sample.remote {
+            Remote::Fetching => Some(BridgeAskingSources::Named { sources: asked.clone() }),
+            Remote::Busy => Some(BridgeAskingSources::MusicBrainzBusy),
+            Remote::Answered | Remote::Offline => None,
+        },
         unreachable: (sample.remote == Remote::Offline).then_some(asked),
     };
     editor.source_pictures.set(PERSON.into(), vec![Ok(sources)]);

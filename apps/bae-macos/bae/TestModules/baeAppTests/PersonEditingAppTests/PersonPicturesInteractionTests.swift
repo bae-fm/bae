@@ -558,8 +558,7 @@ extension PersonPicturesInteractionTests {
             artistSources: BridgePersonSourcePictures(
                 sections: sections,
                 asking: nil,
-                unreachable: nil,
-                musicbrainzBusy: false
+                unreachable: nil
             ),
             sourceImage: FakeAlbumPage.runCover
         ) { run in

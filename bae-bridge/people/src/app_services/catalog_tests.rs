@@ -89,7 +89,7 @@ async fn a_persons_menus_follow_their_linked_records_until_each_answers() {
 
     let pictures = services.subscribe_person_source_pictures(&artist).await.unwrap();
     let mut shown = tokio::time::timeout(HANG_GUARD, pictures.next()).await.unwrap().unwrap();
-    assert_eq!(shown.asking, Some(vec![FetchedSource::Commons]));
+    assert_eq!(shown.asking, Some(AskingSources::Named(vec![FetchedSource::Commons])));
     assert!(shown.sections.is_empty() && shown.unreachable.is_none());
 
     release.send(true).expect("the held requests are waiting");

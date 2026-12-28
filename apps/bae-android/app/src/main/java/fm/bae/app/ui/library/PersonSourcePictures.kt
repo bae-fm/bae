@@ -21,6 +21,7 @@ import fm.bae.app.ui.components.AndroidDiscogsDataNotice
 import fm.bae.app.ui.components.AndroidSearchSection
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.work.countsLayout
+import uniffi.bae_bridge_people.BridgeAskingSources
 import uniffi.bae_bridge_people.BridgeFetchedSource
 import uniffi.bae_bridge_people.BridgePersonSourcePictures
 import uniffi.bae_bridge_people.BridgePictureSection
@@ -49,10 +50,17 @@ fun SourceSections(
     }
     shown.asking?.let { asking ->
         SourceNote(
-            if (shown.musicbrainzBusy) {
-                LocalContext.current.coreString(bridgeMusicbrainzBusyKey())
-            } else {
-                stringResource(R.string.person_pictures_fetching_from, asking.map { it.siteName() }.andLine())
+            when (asking) {
+                is BridgeAskingSources.Named -> {
+                    stringResource(
+                        R.string.person_pictures_fetching_from,
+                        asking.sources.map { it.siteName() }.andLine(),
+                    )
+                }
+
+                BridgeAskingSources.MusicBrainzBusy -> {
+                    LocalContext.current.coreString(bridgeMusicbrainzBusyKey())
+                }
             },
             fetching = true,
         )

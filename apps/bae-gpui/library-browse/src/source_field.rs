@@ -82,9 +82,10 @@ pub type PickSource<V> = Rc<dyn Fn(BridgePersonSource, &V, &mut Window, &mut App
 
 /// The lines of the menu of a source field: a row for each source with its value under its name,
 /// a source with nothing for the field or that needs a key off, one line that says a busy
-/// MusicBrainz keeps the sources asking, one line that names the sources core could not reach, last Discogs' data notice as a link that `open` opens while a row shows
-/// a value from Discogs, and a spinner until core has answered (`model` is none). `shown` words
-/// a value for its row, and `checked` is the source the field's value came from.
+/// MusicBrainz keeps the sources asking, one line that names the sources core could not reach,
+/// last Discogs' data notice as a link that `open` opens while a row shows a value from Discogs,
+/// and a spinner until core has answered (`model` is none). `shown` words a value for its row,
+/// and `checked` is the source the field's value came from.
 pub fn source_menu_lines<V: Clone + 'static>(
     field: PersonField,
     model: Option<SourceMenuModel<V>>,

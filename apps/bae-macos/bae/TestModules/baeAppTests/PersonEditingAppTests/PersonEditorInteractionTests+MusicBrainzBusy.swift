@@ -54,9 +54,8 @@ extension PersonEditorInteractionTests {
             listing: "Artist",
             artistSources: BridgePersonSourcePictures(
                 sections: [],
-                asking: [.commons],
-                unreachable: nil,
-                musicbrainzBusy: true
+                asking: .musicBrainzBusy,
+                unreachable: nil
             )
         ) { run in
             try await run.pickPerson("Artist", showing: "Albums")

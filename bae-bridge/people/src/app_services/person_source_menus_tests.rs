@@ -256,7 +256,8 @@ fn the_pictures_screen_lists_the_sources_with_pictures() {
         &[],
         Some(&discogs_page),
     );
-    assert_eq!(asking.asking, Some(vec![FetchedSource::Commons, FetchedSource::Discogs]));
+    let named = AskingSources::Named(vec![FetchedSource::Commons, FetchedSource::Discogs]);
+    assert_eq!(asking.asking, Some(named));
     assert!(asking.sections.is_empty(), "a source still asked has no section");
 
     let offline = SourcePictureSections::of(

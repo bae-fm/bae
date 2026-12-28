@@ -76,7 +76,7 @@ struct MacPictureSources: View {
                 ForEach(pictures.sections, id: \.source) { section in
                     self.section(section)
                 }
-                fetchingLine(pictures)
+                fetchingLine(pictures.asking)
                 if let unreachable = pictures.unreachable {
                     Text(
                         verbatim: String(
@@ -98,23 +98,22 @@ struct MacPictureSources: View {
     /// One line with a spinner naming the sources still asked, or saying that
     /// a busy MusicBrainz keeps them waiting.
     @ViewBuilder
-    private func fetchingLine(
-        _ pictures: BridgePersonSourcePictures
-    ) -> some View {
-        if let asking = pictures.asking {
+    private func fetchingLine(_ asking: BridgeAskingSources?) -> some View {
+        if let asking {
             HStack(spacing: ThemeSpace.related) {
                 MacSpinner()
-                Text(
-                    verbatim: pictures.musicbrainzBusy
-                        ? .musicBrainzBusy
-                        : String(
-                            localized:
-                                "Fetching pictures from \(asking.named(.and))…"
-                        )
-                )
-                .themeText(.body)
-                .foregroundStyle(Theme.textSecondary)
+                Text(verbatim: line(asking))
+                    .themeText(.body)
+                    .foregroundStyle(Theme.textSecondary)
             }
+        }
+    }
+
+    private func line(_ asking: BridgeAskingSources) -> String {
+        switch asking {
+        case .named(let sources):
+            String(localized: "Fetching pictures from \(sources.named(.and))…")
+        case .musicBrainzBusy: .musicBrainzBusy
         }
     }
 

@@ -100,23 +100,21 @@ enum PicturesShot {
         case .fetching, .busy:
             return BridgePersonSourcePictures(
                 sections: [],
-                asking: [.commons, .discogs],
-                unreachable: nil,
-                musicbrainzBusy: self == .busy
+                asking: self == .busy
+                    ? .musicBrainzBusy : .named(sources: [.commons, .discogs]),
+                unreachable: nil
             )
         case .offline:
             return BridgePersonSourcePictures(
                 sections: [],
                 asking: nil,
-                unreachable: [.commons, .discogs],
-                musicbrainzBusy: false
+                unreachable: [.commons, .discogs]
             )
         default:
             return BridgePersonSourcePictures(
                 sections: [section(.commons, 3), section(.discogs, 4)],
                 asking: nil,
-                unreachable: nil,
-                musicbrainzBusy: false
+                unreachable: nil
             )
         }
     }

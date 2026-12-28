@@ -152,17 +152,24 @@ pub struct PictureSection {
     pub state: PicturesState,
 }
 
+/// What the screen's line says while sources are still asked.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AskingSources {
+    /// The sources still asked, which the line names.
+    Named(Vec<FetchedSource>),
+    /// A busy MusicBrainz keeps them waiting, which the line says instead.
+    MusicBrainzBusy,
+}
+
 /// The pictures every source that gives pictures shows, the sources still
-/// asked, which the screen names in one line while they ask, the sources that
-/// could not be reached, which it names in one line, each none when no source
-/// is in that state, and whether a busy MusicBrainz keeps the sources asked
-/// waiting, which the screen says in that first line's place.
+/// asked, which the screen says in one line while they ask, and the sources
+/// that could not be reached, which it names in one line; each is none when
+/// no source is in that state.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourcePictureSections {
     pub sections: Vec<PictureSection>,
-    pub asking: Option<Vec<FetchedSource>>,
+    pub asking: Option<AskingSources>,
     pub unreachable: Option<Vec<FetchedSource>>,
-    pub musicbrainz_busy: bool,
 }
 
 impl SourcePictureSections {
@@ -223,9 +230,12 @@ impl SourcePictureSections {
         }
         Self {
             sections,
-            asking: (!asking.is_empty()).then_some(asking),
+            asking: (!asking.is_empty()).then_some(if snapshot.musicbrainz_busy {
+                AskingSources::MusicBrainzBusy
+            } else {
+                AskingSources::Named(asking)
+            }),
             unreachable: (!unreachable.is_empty()).then_some(unreachable),
-            musicbrainz_busy: snapshot.musicbrainz_busy,
         }
     }
 

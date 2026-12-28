@@ -537,7 +537,7 @@ internal class PersonPages(
             }
         val discogs =
             page.discogsSectionPage?.let { sourceSection(BridgeFetchedSource.DISCOGS, DISCOGS_SOURCE_PICTURE, keptUrls, it) }
-        page.sourcePictureReads.publish(BridgePersonSourcePictures(listOfNotNull(commons, discogs), null, null, musicbrainzBusy = false))
+        page.sourcePictureReads.publish(BridgePersonSourcePictures(listOfNotNull(commons, discogs), null, null))
     }
 
     private fun sourceSection(
