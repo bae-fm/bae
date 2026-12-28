@@ -11624,10 +11624,12 @@ each frame shows (the scroll offset, the cards and the details) as the grid
 model's frame record, and the model's checks judge the frames: the scroll stays
 inside the content, cards follow their path as the side pane or a spring moves
 them, the rows under a detail follow it, the detail stays through a switch, a
-closing detail shrinks frame by frame, and a regroup keeps the old grid until
-core answers and then lands in one frame. An album grid test that holds one
-input to a budget checks the budget after each draw, so that a grid that draws
-without end fails the test at its first draw over the limit. The tests that
+detail that opens or closes is on every frame as tall as its spring has it then,
+the cards that a close brings into view move up with the rows, and a regroup
+keeps the old grid until core answers and then lands in one frame. An album
+grid test that holds one input to a budget checks the budget after each draw, so
+that a grid that draws without end fails the test at its first draw over the
+limit. The tests that
 count the frames of a motion also limit its draws on displays of 60 and 120 Hz.
 Opening a detail, or switching it to
 another row, takes at most 38 and 69 draws, switching it within its row 5 and

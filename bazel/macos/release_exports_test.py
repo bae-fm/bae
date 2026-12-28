@@ -30,7 +30,7 @@ DEV_ONLY = [
     "bridgeMotionHeldItemStays",
     "bridgeMotionItemsFollowPath",
     "bridgeAlbumGridCardsInOwnRows",
-    "bridgeAlbumGridDetailMovesItsHeight",
+    "bridgeAlbumGridDetailGrows",
     "bridgeAlbumGridDetailShrinks",
     "bridgeAlbumGridRowsFollowDetail",
     "bridgeAlbumGridDetailStays",

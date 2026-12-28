@@ -96,7 +96,7 @@ async fn opens_switches_and_closes(size: (f32, f32), place: Place, row: Row) {
         // In the last row of the view the detail opens below the view, and the
         // grid draws none of it.
         if detail_in_view(after) {
-            holds(frame_checks::detail_moves_its_height(&frames, f64::from(DETAIL_HEIGHT)));
+            holds(frame_checks::detail_grows(&frames, f64::from(DETAIL_HEIGHT), &shares));
         }
     });
 
@@ -128,7 +128,8 @@ async fn opens_switches_and_closes(size: (f32, f32), place: Place, row: Row) {
         // In the last row at the end of the list the detail stands below the
         // view, and closes unseen.
         if detail_in_view(&before) {
-            holds(frame_checks::detail_shrinks(&frames, f64::from(DETAIL_HEIGHT)));
+            let shares = shares(BridgeSpring::Rows, frames.len());
+            holds(frame_checks::detail_shrinks(&frames, f64::from(DETAIL_HEIGHT), &shares));
         }
     });
     fixture.finish();
@@ -146,7 +147,8 @@ async fn arrivals_move_up(size: (f32, f32)) {
         fixture.click_to_first_draw(opened);
         let frames = fixture.motion();
         let after = frames.last().expect("the spring has frames");
-        holds(frame_checks::arrivals_move_up(&frames, &before, after));
+        let shares = shares(BridgeSpring::Rows, frames.len());
+        holds(frame_checks::arrivals_move_up(&frames, &before, after, &shares));
     });
     assert!(fixture.bounds("test-detail-album-1").is_none());
     fixture.finish();

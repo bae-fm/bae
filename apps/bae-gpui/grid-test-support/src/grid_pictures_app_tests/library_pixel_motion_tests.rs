@@ -2,7 +2,8 @@
 //! picture as large as the card leaves it, and the panel inside its slot, above the row
 //! below it, around content that keeps one height.
 
-use bae_gpui_bae_kit::{frame_checks, motion_frame_checks};
+use bae_gpui_bae_kit::{frame_checks, motion_frame_checks, BridgeSpring};
+use bae_gpui_test_support::shares;
 use gpui::{px, TestAppContext};
 
 use crate::{
@@ -24,10 +25,14 @@ async fn opens_and_closes(size: (f32, f32)) {
     let rest = fixture.shown();
     let card = fixture.rows_of(&rest)[0][0];
     let content = GridFixture::detail_of(card);
-    for budget in [
-        spring_opening_budget("Open a detail on the spring"),
-        spring_closing_budget("Close a detail on the spring"),
-    ] {
+    let changes = [
+        (
+            spring_opening_budget("Open a detail on the spring"),
+            frame_checks::detail_grows as fn(&[_], _, &[_]) -> _,
+        ),
+        (spring_closing_budget("Close a detail on the spring"), frame_checks::detail_shrinks),
+    ];
+    for (budget, detail_follows_spring) in changes {
         fixture.within(budget, |fixture| {
             fixture.click_to_first_draw(card);
             let (drawn, heights): (Vec<_>, Vec<_>) = fixture
@@ -48,7 +53,8 @@ async fn opens_and_closes(size: (f32, f32)) {
                 }
             }
             holds(motion_frame_checks::items_paint(&views(&frames), &rest.view));
-            holds(frame_checks::detail_moves_its_height(&frames, f64::from(DETAIL_HEIGHT)));
+            let shares = shares(BridgeSpring::Rows, frames.len());
+            holds(detail_follows_spring(&frames, f64::from(DETAIL_HEIGHT), &shares));
             holds(frame_checks::rows_follow_detail(&frames));
         });
     }

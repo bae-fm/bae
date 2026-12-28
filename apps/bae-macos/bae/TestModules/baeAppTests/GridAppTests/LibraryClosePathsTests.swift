@@ -12,8 +12,8 @@ import Testing
 
 /// The person closes an open detail in a window of the running app, read
 /// from the app's own recording of its grid (`MotionRecording`), and acts
-/// while it closes. The close button closes it as its row does: the slot
-/// shows at more than one height on its way, on the detail's spring.
+/// while it closes. The close button closes it as its row does: the slot is
+/// on every frame as tall as the detail's spring has it then.
 ///
 /// Spec, §2.1, *How the album grid moves*: "Every way of opening or closing a
 /// detail, such as a click on the card, the detail's close button, a menu
@@ -48,7 +48,8 @@ struct LibraryClosePathsTests {
             let found =
                 bridgeAlbumGridDetailShrinks(
                     frames: closed.samples.frames,
-                    full: try #require(before.detail).height
+                    full: try #require(before.detail).height,
+                    shares: try closed.springShares
                 )
                 + bridgeAlbumGridRowsFollowDetail(
                     frames: closed.samples.frames

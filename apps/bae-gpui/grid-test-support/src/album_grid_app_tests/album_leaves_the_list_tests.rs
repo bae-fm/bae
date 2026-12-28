@@ -1,4 +1,5 @@
-use bae_gpui_bae_kit::{frame_checks, motion_frame_checks, BridgeAlbumAppearance};
+use bae_gpui_bae_kit::{frame_checks, motion_frame_checks, BridgeAlbumAppearance, BridgeSpring};
+use bae_gpui_test_support::shares;
 use bae_gpui_work_budgets::{library_albums_written, WorkBudget};
 use gpui::{px, TestAppContext};
 
@@ -34,7 +35,8 @@ async fn closes_on_the_spring_as_its_album_leaves((width, height): (f32, f32), c
     fixture.change_to_first_draw(left);
     assert_eq!(fixture.open_album(), None);
     let frames = fixture.motion();
-    holds(frame_checks::detail_shrinks(&frames, f64::from(DETAIL_HEIGHT)));
+    let shares = shares(BridgeSpring::Rows, frames.len());
+    holds(frame_checks::detail_shrinks(&frames, f64::from(DETAIL_HEIGHT), &shares));
     holds(motion_frame_checks::scroll_inside_content(&views(&frames)));
     assert_eq!(frames.last().expect("the spring has frames").closing, None);
     fixture.finish();

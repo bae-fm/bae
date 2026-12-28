@@ -2,8 +2,9 @@
 //! does.
 
 use bae_gpui_album_grid::{AlbumCardCommand, AlbumOrder, AlbumTargets};
-use bae_gpui_bae_kit::frame_checks;
+use bae_gpui_bae_kit::{frame_checks, BridgeSpring};
 use bae_gpui_bae_kit_services::AlbumGrouping;
+use bae_gpui_test_support::shares;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
@@ -22,7 +23,8 @@ async fn the_close_button_closes_on_the_spring(_cx: &mut TestAppContext) {
         fixture.click_to_first_draw("test-detail-close-album-1");
         assert_eq!(fixture.open_album(), None);
         let frames = fixture.motion();
-        holds(frame_checks::detail_shrinks(&frames, f64::from(DETAIL_HEIGHT)));
+        let shares = shares(BridgeSpring::Rows, frames.len());
+        holds(frame_checks::detail_shrinks(&frames, f64::from(DETAIL_HEIGHT), &shares));
         holds(frame_checks::rows_follow_detail(&frames));
         assert_eq!(frames.last().expect("the spring has frames").closing, None);
     });

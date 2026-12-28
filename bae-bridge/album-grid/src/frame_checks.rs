@@ -2,9 +2,12 @@
 //! they show. Each check returns what breaks its rule, one line for each
 //! problem.
 
-use std::{collections::BTreeSet, f64::consts::PI};
+use std::f64::consts::PI;
 
-use bae_bridge_motion::{BridgeRect, BridgeSpring};
+use bae_bridge_motion::{
+    frame_checks::{one_share_for_each_frame, PATH_SLACK},
+    BridgeRect, BridgeSpring,
+};
 
 use crate::{layout::SIDE_INSET, BridgeAlbumGridFrame, ALBUM_GRID_ROW_GAP};
 
@@ -34,37 +37,52 @@ pub fn cards_in_own_rows(frames: &[BridgeAlbumGridFrame]) -> Vec<String> {
     problems
 }
 
-/// The detail shows at more than one height between nothing and `full`: its row
-/// opens or closes on the spring, not in one frame.
-#[uniffi::export(name = "bridge_album_grid_detail_moves_its_height")]
-pub fn detail_moves_its_height(frames: &[BridgeAlbumGridFrame], full: f64) -> Vec<String> {
-    let between: BTreeSet<_> = frames
-        .iter()
-        .filter_map(|frame| frame.closing.or(frame.detail))
-        .map(|detail| detail.height)
-        .filter(|height| *height > 2. && *height < full - 2.)
-        .map(|height| height.round() as i64)
-        .collect();
-    if between.len() > 1 {
-        Vec::new()
-    } else {
-        vec![format!("the detail of height {full} passes only {between:?}")]
-    }
+/// The opening detail grows to `full` on the spring: each frame shows it as
+/// tall as the spring has it then, `full` times that frame's share in `shares`,
+/// however many frames the display draws on the way. A frame with no detail
+/// shows it at no height.
+#[uniffi::export(name = "bridge_album_grid_detail_grows")]
+pub fn detail_grows(frames: &[BridgeAlbumGridFrame], full: f64, shares: &[f64]) -> Vec<String> {
+    let details = frames.iter().map(|frame| frame.detail);
+    heights_on_spring(details, shares, |share| full * share)
 }
 
-/// The closing detail shrinks from `full` on the spring: it shows at more than
-/// one height on the way (`detail_moves_its_height`), and no frame shows it
-/// taller than the frame before. How many frames show it in between depends on
-/// when the display draws.
+/// The closing detail shrinks from `full` on the spring, as `detail_grows`
+/// judges an opening one. A frame shows it as the closing detail, or as the
+/// open one before the change that closes it.
 #[uniffi::export(name = "bridge_album_grid_detail_shrinks")]
-pub fn detail_shrinks(frames: &[BridgeAlbumGridFrame], full: f64) -> Vec<String> {
-    let mut problems = detail_moves_its_height(frames, full);
-    let closing = frames.iter().filter_map(|frame| Some(frame.closing?.height));
-    let heights: Vec<_> = std::iter::once(full).chain(closing).collect();
-    if heights.windows(2).any(|pair| pair[1] > pair[0] + 0.5) {
-        problems.push(format!("the detail of height {full} grows as it closes: {heights:?}"));
+pub fn detail_shrinks(frames: &[BridgeAlbumGridFrame], full: f64, shares: &[f64]) -> Vec<String> {
+    let details = frames.iter().map(|frame| frame.closing.or(frame.detail));
+    heights_on_spring(details, shares, |share| full * (1. - share))
+}
+
+/// Each frame's detail is as tall as `due` gives at the frame's share. No
+/// height is below nothing, where a spring that passes its end would put a
+/// closing one.
+fn heights_on_spring(
+    details: impl ExactSizeIterator<Item = Option<BridgeRect>>,
+    shares: &[f64],
+    due: impl Fn(f64) -> f64,
+) -> Vec<String> {
+    if let Some(problem) = one_share_for_each_frame(shares, details.len()) {
+        return vec![problem];
     }
-    problems
+    if shares.is_empty() {
+        return vec!["no frame shows the detail's change".into()];
+    }
+    details
+        .zip(shares)
+        .enumerate()
+        .filter_map(|(index, (detail, &share))| {
+            let height = detail.map_or(0., |detail| detail.height);
+            let due = due(share).max(0.);
+            ((height - due).abs() > PATH_SLACK).then(|| {
+                format!(
+                    "frame {index}: the detail is {height} tall at {share} of the way, not {due}"
+                )
+            })
+        })
+        .collect()
 }
 
 /// The row of cards under a detail follows its foot: no gap opens between them
@@ -151,14 +169,23 @@ fn passes_its_end(by: f64) -> f64 {
     by.abs() * (-PI * damping / (1. - damping * damping).sqrt()).exp()
 }
 
-/// Each card that only the change draws paints as opaque as it ends, and first
-/// shows below where it ends, as the rows move up to it.
+/// Each card that only a detail's close draws paints as opaque as it ends, and
+/// moves up to where it ends with the rows: each frame has it as far below that
+/// place as the rows have still to move at the frame's share in `shares`, and
+/// draws it when that is in view. The rows move as far as the content shrinks
+/// and the scroll changes.
 #[uniffi::export(name = "bridge_album_grid_arrivals_move_up")]
 pub fn arrivals_move_up(
     frames: &[BridgeAlbumGridFrame],
     before: &BridgeAlbumGridFrame,
     after: &BridgeAlbumGridFrame,
+    shares: &[f64],
 ) -> Vec<String> {
+    if let Some(problem) = one_share_for_each_frame(shares, frames.len()) {
+        return vec![problem];
+    }
+    let rise = before.view.content_height - after.view.content_height + after.view.offset
+        - before.view.offset;
     let mut problems = Vec::new();
     let arriving = after
         .view
@@ -166,21 +193,32 @@ pub fn arrivals_move_up(
         .into_iter()
         .filter(|(name, _)| !before.view.items.contains_key(*name));
     for (name, end) in arriving {
-        let Some(start) = frames.iter().find_map(|frame| frame.view.items.get(name)) else {
+        if !frames.iter().any(|frame| frame.view.items.contains_key(name)) {
             problems.push(format!("no frame draws {name}, which arrives"));
             continue;
-        };
-        for (index, frame) in frames.iter().enumerate() {
-            let Some(card) = frame.view.items.get(name).filter(|card| frame.view.shows(card.rect))
-            else {
+        }
+        for (index, (frame, share)) in frames.iter().zip(shares).enumerate() {
+            let due = BridgeRect { top: end.rect.top + rise * (1. - share), ..end.rect };
+            let Some(card) = frame.view.items.get(name) else {
+                // A card that reaches no farther into the view than the slack
+                // may be out of it.
+                let height = due.height - 2. * PATH_SLACK;
+                if frame.view.shows(BridgeRect { top: due.top + PATH_SLACK, height, ..due }) {
+                    problems.push(format!(
+                        "frame {index}: {name} is not drawn at {share} of the way, due at {due:?}"
+                    ));
+                }
                 continue;
             };
-            if card.opacity != end.opacity {
+            if frame.view.shows(card.rect) && card.opacity != end.opacity {
                 problems.push(format!("frame {index}: {name} arrives at {}", card.opacity));
             }
-        }
-        if start.rect.top - end.rect.top <= 2. {
-            problems.push(format!("{name} first shows at {}", start.rect.top));
+            if card.rect.distance(due) > PATH_SLACK {
+                problems.push(format!(
+                    "frame {index}: {name} is at {:?} at {share} of the way, not {due:?}",
+                    card.rect
+                ));
+            }
         }
     }
     problems

@@ -50,7 +50,8 @@ struct AlbumLeavesTheListTests {
             let found =
                 bridgeAlbumGridDetailShrinks(
                     frames: closed.samples.frames,
-                    full: try #require(before.detail).height
+                    full: try #require(before.detail).height,
+                    shares: try closed.springShares
                 )
                 + bridgeMotionScrollInsideContent(
                     frames: closed.samples.frames.map(\.view)

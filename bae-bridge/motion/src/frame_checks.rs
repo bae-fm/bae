@@ -3,6 +3,16 @@
 
 use crate::{BridgeFrame, BridgeRect};
 
+/// How far a place that a frame shows may be from the one that the spring
+/// gives at that frame: what the spring has still to go as it rests, and what
+/// rounding to pixels adds.
+pub const PATH_SLACK: f64 = 3.;
+
+/// The problem with `shares` that are not one for each of `frames` frames.
+pub fn one_share_for_each_frame(shares: &[f64], frames: usize) -> Option<String> {
+    (shares.len() != frames).then(|| format!("{} shares for {frames} frames", shares.len()))
+}
+
 /// The view never scrolls before its content's start or past its end.
 #[uniffi::export(name = "bridge_motion_scroll_inside_content")]
 pub fn scroll_inside_content(frames: &[BridgeFrame]) -> Vec<String> {
@@ -58,8 +68,8 @@ pub fn items_follow_path(
     after: &BridgeFrame,
     shares: &[f64],
 ) -> Vec<String> {
-    if shares.len() != frames.len() {
-        return vec![format!("{} shares for {} frames", shares.len(), frames.len())];
+    if let Some(problem) = one_share_for_each_frame(shares, frames.len()) {
+        return vec![problem];
     }
     let mut problems = Vec::new();
     for (name, start) in before.items_by_name() {
@@ -77,7 +87,7 @@ pub fn items_follow_path(
                 height: along(start.rect.height, end.rect.height),
             };
             let off = item.rect.distance(due);
-            if off > 3. {
+            if off > PATH_SLACK {
                 problems.push(format!(
                     "frame {index}: {name} stands {off} off its path at {share} of the way, at \
                      {:?} and not {due:?}",

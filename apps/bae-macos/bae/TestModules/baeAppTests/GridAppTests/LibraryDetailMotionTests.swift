@@ -14,13 +14,13 @@ import Testing
 /// view and one in the first:
 /// - the scroll stays inside the content and no two cards overlap;
 /// - as the detail opens, each card below the open card that stays in view
-///   shows at more than one place on its way, and the detail's slot shows
-///   at more than one height on its way;
+///   follows its path on the spring, and the detail's slot is on every frame
+///   as tall as the spring has it then;
 /// - as another album opens in its place, every frame shows the detail
 ///   where it stood;
 /// - as the detail closes, the open album's card stays between where it stood
 ///   before and where it stands after, on every frame, and the slot of a
-///   detail in view shows at more than one height on its way.
+///   detail in view is on every frame as tall as the spring has it then.
 ///
 /// Spec, §2.1, *How the album grid moves*: "When the person opens or closes
 /// an album's detail, the grid keeps that album's card where it stands on
@@ -113,7 +113,8 @@ struct LibraryDetailMotionTests {
             let found = bridgeAlbumGridArrivalsMoveUp(
                 frames: change.samples.frames,
                 before: before.frame,
-                after: after.frame
+                after: after.frame,
+                shares: try change.springShares
             )
             #expect(
                 found.isEmpty,
@@ -157,15 +158,17 @@ struct LibraryDetailMotionTests {
                 before: before.frame.view,
                 after: after.frame.view
             )
+            let shares = try change.springShares
             found += bridgeMotionItemsFollowPath(
                 frames: change.samples.frames.map(\.view),
                 before: before.frame.view,
                 after: after.frame.view,
-                shares: try change.springShares
+                shares: shares
             )
-            found += bridgeAlbumGridDetailMovesItsHeight(
+            found += bridgeAlbumGridDetailGrows(
                 frames: change.samples.frames,
-                full: try #require(after.frame.detail).height
+                full: try #require(after.frame.detail).height,
+                shares: shares
             )
             found += bridgeAlbumGridRowsFollowDetail(
                 frames: change.samples.frames
@@ -219,7 +222,8 @@ struct LibraryDetailMotionTests {
             found +=
                 (bridgeAlbumGridDetailShrinks(
                     frames: change.samples.frames,
-                    full: detail.height
+                    full: detail.height,
+                    shares: try change.springShares
                 )
                 + bridgeAlbumGridRowsFollowDetail(
                     frames: change.samples.frames
