@@ -122,7 +122,8 @@ fn two_consumers_share_the_people_read(cx: &mut TestAppContext) {
     assert_eq!(names, [("profile", "First".into()), ("settings", "First".into())]);
     assert_eq!(test.calls("subscribe_members_view").len(), 1);
     test.store.read_with(cx, |store, cx| {
-        assert_eq!(store.self_profile(cx).unwrap().name, "First");
+        let people = store.people().read(cx).as_ref().unwrap();
+        assert_eq!(people.own.as_ref().unwrap().profile.as_ref().unwrap().name, "First");
         assert!(*store.self_is_admin().read(cx));
     });
     let ends = test.store.update(cx, |store, _| store.stop());

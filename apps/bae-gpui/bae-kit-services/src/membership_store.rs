@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     bridge_words::BridgeErrorDetails,
     diagnostics::{AppBug, BugReports},
     BridgeAddDeviceStatus, BridgeAdminChangePlace, BridgeAdminChanges, BridgeError, BridgeInvite,
-    BridgeInviteEntry, BridgeLibraryMember, BridgeMembersView, BridgeProfile,
+    BridgeInviteEntry, BridgeLibraryMember, BridgeMembersView,
 };
 use bae_gpui_bae_kit_store::{
     Delivery, PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount,
@@ -130,11 +130,6 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
     /// `self_is_admin` keeps what it last answered beside it.
     pub fn self_is_admin_error(&self) -> &Entity<Option<BridgeError>> {
         &self.self_is_admin_error
-    }
-
-    /// This device's person's profile, none until they have one.
-    pub fn self_profile<'a>(&self, cx: &'a App) -> Option<&'a BridgeProfile> {
-        self.people.read(cx).as_ref()?.own.as_ref()?.profile.as_ref()
     }
 
     /// The person whose page is open, by their member id: no person once they have left the
