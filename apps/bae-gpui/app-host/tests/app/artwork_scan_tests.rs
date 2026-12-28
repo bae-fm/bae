@@ -57,12 +57,7 @@ async fn registers_once_per_library(_cx: &mut TestAppContext) {
         },
     );
 
-    app.cx.update(|cx| {
-        app.root
-            .update(cx, |root, _, cx| root.switch_library("second-library".into(), cx))
-            .unwrap()
-            .unwrap();
-    });
+    app.switch_library("second-library");
     app.settle().unwrap();
     assert_eq!(app.host.libraries[0].artwork_analyzers().len(), 1);
     assert_eq!(app.host.libraries[1].artwork_analyzers().len(), 1);

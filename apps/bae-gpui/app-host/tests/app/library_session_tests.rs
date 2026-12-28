@@ -212,10 +212,7 @@ async fn library_session_closes_the_window_after_a_switch_replaces_its_close(
     app.settle().unwrap();
 
     assert!(!app.window.visual.simulate_close(), "the library closes before the window");
-    app.root
-        .update(&mut app.cx, |root, _, cx| root.switch_library("kept".into(), cx))
-        .expect("the test window is open")
-        .expect("the host has started");
+    app.switch_library("kept");
     app.settle().unwrap();
 
     assert!(!app.window.visual.simulate_close(), "the library closes before the window");

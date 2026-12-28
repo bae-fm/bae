@@ -41,7 +41,7 @@ async fn interaction_harness_switches_a_library_with_a_delayed_first_read(
     first.delay_members();
     let mut host = FakeBridgeHost::with_library(first);
     host.libraries.push(Arc::new(FakeLibrary::new("replacement")));
-    let app = FakeApp::open(host).await;
+    let mut app = FakeApp::open(host).await;
     app.settle().unwrap_err();
     let delayed_session = app
         .host
@@ -53,12 +53,7 @@ async fn interaction_harness_switches_a_library_with_a_delayed_first_read(
         .and_then(|read| read.session_id)
         .expect("The delayed library is waiting for its first members answer");
 
-    app.cx.update(|cx| {
-        app.root
-            .update(cx, |root, _, cx| root.switch_library("replacement".into(), cx))
-            .unwrap()
-            .unwrap();
-    });
+    app.switch_library("replacement");
     app.settle().unwrap();
     let reads = app.host.line.snapshot().open_reads;
     assert!(reads.iter().all(|read| read.session_id != Some(delayed_session)), "{reads:?}");
