@@ -33,25 +33,6 @@ pub enum RefreshRate {
 }
 
 impl RefreshRate {
-    pub fn from_ratio(numerator: u32, denominator: u32) -> Option<Self> {
-        if denominator == 0 {
-            return None;
-        }
-        let n = u64::from(numerator);
-        let d = u64::from(denominator);
-        if n == 60 * d {
-            Some(Self::Hz60)
-        } else if n == 120 * d {
-            Some(Self::Hz120)
-        } else if n * 1001 == 60_000 * d {
-            Some(Self::Hz60Div1001)
-        } else if n * 1001 == 120_000 * d {
-            Some(Self::Hz120Div1001)
-        } else {
-            None
-        }
-    }
-
     pub fn hz(self) -> f64 {
         match self {
             Self::Hz60 => 60.0,

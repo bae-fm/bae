@@ -129,18 +129,9 @@ pub fn trace(scene: Scene, run: SceneResult, capture: &Recording) -> Trace {
                 .map(|draw| draw.id)
         });
         for change in &mut action.changes {
-            let Some(dispatch) = change.dispatched_ns else { continue };
-            let draw = match change.request {
-                Some(request) => draws.iter().find(|draw| draw.request == Some(request)),
-                None => draws.iter().find(|draw| {
-                    draw.start_ns >= dispatch
-                        && draw
-                            .pose
-                            .zip(change.pose)
-                            .is_some_and(|(actual, expected)| actual.revision == expected.revision)
-                }),
-            };
-            change.draw = draw.map(|draw| draw.id);
+            let Some(request) = change.request else { continue };
+            change.draw =
+                draws.iter().find(|draw| draw.request == Some(request)).map(|draw| draw.id);
         }
     }
     let issues = run.fixture_failure.into_iter().collect();

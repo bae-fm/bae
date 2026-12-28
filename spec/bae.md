@@ -12458,12 +12458,11 @@ or write fails or panics, the harness writes the reason into
 and names each failed scene.
 
 The GPUI motion recorder uses the fake core with GPUI and its platform
-interface. A scene declares its fixture, initial pose, expected refresh slots
-and final condition. The recorder dispatches simulated inputs through the
-window and releases due fake answers in the fixture’s delivery order. The
-moving rectangle changes on 120 refresh callbacks. Desktop drivers can use
-the recorder’s events to coordinate a native border drag or an output move
-while the rectangle moves.
+interface. A scene declares its fixture, initial pose, expected refresh
+slots and final condition. The recorder dispatches simulated inputs through
+the window. The moving rectangle changes on 120 refresh callbacks. Desktop
+drivers can use the recorder’s events to coordinate a native border drag or
+an output move while the rectangle moves.
 
 Each recorder run supplies its frame capture to GPUI before opening a window.
 The recorder reports delivery as incomplete on backends that supply no

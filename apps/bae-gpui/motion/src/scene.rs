@@ -58,21 +58,12 @@ pub struct SceneScript {
     pub final_condition: fn(Viewport, Viewport, bool) -> bool,
 }
 
+/// One input, which the recorder dispatches on the refresh callback that `slot`
+/// counts to.
 pub struct Step {
     pub slot: u32,
-    pub due: Due,
     pub revision: u64,
-    pub stimulus: Stimulus,
-}
-
-pub enum Due {
-    Refresh,
-    Elapsed(Duration),
-}
-
-pub enum Stimulus {
-    Input(PlatformInput),
-    FakeAnswer,
+    pub input: PlatformInput,
 }
 
 impl Scene {
@@ -105,12 +96,11 @@ impl Scene {
             steps: (1..=SAMPLES)
                 .map(|slot| Step {
                     slot,
-                    due: Due::Refresh,
                     revision: u64::from(slot),
-                    stimulus: Stimulus::Input(PlatformInput::MouseMove(MouseMoveEvent {
+                    input: PlatformInput::MouseMove(MouseMoveEvent {
                         position: point(px(RECTANGLE_START + 3.0 * slot as f32), px(72.0)),
                         ..MouseMoveEvent::default()
-                    })),
+                    }),
                 })
                 .collect(),
             observe_native_change,
@@ -239,10 +229,7 @@ impl SceneRun {
                 .map(|step| Change {
                     slot: step.slot,
                     pose: None,
-                    due_ns: match step.due {
-                        Due::Refresh => (f64::from(step.slot) * rate.period_ns()).round() as u64,
-                        Due::Elapsed(duration) => duration.as_nanos() as u64,
-                    },
+                    due_ns: (f64::from(step.slot) * rate.period_ns()).round() as u64,
                     dispatched_ns: None,
                     request: None,
                     draw: None,
@@ -353,51 +340,32 @@ fn arm(window: &Window, handle: gpui::AnyWindowHandle, run: Rc<RefCell<SceneRun>
             state.refresh_callbacks += u32::from(frame_time > start);
             state.observed_native_change |= (state.observe_native_change)(initial, viewport);
             if let Some(step) = state.steps.front() {
-                let index = state.next_change;
-                let change = &state.action.as_ref().expect("active scene action").changes[index];
-                let due = start + Duration::from_nanos(change.due_ns);
-                let ready = match step.due {
-                    Due::Refresh => state.refresh_callbacks >= step.slot,
-                    Due::Elapsed(_) => frame_time >= due,
-                };
-                if ready {
-                    let slot = step.slot;
-                    let revision = step.revision;
-                    let due_ns =
+                if state.refresh_callbacks >= step.slot {
+                    let step = state.steps.pop_front().expect("ready step");
+                    let index = state.next_change;
+                    let dispatch_ns =
+                        window.motion_elapsed(Instant::now()).expect("active capture");
+                    let change =
+                        &mut state.action.as_mut().expect("active scene action").changes[index];
+                    let due = start + Duration::from_nanos(change.due_ns);
+                    change.pose = Some(viewport.pose(step.revision));
+                    change.dispatched_ns = Some(dispatch_ns);
+                    change.request = Some(
+                        window.motion_request().expect("an input dispatches in a frame request"),
+                    );
+                    change.due_ns =
                         window.motion_elapsed(due).expect("scene start follows capture start");
-                    // A fake answer owns its slot when the fixture can hand it
-                    // to a waiting reader in subscription order.
-                    let eligible = match step.stimulus {
-                        Stimulus::FakeAnswer => state.answers.hand_on_next(),
-                        Stimulus::Input(_) => true,
-                    };
-                    if eligible {
-                        let step = state.steps.pop_front().expect("ready step");
-                        let dispatch_ns =
-                            window.motion_elapsed(Instant::now()).expect("active capture");
-                        let change =
-                            &mut state.action.as_mut().expect("active scene action").changes[index];
-                        change.pose = Some(viewport.pose(revision));
-                        change.dispatched_ns = Some(dispatch_ns);
-                        change.request = match step.stimulus {
-                            Stimulus::Input(_) => window.motion_request(),
-                            Stimulus::FakeAnswer => None,
-                        };
-                        change.due_ns = due_ns;
-                        state.next_change += 1;
-                        drop(state);
-                        if let Stimulus::Input(input) = step.stimulus {
-                            window.dispatch_event(input, cx);
-                        }
-                        run.borrow_mut().emit(DriverEvent::Change {
-                            scene,
-                            slot,
-                            at_ns: dispatch_ns,
-                            viewport,
-                        });
-                        arm(window, handle, run);
-                        return;
-                    }
+                    state.next_change += 1;
+                    drop(state);
+                    window.dispatch_event(step.input, cx);
+                    run.borrow_mut().emit(DriverEvent::Change {
+                        scene,
+                        slot: step.slot,
+                        at_ns: dispatch_ns,
+                        viewport,
+                    });
+                    arm(window, handle, run);
+                    return;
                 }
             } else {
                 let completed =
