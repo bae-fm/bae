@@ -133,8 +133,9 @@ pub(super) fn bar(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
     let staged: Entity<Stage> = window.use_keyed_state("title-bar", cx, |window, cx| {
         let shown = Shown::new(|_, _| {}, &[], cx);
         let indicator = BridgeSyncIndicator {
-            moving: row.moving,
+            spins: row.moving,
             held: row.held,
+            metadata_waiting: false,
             failure: row.attention.then(|| {
                 bae_gpui_bae_kit::BridgeError::diagnostic(
                     bae_gpui_bae_kit::BridgeErrorCategory::Internal,

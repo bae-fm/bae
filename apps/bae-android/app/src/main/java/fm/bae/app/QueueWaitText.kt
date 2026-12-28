@@ -1,8 +1,10 @@
 package fm.bae.app
 
 import android.content.Context
+import uniffi.bae_bridge_shared.BridgeMetadataWait
 import uniffi.bae_bridge_shared.BridgeQueueWait
 import uniffi.bae_bridge_shared.BridgeUploadQueueWait
+import uniffi.bae_bridge_shared.bridgeMetadataWaitKey
 import uniffi.bae_bridge_shared.bridgeQueueWaitKey
 import uniffi.bae_bridge_shared.bridgeUploadQueueWaitKey
 import java.text.DateFormat
@@ -36,6 +38,23 @@ fun Context.uploadQueueWaitText(wait: BridgeUploadQueueWait): String {
         }
 
         BridgeUploadQueueWait.Paused, BridgeUploadQueueWait.Offline, BridgeUploadQueueWait.Metered -> {
+            coreString(key)
+        }
+    }
+}
+
+/**
+ * The words for what the downloads of people's data wait for ("MusicBrainz is busy", "Retrying at 6:40 PM"), from
+ * core's catalog; a retry's clock time is in the person's locale.
+ */
+fun Context.metadataWaitText(wait: BridgeMetadataWait): String {
+    val key = bridgeMetadataWaitKey(wait)
+    return when (wait) {
+        is BridgeMetadataWait.Retrying -> {
+            coreString(key, mapOf("time" to retryTimeText(wait.atMs, currentLocale())))
+        }
+
+        BridgeMetadataWait.Offline, BridgeMetadataWait.MusicBrainzBusy -> {
             coreString(key)
         }
     }

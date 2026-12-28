@@ -60,6 +60,20 @@ extension ShotScene {
                 )
             }
         },
+        component("ios.component.activity.metadata") {
+            IosActivity {
+                EmptyView()
+            } transfers: {
+                metadata(count: BridgeMetadataActivity(batch: peopleDone, wait: nil).countText)
+            }
+        },
+        component("ios.component.activity.metadata-waits") {
+            IosActivity {
+                EmptyView()
+            } transfers: {
+                metadata(count: BridgeMetadataWait.musicBrainzBusy.text)
+            }
+        },
         component("ios.component.activity.pinning-paused") {
             IosActivity {
                 EmptyView()
@@ -74,6 +88,20 @@ extension ShotScene {
             }
         },
     ]
+
+    /// The three of twelve people that the metadata scenes count done.
+    private static let peopleDone = BridgeTransferBatch(done: 3, total: 12)
+
+    /// The Downloading metadata line of `peopleDone`, `count` at its end.
+    private static func metadata(count: String) -> IosTransferLine {
+        IosTransferLine(
+            label: localizedCoreString("core.activity.downloading_metadata"),
+            progress: .tallied(
+                count: count,
+                share: Double(peopleDone.done) / Double(peopleDone.total)
+            )
+        )
+    }
 
     /// A problem's row, as the Activity sheet lists one: quiet, with ×.
     private static func problem(

@@ -17,6 +17,8 @@ final class SyncSubscriptions {
     private var pinningLine: ScreenSubscription<PinningLineSubscription>?
     private var movingToThisDeviceLine:
         ScreenSubscription<MovingToThisDeviceLineSubscription>?
+    private var metadataLine:
+        ScreenSubscription<DownloadingMetadataLineSubscription>?
 
     init(
         appHandle: AppHandle,
@@ -87,6 +89,16 @@ final class SyncSubscriptions {
             },
             onError: { [syncActivityStore] error in
                 syncActivityStore.fail(error, in: .movingToThisDevice)
+            }
+        )
+        metadataLine = ScreenSubscription(
+            appHandle.sync().subscribeDownloadingMetadataLine(),
+            unanswered: unanswered,
+            onValue: { [syncActivityStore] value in
+                syncActivityStore.apply(metadata: value)
+            },
+            onError: { [syncActivityStore] error in
+                syncActivityStore.fail(error, in: .metadata)
             }
         )
     }

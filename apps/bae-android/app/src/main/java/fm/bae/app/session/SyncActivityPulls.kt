@@ -14,7 +14,7 @@ import uniffi.bae_bridge_shared.BridgeException
 
 /**
  * An open library's pulls of what sync is doing into [activity]: the indicator, whether a pass moves, each
- * transfer line and the lines' bars.
+ * transfer line, the Downloading metadata line and the transfer lines' bars.
  */
 internal class SyncActivityPulls(
     private val appHandle: OpenLibraryHandle,
@@ -49,6 +49,12 @@ internal class SyncActivityPulls(
                 scope,
                 onValue = activity::applyPins,
                 onError = { error -> failedRead("Pinning line", SyncActivityStore.Read.PINS, error) },
+            ),
+            ScreenSubscription(
+                appHandle.syncArea.subscribeDownloadingMetadataLine().let { pulled(it::next, it::cancel) },
+                scope,
+                onValue = activity::applyMetadata,
+                onError = { error -> failedRead("Downloading metadata line", SyncActivityStore.Read.METADATA, error) },
             ),
         )
 

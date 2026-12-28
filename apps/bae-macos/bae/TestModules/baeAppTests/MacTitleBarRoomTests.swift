@@ -120,8 +120,9 @@ struct MacTitleBarRoomTests {
         .environment(
             SyncActivityStore(
                 indicator: BridgeSyncIndicator(
-                    moving: moving,
+                    spins: moving,
                     held: false,
+                    metadataWaiting: false,
                     failure: nil,
                     fullDisk: nil
                 )

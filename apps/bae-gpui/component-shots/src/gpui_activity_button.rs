@@ -28,12 +28,15 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
 
 fn indicator(
     activity: &SyncActivityStore,
-    moving: bool,
+    spins: bool,
     held: bool,
     failure: Option<BridgeError>,
     cx: &mut App,
 ) {
-    activity.apply_indicator(BridgeSyncIndicator { moving, held, failure, full_disk: None }, cx);
+    activity.apply_indicator(
+        BridgeSyncIndicator { spins, held, metadata_waiting: false, failure, full_disk: None },
+        cx,
+    );
 }
 
 fn draw(show: Show, window: &mut Window, cx: &mut App) -> AnyElement {

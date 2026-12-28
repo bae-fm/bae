@@ -70,3 +70,39 @@ mirror_enum! {
         Retrying { at_ms },
     },
 }
+
+/// What the downloads of people's data wait for. Mirrors
+/// `PersonDownloadWait`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeMetadataWait {
+    /// The device has no usable network.
+    Offline,
+    /// MusicBrainz is turning everyone away.
+    MusicBrainzBusy,
+    /// A source did not answer, and bae asks again at `at_ms`, in
+    /// milliseconds since the epoch; the surface words the time.
+    Retrying { at_ms: i64 },
+}
+
+/// Localization key for what the downloads of people's data wait for
+/// ("MusicBrainz is busy", "Retrying at {time}"). The UI resolves it against
+/// the `Core` table; `Retrying` takes the clock time as its `time` argument.
+#[uniffi::export]
+pub fn bridge_metadata_wait_key(wait: BridgeMetadataWait) -> String {
+    match wait {
+        BridgeMetadataWait::Offline => "core.queue.wait.offline",
+        BridgeMetadataWait::MusicBrainzBusy => "core.activity.musicbrainz_busy",
+        BridgeMetadataWait::Retrying { .. } => "core.queue.wait.retrying",
+    }
+    .to_string()
+}
+
+mirror_enum! {
+    crate::BridgeMetadataWait = bae_records::PersonDownloadWait,
+    from_core: pub fn,
+    variants: {
+        Offline,
+        MusicBrainzBusy,
+        Retrying { at_ms },
+    },
+}

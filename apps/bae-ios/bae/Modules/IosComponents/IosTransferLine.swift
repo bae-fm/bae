@@ -26,6 +26,9 @@ public enum IosTransferProgress {
     /// which follows each value of the stream, and Pause or Resume when
     /// the queue can pause.
     case counted(count: String, bar: LatestSource<Double>, pause: IosTransferPause?)
+    /// A batch whose bar is a share that changes only as its count does:
+    /// its count, that share, and no Pause.
+    case tallied(count: String, share: Double)
 }
 
 /// A transfer in the Activity sheet: its `label` over its bar, with the
@@ -76,17 +79,19 @@ public struct IosTransferLine: View {
                     .accessibilityLabel(pause.paused ? Text("Resume") : Text("Pause"))
                 }
             }
-            IosFollowingBar(source: bar, thickness: Self.thickness, name: label) { $0 }
-                .frame(height: Self.thickness)
-                .padding(.top, ThemeSpace.compact)
-                // The bar and the gap over it open the screen too. The words'
-                // button is the one VoiceOver reads.
-                .overlay {
-                    if let onOpen {
-                        openArea(onOpen)
-                            .accessibilityHidden(true)
-                    }
+            IosFollowingBar(source: stream, thickness: Self.thickness, name: label) {
+                [share] in share ?? $0
+            }
+            .frame(height: Self.thickness)
+            .padding(.top, ThemeSpace.compact)
+            // The bar and the gap over it open the screen too. The words'
+            // button is the one VoiceOver reads.
+            .overlay {
+                if let onOpen {
+                    openArea(onOpen)
+                        .accessibilityHidden(true)
                 }
+            }
         }
         // The sort priority orders the line's own elements.
         .accessibilityElement(children: .contain)
@@ -99,7 +104,7 @@ public struct IosTransferLine: View {
             Text(verbatim: label)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityHidden(onOpen != nil)
-            if case .counted(let count, _, _) = progress {
+            if let count {
                 Text(verbatim: count)
                     .foregroundStyle(Theme.textSecondary)
                     .accessibilityHidden(onOpen != nil)
@@ -122,25 +127,41 @@ public struct IosTransferLine: View {
     }
 
     /// What VoiceOver reads for the words as a button: the label, then the
-    /// count of a counted transfer.
+    /// count of a transfer that has one.
     private var spokenWords: String {
-        guard case .counted(let count, _, _) = progress else { return label }
-        return "\(label) \(count)"
+        count.map { "\(label) \($0)" } ?? label
+    }
+
+    /// The count at the end of the words; nil for a transfer with none.
+    private var count: String? {
+        switch progress {
+        case .indeterminate: nil
+        case .counted(let count, _, _), .tallied(let count, _): count
+        }
     }
 
     /// The queue's Pause or Resume; nil for a transfer that cannot pause.
     private var pause: IosTransferPause? {
         switch progress {
-        case .indeterminate: nil
+        case .indeterminate, .tallied: nil
         case .counted(_, _, let pause): pause
         }
     }
 
-    /// The bar's stream; nil draws a moving bar.
-    private var bar: LatestSource<Double>? {
+    /// The stream the bar follows; nil for a bar with none.
+    private var stream: LatestSource<Double>? {
         switch progress {
-        case .indeterminate: nil
+        case .indeterminate, .tallied: nil
         case .counted(_, let bar, _): bar
+        }
+    }
+
+    /// The share a bar with no stream shows; nil with no stream draws a
+    /// moving bar.
+    private var share: Double? {
+        switch progress {
+        case .indeterminate, .counted: nil
+        case .tallied(_, let share): share
         }
     }
 }

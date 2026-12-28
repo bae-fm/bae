@@ -381,6 +381,10 @@ extension ShotScene {
                         batch: BridgeTransferBatch(done: 0, total: 1),
                         wait: nil,
                         paused: false
+                    ),
+                    metadata: BridgeMetadataActivity(
+                        batch: BridgeTransferBatch(done: 3, total: 12),
+                        wait: nil
                     )
                 ),
                 bars: [.uploads: 0.43, .pins: 0.3, .movingToThisDevice: 0.2]

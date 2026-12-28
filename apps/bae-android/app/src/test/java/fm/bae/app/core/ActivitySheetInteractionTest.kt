@@ -1,31 +1,69 @@
 package fm.bae.app.core
 
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.FakeCoreTestApp
+import fm.bae.app.R
 import fm.bae.app.ui.work.Interaction
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeMetadataWait
+import uniffi.bae_bridge_sync.BridgeMetadataActivity
 import uniffi.bae_bridge_sync.BridgeSyncIndicator
+import uniffi.bae_bridge_sync.BridgeTransferBatch
 
 private const val FULL_DISK_CAUSE = "No space left on device (os error 28)"
 
-/** The person's interaction with a problem in the Activity sheet, in the app's own activity over a fake core. */
+/** The person's interactions with the Activity sheet, in the app's own activity over a fake core. */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = FakeCoreTestApp::class, qualifiers = "w411dp-h914dp")
 class ActivitySheetInteractionTest : InteractionOnFake() {
+    @Test
+    fun metadataThatWaitsKeepsTheOpenSheetAndItsButton() {
+        openLibrary()
+        deliverMetadata(wait = null)
+        compose.onNodeWithContentDescription("Activity").performClick()
+        compose.waitForText("Downloading metadata")
+        compose.onNodeWithText("3 of 12 people").assertExists()
+        val spinner = hasContentDescription(compose.activity.getString(R.string.progress_loading))
+        compose.onNode(spinner, useUnmergedTree = true).assertExists()
+
+        deliverMetadata(wait = BridgeMetadataWait.MusicBrainzBusy)
+        compose.waitForText("MusicBrainz is busy")
+        // With no problem listed, a button that doesn't spin shows the pause symbol.
+        compose.onNodeWithContentDescription("Activity").assertExists()
+        compose.onNode(spinner, useUnmergedTree = true).assertDoesNotExist()
+
+        perform(
+            Interaction.CLOSE_ACTIVITY_WHILE_METADATA_WAITS,
+            action = { compose.onNodeWithContentDescription("Drag handle").performClick() },
+            shows = { compose.waitUntilGone(hasContentDescription("Activity")) },
+        )
+    }
+
+    /** Core's word while it downloads metadata, or while the downloads wait for [wait]: the indicator and the line. */
+    private fun deliverMetadata(wait: BridgeMetadataWait?) {
+        handle.syncIndicator.deliver(
+            BridgeSyncIndicator(spins = wait == null, held = false, metadataWaiting = wait != null, failure = null, fullDisk = null),
+        )
+        handle.metadataLine.deliver(BridgeMetadataActivity(BridgeTransferBatch(done = 3u, total = 12u), wait))
+        compose.waitForIdle()
+    }
+
     @Test
     fun aFullDiskOpensItsLineAndCauses() {
         openLibrary()
         handle.syncIndicator.deliver(
             BridgeSyncIndicator(
-                moving = false,
+                spins = false,
                 held = false,
+                metadataWaiting = false,
                 failure = null,
                 fullDisk = BridgeException.Diagnostic(BridgeErrorCategory.DiskFull, FULL_DISK_CAUSE),
             ),

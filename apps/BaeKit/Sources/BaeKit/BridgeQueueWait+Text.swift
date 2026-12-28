@@ -17,11 +17,6 @@ extension BridgeUploadQueueWait {
         guard case .retrying(let atMs) = self else {
             return line
         }
-        return String(
-            format: line,
-            locale: Locale.current,
-            Date(timeIntervalSince1970: Double(atMs) / 1000)
-                .formatted(date: .omitted, time: .shortened)
-        )
+        return retryLine(line, atMs: atMs)
     }
 }

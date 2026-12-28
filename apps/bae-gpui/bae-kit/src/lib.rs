@@ -155,7 +155,8 @@ pub use bae_bridge_shared::{
     BridgeRemoteImageSet, BridgeSidePauseCountdown, BridgeStorageLocation,
 };
 pub use bae_bridge_shared::{
-    BridgeCountLabel, BridgeQueueWait, BridgeReleaseStorageAction, BridgeUploadQueueWait,
+    BridgeCountLabel, BridgeMetadataWait, BridgeQueueWait, BridgeReleaseStorageAction,
+    BridgeUploadQueueWait,
 };
 pub use bae_bridge_shared::{BridgeCountdown, BridgeFolderLabel, BridgeSideHeading};
 pub use bae_bridge_shared::{
@@ -261,8 +262,9 @@ pub use bae_bridge_shared::{
 };
 
 pub use bae_bridge_sync::{
-    BridgeCloudHome, BridgeDownloadQueueActivity, BridgeSyncIndicator, BridgeSyncStatusSnapshot,
-    BridgeSyncing, BridgeTransferBatch, BridgeUploadQueueActivity,
+    bridge_activity_mark, BridgeActivityMark, BridgeCloudHome, BridgeDownloadQueueActivity,
+    BridgeMetadataActivity, BridgeSyncIndicator, BridgeSyncStatusSnapshot, BridgeSyncing,
+    BridgeTransferBatch, BridgeUploadQueueActivity,
 };
 
 pub use bae_bridge_albums::bridge_release_playability_line;

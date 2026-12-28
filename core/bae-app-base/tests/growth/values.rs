@@ -270,9 +270,7 @@ impl GrownLibrary {
         Some(match parameter.name.as_str() {
             // What the person does with a release.
             "action" => text("pin"),
-            // The people the downloads of their data ask about: none of them
-            // waits out a backoff, and the named one is queued.
-            "waiting" => list(&json!([])),
+            // The person the downloads of people's data ask about.
             "queued" => text(person()),
             "pages" => list(&json!([person()])),
 

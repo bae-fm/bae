@@ -3,8 +3,8 @@
 
 use super::*;
 use crate::{
-    BridgeDownloadQueueActivity, BridgeSyncIndicator, BridgeTransferBatch,
-    BridgeUploadQueueActivity,
+    bridge_activity_mark, BridgeActivityMark, BridgeDownloadQueueActivity, BridgeMetadataActivity,
+    BridgeSyncIndicator, BridgeTransferBatch, BridgeUploadQueueActivity,
 };
 #[cfg(desktop)]
 use bae_app_base::test_libraries::{
@@ -56,7 +56,13 @@ fn a_settled_library_is_quiet() {
         let indicator = indicator_now(store).await;
         assert_eq!(
             indicator,
-            BridgeSyncIndicator { moving: false, held: false, failure: None, full_disk: None }
+            BridgeSyncIndicator {
+                spins: false,
+                held: false,
+                metadata_waiting: false,
+                failure: None,
+                full_disk: None
+            }
         );
         assert_eq!(uploads_now(store).await, None);
         assert_eq!(line_now(store, DownloadKind::Pin).await, None);
@@ -72,7 +78,7 @@ fn the_indicator_and_the_uploading_line_follow_a_held_queue_and_its_send() {
     run_on_library_with_storage(bae_app_base::SCHEMA, async |store, storage, originals| {
         queue_a_release(store, originals).await;
         let indicator = indicator_now(store).await;
-        assert!(indicator.held && !indicator.moving, "{indicator:?}");
+        assert!(indicator.held && !indicator.spins, "{indicator:?}");
         assert_eq!(
             uploads_now(store).await,
             Some(BridgeUploadQueueActivity {
@@ -96,7 +102,7 @@ fn the_indicator_and_the_uploading_line_follow_a_held_queue_and_its_send() {
             .await;
         store.set_uploads_paused(false).await.unwrap();
         created.await.unwrap();
-        bae_app_base::followed::value_matching(&mut indicator, |next| next.moving && !next.held)
+        bae_app_base::followed::value_matching(&mut indicator, |next| next.spins && !next.held)
             .await;
         assert_eq!(
             bae_app_base::followed::value_matching(&mut line, |next| {
@@ -108,6 +114,62 @@ fn the_indicator_and_the_uploading_line_follow_a_held_queue_and_its_send() {
         resume.send(()).unwrap();
         while bae_app_base::followed::value_matching(&mut line, |_| true).await.is_some() {}
     });
+}
+
+/// The indicator spins while people's data downloads, and not while the
+/// downloads only wait, which it says apart from a held queue. The
+/// Downloading metadata line counts the people done, shows the wait, and goes
+/// once nobody is left.
+#[tokio::test]
+async fn the_indicator_and_the_metadata_line_follow_the_downloads_and_their_wait() {
+    const PERSON: &str = "1a000000-0000-4000-8000-000000000001";
+    let (store, _dir) = bae_store::test_fixtures::temp_db(bae_app_base::SCHEMA).await;
+    let records = bae_records::test_fixtures::test_records(&store);
+    bae_records::test_fixtures::library::RecordsFixture::new()
+        .artist(PERSON, "Some Name")
+        .write(&records)
+        .await;
+    let mut indicator = store.results(subscribe_sync_indicator(&store));
+    let mut line = store.results(subscribe_downloading_metadata_line(&store));
+
+    records.queue_people_for_test(&[PERSON.to_string()]).await;
+    let downloading =
+        bae_app_base::followed::value_matching(&mut indicator, |next| next.spins).await;
+    assert!(!downloading.held && !downloading.metadata_waiting, "{downloading:?}");
+    assert_eq!(
+        bae_app_base::followed::value_matching(&mut line, Option::is_some).await,
+        Some(BridgeMetadataActivity { batch: batch(0, 1), wait: None })
+    );
+
+    records.set_musicbrainz_busy_for_test(PERSON).await;
+    let waiting =
+        bae_app_base::followed::value_matching(&mut indicator, |next| next.metadata_waiting).await;
+    assert!(!waiting.spins && !waiting.held, "{waiting:?}");
+    assert_eq!(bridge_activity_mark(waiting.clone(), false), None);
+    assert_eq!(bridge_activity_mark(waiting, true), Some(BridgeActivityMark::Pause));
+    assert_eq!(
+        bae_app_base::followed::value_matching(&mut line, |next| {
+            next.as_ref().is_some_and(|line| line.wait.is_some())
+        })
+        .await,
+        Some(BridgeMetadataActivity {
+            batch: batch(0, 1),
+            wait: Some(BridgeMetadataWait::MusicBrainzBusy),
+        })
+    );
+
+    records
+        .store_download_for_test(
+            PERSON,
+            bae_catalogs::person_fill::PersonRecords { musicbrainz: None, discogs: None },
+            bae_catalogs::person_fill::FetchedPerson::default(),
+        )
+        .await;
+    bae_app_base::followed::value_matching(&mut line, Option::is_none).await;
+    bae_app_base::followed::value_matching(&mut indicator, |next| {
+        !next.spins && !next.metadata_waiting
+    })
+    .await;
 }
 
 /// The indicator names a full disk that stopped a write, and leaves it to
@@ -207,7 +269,7 @@ async fn both_download_lines_carry_the_queues_hold() {
     assert_eq!(line_now(library.store(), DownloadKind::Pin).await, held);
     assert_eq!(line_now(library.store(), DownloadKind::MoveToThisDevice).await, held);
     let indicator = indicator_now(library.store()).await;
-    assert!(indicator.held && !indicator.moving, "{indicator:?}");
+    assert!(indicator.held && !indicator.spins, "{indicator:?}");
 }
 
 /// Bytes arriving for a download leave the indicator and its line as they
@@ -235,7 +297,7 @@ async fn download_bytes_send_no_new_sync_activity() {
         .activate_for_test(RELEASE_EARLY, pending.abort_handle(), progress(0))
         .await
         .unwrap());
-    bae_app_base::followed::value_matching(&mut indicator, |next| next.moving).await;
+    bae_app_base::followed::value_matching(&mut indicator, |next| next.spins).await;
     assert_eq!(
         bae_app_base::followed::value_matching(&mut pins, |next| {
             next.as_ref().is_some_and(|line| !line.paused)
@@ -266,7 +328,7 @@ async fn download_bytes_send_no_new_sync_activity() {
     // between them: the test waits for the value that ends each.
     transfers.cancel_download(RELEASE_EARLY).await.unwrap();
     let mut fresh = store.results(subscribe_sync_indicator(store));
-    bae_app_base::followed::value_matching(&mut fresh, |next| !next.moving).await;
+    bae_app_base::followed::value_matching(&mut fresh, |next| !next.spins).await;
     let mut fresh = store.results(subscribe_download_line(store, DownloadKind::Pin));
     bae_app_base::followed::value_matching(&mut fresh, |next| next.is_none()).await;
     pending.abort();

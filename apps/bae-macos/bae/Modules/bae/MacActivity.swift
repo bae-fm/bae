@@ -34,7 +34,8 @@ struct MacActivity: View {
     private var store
 
     var body: some View {
-        let showsTransfers = store.syncing || store.hasTransferLine
+        let showsTransfers =
+            store.syncing || store.hasQueueLine || store.metadata != nil
         VStack(alignment: .leading, spacing: 0) {
             if problems.needsAttention {
                 SettingsTitledBox(
@@ -54,7 +55,7 @@ struct MacActivity: View {
                         .settingsRowInset(0)
                 }
                 .padding(.top, Self.sectionGap)
-                if store.hasTransferLine {
+                if store.hasQueueLine {
                     MacButton(
                         verbatim: String(localized: "Open storage manager"),
                         action: onOpenStorageManager
@@ -178,7 +179,7 @@ struct MacActivity: View {
 
 extension SyncActivityStore {
     /// A queue's line shows: its batch holds a release.
-    fileprivate var hasTransferLine: Bool {
+    fileprivate var hasQueueLine: Bool {
         uploads != nil || pins != nil || movingToThisDevice != nil
     }
 }
@@ -186,7 +187,10 @@ extension SyncActivityStore {
 /// A pass running, then the Uploading, Pinning and Moving to This Mac lines, each
 /// while its batch holds a release, counting its releases done or showing
 /// what holds its queue back in the count's place, with a bar of its batch's
-/// bytes. Each queue's line ends in the button that pauses it.
+/// bytes. Each queue's line ends in the button that pauses it. Last, the
+/// Downloading metadata line, while anyone is left to download, counting its
+/// people done or showing what the downloads wait for, with a bar of the
+/// people done.
 private struct TransferRows: View {
     @CountsBody(TransferRows.self)
     private var countsBody
@@ -201,7 +205,7 @@ private struct TransferRows: View {
                     title: localizedCoreString("core.activity.syncing"),
                     count: nil,
                     queue: nil,
-                    bar: nil
+                    bar: .moving
                 )
             }
             if let uploads = store.uploads {
@@ -209,7 +213,7 @@ private struct TransferRows: View {
                     title: localizedCoreString("core.activity.uploading"),
                     count: uploads.wait?.text ?? uploads.batch.text,
                     queue: .init(.uploads, paused: uploads.paused),
-                    bar: store.bar(.uploads)
+                    bar: .followed(store.bar(.uploads))
                 )
             }
             if let pins = store.pins {
@@ -217,7 +221,7 @@ private struct TransferRows: View {
                     title: localizedCoreString("core.activity.pinning"),
                     count: pins.wait?.text ?? pins.batch.text,
                     queue: .init(.downloads, paused: pins.paused),
-                    bar: store.bar(.pins)
+                    bar: .followed(store.bar(.pins))
                 )
             }
             if let movingToThisDevice = store.movingToThisDevice {
@@ -228,7 +232,17 @@ private struct TransferRows: View {
                     count: movingToThisDevice.wait?.text
                         ?? movingToThisDevice.batch.text,
                     queue: .init(.downloads, paused: movingToThisDevice.paused),
-                    bar: store.bar(.movingToThisDevice)
+                    bar: .followed(store.bar(.movingToThisDevice))
+                )
+            }
+            if let metadata = store.metadata {
+                MacTransferLine(
+                    title: localizedCoreString(
+                        "core.activity.downloading_metadata"
+                    ),
+                    count: metadata.countText,
+                    queue: nil,
+                    bar: .share(metadata.share)
                 )
             }
         }

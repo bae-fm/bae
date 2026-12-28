@@ -7,8 +7,9 @@ use bae_gpui_test_support::for_each_case;
 
 fn indicator() -> BridgeSyncIndicator {
     BridgeSyncIndicator {
-        moving: false,
+        spins: false,
         held: false,
+        metadata_waiting: false,
         failure: Some(BridgeError::diagnostic(BridgeErrorCategory::Internal, "dns error")),
         full_disk: None,
     }

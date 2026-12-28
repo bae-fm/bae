@@ -7,7 +7,8 @@ import UIKit
 /// the stream hands a UIKit view each new value of the key, up to four a
 /// second, whose fill glides to the value's `share`, so a value never reruns
 /// SwiftUI's update.
-/// With no `source`, or a share of nil, the fill moves across the track. A
+/// With no `source` the bar shows the share of no value, and a share of nil
+/// moves the fill across the track. A
 /// bar with a `name` is a progress bar to VoiceOver, named by it; one with
 /// none is decoration.
 struct IosFollowingBar<Value: Sendable & Equatable>: UIViewRepresentable {
@@ -97,12 +98,12 @@ final class IosFollowingBarView<Value: Sendable & Equatable>: UIView {
         fatalError()
     }
 
-    /// Follow `source`, showing at once what it holds; with none, the fill
-    /// moves across the track.
+    /// Follow `source`, showing at once what it holds; with none, the bar
+    /// shows the share of no value, moving across the track when that is nil.
     func follow(_ source: LatestSource<Value>?) {
         guard let source else {
             following.stop()
-            track.share = nil
+            track.share = share(nil)
             return
         }
         following.follow(source)

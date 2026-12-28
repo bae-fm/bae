@@ -9,12 +9,12 @@ private let logger = Logger.bae("SyncActivityStore")
 /// What sync is doing on this device, as core reports it: the title bar's
 /// button and the panel it opens read it here. Each read has its own live
 /// query in core and its own value here: the indicator, whether a pass
-/// moves, and each transfer line.
+/// moves, each transfer line and the Downloading metadata line.
 @MainActor
 @Observable
 public final class SyncActivityStore {
-    /// What the indicator shows: sync's failure, whether it spins and
-    /// whether it shows the pause symbol.
+    /// What the indicator shows: sync's failure, whether it spins, whether it
+    /// shows the pause symbol and whether metadata only waits.
     public private(set) var indicator: BridgeSyncIndicator?
     /// Whether coven's sync state is syncing: the panel's Syncing changes
     /// line shows while it is.
@@ -25,6 +25,8 @@ public final class SyncActivityStore {
     public private(set) var pins: BridgeDownloadQueueActivity?
     /// The Moving to this device line, while its batch holds a release.
     public private(set) var movingToThisDevice: BridgeDownloadQueueActivity?
+    /// The Downloading metadata line, while anyone is left to download.
+    public private(set) var metadata: BridgeMetadataActivity?
     /// The share of each transfer line's batch bytes done, by line.
     public nonisolated let bars: LatestStream<Double>
 
@@ -35,6 +37,7 @@ public final class SyncActivityStore {
         case uploads
         case pins
         case movingToThisDevice
+        case metadata
         case uploadsBar
         case pinsBar
         case movingToThisDeviceBar
@@ -52,6 +55,7 @@ public final class SyncActivityStore {
         uploads: BridgeUploadQueueActivity? = nil,
         pins: BridgeDownloadQueueActivity? = nil,
         movingToThisDevice: BridgeDownloadQueueActivity? = nil,
+        metadata: BridgeMetadataActivity? = nil,
         bars: LatestStream<Double> = .activityBars()
     ) {
         self.indicator = indicator
@@ -59,6 +63,7 @@ public final class SyncActivityStore {
         self.uploads = uploads
         self.pins = pins
         self.movingToThisDevice = movingToThisDevice
+        self.metadata = metadata
         self.bars = bars
     }
 
@@ -93,6 +98,19 @@ public final class SyncActivityStore {
     public func apply(movingToThisDevice: BridgeDownloadQueueActivity?) {
         self.movingToThisDevice = movingToThisDevice
         failures.answered(.movingToThisDevice)
+    }
+
+    public func apply(metadata: BridgeMetadataActivity?) {
+        self.metadata = metadata
+        failures.answered(.metadata)
+    }
+
+    /// The mark of the Activity button beside a problem's, `panelOpen` while
+    /// the Activity panel is open.
+    public func mark(panelOpen: Bool) -> BridgeActivityMark? {
+        indicator.flatMap {
+            bridgeActivityMark(indicator: $0, panelOpen: panelOpen)
+        }
     }
 
     public func fail(_ error: any Error, in read: Read) {

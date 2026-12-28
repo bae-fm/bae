@@ -5,7 +5,9 @@ import fm.bae.app.ui.activity.TransferLines
 import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeMetadataWait
 import uniffi.bae_bridge_sync.BridgeDownloadQueueActivity
+import uniffi.bae_bridge_sync.BridgeMetadataActivity
 import uniffi.bae_bridge_sync.BridgeSyncIndicator
 import uniffi.bae_bridge_sync.BridgeTransferBatch
 import uniffi.bae_bridge_sync.BridgeUploadQueueActivity
@@ -19,8 +21,8 @@ internal data class PreviewActivity(
 /** Sync with nothing moving, held or failing. */
 internal val idleActivity =
     PreviewActivity(
-        indicator = BridgeSyncIndicator(moving = false, held = false, failure = null, fullDisk = null),
-        lines = TransferLines(syncing = false, uploads = null, pins = null),
+        indicator = BridgeSyncIndicator(spins = false, held = false, metadataWaiting = false, failure = null, fullDisk = null),
+        lines = TransferLines(syncing = false, uploads = null, pins = null, metadata = null),
     )
 
 /** A library mid-sync: releases uploading and pinning and, when [needsAttention], sync failing until the person
@@ -29,8 +31,9 @@ internal fun PreviewData.syncActivity(needsAttention: Boolean): PreviewActivity 
     PreviewActivity(
         indicator =
             BridgeSyncIndicator(
-                moving = true,
+                spins = true,
                 held = false,
+                metadataWaiting = false,
                 failure =
                     if (needsAttention) {
                         BridgeException.Diagnostic(
@@ -57,9 +60,17 @@ internal fun PreviewData.syncActivity(needsAttention: Boolean): PreviewActivity 
                         wait = null,
                         paused = false,
                     ),
+                metadata = null,
             ),
     )
 
 internal fun PreviewActivity.withFailure(failure: BridgeException?) = copy(indicator = indicator.copy(failure = failure))
+
+/** The activity with the Downloading metadata line, three of twelve people done, waiting for [wait] when it names one. */
+internal fun PreviewActivity.withMetadata(wait: BridgeMetadataWait? = null) =
+    copy(
+        indicator = indicator.copy(spins = indicator.spins || wait == null, metadataWaiting = wait != null),
+        lines = lines.copy(metadata = BridgeMetadataActivity(BridgeTransferBatch(done = 3u, total = 12u), wait)),
+    )
 
 internal fun PreviewActivity.withHeld() = copy(indicator = indicator.copy(held = true))

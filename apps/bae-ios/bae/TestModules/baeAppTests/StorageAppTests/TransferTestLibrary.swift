@@ -21,7 +21,13 @@ enum TransferTestLibrary {
 
     static func showActivity(paused: Bool = false, in library: FakeLibrary) {
         library.handle.fakeSync.syncIndicator.values.owe(
-            BridgeSyncIndicator(moving: !paused, held: paused, failure: nil, fullDisk: nil)
+            BridgeSyncIndicator(
+                spins: !paused,
+                held: paused,
+                metadataWaiting: false,
+                failure: nil,
+                fullDisk: nil
+            )
         )
         library.handle.fakeSync.pinningLine.values.owe(pinningLine(paused: paused))
     }

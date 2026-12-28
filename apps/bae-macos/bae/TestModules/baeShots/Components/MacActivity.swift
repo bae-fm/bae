@@ -63,6 +63,40 @@ extension ShotScene {
             bars: [.uploads: 0.4, .pins: 0.3, .movingToThisDevice: 0.2]
         ),
         activityPanel(
+            "mac.component.activity.metadata",
+            height: 110,
+            activity: ActivityShot(
+                moving: true,
+                held: false,
+                failure: nil,
+                syncing: false,
+                uploads: nil,
+                pins: nil,
+                movingToThisDevice: nil,
+                metadata: BridgeMetadataActivity(
+                    batch: BridgeTransferBatch(done: 3, total: 12),
+                    wait: nil
+                )
+            )
+        ),
+        activityPanel(
+            "mac.component.activity.metadata-waits",
+            height: 110,
+            activity: ActivityShot(
+                moving: false,
+                held: false,
+                failure: nil,
+                syncing: false,
+                uploads: nil,
+                pins: nil,
+                movingToThisDevice: nil,
+                metadata: BridgeMetadataActivity(
+                    batch: BridgeTransferBatch(done: 3, total: 12),
+                    wait: .musicBrainzBusy
+                )
+            )
+        ),
+        activityPanel(
             "mac.component.activity.status-unknown",
             height: 130,
             readError: ShotReadError(

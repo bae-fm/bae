@@ -517,6 +517,8 @@ every_build = [
     "BridgeSync.set_sync_paused",
     "BridgeSync.set_unmetered_only",
     "BridgeSync.use_access_key",
+    "DownloadingMetadataLineSubscription.cancel",
+    "DownloadingMetadataLineSubscription.next",
     "MovingToThisDeviceLineSubscription.cancel",
     "MovingToThisDeviceLineSubscription.next",
     "PinningLineSubscription.cancel",

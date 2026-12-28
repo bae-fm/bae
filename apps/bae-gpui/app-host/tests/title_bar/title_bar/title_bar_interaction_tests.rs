@@ -321,8 +321,9 @@ impl Bar {
         let sync = &self.sync;
         self.layers.component.app.counted(activity_push("Start moving bytes"), |_| {
             sync.indicator.owe(Ok(BridgeSyncIndicator {
-                moving: true,
+                spins: true,
                 held: false,
+                metadata_waiting: false,
                 failure: None,
                 full_disk: None,
             }));
@@ -514,11 +515,12 @@ fn renders_of<View: 'static>(work: &HashMap<WindowId, WindowWork>) -> usize {
 async fn a_change_of_activity_renders_the_button_alone(_cx: &mut TestAppContext) {
     let mut bar = Bar::open().await;
     let sync = bar.sync.clone();
-    let push = |bar: &mut Bar, label, moving, held| {
+    let push = |bar: &mut Bar, label, spins, held| {
         bar.layers.component.app.counted(activity_push(label), |_| {
             sync.indicator.owe(Ok(BridgeSyncIndicator {
-                moving,
+                spins,
                 held,
+                metadata_waiting: false,
                 failure: None,
                 full_disk: None,
             }));

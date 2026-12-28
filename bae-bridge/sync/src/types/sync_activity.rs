@@ -4,6 +4,7 @@
 use bae_bridge_shared::{BridgeError, BridgeQueueWait, BridgeStorageLocation, BridgeSyncShown};
 
 use super::BridgeTransferBatch;
+use crate::BridgeSyncIndicator;
 
 /// The sync state shown by the Sync page and the status line.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -43,6 +44,35 @@ pub struct BridgeDownloadQueueActivity {
     pub batch: BridgeTransferBatch,
     pub wait: Option<BridgeQueueWait>,
     pub paused: bool,
+}
+
+/// The mark the Activity button shows for what this device is doing, beside
+/// the warning mark of a problem.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeActivityMark {
+    /// Files move or metadata downloads.
+    Spinner,
+    /// A queue is held, or metadata only waits while the Activity panel is
+    /// open.
+    Pause,
+}
+
+/// The mark of the Activity button for `indicator`, `panel_open` while the
+/// Activity panel is open; none when the button has nothing to show but a
+/// problem. Metadata that only waits does not make the button appear, and an
+/// open panel keeps its button with the pause symbol.
+#[uniffi::export]
+pub fn bridge_activity_mark(
+    indicator: BridgeSyncIndicator,
+    panel_open: bool,
+) -> Option<BridgeActivityMark> {
+    if indicator.spins {
+        Some(BridgeActivityMark::Spinner)
+    } else if indicator.held || (panel_open && indicator.metadata_waiting) {
+        Some(BridgeActivityMark::Pause)
+    } else {
+        None
+    }
 }
 
 /// A storage setup that ended undone, and why: its line says storage isn't

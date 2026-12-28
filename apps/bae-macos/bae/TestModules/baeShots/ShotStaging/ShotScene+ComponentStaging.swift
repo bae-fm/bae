@@ -233,6 +233,7 @@ extension ShotScene {
             uploads: activity?.uploads,
             pins: activity?.pins,
             movingToThisDevice: activity?.movingToThisDevice,
+            metadata: activity?.metadata,
             bars: .activityBars(holding: bars)
         )
         if let readError {
@@ -818,11 +819,13 @@ struct ActivityShot {
     let uploads: BridgeUploadQueueActivity?
     let pins: BridgeDownloadQueueActivity?
     let movingToThisDevice: BridgeDownloadQueueActivity?
+    var metadata: BridgeMetadataActivity?
 
     var indicator: BridgeSyncIndicator {
         BridgeSyncIndicator(
-            moving: moving,
+            spins: moving,
             held: held,
+            metadataWaiting: metadata?.wait != nil,
             failure: failure,
             fullDisk: nil
         )

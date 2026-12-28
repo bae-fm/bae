@@ -52,6 +52,15 @@ impl BridgeSync {
         )
     }
 
+    /// The Activity panel's Downloading metadata line, now and after each
+    /// change.
+    pub fn subscribe_downloading_metadata_line(
+        &self,
+    ) -> Arc<crate::DownloadingMetadataLineSubscription> {
+        let query = reads::sync_activity::subscribe_downloading_metadata_line(self.library.store());
+        screens::downloading_metadata_line(self.values(query), self.runtime.clone())
+    }
+
     /// Whether the person paused uploads now, then each time that changes.
     pub fn subscribe_uploads_paused(&self) -> Arc<crate::UploadsPausedSubscription> {
         let query = self.library.store().subscribe_uploads_paused();

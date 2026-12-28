@@ -55,18 +55,19 @@ import fm.bae.app.ui.components.glyph
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge.BridgeActivityLine
+import uniffi.bae_bridge_sync.BridgeActivityMark
+import uniffi.bae_bridge_sync.bridgeActivityMark
 
 /** The button's icon for what the library does or needs: a warning alone when only a problem is listed. */
 @Composable
 private fun ActivityButton(
-    moving: Boolean,
-    held: Boolean,
+    mark: BridgeActivityMark?,
     needsAttention: Boolean,
     onClick: () -> Unit,
 ) {
     val label = LocalContext.current.coreString("core.activity.title")
     val warning = StatusTone.WARNING.glyph(StatusGlyphSet.MATERIAL)
-    val onlyAttention = needsAttention && !moving && !held
+    val onlyAttention = needsAttention && mark == null
     if (onlyAttention && warning != null) {
         AndroidIconButton(
             icon = warning,
@@ -81,15 +82,15 @@ private fun ActivityButton(
             onClick = onClick,
             modifier = Modifier.semantics { contentDescription = label }.countsLayout("ActivityButton"),
         ) {
-            ActivityGlyph(moving = moving, held = held, needsAttention = needsAttention)
+            ActivityGlyph(mark = mark, needsAttention = needsAttention)
         }
     }
 }
 
 /**
- * The Activity sheet's place in the library's top bar: a small spinner while bytes move, a pause
- * symbol while a queue is held and nothing moves, a warning symbol while a problem the person hasn't
- * dismissed is listed, and nothing otherwise. Tapping it opens the sheet.
+ * The Activity sheet's place in the library's top bar: core's mark for what this device is doing, a
+ * small spinner or a pause symbol, a warning symbol while a problem the person hasn't dismissed is
+ * listed, both, or nothing. Tapping it opens the sheet.
  *
  * The sheet stays open once the last thing that showed the button is gone, saying everything is up to
  * date, until the person closes it.
@@ -108,20 +109,19 @@ fun AndroidActivityButton(
     // no more.
     val indicator = store.indicator.collectAsState()
     val error = store.error.collectAsState()
+    var listShown by rememberSaveable { mutableStateOf(false) }
     val look by remember(app, dismissed) {
         derivedStateOf {
             ActivityLook(
-                moving = indicator.value?.moving == true,
-                held = indicator.value?.held == true,
+                mark = indicator.value?.let { bridgeActivityMark(it, listShown) },
                 needsAttention = activityProblems(app, indicator.value, error.value, dismissed).needsAttention,
             )
         }
     }
-    val (moving, held, needsAttention) = look
-    var listShown by rememberSaveable { mutableStateOf(false) }
+    val (mark, needsAttention) = look
     var details by remember { mutableStateOf<ErrorDetails?>(null) }
-    if (moving || held || needsAttention) {
-        ActivityButton(moving, held, needsAttention) { listShown = true }
+    if (mark != null || needsAttention) {
+        ActivityButton(mark, needsAttention) { listShown = true }
     }
     if (listShown) {
         AndroidActivitySheet(
@@ -149,21 +149,16 @@ fun AndroidActivityButton(
     details?.let { shown -> ErrorDetailsDialog(shown, onDismiss = { details = null }) }
 }
 
-/** What the Activity button shows: whether bytes move, whether a queue is held and whether a problem waits. */
+/** What the Activity button shows: core's mark and whether a problem waits. */
 private data class ActivityLook(
-    val moving: Boolean,
-    val held: Boolean,
+    val mark: BridgeActivityMark?,
     val needsAttention: Boolean,
 )
 
-/**
- * The spinner or the pause symbol, the warning, or both. Core never holds a queue while bytes move, so
- * the spinner and the pause never show together.
- */
+/** The spinner or the pause symbol, the warning, or both. */
 @Composable
 private fun ActivityGlyph(
-    moving: Boolean,
-    held: Boolean,
+    mark: BridgeActivityMark?,
     needsAttention: Boolean,
 ) {
     Row(
@@ -171,11 +166,20 @@ private fun ActivityGlyph(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.countsLayout("ActivityGlyph"),
     ) {
-        if (moving) {
-            AndroidSpinner(size = ThemeIcon.small)
-        }
-        if (held) {
-            Icon(imageVector = SymbolIcons.Pause, contentDescription = null, modifier = Modifier.size(ThemeIcon.large))
+        when (mark) {
+            BridgeActivityMark.SPINNER -> {
+                AndroidSpinner(size = ThemeIcon.small)
+            }
+
+            BridgeActivityMark.PAUSE -> {
+                Icon(
+                    imageVector = SymbolIcons.Pause,
+                    contentDescription = null,
+                    modifier = Modifier.size(ThemeIcon.large),
+                )
+            }
+
+            null -> {}
         }
         if (needsAttention) {
             StatusGlyph(StatusTone.WARNING, size = ThemeIcon.large)
@@ -202,12 +206,13 @@ private fun AndroidActivitySheet(
     val syncing by store.syncing.collectAsState()
     val uploads by store.uploads.collectAsState()
     val pins by store.pins.collectAsState()
+    val metadata by store.metadata.collectAsState()
     AndroidSheet(onDismiss = onDismiss, modifier = Modifier.countsLayout("AndroidActivitySheet")) {
         AndroidActivity(
             problems = problems,
             app = app,
-            lines = TransferLines(syncing, uploads, pins),
-            words = activityWords(LocalContext.current, indicator, uploads, pins),
+            lines = TransferLines(syncing, uploads, pins, metadata),
+            words = activityWords(LocalContext.current, indicator, uploads, pins, metadata),
             error = error,
             bar = store::bar,
             onDismissProblem = onDismissProblem,

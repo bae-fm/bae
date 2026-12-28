@@ -42,6 +42,7 @@ extension WorkBudgets {
         .removeOpenLibrary: 442,
         .openTransferActivity: 110,
         .closeTransferActivity: 0,
+        .closeActivityWhileMetadataWaits: 0,
         .openPinningFromActivity: 191,
         .pausePinningFromActivity: 0,
         .resumePinningFromActivity: 0,

@@ -129,20 +129,25 @@ fn uploading_line_and_bar_deliver_independently(cx: &mut TestAppContext) {
 #[gpui::test]
 fn pulled_indicator_reaches_the_store(cx: &mut TestAppContext) {
     let test = ActivityTest::before_the_first_answers(cx);
-    let moving = |cx: &TestAppContext| {
-        test.activity.indicator().read_with(cx, |read, _| read.as_ref().unwrap().moving)
+    let spins = |cx: &TestAppContext| {
+        test.activity.indicator().read_with(cx, |read, _| read.as_ref().unwrap().spins)
     };
-    let indicator =
-        |moving| BridgeSyncIndicator { moving, held: false, failure: None, full_disk: None };
+    let indicator = |spins| BridgeSyncIndicator {
+        spins,
+        held: false,
+        metadata_waiting: false,
+        failure: None,
+        full_disk: None,
+    };
     assert!(test.activity.indicator().read_with(cx, |read, _| read.is_none()));
     test.settle(cx);
 
     test.fake.indicator.owe(Ok(indicator(true)));
     test.settle(cx);
-    assert!(moving(cx));
+    assert!(spins(cx));
     test.fake.indicator.owe(Ok(indicator(false)));
     test.settle(cx);
-    assert!(!moving(cx));
+    assert!(!spins(cx));
 
     test.finish("Deliver the sync indicator", cx);
 }

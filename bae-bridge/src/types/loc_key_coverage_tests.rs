@@ -79,6 +79,8 @@ const DIRECT_KEYS: &[&str] = &[
     "core.activity.pinning",
     "core.activity.moving_to_this_device",
     "core.activity.releases_done",
+    "core.activity.downloading_metadata",
+    "core.activity.metadata_people",
     "core.activity.idle",
     "core.activity.retry_now",
     // The cast picker words a lost device's end with its name.
@@ -155,8 +157,15 @@ fn produced_keys() -> Vec<String> {
         keys.push(bridge_transfer_action_key(a));
     }
 
-    // bridge_queue_wait_key and bridge_upload_queue_wait_key — every variant
-    // carries a key.
+    // bridge_queue_wait_key, bridge_upload_queue_wait_key and
+    // bridge_metadata_wait_key — every variant carries a key.
+    for wait in [
+        BridgeMetadataWait::Offline,
+        BridgeMetadataWait::MusicBrainzBusy,
+        BridgeMetadataWait::Retrying { at_ms: 0 },
+    ] {
+        keys.push(bridge_metadata_wait_key(wait));
+    }
     for wait in [BridgeQueueWait::Paused, BridgeQueueWait::Offline] {
         keys.push(bridge_queue_wait_key(wait));
     }

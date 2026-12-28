@@ -20,6 +20,12 @@
             fakeSync.movingToThisDeviceLine.values.deliver(line)
         }
 
+        public func deliverDownloadingMetadataLine(
+            _ line: BridgeMetadataActivity?
+        ) {
+            fakeSync.metadataLine.values.deliver(line)
+        }
+
         /// Hands the stream of Activity's bars that the app follows `changes`.
         public func deliverActivityBars(_ changes: [BridgeFastValueChange]) {
             guard let bars = fakeSync.activityBars.value else {

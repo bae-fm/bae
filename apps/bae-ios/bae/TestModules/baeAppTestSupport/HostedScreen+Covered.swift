@@ -65,6 +65,7 @@ struct CoveredScreens {
         "CastReceiversSubscription",
         "ConfigSubscription",
         "DownloadCountsSubscription",
+        "DownloadingMetadataLineSubscription",
         "FastValueStream",
         "MediaControlSubscription",
         "MembersSubscription",

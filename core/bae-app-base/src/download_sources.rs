@@ -77,6 +77,17 @@ impl DownloadSources for LibraryDownloadSources {
         }
     }
 
+    async fn musicbrainz_held_up(&self, work: CallWork, waiting: bool) {
+        #[cfg(desktop)]
+        {
+            self.catalogs.musicbrainz_held_up(work, waiting).await;
+        }
+        #[cfg(not(desktop))]
+        {
+            self.providers.musicbrainz_held_up(work, waiting).await;
+        }
+    }
+
     fn await_work(&self, works: &BTreeSet<CallWork>) {
         #[cfg(desktop)]
         {

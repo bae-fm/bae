@@ -35,10 +35,12 @@ import uniffi.bae_bridge_settings.InvitesSubscription
 import uniffi.bae_bridge_settings.RecordedStorageSubscription
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_sync.BridgeDownloadQueueActivity
+import uniffi.bae_bridge_sync.BridgeMetadataActivity
 import uniffi.bae_bridge_sync.BridgeSyncIndicator
 import uniffi.bae_bridge_sync.BridgeSyncStatusSnapshot
 import uniffi.bae_bridge_sync.BridgeSyncing
 import uniffi.bae_bridge_sync.BridgeUploadQueueActivity
+import uniffi.bae_bridge_sync.DownloadingMetadataLineSubscription
 import uniffi.bae_bridge_sync.PinningLineSubscription
 import uniffi.bae_bridge_sync.SyncIndicatorSubscription
 import uniffi.bae_bridge_sync.SyncStatusSubscription
@@ -198,6 +200,27 @@ internal class FakeUploadingLineSubscription(
     }
 
     override suspend fun next(): BridgeUploadQueueActivity? = values.next()
+
+    override suspend fun cancel() {
+        values.cancel()
+    }
+
+    override fun close() {
+        values.cancel()
+    }
+}
+
+/** The Downloading metadata line, which a test hands the app a value at a time. */
+internal class FakeDownloadingMetadataLineSubscription(
+    line: AnswerLine? = null,
+) : DownloadingMetadataLineSubscription(SyncNoHandle) {
+    private val values = PullChannel<BridgeMetadataActivity?>(line)
+
+    fun deliver(value: BridgeMetadataActivity?) {
+        values.deliver(value)
+    }
+
+    override suspend fun next(): BridgeMetadataActivity? = values.next()
 
     override suspend fun cancel() {
         values.cancel()

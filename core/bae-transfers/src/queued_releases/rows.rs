@@ -57,10 +57,10 @@ coven::fragment!(
 
 // Whether coven says the device has a usable network.
 coven::read!(
-    CurrentNetwork,
+    CurrentNetwork { network_usable: Option<bool> },
     r#"
-    SELECT network.*
-    FROM @crate::queue_counts::NetworkUsable AS network
+    SELECT network.network_usable
+    FROM @bae_records::records::network::NetworkUsable AS network
 "#
 );
 
@@ -69,10 +69,10 @@ coven::read!(
 // no network. It takes the active entry if there is one, else the first
 // queued. A network coven cannot tell about does not hold the queue.
 coven::read!(
-    NextDownload,
+    NextDownload { network_usable: Option<bool> },
     r#"
-    SELECT network.*, entry.*
-    FROM @crate::queue_counts::NetworkUsable AS network
+    SELECT network.network_usable, entry.*
+    FROM @bae_records::records::network::NetworkUsable AS network
     LEFT JOIN @crate::queued_releases::rows::DownloadQueueRow AS entry
            ON entry.release_id = (
                SELECT waiting.release_id FROM download_queue AS waiting
@@ -218,7 +218,7 @@ pub(super) fn next_download_on(sql: &ReadContext<'_>) -> Result<NextUp<DownloadR
     let row = statement_row(sql, &NextDownloadParams {})?;
     Ok(NextUp {
         entry: row.entry.map(DownloadQueueRow::into_entry).transpose()?,
-        network: row.network.network_usable,
+        network: row.network_usable,
     })
 }
 
@@ -236,7 +236,7 @@ pub(super) fn next_output_on(
 pub(super) fn subscribe_network_usable(
     store: &bae_store::Store,
 ) -> coven::LiveQuery<Option<bool>, DbError> {
-    store.subscribe_row(CurrentNetworkParams {}).process(|row| Ok(row.network.network_usable))
+    store.subscribe_row(CurrentNetworkParams {}).process(|row| Ok(row.network_usable))
 }
 
 /// What every queue's row stores of an entry, whatever the entry carries.

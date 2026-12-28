@@ -51,11 +51,11 @@ struct CommonSubscriptionsTests {
         appService.startCommonSubscriptions()
         #expect(store.indicator == nil)
 
-        handle.deliverSyncIndicator(indicator(moving: true))
-        try await Wait.until { store.indicator?.moving == true }
+        handle.deliverSyncIndicator(indicator(spins: true))
+        try await Wait.until { store.indicator?.spins == true }
 
-        handle.deliverSyncIndicator(indicator(moving: false))
-        try await Wait.until { store.indicator?.moving == false }
+        handle.deliverSyncIndicator(indicator(spins: false))
+        try await Wait.until { store.indicator?.spins == false }
     }
 
     @Test("each pulled Uploading line reaches its store, and none clears it")
@@ -220,10 +220,11 @@ struct CommonSubscriptionsTests {
         }
     }
 
-    private func indicator(moving: Bool) -> BridgeSyncIndicator {
+    private func indicator(spins: Bool) -> BridgeSyncIndicator {
         BridgeSyncIndicator(
-            moving: moving,
+            spins: spins,
             held: false,
+            metadataWaiting: false,
             failure: nil,
             fullDisk: nil
         )

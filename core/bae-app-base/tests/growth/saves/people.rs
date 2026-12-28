@@ -142,6 +142,15 @@ async fn filled(records: &Records, person: &str, id: &str) {
         records.store_download_for_test(&artist, asked.clone(), fetched).await;
     }
     link(records, &artist, LookupCatalog::Discogs, &linked).await;
+    // The backoffs that have passed end; then a source does not answer about
+    // that person again, MusicBrainz keeps their download waiting, and the
+    // next opening forgets both waits.
+    records.end_due_retries_for_test(i64::MAX).await;
+    let unanswered = FetchedPerson { unanswered: true, ..FetchedPerson::default() };
+    let asked = PersonRecords { musicbrainz: Some(linked), discogs: None };
+    records.store_download_for_test(&artist, asked, unanswered).await;
+    records.set_musicbrainz_busy_for_test(&artist).await;
+    records.forget_download_waits_for_test().await;
 }
 
 async fn link(records: &Records, person: &str, catalog: LookupCatalog, id: &str) {

@@ -11,6 +11,7 @@
         public let uploadingLine: FakeUploadingLine
         public let pinningLine: FakePinningLine
         public let movingToThisDeviceLine: FakeMovingToThisDeviceLine
+        public let metadataLine: FakeDownloadingMetadataLine
         public let syncing: FakeSyncing
         /// What a write that changes the storage of a release runs, which the
         /// `FakeAppHandle` sets as it does for its transfer calls.
@@ -48,6 +49,7 @@
             uploadingLine = FakeUploadingLine(line: line)
             pinningLine = FakePinningLine(line: line)
             movingToThisDeviceLine = FakeMovingToThisDeviceLine(line: line)
+            metadataLine = FakeDownloadingMetadataLine(line: line)
             syncing = FakeSyncing(line: line)
             line.hold(call: "copyReset")
             super.init(line: line)
@@ -202,6 +204,13 @@
         {
             movingToThisDeviceLine.values.made()
             return movingToThisDeviceLine
+        }
+
+        public override func subscribeDownloadingMetadataLine()
+            -> DownloadingMetadataLineSubscription
+        {
+            metadataLine.subscriptionMade()
+            return metadataLine
         }
 
         public override func setSyncPaused(paused: Bool) async throws {

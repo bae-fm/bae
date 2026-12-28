@@ -5,8 +5,9 @@ import IosComponents
 import IosServices
 import SwiftUI
 
-/// The Activity button in the library screen's bar, by what sync does and
-/// whether a problem needs the person, and the Activity sheet it opens.
+/// The Activity button in the library screen's bar, by what this device is
+/// doing and whether a problem needs the person, and the Activity sheet it
+/// opens.
 struct IosActivityButtonContainer: View {
     @CountsBody(IosActivityButtonContainer.self)
     private var countsBody
@@ -62,15 +63,13 @@ struct IosActivityButtonContainer: View {
         )
     }
 
-    /// The button's look: a spinner while bytes move or pause while a queue
-    /// is held, and the warning mark beside either, or alone, while a problem
-    /// needs the person; no button with nothing moving, held or wrong.
+    /// The button's look: core's mark, and the warning mark beside it, or
+    /// alone, while a problem needs the person.
     private func state(_ problems: ActivityProblems) -> IosActivityState {
-        let queue: IosActivityState.Queue? =
-            if store.indicator?.moving == true { .moving }
-            else if store.indicator?.held == true { .paused }
-            else { nil }
-        return IosActivityState(queue: queue, needsAttention: problems.needsAttention)
+        IosActivityState(
+            mark: store.mark(panelOpen: isSheetShown),
+            needsAttention: problems.needsAttention
+        )
     }
 }
 
@@ -203,6 +202,12 @@ private struct IosActivitySheet: View {
                 onOpen: {
                     close { [open] in open(.pinning) }
                 }
+            )
+        }
+        if let metadata = store.metadata {
+            IosTransferLine(
+                label: localizedCoreString("core.activity.downloading_metadata"),
+                progress: .tallied(count: metadata.countText, share: metadata.share)
             )
         }
     }

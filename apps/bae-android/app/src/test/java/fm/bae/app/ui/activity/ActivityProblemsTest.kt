@@ -83,5 +83,5 @@ class ActivityProblemsTest {
 
     private fun failed() = settled().copy(failure = BridgeException.Diagnostic(BridgeErrorCategory.Database, "offline"))
 
-    private fun settled() = BridgeSyncIndicator(moving = false, held = false, failure = null, fullDisk = null)
+    private fun settled() = BridgeSyncIndicator(spins = false, held = false, metadataWaiting = false, failure = null, fullDisk = null)
 }

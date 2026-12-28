@@ -73,8 +73,9 @@ async fn open_uploading() -> FakeApp {
     let app = open(|_| {}).await;
     let sync = app.host.opened_settings().sync();
     sync.indicator.owe(Ok(BridgeSyncIndicator {
-        moving: true,
+        spins: true,
         held: false,
+        metadata_waiting: false,
         failure: None,
         full_disk: None,
     }));

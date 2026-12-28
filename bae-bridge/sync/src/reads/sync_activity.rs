@@ -1,53 +1,64 @@
 //! What the activity indicator in the app's title bar and each line of the
 //! Activity panel show, each from a live read of its own: the indicator, the
-//! panel's Syncing changes line, and the Uploading, Pinning and Moving to this
-//! device lines.
+//! panel's Syncing changes line, and the Uploading, Pinning, Moving to this
+//! device and Downloading metadata lines.
 
 use crate::types::BridgeDownloadQueueActivity;
 use bae_bridge_shared::BridgeError;
+use bae_bridge_shared::BridgeMetadataWait;
 use bae_bridge_shared::{BridgeQueueWait, BridgeUploadQueueWait};
+use bae_records::records::person_download_activity::PersonDownloadState;
 use bae_records::records::queued_uploads::UploadQueueHeld;
 use bae_store::{at_most_one, DbError, Store};
 use bae_sync_status::full_disk::FullDiskCauses;
 use bae_sync_status::sync_status::fragments::CurrentSyncStatus;
 use bae_transfers::DownloadKind;
 
-// Whether bytes move and whether a queue is held with its line showing: one
-// row. Bytes move while this process sends a file or the download queue
-// downloads a release. A queue is held while it has a wait, a line of its
-// own shows (the upload batch or a download batch holds a release) and no
-// bytes move.
+// Whether the indicator spins, whether a queue is held with its line showing,
+// and whether metadata only waits: one row. It spins while this process sends
+// a file, the download queue downloads a release or people's data downloads,
+// which it does while anyone is left to download and nothing makes the
+// downloads wait. A queue is held while it has a wait, a line of its own shows
+// (the upload batch or a download batch holds a release) and the indicator
+// doesn't spin.
 coven::fragment!(
-    TransferMovement { moving: bool, held: bool },
+    TransferMovement { spins: bool, held: bool, metadata_waiting: bool },
     r#"
-    SELECT (sending.upload_sending OR downloads.download_moving) AS moving,
-           NOT (sending.upload_sending OR downloads.download_moving)
+    SELECT (sending.upload_sending OR downloads.download_moving
+            OR (people.metadata_queued AND people.metadata_wait IS NULL)) AS spins,
+           NOT (sending.upload_sending OR downloads.download_moving
+                OR (people.metadata_queued AND people.metadata_wait IS NULL))
                AND ((uploads.upload_wait IS NOT NULL AND batch.upload_total > 0)
                     OR (downloads.download_wait IS NOT NULL
                         AND EXISTS (SELECT 1
                                     FROM @bae_views::download_batches::DownloadBatchRelease
                                         AS batched)))
-               AS held
+               AS held,
+           people.metadata_wait IS NOT NULL AS metadata_waiting
     FROM @bae_records::records::queued_uploads::UploadQueueHeld AS uploads
     JOIN @bae_records::records::queued_uploads::UploadSending AS sending ON 1
     JOIN @bae_transfers::queue_counts::DownloadQueueHold AS downloads ON 1
     JOIN @bae_views::upload_batch::UploadBatchCounts AS batch ON 1
+    JOIN @bae_records::records::person_download_activity::PersonDownloadState AS people ON 1
 "#
 );
 
 // What the activity indicator shows: sync's failure, the full disk that
-// stopped a write, whether it spins and whether it shows the pause symbol.
+// stopped a write, whether it spins, whether it shows the pause symbol and
+// whether metadata only waits, which keeps an open panel's indicator there.
 // The Activity panel lists the failure and the full disk under Needs attention
 // from this read too. Each line's bar is not part of it: the bar changes with
 // each part a provider confirms or a download receives, and travels on the
-// Activity bars' stream. The indicator spins while bytes move, not while a
-// queue only holds work: a pass alone doesn't count, since one runs every half
-// minute while idle and would blink the indicator for nothing.
+// Activity bars' stream. The indicator spins while bytes move or metadata
+// downloads, not while a queue only holds work: a pass alone doesn't count,
+// since one runs every half minute while idle and would blink the indicator
+// for nothing.
 coven::read!(
     SyncIndicatorShown
     record Option<BridgeSyncIndicator> {
-        moving = movement.moving,
+        spins = movement.spins,
         held = movement.held,
+        metadata_waiting = movement.metadata_waiting,
         failure: Option<bae_bridge_shared::BridgeError> =
             crate::reads::sync_activity::failure(current)?,
         full_disk: Option<bae_bridge_shared::BridgeError> =
@@ -132,6 +143,35 @@ coven::read!(
 "#
 );
 
+// The people the Downloading metadata line's batch holds, and how many of them
+// are done.
+coven::fragment!(
+    ShownMetadataBatch { done: u32, total: u32 }
+    record BridgeTransferBatch { done, total },
+    r#"
+    SELECT counts.metadata_done AS done, counts.metadata_total AS total
+    FROM @bae_records::records::person_download_activity::PersonDownloadCounts AS counts
+"#
+);
+
+// The Downloading metadata line, while anyone is left to download: the people
+// bae has had to download data for since none was left, and what the
+// downloads wait for.
+coven::read!(
+    DownloadingMetadataLineShown
+    record Option<BridgeMetadataActivity> {
+        batch,
+        wait: Option<bae_bridge_shared::BridgeMetadataWait> =
+            crate::reads::sync_activity::metadata_wait(people)?,
+    },
+    r#"
+    SELECT batch.*, people.*
+    FROM @crate::reads::sync_activity::ShownMetadataBatch AS batch
+    JOIN @bae_records::records::person_download_activity::PersonDownloadState AS people ON 1
+    WHERE batch.total > 0
+"#
+);
+
 /// Sync's failure, such as being offline; `None` while sync has none.
 pub(crate) fn failure(current: CurrentSyncStatus) -> Result<Option<BridgeError>, DbError> {
     Ok(current.into_snapshot()?.failure().map(BridgeError::from_core))
@@ -153,6 +193,12 @@ pub(crate) fn syncing(current: CurrentSyncStatus) -> Result<bool, DbError> {
 
 pub(crate) fn upload_wait(held: UploadQueueHeld) -> Result<Option<BridgeUploadQueueWait>, DbError> {
     Ok(held.wait()?.map(BridgeUploadQueueWait::from_core))
+}
+
+pub(crate) fn metadata_wait(
+    people: PersonDownloadState,
+) -> Result<Option<BridgeMetadataWait>, DbError> {
+    Ok(people.wait()?.map(BridgeMetadataWait::from_core))
 }
 
 /// Follow what the activity indicator shows. Bytes arriving change none of
@@ -181,6 +227,16 @@ pub(crate) fn subscribe_uploading_line(
     store
         .subscribe(UploadingLineShownParams {})
         .process(|rows| Ok(UploadingLineShownRow::records(rows)?))
+}
+
+/// Follow the Downloading metadata line, none while nobody is left to
+/// download.
+pub(crate) fn subscribe_downloading_metadata_line(
+    store: &Store,
+) -> coven::LiveQuery<Option<BridgeMetadataActivity>, DbError> {
+    store
+        .subscribe(DownloadingMetadataLineShownParams {})
+        .process(|rows| Ok(DownloadingMetadataLineShownRow::records(rows)?))
 }
 
 /// Follow the Pinning or the Moving to this device line, by `kind`, none while

@@ -5,10 +5,10 @@ import MacComponents
 import MacServices
 import SwiftUI
 
-/// The Activity button in the title bar: a small spinner while bytes move, a
-/// pause symbol while a queue is held and nothing moves, a warning symbol
-/// while a problem the person hasn't dismissed is listed, nothing otherwise.
-/// Clicking it opens the Activity panel in a popover.
+/// The Activity button in the title bar: core's mark for what this device is
+/// doing, a small spinner or a pause symbol, a warning symbol while a problem
+/// the person hasn't dismissed is listed, both, or no button. Clicking it
+/// opens the Activity panel in a popover.
 struct MacActivityButton: View {
     @CountsBody(MacActivityButton.self)
     private var countsBody
@@ -55,16 +55,15 @@ struct MacActivityButton: View {
 
     var body: some View {
         let problems = problems
-        let moving = store.indicator?.moving == true
-        let held = store.indicator?.held == true
+        let mark = store.mark(panelOpen: listShown)
+        let shown = mark != nil || problems.needsAttention
         Group {
-            if moving || held || problems.needsAttention {
+            if shown {
                 Button {
                     listShown = true
                 } label: {
                     ActivityGlyph(
-                        moving: moving,
-                        held: held,
+                        mark: mark,
                         needsAttention: problems.needsAttention
                     )
                     .accessibilityElement(children: .ignore)
@@ -111,7 +110,7 @@ struct MacActivityButton: View {
         .onChange(of: problems.listed) { _, listed in
             dismissed.formIntersection(listed)
         }
-        .onChange(of: moving || held || problems.needsAttention) { _, shown in
+        .onChange(of: shown) { _, shown in
             if !shown {
                 listShown = false
             }
@@ -130,25 +129,24 @@ struct MacActivityButton: View {
     }
 }
 
-/// The spinner or the pause symbol, the warning, or both. Core never holds
-/// a queue while bytes move, so the spinner and the pause never show
-/// together.
+/// The spinner or the pause symbol, the warning, or both.
 private struct ActivityGlyph: View {
     @CountsBody(ActivityGlyph.self)
     private var countsBody
 
-    let moving: Bool
-    let held: Bool
+    let mark: BridgeActivityMark?
     let needsAttention: Bool
 
     var body: some View {
         HStack(spacing: ThemeSpace.inline) {
-            if moving {
+            switch mark {
+            case .spinner:
                 MacSpinner.sized(14)
-            }
-            if held {
+            case .pause:
                 Image(systemName: "pause.fill")
                     .themeIcon(.large)
+            case nil:
+                EmptyView()
             }
             if needsAttention {
                 StatusGlyph(.warning)

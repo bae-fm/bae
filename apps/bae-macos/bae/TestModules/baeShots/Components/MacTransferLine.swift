@@ -60,9 +60,11 @@ extension ShotScene {
                 count: count,
                 queue: queue,
                 bar: share.map {
-                    LatestStream.activityBars(holding: [.uploads: $0])
-                        .source(for: BridgeActivityLine.uploads.streamKey())
-                }
+                    .followed(
+                        LatestStream.activityBars(holding: [.uploads: $0])
+                            .source(for: BridgeActivityLine.uploads.streamKey())
+                    )
+                } ?? .moving
             )
             .transferLineStores()
         }

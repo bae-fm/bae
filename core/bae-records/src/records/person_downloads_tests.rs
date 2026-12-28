@@ -1,8 +1,11 @@
 //! The downloads of the queued people's data: what they store, a source that
-//! is down asked again after a wait, a library closed in between, and a
-//! person whose page is opened.
+//! is down asked again after a wait, a library closed in between, a person
+//! whose page is opened, and what the downloads wait for.
 
 use super::*;
+use crate::records::person_download_activity::{
+    follow_person_download_activity, PersonDownloadActivity, PersonDownloadWait,
+};
 use crate::records::person_download_queue::{
     mend_failing_queue_for_test, plant_failing_queue_for_test,
 };
@@ -12,7 +15,9 @@ use bae_catalogs::fake_catalogs::FakeCatalogs;
 use bae_catalogs::providers::{Awaiting, Providers};
 use bae_catalogs::remote_image::RemoteImage;
 use bae_util::content_type::ContentType;
+use bae_util::http::Http;
 use bae_util::test_channels::HANG_GUARD;
+use bae_util::test_host::FakeHost;
 use tokio::sync::mpsc;
 
 const PERSON: &str = "1a000000-0000-4000-8000-000000000001";
@@ -24,6 +29,9 @@ const OTHER_DISCOGS_ID: &str = "4343";
 const THIRD_DISCOGS_ID: &str = "4444";
 /// A picture the image host never finishes serving.
 const HUNG_PICTURE: &str = "https://img.example.test/hung.png";
+/// An address that serves no image.
+const NO_PICTURE: &str = "https://img.example.test/no-image";
+const MUSICBRAINZ_ID: &str = "7c000000-0000-4000-8000-000000000007";
 
 /// The fakes as a session asks them, with a Discogs key, in English.
 struct FakeSources {
@@ -58,6 +66,10 @@ impl DownloadSources for FakeSources {
     fn await_work(&self, works: &BTreeSet<CallWork>) {
         self.providers.await_work(Awaiting::PersonDownloads, works);
     }
+
+    async fn musicbrainz_held_up(&self, work: CallWork, waiting: bool) {
+        self.providers.musicbrainz_held_up(work, waiting).await;
+    }
 }
 
 /// An image host that serves a picture larger than bae stores, at
@@ -74,6 +86,9 @@ impl PictureImages for FakeImages {
         if url == HUNG_PICTURE {
             self.hung.notify_one();
             std::future::pending::<()>().await;
+        }
+        if url == NO_PICTURE {
+            return Ok(None);
         }
         assert!(url == PICTURE || url == format!("{COMMONS_FILE}?width=960"), "{url}");
         let image = image::RgbImage::from_pixel(1200, 800, image::Rgb([90, 30, 160]));
@@ -92,13 +107,23 @@ struct Queued {
     fakes: Arc<FakeCatalogs>,
     images: Arc<FakeImages>,
     clock: Arc<coven::FixedClock>,
+    /// The device, whose network a test takes away.
+    installation: coven::Coven,
     folder: bae_util::test_files::TestFolder,
 }
 
 impl Queued {
     async fn new() -> Self {
-        let (store, folder) =
-            bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
+        let folder = bae_util::test_files::TestFolder::new();
+        let sources = bae_store::TestSources::system();
+        let (installation, handle) = bae_store::test_fixtures::kept_store::blank_store_in(
+            crate::test_fixtures::TEST_SCHEMA,
+            folder.path(),
+            &sources,
+            |builder| builder,
+        )
+        .await;
+        let store = sources.store(handle);
         let records = crate::test_fixtures::test_records(&store);
         RecordsFixture::new().artist(PERSON, "Some Name").write(&records).await;
         records
@@ -108,12 +133,12 @@ impl Queued {
         let clock = Arc::new(coven::FixedClock::new(std::time::UNIX_EPOCH));
         let fakes = Arc::new(FakeCatalogs::offline());
         let images = Arc::new(FakeImages::default());
-        Self { store, records, fakes, images, clock, folder }
+        Self { store, records, fakes, images, clock, installation, folder }
     }
 
     /// Start the downloads, as opening the library does.
-    fn start_downloads(&self) -> PersonDownloads {
-        self.start_downloads_telling(None)
+    async fn start_downloads(&self) -> PersonDownloads {
+        self.start_downloads_telling(None).await
     }
 
     /// [`Self::start_downloads`], with `asked` told of each ask about a person.
@@ -121,7 +146,7 @@ impl Queued {
         clippy::disallowed_methods,
         reason = "test code: it takes the runtime the test runs on"
     )]
-    fn start_downloads_telling(&self, asked: Option<mpsc::UnboundedSender<()>>) -> PersonDownloads {
+    async fn start_downloads_telling(&self, asked: Option<mpsc::UnboundedSender<()>>) -> PersonDownloads {
         PersonDownloads::start(
             self.records.clone(),
             Arc::new(FakeSources {
@@ -135,6 +160,8 @@ impl Queued {
             tokio::runtime::Handle::current(),
             CancellationToken::new(),
         )
+        .await
+        .expect("the downloads start")
     }
 
     /// Discogs answers the person with a bio and a picture.
@@ -182,6 +209,26 @@ impl Queued {
         }
     }
 
+    /// Wait until the Activity panel's read of the downloads satisfies
+    /// `reached`, and return it.
+    async fn activity_until(
+        &self,
+        reached: impl Fn(&PersonDownloadActivity) -> bool,
+    ) -> PersonDownloadActivity {
+        let mut activity = self.store.results(follow_person_download_activity(&self.store));
+        tokio::time::timeout(HANG_GUARD, async {
+            loop {
+                let event = activity.next().await.expect("the activity is followed");
+                let read = event.expect("the activity reads");
+                if reached(&read) {
+                    return read;
+                }
+            }
+        })
+        .await
+        .expect("the downloads reach the state")
+    }
+
     async fn bios(&self) -> Vec<String> {
         self.bios_of(PERSON).await
     }
@@ -218,7 +265,7 @@ async fn a_queued_persons_data_is_downloaded_and_stored() {
     let library = Queued::new().await;
     library.answer();
 
-    let downloads = library.start_downloads();
+    let downloads = library.start_downloads().await;
     library.records.people_downloaded_for_test().await;
 
     assert_eq!(library.bios().await, ["A person made up for tests."]);
@@ -266,7 +313,7 @@ async fn a_person_without_a_discogs_picture_takes_the_one_on_commons() {
         ),
     );
 
-    let downloads = library.start_downloads();
+    let downloads = library.start_downloads().await;
     library.records.people_downloaded_for_test().await;
 
     assert_eq!(
@@ -282,12 +329,23 @@ async fn a_person_without_a_discogs_picture_takes_the_one_on_commons() {
 async fn a_source_that_was_down_is_asked_again_after_a_wait() {
     let library = Queued::new().await;
     library.fakes.seed_discogs_artist_down(DISCOGS_ID);
-    let downloads = library.start_downloads();
+    let downloads = library.start_downloads().await;
     let (_, end) = tokio::time::timeout(HANG_GUARD, library.clock.sleep_begun_after(0))
         .await
         .expect("the worker waits before it asks again");
     assert_eq!(library.records.queued_downloads_for_test().await, [PERSON]);
     assert!(library.bios().await.is_empty());
+    let waiting = library.activity_until(|read| read.wait.is_some()).await;
+    let at_ms = i64::try_from((end - coven::Clock::elapsed(&*library.clock)).as_millis()).unwrap()
+        + epoch_ms(coven::Clock::now(&*library.clock));
+    assert_eq!(
+        waiting,
+        PersonDownloadActivity {
+            done: 0,
+            total: 1,
+            wait: Some(PersonDownloadWait::Retrying { at_ms }),
+        }
+    );
 
     library.answer();
     library.clock.advance(end - coven::Clock::elapsed(&*library.clock));
@@ -303,14 +361,14 @@ async fn a_source_that_was_down_is_asked_again_after_a_wait() {
 async fn a_library_opened_again_downloads_the_people_still_queued() {
     let library = Queued::new().await;
     library.fakes.seed_discogs_artist_down(DISCOGS_ID);
-    let downloads = library.start_downloads();
+    let downloads = library.start_downloads().await;
     tokio::time::timeout(HANG_GUARD, library.clock.sleep_begun_after(0))
         .await
         .expect("the worker waits before it asks again");
     downloads.close().await;
 
     library.answer();
-    let downloads = library.start_downloads();
+    let downloads = library.start_downloads().await;
     library.records.people_downloaded_for_test().await;
 
     assert_eq!(library.bios().await, ["A person made up for tests."]);
@@ -348,7 +406,7 @@ async fn looking_at_another_release_downloads_its_people_first() {
         OTHER_DISCOGS_ID,
         serde_json::json!({ "id": 4343, "name": "Other Name" }).to_string(),
     );
-    let downloads = library.start_downloads();
+    let downloads = library.start_downloads().await;
     let looked_at = downloads.looking_at_release();
     looked_at.at(Some("5e000000-0000-4000-8000-000000000005"));
     tokio::time::timeout(HANG_GUARD, library.images.hung.notified())
@@ -360,7 +418,7 @@ async fn looking_at_another_release_downloads_its_people_first() {
     let mut queue = library.store.results(library.records.follow_download_queue());
     tokio::time::timeout(HANG_GUARD, async {
         while library.records.queued_downloads_for_test().await != [PERSON] {
-            queue.next().await.expect("the queue is followed");
+            queue.next().await.expect("the queue is followed").expect("the queue reads");
         }
     })
     .await
@@ -375,7 +433,7 @@ async fn opening_a_members_page_downloads_their_data_once() {
     let library = Queued::new().await;
     library.answer_with_members();
     let (tell, mut asked) = mpsc::unbounded_channel();
-    let downloads = library.start_downloads_telling(Some(tell));
+    let downloads = library.start_downloads_telling(Some(tell)).await;
     let [member, other] = library.members(&mut asked).await;
     assert!(library.bios_of(&member).await.is_empty());
 
@@ -405,7 +463,7 @@ async fn a_members_page_opened_again_asks_a_source_that_was_down() {
     library.fakes.seed_discogs_artist_down(OTHER_DISCOGS_ID);
     library.fakes.seed_discogs_artist_down(THIRD_DISCOGS_ID);
     let (tell, mut asked) = mpsc::unbounded_channel();
-    let downloads = library.start_downloads_telling(Some(tell));
+    let downloads = library.start_downloads_telling(Some(tell)).await;
     let [member, _] = library.members(&mut asked).await;
 
     let page = downloads.open_person_page(&member);
@@ -449,7 +507,7 @@ async fn opening_a_page_downloads_that_person_first() {
     library
         .fakes
         .seed_discogs_artist(OTHER_DISCOGS_ID, member_document(OTHER_DISCOGS_ID, "Other Name"));
-    let downloads = library.start_downloads();
+    let downloads = library.start_downloads().await;
     tokio::time::timeout(HANG_GUARD, library.images.hung.notified())
         .await
         .expect("the first person's picture is asked for");
@@ -459,7 +517,7 @@ async fn opening_a_page_downloads_that_person_first() {
     let mut queue = library.store.results(library.records.follow_download_queue());
     tokio::time::timeout(HANG_GUARD, async {
         while library.records.queued_downloads_for_test().await != [PERSON] {
-            queue.next().await.expect("the queue is followed");
+            queue.next().await.expect("the queue is followed").expect("the queue reads");
         }
     })
     .await
@@ -475,7 +533,7 @@ async fn a_member_the_queue_could_not_take_is_queued_after_a_wait() {
     let library = Queued::new().await;
     library.answer_with_members();
     let (tell, mut asked) = mpsc::unbounded_channel();
-    let downloads = library.start_downloads_telling(Some(tell));
+    let downloads = library.start_downloads_telling(Some(tell)).await;
     let [member, _] = library.members(&mut asked).await;
     plant_failing_queue_for_test(library.folder.path());
 
@@ -491,5 +549,97 @@ async fn a_member_the_queue_could_not_take_is_queued_after_a_wait() {
     library.records.people_downloaded_for_test().await;
 
     assert_eq!(library.bios_of(&member).await, ["A member made up for tests."]);
+    downloads.close().await;
+}
+
+/// A picture that is no image can never download, so its person is done.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_person_whose_picture_is_no_image_counts_as_done() {
+    let library = Queued::new().await;
+    RecordsFixture::new().artist(OTHER_PERSON, "Other Name").write(&library.records).await;
+    library
+        .records
+        .link_person_catalog_record(OTHER_PERSON, LookupCatalog::Discogs, OTHER_DISCOGS_ID)
+        .await
+        .unwrap();
+    for (id, picture) in [(DISCOGS_ID, NO_PICTURE), (OTHER_DISCOGS_ID, HUNG_PICTURE)] {
+        library.fakes.seed_discogs_artist(
+            id,
+            serde_json::json!({
+                "id": id.parse::<u32>().unwrap(),
+                "name": "Some Name",
+                "images": [{ "type": "primary", "uri": picture }],
+            })
+            .to_string(),
+        );
+    }
+
+    let downloads = library.start_downloads().await;
+    let read = library.activity_until(|read| read.done > 0).await;
+
+    assert_eq!(read, PersonDownloadActivity { done: 1, total: 2, wait: None });
+    downloads.close().await;
+}
+
+/// Nobody is asked about while the device has no network, and the downloads
+/// go on as soon as it has one.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_downloads_wait_for_a_network() {
+    let library = Queued::new().await;
+    library.installation.lose_network();
+    let downloads = library.start_downloads().await;
+    let waiting = library.activity_until(|read| read.wait.is_some()).await;
+    assert_eq!(
+        waiting,
+        PersonDownloadActivity { done: 0, total: 1, wait: Some(PersonDownloadWait::Offline) }
+    );
+
+    library.answer();
+    library.installation.join_network(false);
+    library.records.people_downloaded_for_test().await;
+
+    assert_eq!(library.bios().await, ["A person made up for tests."]);
+    downloads.close().await;
+}
+
+/// While MusicBrainz turns everyone away, the downloads say it is busy, until
+/// it answers.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_downloads_say_musicbrainz_is_busy_until_it_answers() {
+    let artist = format!("/ws/2/artist/{MUSICBRAINZ_ID}");
+    let host = FakeHost::start().await;
+    host.reroute_with_headers(&artist, 503, "x-ratelimit-zone: global\r\nretry-after: 1\r\n");
+    let http = Http::for_test().serve("musicbrainz.org", host.base_url());
+    let mut library = Queued::new().await;
+    library.fakes = Arc::new(FakeCatalogs::over(http));
+    RecordsFixture::new()
+        .artist(OTHER_PERSON, "Other Name")
+        .catalog_ids(OTHER_PERSON, None, Some(MUSICBRAINZ_ID))
+        .write(&library.records)
+        .await;
+    library.records.queue_people_for_test(&[OTHER_PERSON.to_string()]).await;
+    library.answer();
+
+    let downloads = library.start_downloads().await;
+    let waiting = library.activity_until(|read| read.wait.is_some()).await;
+    assert_eq!(
+        waiting,
+        PersonDownloadActivity {
+            done: 1,
+            total: 2,
+            wait: Some(PersonDownloadWait::MusicBrainzBusy),
+        }
+    );
+
+    host.reroute(
+        &artist,
+        200,
+        serde_json::json!({ "id": MUSICBRAINZ_ID, "name": "Other Name" }).to_string(),
+    );
+    library.records.people_downloaded_for_test().await;
+    assert_eq!(
+        library.activity_until(|read| read.total == 0).await,
+        PersonDownloadActivity { done: 0, total: 0, wait: None }
+    );
     downloads.close().await;
 }

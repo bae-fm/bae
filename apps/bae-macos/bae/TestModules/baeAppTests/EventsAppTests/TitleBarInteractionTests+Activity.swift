@@ -1,10 +1,10 @@
 import AppKit
 import BaeKit
 import BaeKitServices
-import BaeKitViews
 import FakeCore
 import Testing
 
+@testable import BaeKitViews
 @testable import MacComponents
 @testable import MacServices
 @testable import ShotsHarness
@@ -215,8 +215,9 @@ extension TitleBarInteractionTests {
         try await Self.open { app, run in
             app.handle.deliverSyncIndicator(
                 BridgeSyncIndicator(
-                    moving: false,
+                    spins: false,
                     held: false,
+                    metadataWaiting: false,
                     failure: nil,
                     fullDisk: .Diagnostic(
                         category: .diskFull,
@@ -264,6 +265,39 @@ extension TitleBarInteractionTests {
                     }
                 }
                 #expect(try run.element(named: "Activity", as: .button) == nil)
+            }
+        }
+    }
+
+    @Test("Metadata that waits keeps the open panel, its button paused")
+    func waitingMetadataKeepsTheOpenPanel() async throws {
+        try await Self.open { app, run in
+            try await Self.deliverMetadata(wait: nil, to: app, run)
+            try await run.withKeyFocus {
+                try await Self.openActivity(run)
+                #expect(try Self.panelWords(run).contains("3 of 12 people"))
+                #expect(try Self.spins(run))
+
+                try await run.checkBudget(.activity(.metadataStartsWaiting)) {
+                    try await Self.deliverMetadata(
+                        wait: .musicBrainzBusy,
+                        to: app,
+                        run
+                    )
+                }
+                let words = try Self.panelWords(run)
+                #expect(words.contains("Downloading metadata"), "\(words)")
+                #expect(words.contains("MusicBrainz is busy"), "\(words)")
+                // With no problem listed, a button that doesn't spin shows
+                // the pause symbol.
+                #expect(try run.element(named: "Activity", as: .button) != nil)
+                #expect(try !Self.spins(run))
+
+                try run.key(.escape)
+                try await run.settled("the panel and its button to leave") {
+                    try run.popover == nil
+                        && run.element(named: "Activity", as: .button) == nil
+                }
             }
         }
     }
@@ -394,8 +428,9 @@ extension TitleBarInteractionTests {
     ) async throws {
         app.handle.deliverSyncIndicator(
             BridgeSyncIndicator(
-                moving: false,
+                spins: false,
                 held: held,
+                metadataWaiting: false,
                 failure: failing
                     ? .Diagnostic(category: .internal, detail: "dns error")
                     : nil,
@@ -415,6 +450,38 @@ extension TitleBarInteractionTests {
         try await run.settled("the Activity panel to open") {
             run.popover != nil
         }
+    }
+
+    /// Core's word while it downloads metadata, or while the downloads wait
+    /// for `wait`: the indicator and the Downloading metadata line.
+    private static func deliverMetadata(
+        wait: BridgeMetadataWait?,
+        to app: FakeApp,
+        _ run: GridWindow
+    ) async throws {
+        app.handle.deliverSyncIndicator(
+            BridgeSyncIndicator(
+                spins: wait == nil,
+                held: false,
+                metadataWaiting: wait != nil,
+                failure: nil,
+                fullDisk: nil
+            )
+        )
+        app.handle.deliverDownloadingMetadataLine(
+            BridgeMetadataActivity(
+                batch: BridgeTransferBatch(done: 3, total: 12),
+                wait: wait
+            )
+        )
+        try await run.settled("the downloads' new state")
+    }
+
+    /// Whether the main window draws a spinner: the Activity button's.
+    private static func spins(_ run: GridWindow) throws -> Bool {
+        let content = try #require(run.window.contentView)
+        return content.firstDescendant(ofType: MacSpinner.NativeIndicator.self)
+            != nil
     }
 
     private static func panelWords(_ run: GridWindow) throws -> [String] {

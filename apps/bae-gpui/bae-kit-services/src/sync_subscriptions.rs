@@ -2,8 +2,8 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     AppHandle, BridgeDownloadQueueActivity, BridgeError, BridgeFastValueChange,
-    BridgeSyncIndicator, BridgeSyncStatusSnapshot, BridgeSyncing, BridgeUploadQueueActivity,
-    FastValueStream,
+    BridgeMetadataActivity, BridgeSyncIndicator, BridgeSyncStatusSnapshot, BridgeSyncing,
+    BridgeUploadQueueActivity, FastValueStream,
 };
 use bae_gpui_bae_kit_store::{
     pulled, FastStream, PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount,
@@ -23,6 +23,7 @@ pub struct SyncSources<F: FastStream<Change = BridgeFastValueChange>> {
     pub uploading: Arc<PulledValues<Option<BridgeUploadQueueActivity>>>,
     pub pinning: Arc<PulledValues<Option<BridgeDownloadQueueActivity>>>,
     pub moving: Arc<PulledValues<Option<BridgeDownloadQueueActivity>>>,
+    pub metadata: Arc<PulledValues<Option<BridgeMetadataActivity>>>,
     pub bars: Arc<F>,
 }
 
@@ -36,6 +37,7 @@ impl SyncSources<FastValueStream> {
             uploading: pulled!(sync.subscribe_uploading_line()),
             pinning: pulled!(sync.subscribe_pinning_line()),
             moving: pulled!(sync.subscribe_moving_to_this_device_line()),
+            metadata: pulled!(sync.subscribe_downloading_metadata_line()),
             bars: handle.feed_activity_bars(),
         }
     }
@@ -43,7 +45,7 @@ impl SyncSources<FastValueStream> {
 
 /// The reads of what sync is doing and what it waits on, for the status line and the Activity
 /// panel, each a live read of its own.
-pub(crate) struct SyncSubscriptions([ScreenSubscription; 6]);
+pub(crate) struct SyncSubscriptions([ScreenSubscription; 7]);
 
 impl SyncSubscriptions {
     /// Start each read of `sources`, whose bars the caller feeds. A failed read goes to its store,
@@ -119,10 +121,20 @@ impl SyncSubscriptions {
             &failures,
             cx,
         );
-        Self([status, indicator, syncing, uploading, pinning, moving])
+        let metadata = follow(
+            sources.metadata,
+            "Read the Downloading metadata line",
+            &activity,
+            |store, metadata, cx| store.apply_metadata(metadata, cx),
+            |store, error, cx| store.fail(error, SyncActivityRead::Metadata, cx),
+            unanswered,
+            &failures,
+            cx,
+        );
+        Self([status, indicator, syncing, uploading, pinning, moving, metadata])
     }
 
-    pub(crate) fn stop(&mut self) -> [SubscriptionEnd; 6] {
+    pub(crate) fn stop(&mut self) -> [SubscriptionEnd; 7] {
         self.0.each_mut().map(ScreenSubscription::stop)
     }
 }

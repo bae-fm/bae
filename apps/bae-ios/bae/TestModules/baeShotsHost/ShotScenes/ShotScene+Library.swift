@@ -224,7 +224,11 @@ extension ShotScene {
                         wait: nil,
                         paused: false
                     ),
-                    movingToThisDevice: nil
+                    movingToThisDevice: nil,
+                    metadata: BridgeMetadataActivity(
+                        batch: BridgeTransferBatch(done: 3, total: 12),
+                        wait: nil
+                    )
                 ),
                 bars: [.uploads: 0.43, .pins: 0.3]
             )
@@ -298,6 +302,7 @@ extension ShotScene {
             uploads: activity?.uploads,
             pins: activity?.pins,
             movingToThisDevice: activity?.movingToThisDevice,
+            metadata: activity?.metadata,
             bars: .activityBars(holding: bars)
         )
         if let statusFailure { shot.syncActivity.fail(statusFailure, in: .indicator) }
@@ -415,8 +420,15 @@ struct ActivityShot {
     let uploads: BridgeUploadQueueActivity?
     let pins: BridgeDownloadQueueActivity?
     let movingToThisDevice: BridgeDownloadQueueActivity?
+    var metadata: BridgeMetadataActivity?
 
     var indicator: BridgeSyncIndicator {
-        BridgeSyncIndicator(moving: moving, held: held, failure: failure, fullDisk: nil)
+        BridgeSyncIndicator(
+            spins: moving,
+            held: held,
+            metadataWaiting: metadata?.wait != nil,
+            failure: failure,
+            fullDisk: nil
+        )
     }
 }

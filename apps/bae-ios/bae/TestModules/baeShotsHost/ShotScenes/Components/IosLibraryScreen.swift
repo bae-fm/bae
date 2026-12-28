@@ -22,11 +22,11 @@ extension ShotScene {
             ),
             libraryScreen(
                 "ios.component.library-screen.activity-moving",
-                activity: IosActivityState(queue: .moving)
+                activity: IosActivityState(mark: .spinner)
             ),
             libraryScreen(
                 "ios.component.library-screen.activity-paused",
-                activity: IosActivityState(queue: .paused)
+                activity: IosActivityState(mark: .pause)
             ),
             libraryScreen("ios.component.library-screen.nothing-playing", track: nil),
             libraryScreen(

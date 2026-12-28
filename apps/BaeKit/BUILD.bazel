@@ -384,6 +384,7 @@ parallel_swift_library(
         "UITestSupport/FakeCore/Reads/FakeUpNext.swift",
         "UITestSupport/FakeCore/Reads/FakeUpcomingCount.swift",
         "UITestSupport/FakeCore/Reads/FakeUpcomingView.swift",
+        "UITestSupport/FakeCore/Reads/FakeDownloadingMetadataLine.swift",
         "UITestSupport/FakeCore/Reads/FakeMovingToThisDeviceLine.swift",
         "UITestSupport/FakeCore/Reads/FakeUploadingLine.swift",
         "UITestSupport/FakeCore/Reads/FakeFastValueStream.swift",

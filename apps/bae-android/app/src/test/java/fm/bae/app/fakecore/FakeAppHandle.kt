@@ -150,6 +150,8 @@ internal open class FakeAppHandle(
 
     val uploadingLine: FakeUploadingLineSubscription get() = syncCalls.uploadingLine
 
+    val metadataLine: FakeDownloadingMetadataLineSubscription get() = syncCalls.metadataLine
+
     /** Whether files wait for unmetered networks, as the handle answers it and a test delivers it. */
     val unmeteredOnly: FakeUnmeteredOnlySubscription get() = syncCalls.unmeteredOnly
 

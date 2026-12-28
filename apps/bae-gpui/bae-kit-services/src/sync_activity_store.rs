@@ -2,7 +2,7 @@ use std::{collections::BTreeMap, sync::Arc};
 
 use bae_gpui_bae_kit::{
     diagnostics::BugReports, BridgeActivityLine, BridgeDownloadQueueActivity, BridgeError,
-    BridgeFastValueChange, BridgeSyncIndicator, BridgeUploadQueueActivity,
+    BridgeFastValueChange, BridgeMetadataActivity, BridgeSyncIndicator, BridgeUploadQueueActivity,
 };
 use bae_gpui_bae_kit_store::{FastStream, LatestFeed, LatestSource, LatestStream};
 use gpui::{App, AppContext, Entity};
@@ -17,6 +17,7 @@ pub enum SyncActivityRead {
     Uploads,
     Pins,
     MovingToThisDevice,
+    Metadata,
     UploadsBar,
     PinsBar,
     MovingToThisDeviceBar,
@@ -26,7 +27,7 @@ type Failures = Entity<BTreeMap<SyncActivityRead, BridgeError>>;
 
 /// What sync is doing on this device, as core reports it: the title bar's button and the panel it
 /// opens read it here. Each read has its own live query in core and its own value here: the
-/// indicator, whether a pass moves, and each transfer line.
+/// indicator, whether a pass moves, each transfer line and the Downloading metadata line.
 #[derive(Clone)]
 pub struct SyncActivityStore {
     indicator: Entity<Option<BridgeSyncIndicator>>,
@@ -34,6 +35,7 @@ pub struct SyncActivityStore {
     uploads: Entity<Option<BridgeUploadQueueActivity>>,
     pins: Entity<Option<BridgeDownloadQueueActivity>>,
     moving_to_this_device: Entity<Option<BridgeDownloadQueueActivity>>,
+    metadata: Entity<Option<BridgeMetadataActivity>>,
     bars: LatestStream<f64>,
     failures: Failures,
 }
@@ -46,13 +48,14 @@ impl SyncActivityStore {
             uploads: cx.new(|_| None),
             pins: cx.new(|_| None),
             moving_to_this_device: cx.new(|_| None),
+            metadata: cx.new(|_| None),
             bars: LatestStream::default(),
             failures: cx.new(|_| BTreeMap::new()),
         }
     }
 
-    /// What the indicator shows: sync's failure, whether it spins and whether it shows the pause
-    /// symbol.
+    /// What the indicator shows: sync's failure, whether it spins, whether it shows the pause
+    /// symbol and whether metadata only waits.
     pub fn indicator(&self) -> &Entity<Option<BridgeSyncIndicator>> {
         &self.indicator
     }
@@ -75,6 +78,11 @@ impl SyncActivityStore {
     /// The Moving to this device line, while its batch holds a release.
     pub fn moving_to_this_device(&self) -> &Entity<Option<BridgeDownloadQueueActivity>> {
         &self.moving_to_this_device
+    }
+
+    /// The Downloading metadata line, while anyone is left to download.
+    pub fn metadata(&self) -> &Entity<Option<BridgeMetadataActivity>> {
+        &self.metadata
     }
 
     /// Why a read couldn't be read, until it is read again.
@@ -120,6 +128,11 @@ impl SyncActivityStore {
     ) {
         write(&self.moving_to_this_device, moving, cx);
         succeed(&self.failures, SyncActivityRead::MovingToThisDevice, cx);
+    }
+
+    pub fn apply_metadata(&self, metadata: Option<BridgeMetadataActivity>, cx: &mut App) {
+        write(&self.metadata, metadata, cx);
+        succeed(&self.failures, SyncActivityRead::Metadata, cx);
     }
 
     pub fn fail(&self, error: BridgeError, read: SyncActivityRead, cx: &mut App) {

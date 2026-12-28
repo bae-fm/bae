@@ -32,6 +32,7 @@ pub use release_file_role::{DocumentKind, ReleaseFileRole};
 // Only an import names its own artist credits from outside bae-records.
 pub use records::name_sort::SortLanguageError;
 pub use records::person_catalog_link::{linked_records, LinkedRecord};
+pub use records::person_download_activity::PersonDownloadWait;
 pub use records::person_downloads::{
     DownloadSessionError, DownloadSources, OpenPersonPage, PersonDownloads, ReleaseLookedAt,
 };

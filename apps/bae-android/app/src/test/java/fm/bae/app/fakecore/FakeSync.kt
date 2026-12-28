@@ -26,6 +26,9 @@ internal class FakeSync(
     /** The Pinning line of the Activity sheet, which the handle answers and a test or the pin state delivers to. */
     val pinningLine = FakePinningLineSubscription(line)
 
+    /** The Downloading metadata line of the Activity sheet, which a test delivers to. */
+    val metadataLine = FakeDownloadingMetadataLineSubscription(line)
+
     /** Whether files wait for unmetered networks, as the handle answers it and a test delivers it. */
     val unmeteredOnly = FakeUnmeteredOnlySubscription(line)
 
@@ -38,6 +41,8 @@ internal class FakeSync(
     override fun subscribeUploadingLine() = uploadingLine
 
     override fun subscribePinningLine() = pinningLine
+
+    override fun subscribeDownloadingMetadataLine() = metadataLine
 
     override fun subscribeMovingToThisDeviceLine(): MovingToThisDeviceLineSubscription = unfaked("subscribeMovingToThisDeviceLine")
 

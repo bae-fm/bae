@@ -3,38 +3,29 @@ import BaeKitServices
 import BaeKitViews
 import SwiftUI
 
-/// What the Activity button shows: the sync queue's mark, a spinner while
-/// bytes move or pause while a queue is held, and the warning mark while a
-/// problem needs the person. The warning shows beside the queue's mark, as
-/// Android draws them.
+/// What the Activity button shows: core's mark for what this device is doing,
+/// a spinner or pause, and the warning mark while a problem needs the person.
+/// The warning shows beside the other mark, as Android draws them.
 public struct IosActivityState {
-    /// What the sync queue does.
-    public enum Queue {
-        /// Bytes move: a spinner.
-        case moving
-        /// A queue is held and no bytes move: pause.
-        case paused
-    }
-
-    var queue: Queue?
+    var mark: BridgeActivityMark?
     var needsAttention = false
 
     public init(
-        queue: Queue? = nil,
+        mark: BridgeActivityMark? = nil,
         needsAttention: Bool = false
     ) {
-        self.queue = queue
+        self.mark = mark
         self.needsAttention = needsAttention
     }
 
-    /// Whether anything shows: with nothing moving, held or wrong the bar
-    /// has no button.
-    var isShown: Bool { queue != nil || needsAttention }
+    /// Whether anything shows: with no mark and nothing wrong the bar has no
+    /// button.
+    var isShown: Bool { mark != nil || needsAttention }
 }
 
-/// The Activity button in a library screen's bar, by what the sync queue
-/// does and whether a problem needs the person. With nothing moving, held or
-/// wrong the bar shows no button.
+/// The Activity button in a library screen's bar, by core's mark for what
+/// this device is doing and whether a problem needs the person. With neither
+/// the bar shows no button.
 public struct IosActivityButton: View {
     @CountsBody(IosActivityButton.self)
     private var countsBody
@@ -76,13 +67,13 @@ public struct IosActivityButton: View {
         .countsLayout(countsBody)
     }
 
-    /// The queue's mark and the warning mark, side by side.
+    /// Core's mark and the warning mark, side by side.
     private var marks: some View {
         HStack(spacing: ThemeSpace.inline) {
-            switch state.queue {
-            case .moving:
+            switch state.mark {
+            case .spinner:
                 IosSpinner()
-            case .paused:
+            case .pause:
                 Image(systemName: "pause.fill")
                     .themeIcon(.large)
                     .foregroundStyle(Theme.accent)

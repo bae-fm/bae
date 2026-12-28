@@ -163,6 +163,8 @@ const FOUND_SO_FAR: &str =
     "The read says how many folders a scan has found so far, and counts them one by one.";
 const DOWNLOADS: &str =
     "The line says how far the downloads are, and the read counts their releases.";
+const METADATA: &str =
+    "The line says how many of its batch's people are done, and the read counts them.";
 const IDENTIFYING: &str =
     "The read compares the places of the folders that bae is identifying, to find the first \
      one in the import list.";
@@ -571,6 +573,11 @@ const GROW: &[Grows] = &[
         with: &[ALBUMS],
         why: DOWNLOADS,
         reads: &["bae_bridge_sync::reads::sync_activity::DownloadLineShown"],
+    },
+    Grows {
+        with: &[ALBUMS],
+        why: METADATA,
+        reads: &["bae_bridge_sync::reads::sync_activity::DownloadingMetadataLineShown"],
     },
     Grows {
         with: &[ALBUMS],

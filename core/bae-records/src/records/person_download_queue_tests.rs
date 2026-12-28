@@ -52,21 +52,17 @@ async fn queue(records: &Records, credited: &[&str], given: &[&str], minute: u8)
         .unwrap();
 }
 
-async fn next(
-    records: &Records,
-    pages: &[&str],
-    open: &[&str],
-    waiting: &[&str],
-) -> Option<(String, Turn)> {
+async fn next(records: &Records, pages: &[&str], open: &[&str]) -> Option<(String, Turn)> {
     let ids = |ids: &[&str]| ids.iter().map(ToString::to_string).collect::<Vec<_>>();
-    let next = records.next_download(&ids(pages), &ids(open), &ids(waiting)).await.unwrap();
+    let next = records.next_download(&ids(pages), &ids(open)).await.unwrap();
     next.map(|(download, turn)| (download.person_id, turn))
 }
 
 /// Download the next person, the sources giving `fetched`.
 async fn download_next(records: &Records, fetched: FetchedPerson) {
-    let (download, _) = records.next_download(&[], &[], &[]).await.unwrap().expect("one is queued");
-    records.store_download(&download, fetched).await.unwrap();
+    let (download, _) = records.next_download(&[], &[]).await.unwrap().expect("one is queued");
+    let retry_at = fetched.unanswered.then_some(1_000);
+    records.store_download(&download, fetched, retry_at).await.unwrap();
 }
 
 /// A write queues the people it credits who link a record, in the order of
@@ -97,7 +93,7 @@ async fn a_downloaded_person_is_queued_again_only_by_a_new_record() {
 }
 
 /// A person a source kept something back from stays queued, behind the
-/// others.
+/// others, and is asked about once their wait ends.
 #[tokio::test]
 async fn a_person_a_source_kept_something_from_moves_to_the_queues_end() {
     let (records, _temp) = library().await;
@@ -107,6 +103,12 @@ async fn a_person_a_source_kept_something_from_moves_to_the_queues_end() {
     download_next(&records, FetchedPerson { unanswered: true, ..FetchedPerson::default() }).await;
 
     assert_eq!(records.queued_downloads_for_test().await, [SECOND, FIRST]);
+    download_next(&records, FetchedPerson::default()).await;
+    assert_eq!(next(&records, &[], &[]).await, None);
+    records.end_due_retries(999).await.unwrap();
+    assert_eq!(next(&records, &[], &[]).await, None);
+    records.end_due_retries(1_000).await.unwrap();
+    assert_eq!(next(&records, &[], &[]).await, Some((FIRST.to_string(), Turn::Queue)));
 }
 
 /// What a person removed while a source was down stays removed: a later
@@ -131,6 +133,7 @@ async fn what_a_person_removed_between_two_downloads_stays_removed() {
     };
     let fetched = FetchedPerson { fill, picture: Some(picture), ..FetchedPerson::default() };
     download_next(&records, FetchedPerson { unanswered: true, ..fetched.clone() }).await;
+    records.end_due_retries(1_000).await.unwrap();
 
     let name = crate::credits::OtherName::of("Another Name");
     let edit = crate::PersonEdit {
@@ -170,7 +173,7 @@ async fn a_person_a_source_asked_a_key_for_is_queued_by_a_later_credit() {
 }
 
 /// The people credited on a release whose details are open come first, and a
-/// person waiting out a backoff is passed over.
+/// person waiting to be asked about again is passed over.
 #[tokio::test]
 async fn the_people_of_an_open_release_come_first() {
     let (records, _temp) = library().await;
@@ -178,13 +181,13 @@ async fn the_people_of_an_open_release_come_first() {
     queue(&records, &[SECOND], &[], 2).await;
 
     let first = |turn| Some((FIRST.to_string(), turn));
-    assert_eq!(next(&records, &[], &[], &[]).await, first(Turn::Queue));
-    assert_eq!(
-        next(&records, &[], &[RELEASE], &[]).await,
-        Some((SECOND.to_string(), Turn::Release))
-    );
-    assert_eq!(next(&records, &[], &[RELEASE], &[SECOND]).await, first(Turn::Queue));
-    assert_eq!(next(&records, &[], &[], &[FIRST, SECOND]).await, None);
+    let second = |turn| Some((SECOND.to_string(), turn));
+    assert_eq!(next(&records, &[], &[]).await, first(Turn::Queue));
+    assert_eq!(next(&records, &[], &[RELEASE]).await, second(Turn::Release));
+    put_off(&records, &[], &[RELEASE]).await;
+    assert_eq!(next(&records, &[], &[RELEASE]).await, first(Turn::Queue));
+    put_off(&records, &[], &[]).await;
+    assert_eq!(next(&records, &[], &[]).await, None);
 }
 
 /// A person whose page is open comes before the people of an open release, the
@@ -197,16 +200,34 @@ async fn the_people_of_open_pages_come_before_those_of_an_open_release() {
     queue(&records, &[SECOND], &[], 2).await;
 
     let first = Some((FIRST.to_string(), Turn::Page));
-    assert_eq!(next(&records, &[FIRST], &[RELEASE], &[]).await, first);
-    assert_eq!(
-        next(&records, &[SECOND, FIRST], &[], &[]).await,
-        Some((SECOND.to_string(), Turn::Page))
-    );
-    assert_eq!(next(&records, &[SECOND, FIRST], &[], &[SECOND]).await, first);
-    assert_eq!(
-        next(&records, &[NO_RECORD], &[], &[]).await,
-        Some((FIRST.to_string(), Turn::Queue))
-    );
+    assert_eq!(next(&records, &[FIRST], &[RELEASE]).await, first);
+    assert_eq!(next(&records, &[SECOND, FIRST], &[]).await, Some((SECOND.to_string(), Turn::Page)));
+    put_off(&records, &[SECOND], &[]).await;
+    assert_eq!(next(&records, &[SECOND, FIRST], &[]).await, first);
+    assert_eq!(next(&records, &[NO_RECORD], &[]).await, Some((FIRST.to_string(), Turn::Queue)));
+}
+
+/// Opening the page of a person waiting to be asked about again asks about them
+/// now.
+#[tokio::test]
+async fn a_waiting_person_is_asked_about_now_once_their_page_opens() {
+    let (records, _temp) = library().await;
+    queue(&records, &[FIRST], &[], 1).await;
+    put_off(&records, &[], &[]).await;
+    assert_eq!(next(&records, &[FIRST], &[]).await, None);
+
+    records.queue_opened_person(FIRST).await.unwrap();
+
+    assert_eq!(next(&records, &[FIRST], &[]).await, Some((FIRST.to_string(), Turn::Page)));
+}
+
+/// Put off the person who comes next with `pages` and `open` open, as a failed
+/// download does.
+async fn put_off(records: &Records, pages: &[&str], open: &[&str]) {
+    let ids = |ids: &[&str]| ids.iter().map(ToString::to_string).collect::<Vec<_>>();
+    let next = records.next_download(&ids(pages), &ids(open)).await.unwrap();
+    let (download, _) = next.expect("one is queued");
+    records.requeue_download(&download, 1_000).await.unwrap();
 }
 
 /// A queued person merged into another downloads for the survivor, and the
@@ -237,7 +258,7 @@ async fn a_merged_persons_download_fills_the_survivor() {
         .await
         .unwrap();
 
-    assert_eq!(next(&records, &[], &[], &[]).await, Some((FIRST.to_string(), Turn::Queue)));
+    assert_eq!(next(&records, &[], &[]).await, Some((FIRST.to_string(), Turn::Queue)));
     download_next(&records, FetchedPerson::default()).await;
 
     assert!(records.queued_downloads_for_test().await.is_empty());

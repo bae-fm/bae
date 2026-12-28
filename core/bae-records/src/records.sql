@@ -235,16 +235,62 @@ CREATE INDEX IF NOT EXISTS idx_person_members_member ON person_members (member_i
 -- everything the person's sources give deletes it, as does one that a
 -- source's key kept something back from. The table is this device's
 -- own, so one device downloads what its writes and the pages opened on it
--- asked for. `id` is the person's id.
+-- asked for. `id` is the person's id. `retry_at`, in milliseconds since the
+-- epoch, is when bae asks again about a person whom a source did not answer
+-- for, and NULL for a person to ask about now; the library's opening and the
+-- person's page opening clear it. `musicbrainz_busy` is 1 while MusicBrainz
+-- keeps the person's download waiting by turning everyone away.
 CREATE TABLE IF NOT EXISTS person_download_queue (
     id TEXT PRIMARY KEY,
     queued_at TEXT NOT NULL,
+    retry_at INTEGER,
+    musicbrainz_busy INTEGER NOT NULL DEFAULT 0 CHECK (musicbrainz_busy IN (0, 1)),
     FOREIGN KEY (id) REFERENCES people (id) ON DELETE CASCADE
 ) STRICT;
 
--- The order the queue is downloaded in.
+-- The order the people to ask about now are downloaded in.
 CREATE INDEX IF NOT EXISTS idx_person_download_queue_order
-    ON person_download_queue (queued_at, id);
+    ON person_download_queue (queued_at, id) WHERE retry_at IS NULL;
+
+-- The people waiting to be asked about again, the soonest first.
+CREATE INDEX IF NOT EXISTS idx_person_download_queue_retry
+    ON person_download_queue (retry_at) WHERE retry_at IS NOT NULL;
+
+-- The person whose download MusicBrainz keeps waiting.
+CREATE INDEX IF NOT EXISTS idx_person_download_queue_busy
+    ON person_download_queue (id) WHERE musicbrainz_busy = 1;
+
+-- The people bae has had to download data for since none was left: what the
+-- Activity panel's Downloading metadata line counts. Only membership: whether
+-- a person is done is read from the queue. A person removed from the library
+-- leaves it. Never synced.
+CREATE TABLE IF NOT EXISTS person_download_batch (
+    id TEXT PRIMARY KEY,
+    FOREIGN KEY (id) REFERENCES people (id) ON DELETE CASCADE
+) STRICT, WITHOUT ROWID;
+
+CREATE TRIGGER IF NOT EXISTS person_download_batch_queued AFTER INSERT ON person_download_queue
+WHEN NOT EXISTS (SELECT 1 FROM person_download_batch WHERE id = NEW.id)
+BEGIN
+    INSERT INTO person_download_batch (id) VALUES (NEW.id);
+END;
+
+-- A queued person merged into another is downloaded as that one, who joins the
+-- batch in their place.
+CREATE TRIGGER IF NOT EXISTS person_download_batch_merged
+AFTER UPDATE OF shown_person_id ON person_shown_as
+WHEN EXISTS (SELECT 1 FROM person_download_queue WHERE id = NEW.person_id)
+    AND NOT EXISTS (SELECT 1 FROM person_download_batch WHERE id = NEW.shown_person_id)
+BEGIN
+    INSERT INTO person_download_batch (id) VALUES (NEW.shown_person_id);
+END;
+
+-- The batch ends once nobody is left to download.
+CREATE TRIGGER IF NOT EXISTS person_download_batch_done AFTER DELETE ON person_download_queue
+WHEN NOT EXISTS (SELECT 1 FROM person_download_queue)
+BEGIN
+    DELETE FROM person_download_batch;
+END;
 
 -- The parts of a queued person's data that a download on this device gave
 -- them: their picture, the bio or the links of a language, or another name.

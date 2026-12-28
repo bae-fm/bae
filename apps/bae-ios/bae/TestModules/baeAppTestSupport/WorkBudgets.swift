@@ -35,6 +35,9 @@ enum Interaction: Hashable {
     case removeOpenLibrary
     case openTransferActivity
     case closeTransferActivity
+    /// Done on the Activity sheet while the downloads of metadata wait closes
+    /// it, and the button leaves the library's bar.
+    case closeActivityWhileMetadataWaits
     case openPinningFromActivity
     case pausePinningFromActivity
     case resumePinningFromActivity

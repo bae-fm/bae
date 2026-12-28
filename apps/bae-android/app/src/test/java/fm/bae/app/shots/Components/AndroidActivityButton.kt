@@ -42,6 +42,7 @@ internal fun ActivityButton(
                 it.applySyncing(activity.lines.syncing)
                 it.applyUploads(activity.lines.uploads)
                 it.applyPins(activity.lines.pins)
+                it.applyMetadata(activity.lines.metadata)
                 if (error != null) it.fail(SyncActivityStore.Read.INDICATOR, error)
             }
         }

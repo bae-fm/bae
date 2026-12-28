@@ -96,8 +96,9 @@ struct TitleBarInteractionTests {
         try await Self.open { app, run in
             app.handle.deliverSyncIndicator(
                 BridgeSyncIndicator(
-                    moving: true,
+                    spins: true,
                     held: false,
+                    metadataWaiting: false,
                     failure: nil,
                     fullDisk: nil
                 )
@@ -603,8 +604,9 @@ extension TitleBarInteractionTests {
 
                 app.handle.deliverSyncIndicator(
                     BridgeSyncIndicator(
-                        moving: moving,
+                        spins: moving,
                         held: held,
+                        metadataWaiting: false,
                         failure: nil,
                         fullDisk: nil
                     )
@@ -612,7 +614,7 @@ extension TitleBarInteractionTests {
                 try await run.settled("the sync's new activity") {
                     let shown = app.service.syncActivityStoreForTesting
                         .indicator
-                    return shown?.moving == moving && shown?.held == held
+                    return shown?.spins == moving && shown?.held == held
                 }
 
                 #expect(
@@ -761,8 +763,9 @@ extension TitleBarInteractionTests {
     ) async throws {
         app.handle.deliverSyncIndicator(
             BridgeSyncIndicator(
-                moving: true,
+                spins: true,
                 held: false,
+                metadataWaiting: false,
                 failure: nil,
                 fullDisk: nil
             )

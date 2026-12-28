@@ -6,11 +6,12 @@
 //! that their data is to come from the moment it holds them. Opening the page
 //! of a person who links a record queues them too, so a band's member whom
 //! the library holds by name alone is downloaded when someone looks. A
-//! download that a source may answer later for moves them to the queue's end.
-//! One that stored everything the person's sources give takes them off the
-//! queue and marks them downloaded; one that a source's key kept something
-//! back from takes them off and marks nothing, so a later credit, or opening
-//! their page, queues them again.
+//! download that a source may answer later for moves them to the queue's end,
+//! to be asked about at a time the queue records. One that stored everything
+//! the person's sources give takes them off the queue and marks them
+//! downloaded; one that a source's key kept something back from takes them off
+//! and marks nothing, so a later credit, or opening their page, queues them
+//! again.
 
 use super::image_writes::keep_person_picture_row;
 use super::person_fill::PersonFillWrite;
@@ -84,12 +85,81 @@ coven::write!(
 // A merge moves a queued artist to the artist it shows as, so the writes of a
 // queued artist name the rows of every artist that shows as it.
 coven::write!(
-    MoveToQueueEnd(person_id: &'p str, queued_at: &'p str),
+    MoveToQueueEnd(person_id: &'p str, queued_at: &'p str, retry_at: Option<i64>),
     r#"
-    UPDATE person_download_queue SET queued_at = :queued_at
+    UPDATE person_download_queue
+    SET queued_at = :queued_at, retry_at = :retry_at, musicbrainz_busy = 0
     WHERE id IN (
         SELECT shown.person_id FROM person_shown_as AS shown
         WHERE shown.shown_person_id = :person_id)
+"#
+);
+
+coven::write!(
+    SetMusicbrainzBusy(person_id: &'p str, busy: bool),
+    r#"
+    UPDATE person_download_queue SET musicbrainz_busy = :busy
+    WHERE id IN (
+        SELECT shown.person_id FROM person_shown_as AS shown
+        WHERE shown.shown_person_id = :person_id)
+"#
+);
+
+// The person whose page opened, to be asked about now: the rows of every artist
+// that shows as whoever `:queued` shows as.
+coven::write!(
+    AskNow(queued: &'p str),
+    r#"
+    UPDATE person_download_queue SET retry_at = NULL
+    WHERE retry_at IS NOT NULL AND id IN (
+        SELECT shown.person_id FROM person_shown_as AS queued
+        CROSS JOIN person_shown_as AS shown ON shown.shown_person_id = queued.shown_person_id
+        WHERE queued.person_id = :queued)
+"#
+);
+
+// The people whose backoff ends by `:now`, to be asked about now.
+coven::write!(
+    EndDueRetries(now: i64),
+    r#"
+    UPDATE person_download_queue SET retry_at = NULL
+    WHERE retry_at IS NOT NULL AND retry_at <= :now
+"#
+);
+
+// What the last opening of the library left: a person waiting to be asked about
+// again is asked about now, and nobody is asked about.
+coven::write!(
+    ForgetRetryTimes,
+    r#"
+    UPDATE person_download_queue SET retry_at = NULL WHERE retry_at IS NOT NULL
+"#
+);
+
+coven::write!(
+    ForgetMusicbrainzWaits,
+    r#"
+    UPDATE person_download_queue SET musicbrainz_busy = 0 WHERE musicbrainz_busy = 1
+"#
+);
+
+// Whether the device has a usable network, which the downloads wait for.
+coven::read!(
+    DownloadNetwork(),
+    r#"
+    SELECT network.* FROM @crate::records::network::NetworkUsable AS network
+"#
+);
+
+// The soonest time a person is to be asked about again.
+coven::read!(
+    SoonestRetry { retry_at: i64 },
+    r#"
+    SELECT queued.retry_at
+    FROM person_download_queue AS queued
+    WHERE queued.retry_at IS NOT NULL
+    ORDER BY queued.retry_at
+    LIMIT 1
 "#
 );
 
@@ -153,13 +223,14 @@ coven::fragment!(
     QueuedArtist {
         queued_id: String,
         queued_at: sql,
+        retry_at: sql,
         person_id: String,
         musicbrainz: Option<String>,
         discogs: Option<String>,
         keeps_picture: bool,
     },
     r#"
-    SELECT queued.id AS queued_id, queued.queued_at, person.id AS person_id,
+    SELECT queued.id AS queued_id, queued.queued_at, queued.retry_at, person.id AS person_id,
            person.musicbrainz_artist_id AS musicbrainz,
            person.discogs_artist_id AS discogs,
            EXISTS (SELECT 1 FROM person_images AS image
@@ -170,29 +241,26 @@ coven::fragment!(
 "#
 );
 
-// The first queued artist, as it shows, that the JSON array `waiting` doesn't
-// name, by the queue's order.
+// The first queued artist to ask about now, as they show, by the queue's order.
 coven::read!(
-    NextInLine(waiting: String),
+    NextInLine,
     r#"
     SELECT entry.*
     FROM @crate::records::person_download_queue::QueuedArtist AS entry
-    WHERE entry.person_id NOT IN (SELECT held.value FROM json_each(:waiting) AS held)
+    WHERE entry.retry_at IS NULL
     ORDER BY entry.queued_at, entry.queued_id
     LIMIT 1
 "#
 );
 
-// The newest entry of the queue among the artists the JSON array `waiting`
-// doesn't name. A queued artist takes a rowid past every other, so this
-// answers again as one is queued.
+// The newest entry of the queue to ask about now. A queued artist takes a
+// rowid past every other, so this answers again as one is queued.
 coven::read!(
-    NewestQueued(waiting: String) { queued_id: String, queued_order: i64 },
+    NewestQueued { queued_id: String, queued_order: i64 },
     r#"
     SELECT queued.id AS queued_id, queued.rowid AS queued_order
     FROM person_download_queue AS queued
-    CROSS JOIN person_shown_as AS shown ON shown.person_id = queued.id
-    WHERE shown.shown_person_id NOT IN (SELECT held.value FROM json_each(:waiting) AS held)
+    WHERE queued.retry_at IS NULL
     ORDER BY queued.rowid DESC
     LIMIT 1
 "#
@@ -201,7 +269,7 @@ coven::read!(
 // [`NextInLine`] among the artists the releases of the JSON array `releases`
 // credit.
 coven::read!(
-    NextOnReleases(releases: String, waiting: String),
+    NextOnReleases(releases: String),
     r#"
     SELECT entry.*
     FROM @crate::records::emptied::CreditedByReleases(releases: :releases) AS credited
@@ -209,7 +277,7 @@ coven::read!(
     CROSS JOIN person_shown_as AS same ON same.shown_person_id = shown.shown_person_id
     CROSS JOIN @crate::records::person_download_queue::QueuedArtist AS entry
             ON entry.queued_id = same.person_id
-    WHERE entry.person_id NOT IN (SELECT held.value FROM json_each(:waiting) AS held)
+    WHERE entry.retry_at IS NULL
     ORDER BY entry.queued_at, entry.queued_id
     LIMIT 1
 "#
@@ -218,7 +286,7 @@ coven::read!(
 // [`NextInLine`] among the artists the JSON array `pages` names, one it names
 // sooner before one it names later.
 coven::read!(
-    NextOnPages(pages: String, waiting: String),
+    NextOnPages(pages: String),
     r#"
     SELECT entry.*
     FROM json_each(:pages) AS page
@@ -226,7 +294,7 @@ coven::read!(
     CROSS JOIN person_shown_as AS same ON same.shown_person_id = shown.shown_person_id
     CROSS JOIN @crate::records::person_download_queue::QueuedArtist AS entry
             ON entry.queued_id = same.person_id
-    WHERE entry.person_id NOT IN (SELECT held.value FROM json_each(:waiting) AS held)
+    WHERE entry.retry_at IS NULL
     ORDER BY page.key, entry.queued_at, entry.queued_id
     LIMIT 1
 "#
@@ -346,42 +414,39 @@ impl ResolvedPeople {
 }
 
 impl Records {
-    /// The person to download next, none of them among `waiting`: the first
-    /// of `pages` who is queued where there is one, else one the releases
-    /// `open` credit, else the first of the queue.
+    /// The person to download next among those to ask about now: the first of
+    /// `pages` who is queued where there is one, else one the releases `open`
+    /// credit, else the first of the queue.
     pub(super) async fn next_download(
         &self,
         pages: &[String],
         open: &[String],
-        waiting: &[String],
     ) -> Result<Option<(QueuedDownload, Turn)>, DbError> {
         let pages = (!pages.is_empty()).then(|| id_array(pages));
         let releases = (!open.is_empty()).then(|| id_array(open));
-        let waiting = id_array(waiting);
         self.store
             .read_coven(move |sql| {
                 if let Some(pages) = pages {
-                    let statement = NextOnPagesParams { pages, waiting: waiting.clone() };
+                    let statement = NextOnPagesParams { pages };
                     if let Some(row) = bae_store::statement_optional(&sql, &statement)? {
                         return Ok(Some((QueuedDownload::of(row.entry), Turn::Page)));
                     }
                 }
                 if let Some(releases) = releases {
-                    let statement = NextOnReleasesParams { releases, waiting: waiting.clone() };
+                    let statement = NextOnReleasesParams { releases };
                     if let Some(row) = bae_store::statement_optional(&sql, &statement)? {
                         return Ok(Some((QueuedDownload::of(row.entry), Turn::Release)));
                     }
                 }
-                let statement = NextInLineParams { waiting };
-                Ok(bae_store::statement_optional(&sql, &statement)?
+                Ok(bae_store::statement_optional(&sql, &NextInLineParams {})?
                     .map(|row| (QueuedDownload::of(row.entry), Turn::Queue)))
             })
             .await
     }
 
     /// Queue the person `person_id`, whose page opened, where their data is to
-    /// download. Returns the id they show as, none for a person the library
-    /// doesn't hold.
+    /// download, to be asked about now even though an earlier ask failed.
+    /// Returns the id they show as, none for a person the library doesn't hold.
     pub(super) async fn queue_opened_person(
         &self,
         person_id: &str,
@@ -392,6 +457,7 @@ impl Records {
             .write(move |sql| -> Result<_, DbError> {
                 let people = id_array(std::slice::from_ref(&person_id));
                 sql.run(&QueuePeopleParams { credited: &people, queued_at: &now })?;
+                sql.run(&AskNowParams { queued: &person_id })?;
                 let statement = QueuedPersonNowParams { queued: person_id };
                 let person = bae_store::statement_optional(&sql, &statement)?;
                 Ok(person.map(|person| person.person_id))
@@ -417,18 +483,70 @@ impl Records {
             .await
     }
 
-    /// Follow the newest entry of the queue outside the people of the
-    /// request, by its id and its order: it answers again as one is queued.
-    pub(super) fn follow_download_queue(
-        &self,
-    ) -> coven::ReconfigurableLiveQuery<Vec<String>, Option<(String, i64)>, DbError> {
+    /// Follow the newest entry of the queue to ask about now, by its id and
+    /// its order: it answers again as one is queued.
+    pub(super) fn follow_download_queue(&self) -> coven::LiveQuery<Option<(String, i64)>, DbError> {
+        self.store.subscribe(NewestQueuedParams {}).process(|rows| {
+            Ok(rows.into_iter().next().map(|row| (row.queued_id, row.queued_order)))
+        })
+    }
+
+    /// Follow whether coven says the device has a usable network; `None`
+    /// where nothing tells.
+    pub(super) fn follow_download_network(&self) -> coven::LiveQuery<Option<bool>, DbError> {
         self.store
-            .subscribe_reconfigurable(Vec::new(), |waiting: &Vec<String>| {
-                Ok::<_, DbError>(NewestQueuedParams { waiting: id_array(waiting) })
+            .subscribe_row(DownloadNetworkParams {})
+            .process(|row| Ok(row.network.network_usable))
+    }
+
+    /// When the soonest person waiting to be asked about again is, by the
+    /// wall clock in milliseconds since the epoch.
+    pub(super) async fn soonest_retry(&self) -> Result<Option<i64>, DbError> {
+        self.store
+            .read_coven(|sql| {
+                Ok(bae_store::statement_optional(&sql, &SoonestRetryParams {})?
+                    .map(|row| row.retry_at))
             })
-            .process(|_, rows| {
-                Ok(rows.into_iter().next().map(|row| (row.queued_id, row.queued_order)))
+            .await
+    }
+
+    /// Make the people waiting to be asked about again by `now` people to ask
+    /// about now.
+    pub(super) async fn end_due_retries(&self, now: i64) -> Result<(), DbError> {
+        self.store
+            .write(move |sql| {
+                sql.run(&EndDueRetriesParams { now })?;
+                Ok(())
             })
+            .await
+    }
+
+    /// Drop the waits the library's last opening left, so this one asks about
+    /// each queued person at once.
+    pub(super) async fn forget_download_waits(&self) -> Result<(), DbError> {
+        self.store
+            .write(|sql| {
+                sql.run(&ForgetRetryTimesParams {})?;
+                sql.run(&ForgetMusicbrainzWaitsParams {})?;
+                Ok(())
+            })
+            .await
+    }
+
+    /// Record whether MusicBrainz keeps the download of the artist
+    /// `person_id` waiting.
+    pub(super) async fn set_musicbrainz_busy(
+        &self,
+        person_id: &str,
+        busy: bool,
+    ) -> Result<(), DbError> {
+        let person_id = person_id.to_owned();
+        self.store
+            .write(move |sql| {
+                sql.run(&SetMusicbrainzBusyParams { person_id: &person_id, busy })?;
+                Ok(())
+            })
+            .await
     }
 
     /// Store what was fetched for `download`, in one write, on the artist the
@@ -437,14 +555,16 @@ impl Records {
     /// their other names, their members and bands, and the picture while they
     /// keep none. A part that an earlier download of them gave is not stored
     /// again, so what the person removed stays removed. A person whom a source
-    /// may answer later for, or who links other records than were asked, moves
-    /// to the queue's end. Any other leaves the queue: downloaded, unless a
-    /// source's key kept something back. A person the library no longer holds
-    /// stores nothing.
+    /// may answer later for moves to the queue's end, to be asked about at
+    /// `retry_at`, and one who links other records than were asked moves
+    /// there to be asked about now. Any other leaves the queue: downloaded,
+    /// unless a source's key kept something back. A person the library no
+    /// longer holds stores nothing.
     pub(super) async fn store_download(
         &self,
         download: &QueuedDownload,
         fetched: FetchedPerson,
+        retry_at: Option<i64>,
     ) -> Result<(), DownloadWriteError> {
         // A file that a write stages and no row names fails the write, so the
         // picture is staged only for a person who takes one.
@@ -454,11 +574,11 @@ impl Records {
             }
             _ => None,
         };
-        match self.write_download(download, &fetched, picture).await {
+        match self.write_download(download, &fetched, picture, retry_at).await {
             // The person gained a picture between that read and the write,
             // which stored nothing: it is written again without the picture.
             Err(WriteError::Refused(DownloadRefusal::PictureNotTaken)) => {
-                self.write_download(download, &fetched, None).await
+                self.write_download(download, &fetched, None, retry_at).await
             }
             written => written,
         }
@@ -480,13 +600,13 @@ impl Records {
         download: &QueuedDownload,
         fetched: &FetchedPerson,
         picture: Option<FetchedPicture>,
+        retry_at: Option<i64>,
     ) -> Result<(), DownloadWriteError> {
         let now = self.store.now_utc();
         let fill = PersonFillWrite::new(fetched.fill.clone(), &*self.ids, now);
         let offers_picture = fetched.picture.is_some();
         let picture = picture
             .map(|picture| (self.ids.new_id().to_string(), picture.source_url, picture.jpeg));
-        let unanswered = fetched.unanswered;
         let needs_key = fetched.needs_key;
         let asked = download.records.clone();
         let queued = download.queued_id.clone();
@@ -536,7 +656,7 @@ impl Records {
                     }
                     let records =
                         PersonRecords { musicbrainz: person.musicbrainz, discogs: person.discogs };
-                    if !unanswered && records == asked {
+                    if retry_at.is_none() && records == asked {
                         if !needs_key {
                             sql.run(&MarkDownloadedParams { person_id: &person_id })?;
                             sql.run(&ForgetDownloadedPartsParams { person_id: &person_id })?;
@@ -546,6 +666,7 @@ impl Records {
                         sql.run(&MoveToQueueEndParams {
                             person_id: &person_id,
                             queued_at: &now.to_rfc3339(),
+                            retry_at,
                         })?;
                     }
                     Ok(())
@@ -554,13 +675,22 @@ impl Records {
             .await
     }
 
-    /// Move `download`'s person to the queue's end: their download failed.
-    pub(super) async fn requeue_download(&self, download: &QueuedDownload) -> Result<(), DbError> {
+    /// Move `download`'s person to the queue's end, to be asked about at
+    /// `retry_at`: their download failed.
+    pub(super) async fn requeue_download(
+        &self,
+        download: &QueuedDownload,
+        retry_at: i64,
+    ) -> Result<(), DbError> {
         let person_id = download.person_id.clone();
         let now = self.store.now_utc().to_rfc3339();
         self.store
             .write(move |sql| {
-                sql.run(&MoveToQueueEndParams { person_id: &person_id, queued_at: &now })?;
+                sql.run(&MoveToQueueEndParams {
+                    person_id: &person_id,
+                    queued_at: &now,
+                    retry_at: Some(retry_at),
+                })?;
                 Ok(())
             })
             .await
@@ -613,19 +743,38 @@ impl Records {
             records,
             picture: false,
         };
-        self.store_download(&download, fetched).await.expect("the download is stored");
+        let retry_at = fetched.unanswered.then_some(0);
+        self.store_download(&download, fetched, retry_at).await.expect("the download is stored");
+    }
+
+    /// Have MusicBrainz keep the download of the queued person `person_id`
+    /// waiting.
+    pub async fn set_musicbrainz_busy_for_test(&self, person_id: &str) {
+        self.set_musicbrainz_busy(person_id, true).await.expect("the wait is recorded");
+    }
+
+    /// Make the people whose backoff has passed by `now` people to ask about
+    /// now.
+    pub async fn end_due_retries_for_test(&self, now: i64) {
+        self.end_due_retries(now).await.expect("the backoffs end");
+    }
+
+    /// Forget the waits, as the library's opening does.
+    pub async fn forget_download_waits_for_test(&self) {
+        self.forget_download_waits().await.expect("the waits are forgotten");
     }
 
     /// Wait until the queue holds nobody, for a library whose downloads run.
     pub async fn people_downloaded_for_test(&self) {
-        let mut queue = self.store.results(self.follow_download_queue());
+        let mut queue = self.store.results(self.store.subscribe(PeopleQueuedParams {}));
         tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-            loop {
-                let event = queue.next().await.expect("the queue is followed");
-                if event.result.expect("the queue reads").is_none() {
-                    return;
-                }
-            }
+            while !queue
+                .next()
+                .await
+                .expect("the queue is followed")
+                .expect("the queue reads")
+                .is_empty()
+            {}
         })
         .await
         .expect("the queued people are downloaded");

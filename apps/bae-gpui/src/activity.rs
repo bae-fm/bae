@@ -104,9 +104,9 @@ pub struct GpuiActivity {
     problems: Entity<ActivityProblems>,
     /// Closes the popover the panel is in, before what opens another face runs.
     close: WindowAction,
-    lines: [(TransferLineKind, Entity<GpuiTransferLine>); 4],
+    lines: [(TransferLineKind, Entity<GpuiTransferLine>); 5],
     /// Which of `lines` the panel last found showing.
-    shown: [bool; 4],
+    shown: [bool; 5],
     /// The name of the network last found gone.
     names: Entity<NetworkNamesRead<Option<String>>>,
     /// The keyboard places of each problem's row.
@@ -131,6 +131,7 @@ impl GpuiActivity {
         cx.observe(parts.activity.uploads(), Self::lines_changed).detach();
         cx.observe(parts.activity.pins(), Self::lines_changed).detach();
         cx.observe(parts.activity.moving_to_this_device(), Self::lines_changed).detach();
+        cx.observe(parts.activity.metadata(), Self::lines_changed).detach();
         cx.observe(&parts.subsonic, |panel, _, cx| {
             panel.read_network_name(cx);
             cx.notify();
@@ -391,7 +392,7 @@ struct ProblemFocus {
 }
 
 /// Which of the panel's lines show.
-fn shown_lines(activity: &SyncActivityStore, cx: &App) -> [bool; 4] {
+fn shown_lines(activity: &SyncActivityStore, cx: &App) -> [bool; 5] {
     TransferLineKind::ALL.map(|kind| kind.shows(activity, cx))
 }
 
@@ -407,8 +408,9 @@ impl Render for GpuiActivity {
             .filter(|(kind, _)| kind.shows(&self.parts.activity, cx))
             .map(|(_, line)| line.clone().into_any_element())
             .collect::<Vec<_>>();
+        // The Storage Manager lists the queues' releases, so a queue's line has its button.
         let queued = self.lines.iter().any(|(kind, _)| {
-            *kind != TransferLineKind::Syncing && kind.shows(&self.parts.activity, cx)
+            matches!(kind, TransferLineKind::Queue(_)) && kind.shows(&self.parts.activity, cx)
         });
         let strings = self.parts.look.strings.read(cx);
         let attention: SharedString =

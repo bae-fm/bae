@@ -47,8 +47,8 @@ pub use status::{
 };
 pub use subsonic::SubsonicNotRunningWords;
 pub use transfers::{
-    queued_files_text, DownloadKindWords, DownloadWords, MoveFileBytes, OutputWords,
-    StorageActionWords, StorageWords, TransferBytes, UploadQueueWaitText,
+    queued_files_text, DownloadKindWords, DownloadWords, MetadataActivityText, MoveFileBytes,
+    OutputWords, StorageActionWords, StorageWords, TransferBytes, UploadQueueWaitText,
 };
 pub use watched_folder::{network_folder_line, UnwatchedReasonWords};
 

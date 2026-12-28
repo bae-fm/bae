@@ -111,6 +111,7 @@ internal class CoveredReads(
                 "subscribeSyncing",
                 "subscribeUploadingLine",
                 "subscribePinningLine",
+                "subscribeDownloadingMetadataLine",
                 "subscribePlaybackValues",
                 "subscribePlaybackTimeline",
                 "subscribeCastReceivers",

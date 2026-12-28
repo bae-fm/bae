@@ -2,7 +2,7 @@
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::{BridgeText, UploadQueueWaitText},
+    bridge_words::{BridgeText, MetadataActivityText, UploadQueueWaitText},
     strings::Strings,
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
@@ -28,18 +28,22 @@ pub enum TransferLineKind {
     Syncing,
     /// A queue's line, with a bar of its batch's bytes and the button that pauses the queue.
     Queue(BridgeActivityLine),
+    /// Downloading metadata, with a bar of its batch's people.
+    Metadata,
 }
 
 impl TransferLineKind {
     /// The lines in the order the panel lists them.
-    pub(crate) const ALL: [Self; 4] = [
+    pub(crate) const ALL: [Self; 5] = [
         Self::Syncing,
         Self::Queue(BridgeActivityLine::Uploads),
         Self::Queue(BridgeActivityLine::Pins),
         Self::Queue(BridgeActivityLine::MovingToThisDevice),
+        Self::Metadata,
     ];
 
-    /// Whether the line has something to show: a sync pass running, or a batch with a release.
+    /// Whether the line has something to show: a sync pass running, a batch with a release, or
+    /// people left to download.
     pub(crate) fn shows(self, activity: &SyncActivityStore, cx: &App) -> bool {
         match self {
             Self::Syncing => *activity.syncing().read(cx),
@@ -48,6 +52,7 @@ impl TransferLineKind {
             Self::Queue(BridgeActivityLine::MovingToThisDevice) => {
                 activity.moving_to_this_device().read(cx).is_some()
             }
+            Self::Metadata => activity.metadata().read(cx).is_some(),
         }
     }
 
@@ -55,14 +60,19 @@ impl TransferLineKind {
         match self {
             Self::Syncing => text!(strings, Core, "core.activity.syncing").into_owned().into(),
             Self::Queue(line) => line.text(strings).into(),
+            Self::Metadata => {
+                text!(strings, Core, "core.activity.downloading_metadata").into_owned().into()
+            }
         }
     }
 }
 
-/// What a queue's line has that the sync pass's line lacks.
+/// What each kind of line has of its own.
 enum LineParts {
     /// A sync pass has no bytes to count and no queue to pause.
     Syncing,
+    /// Downloading metadata counts people and has no queue to pause.
+    Metadata,
     Queue {
         line: BridgeActivityLine,
         button: Entity<QueuePauseButton>,
@@ -71,8 +81,8 @@ enum LineParts {
     },
 }
 
-/// A line's words, at the end how many of its releases are done or what holds its queue back, then
-/// the button that pauses the queue, and under them the bar of the batch's bytes.
+/// A line's words, at the end how many of its releases or people are done or what holds it back,
+/// then the button that pauses its queue, and under them the bar of the batch's share done.
 ///
 /// The line is embedded uncached, and its button and bar cached side by side: GPUI renders every
 /// view inside a cached view that it renders again, so a cached line would render its button with
@@ -113,6 +123,10 @@ impl GpuiTransferLine {
             TransferLineKind::Syncing => {
                 show_syncing(&bar, title, cx);
                 LineParts::Syncing
+            }
+            TransferLineKind::Metadata => {
+                cx.observe(activity.metadata(), |line, _, cx| line.show_value(cx)).detach();
+                LineParts::Metadata
             }
             TransferLineKind::Queue(line) => {
                 let queue = match line {
@@ -155,6 +169,7 @@ impl GpuiTransferLine {
     fn kind(&self) -> TransferLineKind {
         match self.parts {
             LineParts::Syncing => TransferLineKind::Syncing,
+            LineParts::Metadata => TransferLineKind::Metadata,
             LineParts::Queue { line, .. } => TransferLineKind::Queue(line),
         }
     }
@@ -164,6 +179,7 @@ impl GpuiTransferLine {
         let title = self.kind().title(self.look.strings.read(cx));
         match &mut self.parts {
             LineParts::Syncing => show_syncing(&self.bar, title, cx),
+            LineParts::Metadata => self.show_value(cx),
             LineParts::Queue { line, following, .. } => {
                 *following = follow_bar(&self.activity, *line, &self.bar, title, cx);
             }
@@ -172,7 +188,14 @@ impl GpuiTransferLine {
 
     /// Show the line's value as core last said it.
     fn show_value(&mut self, cx: &mut Context<Self>) {
-        let LineParts::Queue { line, button, .. } = &self.parts else { return };
+        let (line, button) = match &self.parts {
+            LineParts::Syncing => return,
+            LineParts::Metadata => {
+                self.show_share(cx);
+                return;
+            }
+            LineParts::Queue { line, button, .. } => (line, button),
+        };
         let paused = match line {
             BridgeActivityLine::Uploads => {
                 self.activity.uploads().read(cx).as_ref().is_some_and(|uploads| uploads.paused)
@@ -191,10 +214,29 @@ impl GpuiTransferLine {
         cx.notify();
     }
 
-    /// What the queue waits on, or else how many of its releases are done.
+    /// Fill the bar with the share of the batch's people done.
+    fn show_share(&mut self, cx: &mut Context<Self>) {
+        if let Some(share) = self.activity.metadata().read(cx).as_ref().map(|line| line.share()) {
+            let title = TransferLineKind::Metadata.title(self.look.strings.read(cx));
+            self.bar.update(cx, |bar, cx| {
+                bar.show(title, ProgressFill::Counted(share), FastValueArrival::Current, cx)
+            });
+        }
+        cx.notify();
+    }
+
+    /// What the line waits on, or else how many of its releases or people are done.
     fn count(&self, cx: &App) -> Option<SharedString> {
         let strings = self.look.strings.read(cx);
-        let LineParts::Queue { line, .. } = self.parts else { return None };
+        let line = match self.parts {
+            LineParts::Syncing => return None,
+            LineParts::Metadata => {
+                let metadata = self.activity.metadata().read(cx).as_ref()?;
+                let zone = self.time_zone.read(cx).snapshot();
+                return Some(metadata.count_text(strings, zone.as_ref()).into());
+            }
+            LineParts::Queue { line, .. } => line,
+        };
         let count = match line {
             BridgeActivityLine::Uploads => {
                 let uploads = self.activity.uploads().read(cx).as_ref()?;
@@ -262,7 +304,7 @@ impl Render for GpuiTransferLine {
             .count(cx)
             .map(|count| div().font(figures).text_color(secondary).child(shown_text(count, cx)));
         let button = match &self.parts {
-            LineParts::Syncing => None,
+            LineParts::Syncing | LineParts::Metadata => None,
             LineParts::Queue { button, .. } => {
                 let style = StyleRefinement::default().flex_none().size(ButtonSize::Small.height());
                 Some(AnyView::from(button.clone()).cached(style))

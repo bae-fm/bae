@@ -332,6 +332,9 @@ internal const val CLOSE_FAILURE_SHOWS =
 /** Why a tap on a problem in the Activity sheet takes a second frame. */
 internal const val SHEET_LEAVES_THEN_DIALOG = "the sheet goes at the tap, and then the dialog shows"
 
+/** Why a tap on a sheet's drag handle takes many frames. */
+internal const val SHEET_SLIDES_DOWN = "the sheet slides down, and each frame of the slide lays it out"
+
 /** Why Details on a notice in a page's list takes a second frame. */
 internal const val DIALOG_THEN_THE_LIST_BEHIND_IT =
     "the dialog lays out in its window at the tap, and in the next frame the page's list behind it measures and " +

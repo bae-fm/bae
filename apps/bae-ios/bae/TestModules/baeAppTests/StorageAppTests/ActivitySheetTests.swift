@@ -35,6 +35,44 @@ final class ActivitySheetTests: HostedTestCase {
         XCTAssertNotNil(screen.find(.button("Activity")))
     }
 
+    func testMetadataThatWaitsKeepsTheSheetOpenUntilDone() async throws {
+        let library = FakeLibrary()
+        library.handle.fakeSync.syncIndicator.values.owe(metadataIndicator(waits: false))
+        library.handle.fakeSync.metadataLine.values.owe(metadataLine(wait: nil))
+        let screen = try await openActivity(library)
+        XCTAssertNotNil(screen.find(.text("Downloading metadata")))
+        XCTAssertNotNil(screen.find(.text("3 of 12 people")))
+
+        library.handle.fakeSync.syncIndicator.values.owe(metadataIndicator(waits: true))
+        library.handle.fakeSync.metadataLine.values.owe(metadataLine(wait: .musicBrainzBusy))
+        try await screen.untilSettled()
+        XCTAssertNotNil(screen.find(.text("MusicBrainz is busy")))
+
+        let done = try await screen.element(.button("Done"))
+        try await screen.checkWork(.closeActivityWhileMetadataWaits) {
+            try await screen.activate(done)
+        }
+
+        XCTAssertNil(screen.find(.button("Done")))
+        XCTAssertNil(screen.find(.button("Activity")))
+    }
+
+    /// The indicator while metadata downloads, or while the downloads wait.
+    private func metadataIndicator(waits: Bool) -> BridgeSyncIndicator {
+        BridgeSyncIndicator(
+            spins: !waits,
+            held: false,
+            metadataWaiting: waits,
+            failure: nil,
+            fullDisk: nil
+        )
+    }
+
+    /// The Downloading metadata line, three of twelve people done.
+    private func metadataLine(wait: BridgeMetadataWait?) -> BridgeMetadataActivity {
+        BridgeMetadataActivity(batch: BridgeTransferBatch(done: 3, total: 12), wait: wait)
+    }
+
     func testPinningOpensThePinQueue() async throws {
         let counts = BridgeDownloadCounts(
             total: BridgeDownloadProgress(queued: 1, active: 1, failed: 0),
@@ -164,8 +202,9 @@ final class ActivitySheetTests: HostedTestCase {
         let library = FakeLibrary()
         library.handle.fakeSync.syncIndicator.values.owe(
             BridgeSyncIndicator(
-                moving: false,
+                spins: false,
                 held: false,
+                metadataWaiting: false,
                 failure: nil,
                 fullDisk: .Diagnostic(category: .diskFull, detail: "os error 28")
             )
@@ -214,8 +253,9 @@ final class ActivitySheetTests: HostedTestCase {
     private func showSyncFailure(in library: FakeLibrary) {
         library.handle.fakeSync.syncIndicator.values.owe(
             BridgeSyncIndicator(
-                moving: false,
+                spins: false,
                 held: false,
+                metadataWaiting: false,
                 failure: .Diagnostic(
                     category: .network,
                     detail: "The provider refused the connection."

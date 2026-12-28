@@ -757,6 +757,12 @@ enum class Interaction(
     /** Delete on the delete question deletes the album and closes its page. */
     DELETE_ALBUM,
 
+    /**
+     * A tap on the Activity sheet's handle closes it while the downloads of metadata wait, and the button leaves the
+     * library's bar.
+     */
+    CLOSE_ACTIVITY_WHILE_METADATA_WAITS,
+
     /** A tap on the Activity sheet's full disk shows its line and causes. */
     SHOW_FULL_DISK_DETAILS,
 

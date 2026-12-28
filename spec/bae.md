@@ -1587,13 +1587,14 @@ device that wrote the credit, or on which someone opened the page, downloads the
 data, which then syncs.
 
 While the library is open, bae downloads one person at a time, in the queue's
-order. A person whose page someone has open goes first, the page opened last
-before the others, and then the people credited on a release whose Details
-someone has open. A download that nobody waits for gives way to either, and the
-download of a release's person gives way to a person whose page is open. A
-download's calls go in the Background line, and in the Awaited line while its
-person's page, or the Details of a release that credits them, is open (§3.4,
-*Which lookups go first*). The languages asked for are the library's (§5.3).
+order, and asks about nobody while coven says the device has no usable network.
+A person whose page someone has open goes first, the page opened last before the
+others, and then the people credited on a release whose Details someone has
+open. A download that nobody waits for gives way to either, and the download of
+a release's person gives way to a person whose page is open. A download's calls
+go in the Background line, and in the Awaited line while its person's page, or
+the Details of a release that credits them, is open (§3.4, *Which lookups go
+first*). The languages asked for are the library's (§5.3).
 
 A download stores what the sources give in one transaction. bae stores what
 MusicBrainz says of the person in its short fields (their disambiguation, type,
@@ -1632,7 +1633,10 @@ bands wait for MusicBrainz. When bae could not reach a source or fetch a
 picture, and asking again may succeed, bae moves the person to the queue's end.
 bae asks about them again after a minute, twice as long after each further
 failure, up to an hour, and at once when the library next opens or someone
-opens their page. A later download stores no picture, bio, links or other name that an earlier one gave
+opens their page. The queue keeps when that is, and whether MusicBrainz keeps
+the person bae asks about waiting, which the Activity panel's line reads (§6.4).
+A later download stores no picture, bio, links or other name that an earlier one
+gave
 (`person_download_parts`), so what the person at bae removed in between stays
 removed. bae does not ask again after an answer that asking again cannot
 change, such as a request the source refuses, and it leaves out a picture that
@@ -1770,7 +1774,7 @@ member whom the library knows by name and catalog id alone, and the page shows
 each part as bae saves it: the picture, bio, links and other names, and the
 person's own bands and members, whose pages do the same. What bae downloads
 stays in the library. Offline, the page shows what bae has saved, and bae
-downloads the rest when someone opens the page online. The page's header shows the person's main picture
+downloads the rest once the device is online again. The page's header shows the person's main picture
 and name and, under the name, the person's other names when they
 have some ("Also known as"). Under it come the bio, in secondary text, cut at four lines with *More* under it only when the text is cut, and its source ("From Wikipedia"), in the device's language when that is a library language and else
 in the library's first language. When the bio or
@@ -7925,85 +7929,90 @@ Sync runs in the background. A library opens and plays from its own copy
 whether or not storage is reachable.
 
 **The Activity button.** The button indicates when this device is sending
-files or downloading offline copies. It also indicates any problem the person
-has not dismissed from the Activity panel, even when files are moving.
-Dismissing every problem clears that indication. When no bytes move, the
-button indicates a held queue that has at least one waiting release. A queue
-is held while the Activity panel shows *Paused*, *Waiting for network*,
-*Waiting for Wi-Fi* or its retry time in place of its count. The button shows
-a spinner while files move and a pause symbol while a queue is held, and the
-warning mark while a problem needs the person, beside the spinner or the pause
-when both hold, on every platform. The button is
-absent when none of these conditions holds. A sync pass alone does not make
-the button appear. On desktops an open Activity panel closes when the button
-goes.
+files, downloading offline copies or downloading metadata, which is the data
+bae downloads about people (§2.3, *A person's data*). It also indicates any
+problem the person has not dismissed from the Activity panel, even when files
+are moving. Dismissing every problem clears that indication. The button shows a
+spinner while files move or bae downloads metadata, whatever holds the queues.
+When it does not spin, it shows a pause symbol while the upload or download
+queue is held with at least one waiting release. A queue is held while the
+Activity panel shows *Paused*, *Waiting for network*, *Waiting for Wi-Fi* or
+its retry time in place of its count. Metadata that waits is no held queue and
+does not make the button appear: the button shows the pause symbol for it only
+while Activity is open. The button shows the warning mark while a problem needs
+the person, beside the spinner or the pause when both hold, on every platform.
+The button is absent when none of these conditions holds. A sync pass alone
+does not make the button appear. On desktops an open Activity panel closes when
+the button goes. Waiting metadata keeps the button of an open panel, so the
+panel stays open until the person closes it, and MusicBrainz being busy does not
+close it while the person reads it.
 
-The button and each line of the Activity panel come from a live query of
-their own, and each query returns what its view shows. The indicator's query
-returns sync's failure, the full disk that stopped a write, whether the button
-spins (a file is being sent, or the download queue downloads a release) and
-whether it shows the pause symbol (no bytes move, and a queue with a wait has a
-line). The panel lists sync's failure and the full disk under *Needs attention*
-from that query. A second query returns whether
-coven's sync state says Syncing, which the Syncing changes line shows. The
-Uploading, Pinning and Moving to This Mac lines each have a query that
-returns a row only while the line's batch holds a release: the batch's done
-and total counts and what holds the line's queue. A change to one line reruns
-only that line's query. The bars stay on their own stream.
+The button and each line of the Activity panel come from a live query of their
+own, and each query returns what its view shows. The indicator's query returns
+sync's failure, the full disk that stopped a write, whether the button spins (a
+file is being sent, the download queue downloads a release, or people are left
+to download and nothing makes the downloads wait), whether it shows the pause
+symbol (it does not spin, and a queue with a wait has a line) and whether
+metadata waits. The panel lists sync's failure and the full disk under *Needs
+attention* from that query. A second query returns whether coven's sync state
+says Syncing, which the Syncing changes line shows. The Uploading, Pinning and
+Moving to This Mac lines each have a query that returns a row only while the
+line's batch holds a release: the batch's done and total counts and what holds
+the line's queue. The Downloading metadata line's query returns a row only
+while anyone is left to download: the batch's done and total people and what
+the downloads wait for. A change to one line reruns only that line's query. The
+bars stay on their own stream.
 
 Clicking the button opens the Activity panel, a popover on desktops and a sheet
-on phones. The panel follows the Sync page's status and shows what the
-upload and download queues hold. *Needs attention*
-comes first, with one entry per problem. The app lists sign-in settings it
-can't read and, on desktops, a library that failed to open while
-another stays open. Each entry gives the title of the problem. The panel also lists a failure
-to read the sync state and any sync failure. A sync failure offers *Open sync
-settings*, which closes the panel and opens the Sync page, on iOS through
-Settings and its Library page. The panel lists *bae could not save a change*
-when a full disk stopped a write that nobody waited for, such as a scan's or
-the download queue's. bae lists the first such write and adds no entry for
-later ones, and the entry stays until the person dismisses it or the library
-closes. While sync's own failure is a full disk, sync's entry stands for both.
-A failure to read the sync state stays listed
-until that read answers again. On the Mac, iPhone, Windows and Linux apps a
-failed read of a transfer line's bar stays listed until bae reads that line's
-bar again, whatever the other lines' bars do. Android does the same for the
-Uploading and Pinning lines, and lists no failed read for Moving to This Mac, a
-line a phone does not have.
-bae draws no bar for a line whose last read failed, even while the line's
-transfers progress, until it reads that line again (§9.2). A file that can't
-move shows where the person can retry or cancel it, on its release in Storage
-Manager, and a change that can't go out shows in its change box, which offers
-*Dismiss* once the change has ended and no retry, never in the panel. Nothing in
-the panel retries. A row shows no
-error: clicking it closes the panel and opens the alert with what to do and the
-causes (§9.6); on Android a tap closes the sheet and opens a dialog with the
-same words and causes, and on iOS an alert. Each problem offers dismissal without fixing it. The
-problem still shows where the person can fix it, and a problem that leaves
-the list and comes back shows again. While a library is open these problems
-show only there. Then *Transfers* lists each operation and its progress.
-Syncing changes shows without a count while coven's sync state says Syncing
-(a pass receiving or sending, a file a write waits for uploading, or the
-next pass's turn with nothing holding it). Uploading ("1 of 2 releases")
-comes next, then Pinning ("1 of 3 releases"), which opens the Pinning screen
-on phones. The desktop also shows *Moving to This Mac* on macOS or
-*Moving to This computer* on Windows and Linux ("0 of 1 release").
-A move to this device changes where files live for every device. A pin only
-keeps a copy on this one. Every count is in releases. bae counts a release
-as done once all its files are done. Progress counts bytes transferred
-(for uploads, the bytes the providers confirmed). A completed release
-contributes its full size, an upload contributes its stored files and the
-shares of its files on the way, and a pin or move-to-this-device contributes
-the share downloaded. bae updates progress as transfers move and counts a
-finished file or release as done once it records the file or release as
-stored. Android shows a counted transfer bar in Activity, in Pinning or on
-the album page while it has a byte measurement. A release removed from the
-library contributes no bytes. Each line's bar comes from its own live query
-and its own progress source (Uploading from the upload queue's byte progress,
-and pins and moves to this device from the download queue's progress for
-each kind), so a change to one line's batch or progress recomputes only that line's
-bar. Progress updates while files transfer, before
-the count changes. A batch is everything the queue has held
+on phones. The panel follows the Sync page's status and shows what the upload
+and download queues hold. *Needs attention* comes first, with one entry per
+problem. The app lists sign-in settings it can't read and, on desktops, a
+library that failed to open while another stays open. Each entry gives the
+title of the problem. The panel also lists a failure to read the sync state and
+any sync failure. A sync failure offers *Open sync settings*, which closes the
+panel and opens the Sync page, on iOS through Settings and its Library page.
+The panel lists *bae could not save a change* when a full disk stopped a write
+that nobody waited for, such as a scan's or the download queue's. bae lists the
+first such write and adds no entry for later ones, and the entry stays until
+the person dismisses it or the library closes. While sync's own failure is a
+full disk, sync's entry stands for both. A failure to read the sync state stays
+listed until that read answers again. On the Mac, iPhone, Windows and Linux
+apps a failed read of a transfer line's bar stays listed until bae reads that
+line's bar again, whatever the other lines' bars do. Android does the same for
+the Uploading and Pinning lines, and lists no failed read for Moving to This
+Mac, a line a phone does not have. bae draws no bar for a line whose last read
+failed, even while the line's transfers progress, until it reads that line
+again (§9.2). A file that can't move shows where the person can retry or cancel
+it, on its release in Storage Manager, and a change that can't go out shows in
+its change box, which offers *Dismiss* once the change has ended and no retry,
+never in the panel. Nothing in the panel retries. A row shows no error:
+clicking it closes the panel and opens the alert with what to do and the causes
+(§9.6); on Android a tap closes the sheet and opens a dialog with the same
+words and causes, and on iOS an alert. Each problem offers dismissal without
+fixing it. The problem still shows where the person can fix it, and a problem
+that leaves the list and comes back shows again. While a library is open these
+problems show only there. Then *Transfers* lists each operation and its
+progress. Syncing changes shows without a count while coven's sync state says
+Syncing (a pass receiving or sending, a file a write waits for uploading, or
+the next pass's turn with nothing holding it). Uploading ("1 of 2 releases")
+comes next, then Pinning ("1 of 3 releases"), which opens the Pinning screen on
+phones. The desktop also shows *Moving to This Mac* on macOS or *Moving to This
+computer* on Windows and Linux ("0 of 1 release"). A move to this device
+changes where files live for every device. A pin only keeps a copy on this one.
+Every count of files is in releases. bae counts a release as done once all its
+files are done. A file line's progress counts bytes transferred (for uploads,
+the bytes the providers confirmed). A completed release contributes its full
+size, an upload contributes its stored files and the shares of its files on the
+way, and a pin or move-to-this-device contributes the share downloaded. bae
+updates progress as transfers move and counts a finished file or release as
+done once it records the file or release as stored. Android shows a counted
+transfer bar in Activity, in Pinning or on the album page while it has a byte
+measurement. A release removed from the library contributes no bytes. Each file
+line's bar comes from its own live query and its own progress source (Uploading
+from the upload queue's byte progress, and pins and moves to this device from
+the download queue's progress for each kind), so a change to one line's batch
+or progress recomputes only that line's bar. Progress updates while files
+transfer, before the count changes. A batch is everything the queue has held
 since it was last empty, so a count only grows, and it starts over once the
 queue empties. Pinning and Moving to This Mac share the download queue but each
 counts its own batch: the releases queued to pin, or to make local, since none
@@ -8016,11 +8025,28 @@ stands in place of its count, as on the Storage manager's list (§4.2): the
 upload line shows Paused while sync isn't running too. On the desktop each
 queue's line ends in Pause, or Resume while the person paused that queue;
 pinning and moving to This Mac are one queue, as in Transfers settings, so
-their lines pause and resume together. After the transfer entries,
-*Open storage manager* opens the Storage Manager. On the phones the
-Pinning line ends in Pause or Resume too, and opens the Pinning screen. With
-nothing to show it says everything is up to date. The panel doesn't offer *Retry
-now*: the Sync page's fix does.
+their lines pause and resume together. While a queue's line shows, *Open
+storage manager* under the transfer entries opens the Storage Manager. On the
+phones the Pinning line ends in Pause or Resume too, and opens the Pinning
+screen.
+
+*Downloading metadata* comes last under *Transfers*, while anyone is left to
+download (§2.3, *A person's data*). Its count ("3 of 12 people") and its bar
+are in people, both from the line's own query: the bar is the done count over
+the total. Its batch is each person bae has had to download data for since none
+was left (`person_download_batch`), so each new person adds to its total and it
+starts over once nobody is left. A person is done once bae has saved what it
+was downloading about them. When something can never download, such as a
+picture that is no image, bae logs it and the person counts as done. A person
+removed from the library leaves the batch, and so does a person merged into
+another, who counts in their place. While the downloads wait, what they wait
+for stands in place of the count, the first that holds: *Waiting for network*,
+*MusicBrainz is busy*, or *Retrying at 6:40 PM* once every person left waits to
+be asked again. The line has no Pause, and its waits are no problem under
+*Needs attention*.
+
+With nothing to show, the panel says everything is up to date. The panel doesn't
+offer *Retry now*: the Sync page's fix does.
 
 **The Sync page.** On computers and phones, the Library page's *Sync*
 control opens Sync. The Sync page shows
@@ -11012,7 +11038,7 @@ composition root work.
 | bae-bridge-playlists | interface: the apps | the playlist lists and whether each is empty, the Add to playlist menu's targets, the check that this person can make a playlist, a playlist page's head and entries, and the calls that make, change and play a playlist, with their records. The open library's handle gives the apps the playlists object through `playlists()` |
 | bae-bridge-search | interface: the apps | library search (§2.3): the live results, the track a spoken request plays, and the albums a media browser pages through, with their reads over the domains' fragments, the records those reads generate and the live results' subscription. The open library's handle gives the apps the search object through `search()` |
 | bae-bridge-settings | interface: the apps | what the Settings screens and the people pages beside them show and change: the preferences and save formats, this device's storage and store key, the library's name and languages, the people and devices with their invites, join requests, admin changes and restore code, the person's profile, ratings and history sharing, and, in the desktop apps, the MCP and Subsonic servers' settings and status and the Discogs token, with their live reads, records and calls. The open library's handle gives the apps the settings object through `settings()` |
-| bae-bridge-sync | interface: the apps | the sync status, the activity indicator, the Activity panel's Uploading, Pinning and Moving to This Mac lines apart from their progress bars, pausing uploads and limiting transfers to unmetered networks, retrying and reconnecting sync, cancelling a release's transfer, the copy reset, and setting up and signing in to the library's storage, each storage setup with the stream of its steps, with their records. The open library's handle gives the apps the sync object through `sync()` |
+| bae-bridge-sync | interface: the apps | the sync status, the activity indicator, the Activity panel's Uploading, Pinning and Moving to This Mac lines apart from their progress bars, its Downloading metadata line, pausing uploads and limiting transfers to unmetered networks, retrying and reconnecting sync, cancelling a release's transfer, the copy reset, and setting up and signing in to the library's storage, each storage setup with the stream of its steps, with their records. The open library's handle gives the apps the sync object through `sync()` |
 | bae-bridge-transfers | interface: the apps | the Storage Manager, the phones' Releases page, the download queue, the transfer queues, saves and exports, and the progress of each transfer, with their live reads, records and actions. The open library's handle gives the apps the transfers object through `transfers()` |
 | bae-app-desktop | composition root of the desktop apps | the root that opens a library through bae-app-base, starts the MCP and Subsonic servers over it and stops them before it closes or removes the library, and the servers' settings, secrets and status: their settings read through the library manager and written through the preferences row, and their secrets through bae-preferences |
 | bae-subsonic | interface: Subsonic clients | the Subsonic server, with its own reads over the domains' fragments; its `stream` and `getCoverArt` serve through bae-audio-http |
@@ -12881,7 +12907,8 @@ Beside them, device-local tables:
 |---|---|
 | `person_shown_as` | artist, keyed by the artist: the artist it shows as (§2.3) |
 | `label_shown_as` | label, keyed by the label: the label it shows as (§2.3) |
-| `person_download_queue` | a person whose data this device is still to download, keyed by the person, with when they were queued, which with the id orders the queue through an index (§2.3, *A person's data*). Owned by the records domain |
+| `person_download_queue` | a person whose data this device is still to download, keyed by the person, with when they were queued, which with the id orders the queue through an index, when bae is to ask about them again, and whether MusicBrainz keeps them waiting (§2.3, *A person's data*). Owned by the records domain |
+| `person_download_batch` | person bae has had to download data for since none was left, keyed by the person, which the Activity panel's Downloading metadata line counts (§6.4). Owned by the records domain |
 | `person_download_parts` | a part of a queued person's data that a download on this device gave them, keyed by the person, the part (picture, bio, links or name) and the part's language or folded name (§2.3, *A person's data*). Owned by the records domain |
 | `release_storage` | release, keyed by the release: its files' count and size, whether they are uploaded, how many of them this device keeps pinned and whole, how many wait in this device's upload queue and the place of the first, the name of the file whose original failed a move of it, with the text of the error behind that failure when coven kept it, and the name of the file whose missing original a move of it waits for, each from the move's pending record, and the other device that the album and release views name as holding its audio (§4.2) |
 | `name_sort` | one row: the language this device orders names in (`und`, the root order, until the app sets one) and the version of the collation data every stored name key was written with (§2.1) |

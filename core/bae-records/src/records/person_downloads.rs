@@ -9,6 +9,8 @@
 //! source kept something back from, or that failed, waits out a backoff that
 //! doubles each time, on the clock it is given, while the others go on.
 //! Opening the library asks again at once, as does opening the person's page.
+//! Nobody is asked about while the device has no usable network. The queue
+//! records each wait, which the Activity panel shows.
 
 use super::person_download_queue::{QueuedDownload, Turn};
 use super::Records;
@@ -20,9 +22,10 @@ use bae_store::live_results::LiveResults;
 use bae_store::DbError;
 use bae_util::retry::RetryPolicy;
 use bae_util::task_failure::caught;
+use bae_util::timestamp::StoredTimestamp as _;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 use tokio::sync::{mpsc, watch};
 use tokio_util::sync::CancellationToken;
 
@@ -58,6 +61,10 @@ pub trait DownloadSources: Send + Sync {
     /// Say which of the downloads' work a person awaits now, so that the
     /// catalogs admit its calls ahead of the others'.
     fn await_work(&self, works: &BTreeSet<CallWork>);
+
+    /// Return once MusicBrainz keeps a call of `work` waiting by turning
+    /// everyone away, with `waiting`, or once it no longer does, without.
+    async fn musicbrainz_held_up(&self, work: CallWork, waiting: bool);
 }
 
 /// What someone looks at now, each by the key of the guard that says so. The
@@ -139,9 +146,10 @@ pub struct PersonDownloads {
 
 impl PersonDownloads {
     /// Start downloading on `runtime`, until `closing` is cancelled or
-    /// [`Self::close`] ends it. The downloads ask through `sources`, fetch
-    /// pictures through `images` and wait on `clock` before another try.
-    pub fn start(
+    /// [`Self::close`] ends it, once the waits the last opening left are
+    /// gone. The downloads ask through `sources`, fetch pictures through
+    /// `images` and wait on `clock` before another try.
+    pub async fn start(
         records: Records,
         sources: Arc<dyn DownloadSources>,
         images: Arc<dyn PictureImages>,
@@ -149,7 +157,8 @@ impl PersonDownloads {
         clock: coven::ClockRef,
         runtime: tokio::runtime::Handle,
         closing: CancellationToken,
-    ) -> Self {
+    ) -> Result<Self, DbError> {
+        records.forget_download_waits().await?;
         let looked_at = watch::Sender::new(LookedAt::default());
         let (opened, opens) = mpsc::unbounded_channel();
         let tasks = OwnedTasks::new(diagnostics.clone(), runtime, closing);
@@ -158,7 +167,9 @@ impl PersonDownloads {
             opens,
             unqueued: HashMap::new(),
             stop: tasks.stop_token(),
-            retries: HashMap::new(),
+            failures: HashMap::new(),
+            stalls: 0,
+            online: true,
             records,
             sources,
             images,
@@ -171,7 +182,7 @@ impl PersonDownloads {
         tasks
             .spawn_to_end("download people's data", worker.run(), |_| {})
             .expect("downloads being started have not closed");
-        Self { looked_at, opened, tasks }
+        Ok(Self { looked_at, opened, tasks })
     }
 
     /// A guard for one view of a release's details, which names no release
@@ -213,20 +224,25 @@ impl PersonDownloads {
     }
 }
 
-/// The wait before a person is asked about again.
+/// The wait before a person the queue could not be given is given to it again.
 struct Retry {
     failures: u32,
     /// When the wait ends, by the clock's `elapsed`.
     due: Duration,
 }
 
-/// The newest entry of the queue, followed to learn of a person to download.
-type Queue =
-    LiveResults<coven::ReconfigurableLiveQuery<Vec<String>, Option<(String, i64)>, DbError>>;
+/// The newest entry of the queue to ask about now, followed to learn of a
+/// person to download.
+type Queue = LiveResults<coven::LiveQuery<Option<(String, i64)>, DbError>>;
+
+/// Whether the device has a usable network.
+type Network = LiveResults<coven::LiveQuery<Option<bool>, DbError>>;
 
 /// What one download came to.
 enum Fetch {
     Done(Result<Result<FetchedPerson, DownloadError>, coven::task::Bug>),
+    /// The queue did not take whether MusicBrainz keeps the download waiting.
+    Unrecorded(DbError),
     /// The library is closing.
     Closing,
     /// A person someone awaits comes first now.
@@ -263,41 +279,75 @@ struct Worker {
     /// with the backoff of a write that failed.
     unqueued: HashMap<String, Option<Retry>>,
     stop: CancellationToken,
-    /// Each person waiting out a backoff, by the id they show as.
-    retries: HashMap<String, Retry>,
+    /// How many times in a row each person's download has failed, by the id
+    /// they show as, which sets how long they wait.
+    failures: HashMap<String, u32>,
+    /// How many reads and writes of the queue have failed since one turn last
+    /// went through, which sets how long the worker waits after the next.
+    stalls: u32,
+    /// Whether the device may have a usable network: false while coven says
+    /// it has none.
+    online: bool,
 }
 
 impl Worker {
     async fn run(mut self) {
         let store = self.records.store.clone();
-        let query = self.records.follow_download_queue();
-        let requests = query.requests();
-        let mut queue = store.results(query);
-        let mut followed = Vec::new();
+        let mut queue = store.results(self.records.follow_download_queue());
+        let mut network = store.results(bae_store::network::subscribe_network_usable(&store));
+        // The network's state comes before the first download, which would
+        // otherwise fail on a device that has none.
+        let first = tokio::select! {
+            () = self.stop.cancelled() => return,
+            first = network.next() => first,
+        };
+        let Some(first) = first else { return };
+        self.hear_network(first);
         while !self.stop.is_cancelled() {
-            // One reading of the clock says who waits in this turn and how
-            // long the turn waits, so a backoff that ends during it wakes it.
+            // One reading of the clock says which opened pages are queued in
+            // this turn and how long the turn waits, so a wait that ends during
+            // it wakes it.
             let now = self.clock.elapsed();
             let (pages, releases) = self.look(now).await;
-            let waiting = self.waiting(now);
-            if waiting != followed {
-                if requests.set(waiting.clone()).is_err() {
+            let retry = match self.end_due_retries().await {
+                Ok(retry) => retry,
+                Err(error) => {
+                    self.diagnostics.report_failure("end the waits that have passed", &error);
+                    if !self.stall().await {
+                        return;
+                    }
+                    continue;
+                }
+            };
+            if !self.online {
+                if !self.wait(&mut queue, &mut network, retry, now).await {
                     return;
                 }
-                followed = waiting.clone();
+                continue;
             }
-            match self.records.next_download(&pages, &releases, &waiting).await {
+            match self.records.next_download(&pages, &releases).await {
                 Ok(Some((download, turn))) => {
-                    self.download(download, turn != Turn::Queue, &mut queue).await;
+                    let awaited = turn != Turn::Queue;
+                    match self.download(download, awaited, &mut queue, &mut network).await {
+                        Ok(()) => self.stalls = 0,
+                        Err(error) => {
+                            self.diagnostics
+                                .report_failure("move a person to the queue's end", &error);
+                            if !self.stall().await {
+                                return;
+                            }
+                        }
+                    }
                 }
                 Ok(None) => {
-                    if !self.wait(&mut queue, now).await {
+                    self.stalls = 0;
+                    if !self.wait(&mut queue, &mut network, retry, now).await {
                         return;
                     }
                 }
                 Err(error) => {
                     self.diagnostics.report_failure("read the people to download", &error);
-                    if !self.wait(&mut queue, now).await {
+                    if !self.stall().await {
                         return;
                     }
                 }
@@ -330,7 +380,7 @@ impl Worker {
                     self.unqueued.remove(&person_id);
                     match shown {
                         Some(shown) => {
-                            self.retries.remove(&shown);
+                            self.failures.remove(&shown);
                         }
                         None => tracing::warn!(
                             "skipping the download for the open page of {person_id}, whom the \
@@ -355,30 +405,65 @@ impl Worker {
         Retry { failures, due: self.clock.elapsed() + RETRY.drawn_wait(failures) }
     }
 
-    /// The people waiting out a backoff at `now`, by id.
-    fn waiting(&self, now: Duration) -> Vec<String> {
-        let mut waiting: Vec<String> = self
-            .retries
-            .iter()
-            .filter(|(_, retry)| retry.due > now)
-            .map(|(id, _)| id.clone())
-            .collect();
-        waiting.sort_unstable();
-        waiting
+    /// Make the people whose backoff has passed people to ask about now, and
+    /// return when the soonest backoff left ends.
+    async fn end_due_retries(&mut self) -> Result<Option<i64>, DbError> {
+        let soonest = self.records.soonest_retry().await?;
+        let now = epoch_ms(self.clock.now());
+        if soonest.is_none_or(|at| at > now) {
+            return Ok(soonest);
+        }
+        self.records.end_due_retries(now).await?;
+        self.records.soonest_retry().await
     }
 
-    /// Wait until the queue, what someone looks at or a backoff that runs
-    /// past `now` may give the worker someone to download. False once the
-    /// worker has nothing more to wait for.
-    async fn wait(&mut self, queue: &mut Queue, now: Duration) -> bool {
-        let due = self
-            .retries
+    /// Wait on the clock before the next turn, after a read or a write of the
+    /// queue failed: the queue can't then say who waits or until when, so the
+    /// worker waits itself, longer after each failure. False once the library
+    /// is closing.
+    async fn stall(&mut self) -> bool {
+        self.stalls += 1;
+        let waited = self.clock.deadline(RETRY.drawn_wait(self.stalls));
+        tokio::select! {
+            () = self.stop.cancelled() => false,
+            () = waited => true,
+        }
+    }
+
+    /// Note what `network` says of the device's network; a failed read leaves
+    /// what was known.
+    fn hear_network(&mut self, network: Result<Option<bool>, DbError>) {
+        match network {
+            Ok(usable) => self.online = usable != Some(false),
+            Err(error) => self.diagnostics.report_failure("read the network's state", &error),
+        }
+    }
+
+    /// Wait until the queue, the network, what someone looks at, the backoff
+    /// that ends at `retry` or a wait for an opened page that runs past `now`
+    /// may give the worker someone to download. False once the worker has
+    /// nothing more to wait for.
+    async fn wait(
+        &mut self,
+        queue: &mut Queue,
+        network: &mut Network,
+        retry: Option<i64>,
+        now: Duration,
+    ) -> bool {
+        let retried = retry.map(|at| {
+            let left = at.saturating_sub(epoch_ms(self.clock.now()));
+            Duration::from_millis(u64::try_from(left).unwrap_or(0))
+        });
+        let queued_again = self
+            .unqueued
             .values()
-            .chain(self.unqueued.values().flatten())
+            .flatten()
             .map(|retry| retry.due)
             .filter(|due| *due > now)
-            .min();
-        let backoff = due.map(|due| self.clock.deadline(due.saturating_sub(self.clock.elapsed())));
+            .min()
+            .map(|due| due.saturating_sub(self.clock.elapsed()));
+        let backoff =
+            retried.into_iter().chain(queued_again).min().map(|left| self.clock.deadline(left));
         let backed_off = async {
             match backoff {
                 Some(backoff) => backoff.await,
@@ -388,34 +473,53 @@ impl Worker {
         tokio::select! {
             () = self.stop.cancelled() => false,
             event = queue.next() => event.is_some(),
+            usable = network.next() => match usable {
+                Some(usable) => {
+                    self.hear_network(usable);
+                    true
+                }
+                None => false,
+            },
             changed = self.looked_at.changed() => changed.is_ok(),
             () = backed_off => true,
         }
     }
 
-    /// Ask about `download`'s person and store what their sources give.
-    async fn download(&mut self, download: QueuedDownload, awaited: bool, queue: &mut Queue) {
+    /// Ask about `download`'s person and store what their sources give. An
+    /// error is the queue not taking the wait that holds a failed download
+    /// back.
+    async fn download(
+        &mut self,
+        download: QueuedDownload,
+        awaited: bool,
+        queue: &mut Queue,
+        network: &mut Network,
+    ) -> Result<(), DbError> {
         let work = self.sources.new_work();
         self.await_work(awaited.then_some(work));
-        let fetch = self.fetch(&download, work, awaited, queue).await;
+        let fetch = self.fetch(&download, work, awaited, queue, network).await;
         self.await_work(None);
-        let fetched = match fetch {
-            Fetch::Done(fetched) => fetched,
-            Fetch::Closing | Fetch::GiveWay => return,
-        };
-        let failed = match fetched {
-            Ok(Ok(fetched)) => {
-                let unanswered = fetched.unanswered;
-                match self.records.store_download(&download, fetched).await {
-                    Ok(()) => unanswered,
+        let failures = self.failures.get(&download.person_id).map_or(1, |failed| failed + 1);
+        // When the person is asked about again, should this download have
+        // failed.
+        let retry_at = epoch_ms(self.clock.now() + RETRY.drawn_wait(failures));
+        let (failed, written) = match fetch {
+            Fetch::Closing | Fetch::GiveWay => return Ok(()),
+            Fetch::Unrecorded(error) => {
+                self.diagnostics.report_failure("record a wait for MusicBrainz", &error);
+                (true, self.records.requeue_download(&download, retry_at).await)
+            }
+            Fetch::Done(Ok(Ok(fetched))) => {
+                let retry = fetched.unanswered.then_some(retry_at);
+                match self.records.store_download(&download, fetched, retry).await {
+                    Ok(()) => (retry.is_some(), Ok(())),
                     Err(error) => {
                         self.diagnostics.report_failure("store a person's data", &error);
-                        self.requeue(&download).await;
-                        true
+                        (true, self.records.requeue_download(&download, retry_at).await)
                     }
                 }
             }
-            Ok(Err(error)) => {
+            Fetch::Done(Ok(Err(error))) => {
                 match &error {
                     // A keychain the device can't read now: nothing of bae's
                     // is wrong, and the person waits.
@@ -427,31 +531,31 @@ impl Worker {
                         self.diagnostics.report_failure("ask about a person", error)
                     }
                 }
-                self.requeue(&download).await;
-                true
+                (true, self.records.requeue_download(&download, retry_at).await)
             }
-            Err(bug) => {
+            Fetch::Done(Err(bug)) => {
                 self.diagnostics.panicked(bug);
-                self.requeue(&download).await;
-                true
+                (true, self.records.requeue_download(&download, retry_at).await)
             }
         };
         if failed {
-            let retry = self.retry_after(self.retries.get(&download.person_id));
-            self.retries.insert(download.person_id, retry);
+            self.failures.insert(download.person_id, failures);
         } else {
-            self.retries.remove(&download.person_id);
+            self.failures.remove(&download.person_id);
         }
+        written
     }
 
     /// What the sources give `download`'s person, unless the library closes,
-    /// or a person someone awaits comes before them.
+    /// or a person someone awaits comes before them. Records meanwhile whether
+    /// MusicBrainz keeps the download waiting.
     async fn fetch(
         &mut self,
         download: &QueuedDownload,
         work: CallWork,
         mut awaited: bool,
         queue: &mut Queue,
+        network: &mut Network,
     ) -> Fetch {
         let asking = ask(
             self.sources.clone(),
@@ -463,11 +567,25 @@ impl Worker {
         // Boxed: the future holds every source's ask.
         let asking = caught("a person's download", Box::pin(asking));
         tokio::pin!(asking);
+        let sources = self.sources.clone();
+        let mut busy = false;
         loop {
             tokio::select! {
                 biased;
                 () = self.stop.cancelled() => return Fetch::Closing,
                 fetched = &mut asking => return Fetch::Done(fetched),
+                () = sources.musicbrainz_held_up(work, !busy) => {
+                    busy = !busy;
+                    let said = self.records.set_musicbrainz_busy(&download.queued_id, busy).await;
+                    if let Err(error) = said {
+                        return Fetch::Unrecorded(error);
+                    }
+                    continue;
+                }
+                Some(usable) = network.next() => {
+                    self.hear_network(usable);
+                    continue;
+                }
                 Some(_) = queue.next() => {}
                 Ok(()) = self.looked_at.changed() => {}
             }
@@ -475,6 +593,14 @@ impl Worker {
                 Ok(standing) => {
                     awaited = standing.awaited;
                     if standing.gives_way {
+                        if busy {
+                            let queued = &download.queued_id;
+                            if let Err(error) =
+                                self.records.set_musicbrainz_busy(queued, false).await
+                            {
+                                return Fetch::Unrecorded(error);
+                            }
+                        }
                         return Fetch::GiveWay;
                     }
                 }
@@ -490,8 +616,8 @@ impl Worker {
     async fn standing(&mut self, person_id: &str) -> Result<Standing, DbError> {
         let now = self.clock.elapsed();
         let (pages, releases) = self.look(now).await;
-        let waiting = self.waiting(now);
-        Ok(match self.records.next_download(&pages, &releases, &waiting).await? {
+        self.end_due_retries().await?;
+        Ok(match self.records.next_download(&pages, &releases).await? {
             Some((next, turn)) if next.person_id == person_id => {
                 Standing { awaited: turn != Turn::Queue, gives_way: false }
             }
@@ -513,12 +639,11 @@ impl Worker {
         let works: BTreeSet<CallWork> = work.into_iter().collect();
         self.sources.await_work(&works);
     }
+}
 
-    async fn requeue(&self, download: &QueuedDownload) {
-        if let Err(error) = self.records.requeue_download(download).await {
-            self.diagnostics.report_failure("move a person to the queue's end", &error);
-        }
-    }
+/// `at` in milliseconds since the Unix epoch.
+fn epoch_ms(at: SystemTime) -> i64 {
+    time::UtcDateTime::from(at).unix_timestamp_millis()
 }
 
 /// What the sources give `download`'s person, each call admitted as `class`.

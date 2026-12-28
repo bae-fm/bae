@@ -30,8 +30,9 @@ struct FakeAppHandleTests {
     func readsComeInTheOrderTheAppMadeThem() async throws {
         let handle = FakeAppHandle()
         let indicator = BridgeSyncIndicator(
-            moving: true,
+            spins: true,
             held: false,
+            metadataWaiting: false,
             failure: nil,
             fullDisk: nil
         )

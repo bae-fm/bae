@@ -12,7 +12,9 @@ use bae_bridge_shared::{
 use bae_store::live_query::LiveValues;
 
 use crate::types::{BridgeDownloadQueueActivity, BridgeSyncStatusSnapshot};
-use crate::{BridgeSyncIndicator, BridgeSyncing, BridgeUploadQueueActivity};
+use crate::{
+    BridgeMetadataActivity, BridgeSyncIndicator, BridgeSyncing, BridgeUploadQueueActivity,
+};
 
 pulled_read! {
     /// What sync is doing, what it waits on, and why a start failed.
@@ -65,6 +67,15 @@ pulled_read! {
         LiveValues<Option<BridgeDownloadQueueActivity>> => Option<BridgeDownloadQueueActivity>,
     converted by std::convert::identity,
     built by moving_to_this_device_line
+}
+
+pulled_read! {
+    /// The Activity panel's Downloading metadata line, none while nobody is
+    /// left to download.
+    DownloadingMetadataLineSubscription:
+        LiveValues<Option<BridgeMetadataActivity>> => Option<BridgeMetadataActivity>,
+    converted by std::convert::identity,
+    built by downloading_metadata_line
 }
 
 pulled_read! {

@@ -6,6 +6,7 @@ import fm.bae.app.data.SyncActivityStore
 import fm.bae.app.ui.activity.AndroidTransferLine
 import fm.bae.app.ui.activity.PausePinning
 import fm.bae.app.ui.activity.TransferBatch
+import fm.bae.app.ui.activity.TransferShare
 import fm.bae.fastvalues.LatestStream
 import org.junit.Test
 import uniffi.bae_bridge.BridgeActivityLine
@@ -57,7 +58,7 @@ private fun Line(
     val store = remember { SyncActivityStore(LatestStream.activityBars(mapOf(line to share))) }
     AndroidTransferLine(
         title = title,
-        batch = TransferBatch(count, store.bar(line)),
+        batch = TransferBatch(count, TransferShare.Followed(store.bar(line))),
         end = paused?.let { { PausePinning(paused = it, onClick = {}) } },
     )
 }

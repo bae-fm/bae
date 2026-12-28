@@ -6,10 +6,9 @@ import MacComponents
 import StorageManager
 import SwiftUI
 
-/// One transfer line: its words, at the end how many of its releases are
-/// done or what holds its queue back, then the button that pauses its queue,
-/// and under them a bar of its batch's bytes; a line with no bar of bytes
-/// shows the moving bar.
+/// One transfer line: its words, at the end how much of it is done or what
+/// it waits for, then the button that pauses its queue, and under them its
+/// bar.
 struct MacTransferLine: View {
     @CountsBody(MacTransferLine.self)
     private var countsBody
@@ -25,10 +24,21 @@ struct MacTransferLine: View {
         }
     }
 
+    /// What a line's bar shows.
+    enum Bar {
+        /// The share of a queue's batch of bytes, which the source gives now
+        /// and after each change.
+        case followed(LatestSource<Double>)
+        /// A share that changes only as the line's count does.
+        case share(Double)
+        /// The moving bar, of a line with no share to show.
+        case moving
+    }
+
     let title: String
     let count: String?
     let queue: Queue?
-    let bar: LatestSource<Double>?
+    let bar: Bar
 
     var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.related) {
@@ -50,11 +60,14 @@ struct MacTransferLine: View {
                     }
                 }
             }
-            if let bar {
-                ShareBar(share: bar)
+            switch bar {
+            case .followed(let source):
+                ShareBar(share: source)
                     .accessibilityLabel(title)
-            }
-            else {
+            case .share(let share):
+                ProgressTrackBar(progress: share)
+                    .accessibilityLabel(title)
+            case .moving:
                 ProgressTrackBar(progress: nil)
                     .accessibilityLabel(title)
             }

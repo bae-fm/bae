@@ -8,8 +8,9 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 use bae_gpui::{ActivityParts, GpuiActivityButton};
 use bae_gpui_bae_kit::{
     strings::DesktopTimeZone, BridgeActivityBar, BridgeActivityLine, BridgeDownloadQueueActivity,
-    BridgeError, BridgeErrorCategory, BridgeFastValue, BridgeFastValueChange, BridgeQueueWait,
-    BridgeSyncIndicator, BridgeTransferBatch, BridgeUploadQueueActivity, BridgeUploadQueueWait,
+    BridgeError, BridgeErrorCategory, BridgeFastValue, BridgeFastValueChange,
+    BridgeMetadataActivity, BridgeMetadataWait, BridgeQueueWait, BridgeSyncIndicator,
+    BridgeTransferBatch, BridgeUploadQueueActivity, BridgeUploadQueueWait,
 };
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, LaunchProblems, LibrarySessionHandle, PreparedLibrary,
@@ -159,8 +160,9 @@ impl Activity {
     fn indicator(&mut self, held: bool, failure: Option<BridgeError>) {
         self.push("Deliver the sync indicator", |sync| {
             sync.indicator.owe(Ok(BridgeSyncIndicator {
-                moving: false,
+                spins: false,
                 held,
+                metadata_waiting: false,
                 failure,
                 full_disk: None,
             }))
@@ -171,6 +173,24 @@ impl Activity {
     fn uploading(&mut self) {
         self.push("Deliver the Uploading line", |sync| {
             sync.uploading.owe(Ok(Some(uploads(false))))
+        });
+    }
+
+    /// Core's word while it downloads metadata, or while the downloads wait for `wait`: the
+    /// indicator and the Downloading metadata line, three of twelve people done.
+    fn metadata(&mut self, wait: Option<BridgeMetadataWait>) {
+        self.push("Deliver the sync indicator", |sync| {
+            sync.indicator.owe(Ok(BridgeSyncIndicator {
+                spins: wait.is_none(),
+                held: false,
+                metadata_waiting: wait.is_some(),
+                failure: None,
+                full_disk: None,
+            }))
+        });
+        self.push("Deliver the Downloading metadata line", |sync| {
+            let batch = BridgeTransferBatch { done: 3, total: 12 };
+            sync.metadata.owe(Ok(Some(BridgeMetadataActivity { batch, wait })))
         });
     }
 

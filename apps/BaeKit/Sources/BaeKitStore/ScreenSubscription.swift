@@ -296,6 +296,7 @@ extension SyncStatusSubscription: PulledSubscription {}
 extension SyncIndicatorSubscription: PulledSubscription {}
 extension SyncingSubscription: PulledSubscription {}
 extension UploadingLineSubscription: PulledSubscription {}
+extension DownloadingMetadataLineSubscription: PulledSubscription {}
 extension PinningLineSubscription: PulledSubscription {}
 extension MovingToThisDeviceLineSubscription: PulledSubscription {}
 extension MembersSubscription: PulledSubscription {}

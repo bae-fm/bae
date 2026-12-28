@@ -36,7 +36,8 @@ class ActivityBoardShots : BaeBoardShot() {
     @Test
     fun androidActivitySheetMoving() =
         shot("android.activity.sheet.moving") {
-            ActivityOverLibrary(activity = PreviewData.syncActivity(needsAttention = false), uploads = 0.43, pins = 0.3)
+            val activity = PreviewData.syncActivity(needsAttention = false).withMetadata()
+            ActivityOverLibrary(activity = activity, uploads = 0.43, pins = 0.3)
         }
 
     @Test
@@ -49,7 +50,7 @@ class ActivityBoardShots : BaeBoardShot() {
                 )
             val activity = unsentUploads.withFailure(signedOut)
             val words =
-                ActivityWords(failure = LocalContext.current.displayError(signedOut), fullDisk = null, uploadsWait = null, pinsWait = null)
+                noWords.copy(failure = LocalContext.current.displayError(signedOut))
             ActivityOverLibrary(activity = activity, words = words)
         }
 
@@ -72,7 +73,7 @@ class ActivityBoardShots : BaeBoardShot() {
                 }
             ActivityOverLibrary(
                 activity = paused,
-                words = ActivityWords(failure = null, fullDisk = null, uploadsWait = null, pinsWait = "Paused"),
+                words = noWords.copy(pinsWait = "Paused"),
             )
         }
 
@@ -96,7 +97,7 @@ private fun ActivityOverLibrary(
     activity: PreviewActivity?,
     uploads: Double = 0.0,
     pins: Double = 0.0,
-    words: ActivityWords = ActivityWords(failure = null, fullDisk = null, uploadsWait = null, pinsWait = null),
+    words: ActivityWords = noWords,
     error: DisplayError? = null,
     app: List<AppProblem> = emptyList(),
     dialog: DialogParts? = null,
@@ -119,7 +120,7 @@ private const val SIGN_IN_ERROR = "The sign-in settings file is missing.\nOAuthC
 private val unsentUploads =
     PreviewData.syncActivity(needsAttention = false).let {
         it.copy(
-            indicator = it.indicator.copy(moving = false),
+            indicator = it.indicator.copy(spins = false),
             lines =
                 it.lines.copy(
                     syncing = false,

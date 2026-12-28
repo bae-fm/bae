@@ -14,6 +14,7 @@ import fm.bae.app.ui.activity.activityProblems
 import fm.bae.fastvalues.LatestStream
 import org.junit.Test
 import uniffi.bae_bridge.BridgeActivityLine
+import uniffi.bae_bridge_shared.BridgeMetadataWait
 import uniffi.bae_bridge_shared.BridgeQueueWait
 import uniffi.bae_bridge_sync.BridgeDownloadQueueActivity
 import uniffi.bae_bridge_sync.BridgeTransferBatch
@@ -49,7 +50,20 @@ class AndroidActivityShots : BaeBoardShot() {
             ActivityContent(
                 activity = paused,
                 pins = 0.3,
-                words = ActivityWords(failure = null, fullDisk = null, uploadsWait = null, pinsWait = "Paused"),
+                words = noWords.copy(pinsWait = "Paused"),
+            )
+        }
+
+    @Test
+    fun androidComponentActivityMetadata() =
+        component("android.component.activity.metadata") { ActivityContent(activity = idleActivity.withMetadata()) }
+
+    @Test
+    fun androidComponentActivityMetadataWaits() =
+        component("android.component.activity.metadata-waits") {
+            ActivityContent(
+                activity = idleActivity.withMetadata(wait = BridgeMetadataWait.MusicBrainzBusy),
+                words = noWords.copy(metadataWait = "MusicBrainz is busy"),
             )
         }
 
@@ -64,13 +78,7 @@ class AndroidActivityShots : BaeBoardShot() {
         component("android.component.activity.sync-needs-you") {
             ActivityContent(
                 activity = PreviewData.syncActivity(needsAttention = true),
-                words =
-                    ActivityWords(
-                        failure = DisplayError("Sync cannot send a change."),
-                        fullDisk = null,
-                        uploadsWait = null,
-                        pinsWait = null,
-                    ),
+                words = noWords.copy(failure = DisplayError("Sync cannot send a change.")),
             )
         }
 
@@ -86,7 +94,7 @@ internal fun ActivityContent(
     activity: PreviewActivity?,
     uploads: Double = 0.0,
     pins: Double = 0.0,
-    words: ActivityWords = ActivityWords(failure = null, fullDisk = null, uploadsWait = null, pinsWait = null),
+    words: ActivityWords = noWords,
     error: DisplayError? = null,
     app: List<AppProblem> = emptyList(),
 ) {
@@ -104,7 +112,7 @@ internal fun ActivityContent(
     AndroidActivity(
         problems = activityProblems(app, activity?.indicator, error, emptySet()),
         app = app,
-        lines = activity?.lines ?: TransferLines(syncing = false, uploads = null, pins = null),
+        lines = activity?.lines ?: TransferLines(syncing = false, uploads = null, pins = null, metadata = null),
         words = words,
         error = error,
         bar = store::bar,
@@ -115,6 +123,9 @@ internal fun ActivityContent(
         onSetDownloadsPaused = {},
     )
 }
+
+/** The words of an activity with nothing failing and nothing waiting. */
+internal val noWords = ActivityWords(failure = null, fullDisk = null, uploadsWait = null, pinsWait = null, metadataWait = null)
 
 /** The problem a screen reported, which the preview's row draws as a quiet danger notice with its dismiss button. */
 internal val screenProblem =

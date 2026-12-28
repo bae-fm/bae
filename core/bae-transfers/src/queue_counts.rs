@@ -31,15 +31,6 @@ coven::fragment!(
 "#
 );
 
-// Whether coven says the device has a usable network: one row, NULL where
-// nothing tells.
-coven::fragment!(
-    NetworkUsable { network_usable: Option<bool> },
-    r#"
-    SELECT (SELECT usable FROM coven_network) AS network_usable
-"#
-);
-
 // What the download queue is doing: whether it holds an entry waiting or
 // running, the release it runs, whether the person paused it, and what holds
 // it back.
@@ -114,7 +105,7 @@ coven::fragment!(
                 WHEN network.network_usable = 0 THEN 'offline'
            END AS download_wait
     FROM @crate::queue_counts::QueuePause AS pause
-    JOIN @crate::queue_counts::NetworkUsable AS network ON 1
+    JOIN @bae_records::records::network::NetworkUsable AS network ON 1
     WHERE pause.queue = 'download'
 "#
 );

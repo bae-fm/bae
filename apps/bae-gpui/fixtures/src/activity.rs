@@ -5,10 +5,10 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     BridgeActivityBar, BridgeActivityLine, BridgeCloudProvider, BridgeDownloadQueueActivity,
-    BridgeError, BridgeErrorCategory, BridgeFastValue, BridgeFastValueChange, BridgeNotRunningTone,
-    BridgeOpenError, BridgeQueueWait, BridgeSubsonicNotRunning, BridgeSubsonicStatus,
-    BridgeSubsonicView, BridgeSyncIndicator, BridgeSyncing, BridgeTransferBatch,
-    BridgeUploadQueueActivity, BridgeUploadQueueWait,
+    BridgeError, BridgeErrorCategory, BridgeFastValue, BridgeFastValueChange,
+    BridgeMetadataActivity, BridgeNotRunningTone, BridgeOpenError, BridgeQueueWait,
+    BridgeSubsonicNotRunning, BridgeSubsonicStatus, BridgeSubsonicView, BridgeSyncIndicator,
+    BridgeSyncing, BridgeTransferBatch, BridgeUploadQueueActivity, BridgeUploadQueueWait,
 };
 use bae_gpui_bae_kit_services::LaunchProblems;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, FakeSync};
@@ -54,13 +54,16 @@ pub fn subsonic_not_running() -> FakeBridgeHost {
     FakeBridgeHost::with_library(library)
 }
 
-/// Sync runs, and one release uploads, one downloads to stay and one moves to this device.
+/// Sync runs, one release uploads, one downloads to stay and one moves to this device, and bae
+/// downloads metadata, three of twelve people done.
 pub fn moving(sync: &FakeSync) {
     say(sync, true, false, None);
     sync.syncing.owe(Ok(BridgeSyncing { syncing: true }));
     sync.uploading.owe(Ok(Some(uploads(1, 2, false))));
     sync.pinning.owe(Ok(Some(downloads(1, 3, false))));
     sync.moving.owe(Ok(Some(downloads(0, 1, false))));
+    let batch = BridgeTransferBatch { done: 3, total: 12 };
+    sync.metadata.owe(Ok(Some(BridgeMetadataActivity { batch, wait: None })));
 }
 
 /// Dropbox refuses sync, with three releases to upload.
@@ -103,8 +106,14 @@ fn failure(category: BridgeErrorCategory) -> BridgeError {
     BridgeError::diagnostic(category, "The fixture fails it")
 }
 
-fn say(sync: &FakeSync, moving: bool, held: bool, failure: Option<BridgeError>) {
-    sync.indicator.owe(Ok(BridgeSyncIndicator { moving, held, failure, full_disk: None }));
+fn say(sync: &FakeSync, spins: bool, held: bool, failure: Option<BridgeError>) {
+    sync.indicator.owe(Ok(BridgeSyncIndicator {
+        spins,
+        held,
+        metadata_waiting: false,
+        failure,
+        full_disk: None,
+    }));
 }
 
 fn uploads(done: u32, total: u32, paused: bool) -> BridgeUploadQueueActivity {

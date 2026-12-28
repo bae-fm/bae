@@ -215,7 +215,8 @@ pub async fn start_library_services(
         clock.clone(),
         runtime_handle.clone(),
         closing.child_token(),
-    );
+    )
+    .await?;
     // The import pipeline (scanning, transcoding, identify) is desktop-only.
     // Mobile is a sync/playback client, so its open library carries just the
     // library manager and the in-core player.

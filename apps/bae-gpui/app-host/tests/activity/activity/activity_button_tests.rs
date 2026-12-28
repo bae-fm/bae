@@ -1,8 +1,9 @@
 use std::time::Duration;
 
 use bae_gpui_bae_kit::{
-    BridgeActivityLine, BridgeError, BridgeErrorCategory, BridgeNotRunningTone, BridgeOpenError,
-    BridgeSubsonicNotRunning, BridgeSubsonicStatus, BridgeSubsonicView, BridgeSyncIndicator,
+    BridgeActivityLine, BridgeError, BridgeErrorCategory, BridgeMetadataWait, BridgeNotRunningTone,
+    BridgeOpenError, BridgeSubsonicNotRunning, BridgeSubsonicStatus, BridgeSubsonicView,
+    BridgeSyncIndicator,
 };
 use bae_gpui_components::GpuiProgressTrack;
 use bae_gpui_services::{load_error::LoadError, settings_navigation::SettingsPage};
@@ -51,6 +52,31 @@ async fn the_panel_leaves_with_the_button(_cx: &mut TestAppContext) {
     activity.open_panel();
     assert!(activity.shows("popover"));
     activity.indicator(false, None);
+    assert!(!activity.shows("popover"));
+    assert!(!activity.shows("activity-button"));
+    activity.finish();
+}
+
+#[gpui::test]
+async fn metadata_that_waits_keeps_the_open_panel_and_its_button(_cx: &mut TestAppContext) {
+    let mut activity = Activity::open(None).await;
+    activity.metadata(None);
+    activity.open_panel();
+    assert!(activity.words().contains(&"3 of 12 people".to_owned()));
+    assert!(activity.shows("activity-button-spinner"));
+
+    activity.metadata(Some(BridgeMetadataWait::MusicBrainzBusy));
+    let words = activity.words();
+    assert!(words.contains(&"Downloading metadata".to_owned()), "{words:?}");
+    assert!(words.contains(&"MusicBrainz is busy".to_owned()), "{words:?}");
+    assert!(activity.shows("popover"));
+    assert!(activity.shows("activity-button-pause"));
+    assert!(!activity.shows("activity-button-spinner"));
+
+    activity
+        .layers
+        .component
+        .counted(WorkBudget::discrete("Close the panel"), |window| window.shortcut("escape"));
     assert!(!activity.shows("popover"));
     assert!(!activity.shows("activity-button"));
     activity.finish();
@@ -272,8 +298,9 @@ async fn a_full_disk_opens_its_line_and_causes(_cx: &mut TestAppContext) {
     let full = BridgeError::diagnostic(BridgeErrorCategory::DiskFull, "os error 28");
     activity.push("Deliver the full disk", |sync| {
         sync.indicator.owe(Ok(BridgeSyncIndicator {
-            moving: false,
+            spins: false,
             held: false,
+            metadata_waiting: false,
             failure: None,
             full_disk: Some(full),
         }))

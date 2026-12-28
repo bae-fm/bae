@@ -63,6 +63,7 @@ extension WorkBudgets {
         .activity(.openSubsonicSettings): 0,
         .activity(.openProblem): 8,
         .activity(.lastTransferEnds): 24,
+        .activity(.metadataStartsWaiting): 5,
         .mainWindow(.saveLibraryRename): 0,
         .mainWindow(.playFromSidePauseAfterSave): 0,
         .mainWindow(.endSidePauseUnderRenameLibrary): 0,

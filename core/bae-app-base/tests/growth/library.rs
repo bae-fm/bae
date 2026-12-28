@@ -6,7 +6,7 @@ use crate::folders::{folders, Folders};
 use crate::playing;
 use crate::shared::Shares;
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
-use bae_catalogs::person_fill::{FilledMemberships, PersonFill};
+use bae_catalogs::person_fill::{FetchedPerson, FilledMemberships, PersonFill, PersonRecords};
 use bae_catalogs::person_sources::CatalogMembership;
 use bae_members::collections::{RatingTarget, Stars};
 use bae_members::profiles::Sharing;
@@ -158,6 +158,16 @@ impl GrownLibrary {
             records.get_people_for_album(long_release::MANY_CREDITS_ALBUM).await.unwrap();
         others.extend(long_release_people.into_iter().map(|credit| credit.artist.id));
         records.queue_people_for_test(&others).await;
+        // One of them waits to be asked about again, as a source that did not
+        // answer leaves a person.
+        let unanswered = FetchedPerson { unanswered: true, ..FetchedPerson::default() };
+        records
+            .store_download_for_test(
+                &bulk_library::artist_id(0),
+                PersonRecords::default(),
+                unanswered,
+            )
+            .await;
 
         let tracks: Vec<String> = (0..albums).map(bulk_library::track_id).collect();
         let profiles = bae_members::Profiles::new(store.clone(), coven::FileBudget::for_test());

@@ -47,6 +47,7 @@ pub struct FakeSync {
     pub uploading: Arc<PullQueue<Option<BridgeUploadQueueActivity>>>,
     pub pinning: Arc<PullQueue<Option<BridgeDownloadQueueActivity>>>,
     pub moving: Arc<PullQueue<Option<BridgeDownloadQueueActivity>>>,
+    pub metadata: Arc<PullQueue<Option<BridgeMetadataActivity>>>,
     pub bars: Arc<FakeStream<BridgeFastValueChange>>,
 }
 
@@ -78,8 +79,9 @@ impl FakeSync {
         status.owe(current_status.clone());
         let indicator = PullQueue::new(line, "subscribe_sync_indicator");
         indicator.owe(Ok(BridgeSyncIndicator {
-            moving: false,
+            spins: false,
             held: false,
+            metadata_waiting: false,
             failure: None,
             full_disk: None,
         }));
@@ -91,6 +93,8 @@ impl FakeSync {
         pinning.owe(Ok(None));
         let moving = PullQueue::new(line, "subscribe_moving_to_this_device_line");
         moving.owe(Ok(None));
+        let metadata = PullQueue::new(line, "subscribe_downloading_metadata_line");
+        metadata.owe(Ok(None));
         let bars = FakeStream::new(line, "feed_activity_bars");
         Self {
             line: line.clone(),
@@ -106,6 +110,7 @@ impl FakeSync {
             uploading,
             pinning,
             moving,
+            metadata,
             bars,
         }
     }
@@ -129,6 +134,7 @@ impl FakeSync {
             uploading: PulledValues::map(self.uploading.clone(), std::convert::identity),
             pinning: PulledValues::map(self.pinning.clone(), std::convert::identity),
             moving: PulledValues::map(self.moving.clone(), std::convert::identity),
+            metadata: PulledValues::map(self.metadata.clone(), std::convert::identity),
             bars: self.bars.clone(),
         }
     }

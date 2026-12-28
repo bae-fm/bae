@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.coreString
+import fm.bae.app.peopleDoneText
 import fm.bae.app.releasesDoneText
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeIcon
@@ -27,6 +28,7 @@ import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge.BridgeActivityLine
 import uniffi.bae_bridge_sync.BridgeDownloadQueueActivity
+import uniffi.bae_bridge_sync.BridgeMetadataActivity
 import uniffi.bae_bridge_sync.BridgeUploadQueueActivity
 
 /** What the Transfers section lists: each line is its own read, and a line shows while its read has a row. */
@@ -34,9 +36,10 @@ data class TransferLines(
     val syncing: Boolean,
     val uploads: BridgeUploadQueueActivity?,
     val pins: BridgeDownloadQueueActivity?,
+    val metadata: BridgeMetadataActivity?,
 ) {
-    /** The section shows: a pass is moving, or a line's batch holds a release. */
-    val shown: Boolean get() = syncing || uploads != null || pins != null
+    /** The section shows: a pass is moving, a queue's batch holds a release, or anyone is left to download. */
+    val shown: Boolean get() = syncing || uploads != null || pins != null || metadata != null
 }
 
 internal fun LazyListScope.transferRows(
@@ -64,7 +67,7 @@ internal fun LazyListScope.transferRows(
                 batch =
                     TransferBatch(
                         count = words.uploadsWait ?: context.releasesDoneText(uploads.batch),
-                        share = bar(BridgeActivityLine.UPLOADS),
+                        share = TransferShare.Followed(bar(BridgeActivityLine.UPLOADS)),
                     ),
             )
         }
@@ -78,23 +81,49 @@ internal fun LazyListScope.transferRows(
                 batch =
                     TransferBatch(
                         count = words.pinsWait ?: context.releasesDoneText(pins.batch),
-                        share = bar(BridgeActivityLine.PINS),
+                        share = TransferShare.Followed(bar(BridgeActivityLine.PINS)),
                     ),
                 modifier = Modifier.clickable(onClick = onOpenDownloads),
                 end = { PausePinning(paused = paused, onClick = { onSetDownloadsPaused(!paused) }) },
             )
         }
     }
+    lines.metadata?.let { metadata ->
+        item {
+            val context = LocalContext.current
+            val batch = metadata.batch
+            AndroidTransferLine(
+                title = context.coreString("core.activity.downloading_metadata"),
+                batch =
+                    TransferBatch(
+                        count = words.metadataWait ?: context.peopleDoneText(batch),
+                        share = TransferShare.Fixed(batch.done.toDouble() / batch.total.toDouble()),
+                    ),
+            )
+        }
+    }
 }
 
 /**
- * A transfer that moves a batch of releases: how many of them are done, or what holds its queue back, and
- * its [share] of the batch's bytes.
+ * A transfer with a batch: how much of it is done, or what it waits for, and the [share] its bar shows.
  */
 class TransferBatch(
     val count: String,
-    val share: LatestSource<Double>,
+    val share: TransferShare,
 )
+
+/** What fills a transfer line's bar. */
+sealed interface TransferShare {
+    /** The share of a queue's batch of bytes done, which [source], core's stream, fills. */
+    data class Followed(
+        val source: LatestSource<Double>,
+    ) : TransferShare
+
+    /** A share that changes only as the line's count does. */
+    data class Fixed(
+        val share: Double,
+    ) : TransferShare
+}
 
 /**
  * A transfer's line: its words, and at the end its [batch]'s count, then [end], and under them a bar of

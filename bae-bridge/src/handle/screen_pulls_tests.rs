@@ -43,7 +43,7 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
         pull_until(&handle, || Box::pin(counts.clone().next()), |_| true);
         let indicator = handle.sync().subscribe_sync_indicator();
         let quiet = pull_until(&handle, || Box::pin(indicator.clone().next()), |_| true);
-        assert!(!quiet.moving && !quiet.held, "{quiet:?}");
+        assert!(!quiet.spins && !quiet.held, "{quiet:?}");
         let uploading = handle.sync().subscribe_uploading_line();
         assert!(pull_until(&handle, || Box::pin(uploading.clone().next()), |_| true).is_none());
         let pinning = handle.sync().subscribe_pinning_line();

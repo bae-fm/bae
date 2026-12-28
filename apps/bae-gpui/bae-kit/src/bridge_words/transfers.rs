@@ -2,11 +2,11 @@ use std::borrow::Cow;
 
 use bae_bridge::BridgeActivityLine;
 use bae_bridge_shared::{
-    bridge_queue_wait_key, bridge_transfer_action_key, bridge_upload_queue_wait_key,
-    bridge_upload_step_key, BridgeCountLabel, BridgeQueueWait, BridgeReleaseStorageAction,
-    BridgeUploadQueueWait, BridgeUploadStep,
+    bridge_metadata_wait_key, bridge_queue_wait_key, bridge_transfer_action_key,
+    bridge_upload_queue_wait_key, bridge_upload_step_key, BridgeCountLabel, BridgeMetadataWait,
+    BridgeQueueWait, BridgeReleaseStorageAction, BridgeUploadQueueWait, BridgeUploadStep,
 };
-use bae_bridge_sync::BridgeTransferBatch;
+use bae_bridge_sync::{BridgeMetadataActivity, BridgeTransferBatch};
 use bae_bridge_transfers::{
     BridgeDownloadKind, BridgeDownloadOp, BridgeDownloadTransferProgress,
     BridgeMoveToThisDeviceProgress, BridgeOutputOp, BridgeQueuedRelease, BridgeUploadBar,
@@ -110,13 +110,48 @@ impl UploadQueueWaitText for BridgeUploadQueueWait {
     fn text(&self, strings: &Strings, zone: Option<&DesktopTimeZone>) -> String {
         let key = bridge_upload_queue_wait_key(self.clone());
         if let Self::Retrying { at_ms } = self {
-            return match zone.and_then(|zone| strings.clock_time(*at_ms, zone)) {
-                Some(clock) => strings.core(&key, &[("time", Argument::Text(&clock))]),
-                None => text!(strings, Core, "core.error.category.internal"),
-            }
-            .into_owned();
+            return retry_text(&key, *at_ms, strings, zone);
         }
         strings.core(&key, &[]).into_owned()
+    }
+}
+
+/// Core's retry line `key` with the clock time `at_ms` names, worded in `zone`, the device's,
+/// which is `None` when it could not be read.
+fn retry_text(key: &str, at_ms: i64, strings: &Strings, zone: Option<&DesktopTimeZone>) -> String {
+    match zone.and_then(|zone| strings.clock_time(at_ms, zone)) {
+        Some(clock) => strings.core(key, &[("time", Argument::Text(&clock))]),
+        None => text!(strings, Core, "core.error.category.internal"),
+    }
+    .into_owned()
+}
+
+pub trait MetadataActivityText {
+    /// What the Downloading metadata line says at its end: what the downloads wait for, else how
+    /// many people are done. A retry's time is worded in `zone`, as an upload's.
+    fn count_text(&self, strings: &Strings, zone: Option<&DesktopTimeZone>) -> String;
+
+    /// The share of the batch's people done, which the line's bar shows.
+    fn share(&self) -> f32;
+}
+
+impl MetadataActivityText for BridgeMetadataActivity {
+    fn count_text(&self, strings: &Strings, zone: Option<&DesktopTimeZone>) -> String {
+        let Some(wait) = self.wait else {
+            let (done, total) = (self.batch.done, self.batch.total);
+            return text!(strings, Core, "core.activity.metadata_people", done, total).into_owned();
+        };
+        let key = bridge_metadata_wait_key(wait);
+        match wait {
+            BridgeMetadataWait::Retrying { at_ms } => retry_text(&key, at_ms, strings, zone),
+            BridgeMetadataWait::Offline | BridgeMetadataWait::MusicBrainzBusy => {
+                strings.core(&key, &[]).into_owned()
+            }
+        }
+    }
+
+    fn share(&self) -> f32 {
+        self.batch.done as f32 / self.batch.total as f32
     }
 }
 

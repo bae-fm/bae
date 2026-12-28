@@ -18,4 +18,7 @@ enum ActivityInteraction: Hashable, Sendable {
     case openProblem
     /// The last transfer ends, and the button leaves with its open panel.
     case lastTransferEnds
+    /// Core's downloads of metadata start to wait, and the open panel says
+    /// for what.
+    case metadataStartsWaiting
 }

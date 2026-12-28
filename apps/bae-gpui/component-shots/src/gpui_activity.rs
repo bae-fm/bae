@@ -4,8 +4,9 @@ use bae_gpui::{activity_problems, ActivityParts, GpuiActivity};
 use bae_gpui_bae_kit::{
     diagnostics::BugReports, BridgeActivityBar, BridgeActivityLine, BridgeCloudProvider,
     BridgeDownloadQueueActivity, BridgeError, BridgeErrorCategory, BridgeFastValue,
-    BridgeFastValueChange, BridgeQueueWait, BridgeSyncIndicator, BridgeTransferBatch,
-    BridgeUploadQueueActivity, BridgeUploadQueueWait, RecordingBugReporter,
+    BridgeFastValueChange, BridgeMetadataActivity, BridgeMetadataWait, BridgeQueueWait,
+    BridgeSyncIndicator, BridgeTransferBatch, BridgeUploadQueueActivity, BridgeUploadQueueWait,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{LaunchProblems, SyncActivityRead, SyncActivityStore};
 use bae_gpui_bae_kit_store::LatestFeed;
@@ -22,13 +23,19 @@ use crate::{
     scenes::{component, preview, ComponentDraw},
 };
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 7] = [
     component("gpui.component.activity.up-to-date", |window, cx| {
         draw(|_, _| {}, UPLOADS_SHARE, window, cx)
     }),
     component("gpui.component.activity.transfers", |window, cx| draw(transfers, 0.43, window, cx)),
     component("gpui.component.activity.queues-held", |window, cx| {
         draw(queues_held, UPLOADS_SHARE, window, cx)
+    }),
+    component("gpui.component.activity.metadata", |window, cx| {
+        draw(metadata, UPLOADS_SHARE, window, cx)
+    }),
+    component("gpui.component.activity.metadata-waits", |window, cx| {
+        draw(metadata_waits, UPLOADS_SHARE, window, cx)
     }),
     component("gpui.component.activity.status-unknown", |window, cx| {
         draw(status_unknown, UPLOADS_SHARE, window, cx)
@@ -127,6 +134,17 @@ fn queues_held(activity: &SyncActivityStore, cx: &mut App) {
     activity.apply_moving_to_this_device(Some(held(batch(0, 1))), cx);
 }
 
+fn metadata(activity: &SyncActivityStore, cx: &mut App) {
+    let line = BridgeMetadataActivity { batch: batch(3, 12), wait: None };
+    activity.apply_metadata(Some(line), cx);
+}
+
+fn metadata_waits(activity: &SyncActivityStore, cx: &mut App) {
+    let wait = Some(BridgeMetadataWait::MusicBrainzBusy);
+    let line = BridgeMetadataActivity { batch: batch(3, 12), wait };
+    activity.apply_metadata(Some(line), cx);
+}
+
 fn status_unknown(activity: &SyncActivityStore, cx: &mut App) {
     let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "the read failed");
     activity.fail(error, SyncActivityRead::Indicator, cx);
@@ -136,7 +154,13 @@ fn sync_needs_you(activity: &SyncActivityStore, cx: &mut App) {
     let category = BridgeErrorCategory::SignedOut { provider: BridgeCloudProvider::Dropbox };
     let failure = Some(BridgeError::diagnostic(category, "the token was revoked"));
     activity.apply_indicator(
-        BridgeSyncIndicator { moving: false, held: false, failure, full_disk: None },
+        BridgeSyncIndicator {
+            spins: false,
+            held: false,
+            metadata_waiting: false,
+            failure,
+            full_disk: None,
+        },
         cx,
     );
     activity.apply_syncing(true, cx);
