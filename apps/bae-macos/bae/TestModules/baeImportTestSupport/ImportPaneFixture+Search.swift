@@ -22,19 +22,27 @@ extension ImportPaneFixture {
     /// The fake's search answers each query with the manual search fixture's
     /// sources and releases.
     static func answerSearch(_ fake: FakeImport) {
-        fake.candidateSearch.answer.change {
-            $0 = { query in
-                FakeCandidateSearch.Answer(
-                    head: BridgeTypedSearchHead(
-                        query: query,
-                        unusableBarcode: nil,
-                        status: .found
-                    ),
-                    sources: PreviewData.manualSearchRun.sources,
-                    groups: PreviewData.manualSearchRun.groups
-                )
-            }
-        }
+        fake.candidateSearch.answer.change { $0 = { found($0) } }
+    }
+
+    /// The fake keeps a search of `query` from before, so that a search lists
+    /// its releases as it opens.
+    static func keepSearch(_ fake: FakeImport) {
+        fake.candidateSearch.earlier.change { $0 = found(query) }
+    }
+
+    private nonisolated static func found(_ query: BridgeSearchQuery)
+        -> FakeCandidateSearch.Answer
+    {
+        FakeCandidateSearch.Answer(
+            head: BridgeTypedSearchHead(
+                query: query,
+                unusableBarcode: nil,
+                status: .found
+            ),
+            sources: PreviewData.manualSearchRun.sources,
+            groups: PreviewData.manualSearchRun.groups
+        )
     }
 
     /// Opens Search, types the query's artist and waits until the form

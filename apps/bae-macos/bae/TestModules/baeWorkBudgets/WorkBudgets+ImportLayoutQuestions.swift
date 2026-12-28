@@ -189,6 +189,10 @@ extension WorkBudgets {
         // The selection's pane becomes the folder's pane, all of it new.
         .importPane(.refuseSelectionImportOverPendingUnlink): 914,
         .importPane(.refuseListCommandOverTypedTitle): 0,
+        // The pane of the folder picked last becomes the command's folder's
+        // pane, all of it new.
+        .importPane(.refuseSkippedFolderTitleAgain): 562,
+        .importPane(.refuseSeparatedFolderTitleAgain): 918,
         .importPane(.writeTitleRetypedDuringListAction): 0,
         .importPane(.refuseImportOverStoppedListCommand): 0,
         // The selection's pane becomes the folder's pane, all of it new.

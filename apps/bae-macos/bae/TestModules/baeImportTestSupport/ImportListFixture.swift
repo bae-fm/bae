@@ -65,12 +65,16 @@ enum ImportListFixture {
         people: FakePeopleState? = nil,
         pictureBytes: Data? = nil,
         albumPages: [FakeAlbumPage] = [],
+        gallery: (
+            @Sendable (BridgeReleaseGalleryRequest) -> BridgeReleaseGallery
+        )? = nil,
         prepare: (FakeImport) -> Void = { _ in }
     ) -> FakeAppHandle {
         let handle = FakeAppHandle(
             albumRows: albumPages.map(\.appearance),
             albumPages: albumPages,
             people: people,
+            gallery: gallery,
             pictureBytes: pictureBytes
         )
         handle.fakeImport.folders.change {

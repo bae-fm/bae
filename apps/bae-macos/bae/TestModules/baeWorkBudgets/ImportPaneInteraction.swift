@@ -148,6 +148,12 @@ enum ImportPaneInteraction: Hashable {
     /// Core's refusal of the focused field's text, which a command of another
     /// folder's row waited for.
     case refuseListCommandOverTypedTitle
+    /// Core refuses a folder's title again, sent by *Skip* from that folder's
+    /// row, after the person picked another folder, so the pane shows the
+    /// skipped folder and an alert says why.
+    case refuseSkippedFolderTitleAgain
+    /// The same for *Keep as separate releases*.
+    case refuseSeparatedFolderTitleAgain
     /// Core's answer to a title, then to the list's command, after which the
     /// title typed again is sent.
     case writeTitleRetypedDuringListAction

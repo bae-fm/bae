@@ -232,6 +232,89 @@ extension StorageManagerListTests {
         }
     }
 
+    @Test("A release that arrives above after a sort moves no row")
+    func aReleaseThatArrivesAboveAfterASortMovesNoRow() async throws {
+        let rows = StorageManagerFixture.longList
+        try await StorageManagerFixture.open(rows: rows) { run, table in
+            // The releases are of one size, so they stay in their titles'
+            // order.
+            try HostedInput.click(headingTitled: "Size", in: table)
+            try await run.settled()
+            let top = try Self.shownRow(0, of: table, in: run)
+            #expect(top.words == ["Album 001"])
+
+            run.app.handle.fakeTransfers.storage.list.deliverRows(
+                [Self.releaseAboveTheList] + rows
+            )
+            try await run.settled("the release to arrive") {
+                table.numberOfRows == 201
+            }
+
+            let moved = try Self.shownRow(1, of: table, in: run)
+            #expect(moved.words == top.words)
+            #expect(moved.frame == top.frame)
+        }
+    }
+
+    @Test("At the list's end, rows that answer before their count move no row")
+    func storageRowsAheadOfTheirCountMoveNoRowAtTheEnd() async throws {
+        let rows = StorageManagerFixture.longList
+        try await StorageManagerFixture.open(rows: rows) { run, table in
+            let scroll = try #require(table.enclosingScrollView)
+            try await scroll.wheel(
+                to: table.frame.height - scroll.contentView.bounds.height
+            )
+            try await run.settled()
+            let before = try Self.rowsInView(of: table, in: run)
+            #expect(before.words.last == ["Album 200"])
+
+            let count = "TransfersListCountSubscription"
+            run.app.line.hold(read: count)
+            run.app.handle.fakeTransfers.storage.list.deliverRows(
+                [Self.releaseAboveTheList] + rows
+            )
+            try await run.settled("the rows to arrive")
+            #expect(try Self.rowsInView(of: table, in: run) == before)
+
+            run.app.line.release(call: count)
+            try await run.settled("the count to arrive") {
+                table.numberOfRows == 201
+            }
+            #expect(try Self.rowsInView(of: table, in: run) == before)
+        }
+    }
+
+    /// A release whose title sorts above those of the long list.
+    private static var releaseAboveTheList: BridgeStorageRow {
+        PreviewData.storageRow(
+            index: 201,
+            title: "Album 000",
+            artist: "Artist",
+            status: .onOneDevice,
+            actions: [.upload]
+        )
+    }
+
+    /// The words and the frames of the rows that the table shows, top to
+    /// bottom.
+    private struct RowsInView: Equatable {
+        var words: [[String]]
+        var frames: [NSRect]
+    }
+
+    private static func rowsInView(
+        of table: StorageTable,
+        in run: HarnessWindow
+    ) throws -> RowsInView {
+        let range = table.rows(in: table.uncoveredRect)
+        let shown = try (range.location..<NSMaxRange(range))
+            .map { try shownRow($0, of: table, in: run) }
+        return RowsInView(
+            words: shown.map(\.words),
+            frames: shown.map(\.frame)
+        )
+    }
+
     /// The words that the release cell of `row` shows, which the table has a
     /// view for, and the row's frame in the window.
     private static func shownRow(

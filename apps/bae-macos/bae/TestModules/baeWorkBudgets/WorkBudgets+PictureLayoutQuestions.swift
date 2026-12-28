@@ -25,6 +25,8 @@ extension WorkBudgets {
         .lightbox(.pressSpace): 0,
         // A resized window lays out the stage and the caption again.
         .lightbox(.resizeWindow): 14,
+        // The picture gives way to the notice that says why, all of it new.
+        .lightbox(.failAtANewSize): 54,
         .lightbox(.resizeZoomedWindow): 14,
         .lightbox(.zoomAndDragUnreadPicture): 0,
         .lightbox(.zoomBeforeTiles): 0,

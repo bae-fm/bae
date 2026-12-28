@@ -673,6 +673,31 @@ extension PaginatedListTests {
         list.cancel()
     }
 
+    @MainActor
+    @Test("the list sums how far core moved its top row")
+    func theListSumsHowFarCoreMovedItsTopRow() async throws {
+        let probe = ProbeList(ids(0...199))
+        let list = try await open(probe)
+        let view = try #require(probe.views.first)
+        list.showTopRow(0, kept: true)
+
+        probe.deliver(
+            ListViewDelivery(start: 0, rows: [], topRowMovedBy: 3),
+            to: view
+        )
+        try await Wait.until { list.topRowMovedBy == 3 }
+        list.showTopRow(3, kept: true)
+        #expect(list.topRowMovedBy == 3)
+
+        probe.deliver(
+            ListViewDelivery(start: 0, rows: [], topRowMovedBy: -1),
+            to: view
+        )
+        try await Wait.until { list.topRowMovedBy == 2 }
+        #expect(list.topPosition == 2)
+        list.cancel()
+    }
+
     /// Core's move is of the row it followed when it read, and the screen may
     /// have named a row above that one since.
     @MainActor

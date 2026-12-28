@@ -270,6 +270,26 @@ struct MacLightboxTests {
         }
     }
 
+    @Test("A picture that fails at a new size says why")
+    func aPictureThatFailsAtANewSizeSaysWhy() async throws {
+        try await LightboxStage.open(
+            pixels: CGSize(width: 2048, height: 2048)
+        ) { stage in
+            stage.handle.seedReleaseImageFailure(Self.busy)
+
+            try await stage.component.interact(
+                .lightbox(.failAtANewSize),
+                callNames: ["fetchReleaseImageBytes"]
+            ) {
+                stage.window.setContentSize(NSSize(width: 1000, height: 750))
+            }
+
+            try #expect(stage.says("Could not load the image"))
+            try #expect(stage.says("Retry"))
+            #expect(stage.zoomIfShown == nil)
+        }
+    }
+
     @Test("Space leaves the lightbox open")
     func spaceOnTheLightboxLeavesItOpen() async throws {
         try await LightboxStage.open(Self.pair) { stage in

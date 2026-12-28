@@ -105,6 +105,74 @@ extension SaveAsSettingsInteractionTests {
         }
     }
 
+    @Test("A taken name typed while a rename runs stays in its field")
+    func aTakenNameTypedWhileARenameRunsStaysInItsField() async throws {
+        try await SettingsInteractionWindow.open(.saveAs, seed: twoFormats) {
+            settings in
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("FLAC", in: settings)
+                settings.app.line.hold(call: "renameSavePreset")
+                for name in ["Car FLAC", "MP3"] {
+                    try await type(name, into: sheet, in: settings)
+                    try await pressReturn(
+                        on: name,
+                        calls: [renameCall(name)],
+                        of: sheet,
+                        in: settings
+                    )
+                }
+
+                // The newer name cancels the older one, and core refuses it.
+                #expect(
+                    settings.app.line.handOnHeld(call: "renameSavePreset")
+                )
+                try await settings.settled()
+                settings.app.line.release(call: "renameSavePreset")
+
+                _ = try settings.screen.textField(showing: "MP3", in: sheet)
+                try settings.expectText(
+                    "Another format has this name.",
+                    in: sheet
+                )
+            }
+        }
+    }
+
+    @Test("A name sent while a rename runs is written after the window closes")
+    func aNameSentWhileARenameRunsIsWrittenAfterTheWindowCloses()
+        async throws
+    {
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("FLAC", in: settings)
+                settings.app.line.hold(call: "renameSavePreset")
+                for name in ["Car FLAC", "Car"] {
+                    try await type(name, into: sheet, in: settings)
+                    try await pressReturn(
+                        on: name,
+                        calls: [renameCall(name)],
+                        of: sheet,
+                        in: settings
+                    )
+                }
+
+                // The sheet covers the title bar's close button, so the window
+                // closes as the desktop closes it.
+                settings.window.close()
+                #expect(
+                    settings.app.line.handOnHeld(call: "renameSavePreset")
+                )
+                // A closed window has nothing to settle, so the test waits on
+                // what core stores.
+                try await Wait.until {
+                    settings.app.handle.fakeSettings.storedPreset("flac")?.name
+                        == "Car"
+                }
+                settings.app.line.release(call: "renameSavePreset")
+            }
+        }
+    }
+
     @Test("A read of the older name leaves the typed name in its field")
     func aReadOfTheOlderNameLeavesTheTypedNameInItsField() async throws {
         try await SettingsInteractionWindow.open(.saveAs) { settings in

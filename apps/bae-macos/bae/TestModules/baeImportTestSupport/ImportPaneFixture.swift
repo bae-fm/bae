@@ -140,6 +140,9 @@ enum ImportPaneFixture {
         offers: [BridgeSelectionOffer] = [],
         people: FakePeopleState? = nil,
         pictureBytes: Data? = nil,
+        gallery: (
+            @Sendable (BridgeReleaseGalleryRequest) -> BridgeReleaseGallery
+        )? = nil,
         prepare: (FakeImport) -> Void = { _ in }
     ) -> FakeAppHandle {
         ImportListFixture.handle(
@@ -147,7 +150,8 @@ enum ImportPaneFixture {
                 rows: [ImportListFixture.item(title, offers: offers)]
             ),
             people: people,
-            pictureBytes: pictureBytes
+            pictureBytes: pictureBytes,
+            gallery: gallery
         ) { fake in
             fake.list.selectionSummary.change {
                 $0 = { _ in
@@ -157,43 +161,6 @@ enum ImportPaneFixture {
             fake.candidates.candidates.change { $0 = [key: candidate] }
             prepare(fake)
         }
-    }
-
-    /// The fixture's folder once imported into the album `album-1`, whose
-    /// release's editor opens, after failing once with `openFailure` when
-    /// given, and saves with `save`.
-    static func imported(
-        openFailure: BridgeError? = nil,
-        save: FakeReleaseEditing.Save? = nil
-    ) -> FakeAppHandle {
-        let releaseId = "release-1"
-        var candidate = ImportPaneFixture.candidate
-        candidate.head.importStatus = .complete(
-            release: BridgeImportedRelease(
-                releaseId: releaseId,
-                albumId: "album-1"
-            )
-        )
-        let handle = ImportPaneFixture.handle(candidate: candidate)
-        let preview = PreviewData.releaseEdit(trackCount: 2)
-        var opening = FakeReleaseEditSnapshot(
-            values: preview.values,
-            pressingOffers: PreviewData.pressingOffers
-        )
-        // Save is on from the start, with nothing to type first.
-        opening.changed = true
-        opening.head = preview.draft.head
-        handle.seedReleaseEditing(
-            FakeReleaseEditing(
-                line: handle.line,
-                releaseId: releaseId,
-                opening: opening,
-                change: { form, _ in form },
-                save: save,
-                openFailure: openFailure
-            )
-        )
-        return handle
     }
 
     /// Selects the folder's row and returns once its pane shows the draft.
@@ -313,6 +280,53 @@ enum ImportPaneFixture {
             list: { _ in answer },
             change: { _, _, _ in .init(opening: .top, left: []) }
         )
+    }
+}
+
+/// The fixture's folder once imported.
+extension ImportPaneFixture {
+    /// The fixture's folder once imported into the album `album-1`, whose
+    /// release's editor opens, after failing once with `openFailure` when
+    /// given, and saves with `save`. `gallery` answers the reads of the
+    /// release's pictures.
+    static func imported(
+        openFailure: BridgeError? = nil,
+        save: FakeReleaseEditing.Save? = nil,
+        gallery: (
+            @Sendable (BridgeReleaseGalleryRequest) -> BridgeReleaseGallery
+        )? = nil
+    ) -> FakeAppHandle {
+        let releaseId = "release-1"
+        var candidate = ImportPaneFixture.candidate
+        candidate.head.importStatus = .complete(
+            release: BridgeImportedRelease(
+                releaseId: releaseId,
+                albumId: "album-1"
+            )
+        )
+        let handle = ImportPaneFixture.handle(
+            candidate: candidate,
+            gallery: gallery
+        )
+        let preview = PreviewData.releaseEdit(trackCount: 2)
+        var opening = FakeReleaseEditSnapshot(
+            values: preview.values,
+            pressingOffers: PreviewData.pressingOffers
+        )
+        // Save is on from the start, with nothing to type first.
+        opening.changed = true
+        opening.head = preview.draft.head
+        handle.seedReleaseEditing(
+            FakeReleaseEditing(
+                line: handle.line,
+                releaseId: releaseId,
+                opening: opening,
+                change: { form, _ in form },
+                save: save,
+                openFailure: openFailure
+            )
+        )
+        return handle
     }
 }
 

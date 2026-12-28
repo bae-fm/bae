@@ -467,6 +467,81 @@ extension QueueTableTests {
         }
     }
 
+    /// The same in Up Next.
+    @MainActor
+    @Test(
+        "a refused Up Next drop at the top leaves the other rows in place"
+    )
+    func aRefusedUpNextDropAtTheTopLeavesTheOtherRowsInPlace() async throws {
+        let calls = Calls()
+        let manual = Lane(Self.numberedEntries(60))
+        try await Self.withLaneTable(
+            manual: manual,
+            calls: calls
+        ) { table, host, _ in
+            // The heading of Up Next is above its first entry.
+            try Self.scroll(table, toRow: 10, offset: 0)
+            try await SnapshotTestSupport.settle(host)
+            // The entry 13, above the entry 10.
+            let payload = try #require(
+                try Self.startDrag(of: table, row: 14)
+            )
+            Self.drop(payload, on: table, at: table.rect(ofRow: 11).minY + 2)
+            try await Wait.until { !calls.reorders.all.isEmpty }
+            try await SnapshotTestSupport.settle(host)
+
+            // The write returns with the lane as it was.
+            try await calls.releaseWrites()
+            try await SnapshotTestSupport.settle(host)
+
+            #expect(
+                try Self.placedEntries(of: table).prefix(2) == [
+                    PlacedEntry(id: "entry-9", top: 0),
+                    PlacedEntry(id: "entry-10", top: QueueRowMetrics.height),
+                ]
+            )
+        }
+    }
+
+    /// While a move to the top is out, the dragged track is on top and the
+    /// row the drop kept is under it. The rows' answer with the tracks that
+    /// came above can be ahead of its count.
+    @MainActor
+    @Test(
+        "a kept row under the top stays there as tracks come above",
+        AppHost.foreground
+    )
+    func aKeptRowUnderTheTopStaysThereAsTracksComeAbove() async throws {
+        let entries = Self.numberedEntries(60)
+        // The entry 43 above the entry 40, which is on top.
+        try await Self.withHeldMove(
+            entries,
+            scrolledTo: 41,
+            dragging: 44,
+            above: 41
+        ) { table, playback, run in
+            let before = try Array(Self.placedEntries(of: table).prefix(2))
+            #expect(before.map(\.id) == ["entry-43", "entry-40"])
+
+            let more = Self.numberedEntries(200, prefix: "added") + entries
+            playback.oweUpcomingWindow(
+                0..<more.count,
+                of: more,
+                topRowMovedBy: 200
+            )
+            try await run.settled()
+            #expect(
+                try Array(Self.placedEntries(of: table).prefix(2)) == before
+            )
+
+            playback.oweUpcomingCount(more.count)
+            try await run.settled()
+            #expect(
+                try Array(Self.placedEntries(of: table).prefix(2)) == before
+            )
+        }
+    }
+
     /// Far more tracks than the screen shows come above it while a move is
     /// out, and the list has yet to read the rows far from the screen.
     @MainActor

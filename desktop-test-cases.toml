@@ -5173,17 +5173,4 @@ reason = "One of the two GPUI tests starts the other in a display of its own."
 [[owed]]
 tests = [
     "apps/bae-gpui/app-host/tests/import_stores/import_stores/cover_gallery_tests.rs::a_failed_read_or_lookup_of_the_gallery_is_logged",
-    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_previous_imported_folders_search_takes_no_pick",
-    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_search_opened_from_a_previous_folders_cover_is_off",
-    "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::a_refused_field_shows_the_commands_folder::keep_as_separate_releases",
-    "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::a_refused_field_shows_the_commands_folder::skip",
-    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_picture_that_fails_at_a_new_size_says_why",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_kept_row_under_the_top_stays_there_as_tracks_come_above",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_table_place_tests.rs::a_refused_up_next_drop_at_the_top_leaves_the_other_rows_in_place",
-    "apps/bae-gpui/app-host/tests/release_editing_app_tests/release_editing_app_tests/cover_gallery_tests_discogs.rs::discogs_pictures_without_a_page_have_no_notice",
-    "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/paginated_list_tests.rs::the_list_sums_how_far_core_moved_its_top_row",
-    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests_held_writes.rs::a_name_sent_while_a_rename_runs_is_written_after_the_window_closes",
-    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests_held_writes.rs::a_taken_name_typed_while_a_rename_runs_stays_in_its_field",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::a_release_that_arrives_above_after_a_sort_moves_no_row",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::storage_rows_ahead_of_their_count_move_no_row_at_the_end",
 ]

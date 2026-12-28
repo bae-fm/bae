@@ -62,6 +62,28 @@ extension CoverGalleryTests {
         }
     }
 
+    @Test(
+        "Discogs' pictures with no page have no data notice",
+        AppHost.foreground
+    )
+    func discogsPicturesWithoutAPageHaveNoNotice() async throws {
+        try await HostedCoverSheet.open(
+            [
+                HostedCoverSheet.discogsCover,
+                HostedCoverSheet.file("front.png"),
+            ],
+            fromDiscogs: true
+        ) { sheet in
+            let elements = try sheet.component.elements()
+            #expect(
+                !elements.contains {
+                    $0.names.contains(bridgeDiscogsDataNotice())
+                }
+            )
+            #expect(try sheet.shows("Discogs"), "the source under the name")
+        }
+    }
+
     private static let discogsPage = URL(
         string: "https://www.discogs.com/release/1"
     )

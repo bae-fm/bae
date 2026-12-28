@@ -26,6 +26,9 @@ enum LightboxInteraction: Hashable, Sendable {
     /// A larger window keeps the picture until it is decoded for the new
     /// size.
     case resizeWindow
+    /// A larger window whose picture for the new size does not load says why,
+    /// with Retry.
+    case failAtANewSize
     /// A larger window leaves a zoomed picture's zoom and place when the
     /// picture for the new size arrives.
     case resizeZoomedWindow

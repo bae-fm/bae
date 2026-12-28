@@ -23,6 +23,7 @@ import Testing
 @MainActor
 struct HostedCoverSheet {
     static let releaseId = "release"
+    private static let size = NSSize(width: 960, height: 700)
 
     let component: HostedComponent
     let core: FakeAppHandle
@@ -40,15 +41,16 @@ struct HostedCoverSheet {
     var host: NSView { component.host }
 
     /// The release's gallery as the core has it: `pictures` as the release's
-    /// files, or with `discogsPage` as Discogs' pictures.
+    /// files, or with `fromDiscogs` as Discogs' pictures, whose notice leads
+    /// to `discogsPage`.
     private static func recordedGallery(
         of pictures: [BridgeReleasePicture],
+        fromDiscogs: Bool,
         discogsPage: URL?
     ) -> Recorded<BridgeReleaseGallery> {
         Recorded(
             BridgeReleaseGallery.oneGroup(
-                discogsPage == nil
-                    ? .releaseFiles : .catalog(sourceName: "Discogs"),
+                fromDiscogs ? .catalog(sourceName: "Discogs") : .releaseFiles,
                 pictures,
                 discogsPage: discogsPage
             )
@@ -58,18 +60,22 @@ struct HostedCoverSheet {
     /// Hosts the sheet over `pictures`, opened on the lightbox at the picture
     /// `focus` names when there is one, and runs `body` once it has settled.
     /// With `discogsPage`, the pictures are Discogs', and their notice opens
-    /// that page. The answers of the calls and reads named `holding` wait for
+    /// that page; `fromDiscogs` makes them Discogs' with no page. The answers of the calls and reads named `holding` wait for
     /// the test to hand them on.
     static func open(
         _ pictures: [BridgeReleasePicture],
         opensOn focus: BridgeCoverKey? = nil,
         discogsPage: URL? = nil,
+        fromDiscogs: Bool = false,
         holding: [String] = [],
         _ body: (HostedCoverSheet) async throws -> Void
     ) async throws {
-        let answers = OwedAnswers()
-        for name in holding { answers.hold(call: name) }
-        let gallery = recordedGallery(of: pictures, discogsPage: discogsPage)
+        let answers = Self.answers(holding: holding)
+        let gallery = recordedGallery(
+            of: pictures,
+            fromDiscogs: fromDiscogs || discogsPage != nil,
+            discogsPage: discogsPage
+        )
         let openedLinks = OpenedLinks()
         let core = try fakeCore(answers, gallery: gallery)
 
@@ -86,7 +92,6 @@ struct HostedCoverSheet {
         let uiStore = UiStore()
         let presented = Presented()
         let lightbox = LightboxImageLoad()
-        let size = NSSize(width: 960, height: 700)
         try await HostedComponent.hosting(
             Presentation(presented: presented) {
                 MacAlbumChangeCover(
@@ -128,6 +133,13 @@ struct HostedCoverSheet {
         }
     }
 
+    /// Owed answers that hold those of the calls and reads named `names`.
+    private static func answers(holding names: [String]) -> OwedAnswers {
+        let answers = OwedAnswers()
+        for name in names { answers.hold(call: name) }
+        return answers
+    }
+
     /// The core the sheet runs on: it reads the pictures of `gallery`, and
     /// takes the release's lookup of catalog pictures and its cover.
     private static func fakeCore(
@@ -158,6 +170,21 @@ struct HostedCoverSheet {
             isCover: isCover
         )
     }
+
+    /// The front cover that Discogs offers, which is the release's saved
+    /// cover.
+    static let discogsCover: BridgeReleasePicture = {
+        let image = BridgeRemoteImageSet(
+            url: "https://i.discogs.com/front.jpg",
+            downscaled: []
+        )
+        return BridgeReleasePicture(
+            key: .remote(url: image.url),
+            image: .remote(image: image),
+            name: .catalog(label: .gallery(types: [.front], comment: "")),
+            choice: .cover
+        )
+    }()
 
     /// The release's pictures become `pictures`, which the sheet's read
     /// answers.
