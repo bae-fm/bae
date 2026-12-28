@@ -140,10 +140,10 @@ enum ImportPaneFixture {
         offers: [BridgeSelectionOffer] = [],
         people: FakePeopleState? = nil,
         pictureBytes: Data? = nil,
+        prepare: (FakeImport) -> Void = { _ in },
         gallery: (
             @Sendable (BridgeReleaseGalleryRequest) -> BridgeReleaseGallery
-        )? = nil,
-        prepare: (FakeImport) -> Void = { _ in }
+        )? = nil
     ) -> FakeAppHandle {
         ImportListFixture.handle(
             answers: fixture(
@@ -151,16 +151,21 @@ enum ImportPaneFixture {
             ),
             people: people,
             pictureBytes: pictureBytes,
-            gallery: gallery
-        ) { fake in
-            fake.list.selectionSummary.change {
-                $0 = { _ in
-                    .init(count: 1, single: .candidate(key: key), offers: [])
+            prepare: { fake in
+                fake.list.selectionSummary.change {
+                    $0 = { _ in
+                        .init(
+                            count: 1,
+                            single: .candidate(key: key),
+                            offers: []
+                        )
+                    }
                 }
-            }
-            fake.candidates.candidates.change { $0 = [key: candidate] }
-            prepare(fake)
-        }
+                fake.candidates.candidates.change { $0 = [key: candidate] }
+                prepare(fake)
+            },
+            gallery: gallery
+        )
     }
 
     /// Selects the folder's row and returns once its pane shows the draft.

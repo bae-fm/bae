@@ -129,7 +129,8 @@ extension ImportPaneLookupTests {
                         identifyState: .state(
                             state: .manualOnly(trackCount: 9, run: nil)
                         ),
-                        hasGroups: false
+                        hasGroups: false,
+                        musicbrainzBusy: false
                     ),
                     of: ImportPaneFixture.key
                 )
