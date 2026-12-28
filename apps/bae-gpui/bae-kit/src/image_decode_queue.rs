@@ -150,7 +150,13 @@ impl Drop for ImageDecodeQueue {
 
 impl ImageDecodeQueue {
     pub fn width() -> usize {
-        thread::available_parallelism().map_or(2, |count| count.get().clamp(2, 4))
+        match thread::available_parallelism() {
+            Ok(count) => count.get().clamp(2, 4),
+            Err(error) => {
+                tracing::warn!(%error, "The core count is unknown, so two workers decode images");
+                2
+            }
+        }
     }
 
     #[cfg(debug_assertions)]
