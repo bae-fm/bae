@@ -5,9 +5,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::ring::focus_color;
 use gpui::{prelude::FluentBuilder, px, Div, InteractiveElement, Rgba, Styled};
 
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FieldChrome {
-    #[default]
     Boxed,
     Multiline,
     Inline,
