@@ -75,10 +75,13 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> GpuiLibraryPersonLink<S, H> 
             let stack = stack.clone();
             Self::new(services, stack, person_id, person_name, catalog, open_web_page, window, cx)
         });
-        let focus = sheet.read(cx).name.focus_handle(cx);
+        let name = sheet.read(cx).name.clone();
+        let focus = name.focus_handle(cx);
         let presented =
             EntitySheet::open(&stack, &sheet, focus, Self::face, Self::close, window, cx);
         sheet.update(cx, |sheet, _| sheet.presented = Some(presented));
+        // Typing another name to search for replaces the person's.
+        name.update(cx, |name, cx| name.focus_and_select(window, cx));
     }
 
     fn new(

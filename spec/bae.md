@@ -1970,8 +1970,9 @@ for the person's name and lists each match with what the catalog says about it,
 and picking one links it and looks the person up (above, "A person's data"). On
 a Mac, Windows and Linux the Link sheet opens over the editor, which stays open
 beneath it with what the person typed. There the sheet's name field starts with
-the person's name, pressing Return in it searches for the name the field then
-has, and a link that fails keeps the sheet open and shows why in an alert. The
+the person's name selected, so typing another name replaces it, pressing Return
+in it searches for the name the field then has, and a link that fails keeps the
+sheet open and shows why in an alert. The
 sheet selects the best match when the matches load, so Link links it unless the
 person picks another, and a link that succeeds closes the sheet. On Windows and
 Linux, closing the sheet leaves a link running, and one that fails after the
