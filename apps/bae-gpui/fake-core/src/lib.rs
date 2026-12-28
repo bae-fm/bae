@@ -5,6 +5,8 @@ mod album_browse;
 #[cfg(any(test, feature = "test-utils"))]
 mod albums;
 #[cfg(any(test, feature = "test-utils"))]
+mod answers;
+#[cfg(any(test, feature = "test-utils"))]
 mod beside;
 #[cfg(any(test, feature = "test-utils"))]
 mod fake_album_commands;
@@ -82,6 +84,7 @@ mod works;
 pub use {
     album_browse::{FakeAlbumBrowse, FakeAlbumListing, FakeSelectableAlbums},
     albums::{FakeAlbums, FakeDetailAnswers},
+    answers::FakeAnswers,
     desktop_reads::FakeDesktopReads,
     fake_album_commands::FakeAlbumCommands,
     fake_cast::{FakeCast, FakeCode},
@@ -108,7 +111,7 @@ pub use {
     membership::{FakeInviteScreenSync, FakeMemberReads, FakeMemberReplies, FakeMemberSettings},
     outputs::FakeOutputs,
     owed_answers::{FakeSettling, OpenFakeRead, OwedAnswers, RecordedCall, SettleStep},
-    people::{FakeAnswers, FakePeople, FakePeopleFixtures, FakePersonEditor},
+    people::{FakePeople, FakePeopleFixtures, FakePersonEditor},
     progress::{FakeClosing, FakeOpening, FakeSteps},
     pull_queue::PullQueue,
     release_editing::{
