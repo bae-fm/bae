@@ -4,18 +4,14 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeArtistSearchResult, BridgeCreditRole, BridgeExistingPerson, BridgeImageRef,
-    BridgeMergeCandidate, BridgeMergePerson, BridgeMergePreview, BridgeMergeSection,
-    BridgeMergedPage, BridgePeopleListRows, BridgePersonHead, BridgePersonRoleKey,
-    BridgePersonSectionKind, BridgeTermLabel,
+    BridgeArtistSearchResult, BridgeImageRef, BridgeMergeCandidate, BridgeMergePerson,
+    BridgeMergePreview, BridgeMergeSection, BridgeMergedPage, BridgePeopleListRows,
+    BridgePersonHead, BridgePersonSectionKind,
 };
 use bae_gpui_fake_core::{merge_finder_key, FakeLibrary};
 
-use super::people;
-use crate::{
-    board_picture_bytes,
-    main_window::{answer_library_picture, cover},
-};
+use super::people::{self, role_kind};
+use crate::{main_window::cover, people_picker};
 
 /// The person whose page the merge starts from.
 const MARA: &str = "Mara Quill";
@@ -26,28 +22,13 @@ const MARA_QUIL: &str = "Mara Quil";
 /// Her band, the other person the field finds.
 const QUARTET: &str = "Mara Quill Quartet";
 
-fn role(name: &str) -> BridgePersonSectionKind {
-    let heading = BridgeCreditRole {
-        role: BridgeTermLabel::Verbatim { text: name.into() },
-        qualifiers: Vec::new(),
-    };
-    let role = BridgePersonRoleKey { role: name.to_lowercase(), role_words: None };
-    BridgePersonSectionKind::Role { heading, role }
-}
-
 /// The person `name` as the field finds them.
 fn candidate(
     name: &str,
     image: Option<BridgeImageRef>,
     sections: Vec<BridgePersonSectionKind>,
 ) -> BridgeMergeCandidate {
-    let artist = BridgeExistingPerson {
-        person_id: name.into(),
-        name: name.into(),
-        sort_name: None,
-        musicbrainz_artist_id: None,
-        discogs_artist_id: None,
-    };
+    let artist = people_picker::person(name, name);
     let found = BridgeArtistSearchResult { artist, image, matched_other_name: None, says: None };
     BridgeMergeCandidate { found, sections }
 }
@@ -74,21 +55,21 @@ pub fn preview() -> BridgeMergePreview {
             vec![
                 section(albums.clone(), 24),
                 section(works.clone(), 31),
-                section(role("Guitar"), 14),
+                section(role_kind("Guitar"), 14),
             ],
         ),
         second: person(
             MARA_QUIL,
             None,
-            vec![section(role("Guitar"), 1), section(role("Producer"), 1)],
+            vec![section(role_kind("Guitar"), 1), section(role_kind("Producer"), 1)],
         ),
         merged: BridgeMergedPage {
             picture: Some(cover(MARA)),
             sections: vec![
                 section(albums, 24),
                 section(works, 31),
-                section(role("Guitar"), 15),
-                section(role("Producer"), 1),
+                section(role_kind("Guitar"), 15),
+                section(role_kind("Producer"), 1),
             ],
         },
     }
@@ -100,7 +81,7 @@ pub fn library() -> FakeLibrary {
     let mut library = people::library(&people::mara_behind_merge());
     let fixtures = Arc::get_mut(&mut library.people).expect("nothing else has the fixtures");
     let found = vec![
-        candidate(MARA_QUIL, None, vec![role("Guitar"), role("Producer")]),
+        candidate(MARA_QUIL, None, vec![role_kind("Guitar"), role_kind("Producer")]),
         candidate(QUARTET, Some(cover(QUARTET)), vec![BridgePersonSectionKind::Albums]),
     ];
     for (text, rows) in [("", Vec::new()), ("Mara", found)] {
@@ -109,6 +90,5 @@ pub fn library() -> FakeLibrary {
     }
     let pair = (MARA.into(), MARA_QUIL.into());
     fixtures.editor.preview.set(pair, vec![Ok(Some(preview()))]);
-    answer_library_picture(&library, &cover(QUARTET), board_picture_bytes(QUARTET));
     library
 }

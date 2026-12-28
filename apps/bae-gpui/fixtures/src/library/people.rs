@@ -46,7 +46,7 @@ const STOOD_IN: [&str; 6] =
     ["Bowed Light", "Kitchen Light", "Night Crossing", "Slow Harbor", "Tide Table", "Tin Roof"];
 
 /// The picture files of the board tiles that have one.
-const PICTURED: [&str; 17] = [
+const PICTURED: [&str; 19] = [
     "Blue Room Sessions",
     "Copper Sky",
     "Driftwood",
@@ -63,6 +63,8 @@ const PICTURED: [&str; 17] = [
     "Small Hours",
     "Winter Kitchen",
     "Mara Quill",
+    "Mara Quill Quartet",
+    "Northlight String Quartet",
     "Odile Fen",
 ];
 
@@ -137,14 +139,18 @@ fn albums_section(person: &str, count: u64, albums: &[(&str, i32)]) -> Section {
 /// The albums of others on which the person has the role `word`, each a title, its artist and
 /// a year.
 fn role_section(word: &str, count: u64, albums: &[(&str, &str, i32)]) -> Section {
+    let rows = albums.iter().map(|&(title, artist, year)| tile(title, artist, year)).collect();
+    Section::of_library(role_kind(word), count, albums_rows(rows))
+}
+
+/// The kind of the section of the albums on which a person has the role `word`.
+pub(super) fn role_kind(word: &str) -> BridgePersonSectionKind {
     let heading = BridgeCreditRole {
         role: BridgeTermLabel::Verbatim { text: word.into() },
         qualifiers: Vec::new(),
     };
     let role = BridgePersonRoleKey { role: word.to_lowercase(), role_words: None };
-    let kind = BridgePersonSectionKind::Role { heading, role };
-    let rows = albums.iter().map(|&(title, artist, year)| tile(title, artist, year)).collect();
-    Section::of_library(kind, count, albums_rows(rows))
+    BridgePersonSectionKind::Role { heading, role }
 }
 
 /// The works of `composer`, each a title, the album whose cover it shows and whether it is a
