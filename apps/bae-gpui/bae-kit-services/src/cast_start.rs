@@ -68,12 +68,22 @@ struct Casting {
     _prompts: Task<()>,
 }
 
-type Start = dyn Fn(
+type CastTo = dyn Fn(
     String,
     Box<dyn AirPlayCodePromptCallback>,
 ) -> Pin<Box<dyn Future<Output = Result<(), BridgeError>>>>;
 
 type Report = dyn Fn(BridgeError, &mut App);
+
+/// Where the cast the person started last is.
+enum LastCast {
+    /// There is none to show: the person started none, or the last one was called off, failed with
+    /// an error that went to `report`, or had its refusal dismissed.
+    Idle,
+    Connecting(Casting),
+    Started(Attempt),
+    Refused(Refusal),
+}
 
 /// The cast the person started last, while it connects. There is one for the app, not one per place
 /// that lists receivers: the picker and the Casting settings page show the same start, and closing
@@ -83,14 +93,12 @@ type Report = dyn Fn(BridgeError, &mut App);
 /// receiver that refuses the cast says why as `refusal`; any other failed start says why through
 /// `report`.
 pub struct CastStart {
-    start: Box<Start>,
+    cast_to: Box<CastTo>,
     /// Where each start counts.
     unanswered: UnansweredCount,
     report: Box<Report>,
     attempts: u64,
-    casting: Option<Casting>,
-    started: Option<Attempt>,
-    refusal: Option<Refusal>,
+    last: LastCast,
 }
 
 impl CastStart {
@@ -102,37 +110,36 @@ impl CastStart {
         report: impl Fn(BridgeError, &mut App) + 'static,
     ) -> Self {
         Self {
-            start: Box::new(move |device_id, prompt| {
+            cast_to: Box::new(move |device_id, prompt| {
                 Box::pin(cast.clone().cast_to(device_id, prompt))
             }),
             unanswered,
             report: Box::new(report),
             attempts: 0,
-            casting: None,
-            started: None,
-            refusal: None,
+            last: LastCast::Idle,
         }
     }
 
     /// The cast connecting, while one is.
     pub fn connecting(&self) -> Option<&Connecting> {
-        Some(&self.casting.as_ref()?.connecting)
+        Some(&self.casting()?.connecting)
     }
 
     /// Whether `attempt`, what a place was given when it asked, is the start that connected. A place
     /// that asked nothing, or asked an earlier start that a later one replaced, gets false.
     pub fn did_start(&self, attempt: Option<Attempt>) -> bool {
-        attempt.is_some() && attempt == self.started
+        matches!(self.last, LastCast::Started(started) if attempt == Some(started))
     }
 
     /// Why the receiver of the last start refused it, until the person dismisses it or casts again.
     pub fn refusal(&self) -> Option<&Refusal> {
-        self.refusal.as_ref()
+        let LastCast::Refused(refusal) = &self.last else { return None };
+        Some(refusal)
     }
 
     /// The sheet that asks for the code the receiver of the cast connecting wants, while it is open.
     pub fn code_sheet(&self) -> Option<CodeSheet<'_>> {
-        let casting = self.casting.as_ref()?;
+        let casting = self.casting()?;
         let code = casting.code.as_ref()?;
         Some(CodeSheet {
             id: casting.id,
@@ -144,12 +151,11 @@ impl CastStart {
 
     /// Switch playback to `receiver`, calling off the start an earlier call began.
     pub fn cast(&mut self, receiver: BridgeCastReceiver, cx: &mut Context<Self>) -> Attempt {
-        self.casting = None;
-        self.refusal = None;
+        self.last = LastCast::Idle;
         self.attempts += 1;
         let id = Attempt(self.attempts);
         let (send, events) = async_channel::unbounded();
-        let mut request = (self.start)(receiver.id.clone(), Box::new(Prompt { send }));
+        let mut request = (self.cast_to)(receiver.id.clone(), Box::new(Prompt { send }));
         let press = Rc::new(Cell::new(None));
         let pressed = press.clone();
         let request = poll_fn(move |cx| {
@@ -164,12 +170,12 @@ impl CastStart {
         });
         let prompts = cx.spawn(async move |start, app| {
             while let Ok(event) = events.recv().await {
-                if start.update(app, |start, cx| start.take(id, event, cx)).is_err() {
+                if start.update(app, |start, cx| start.take(event, cx)).is_err() {
                     break;
                 }
             }
         });
-        self.casting = Some(Casting {
+        self.last = LastCast::Connecting(Casting {
             id,
             connecting: Connecting { receiver, owner_deciding: false },
             code: None,
@@ -184,7 +190,7 @@ impl CastStart {
     /// Hand core the code the person entered in the open sheet. The sheet shows Pairing… until core
     /// asks again or the cast ends.
     pub fn pair(&mut self, code: String, cx: &mut Context<Self>) {
-        let Some(casting) = self.casting.as_mut() else { return };
+        let LastCast::Connecting(casting) = &mut self.last else { return };
         let Some(open) = casting.code.as_mut() else { return };
         let Some(answer) = open.answer.take() else { return };
         if answer.try_send(BridgeAirPlayCodeAnswer::Entered { code }).is_err() {
@@ -198,31 +204,39 @@ impl CastStart {
     /// The person cancelled the open sheet: close it and call off the cast it asks for, which casts
     /// nothing.
     pub fn cancel_code(&mut self, cx: &mut Context<Self>) {
-        if let Some(casting) = self.casting.take_if(|casting| casting.code.is_some()) {
-            casting.press.set(Some(self.unanswered.begin()));
-            cx.notify();
+        let LastCast::Connecting(casting) = &self.last else { return };
+        if casting.code.is_none() {
+            return;
         }
+        casting.press.set(Some(self.unanswered.begin()));
+        self.last = LastCast::Idle;
+        cx.notify();
     }
 
     /// The person dismissed the refusal.
     pub fn dismiss_refusal(&mut self, cx: &mut Context<Self>) {
-        if self.refusal.take().is_some() {
+        if matches!(self.last, LastCast::Refused(_)) {
+            self.last = LastCast::Idle;
             cx.notify();
         }
     }
 
     /// Call off the cast connecting as the library closes.
     pub fn close(&mut self, cx: &mut Context<Self>) {
-        self.casting = None;
-        self.started = None;
-        self.refusal = None;
+        self.last = LastCast::Idle;
         cx.notify();
     }
 
-    /// Show what the prompt of the cast `attempt` sent.
-    fn take(&mut self, attempt: Attempt, event: PromptEvent, cx: &mut Context<Self>) {
-        let Some(casting) = self.casting.as_mut().filter(|casting| casting.id == attempt) else {
-            return;
+    /// The cast connecting, while one is.
+    fn casting(&self) -> Option<&Casting> {
+        let LastCast::Connecting(casting) = &self.last else { return None };
+        Some(casting)
+    }
+
+    /// Show what the prompt of the cast connecting sent.
+    fn take(&mut self, event: PromptEvent, cx: &mut Context<Self>) {
+        let LastCast::Connecting(casting) = &mut self.last else {
+            unreachable!("the task that reads a cast's prompts is dropped with the cast");
         };
         match event {
             PromptEvent::Ask(code) => casting.code = Some(code),
@@ -242,20 +256,20 @@ impl CastStart {
         cx.notify();
     }
 
-    /// Show how the cast `attempt` ended, unless a newer start or Cancel called it off.
+    /// Show how the cast `attempt` ended. A newer start or Cancel drops the task that calls this,
+    /// so it is the cast connecting.
     fn end(&mut self, attempt: Attempt, outcome: Result<(), BridgeError>, cx: &mut Context<Self>) {
-        if !self.casting.as_ref().is_some_and(|casting| casting.id == attempt) {
-            return;
-        }
-        self.casting = None;
-        match outcome {
-            Ok(()) => self.started = Some(attempt),
-            Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
+        self.last = match outcome {
+            Ok(()) => LastCast::Started(attempt),
+            Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => LastCast::Idle,
             Err(error) => match receiver_refusal(&error) {
-                Some(refusal) => self.refusal = Some(refusal),
-                None => (self.report)(error, cx),
+                Some(refusal) => LastCast::Refused(refusal),
+                None => {
+                    (self.report)(error, cx);
+                    LastCast::Idle
+                }
             },
-        }
+        };
         cx.notify();
     }
 }

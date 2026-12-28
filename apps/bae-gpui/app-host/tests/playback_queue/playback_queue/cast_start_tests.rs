@@ -134,6 +134,22 @@ fn only_the_asker_sees_it_start(cx: &mut TestAppContext) {
     test.start.read_with(cx, |start, _| assert!(!start.did_start(None)));
 }
 
+#[gpui::test]
+fn a_later_cast_ends_the_earlier_start(cx: &mut TestAppContext) {
+    let test = Fixture::new(|_| {}, cx);
+    let first = test.cast("Desk", cx);
+    test.settle(cx);
+    assert!(test.did_start(first, cx));
+    test.line.hold("cast_answer");
+    let second = test.cast("Kitchen", cx);
+    test.settle(cx);
+    assert!(!test.did_start(first, cx));
+    assert!(!test.did_start(second, cx));
+    test.line.release("cast_answer");
+    test.settle(cx);
+    assert!(test.did_start(second, cx));
+}
+
 /// A start over a cast to a receiver that asks for a code, and refuses the first one it gets.
 fn refusing_the_first_code(cx: &mut TestAppContext) -> Fixture {
     Fixture::new(
