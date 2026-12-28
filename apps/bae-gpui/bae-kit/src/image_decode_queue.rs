@@ -5,7 +5,7 @@ use std::{
 };
 
 use bae_bridge::spawn_rust_worker;
-use bae_bridge_shared::{BridgeError, BridgePictureTurn, BridgePictureTurnSignal};
+use bae_bridge_shared::{BridgeError, BridgePictureTurnSignal};
 use tokio::sync::oneshot;
 
 enum Admission {
@@ -61,7 +61,7 @@ enum Jobs {
 }
 
 #[cfg(debug_assertions)]
-type DecodeObserver = Arc<dyn Fn(BridgePictureTurn) + Send + Sync>;
+type DecodeObserver = Arc<dyn Fn(bae_bridge_shared::BridgePictureTurn) + Send + Sync>;
 
 struct Workers {
     jobs: Mutex<Jobs>,
@@ -158,7 +158,10 @@ impl ImageDecodeQueue {
     }
 
     #[cfg(debug_assertions)]
-    pub fn observe_starts(&self, observer: impl Fn(BridgePictureTurn) + Send + Sync + 'static) {
+    pub fn observe_starts(
+        &self,
+        observer: impl Fn(bae_bridge_shared::BridgePictureTurn) + Send + Sync + 'static,
+    ) {
         *self.0.observer.lock().unwrap() = Some(Arc::new(observer));
     }
 
