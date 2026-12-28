@@ -16,6 +16,7 @@ use crate::library::{
 };
 use crate::lookups::{linked_group, linked_release, FOUND};
 use crate::Asked;
+use bae_import::watched_path::paths_below;
 use bae_import::CandidateKey;
 use bae_records::test_fixtures::bulk_library;
 use bae_records::test_fixtures::long_release::{MANY_CREDITS_ALBUM, MANY_CREDITS_RELEASE};
@@ -87,9 +88,11 @@ impl GrownLibrary {
             ("ParentFilesReader" | "SidecarAt" | "OtherGenerationSidecarsUnder", "folder") => {
                 blob(path(&artist_folder(0)))
             }
-            ("OtherGenerationSidecarsUnder", bound @ ("below_first" | "below_past")) => {
-                let next = if bound == "below_first" { b"/" } else { b"0" };
-                Value::Blob([coven::path_bytes(&path(&artist_folder(0))), next.into()].concat())
+            ("OtherGenerationSidecarsUnder", "below_first") => {
+                Value::Blob(paths_below(&path(&artist_folder(0))).0)
+            }
+            ("OtherGenerationSidecarsUnder", "below_past") => {
+                Value::Blob(paths_below(&path(&artist_folder(0))).1)
             }
             ("SidecarsHolding", "paths") => {
                 list(&json!([hex_of(&path(&artist_folder(0)).join(IMAGE))]))
@@ -162,6 +165,7 @@ impl GrownLibrary {
             // One batch of a scan: the named folder, found again as it was, and
             // found with other files.
             ("ScanBatchReadings", "wanted") => {
+                let (below_first, below_past) = paths_below(&path(FOLDER));
                 let wanted = |at: usize, unchanged: bool| {
                     json!({
                         "at": at,
@@ -170,12 +174,8 @@ impl GrownLibrary {
                         "file_root": hex_of(&path(FOLDER)),
                         "folder": hex_of(&path(FOLDER)),
                         "above": json!([hex_of(&path(&artist_folder(0)))]).to_string(),
-                        "below_first": hex::encode_upper(
-                            [coven::path_bytes(&path(FOLDER)), b"/".into()].concat()
-                        ),
-                        "below_past": hex::encode_upper(
-                            [coven::path_bytes(&path(FOLDER)), b"0".into()].concat()
-                        ),
+                        "below_first": hex::encode_upper(&below_first),
+                        "below_past": hex::encode_upper(&below_past),
                         "tentative": unchanged,
                         "may_be_unchanged": unchanged,
                         "audio": [{
@@ -319,15 +319,15 @@ impl GrownLibrary {
                 Value::Blob(coven::path_bytes(&self.folders.library.root))
             }
             "folder" => Value::Blob(coven::path_bytes(&folder)),
-            "below_first" => Value::Blob([coven::path_bytes(below), b"/".into()].concat()),
-            "below_past" => Value::Blob([coven::path_bytes(below), b"0".into()].concat()),
+            "below_first" => Value::Blob(paths_below(below).0),
+            "below_past" => Value::Blob(paths_below(below).1),
             // The named folder and the folder above it, inside the watched folder.
             "climb" => list(&json!([folder.as_path(), parent].map(|climbed| {
-                let path = hex_of(climbed);
+                let (below_first, below_past) = paths_below(climbed);
                 json!({
-                    "folder": path,
-                    "below_first": format!("{path}2F"),
-                    "below_past": format!("{path}30"),
+                    "folder": hex_of(climbed),
+                    "below_first": hex::encode_upper(below_first),
+                    "below_past": hex::encode_upper(below_past),
                 })
             }))),
             "keys" => list(&json!([hex::encode_upper(&key)])),
@@ -339,7 +339,7 @@ impl GrownLibrary {
             }
             "files" => list(&json!([content_hash])),
             "first" | "last" if parameter.ty.contains("CandidateKey") => Value::Blob(key),
-            "past" => Value::Blob([coven::path_bytes(&folder), b"0".into()].concat()),
+            "past" => Value::Blob(paths_below(&folder).1),
             "above" => list(&json!([hex_of(&self.folders.library.root)])),
             "source_path" => Value::Blob(coven::path_bytes(&folder.join(folder_file(0)))),
             "to" => text(MANY_CREDITS_RELEASE),
