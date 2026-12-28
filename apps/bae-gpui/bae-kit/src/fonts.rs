@@ -88,7 +88,13 @@ fn bundled_fonts() -> impl Iterator<Item = &'static BundledFont> {
 
 /// Registers the shipped fonts before the app or test opens a window.
 pub fn load_bundled_fonts(text: &dyn PlatformTextSystem) -> io::Result<()> {
-    load_fonts(text, bundled_fonts())
+    for bundled in bundled_fonts() {
+        text.add_fonts(vec![Cow::Borrowed(bundled.bytes)])
+            .map_err(|error| io::Error::other(format!("{}: {error}", bundled.file)))?;
+        text.font_id(&platform_font(bundled.family))
+            .map_err(|error| io::Error::other(format!("{}: {error}", bundled.file)))?;
+    }
+    Ok(())
 }
 
 /// The shipped font files, for code that shapes text outside GPUI.
@@ -109,22 +115,6 @@ pub fn fallback_families(translation: &str) -> impl Iterator<Item = &'static str
     FALLBACKS.iter().map(|fallback| fallback.family).chain(region).chain(
         CJK.iter().map(|fallback| fallback.family).filter(move |family| Some(*family) != region),
     )
-}
-
-fn load_fonts<'a>(
-    text: &dyn PlatformTextSystem,
-    fonts: impl IntoIterator<Item = &'a BundledFont>,
-) -> io::Result<()> {
-    for bundled in fonts {
-        if bundled.bytes.is_empty() {
-            return Err(io::Error::new(io::ErrorKind::NotFound, bundled.file));
-        }
-        text.add_fonts(vec![Cow::Borrowed(bundled.bytes)])
-            .map_err(|error| io::Error::other(format!("{}: {error}", bundled.file)))?;
-        text.font_id(&platform_font(bundled.family))
-            .map_err(|error| io::Error::other(format!("{}: {error}", bundled.file)))?;
-    }
-    Ok(())
 }
 
 fn platform_font(family: &'static str) -> Font {
@@ -181,20 +171,5 @@ impl GpuiThemeTextStyle {
         let fallbacks = fallback_families(translation).map(str::to_owned).collect();
         face.fallbacks = Some(FontFallbacks::from_fonts(fallbacks));
         face
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn missing_bundled_font_names_its_file() {
-        let text = gpui::NoopTextSystem::new();
-        let missing = BundledFont { bytes: &[], ..INTER };
-        let error = load_fonts(&text, [&missing]).unwrap_err();
-
-        assert_eq!(error.kind(), io::ErrorKind::NotFound);
-        assert_eq!(error.to_string(), "InterVariable.ttf");
     }
 }

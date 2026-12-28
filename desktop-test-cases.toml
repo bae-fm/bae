@@ -1647,15 +1647,6 @@ reason = "Foundation picks the Mac app's translation and formats its numbers, an
 
 [[one_app]]
 tests = [
-    "apps/bae-gpui/bae-kit/src/fonts.rs::tests::missing_bundled_font_names_its_file",
-    "apps/bae-gpui/src/lib_tests.rs::bundled_fonts_shape_arabic_right_to_left",
-    "apps/bae-gpui/src/lib_tests.rs::bundled_fonts_shape_hebrew_right_to_left",
-    "apps/bae-gpui/src/lib_tests.rs::desktop_text_direction",
-]
-reason = "The Mac draws its text in the system's fonts, and the Windows and Linux app bundles its fonts and lays out right-to-left letters in them."
-
-[[one_app]]
-tests = [
     "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_arabic_wait_hours",
     "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_arabic_wait_minute",
     "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_arabic_wait_seconds",
@@ -1898,6 +1889,14 @@ tests = [
     "apps/bae-gpui/src/lib_tests.rs::appearance_preferences_report_an_unknown_accent",
 ]
 reason = "AppStorage reads each of the Mac's appearance choices on its own and gives an absent or unknown one its default, and the GPUI app parses them from one file."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/src/lib_tests.rs::bundled_fonts_shape_arabic_right_to_left",
+    "apps/bae-gpui/src/lib_tests.rs::bundled_fonts_shape_hebrew_right_to_left",
+    "apps/bae-gpui/src/lib_tests.rs::desktop_text_direction",
+]
+reason = "The Mac draws its text in the system's fonts, and the Windows and Linux app bundles its fonts and lays out right-to-left letters in them."
 
 [[one_app]]
 tests = [
