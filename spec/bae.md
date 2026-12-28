@@ -5118,9 +5118,10 @@ While MusicBrainz turns everyone away and keeps a save's lookup waiting (§3.4),
 the line under the action row says "MusicBrainz is busy. Waiting…", and
 *Cancel* is on. *Cancel* stops the save, which writes nothing, and the editor
 keeps the changes. Once the save writes, *Cancel* no longer stops it. A save
-goes on waiting after the editor closes. Closing the library ends a waiting
-save as it ends any save under way: the save writes nothing, and bae says
-nothing about it.
+goes on waiting after the editor closes. Closing the library ends a save
+under way, and bae says nothing about it. A save that the close ends while it
+waits on MusicBrainz writes nothing, and a save that wrote its changes before
+the close keeps them.
 
 **A library release's form.** A library release's editor opens with a *form*
 that holds the release's values as the library holds them, and the editor

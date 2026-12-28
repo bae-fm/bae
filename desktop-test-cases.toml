@@ -5243,9 +5243,3 @@ gpui = [
     "apps/bae-gpui/tests/launch.rs::native_app_child",
 ]
 reason = "One of the two GPUI tests starts the other in a display of its own."
-
-[[owed]]
-tests = [
-    "apps/bae-gpui/app-host/tests/editor/editor/saved_release_interaction_tests.rs::a_replace_that_the_close_ends_logs_no_error",
-    "apps/bae-gpui/app-host/tests/editor/editor/saved_release_interaction_tests.rs::a_save_that_the_close_ends_logs_no_error",
-]

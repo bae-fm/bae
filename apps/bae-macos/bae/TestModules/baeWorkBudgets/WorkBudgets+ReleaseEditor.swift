@@ -36,6 +36,10 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     case refuseSaveOverRefusedField
     /// Save refuses a cleared form with an empty album title.
     case refuseToSaveClearedRelease
+    /// Save that the library's close ends.
+    case endReleaseSaveByClose
+    /// The Metadata confirmation's clear, which the library's close ends.
+    case endReleaseClearByClose
     /// Save, then Close, then core refuses the save.
     case closeReleaseEditorWhileSaving
     /// Two texts in one label field, then Save, before the first one's list.
@@ -239,6 +243,8 @@ extension WorkBudgets {
         moveReleaseCueSheetExceptions,
         rebindReleaseCueFileExceptions,
         ignoreReleaseCueSheetExceptions,
+        endReleaseSaveByCloseExceptions,
+        endReleaseClearByCloseExceptions,
         refuseToSaveClearedReleaseExceptions,
         refuseToResetReleaseFileTagsExceptions,
         refuseStaleReleaseSaveExceptions,

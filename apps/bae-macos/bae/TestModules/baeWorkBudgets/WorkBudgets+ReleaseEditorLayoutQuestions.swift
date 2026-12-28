@@ -37,6 +37,8 @@ extension WorkBudgets {
         // more as the sheet detaches, and no view runs its body.
         .releaseEditor(.closeLibraryReleaseEditor): 0,
         .releaseEditor(.editReleaseAlbumTitle): 0,
+        .releaseEditor(.endReleaseSaveByClose): 0,
+        .releaseEditor(.endReleaseClearByClose): 0,
         .releaseEditor(.closeReleaseEditorWhileSaving): 0,
         .releaseEditor(.saveOverAReplacedLabelList): 254,
         .releaseEditor(.saveAfterARefusedLabelList): 712,

@@ -68,6 +68,40 @@ extension WorkBudgets {
         ]
     )
 
+    static let endReleaseSaveByCloseExceptions = exceptions(
+        of: .releaseEditor(.endReleaseSaveByClose),
+        [
+            (
+                "Save disables the editor until the close's answer returns and the form enables editing again. The two buttons draw 3 or 4 times between them, as the two states reach them in one run-loop turn or two.",
+                [
+                    "IconHoverButtonStyle.Hovering": [.body: 8],
+                    "MacButton": [.body: 4],
+                    "MacInlineField": [.body: 20],
+                    "ReleaseEditControls": [.body: 4],
+                    "SaveRowControls": [.body: 4],
+                    "SaveRowNotices": [.body: 2],
+                ]
+            )
+        ]
+    )
+
+    static let endReleaseClearByCloseExceptions = exceptions(
+        of: .releaseEditor(.endReleaseClearByClose),
+        [
+            (
+                "The confirmation closes and the editor disables input until the close's answer returns, then enables the form.",
+                [
+                    "IconHoverButtonStyle.Hovering": [.body: 8],
+                    "MacButton": [.body: 4],
+                    "MacInlineField": [.body: 20],
+                    "ReleaseEditControls": [.body: 4],
+                    "SaveRowControls": [.body: 4],
+                    "SaveRowNotices": [.body: 2],
+                ]
+            )
+        ]
+    )
+
     static let acceptDropReleaseTrackDataExceptions = exceptions(
         of: .releaseEditor(.acceptDropReleaseTrackData),
         [

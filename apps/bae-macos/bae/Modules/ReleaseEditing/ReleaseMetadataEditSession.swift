@@ -311,28 +311,25 @@ public final class ReleaseMetadataEditSession {
                     onSuccess(saved.albumId)
                 }
             }
-            catch BridgeError.Cancelled {
-                // The person stopped the save as it waited, or the library
-                // closed: nothing was written.
-                finish(serial)
-            }
             catch BridgeError.Diagnostic(.trackDataWouldBeLost, _, _)
             where presence.isPresented {
                 finish(serial)
                 asksToDeleteTrackData = true
             }
             catch {
+                finish(serial)
+                // The person stopped the save as it waited, or the library
+                // closed under it: there is no failure to log or show.
+                guard let shown = DisplayError(error) else { return }
                 logger.error(
                     "Saving the release failed: \(String(reflecting: error))"
                 )
-                finish(serial)
-                guard
-                    let failure = DisplayError(error)?
-                        .rewording({
-                            String(localized: "Save failed: \($0)")
-                        })
-                else { return }
-                presence.show(failure, orAlertIn: uiStore) {
+                presence.show(
+                    shown.rewording {
+                        String(localized: "Save failed: \($0)")
+                    },
+                    orAlertIn: uiStore
+                ) {
                     self.failure = $0
                 }
             }

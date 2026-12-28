@@ -473,6 +473,92 @@ extension ReleaseEditorInteractionTests {
         }
     }
 
+    @Test("A save that the library's close ends logs no error")
+    func aSaveThatTheCloseEndsLogsNoError() async throws {
+        let ended: EditorFixture.Save = { _, _, _ in
+            throw BridgeError.ShuttingDown
+        }
+        let handle = EditorFixture.handle(save: ended)
+        try await EditorFixture.open(
+            handle: handle,
+            debounceClock: ManualClock()
+        ) { run in
+            let sheet = try await EditorFixture.openWithEditedTitle(in: run)
+            let save = try await run.layerControl(
+                named: "Save",
+                "the editor's Save button"
+            )
+            let logged = LogCapture()
+            let over = try await LogCapture.$current.withValue(logged) {
+                try await run.overBudget(
+                    .releaseEditor(.endReleaseSaveByClose)
+                ) {
+                    try run.press(save)
+                }
+            }
+            #expect(
+                !logged.lines.contains { $0.contains("ShuttingDown") },
+                "\(logged.lines)"
+            )
+            #expect(run.calls("saveReleaseEdit").count == 1)
+            #expect(run.window.attachedSheet === sheet)
+            #expect(sheet.attachedSheet == nil)
+            #expect(
+                try !run.layerWords(in: sheet)
+                    .contains { $0.contains("Save failed") }
+            )
+            try EditorFixture.expectTitle(
+                EditorFixture.editedTitle,
+                in: sheet,
+                run: run
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A Clear metadata that the library's close ends logs no error")
+    func aReplaceThatTheCloseEndsLogsNoError() async throws {
+        let handle = EditorFixture.handle(
+            opening: linkedForm(),
+            change: { snapshot, edit in
+                if case .clear = edit { throw BridgeError.ShuttingDown }
+                return try EditorFixture.change(snapshot, edit)
+            }
+        )
+        try await EditorFixture.open(handle: handle) { run in
+            try await EditorFixture.openEditor(in: run)
+            let confirm = try await metadataConfirmation(
+                "Clear metadata",
+                in: run
+            )
+            let logged = LogCapture()
+            let over = try await LogCapture.$current.withValue(logged) {
+                try await run.overBudget(
+                    .releaseEditor(.endReleaseClearByClose)
+                ) {
+                    try await confirmMetadata(
+                        confirm,
+                        call: "clearReleaseEdit",
+                        in: run
+                    )
+                }
+            }
+            #expect(
+                !logged.lines.contains { $0.contains("ShuttingDown") },
+                "\(logged.lines)"
+            )
+            let sheet = try #require(run.window.attachedSheet)
+            #expect(sheet.attachedSheet == nil)
+            try EditorFixture.expectTitle(
+                EditorFixture.album.album.title,
+                in: sheet,
+                run: run
+            )
+            expectMetadataRequest("clearReleaseEdit", in: run)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
     @Test("Reset to file metadata keeps the form when the audio is unavailable")
     func refusesToResetMissingFileMetadata() async throws {
         let failure = BridgeError.Diagnostic(
