@@ -12243,13 +12243,12 @@ tests of an album's detail and card menu. Of the album page's tests,
 `ImportPaneSearchAppTests` those of its identifier band and search form,
 `ImportPaneFilesAppTests` those of its track table and of a skipped folder's
 pane, `ImportPaneFindOnlineAppTests` those of *Find online*'s commands,
-`ImportPaneWritesAppTests` those of *Import*, of the pane's and the import
-list's commands and of edits of the draft while core has yet to answer a write,
-over a list of one folder, `ImportPaneSeveralFoldersAppTests` those of
-*Import* and the commands over a list of two folders while core has yet to
-answer a write of one, and `ImportPaneAppTests` those of lookups, of a Found
-folder's pane and of its draft's label rows and track rows, the rows' tests
-over an unanswered write among them.
+`ImportPaneWritesAppTests` and `ImportPaneSeveralFoldersAppTests` those of
+*Import*, of the pane's and the import list's commands and of edits of the draft
+while core has yet to answer a write or a read, the first over a list of one
+folder and the second over a list of two, and `ImportPaneAppTests` those of
+lookups, of a Found folder's pane and of its draft's label rows and track rows,
+the rows' tests over an unanswered write among them.
 `MacMenuAppTests` contains the tests of BaeKit's Mac menu.
 A test of the library window opens the window with the fewest parts that show
 what the test checks. A test that reads only the Library opens the Library
