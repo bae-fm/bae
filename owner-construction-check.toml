@@ -1645,6 +1645,8 @@ task_types = [
 # Only the owner makes and returns one; a holder receives it when it is built
 # and keeps it for its one piece of work.
 [handles]
+# A watch on one receiver connection's setup, which ends it as casting closes.
+"bae_cast::airplay::setup_stop::SetupWatch" = "bae_cast::airplay::setup_stop::SetupStop"
 # A guard counts one outstanding GPUI answer while its request runs.
 "bae_gpui_bae_kit_store::unanswered_count::PendingAnswer" = "bae_gpui_bae_kit_store::unanswered_count::UnansweredCount"
 # A guard counts one GPUI command while it runs.
@@ -2301,7 +2303,15 @@ task_types = [
 # Starts the identification queue's task; its handle stops it.
 # The service that makes the import list's pictures starts with the import
 # handle that asks it.
-"core/bae-import/src/handle/mod.rs" = ["ImportServiceHandle::new"]
+# release_reads hands the composition root the reads that it builds the release
+# editor over.
+"core/bae-import/src/handle/mod.rs" = [
+    "ImportServiceHandle::new",
+    "ImportServiceHandle::release_reads",
+]
+# The service's record of each candidate's typed search, built with the service;
+# of_run makes a search's token and gives it to each lookup of the search.
+"core/bae-import/src/handle/search.rs" = ["SearchLookups::default", "SearchLookups::of_run"]
 "core/bae-import/src/pictures.rs" = ["ImportPictures::new"]
 "core/bae-import/src/handle/identification.rs" = [
     "ImportServiceHandle::start_identification_queue",
@@ -2310,7 +2320,8 @@ task_types = [
 # An owner's constructor builds the owner, and the parts it holds that nothing
 # else shares.
 "core/bae-mcp/src/automation/calls.rs" = ["Automation::new"]
-"core/bae-diagnostics/src/owned_tasks.rs" = ["OwnedTasks::new"]
+# stop_token makes its caller a child token of the set.
+"core/bae-diagnostics/src/owned_tasks.rs" = ["OwnedTasks::new", "OwnedTasks::stop_token"]
 # The process starts the panic worker and receives its drain handle at launch.
 "core/bae-diagnostics/src/panic_reports.rs" = ["report_panics", "install"]
 "core/bae-import/src/release_editor.rs" = ["ReleaseEditor::new"]
@@ -2399,7 +2410,10 @@ task_types = [
 "bae-bridge/src/signals.rs" = ["ArtworkAnalyzerAdapter::new"]
 "core/bae-cast/src/airplay/ap2_session.rs" = ["Ap2Session::start"]
 "core/bae-cast/src/airplay/discovery.rs" = ["AirPlayBrowse::start"]
-"core/bae-cast/src/airplay/session.rs" = ["RaopSession::start"]
+# answers_password opens a connection, watched for casting's close, and drops it.
+"core/bae-cast/src/airplay/session.rs" = ["RaopSession::start", "answers_password"]
+# The controller's record of the setups under way, built with the controller.
+"core/bae-cast/src/airplay/setup_stop.rs" = ["SetupStop::default"]
 "core/bae-cast/src/airplay/sink.rs" = [
     "Ap2Sink::new",
     "RaopSink::new",
@@ -2424,6 +2438,7 @@ task_types = [
 "core/bae-cast/src/cast/discovery.rs" = ["CastBrowse::start"]
 "core/bae-cast/src/dlna/discovery.rs" = ["DlnaSearch::start"]
 "core/bae-cast/src/lib.rs" = [
+    "CastController::start_serving_on",
     "CastController::ensure_server",
     "CastController::start_fetch_renderer",
 ]
@@ -2522,7 +2537,9 @@ task_types = [
 ]
 "core/bae-import/tables/src/lib.rs" = ["ImportTables::new"]
 "core/bae-import/list/src/lib.rs" = ["ImportList::new"]
-"core/bae-import/src/watching/active_roots.rs" = ["ActiveRoots::new"]
+# stopping gives the coordinator the token of the work it starts beside the
+# passes and removals.
+"core/bae-import/src/watching/active_roots.rs" = ["ActiveRoots::new", "ActiveRoots::stopping"]
 "core/bae-import/src/watching/coordinator.rs" = [
     "Coordinator::new",
     "run_watcher",
@@ -2543,6 +2560,8 @@ task_types = [
     "spawn_transfer",
 ]
 "core/bae-mcp/src/lib.rs" = [
+    # The server's count of the tool calls under way, which its stop ends.
+    "listen",
     "BaeMcpServer::new",
     "McpServerController::new",
 ]
