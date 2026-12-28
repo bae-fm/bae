@@ -119,9 +119,9 @@ async fn coordinator_blocked_root_removal_does_not_block_another_roots_refresh()
     harness.shutdown().await;
 }
 
-/// A removal waits out its root's cancelled pass however the pass ended —
-/// one that panicked was reported where it ran and never says it is over —
-/// and then removes the root.
+/// A removal waits for its root's cancelled pass's task to end, not for the
+/// pass's completion: a task that ends with no completion sent still lets the
+/// removal go on to remove the root.
 #[tokio::test]
 async fn coordinator_removal_proceeds_once_its_cancelled_scan_ends_untold() {
     let harness = CoordinatorHarness::new().await;
@@ -617,10 +617,11 @@ async fn coordinator_shutdown_gives_up_a_removal_that_has_not_begun_writing() {
 #[tokio::test]
 #[expect(
     clippy::await_holding_lock,
-    reason = "only the coordinator's own thread takes the start gate, which no task of this runtime does"
+    reason = "only the coordinator's own thread takes the write gate, which no task of this runtime does"
 )]
 async fn coordinator_shutdown_frees_the_lock_of_a_removal_already_written() {
     let harness = CoordinatorHarness::with_roots(&["/music", "/other"]).await;
+    rescan_and_wait(&harness, "/other").await;
     let commit = harness.folder_state_commit.lock("hold for a test").await;
     let (completion, result) = tokio::sync::oneshot::channel();
     harness
@@ -630,18 +631,17 @@ async fn coordinator_shutdown_frees_the_lock_of_a_removal_already_written() {
     tokio::time::timeout(HANG_GUARD, harness.folder_state_commit.waiting_reaches(1))
         .await
         .expect("the removal waits its turn to write");
-    // The coordinator waits as it starts the other root's pass, so the
-    // removal writes before the coordinator takes the shutdown.
-    let starts = harness.scans.hold_starts();
-    harness.commands.send(WatcherCommand::Rescan(root_path("/other"))).unwrap();
-    let (shutdown_completion, shutdown_done) = std::sync::mpsc::channel();
-    harness.commands.send(WatcherCommand::Shutdown { completion: shutdown_completion }).unwrap();
+    // The shutdown is sent while the removal's write has the coordinator's
+    // one thread, so the coordinator takes it after the write, and ahead of
+    // the report the write leaves it.
+    let writes = harness.removal_backend.hold_writes();
     drop(commit);
     tokio::time::timeout(HANG_GUARD, harness.removal_backend.removing.notified())
         .await
         .expect("the removal writes");
-    drop(starts);
-    harness.scans.wait_for_count(1).await;
+    let (shutdown_completion, shutdown_done) = std::sync::mpsc::channel();
+    harness.commands.send(WatcherCommand::Shutdown { completion: shutdown_completion }).unwrap();
+    drop(writes);
     harness.scans.wait_for_cancellation(0).await;
 
     // What a pass does before it ends: it takes the commit lock.

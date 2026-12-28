@@ -205,12 +205,23 @@ pub(crate) struct FakeRemovalBackend {
     pub(crate) calls: Mutex<Vec<&'static str>>,
     /// Told as a removal's write begins.
     pub(crate) removing: tokio::sync::Notify,
+    /// Taken by every removal's write once it has told `removing`: while a
+    /// test holds it, the write waits there, and so does the coordinator,
+    /// whose one thread the write runs on.
+    pub(crate) write_gate: Mutex<()>,
     /// The directory of a library the removal leaves with no readable list
     /// of watched folders, as a read that fails after the removal's write
     /// would find it.
     pub(crate) unreadable_after_remove: Mutex<Option<PathBuf>>,
     /// The folders the removal's write leaves watched.
     pub(crate) leaves_watched: Mutex<Vec<PathBuf>>,
+}
+
+impl FakeRemovalBackend {
+    /// Hold every removal's write until the guard drops.
+    pub(crate) fn hold_writes(&self) -> std::sync::MutexGuard<'_, ()> {
+        self.write_gate.lock().unwrap()
+    }
 }
 
 #[async_trait::async_trait]
@@ -242,6 +253,7 @@ impl RootRemovalBackend for FakeRemovalBackend {
     ) -> Result<crate::tables::WatchedFoldersRemoved, String> {
         self.calls.lock().unwrap().push("remove");
         self.removing.notify_one();
+        drop(self.write_gate.lock().unwrap());
         let unreadable = self.unreadable_after_remove.lock().unwrap().take();
         if let Some(library) = unreadable {
             crate::tables::ImportTables::lose_watched_folders_for_test(&library).await;
