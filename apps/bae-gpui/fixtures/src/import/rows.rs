@@ -95,8 +95,12 @@ pub enum FoundList {
     Matches,
     /// Low Tide Hours is open on its draft, so it waits on nothing.
     LowTideHoursOpen,
+    /// Low Tide Hours' identification is running.
+    LowTideHoursSearching,
     /// Low Tide Hours' identification waits on a MusicBrainz that turns everyone away.
     LowTideHoursBusy,
+    /// Low Tide Hours' identification ended with a lookup that failed.
+    LowTideHoursLookupFailed,
     /// Identify runs over the selected folders.
     Identifying,
 }
@@ -330,6 +334,10 @@ pub(super) fn found(northbound: Northbound, list: FoundList) -> Vec<BridgeImport
     let low_tide_hours = match list {
         FoundList::Matches => needs_you(BridgeNeedsYouReason::Matches { count: 3 }),
         FoundList::LowTideHoursOpen => live(draft_offers()),
+        FoundList::LowTideHoursSearching => identifying(BridgeIdentifyingStep::Running),
+        FoundList::LowTideHoursLookupFailed => {
+            badged(draft_offers(), BridgePendingBadge::LookupError, BridgeBadgeTone::Failure)
+        }
         FoundList::LowTideHoursBusy => BridgeTriageListLiveState {
             status: Some(BridgeTriageRowStatus::Line {
                 line: BridgeTriageStateLine::MusicBrainzBusy,
@@ -338,11 +346,15 @@ pub(super) fn found(northbound: Northbound, list: FoundList) -> Vec<BridgeImport
         },
         FoundList::Identifying => identifying(BridgeIdentifyingStep::Running),
     };
-    // A lookup that is still out has named no record for the folder.
-    let low_tide_hours_reading = if identifying_run || list == FoundList::LowTideHoursBusy {
-        prefilled("Low Tide Hours", "Mara Quill")
-    } else {
-        identified("Low Tide Hours", "Mara Quill")
+    // A lookup that is still out, or that failed, has named no record for the folder.
+    let low_tide_hours_reading = match list {
+        FoundList::Matches | FoundList::LowTideHoursOpen => {
+            identified("Low Tide Hours", "Mara Quill")
+        }
+        FoundList::LowTideHoursSearching
+        | FoundList::LowTideHoursBusy
+        | FoundList::LowTideHoursLookupFailed
+        | FoundList::Identifying => prefilled("Low Tide Hours", "Mara Quill"),
     };
     let copper_sky = if identifying_run {
         identifying(BridgeIdentifyingStep::Queued)

@@ -8,16 +8,16 @@ use bae_gpui_bae_kit::{
     BridgeCoverImageSource, BridgeDraftAlbum, BridgeDraftReleaseLines, BridgeDurationUnits,
     BridgeEditionLabel, BridgeFactTerm, BridgeFileAudition, BridgeFolderCandidate,
     BridgeFolderCheck, BridgeFolderImageFocus, BridgeFolderImageNeighbors, BridgeFolderImages,
-    BridgeImportCandidateHead, BridgeInvalidCandidateFiles, BridgeLabelRow, BridgeLeftOutAudio,
-    BridgeLibraryAlbumLinks, BridgeLibraryAlbumMatch, BridgeLibraryStatus, BridgeListPlace,
-    BridgeLookupCatalog, BridgeLookupRef, BridgeMappingFile, BridgeMappingFileRow,
+    BridgeImportCandidateHead, BridgeImportStep, BridgeInvalidCandidateFiles, BridgeLabelRow,
+    BridgeLeftOutAudio, BridgeLibraryAlbumLinks, BridgeLibraryAlbumMatch, BridgeLibraryStatus,
+    BridgeListPlace, BridgeLookupCatalog, BridgeLookupRef, BridgeMappingFile, BridgeMappingFileRow,
     BridgeMappingImage, BridgeMappingRole, BridgeMediaCount, BridgeMedium,
     BridgeMetadataPresentation, BridgeMetadataProvenance, BridgeNeedsYouReason, BridgePackaging,
-    BridgePeopleStanding, BridgePersonStanding, BridgePressingFacts, BridgePressingLink,
-    BridgePressingOffers, BridgePreviewTarget, BridgeRawBarcodeEdit, BridgeRawLabelEdit,
-    BridgeRawPressingEdit, BridgeRawReleaseEdit, BridgeRawTrackEdit, BridgeReleaseArea,
-    BridgeReleaseEditHead, BridgeReleaseLink, BridgeReleaseRecord, BridgeReleaseStatus,
-    BridgeSheetGroup, BridgeSourceAudioDescriptor, BridgeSourceAudioLayout,
+    BridgePeopleStanding, BridgePersonStanding, BridgePrepareStep, BridgePressingFacts,
+    BridgePressingLink, BridgePressingOffers, BridgePreviewTarget, BridgeRawBarcodeEdit,
+    BridgeRawLabelEdit, BridgeRawPressingEdit, BridgeRawReleaseEdit, BridgeRawTrackEdit,
+    BridgeReleaseArea, BridgeReleaseEditHead, BridgeReleaseLink, BridgeReleaseRecord,
+    BridgeReleaseStatus, BridgeSheetGroup, BridgeSourceAudioDescriptor, BridgeSourceAudioLayout,
     BridgeSourceAudioSummary, BridgeTrackArtistDisplay, BridgeTrackAudition, BridgeTrackSide,
     BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
 };
@@ -417,6 +417,32 @@ pub fn northbound(standing: Northbound, left_out: bool) -> FakeCandidate {
     });
     built.lightbox = Some(northbound_lightbox());
     built
+}
+
+/// Long Weekend, on its import, which waits in the queue.
+pub fn long_weekend_queued() -> FakeCandidate {
+    let pressing = cd("1976", "Rimfire Records", "RF-0207");
+    let mut draft = summary(
+        values("Long Weekend", "1976", pressing.edit()),
+        album_line("Long Weekend", "The Cold Assassins"),
+        Some("Long Weekend"),
+        4,
+    );
+    draft.release_lines = Some(pressing.lines(18));
+    from_record(&mut draft, "long-weekend");
+    let mut head = drafting_head(Folder::LongWeekend);
+    let step = BridgeImportStep::Preparing { step: BridgePrepareStep::Queued };
+    head.live = BridgeCandidateLiveState {
+        import: Some(step.clone()),
+        offers: offers(&[]),
+        needs_you: None,
+    };
+    head.import_status = Some(BridgeCandidateImportStatus::Importing { step });
+    head.takes_picks = false;
+    let artist = Some("The Cold Assassins");
+    let tracks = file_tracks(&NORTHBOUND);
+    let images = vec![image("cover.jpg", "Long Weekend")];
+    folder(head, draft, artist, tracks, rip_log(), images)
 }
 
 /// Low Tide Hours' draft, read from MusicBrainz and Discogs.

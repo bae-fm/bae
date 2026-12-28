@@ -5,8 +5,8 @@ use bae_gpui_bae_kit::{
     BridgeCatalog, BridgeCatalogCandidate, BridgeCatalogStep, BridgeChipLook, BridgeChipState,
     BridgeChipTrailing, BridgeCoverImageType, BridgeCoverLabel, BridgeDiscIdRow, BridgeDiscIdStep,
     BridgeDiscogsDetail, BridgeIdentifierKind, BridgeIdentifyRun, BridgeIdentifyState,
-    BridgeIsrcStep, BridgeLookupCatalog, BridgeLookupState, BridgeMedium, BridgePressing,
-    BridgePressingSection, BridgeRegion, BridgeReleaseArea, BridgeReleaseGroup,
+    BridgeIsrcStep, BridgeLookupCatalog, BridgeLookupFailure, BridgeLookupState, BridgeMedium,
+    BridgePressing, BridgePressingSection, BridgeRegion, BridgeReleaseArea, BridgeReleaseGroup,
     BridgeReleaseGroupSource, BridgeRemoteCover, BridgeSearchCards, BridgeSearchHead,
     BridgeSearchQuery, BridgeSearchSources, BridgeSearchStatus, BridgeSearchStep,
     BridgeShownIdentifyState, BridgeSignalValueRow, BridgeSourceSearch, BridgeSourceSearchEntry,
@@ -221,9 +221,9 @@ pub fn low_tide_hours_matches(matches: Matches) -> FakeCandidate {
     folder
 }
 
-/// Low Tide Hours on Find online's Automatic while MusicBrainz keeps its run waiting: the Disc
-/// ID and the barcode have found releases, and the barcode and the catalog number still ask.
-pub fn low_tide_hours_busy() -> FakeCandidate {
+/// Low Tide Hours on Find online's Automatic while its run is out: the Disc ID and the
+/// barcode have found releases, and the barcode and the catalog number still ask.
+pub fn low_tide_hours_searching() -> FakeCandidate {
     let searching = |look| BridgeChipState { look, trailing: BridgeChipTrailing::Searching };
     let mut run = low_tide_hours_run(Matches::Plain);
     run.barcode = BridgeBarcodeStep::Rows {
@@ -247,11 +247,50 @@ pub fn low_tide_hours_busy() -> FakeCandidate {
     pressings.remove(1);
     pressings[0].chosen = false;
     let state = BridgeIdentifyState::Triangulating { run, narrowed_out_count: 0 };
-    let mut identify = identified(state, vec![group]);
+    unsettled(state, group)
+}
+
+/// Low Tide Hours on Find online's Automatic while MusicBrainz, turning everyone away, keeps
+/// its run waiting.
+pub fn low_tide_hours_busy() -> FakeCandidate {
+    let mut folder = low_tide_hours_searching();
+    let identify = folder.identify.as_mut().expect("Low Tide Hours states its identification");
     identify.runtime.musicbrainz_busy = true;
+    folder
+}
+
+/// Low Tide Hours on Find online's Automatic after its run found three releases, and the
+/// barcode's other lookup timed out.
+pub fn low_tide_hours_lookup_failed() -> FakeCandidate {
+    let mut run = low_tide_hours_run(Matches::Plain);
+    let failure = BridgeLookupFailure::Timeout;
+    run.barcode = BridgeBarcodeStep::Rows {
+        rows: vec![BridgeSignalValueRow {
+            chip: BridgeChipState {
+                look: BridgeChipLook::Found,
+                trailing: BridgeChipTrailing::Failed { failure },
+            },
+            ..value_row("0 41234 56789 2", BridgeChipLook::Found)
+        }],
+    };
+    let state = BridgeIdentifyState::Failed {
+        run: Some(run),
+        failure_lines: None,
+        narrowed_out_count: 0,
+        offers_shared_album: false,
+    };
+    // The run picks no release where a lookup failed.
+    let mut group = low_tide_hours_group(Matches::Plain);
+    group.sections[0].pressings[0].chosen = false;
+    unsettled(state, group)
+}
+
+/// Low Tide Hours on Find online with the one album `group` of a run that stands in `state`
+/// and picked no release, so the folder waits on nothing from the person.
+fn unsettled(state: BridgeIdentifyState, group: BridgeReleaseGroup) -> FakeCandidate {
     let mut folder = low_tide_hours_on_find_online();
     folder.head.live.needs_you = None;
-    folder.identify = Some(identify);
+    folder.identify = Some(identified(state, vec![group]));
     folder
 }
 

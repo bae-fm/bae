@@ -13,7 +13,7 @@ use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 
 use crate::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 25] = [
+pub(super) const SCENES: [Scene<Draw>; 30] = [
     shot("gpui.import.folder.found", found),
     shot("gpui.import.folder.identified", identified),
     shot("gpui.import.folder.audio-left-out", audio_left_out),
@@ -24,6 +24,10 @@ pub(super) const SCENES: [Scene<Draw>; 25] = [
     shot("gpui.import.folder.cue-sheets", cue_sheets),
     shot("gpui.import.folder.imported", imported),
     shot("gpui.import.folder.skipped", skipped),
+    shot("gpui.import.folder.queued", queued),
+    // The narrow boards state the states of the wide ones in a window 900 points wide.
+    shot("gpui.import.narrow.folder", identified),
+    shot("gpui.import.narrow.several", several),
     shot("gpui.import.several", several),
     shot("gpui.import.several.identifying", several_identifying),
     shot("gpui.import.identify.search", search),
@@ -31,6 +35,8 @@ pub(super) const SCENES: [Scene<Draw>; 25] = [
     shot("gpui.import.identify.automatic", automatic),
     shot("gpui.import.identify.musicbrainz-busy", identify_musicbrainz_busy),
     shot("gpui.import.identify.long-catalog", long_catalog),
+    shot("gpui.import.identify.searching", searching),
+    shot("gpui.import.identify.lookup-failed", lookup_failed),
     shot("gpui.import.identify.records-differ", records_differ),
     shot("gpui.import.identify.no-discogs-key", no_discogs_key),
     shot("gpui.import.lightbox", lightbox),
@@ -149,6 +155,12 @@ fn importing(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Res
     let candidate = fixture::northbound(Northbound::Importing, false);
     let row = "Northbound";
     Opened::beside_import(Folder::Northbound, candidate, row).draw(renderer, name, board)
+}
+
+fn queued(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    let candidate = fixture::long_weekend_queued();
+    let row = "Long Weekend";
+    Opened::beside_import(Folder::LongWeekend, candidate, row).draw(renderer, name, board)
 }
 
 fn musicbrainz_busy(
@@ -294,10 +306,35 @@ fn identify_musicbrainz_busy(
     name: &str,
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
-    let row = "Low Tide Hours";
     let candidate = fixture::low_tide_hours_busy();
+    looked_up(renderer, name, board, FoundList::LowTideHoursBusy, candidate)
+}
+
+/// Low Tide Hours on Find online, as `candidate` reads it, in the Found list `list`.
+fn looked_up(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+    list: FoundList,
+    candidate: FakeCandidate,
+) -> gpui::Result<CapturedShot> {
+    let row = "Low Tide Hours";
     let beside = Opened::beside_import(Folder::LowTideHours, candidate, row);
-    Opened { list: FoundList::LowTideHoursBusy, ..beside }.draw(renderer, name, board)
+    Opened { list, ..beside }.draw(renderer, name, board)
+}
+
+fn searching(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    let candidate = fixture::low_tide_hours_searching();
+    looked_up(renderer, name, board, FoundList::LowTideHoursSearching, candidate)
+}
+
+fn lookup_failed(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let candidate = fixture::low_tide_hours_lookup_failed();
+    looked_up(renderer, name, board, FoundList::LowTideHoursLookupFailed, candidate)
 }
 
 fn long_catalog(

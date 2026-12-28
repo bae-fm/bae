@@ -30,11 +30,12 @@ use crate::{
 };
 
 pub use find_online::{
-    copper_sky, copper_sky_busy, low_tide_hours_busy, low_tide_hours_matches, winter_kitchen,
-    Matches,
+    copper_sky, copper_sky_busy, low_tide_hours_busy, low_tide_hours_lookup_failed,
+    low_tide_hours_matches, low_tide_hours_searching, winter_kitchen, Matches,
 };
 pub use panes::{
-    field_recordings, low_tide_hours_in_library, northbound, northbound_imported, untitled,
+    field_recordings, long_weekend_queued, low_tide_hours_in_library, northbound,
+    northbound_imported, untitled,
 };
 pub use rows::{Folder, FoundList, Northbound};
 
