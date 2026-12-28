@@ -3,8 +3,8 @@ use std::{cell::RefCell, io::Cursor, rc::Rc, sync::Arc};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     bridge_discogs_data_notice, theme::GpuiWindowTheme, BridgeError, BridgeErrorCategory,
-    BridgeFetchedSource, BridgePersonPicture, BridgePersonPictures, BridgePersonSourcePictures,
-    BridgePictureSection, BridgePictureSectionState, BridgeSourcePicture,
+    BridgeFetchedSource, BridgePersonPictures, BridgePersonSourcePictures, BridgePictureSection,
+    BridgePictureSectionState, BridgeSourcePicture,
 };
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -12,6 +12,7 @@ use bae_gpui_components::OpenWebPage;
 use bae_gpui_fake_core::{
     FakeBridgeHost, FakeImages, FakePeople, FakePeopleFixtures, RecordedCall,
 };
+use bae_gpui_fixtures::person_reads::{kept_list, kept_picture};
 use bae_gpui_picture_gallery::{
     GpuiPictureSections, KeptPictures, PictureChosen, PictureDialog, PictureServices,
 };
@@ -41,21 +42,8 @@ type Chosen = Rc<RefCell<Option<PictureChosen>>>;
 /// The pages the sheet asked the browser to open.
 type Opened = Rc<RefCell<Vec<String>>>;
 
-fn picture(id: &str, is_main: bool) -> BridgePersonPicture {
-    BridgePersonPicture {
-        picture_id: id.into(),
-        image: None,
-        is_main,
-        origin_url: None,
-        discogs_page: None,
-    }
-}
-
 fn pictures(listed: &[(&str, bool)]) -> BridgePersonPictures {
-    BridgePersonPictures {
-        pictures: listed.iter().map(|(id, is_main)| picture(id, *is_main)).collect(),
-        count: listed.len() as u32,
-    }
+    kept_list(listed.iter().map(|(id, is_main)| kept_picture(id, *is_main)).collect())
 }
 
 fn png() -> Vec<u8> {
@@ -93,7 +81,7 @@ fn fixtures() -> FakePeopleFixtures {
         editor.kept.set((PERSON.into(), url.into()), vec![Ok(false)]);
     }
     for (id, is_main) in [("first", true), ("second", false)] {
-        let answer = vec![Ok(Some(picture(id, is_main)))];
+        let answer = vec![Ok(Some(kept_picture(id, is_main)))];
         editor.picture.set((PERSON.into(), id.into()), answer);
     }
     fixtures
@@ -393,7 +381,7 @@ async fn using_a_picture_as_main_moves_the_mark(_cx: &mut TestAppContext) {
     gallery.app.counted(picture_main("use a picture as main"), |_| {
         gallery.window.click("picture-use-as-main");
         people.answer_pictures(PERSON, pictures(&[("first", false), ("second", true)]));
-        people.answer_picture(PERSON, "second", Some(picture("second", true)));
+        people.answer_picture(PERSON, "second", Some(kept_picture("second", true)));
     });
 
     assert_eq!(
@@ -603,7 +591,7 @@ async fn a_picked_discogs_picture_shows_the_notice(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn a_kept_discogs_picture_shows_the_notice(_cx: &mut TestAppContext) {
     let mut fixtures = fixtures();
-    let mut copied = picture("second", false);
+    let mut copied = kept_picture("second", false);
     copied.discogs_page = Some(DISCOGS_PAGE.parse().expect("a valid address"));
     let answer = vec![Ok(Some(copied))];
     fixtures.editor.picture.set((PERSON.into(), "second".into()), answer);

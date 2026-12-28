@@ -5,7 +5,7 @@ use bae_gpui_fixtures::{
     board_picture_path,
     library::{
         people as person_fixture,
-        person_sheets::{self as sheets, EditorBoard, EDITOR},
+        person_sheets::{EditorBoard, EDITOR},
     },
     person_reads::{PicturesSample, Remote, SAMPLE},
 };
@@ -86,7 +86,7 @@ fn added(r: &ShotRenderer, name: &str, size: BoardSize) -> gpui::Result<Captured
         let person = person_fixture::juno();
         hands.choose_file(board_picture_path(person.name));
         hands.press("Add picture…")?;
-        let kept = sheets::kept_after_adding(&person, board);
+        let kept = board.pictures.kept_pictures();
         hands.host.opened_library().people().answer_pictures(person.name, kept);
         hands.settle()?;
         hands.press_button(KEPT, 2)

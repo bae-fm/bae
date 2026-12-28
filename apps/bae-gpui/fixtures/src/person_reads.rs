@@ -157,6 +157,23 @@ impl PicturesSample {
         (SOURCES[section - 1].0, source_url(section, place))
     }
 
+    /// The kept pictures of this state, whose images and reads [`Self::set`] answers.
+    pub fn kept_pictures(&self) -> BridgePersonPictures {
+        let picture = |place| {
+            let picture_id = Self::kept_id(place);
+            let mut picture = kept_picture(&picture_id, place == self.main);
+            picture.image = Some(BridgeImageRef {
+                id: picture_id,
+                version: "1".into(),
+                image_type: BridgeLibraryImageType::PersonPicture,
+            });
+            picture.discogs_page = (self.discogs_copy == Some(place))
+                .then(|| DISCOGS_NOTICE_PAGE.parse().expect("a valid address"));
+            picture
+        };
+        kept_list((1..=self.kept).map(picture).collect())
+    }
+
     /// Has `editor` answer the reads of the pictures of `person_id`, whose pictures are those of
     /// `name` on the boards. Returns the kept pictures, and each one's image with its bytes,
     /// which the caller has its images answer.
@@ -167,24 +184,13 @@ impl PicturesSample {
         editor: &mut FakePersonEditor,
     ) -> (BridgePersonPictures, Vec<(BridgeImageRef, Vec<u8>)>) {
         let mut images = Vec::new();
-        let mut kept = Vec::new();
-        for place in 1..=self.kept {
-            let picture_id = Self::kept_id(place);
-            let image = BridgeImageRef {
-                id: picture_id.clone(),
-                version: "1".into(),
-                image_type: BridgeLibraryImageType::PersonPicture,
-            };
-            images.push((image.clone(), board_portrait(name, 0, place)));
-            let mut picture = kept_picture(&picture_id, place == self.main);
-            picture.image = Some(image);
-            picture.discogs_page = (self.discogs_copy == Some(place))
-                .then(|| DISCOGS_NOTICE_PAGE.parse().expect("a valid address"));
+        let kept = self.kept_pictures();
+        for (place, picture) in (1..).zip(&kept.pictures) {
+            let image = picture.image.clone().expect("a sample's kept picture has an image");
+            images.push((image, board_portrait(name, 0, place)));
             let answer = vec![Ok(Some(picture.clone()))];
-            editor.picture.set((person_id.into(), picture_id), answer);
-            kept.push(picture);
+            editor.picture.set((person_id.into(), picture.picture_id.clone()), answer);
         }
-        let kept = kept_list(kept);
         editor.pictures.set(person_id.into(), vec![Ok(kept.clone())]);
 
         let mut sections = Vec::new();

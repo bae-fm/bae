@@ -5,10 +5,10 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     BridgeCatalogSearchState, BridgeLinksMenu, BridgeLinksMenuRow, BridgeLinksRowState,
-    BridgeLookupCatalog, BridgePersonEditText, BridgePersonPictures, BridgePersonSource,
-    BridgePersonSourceMenus, BridgeTextMenu, BridgeTextMenuRow, BridgeTextRowState,
+    BridgeLookupCatalog, BridgePersonEditText, BridgePersonSource, BridgePersonSourceMenus,
+    BridgeTextMenu, BridgeTextMenuRow, BridgeTextRowState,
 };
-use bae_gpui_fake_core::{FakeLibrary, FakePersonEditor};
+use bae_gpui_fake_core::FakeLibrary;
 
 use super::people::{self, Person, DISCOGS_PAGE};
 use crate::{
@@ -96,12 +96,6 @@ pub fn library(person: &Person, board: EditorBoard) -> FakeLibrary {
         answer_library_picture(&library, &image, bytes);
     }
     library
-}
-
-/// The kept pictures of `person` once the scene has added the last of them.
-pub fn kept_after_adding(person: &Person, board: EditorBoard) -> BridgePersonPictures {
-    let mut editor = FakePersonEditor::default();
-    board.pictures.set(person.name, person.name, &mut editor).0
 }
 
 /// The artists MusicBrainz lists under Juno's name.
