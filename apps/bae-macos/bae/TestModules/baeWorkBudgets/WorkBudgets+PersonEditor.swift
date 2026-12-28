@@ -27,6 +27,10 @@ extension WorkBudgets {
         .personEditor(.changeEditLanguage): 0,
         // The menu lays out with its spinner, then with the sources.
         .personEditor(.openSourceMenuBeforeLanguage): 72,
+        // The menu lays out with the line under its sources, and then
+        // without it.
+        .personEditor(.showSourceMenuBusy): 29,
+        .personEditor(.hideSourceMenuBusy): 7,
         .personEditor(.refusePersonSave): 0,
     ]
 

@@ -43,6 +43,7 @@ baekit_swift_library(
         "BridgeAlbumAppearance+Identifiable.swift",
         "BridgeArtistSortField+DisplayName.swift",
         "BridgeArtistSummary+Identifiable.swift",
+        "BridgeAskingSources+Text.swift",
         "BridgeAudioFormat+Format.swift",
         "BridgeBesideEntry+Order.swift",
         "BridgeCatalogSays+Line.swift",

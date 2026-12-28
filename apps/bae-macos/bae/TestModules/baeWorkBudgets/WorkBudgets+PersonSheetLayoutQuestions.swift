@@ -17,6 +17,11 @@ extension WorkBudgets {
         // face for its alignment guides. MacPictureViewer is a view around the
         // picked picture, which the stacks measure too.
         .personPictures(.browsePersonSources): 551,
+        // The sheet lays out again as the line under the pictures says
+        // that MusicBrainz is busy, and names the sources again without a
+        // layout.
+        .personPictures(.showPicturesBusy): 74,
+        .personPictures(.hidePicturesBusy): 0,
         // The tile's ring moves and the viewer shows the picked picture with
         // its actions, whose buttons answer most of the questions.
         .personPictures(.pickKeptPicture): 166,

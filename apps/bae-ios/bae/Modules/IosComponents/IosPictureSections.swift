@@ -127,7 +127,7 @@ public struct IosPictureSections: View {
         if let asking = answer.asking {
             HStack(spacing: ThemeSpace.related) {
                 IosSpinner()
-                Text(verbatim: line(asking))
+                Text(verbatim: asking.text)
                     .themeText(.detail)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -138,14 +138,6 @@ public struct IosPictureSections: View {
             line(
                 Text("bae cannot reach \(unreachable.named()) offline, so only kept pictures show.")
             )
-        }
-    }
-
-    private func line(_ asking: BridgeAskingSources) -> String {
-        switch asking {
-        case .named(let sources):
-            String(localized: "Fetching pictures from \(sources.named(.and))…")
-        case .musicBrainzBusy: .musicBrainzBusy
         }
     }
 

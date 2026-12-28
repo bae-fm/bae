@@ -216,7 +216,7 @@ where
             let line = match asking {
                 BridgeAskingSources::Named { sources } => {
                     let names = sources.named_together(strings);
-                    text!(strings, Localizable, "Fetching pictures from %@…", names)
+                    text!(strings, Person, "Fetching pictures from %@…", names)
                 }
                 BridgeAskingSources::MusicBrainzBusy => {
                     strings.message(&bridge_musicbrainz_busy_line())

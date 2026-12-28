@@ -13309,7 +13309,9 @@ its window takes the keyboard.
 A context click opens the menu for
 the item clicked. On the Mac, VoiceOver's command for a menu opens the same
 menu under the item it reads. VoiceOver identifies menus and reads a control that
-opens one as a pop-up that opens a menu. Pressing the pop-up opens the menu. When a placeholder names a
+opens one as a pop-up that opens a menu. Pressing the pop-up opens the menu.
+VoiceOver reads a menu's note, such as the line that names the sources bae can't
+reach, as text, which a press does nothing to. When a placeholder names a
 text field, VoiceOver focuses the whole field. VoiceOver skips an icon
 whose control or nearby words already name its meaning. When an icon
 alone conveys a state, VoiceOver reads the state, such as *Now playing*

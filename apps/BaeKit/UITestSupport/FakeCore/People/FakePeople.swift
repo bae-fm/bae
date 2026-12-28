@@ -28,6 +28,7 @@
         private let heads = Recorded<[String: BridgePersonHead?]>([:])
         private let previewReads = CallLog<FakeMergePreviewRead>()
         private let headReads = CallLog<FakePersonHeadRead>()
+        private let sourceMenusReads = CallLog<FakePersonSourceMenusRead>()
         private let catalogPeopleReads = FakeCatalogPeopleReads()
         private let lists: FakePeopleListReads
         private let sectionReads = CallLog<FakePersonSectionsRead>()
@@ -390,11 +391,14 @@
         private func sourceMenusRead(_ personId: String, language: String?)
             throws -> FakePersonSourceMenusRead
         {
-            FakePersonSourceMenusRead(
+            let read = FakePersonSourceMenusRead(
                 line: line,
+                personId: personId,
                 arguments: .of("\(personId), \(language ?? "")"),
                 value: try sourceMenus(for: personId, language: language)
             )
+            sourceMenusReads.record(read)
+            return read
         }
 
         private func mergeCandidates(_ personId: String, _ text: String)
@@ -645,6 +649,26 @@
             for read in previewReads.all where read.pair.contains(id) {
                 read.owePersonGone()
             }
+        }
+
+        /// Makes the open source menus of `personId` offer `menus`, which
+        /// their reads then owe.
+        public func publishSourceMenus(
+            _ menus: BridgePersonSourceMenus,
+            for personId: String
+        ) {
+            for read in sourceMenusReads.all where read.personId == personId {
+                read.owe(menus)
+            }
+        }
+
+        /// Makes the open pictures sheet of `personId` show `sourcePictures`,
+        /// which its reads then owe.
+        public func publishSourcePictures(
+            _ sourcePictures: BridgePersonSourcePictures,
+            for personId: String
+        ) {
+            pictures.publishSourcePictures(sourcePictures, for: personId)
         }
 
         /// Makes the page of `personId` have the sections `sections`, which

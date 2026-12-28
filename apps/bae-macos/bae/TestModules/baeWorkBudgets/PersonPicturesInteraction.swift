@@ -2,6 +2,11 @@
 enum PersonPicturesInteraction: Hashable, Sendable {
     /// A click on Browse sources… in the person editor opens the pictures.
     case browsePersonSources
+    /// The line that names the sources still asked says that MusicBrainz is
+    /// busy, as it keeps them waiting.
+    case showPicturesBusy
+    /// The line names the sources again as MusicBrainz takes the calls.
+    case hidePicturesBusy
     /// A click on a kept picture in the pictures sheet picks it.
     case pickKeptPicture
     /// A click on a source's picture in the pictures sheet picks it.

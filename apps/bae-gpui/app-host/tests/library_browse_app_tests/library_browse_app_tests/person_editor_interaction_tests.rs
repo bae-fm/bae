@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_work_budgets::{
     person_edit_link, person_edit_picture_kept, person_edit_picture_write, person_edit_press,
-    person_edit_read,
+    person_edit_read, person_sources_answer,
 };
 use gpui::{Bounds, Pixels, TestAppContext};
 
@@ -297,17 +297,30 @@ const BUSY: &str = "MusicBrainz is busy. Waiting…";
 /// While a busy MusicBrainz keeps the sources waiting, an open source menu says so.
 #[gpui::test]
 fn a_source_menu_says_music_brainz_is_busy(cx: &mut TestAppContext) {
+    let menus = |busy| {
+        let mut menus = bio_menus(BridgePersonSource::MusicBrainz, "A bio.");
+        menus.bio.rows[0].state = BridgeTextRowState::Asking;
+        menus.bio.musicbrainz_busy = busy;
+        menus
+    };
     let mut fixtures = editor_fixtures();
-    let mut menus = bio_menus(BridgePersonSource::MusicBrainz, "A bio.");
-    menus.bio.rows[0].state = BridgeTextRowState::Asking;
-    menus.bio.musicbrainz_busy = true;
-    fixtures.editor.menus.set((PERSON.into(), None), vec![Ok(menus)]);
+    fixtures.editor.menus.set((PERSON.into(), None), vec![Ok(menus(false))]);
     let mut stage = PersonStage::open(fixtures, cx);
     open_editor(&mut stage, cx);
-
     stage.press(Role::Text, "Wikipedia", cx);
+    assert!(!shows(&mut stage, BUSY), "{:?}", stage.words());
 
+    stage.work.take();
+    stage.people.answer_source_menus(PERSON, None, menus(true));
+    stage.settle(cx);
+    person_sources_answer("person-source-menu-busy").check(&stage.work.take()).unwrap();
     assert!(shows(&mut stage, BUSY), "{:?}", stage.words());
+
+    stage.work.take();
+    stage.people.answer_source_menus(PERSON, None, menus(false));
+    stage.settle(cx);
+    person_sources_answer("person-source-menu-free").check(&stage.work.take()).unwrap();
+    assert!(!shows(&mut stage, BUSY), "{:?}", stage.words());
     stage.close();
 }
 
@@ -315,21 +328,33 @@ fn a_source_menu_says_music_brainz_is_busy(cx: &mut TestAppContext) {
 /// sections says so in place of the sources' names.
 #[gpui::test]
 fn the_pictures_sheet_says_music_brainz_is_busy(cx: &mut TestAppContext) {
-    let mut fixtures = editor_fixtures();
-    let sources = BridgePersonSourcePictures {
+    let pictures = |asking| BridgePersonSourcePictures {
         sections: Vec::new(),
-        asking: Some(BridgeAskingSources::MusicBrainzBusy),
+        asking: Some(asking),
         unreachable: None,
     };
-    fixtures.editor.source_pictures.set(PERSON.into(), vec![Ok(sources)]);
+    let named = || BridgeAskingSources::Named { sources: vec![BridgeFetchedSource::MusicBrainz] };
+    let fetching = "Fetching pictures from MusicBrainz…";
+    let mut fixtures = editor_fixtures();
+    fixtures.editor.source_pictures.set(PERSON.into(), vec![Ok(pictures(named()))]);
     let mut stage = PersonStage::open(fixtures, cx);
     open_editor(&mut stage, cx);
-
     stage.press(Role::Button, "Browse sources…", cx);
+    assert!(shows(&mut stage, fetching), "{:?}", stage.words());
 
-    let words = stage.words();
-    assert!(words.iter().any(|painted| painted == BUSY), "{words:?}");
-    assert!(!words.iter().any(|painted| painted.starts_with("Fetching pictures")), "{words:?}");
+    stage.work.take();
+    stage.people.answer_source_pictures(PERSON, pictures(BridgeAskingSources::MusicBrainzBusy));
+    stage.settle(cx);
+    person_sources_answer("person-pictures-busy").check(&stage.work.take()).unwrap();
+    assert!(shows(&mut stage, BUSY), "{:?}", stage.words());
+    assert!(!shows(&mut stage, fetching), "{:?}", stage.words());
+
+    stage.work.take();
+    stage.people.answer_source_pictures(PERSON, pictures(named()));
+    stage.settle(cx);
+    person_sources_answer("person-pictures-free").check(&stage.work.take()).unwrap();
+    assert!(shows(&mut stage, fetching), "{:?}", stage.words());
+    assert!(!shows(&mut stage, BUSY), "{:?}", stage.words());
     stage.close();
 }
 

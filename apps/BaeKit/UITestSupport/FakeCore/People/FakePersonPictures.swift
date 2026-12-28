@@ -14,6 +14,8 @@
             (personId: String, read: FakePersonPicturesRead)
         >()
         private let pictureReads = CallLog<PictureRead>()
+        private let sourcePicturesReads =
+            CallLog<FakePersonSourcePicturesRead>()
         private let keptReads = CallLog<KeptRead>()
 
         private struct PictureRead {
@@ -180,11 +182,26 @@
                 personId
             ) {
                 let person = try person(personId, read: "personSourcePictures")
-                return FakePersonSourcePicturesRead(
+                let read = FakePersonSourcePicturesRead(
                     line: line,
+                    personId: personId,
                     arguments: .of("\(personId)"),
                     value: person.sourcePictures
                 )
+                sourcePicturesReads.record(read)
+                return read
+            }
+        }
+
+        /// Makes the open pictures sheet of `personId` show `sourcePictures`,
+        /// which its reads then owe.
+        func publishSourcePictures(
+            _ sourcePictures: BridgePersonSourcePictures,
+            for personId: String
+        ) {
+            for read in sourcePicturesReads.all where read.personId == personId
+            {
+                read.owe(sourcePictures)
             }
         }
     }

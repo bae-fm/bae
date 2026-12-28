@@ -34,6 +34,12 @@ pub fn resize_person_list(draws: usize) -> WorkBudget {
         .allow_draws(draws, "GPUI draws each size and each change of the rows in view")
 }
 
+/// Core's answer to the sources that a person's editor asks, which the open menu or pictures
+/// sheet then shows.
+pub fn person_sources_answer(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(1, "GPUI draws the one answer")
+}
+
 /// A press on See all, or on the Back over the whole list: the card fills with the other view,
 /// the Back button's title and the list's rows arrive, and a list opened again answers its count
 /// too.

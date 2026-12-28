@@ -94,6 +94,9 @@ pub struct FakePeople {
     kept: Mutex<KeyedReaders<(String, String), bool>>,
     previews: Mutex<KeyedReaders<(String, String), Option<BridgeMergePreview>>>,
     catalog_people: Mutex<KeyedReaders<String, BridgeCatalogPeopleState>>,
+    /// The live reads of the source menus, by person and language.
+    menus: Mutex<KeyedReaders<(String, Option<String>), BridgePersonSourceMenus>>,
+    source_pictures: Mutex<KeyedReaders<String, BridgePersonSourcePictures>>,
     catalog_searches: Mutex<KeyedReaders<(BridgeLookupCatalog, String), BridgeCatalogSearchState>>,
     fixtures: Arc<FakePeopleFixtures>,
     works: FakeWorkReads,
@@ -124,6 +127,8 @@ impl FakePeople {
             kept: Mutex::default(),
             previews: Mutex::default(),
             catalog_people: Mutex::default(),
+            menus: Mutex::default(),
+            source_pictures: Mutex::default(),
             catalog_searches: Mutex::default(),
             shown_texts: Mutex::default(),
             fixtures,
@@ -202,6 +207,23 @@ impl FakePeople {
     /// linked one of their records does.
     pub fn answer_catalog_people(&self, name: &str, answer: BridgeCatalogPeopleState) {
         self.catalog_people.lock().unwrap().owe(&name.to_owned(), answer);
+    }
+
+    /// Answer the live reads of the source menus of `person_id` in `language` again, as a
+    /// source's answer does.
+    pub fn answer_source_menus(
+        &self,
+        person_id: &str,
+        language: Option<&str>,
+        menus: BridgePersonSourceMenus,
+    ) {
+        let key = (person_id.to_owned(), language.map(str::to_owned));
+        self.menus.lock().unwrap().owe(&key, menus);
+    }
+
+    /// Answer the live reads of the pictures the sources give `person_id` again.
+    pub fn answer_source_pictures(&self, person_id: &str, pictures: BridgePersonSourcePictures) {
+        self.source_pictures.lock().unwrap().owe(&person_id.to_owned(), pictures);
     }
 
     /// Answer the live reads of `catalog`'s search for `name` again, as a new answer of the
@@ -559,7 +581,9 @@ impl PersonSources for FakePeople {
         let call = "subscribe_source_menus";
         self.line
             .open_read(call, &format!("{key:?}"), || {
-                self.read(call, key, &self.fixtures.editor.menus)
+                let read = self.queue(call, &key, &self.fixtures.editor.menus)?;
+                self.menus.lock().unwrap().point(key, &read);
+                Ok(PulledValues::map(read, std::convert::identity))
             })
             .await
     }
@@ -572,7 +596,9 @@ impl PersonSources for FakePeople {
         let call = "subscribe_source_pictures";
         self.line
             .open_read(call, &format!("{key:?}"), || {
-                self.read(call, key, &self.fixtures.editor.source_pictures)
+                let read = self.queue(call, &key, &self.fixtures.editor.source_pictures)?;
+                self.source_pictures.lock().unwrap().point(key, &read);
+                Ok(PulledValues::map(read, std::convert::identity))
             })
             .await
     }

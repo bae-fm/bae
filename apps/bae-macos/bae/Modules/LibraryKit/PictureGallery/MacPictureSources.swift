@@ -102,18 +102,10 @@ struct MacPictureSources: View {
         if let asking {
             HStack(spacing: ThemeSpace.related) {
                 MacSpinner()
-                Text(verbatim: line(asking))
+                Text(verbatim: asking.text)
                     .themeText(.body)
                     .foregroundStyle(Theme.textSecondary)
             }
-        }
-    }
-
-    private func line(_ asking: BridgeAskingSources) -> String {
-        switch asking {
-        case .named(let sources):
-            String(localized: "Fetching pictures from \(sources.named(.and))…")
-        case .musicBrainzBusy: .musicBrainzBusy
         }
     }
 

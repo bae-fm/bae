@@ -28,6 +28,12 @@ enum PersonEditorInteraction: Hashable, Sendable {
     /// before that language's texts arrive: the open menu lists the sources
     /// of the language that arrives.
     case openSourceMenuBeforeLanguage
+    /// The open source menu gets the line that says MusicBrainz is busy, as
+    /// its sources answer that it keeps them waiting.
+    case showSourceMenuBusy
+    /// The line leaves the open source menu as MusicBrainz takes the calls
+    /// again.
+    case hideSourceMenuBusy
     /// A click on Save that core refuses shows why over the editor.
     case refusePersonSave
     /// A click on the notice about Discogs' data after the fields opens the

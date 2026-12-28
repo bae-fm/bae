@@ -38,8 +38,8 @@ import BaeKitConcurrency
         nonisolated(unsafe) var isHighlighted: (@MainActor () -> Bool)?
 
         override func accessibilityPerformPress() -> Bool {
-            let press = press
-            MainActor.assumeIsolated { press?() }
+            guard let press else { return false }
+            MainActor.assumeIsolated { press() }
             return true
         }
 
@@ -49,7 +49,8 @@ import BaeKitConcurrency
         }
     }
 
-    /// The panel's content: a menu to VoiceOver, its lines menu items.
+    /// The panel's content: a menu to VoiceOver, its lines menu items and
+    /// its notes static text.
     private final class MenuHostingView: NSHostingView<AnyView> {
         var items: [MenuItemElement] = []
 
@@ -417,8 +418,11 @@ import BaeKitConcurrency
                         height: frame.height
                     )
                 )
-                element.press = { [weak self] in
-                    self?.pick(index, level: level, by: .keys)
+                // A note has nothing to press.
+                if role == .menuItem {
+                    element.press = { [weak self] in
+                        self?.pick(index, level: level, by: .keys)
+                    }
                 }
                 element.isHighlighted = { [weak model] in
                     model?.highlighted == index

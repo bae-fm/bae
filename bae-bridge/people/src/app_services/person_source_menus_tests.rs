@@ -312,3 +312,28 @@ fn only_the_discogs_section_names_the_discogs_page() {
         [(FetchedSource::Commons, None), (FetchedSource::Discogs, Some(discogs_page))]
     );
 }
+
+/// A busy MusicBrainz shows on each field's menu while the sources ask, and in place of the
+/// names of the sources still asked on the pictures sheet, which says nothing of the wait once
+/// the sources that give pictures have answered.
+#[test]
+fn a_busy_musicbrainz_shows_on_the_menus_and_the_pictures_line() {
+    let busy = |states| {
+        let mut snapshot = snapshot(states);
+        snapshot.musicbrainz_busy = true;
+        snapshot
+    };
+    let asking =
+        busy([SourceState::Asking, SourceState::Asking, SourceState::Asking, SourceState::Asking]);
+
+    let menus = SourceMenus::of(&asking, "en", None);
+    assert!(menus.name.musicbrainz_busy);
+    assert!(menus.bio.musicbrainz_busy);
+    assert!(menus.links.musicbrainz_busy);
+    let pictures = SourcePictureSections::of(&asking, &[], None);
+    assert_eq!(pictures.asking, Some(AskingSources::MusicBrainzBusy));
+
+    let answered = SourceState::Answered(SourceValues::default());
+    let pictured = busy([SourceState::Asking, answered.clone(), SourceState::Asking, answered]);
+    assert_eq!(SourcePictureSections::of(&pictured, &[], None).asking, None);
+}
