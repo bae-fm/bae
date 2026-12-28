@@ -73,8 +73,8 @@ final class ShotLibrary {
     /// draws.
     var downloadStore = DownloadStore()
     var launchProblems = LaunchProblems.none
-    /// What the Libraries screen lists, and whether the scene waits for it.
-    private var libraries: (listed: [BridgeLibrary], answer: LockedCount)?
+    /// What the Libraries screen lists.
+    private var libraries: [BridgeLibrary]?
 
     /// The track the bar plays once the scene plays.
     private let track: BoardAlbum.Playing
@@ -165,11 +165,9 @@ final class ShotLibrary {
         )
     }
 
-    /// List `libraries` as this iPhone's, which the scene waits for until
-    /// the Libraries screen has asked for them.
+    /// List `libraries` as this iPhone's.
     func listing(_ libraries: [BridgeLibrary]) {
-        answers.change(by: 1)
-        self.libraries = (libraries, LockedCount())
+        self.libraries = libraries
     }
 
     /// `value`, a call the scene waits for until it has answered.
@@ -260,19 +258,15 @@ final class ShotLibrary {
     }
 
     /// What the scene's screens ask of the session: the Libraries screen
-    /// lists the libraries the scene sets, which it waits for.
+    /// lists the libraries the scene sets.
     private var sessionActions: SessionActions {
-        let answers = answers
         let libraries = libraries
         return SessionActions(
             listLibraries: {
                 guard let libraries else {
                     preconditionFailure("a scene lists the libraries it shows")
                 }
-                if libraries.answer.increment() == 1 {
-                    answers.change(by: -1)
-                }
-                return .stub(libraries.listed)
+                return .stub(libraries)
             },
             switchLibrary: { _ in },
             prepareDeviceReset: {

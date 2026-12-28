@@ -69,9 +69,7 @@ final class ShotWelcome {
                 .environment(bugReports)
                 .environment(WelcomeListings())
                 .environment(\.windowPendingWork, pending),
-            isDrawn: { [pending] in
-                pending.waiting == nil && pending.unfinishedActions == nil && isDrawn($0)
-            }
+            isDrawn: { [pending] in pending.isIdle && isDrawn($0) }
         )
     }
 

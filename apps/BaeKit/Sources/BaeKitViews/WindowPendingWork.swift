@@ -39,6 +39,10 @@
             }
         }
 
+        /// Whether no read waits to start, no sheet's dismissal waits and no
+        /// counted action runs.
+        public var isIdle: Bool { waiting == nil && unfinishedActions == nil }
+
         /// An action can keep the window unsettled while waiting for the
         /// fake to hand on an answer.
         public var unfinishedActions: String? {

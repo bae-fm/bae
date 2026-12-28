@@ -1,5 +1,6 @@
 @testable import BaeKitServices
 @testable import BaeKitStore
+import BaeKitViews
 import SwiftUI
 
 @testable import BaeKit
@@ -78,7 +79,13 @@ extension ShotScene {
         ShotScene(id: "ios.library.libraries") {
             let shot = ShotLibrary()
             shot.listing(BoardLibrary.libraries)
-            return shot.stage(IosLibraryLibraries(back: Text("Albums")))
+            // The screen's read task ends once the screen has the list.
+            let pending = WindowPendingWork()
+            return shot.stage(
+                IosLibraryLibraries(back: Text("Albums"))
+                    .environment(\.windowPendingWork, pending),
+                isDrawn: { _ in pending.isIdle }
+            )
         },
     ]
 

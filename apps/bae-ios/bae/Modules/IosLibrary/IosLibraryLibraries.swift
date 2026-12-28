@@ -70,7 +70,7 @@ public struct IosLibraryLibraries: View {
         .environmentSheet(item: $details) { library in
             IosWelcomeLibraryDetails(library: library, readStanding: setup.libraryStanding)
         }
-        .task { await listing.load(using: actions.listLibraries) }
+        .readTaskUntilComplete { await listing.load(using: actions.listLibraries) }
         .onDisappear {
             retryRead.cancel()
             removal.stopCounting()

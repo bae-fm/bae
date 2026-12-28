@@ -75,9 +75,7 @@ extension ShotStage {
     init(_ view: some View, drawnAfter pending: WindowPendingWork) {
         self.init(
             view.environment(\.windowPendingWork, pending),
-            isDrawn: { _ in
-                pending.waiting == nil && pending.unfinishedActions == nil
-            }
+            isDrawn: { _ in pending.isIdle }
         )
     }
 }
