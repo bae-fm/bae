@@ -1178,6 +1178,9 @@ task_types = [
     "bae_gpui_services::desktop_subscriptions::InvalidCandidateSelectionObservation",
     "bae_gpui_services::import_selection::ImportSelection",
     "bae_gpui_services::import_list_slot::ImportListSlot",
+    # What the list and its selection have while the list is open, dropped when it suspends.
+    "bae_gpui_services::import_list_slot::OpenList",
+    "bae_gpui_services::import_selection::OpenSelection",
     # One candidate's metadata pick, until its command ends or its folder goes.
     "bae_gpui_services::candidate_picks::Pick",
     "bae_gpui_services::candidate_picks::PickState",

@@ -187,24 +187,34 @@ pub struct ImportListSlot {
     preferences: BrowseSortPreferences,
     order: BridgeImportListOrder,
     folds: BridgeImportListFolds,
-    active: bool,
+    /// None until the list shows and after it suspends.
+    open: Option<OpenList>,
     rows: Entity<ImportRows>,
-    /// The request whose answers the rows show.
-    shown: Option<BridgeImportListRequest>,
-    /// The request of reads that replaced the rows, until the table opens the rows they answer.
-    /// It can equal `shown`.
-    reading: Option<BridgeImportListRequest>,
     place: ImportListPlace,
-    reveal: Option<Reveal>,
-    transition: Option<Transition>,
     saving: Option<Task<()>>,
     count: UnansweredCount,
     report: ImportErrorReporter,
     on_cancel_error: Rc<dyn Fn(BridgeError)>,
     failure: Option<BridgeError>,
+}
+
+/// What the list has while it is open: what its rows show, what it is reading and the reads of
+/// what surrounds the rows.
+#[derive(Default)]
+struct OpenList {
+    /// The request whose answers the rows show.
+    shown: Option<BridgeImportListRequest>,
+    /// The request of reads that replaced the rows, until the table opens the rows they answer.
+    /// It can equal `shown`.
+    reading: Option<BridgeImportListRequest>,
+    reveal: Option<Reveal>,
+    transition: Option<Transition>,
     summary_read: ScreenSubscription,
     filters_read: ScreenSubscription,
 }
+
+/// Each step of a read of the list runs while it is open: suspending it ends its reads.
+const OPEN: &str = "the list is read only while it is open";
 
 /// The read of another list on its way.
 struct Transition {
@@ -255,17 +265,11 @@ impl ImportListSlot {
                 report,
                 on_cancel_error,
                 folds,
-                active: false,
+                open: None,
                 rows: rows.clone(),
-                shown: None,
-                reading: None,
                 place: at(0),
-                reveal: None,
-                transition: None,
                 saving: None,
                 failure: None,
-                summary_read: ScreenSubscription::default(),
-                filters_read: ScreenSubscription::default(),
             }
         });
         (slot, rows)
@@ -273,7 +277,7 @@ impl ImportListSlot {
 
     /// The request whose answers the rows show; none before the first answers.
     pub fn request(&self) -> Option<&BridgeImportListRequest> {
-        self.shown.as_ref()
+        self.open.as_ref()?.shown.as_ref()
     }
 
     pub fn order(&self) -> BridgeImportListOrder {
@@ -285,7 +289,7 @@ impl ImportListSlot {
     }
 
     pub fn narrowed_count(&self, filters: &ImportFilters, cx: &App) -> Option<BridgeNarrowedCount> {
-        let view = &self.shown.as_ref()?.view;
+        let view = &self.request()?.view;
         (filters.tab == view.tab
             && filters.text == view.filter_text
             && filters.pending == view.pending_filter)
@@ -350,7 +354,8 @@ impl ImportListSlot {
 
     /// The request the rows' reads ask for.
     fn rows_request(&self) -> Option<&BridgeImportListRequest> {
-        self.reading.as_ref().or(self.shown.as_ref())
+        let open = self.open.as_ref()?;
+        open.reading.as_ref().or(open.shown.as_ref())
     }
 
     /// The request being read, once the rows have its window.
@@ -404,15 +409,17 @@ impl ImportListSlot {
             return;
         }
         // The rows of a list read and not yet published are not those of the person's place.
-        if self.reading.is_some() && self.rows.read(cx).has_requested_window() {
+        let reading = self.open.as_ref().is_some_and(|open| open.reading.is_some());
+        if reading && self.rows.read(cx).has_requested_window() {
             return;
         }
         self.place = place;
-        if self.shown.is_some() && self.reading.is_none() {
-            let anchor = (self.place.candidate_key.is_some() && self.reveal.is_none())
+        let Some(open) = &self.open else { return };
+        if open.shown.is_some() && open.reading.is_none() {
+            let anchor = (self.place.candidate_key.is_some() && open.reveal.is_none())
                 .then(|| ListAnchor { position: self.place.position, offset: -self.place.offset });
             self.rows.update(cx, |list, _| list.set_visible(range, anchor));
-        } else if self
+        } else if open
             .transition
             .as_ref()
             .and_then(|transition| transition.keeping_top.as_ref())
@@ -423,31 +430,29 @@ impl ImportListSlot {
     }
 
     pub fn show(&mut self, cx: &mut Context<Self>) {
-        if self.active {
+        if self.open.is_some() {
             return;
         }
-        self.active = true;
+        self.open = Some(OpenList::default());
         self.drive(cx);
         self.start_surroundings(cx);
     }
 
     /// Stop the list's reads. The ends are what closing the library waits for.
     pub fn suspend(&mut self, cx: &mut Context<Self>) -> Vec<SubscriptionEnd> {
-        self.active = false;
-        self.reveal = None;
-        self.transition = None;
-        self.shown = None;
-        self.reading = None;
+        let open = self.open.take();
         let mut ends = Vec::from(self.rows.update(cx, |rows, _| rows.suspend()));
-        ends.push(self.summary_read.stop());
-        ends.push(self.filters_read.stop());
+        if let Some(mut open) = open {
+            ends.push(open.summary_read.stop());
+            ends.push(open.filters_read.stop());
+        }
         ends.push(self.selection.update(cx, |selection, cx| selection.suspend(cx)));
         cx.notify();
         ends
     }
 
     pub fn retry(&mut self, cx: &mut Context<Self>) {
-        if self.active {
+        if self.open.is_some() {
             self.drive(cx);
             self.start_surroundings(cx);
         }
@@ -538,7 +543,8 @@ impl ImportListSlot {
     }
 
     pub fn cancel_reveal(&mut self, cx: &mut Context<Self>) {
-        if self.reveal.take().is_some() && self.shown.is_some() {
+        let Some(open) = &mut self.open else { return };
+        if open.reveal.take().is_some() && open.shown.is_some() {
             self.show_asked(cx);
         }
     }
@@ -548,19 +554,21 @@ impl ImportListSlot {
         reveal: Reveal,
         cx: &mut Context<Self>,
     ) -> Result<(), BridgeError> {
-        if !self.active || (self.shown.is_none() && self.transition.is_none()) {
-            return Err(BridgeError::internal("The import list is not open"));
-        }
-        self.reveal = Some(reveal);
-        if self.shown.is_some() {
+        let open = self
+            .open
+            .as_mut()
+            .filter(|open| open.shown.is_some() || open.transition.is_some())
+            .ok_or_else(|| BridgeError::internal("The import list is not open"))?;
+        open.reveal = Some(reveal);
+        if open.shown.is_some() {
             self.drive(cx);
         }
         Ok(())
     }
 
     fn change_view(&mut self, cx: &mut Context<Self>) {
-        if self.active {
-            self.reveal = None;
+        if let Some(open) = &mut self.open {
+            open.reveal = None;
             self.show_asked(cx);
         }
     }
@@ -569,8 +577,10 @@ impl ImportListSlot {
     /// and no reads have replaced its rows.
     fn show_asked(&mut self, cx: &mut Context<Self>) {
         let asked = self.asked(cx);
-        if self.failure.is_none() && self.reading.is_none() && self.shown.as_ref() == Some(&asked) {
-            self.transition = None;
+        let failed = self.failure.is_some();
+        let open = self.open.as_mut().expect(OPEN);
+        if !failed && open.reading.is_none() && open.shown.as_ref() == Some(&asked) {
+            open.transition = None;
         } else {
             self.drive(cx);
         }
@@ -581,10 +591,11 @@ impl ImportListSlot {
     }
 
     fn drive(&mut self, cx: &mut Context<Self>) {
-        self.transition = None;
+        let open = self.open.as_mut().expect(OPEN);
+        open.transition = None;
+        let before = open.shown.clone();
+        let reveal = open.reveal.clone().filter(|_| before.is_some());
         self.failure = None;
-        let before = self.shown.clone();
-        let reveal = self.reveal.clone().filter(|_| before.is_some());
         let revealing = reveal.is_some();
         let change = ViewChange {
             before,
@@ -633,7 +644,8 @@ impl ImportListSlot {
             answers.await;
             slot.update_unless_released(cx, |slot, cx| slot.answered(opening, cx));
         });
-        self.transition = Some(Transition { _read: read, keeping_top: None });
+        let open = self.open.as_mut().expect(OPEN);
+        open.transition = Some(Transition { _read: read, keeping_top: None });
     }
 
     fn read(
@@ -642,11 +654,12 @@ impl ImportListSlot {
         cx: &mut Context<Self>,
     ) -> impl Future<Output = ()> + use<> {
         let queries = (self.handle.queries)(opening.request.clone());
-        self.reading = Some(opening.request.clone());
+        let open = self.open.as_mut().expect(OPEN);
+        open.reading = Some(opening.request.clone());
         let (position, keeps) = match &opening.opens {
             Opens::At(place) => (place.position, false),
             Opens::InPlace(position) => {
-                let transition = self.transition.as_mut().expect("a transition reads each list");
+                let transition = open.transition.as_mut().expect("a transition reads each list");
                 transition.keeping_top = Some(opening.from.candidate_key.clone());
                 (position.unwrap_or(self.place.position), position.is_some())
             }
@@ -718,10 +731,12 @@ impl ImportListSlot {
         } else {
             cx.emit(scroll(self.place.clone()));
         }
-        self.shown = Some(opening.request);
-        self.reading = None;
+        let open = self.open.as_mut().expect(OPEN);
+        open.shown = Some(opening.request);
+        open.reading = None;
+        let waiting = !revealed && open.reveal.is_some();
         self.transition_ended(revealed, None, cx);
-        if !revealed && self.reveal.is_some() {
+        if waiting {
             self.drive(cx);
         }
     }
@@ -732,9 +747,10 @@ impl ImportListSlot {
         error: Option<BridgeError>,
         cx: &mut Context<Self>,
     ) {
-        self.transition = None;
-        if revealing || self.shown.is_none() {
-            self.reveal = None;
+        let open = self.open.as_mut().expect(OPEN);
+        open.transition = None;
+        if revealing || open.shown.is_none() {
+            open.reveal = None;
         }
         if let Some(error) = error
             .filter(|error| !matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown))
@@ -753,8 +769,9 @@ impl ImportListSlot {
         if let Err(error) = self.selection.update(cx, ImportSelection::open) {
             self.failed(error, cx);
         }
+        let open = self.open.as_mut().expect(OPEN);
         let on_cancel_error = self.on_cancel_error.clone();
-        self.summary_read.start_with_context(
+        open.summary_read.start_with_context(
             (self.handle.summary)(),
             &self.count,
             cx,
@@ -773,7 +790,7 @@ impl ImportListSlot {
             move |error| on_cancel_error(error),
         );
         let on_cancel_error = self.on_cancel_error.clone();
-        self.filters_read.start_with_context(
+        open.filters_read.start_with_context(
             (self.handle.filter_entries)(),
             &self.count,
             cx,

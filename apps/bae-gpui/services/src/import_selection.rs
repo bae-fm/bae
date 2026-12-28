@@ -110,16 +110,29 @@ pub struct ImportSelection {
     alert: ShowWordedError,
     on_cancel_error: Rc<dyn Fn(BridgeError)>,
     report_bug: Box<dyn Fn(AppBug)>,
-    request: Option<BridgeImportListRequest>,
+    /// None until the import list shows and after it suspends.
+    open: Option<OpenSelection>,
     keys: BTreeSet<Vec<u8>>,
     /// None after Select All and after several releases are selected at once.
     picked: Option<Picked>,
-    summary: Option<BridgeSelectionSummary>,
-    query: Option<ImportSelectionQuery>,
-    read: ScreenSubscription,
     /// The read of the keys that Select All or a Shift-click selects, until it answers.
     keys_read: Option<KeysRead>,
     command: Option<Command>,
+}
+
+/// The summary's read runs while the selection is open: suspending the selection stops it.
+const OPEN: &str = "the summary is read only while the selection is open";
+
+/// What the selection has of the import list while the list is open.
+#[derive(Default)]
+struct OpenSelection {
+    /// The list the rows show; none before the first answers.
+    request: Option<BridgeImportListRequest>,
+    /// What core answers about the selected rows; none before its first answer.
+    summary: Option<BridgeSelectionSummary>,
+    /// The live read of the summary, until it ends.
+    query: Option<ImportSelectionQuery>,
+    read: ScreenSubscription,
 }
 
 impl ImportSelection {
@@ -140,12 +153,9 @@ impl ImportSelection {
             alert,
             on_cancel_error: Rc::new(on_cancel_error),
             report_bug: Box::new(report_bug),
-            request: None,
+            open: None,
             keys: BTreeSet::new(),
             picked: None,
-            summary: None,
-            query: None,
-            read: ScreenSubscription::default(),
             keys_read: None,
             command: None,
         }
@@ -176,7 +186,7 @@ impl ImportSelection {
     }
 
     pub fn summary(&self) -> Option<&BridgeSelectionSummary> {
-        self.summary.as_ref()
+        self.open.as_ref()?.summary.as_ref()
     }
 
     pub fn running(&self) -> Option<&RunningSelectionAction> {
@@ -188,49 +198,55 @@ impl ImportSelection {
     }
 
     pub fn open(&mut self, cx: &mut Context<Self>) -> Result<(), BridgeError> {
-        if self.read.is_running() {
+        let keys = self.byte_ordered_keys();
+        let open = self.open.get_or_insert_default();
+        if open.read.is_running() {
             return Ok(());
         }
         let query = (self.list.selection)();
-        (query.set_selected)(self.byte_ordered_keys())?;
+        (query.set_selected)(keys)?;
         let on_cancel_error = self.on_cancel_error.clone();
-        self.read.start_with_context(
+        open.read.start_with_context(
             query.values.clone(),
             &self.count,
             cx,
             |selection, answer, cx| match answer {
-                Ok(summary) if selection.summary.as_ref() != Some(&summary) => {
-                    selection.summary = Some(summary);
-                    Delivery::Changed
+                Ok(summary) => {
+                    let open = selection.open.as_mut().expect(OPEN);
+                    if open.summary.as_ref() == Some(&summary) {
+                        Delivery::Unchanged
+                    } else {
+                        open.summary = Some(summary);
+                        Delivery::Changed
+                    }
                 }
-                Ok(_) => Delivery::Unchanged,
                 Err(error) => {
                     (selection.report)(error, cx);
                     Delivery::Unchanged
                 }
             },
-            |selection| selection.query = None,
+            |selection| selection.open.as_mut().expect(OPEN).query = None,
             move |error| on_cancel_error(error),
         );
-        self.query = Some(query);
+        open.query = Some(query);
         Ok(())
     }
 
     pub fn show_request(&mut self, request: BridgeImportListRequest) {
-        if self.request.as_ref() != Some(&request) {
+        let open = self.open.get_or_insert_default();
+        if open.request.as_ref() != Some(&request) {
             self.keys_read = None;
-            self.request = Some(request);
+            open.request = Some(request);
         }
     }
 
     pub fn suspend(&mut self, cx: &mut Context<Self>) -> SubscriptionEnd {
         self.keys_read = None;
         self.cancel_action(cx);
-        self.request = None;
-        self.query = None;
-        self.summary = None;
+        // A selection that no list opened has no read to stop.
+        let mut open = self.open.take().unwrap_or_default();
         cx.notify();
-        self.read.stop()
+        open.read.stop()
     }
 
     /// Selects `keys` alone, and answers whether the selection took them: core can refuse them,
@@ -525,12 +541,12 @@ impl ImportSelection {
             self.picked = picked;
             return true;
         }
-        if let Some(query) = &self.query {
+        if let Some(OpenSelection { query: Some(query), read, .. }) = &mut self.open {
             if let Err(error) = (query.set_selected)(keys.iter().cloned().collect()) {
                 (self.report)(error, cx);
                 return false;
             }
-            self.read.expect_answer(&self.count);
+            read.expect_answer(&self.count);
         }
         self.keys = keys;
         self.picked = picked;
@@ -539,7 +555,8 @@ impl ImportSelection {
     }
 
     fn request(&self) -> Result<BridgeImportListRequest, BridgeError> {
-        self.request.clone().ok_or_else(|| BridgeError::internal("The import list is not open"))
+        let request = self.open.as_ref().and_then(|open| open.request.clone());
+        request.ok_or_else(|| BridgeError::internal("The import list is not open"))
     }
 
     fn byte_ordered_keys(&self) -> ImportKeys {
