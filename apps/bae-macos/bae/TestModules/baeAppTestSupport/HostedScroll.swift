@@ -22,6 +22,13 @@ struct HostedScroll {
     /// How far each step of a gesture scrolls. No multiple of a row's height,
     /// so that no step hides a row's.
     static let step: CGFloat = 7
+    /// The steps that the fingers take before they lift and leave the content
+    /// to coast, and how far each scrolls.
+    private static let flickSteps = 6
+    private static let flickStep = 2 * step
+    /// How far the fingers ask the content to move before they lift. A coast
+    /// goes further.
+    static let flickDistance = CGFloat(flickSteps) * flickStep
 
     private let kind: Kind
     private let scroll: NSScrollView
@@ -44,10 +51,14 @@ struct HostedScroll {
         case .momentum:
             let now = ProcessInfo.processInfo.systemUptime
             let frame = 1.0 / 60
-            try scroll.sendScroll(0, phase: .began, time: now - 7 * frame)
-            for left in (1...6).reversed() {
+            try scroll.sendScroll(
+                0,
+                phase: .began,
+                time: now - Double(Self.flickSteps + 1) * frame
+            )
+            for left in (1...Self.flickSteps).reversed() {
                 try scroll.sendScroll(
-                    2 * Self.step,
+                    Self.flickStep,
                     phase: .changed,
                     time: now - Double(left) * frame
                 )
@@ -80,8 +91,7 @@ struct HostedScroll {
     func end() async throws {
         switch kind {
         case .gesture: try scroll.sendScroll(0, phase: .ended)
-        case .momentum:
-            try await Wait.until("AppKit to end the coast") { ended.value }
+        case .momentum: try await ended.wait()
         }
     }
 }
@@ -124,29 +134,5 @@ private final class DistancesToEnd {
 
     isolated deinit {
         CFRunLoopObserverInvalidate(observer)
-    }
-}
-
-/// Whether AppKit has ended a scroll view's scroll since this was made.
-@MainActor
-private final class LiveScrollEnd {
-    private let ended: Recorded<Bool>
-    var value: Bool { ended.value }
-    private let observer: any NSObjectProtocol
-
-    init(of scroll: NSScrollView) {
-        let ended = Recorded(false)
-        self.ended = ended
-        observer = NotificationCenter.default.addObserver(
-            forName: NSScrollView.didEndLiveScrollNotification,
-            object: scroll,
-            queue: nil
-        ) { _ in
-            ended.change { $0 = true }
-        }
-    }
-
-    isolated deinit {
-        NotificationCenter.default.removeObserver(observer)
     }
 }

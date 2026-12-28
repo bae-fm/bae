@@ -165,6 +165,8 @@ struct BrowseListTopRowTests {
             try await alone.end()
             let start = clip.bounds.origin.y
             let coast = start - Self.midList
+            // Else AppKit played no momentum, and this test checks no coast.
+            try #require(coast > HostedScroll.flickDistance)
 
             let scroll = try HostedScroll(.momentum, in: screen.scroll)
             try await scroll.goOn()

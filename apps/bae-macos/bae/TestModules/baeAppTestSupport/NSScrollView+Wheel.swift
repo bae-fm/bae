@@ -83,15 +83,7 @@ extension NSScrollView {
 
     @MainActor
     private func gesture(to offset: CGFloat) async throws {
-        let ended = Recorded(false)
-        let observer = NotificationCenter.default.addObserver(
-            forName: NSScrollView.didEndLiveScrollNotification,
-            object: self,
-            queue: nil
-        ) { _ in
-            ended.change { $0 = true }
-        }
-        defer { NotificationCenter.default.removeObserver(observer) }
+        let end = LiveScrollEnd(of: self)
         try await gesture(by: offset - contentView.bounds.origin.y) { _ in
             try await Wait.until(
                 "the view to stand at \(offset)",
@@ -105,16 +97,34 @@ extension NSScrollView {
                 contentView.bounds.origin.y == offset
             }
         }
-        try await Wait.until(
-            "the scroll to end",
-            notices: [
-                Wait.Notice(
-                    NSScrollView.didEndLiveScrollNotification,
-                    of: self
-                )
-            ]
-        ) {
-            ended.value
+        try await end.wait()
+    }
+}
+
+/// Whether AppKit has ended a scroll view's scroll since this was made.
+@MainActor
+final class LiveScrollEnd {
+    private let ended: Recorded<Bool>
+    private let observer: any NSObjectProtocol
+
+    init(of scroll: NSScrollView) {
+        let ended = Recorded(false)
+        self.ended = ended
+        observer = NotificationCenter.default.addObserver(
+            forName: NSScrollView.didEndLiveScrollNotification,
+            object: scroll,
+            queue: nil
+        ) { _ in
+            ended.change { $0 = true }
         }
+    }
+
+    /// Returns once AppKit has ended the scroll.
+    func wait() async throws {
+        try await Wait.until("the scroll to end") { ended.value }
+    }
+
+    isolated deinit {
+        NotificationCenter.default.removeObserver(observer)
     }
 }
