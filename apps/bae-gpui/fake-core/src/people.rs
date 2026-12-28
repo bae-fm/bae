@@ -241,8 +241,17 @@ impl FakePeople {
         key: &K,
         fixture: &FakeAnswers<K, V>,
     ) -> Result<Arc<PullQueue<V>>, BridgeError> {
-        let request = RecordedCall::new(name, &format!("{key:?}"));
-        let answers = match fixture.get(name, key) {
+        self.queue_recording(RecordedCall::new(name, &format!("{key:?}")), key, fixture)
+    }
+
+    /// [`Self::queue`] for a read that words its key itself, in `request`.
+    fn queue_recording<K: PartialEq + std::fmt::Debug, V: Clone + Send + 'static>(
+        &self,
+        request: RecordedCall,
+        key: &K,
+        fixture: &FakeAnswers<K, V>,
+    ) -> Result<Arc<PullQueue<V>>, BridgeError> {
+        let answers = match fixture.get(&request.name, key) {
             Ok(answers) => answers,
             Err(error) => {
                 self.line.record(&request)?;
@@ -402,17 +411,8 @@ impl PeopleLists for FakePeople {
         if let Some(whole) = self.whole_rows(name, &key) {
             return self.whole_window(request, key, whole, first, last);
         }
-        let answers = match self.fixtures.windows.get(name, &(key.clone(), first, last)) {
-            Ok(answers) => answers,
-            Err(error) => {
-                self.line.record(&request)?;
-                return Err(error);
-            }
-        };
-        let read = PullQueue::subscribe(&self.line, request, true);
-        for answer in answers {
-            read.owe(answer);
-        }
+        let read =
+            self.queue_recording(request, &(key.clone(), first, last), &self.fixtures.windows)?;
         let line = self.line.clone();
         let fixtures = self.fixtures.clone();
         let visible = read.clone();
