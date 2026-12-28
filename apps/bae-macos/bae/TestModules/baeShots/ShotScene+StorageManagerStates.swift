@@ -9,8 +9,15 @@ import SwiftUI
 extension ShotScene {
     private static let storageStateSize = CGSize(width: 1_100, height: 608)
 
+    /// The failure of a read of a library that is busy.
+    private static let unread = BridgeError.Diagnostic(
+        category: .databaseBusy,
+        detail: "The library file is busy."
+    )
+
     /// The Storage Manager over the board's releases filtered, searched,
-    /// still loading, with a file selected and with a pin that failed
+    /// still loading, with a file selected, with the read of a file or of
+    /// the release failed, and with a pin that failed
     /// (`mac.storage.window.*`).
     static let storageManagerStateScenes: [ShotScene] = [
         ShotScene(
@@ -65,6 +72,37 @@ extension ShotScene {
                 uploads: [uploadingFiles.upload],
                 fileShares: uploadingFiles.shares,
                 selectedFile: "rel-row-4-Field Recordings.log"
+            )
+        },
+        ShotScene(
+            id: "mac.storage.window.file-failed",
+            size: storageStateSize,
+            frame: .window(title: "Storage Manager", titleBar: .themed)
+        ) {
+            storageManagerStage(
+                width: 1_100,
+                height: 608,
+                selected: "rel-row-4",
+                inspector: true,
+                files: ["rel-row-4": uploadingFiles.files],
+                uploads: [uploadingFiles.upload],
+                fileShares: uploadingFiles.shares,
+                selectedFile: "rel-row-4-Field Recordings.log",
+                fileFailure: unread
+            )
+        },
+        ShotScene(
+            id: "mac.storage.window.inspector-failed",
+            size: storageStateSize,
+            frame: .window(title: "Storage Manager", titleBar: .themed)
+        ) {
+            storageManagerStage(
+                width: 1_100,
+                height: 608,
+                selected: "rel-row-4",
+                inspector: true,
+                uploads: [uploadingFiles.upload],
+                inspectorFailure: unread
             )
         },
         ShotScene(

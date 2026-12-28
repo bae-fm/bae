@@ -136,13 +136,15 @@
                 for read in inspectorReads.all { read.changed(id: id) }
             }
 
-            /// Core fails to read the release `id` names with `error`.
-            public func failInspector(of id: String, with error: BridgeError) {
+            /// Core fails to read the release `id` names with `error`, or
+            /// reads it again once `error` is `nil`.
+            public func failInspector(of id: String, with error: BridgeError?) {
                 inspectorFailures.change { $0[id] = error }
             }
 
-            /// Core fails to read the file `id` names with `error`.
-            public func failFile(_ id: String, with error: BridgeError) {
+            /// Core fails to read the file `id` names with `error`, or reads
+            /// it again once `error` is `nil`.
+            public func failFile(_ id: String, with error: BridgeError?) {
                 fileFailures.change { $0[id] = error }
             }
 

@@ -403,6 +403,8 @@ extension ShotScene {
         unloadedSize: UInt64 = 0,
         selectedFile: String? = nil,
         inspectors: [String: BridgeStorageInspector] = [:],
+        inspectorFailure: BridgeError? = nil,
+        fileFailure: BridgeError? = nil,
         uploadsWait: BridgeUploadQueueWait? = nil,
         streams replaced: BoardTransferStreams? = nil,
         pinning: String = "rel-row-6",
@@ -425,7 +427,9 @@ extension ShotScene {
                 uploadsWait: uploadsWait
             ),
             files: files,
-            inspectors: inspectors
+            inspectors: inspectors,
+            inspectorFailure: inspectorFailure,
+            fileFailure: fileFailure
         )
         let streams =
             replaced

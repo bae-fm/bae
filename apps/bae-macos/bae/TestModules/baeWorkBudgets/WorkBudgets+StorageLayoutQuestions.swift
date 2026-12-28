@@ -38,6 +38,8 @@ extension WorkBudgets {
         .storageManager(.selectFileBeforeAnswer): 63,
         .storageManager(.selectFileWithDetailsOpen): 47,
         .storageManager(.selectUnreadableFile): 92,
+        .storageManager(.retryUnreadFile): 57,
+        .storageManager(.retryUnreadRelease): 64,
         .storageManager(.selectReleaseWithStalledFiles): 105,
         .storageManager(.takeFileShare): 0,
         .storageManager(.cancelPin): 1,

@@ -65,6 +65,43 @@ extension StorageManagerSelectionTests {
         }
     }
 
+    @Test("Retry reads a release again after its read failed")
+    func retryReadsAFailedReleaseAgain() async throws {
+        try await StorageManagerFixture.open(takesKey: false) { run, table in
+            try #require(HostedInput.focus(table, in: run.window))
+            try HostedInput.click(row: 0, in: table)
+            try await run.settled("the inspector to list the first file") {
+                try Self.listsFile(of: "rel-row-1", in: run)
+            }
+            let storage = run.app.handle.fakeTransfers.storage
+            storage.failInspector(
+                of: "rel-row-2",
+                with: StorageManagerFixture.busy
+            )
+            try HostedInput.click(row: 1, in: table)
+            try await run.settled("the inspector to say why") {
+                try run.lists(StorageManagerFixture.busyWords)
+            }
+            storage.failInspector(of: "rel-row-2", with: nil)
+
+            let over = try await run.overBudget(
+                .storageManager(.retryUnreadRelease)
+            ) {
+                try run.press("Retry")
+            }
+
+            try await run.settled("the inspector to list the second file") {
+                try Self.listsFile(of: "rel-row-2", in: run)
+            }
+            #expect(try !run.lists(StorageManagerFixture.busyWords))
+            #expect(
+                run.calls("storageInspector.setId")
+                    == ["rel-row-1", "rel-row-2", "rel-row-2"]
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
     @Test("A filter that lists no selected release empties the inspector")
     func filterChangeDropsTheInspectorsRelease() async throws {
         try await StorageManagerFixture.open { run, table in

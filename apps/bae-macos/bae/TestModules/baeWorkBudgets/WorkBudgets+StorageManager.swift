@@ -29,6 +29,12 @@ enum StorageManagerInteraction: Hashable, Sendable {
     /// A click on a second file, which core cannot read, puts why in the place
     /// of the first one's details.
     case selectUnreadableFile
+    /// Retry under the file list reads the file whose read failed again and
+    /// shows its details.
+    case retryUnreadFile
+    /// Retry in the place of a release that could not be read reads it again
+    /// and shows its files.
+    case retryUnreadRelease
     /// A click on a release's row shows its files, one that waits to upload
     /// and one whose move to the cloud failed.
     case selectReleaseWithStalledFiles

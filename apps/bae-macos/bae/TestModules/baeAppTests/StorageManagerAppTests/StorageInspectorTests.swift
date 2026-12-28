@@ -181,6 +181,42 @@ struct StorageInspectorTests {
         }
     }
 
+    @Test("Retry reads a file again after its read failed")
+    func retryReadsAFailedFileAgain() async throws {
+        let release = StorageManagerFixture.local
+        let files = (1...2).map(StorageManagerFixture.file)
+        try await StorageManagerFixture.open(
+            takesKey: false,
+            files: [release.id: files]
+        ) {
+            run,
+            table in
+            try await Self.showFiles(files, in: run, table)
+            let storage = run.app.handle.fakeTransfers.storage
+            storage.failFile(files[1].id, with: StorageManagerFixture.busy)
+            try run.click(centerOf: try run.fileRow(files[1].originalFilename))
+            try await run.settled("the inspector to say why") {
+                try run.lists("\(StorageManagerFixture.busyWords).")
+            }
+            storage.failFile(files[1].id, with: nil)
+
+            let over = try await run.overBudget(
+                .storageManager(.retryUnreadFile)
+            ) {
+                try run.press("Retry")
+            }
+
+            try await run.settled("the file's details") {
+                try run.detailsHeading() == files[1].name
+            }
+            #expect(try !run.lists("\(StorageManagerFixture.busyWords)."))
+            #expect(
+                run.calls("storageFile.setId") == [files[1].id, files[1].id]
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
     @Test("A release that is gone deselects the file")
     func aReleaseThatIsGoneDeselectsTheFile() async throws {
         let release = StorageManagerFixture.local

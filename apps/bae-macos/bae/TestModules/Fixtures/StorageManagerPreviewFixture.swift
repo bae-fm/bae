@@ -38,7 +38,9 @@ struct StorageManagerPreviewFixture {
         unloadedSize: UInt64 = 0,
         queues: PreviewData.PreviewStorageQueues? = nil,
         files: [String: [BridgeFile]] = [:],
-        inspectors: [String: BridgeStorageInspector] = [:]
+        inspectors: [String: BridgeStorageInspector] = [:],
+        inspectorFailure: BridgeError? = nil,
+        fileFailure: BridgeError? = nil
     ) {
         let library = PreviewData.storageLibrary(
             answers: answers,
@@ -60,7 +62,9 @@ struct StorageManagerPreviewFixture {
             outputs: outputs,
             uploads: uploads,
             files: files,
-            inspectors: inspectors
+            inspectors: inspectors,
+            inspectorFailure: inspectorFailure,
+            fileFailure: fileFailure
         )
         self.storageManagerStore = StorageManagerStore(
             library: library,

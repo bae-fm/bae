@@ -517,7 +517,9 @@ extension PreviewData {
     /// counted in `answers`: each row's release with its entry in
     /// `downloads`, `outputs` and `uploads`, and each of its files: the two a
     /// release has unless `files` names its own. An entry in `inspectors`
-    /// replaces that release's inspector.
+    /// replaces that release's inspector. Each read of a release fails with
+    /// `inspectorFailure` and each read of a file with `fileFailure`, when
+    /// given.
     static func storageReads(
         answers: UnansweredCount,
         rows: [BridgeStorageRow] = storageRows,
@@ -525,7 +527,9 @@ extension PreviewData {
         outputs: [BridgeOutputOp] = outputOps,
         uploads: [PreviewReleaseUpload] = defaultUploads,
         files: [String: [BridgeFile]] = [:],
-        inspectors replaced: [String: BridgeStorageInspector] = [:]
+        inspectors replaced: [String: BridgeStorageInspector] = [:],
+        inspectorFailure: BridgeError? = nil,
+        fileFailure: BridgeError? = nil
     ) -> StorageReads {
         let rows = storageRows(rows, uploading: uploads)
         let releases = rows.map { row in
@@ -541,11 +545,15 @@ extension PreviewData {
         .merging(replaced) { _, replacement in replacement }
         return StorageReads(
             storageInspector: {
-                .fixed(answers: answers) { inspectors[$0] }
+                .fixed(answers: answers) { id in
+                    if let inspectorFailure { throw inspectorFailure }
+                    return inspectors[id]
+                }
             },
             storageFile: {
                 .fixed(answers: answers) { fileId in
-                    releases.lazy.flatMap { $0.files }
+                    if let fileFailure { throw fileFailure }
+                    return releases.lazy.flatMap { $0.files }
                         .first { $0.id == fileId }
                 }
             }

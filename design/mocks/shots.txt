@@ -806,8 +806,10 @@ mac.storage.unpin-several
 mac.storage.window
 mac.storage.window.cloud-only
 mac.storage.window.every-row-state
+mac.storage.window.file-failed
 mac.storage.window.file-selected
 mac.storage.window.filter-no-match
+mac.storage.window.inspector-failed
 mac.storage.window.loading
 mac.storage.window.move-failed
 mac.storage.window.move-to-this-device-failed
