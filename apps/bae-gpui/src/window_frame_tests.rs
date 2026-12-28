@@ -199,7 +199,11 @@ impl Render for SpinnerWindow {
 
 #[gpui::test]
 async fn a_spinner_turns_once_its_window_is_shown(cx: &mut TestAppContext) {
-    let counter = cx.update(ViewWorkCounter::install);
+    // With reduced motion the spinner draws its view again at each step, which this counts.
+    let counter = cx.update(|cx| {
+        cx.set_reduce_motion(true);
+        ViewWorkCounter::install(cx)
+    });
     let window = cx
         .update(|cx| super::open(cx, WindowOptions::default(), |_, cx| cx.new(|_| SpinnerWindow)))
         .await
@@ -215,7 +219,7 @@ async fn a_spinner_turns_once_its_window_is_shown(cx: &mut TestAppContext) {
         cx.run_until_parked();
         counter.take().get(&window.window_id()).map_or(0, |work| work.draws)
     };
-    let step = Duration::from_millis(100);
+    let step = Duration::from_millis(300);
     assert_eq!(draws_after(cx, step), 0);
 
     counter.take();

@@ -67,3 +67,6 @@
 .bae-g-menubar { display: flex; flex: none; align-items: center; height: calc(var(--size-control) + 2 * var(--space-inline)); padding: 0 var(--space-inline); color: var(--text-primary); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
 .bae-g-menubar-title { padding: var(--space-inline) var(--space-related); border-radius: var(--radius-artwork); }
 .bae-g-menubar-title[aria-expanded="true"] { background: var(--hover); }
+
+/* The Windows and Linux app's spinner turns steadily, since GPUI's timed transformation cannot step, and takes the Mac's steps only with reduced motion, where the app steps it itself. */
+@media (prefers-reduced-motion: no-preference) { .bae-g .bae-spinner-spokes { animation-timing-function: linear; } }

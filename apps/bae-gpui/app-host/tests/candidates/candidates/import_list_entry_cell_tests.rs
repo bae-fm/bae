@@ -56,6 +56,8 @@ async fn spinner_holds_still_with_its_window(_cx: &mut TestAppContext) {
     let counter = rows.app.cx.update(ViewWorkCounter::install);
     let motion = MotionSettings::default();
     rows.app.cx.update(|cx| {
+        // With reduced motion the spinner draws the row again at each step, which this counts.
+        cx.set_reduce_motion(true);
         cx.set_global(motion.clone());
         motion.set_fixed(true, cx);
     });

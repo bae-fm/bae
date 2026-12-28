@@ -1593,6 +1593,12 @@ reason = "Core Animation moves the Mac's bars between two values, and the GPUI a
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/waits_placeholders/waits_placeholders/spinner.rs::steps_with_reduced_motion",
+]
+reason = "The Windows and Linux app draws its spinner and slows it itself when the person turned animations off, and the Mac app shows AppKit's spinner and has no code for that setting."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_code_interaction_tests.rs::return_under_a_checked_code_opens_nothing",
 ]
 reason = "A Mac sheet is a window that takes the keys, and a GPUI sheet is an element of the window that also has the first screen's default button."

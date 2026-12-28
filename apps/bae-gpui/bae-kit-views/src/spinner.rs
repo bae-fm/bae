@@ -9,16 +9,21 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
 use gpui::{
-    canvas, div, point, px, App, IntoElement, LineCap, ParentElement, PathBuilder, PathStyle,
-    Pixels, RenderOnce, Rgba, SharedString, StrokeOptions, Styled, Task, Window,
+    div, px, radians, svg, App, IntoElement, ParentElement, Pixels, RenderOnce, SharedString,
+    Styled, Task, TimedTransformation, Transformation, Window,
 };
 
 use crate::{progress_indicator, shot_elements::shown_text, MotionSettings};
 
-const SPOKES: usize = 8;
-const STEP: Duration = Duration::from_millis(100);
+const SPOKES: u128 = 8;
+/// One turn of the spokes.
+const TURN: Duration = Duration::from_millis(800);
+/// How long the bright spoke stays in place with reduced motion.
 const REDUCED_STEP: Duration = Duration::from_millis(300);
 const SIDE: Pixels = px(16.);
+/// Eight spokes, the top one the brightest and each one anticlockwise from it fainter, so that
+/// an eighth of a turn moves the brightness on by one spoke.
+const SPOKES_SVG: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" stroke="black" stroke-width="2" stroke-linecap="round"><path d="M8 4V1" stroke-opacity="0.58"/><path d="M8 4V1" transform="rotate(45 8 8)" stroke-opacity="0.069"/><path d="M8 4V1" transform="rotate(90 8 8)" stroke-opacity="0.142"/><path d="M8 4V1" transform="rotate(135 8 8)" stroke-opacity="0.215"/><path d="M8 4V1" transform="rotate(180 8 8)" stroke-opacity="0.288"/><path d="M8 4V1" transform="rotate(225 8 8)" stroke-opacity="0.361"/><path d="M8 4V1" transform="rotate(270 8 8)" stroke-opacity="0.434"/><path d="M8 4V1" transform="rotate(315 8 8)" stroke-opacity="0.507"/></svg>"#;
 
 /// Who the spinner's words reach.
 enum SpinnerLabel {
@@ -70,39 +75,25 @@ impl GpuiSpinner {
 
 impl RenderOnce for GpuiSpinner {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let interval = if cx.reduce_motion() { REDUCED_STEP } else { STEP };
-        let ticking = !MotionSettings::fixed_in(window, cx);
-        let now = cx.background_executor().now();
-        let state = window
-            .use_keyed_state("spinner-cadence", cx, |_, _| Cadence { began: now, wake: None });
-        let view = window.current_view();
-        let mounted = state.downgrade();
-        let step = state.update(cx, |cadence, cx| {
-            if !ticking {
-                cadence.wake = None;
-                cadence.began = now;
-                return 0;
-            }
-            let elapsed = now.saturating_duration_since(cadence.began).as_nanos();
-            let steps = elapsed / interval.as_nanos();
-            let remaining = interval.as_nanos() - elapsed % interval.as_nanos();
-            let next = now + Duration::from_nanos(remaining as u64);
-            if cadence.wake.as_ref().map(|(at, _)| *at) != Some(next) {
-                let wake = window.spawn(cx, async move |cx| {
-                    let delay = next.saturating_duration_since(cx.background_executor().now());
-                    cx.background_executor().timer(delay).await;
-                    let _result = cx.update(|window, cx| {
-                        if window.is_visible() && mounted.upgrade().is_some() {
-                            cx.notify(view);
-                        }
-                    });
-                });
-                cadence.wake = Some((next, wake));
-            }
-            (steps % SPOKES as u128) as usize
-        });
-        let color = self.theme.color(GpuiThemeColor::TEXT_PRIMARY);
-        let spokes = Spokes { step, color, side: self.side };
+        let spokes = svg()
+            .data(SPOKES_SVG)
+            .size(self.side)
+            .flex_shrink_0()
+            .text_color(self.theme.color(GpuiThemeColor::TEXT_PRIMARY));
+        let spokes = if MotionSettings::fixed_in(window, cx) {
+            spokes
+        } else if cx.reduce_motion() {
+            // GPUI holds its timed transformations still with reduced motion, so the spinner
+            // steps itself.
+            let eighths = reduced_step(window, cx) as f32;
+            spokes
+                .with_transformation(Transformation::rotate(radians(eighths * TAU / SPOKES as f32)))
+        } else {
+            spokes.with_timed_transformation(TimedTransformation::rotation(
+                TURN,
+                Transformation::default(),
+            ))
+        };
         let (name, shown) = match self.label {
             SpinnerLabel::Shown(name) => {
                 let words = GpuiThemeTextStyle::DETAIL
@@ -131,43 +122,31 @@ struct Cadence {
     wake: Option<(Instant, Task<()>)>,
 }
 
-#[derive(IntoElement)]
-struct Spokes {
-    step: usize,
-    color: Rgba,
-    side: Pixels,
-}
-
-impl RenderOnce for Spokes {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        canvas(
-            |_, _, _| (),
-            move |bounds, (), window, _| {
-                let center = bounds.center();
-                for spoke in 0..SPOKES {
-                    let angle = spoke as f32 * TAU / SPOKES as f32;
-                    let direction = point(angle.sin(), -angle.cos());
-                    let scale = bounds.size.width / SIDE;
-                    let mut path =
-                        PathBuilder::default().with_style(PathStyle::Stroke(StrokeOptions {
-                            line_width: 2. * scale,
-                            line_cap: LineCap::Round,
-                            ..Default::default()
-                        }));
-                    let at = |radius: f32| {
-                        center + point(px(direction.x * radius), px(direction.y * radius)) * scale
-                    };
-                    path.move_to(at(4.));
-                    path.line_to(at(7.));
-                    let fade = (self.step + SPOKES - spoke) % SPOKES;
-                    window.paint_path(
-                        path.build().expect("two distinct points form a spoke"),
-                        self.color.opacity(0.58 - fade as f32 * 0.073),
-                    );
-                }
-            },
-        )
-        .size(self.side)
-        .flex_shrink_0()
-    }
+/// How many spokes on from the top the bright one of a spinner with reduced motion is now. Wakes
+/// the view that contains the spinner when the next step is due.
+fn reduced_step(window: &mut Window, cx: &mut App) -> u128 {
+    let now = cx.background_executor().now();
+    let state =
+        window.use_keyed_state("spinner-cadence", cx, |_, _| Cadence { began: now, wake: None });
+    let view = window.current_view();
+    let mounted = state.downgrade();
+    state.update(cx, |cadence, cx| {
+        let elapsed = now.saturating_duration_since(cadence.began).as_nanos();
+        let steps = elapsed / REDUCED_STEP.as_nanos();
+        let remaining = REDUCED_STEP.as_nanos() - elapsed % REDUCED_STEP.as_nanos();
+        let next = now + Duration::from_nanos(remaining as u64);
+        if cadence.wake.as_ref().map(|(at, _)| *at) != Some(next) {
+            let wake = window.spawn(cx, async move |cx| {
+                let delay = next.saturating_duration_since(cx.background_executor().now());
+                cx.background_executor().timer(delay).await;
+                let _result = cx.update(|window, cx| {
+                    if window.is_visible() && mounted.upgrade().is_some() {
+                        cx.notify(view);
+                    }
+                });
+            });
+            cadence.wake = Some((next, wake));
+        }
+        steps % SPOKES
+    })
 }

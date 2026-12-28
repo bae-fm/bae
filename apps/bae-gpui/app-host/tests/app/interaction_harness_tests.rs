@@ -364,7 +364,7 @@ async fn interaction_harness_does_not_wait_for_an_indicator_to_stop(_cx: &mut Te
     app.settle().unwrap();
     let counter = app.cx.update(ViewWorkCounter::install);
     let opening = app.cx.update(|cx| {
-        cx.set_reduce_motion(false);
+        cx.set_reduce_motion(true);
         cx.open_window(Default::default(), |_, cx| cx.new(|_| RepeatingIndicator))
     });
     app.cx.run_until_parked();
@@ -375,8 +375,9 @@ async fn interaction_harness_does_not_wait_for_an_indicator_to_stop(_cx: &mut Te
     assert_eq!(clock.now(), before);
     counter.take();
 
-    // The spinner schedules a timer for its next spoke, which still runs if time advances.
-    clock.advance_clock(Duration::from_millis(100));
+    // With reduced motion the spinner schedules a timer for its next spoke, which still runs if
+    // time advances.
+    clock.advance_clock(Duration::from_millis(300));
     app.cx.run_until_parked();
     let work = counter.take();
     assert!(work.get(&window.window_id()).is_some_and(|work| work.draws > 0), "{work:?}");

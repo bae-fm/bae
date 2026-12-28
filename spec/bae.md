@@ -13230,8 +13230,9 @@ the standard setting.
 The apps follow changes while they run and use ordinary motion when they
 start without a desktop setting. With reduced motion, progress
 fills change immediately and the pill on a track with unknown length holds
-still. A spinner advances in eight steps over 800 milliseconds, or over
-2.4 seconds with reduced motion. An unnamed spinner announces “Loading”.
+still. A spinner turns steadily, once in 800 milliseconds. With reduced motion
+it advances instead in eight steps over 2.4 seconds. An unnamed spinner
+announces “Loading”.
 Shots freeze the indicators. On Windows and Linux, spinners,
 progress fills and the logo also rest in a window that the desktop does not
 show. The window draws again each time the desktop starts showing it, the
