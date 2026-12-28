@@ -5,8 +5,8 @@ use bae_gpui_bae_kit::{
     bridge_words::{SourceNamed, SourceNames},
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
-    BridgePersonPicture, BridgePersonSourcePictures, BridgePictureSectionState,
-    BridgeSourcePicture, ImageTurn,
+    BridgePersonPicture, BridgePersonSourcePictures, BridgePictureSectionState, BridgePictureTurn,
+    BridgeSourcePicture,
 };
 use bae_gpui_bae_kit_services::{
     AsyncSubscriptionReader, ImageCore, PersonEditorReads, PersonSources, PersonWrites,
@@ -346,7 +346,7 @@ where
             ElementId::Name(format!("kept-picture-face:{id}").into()),
             &picture,
             tile_style(theme),
-            ImageTurn::Visible,
+            BridgePictureTurn::Visible,
             window,
             cx,
         );

@@ -5,10 +5,8 @@ use std::{
 };
 
 use bae_bridge::spawn_rust_worker;
-use bae_bridge_shared::{BridgeError, BridgePictureTurnSignal};
+use bae_bridge_shared::{BridgeError, BridgePictureTurn, BridgePictureTurnSignal};
 use tokio::sync::oneshot;
-
-use crate::ImageTurn;
 
 enum Admission {
     Waiting,
@@ -63,7 +61,7 @@ enum Jobs {
 }
 
 #[cfg(debug_assertions)]
-type DecodeObserver = Arc<dyn Fn(ImageTurn) + Send + Sync>;
+type DecodeObserver = Arc<dyn Fn(BridgePictureTurn) + Send + Sync>;
 
 struct Workers {
     jobs: Mutex<Jobs>,
@@ -97,7 +95,7 @@ impl Workers {
             let (index, _) = waiting
                 .iter()
                 .enumerate()
-                .max_by_key(|(_, job)| (ImageTurn::from(job.turn.turn()), Reverse(job.id)))
+                .max_by_key(|(_, job)| (job.turn.turn(), Reverse(job.id)))
                 .expect("a decode is waiting");
             let job = waiting.swap_remove(index);
             let admitted = job.admission.start();
@@ -106,7 +104,7 @@ impl Workers {
             if admitted {
                 let observer = self.observer.lock().unwrap().clone();
                 if let Some(observer) = observer {
-                    observer(job.turn.turn().into());
+                    observer(job.turn.turn());
                 }
             }
             (job.work)(admitted);
@@ -160,7 +158,7 @@ impl ImageDecodeQueue {
     }
 
     #[cfg(debug_assertions)]
-    pub fn observe_starts(&self, observer: impl Fn(ImageTurn) + Send + Sync + 'static) {
+    pub fn observe_starts(&self, observer: impl Fn(BridgePictureTurn) + Send + Sync + 'static) {
         *self.0.observer.lock().unwrap() = Some(Arc::new(observer));
     }
 

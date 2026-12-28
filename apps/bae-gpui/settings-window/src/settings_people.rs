@@ -17,7 +17,7 @@ use bae_gpui_bae_kit::{
     theme::GpuiTheme,
     BridgeAdminChangePlace, BridgeError, BridgeHistorySharing, BridgeInvite, BridgeInviteEntry,
     BridgeInviteProgress, BridgeInviteShown, BridgeLibraryMember, BridgeMember, BridgeMemberRole,
-    BridgeMessage, BridgeRefusedInvite, BridgeStorageLocation, HeldWhileWriting, ImageTurn,
+    BridgeMessage, BridgePictureTurn, BridgeRefusedInvite, BridgeStorageLocation, HeldWhileWriting,
 };
 use bae_gpui_bae_kit_services::{
     ConfigStore, ImageCore, ImageStore, InviteStorage, Library, LibraryCalls, LibrarySessionHandle,
@@ -581,7 +581,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let (side, turn) = (px(PICTURE_SIDE), ImageTurn::Visible);
+        let (side, turn) = (px(PICTURE_SIDE), BridgePictureTurn::Visible);
         let images = &self.stores.images;
         Avatar::load(id, member_id, initials, version, side, theme, turn, images, window, cx)
     }

@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     theme::{GpuiTheme, ThemeSpace},
     BridgeAlbum, BridgeAlbumAppearance, BridgeCreditLine, BridgeCreditedName, BridgeError,
-    BridgeErrorCategory, BridgePictureFit, ImageTurn,
+    BridgeErrorCategory, BridgePictureFit, BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_views::{control::Control, focus, view_work_counter::ViewWorkCounter};
@@ -61,7 +61,7 @@ impl Render for Tiles {
                 let opened = self.opened.clone();
                 Some(tile.load(
                     grid.widest_tile(),
-                    ImageTurn::Visible,
+                    BridgePictureTurn::Visible,
                     &self.images,
                     &self.strings,
                     move |_, _| opened.borrow_mut().push(id.to_string()),

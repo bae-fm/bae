@@ -3,7 +3,7 @@ use bae_gpui_bae_kit::{
     strings::{HistoryWords, Strings},
     text_direction::TextDirection,
     theme::ThemeSpace,
-    BridgeHistoryPlay, BridgeTrackList, ImageTurn,
+    BridgeHistoryPlay, BridgePictureTurn, BridgeTrackList,
 };
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle,
@@ -165,7 +165,7 @@ where
             row.hover = self.hover;
             row.picked = self.drawn.picked;
             row.rating = self.drawn.rating;
-            row.load(ImageTurn::Visible, &self.images, theme, strings, window, cx)
+            row.load(BridgePictureTurn::Visible, &self.images, theme, strings, window, cx)
         });
         let (album, release, track_id) = (
             track.display.album_id.clone(),

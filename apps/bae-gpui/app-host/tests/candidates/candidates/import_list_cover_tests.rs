@@ -4,7 +4,7 @@
 use bae_gpui_app_host::pictures::png;
 use bae_gpui_bae_kit::{
     theme::ThemeSize, BridgeCoverImageSource, BridgeFileVersion, BridgeImportListItem,
-    BridgePictureFit, BridgePictureSlot, BridgeTriageRow, ImageTurn,
+    BridgePictureFit, BridgePictureSlot, BridgePictureTurn, BridgeTriageRow,
 };
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_fake_core::FakeImages;
@@ -47,7 +47,7 @@ fn pixels(table: &mut TableStage) -> u32 {
 }
 
 /// The turn the cover of release `index` was asked in.
-fn turn(table: &mut TableStage, index: usize) -> ImageTurn {
+fn turn(table: &mut TableStage, index: usize) -> BridgePictureTurn {
     let pixels = pixels(table);
     table.pictures.picture_turn(&cover(index), pixels, BridgePictureFit::Cover)
 }
@@ -65,8 +65,8 @@ async fn a_row_below_the_view_asks_for_its_cover_ahead(_cx: &mut TestAppContext)
 
     table.deliver(covered(200));
 
-    assert_eq!(turn(&mut table, 0), ImageTurn::Visible);
-    assert_eq!(turn(&mut table, rows_in_view() + 1), ImageTurn::Prefetch);
+    assert_eq!(turn(&mut table, 0), BridgePictureTurn::Visible);
+    assert_eq!(turn(&mut table, rows_in_view() + 1), BridgePictureTurn::Prefetch);
     table.finish();
 }
 
@@ -78,7 +78,7 @@ async fn a_table_drawn_again_asks_for_the_covers_of_its_rows_ahead(_cx: &mut Tes
 
     table.mount();
 
-    assert_eq!(turn(&mut table, rows_in_view() + 1), ImageTurn::Prefetch);
+    assert_eq!(turn(&mut table, rows_in_view() + 1), BridgePictureTurn::Prefetch);
     table.finish();
 }
 

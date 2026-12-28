@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{BridgePictureFit, ImageTurn};
+use bae_gpui_bae_kit::{BridgePictureFit, BridgePictureTurn};
 use bae_gpui_bae_kit_services::{
     ImageContent, ImageCore, ImageFailure, ImageRequest, ImageResult, ImageStore, LightboxFailure,
 };
@@ -26,7 +26,7 @@ pub struct PictureLoad<H> {
     pixels: u32,
     fit: BridgePictureFit,
     scale: f32,
-    turn: ImageTurn,
+    turn: BridgePictureTurn,
     state: State,
 }
 
@@ -41,7 +41,7 @@ impl<H: ImageCore> PictureLoad<H> {
         side: Pixels,
         fit: BridgePictureFit,
         scale: f32,
-        turn: ImageTurn,
+        turn: BridgePictureTurn,
         cx: &Context<T>,
         receive: impl FnOnce(&mut T, ImageResult, &mut Context<T>) + 'static,
     ) -> Self {
@@ -64,7 +64,7 @@ impl<H: ImageCore> PictureLoad<H> {
         side: Pixels,
         fit: BridgePictureFit,
         scale: f32,
-        turn: ImageTurn,
+        turn: BridgePictureTurn,
         cx: &Context<T>,
         receive: impl FnOnce(&mut T, ImageResult, &mut Context<T>) + 'static,
     ) -> Self {
@@ -104,7 +104,7 @@ impl<H: ImageCore> PictureLoad<H> {
         self.images.same_store(images) && self.source == *source && self.fit == fit
     }
 
-    pub fn set_turn(&mut self, turn: ImageTurn) {
+    pub fn set_turn(&mut self, turn: BridgePictureTurn) {
         if turn != self.turn {
             self.turn = turn;
             if let State::Loading { demand, .. } = &self.state {
@@ -138,7 +138,7 @@ impl<H: ImageCore> PictureLoad<H> {
         source: &ImageContent,
         pixels: u32,
         fit: BridgePictureFit,
-        turn: ImageTurn,
+        turn: BridgePictureTurn,
         cx: &Context<T>,
         receive: impl FnOnce(&mut T, ImageResult, &mut Context<T>) + 'static,
     ) -> State {

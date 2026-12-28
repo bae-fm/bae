@@ -50,7 +50,7 @@ mirror_struct! {
 /// soon, `Visible` for one a screen shows, and `Focused` for the picture the
 /// person looks at among the several a screen shows. A later variant goes
 /// first, in core's reads and in the apps' decodes.
-#[derive(Debug, Clone, Copy, uniffi::Enum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, uniffi::Enum)]
 pub enum BridgePictureTurn {
     Prefetch,
     Visible,

@@ -8,8 +8,8 @@ use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, DisplayError, FactList},
     text,
     theme::{ThemeRadius, ThemeSpace},
-    BridgeBesideEntry, BridgeError, BridgeInsertPlace, BridgePlaylistEntryRow, BridgePlaylistHead,
-    ImageTurn,
+    BridgeBesideEntry, BridgeError, BridgeInsertPlace, BridgePictureTurn, BridgePlaylistEntryRow,
+    BridgePlaylistHead,
 };
 use bae_gpui_bae_kit_services::{
     ImageCore, LibraryCalls, LibrarySessionHandle, Playback, PlaylistWrites,
@@ -320,7 +320,7 @@ where
         let images = &self.parts.images;
         let (picture, owner) = self.parts.strings.update(cx, |strings, cx| {
             let id = "playlist-picture".into();
-            let turn = ImageTurn::Visible;
+            let turn = BridgePictureTurn::Visible;
             let picture = picture.load(id, &cover, turn, images, strings, window, cx);
             let id = "playlist-owner".into();
             let owner = GpuiPersonTag::load(id, &person, true, theme, images, window, cx);

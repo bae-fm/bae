@@ -1,6 +1,6 @@
 use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeTextStyle, ThemeOpacity},
-    ImageTurn,
+    BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
 use gpui::{
@@ -20,7 +20,7 @@ impl Avatar {
         avatar_version: Option<&str>,
         side: Pixels,
         theme: GpuiTheme,
-        turn: ImageTurn,
+        turn: BridgePictureTurn,
         images: &ImageStore<H>,
         window: &mut Window,
         cx: &mut App,

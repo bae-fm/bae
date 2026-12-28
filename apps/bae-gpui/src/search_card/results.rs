@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     text,
     theme::ThemeSpace,
     BridgeAlbumSearchResult, BridgeArtistSummary, BridgeComposerSummary, BridgeImageRef,
-    BridgeSearchResults, BridgeTrackRow, BridgeWorkSummary, ImageTurn,
+    BridgePictureTurn, BridgeSearchResults, BridgeTrackRow, BridgeWorkSummary,
 };
 use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls};
 use bae_gpui_bae_kit_store::SearchResults;
@@ -281,7 +281,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> SearchResultsCard<H> {
         let theme = self.parts.actions.theme().read(cx).theme();
         let images = &self.parts.images;
         let row = self.parts.actions.strings().clone().update(cx, |strings, cx| {
-            row.load(ImageTurn::Visible, images, theme, strings, window, cx)
+            row.load(BridgePictureTurn::Visible, images, theme, strings, window, cx)
         });
         div()
             .on_action(move |_: &ConfirmControl, window, cx| {

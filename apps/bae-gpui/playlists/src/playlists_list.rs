@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, FactList, Label},
     text,
     theme::ThemeSpace,
-    ImageTurn,
+    BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls, LibrarySessionHandle, PlaylistWrites};
 use bae_gpui_bae_kit_views::{splice_changed, view_work_counter::ViewWorkCounter, WindowAction};
@@ -187,7 +187,7 @@ where
         };
         let images = &self.parts.images;
         let row = self.parts.strings.update(cx, |strings, cx| {
-            row.load(ImageTurn::Visible, images, theme, strings, window, cx)
+            row.load(BridgePictureTurn::Visible, images, theme, strings, window, cx)
         });
         let item = div().px(ThemeSpace::RELATED).pb(ThemeSpace::HAIRLINE).child(row);
         // Only the person's own playlists take tracks.

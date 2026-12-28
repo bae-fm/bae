@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{BridgePictureFit, ImageTurn};
+use bae_gpui_bae_kit::{BridgePictureFit, BridgePictureTurn};
 use bae_gpui_bae_kit_services::{ImageResult, ImageStore};
 use bae_gpui_components::PictureLoad;
 use bae_gpui_fake_core::{FakeImages, OwedAnswers};
@@ -27,7 +27,7 @@ impl Place {
             px(side),
             BridgePictureFit::Contain,
             SCALE,
-            ImageTurn::Focused,
+            BridgePictureTurn::Focused,
             cx,
             Self::answered,
         );

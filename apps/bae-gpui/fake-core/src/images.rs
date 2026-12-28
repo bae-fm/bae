@@ -5,8 +5,8 @@ use std::{
 
 use bae_gpui_bae_kit::{
     BridgeCoverImageSource, BridgeError, BridgeGallerySource, BridgeImageRef, BridgePictureFit,
-    BridgePictureSlot, BridgePictureTiles, BridgePictureTurnSignal, BridgeRemoteImageSet,
-    ImageTurn,
+    BridgePictureSlot, BridgePictureTiles, BridgePictureTurn, BridgePictureTurnSignal,
+    BridgeRemoteImageSet,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, PictureTileKey};
 
@@ -103,9 +103,9 @@ impl FakeImages {
         source: &BridgeCoverImageSource,
         pixels: u32,
         fit: BridgePictureFit,
-    ) -> ImageTurn {
+    ) -> BridgePictureTurn {
         let request = image_call(&source.clone().into(), BridgePictureSlot { pixels, fit });
-        self.answers.lock().unwrap().turns[&request].turn().into()
+        self.answers.lock().unwrap().turns[&request].turn()
     }
 
     async fn bytes(&self, call: RecordedCall) -> Bytes {

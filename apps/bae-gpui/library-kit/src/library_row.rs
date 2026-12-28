@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
         GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeOpacity, ThemeRadius,
         ThemeSize, ThemeSpace,
     },
-    BridgeCoverImageSource, BridgeImageRef, BridgePlaylistCover, ImageTurn,
+    BridgeCoverImageSource, BridgeImageRef, BridgePictureTurn, BridgePlaylistCover,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
@@ -114,7 +114,7 @@ impl GpuiLibraryRow {
     /// Draw the row, its pictures loaded through `images`.
     pub fn load<H: ImageCore>(
         self,
-        turn: ImageTurn,
+        turn: BridgePictureTurn,
         images: &ImageStore<H>,
         theme: GpuiTheme,
         strings: &Strings,

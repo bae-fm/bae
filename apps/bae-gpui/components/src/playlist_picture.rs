@@ -1,6 +1,6 @@
 use bae_gpui_bae_kit::{
-    strings::Strings, theme::GpuiTheme, BridgeCoverImageSource, BridgeImageRef,
-    BridgePlaylistCover, ImageTurn,
+    strings::Strings, theme::GpuiTheme, BridgeCoverImageSource, BridgeImageRef, BridgePictureTurn,
+    BridgePlaylistCover,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use gpui::{
@@ -22,7 +22,7 @@ impl PlaylistPicture {
         self,
         id: ElementId,
         cover: &BridgePlaylistCover,
-        turn: ImageTurn,
+        turn: BridgePictureTurn,
         images: &ImageStore<H>,
         strings: &Strings,
         window: &mut Window,

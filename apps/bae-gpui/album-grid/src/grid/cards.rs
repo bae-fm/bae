@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, ThemeRadius, ThemeSpace},
     BridgeAlbumAppearance, BridgeAlbumGridPlacedRow, BridgeAlbumGridRow, BridgeAlbumGridRowHeights,
     BridgeAlbumGridRows, BridgeCoverImageSource, BridgeCreditLine, BridgeImageRef,
-    BridgeLibraryBrowseSection, BridgePictureFit, ImageTurn,
+    BridgeLibraryBrowseSection, BridgePictureFit, BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{AlbumCard, ImageContent, ImageCore, ImageResult, ImageStore};
 use bae_gpui_bae_kit_views::{
@@ -149,7 +149,7 @@ impl<H: ImageCore> Slot<H> {
             grid.cover_answered(&answered, answer, cx)
         };
         let earlier = self.cover.take();
-        let turn = ImageTurn::Visible;
+        let turn = BridgePictureTurn::Visible;
         let load =
             PictureLoad::ask_after(earlier, images, source, side, fit, scale, turn, cx, receive);
         self.cover = Some(load);
@@ -558,7 +558,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let images = self.look.images.clone();
         let id = key.element_id("artist-picture");
         let picture = self.look.strings.update(cx, |strings, cx| {
-            art.load(id, source, ImageTurn::Visible, &images, strings, window, cx)
+            art.load(id, source, BridgePictureTurn::Visible, &images, strings, window, cx)
         });
         let ui = self.stores.ui.clone();
         let artist = section.id.clone();

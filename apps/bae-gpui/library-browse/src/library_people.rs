@@ -3,7 +3,7 @@ use std::{cell::RefCell, rc::Rc};
 use bae_gpui_bae_kit::{
     bridge_words::DisplayName, strings::Strings, text_direction::TextDirection,
     theme::GpuiWindowTheme, BridgeArtistSummary, BridgeComposerSummary, BridgeConfig,
-    BridgeImageRef, ImageTurn,
+    BridgeImageRef, BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
@@ -321,7 +321,7 @@ fn row_builder<Row: BrowseSummaryDisplay, H: ImageCore>(
         let row = GpuiLibraryRow { id, face, place: LibraryRowPlace::List };
         let theme = theme.read(cx).theme();
         strings.update(cx, |strings, cx| {
-            row.load(ImageTurn::Visible, &images, theme, strings, window, cx)
+            row.load(BridgePictureTurn::Visible, &images, theme, strings, window, cx)
         })
     })
 }

@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
     BridgeAlbumAppearance, BridgeCoverImageSource, BridgePersonMember, BridgePersonSectionKind,
-    BridgePersonSource, BridgePersonWork, ImageTurn,
+    BridgePersonSource, BridgePersonWork, BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore};
 use bae_gpui_bae_kit_views::{
@@ -326,7 +326,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             // A person has no cover to miss, and the name beside the circle says who it is for.
             None => artwork.face(None, None, cx),
             Some(source) => self.services.pictures.strings().update(cx, |strings, cx| {
-                let (source, turn) = (Some(source), ImageTurn::Visible);
+                let (source, turn) = (Some(source), BridgePictureTurn::Visible);
                 artwork.load("person-picture", source, turn, &images, strings, window, cx)
             }),
         };
@@ -588,7 +588,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             };
             let images = self.services.pictures.images().clone();
             Some(strings.update(cx, |strings, cx| {
-                let turn = ImageTurn::Visible;
+                let turn = BridgePictureTurn::Visible;
                 tile.load(grid.widest_tile(), turn, &images, strings, open, window, cx)
             }))
         })

@@ -3,7 +3,7 @@ use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
-    BridgeFetchedSource, BridgePersonPicture, ImageTurn,
+    BridgeFetchedSource, BridgePersonPicture, BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{
     ImageCore, KeyedRead, PersonEditorReads, PersonSources, PersonWrites,
@@ -184,7 +184,7 @@ where
                     "viewer-kept-picture",
                     &shown,
                     style,
-                    ImageTurn::Focused,
+                    BridgePictureTurn::Focused,
                     window,
                     cx,
                 );

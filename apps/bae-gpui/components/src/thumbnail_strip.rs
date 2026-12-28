@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
-    BridgePictureFit, ImageTurn,
+    BridgePictureFit, BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageResult, ImageStore};
 use bae_gpui_bae_kit_views::{
@@ -305,8 +305,11 @@ where
         let scale = window.scale_factor();
         let mut held = std::mem::take(&mut self.thumbnails);
         for item in strip.groups.iter().flat_map(|group| &group.items) {
-            let turn =
-                if *item.id() == strip.current { ImageTurn::Focused } else { ImageTurn::Visible };
+            let turn = if *item.id() == strip.current {
+                BridgePictureTurn::Focused
+            } else {
+                BridgePictureTurn::Visible
+            };
             let kept = held
                 .iter()
                 .position(|thumbnail| thumbnail.id == *item.id())

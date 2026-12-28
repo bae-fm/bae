@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, ThemeSpace},
-    ImageTurn,
+    BridgePictureTurn,
 };
 use bae_gpui_bae_kit_views::WindowAction;
 use bae_gpui_components::GpuiDiscogsDataNotice;
@@ -68,7 +68,7 @@ fn draw(
     let face = GpuiCoverPreview::artwork(theme, stage).load(
         "cover-preview",
         Some(release_file("front").into()),
-        ImageTurn::Focused,
+        BridgePictureTurn::Focused,
         &images,
         &strings,
         window,

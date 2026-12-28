@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiWindowTheme},
-    BridgeCoverImageSource, BridgeError, BridgeImageRef, BridgeReleaseDetails, ImageTurn,
+    BridgeCoverImageSource, BridgeError, BridgeImageRef, BridgePictureTurn, BridgeReleaseDetails,
 };
 use bae_gpui_bae_kit_services::{
     AlbumDetailsReads, DetailReader, ImageContent, ImageCore, ImageStore,
@@ -182,7 +182,7 @@ impl<H: ImageCore> Render for GpuiReleaseDetailsContainer<H> {
                                 cx: &mut App| {
             let source: Option<ImageContent> =
                 image.cloned().map(|image| BridgeCoverImageSource::Library { image }.into());
-            artwork.load(id, source, ImageTurn::Visible, &images, words, window, cx)
+            artwork.load(id, source, BridgePictureTurn::Visible, &images, words, window, cx)
         };
         face.element(&mut picture, &strings, window, cx)
     }

@@ -1,6 +1,6 @@
 use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeMemberRef, ImageTurn,
+    BridgeMemberRef, BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::shot_elements::shown_text;
@@ -45,7 +45,7 @@ impl GpuiPersonTag {
             person.avatar_version.as_deref(),
             Self::picture_side(strong),
             theme,
-            ImageTurn::Visible,
+            BridgePictureTurn::Visible,
             images,
             window,
             cx,

@@ -11,7 +11,8 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme, ThemeRadius, ThemeSize, ThemeSpace},
     BridgeArtistCredit, BridgeArtistField, BridgeArtistSearchResult, BridgeCatalogPeopleState,
     BridgeCatalogPerson, BridgeCatalogSays, BridgeCreditPlace, BridgeCredited, BridgeCreditsEdit,
-    BridgeError, BridgeExistingPerson, BridgePersonAssignment, BridgePersonStanding, ImageTurn,
+    BridgeError, BridgeExistingPerson, BridgePersonAssignment, BridgePersonStanding,
+    BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{
     ArtistSearchResults, AsyncSubscriptionReader, BridgeListQueries, ImageCore, ImageStore,
@@ -298,7 +299,7 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
         let theme = self.theme(cx);
         let images = self.services.images.clone();
         self.services.pictures.strings().clone().update(cx, |strings, cx| {
-            row.load(ImageTurn::Visible, &images, theme, strings, window, cx)
+            row.load(BridgePictureTurn::Visible, &images, theme, strings, window, cx)
         })
     }
 

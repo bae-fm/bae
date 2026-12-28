@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiTheme, ThemeRadius, ThemeSpace},
-    ImageTurn,
+    BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
@@ -87,7 +87,7 @@ impl ReleaseCoverWell {
             Some(cover) => artwork.load(
                 self.id.clone(),
                 Some(cover),
-                ImageTurn::Focused,
+                BridgePictureTurn::Focused,
                 images,
                 strings,
                 window,

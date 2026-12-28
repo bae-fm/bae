@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeCoverChoice, BridgeCoverKey, BridgeCoverSelection, ImageTurn,
+    BridgeCoverChoice, BridgeCoverKey, BridgeCoverSelection, BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore, ImportAnswer};
 use bae_gpui_bae_kit_views::{
@@ -519,7 +519,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         let selected = shown == Some(&picture.id);
         let width = self.tile_width(&picture.id, self.width, cx);
         let focus = self.tile_focus(&picture.id, cx);
-        let turn = if selected { ImageTurn::Focused } else { ImageTurn::Visible };
+        let turn = if selected { BridgePictureTurn::Focused } else { BridgePictureTurn::Visible };
         let key = format!("{:?}", picture.id);
         let face = self.picture_face(
             GpuiCoverTile::artwork(theme, available(self.width)),
@@ -563,7 +563,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         artwork: Artwork,
         id: String,
         picture: &GalleryPicture,
-        turn: ImageTurn,
+        turn: BridgePictureTurn,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -779,7 +779,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
                     GpuiCoverPreview::artwork(theme, PREVIEW),
                     format!("cover-preview:{:?}", shown.picture.id),
                     &shown.picture,
-                    ImageTurn::Focused,
+                    BridgePictureTurn::Focused,
                     window,
                     cx,
                 );

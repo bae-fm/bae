@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::BridgeErrorDetails, BridgeCoverImageSource, BridgeError, BridgePictureFit,
     BridgePictureSlot, BridgePictureTiles, BridgePictureTurn, BridgePictureTurnSignal,
-    DecodeAdmission, ImageDecodeQueue, ImageLoader, ImageTurn,
+    DecodeAdmission, ImageDecodeQueue, ImageLoader,
 };
 use bae_gpui_bae_kit_store::{PendingAnswer, UnansweredCount};
 use gpui::{BackgroundExecutor, Context, RenderImage, Task};
@@ -56,7 +56,7 @@ struct State {
 }
 
 struct Load {
-    waiters: HashMap<u64, ImageTurn>,
+    waiters: HashMap<u64, BridgePictureTurn>,
     turn: Arc<BridgePictureTurnSignal>,
     admission: Arc<DecodeAdmission>,
     result: watch::Receiver<Option<ImageResult>>,
@@ -67,7 +67,7 @@ struct Load {
 impl Load {
     fn update_turn(&self) {
         if let Some(turn) = self.waiters.values().max() {
-            self.turn.set((*turn).into());
+            self.turn.set(*turn);
         }
     }
 }
@@ -107,7 +107,7 @@ impl<H> ImageStore<H> {
     }
 
     #[cfg(debug_assertions)]
-    pub fn observe_decodes(&self, observer: impl Fn(ImageTurn) + Send + Sync + 'static) {
+    pub fn observe_decodes(&self, observer: impl Fn(BridgePictureTurn) + Send + Sync + 'static) {
         self.0.queue.observe_starts(observer);
     }
 
@@ -143,7 +143,7 @@ impl<H: ImageCore> ImageStore<H> {
         content: ImageContent,
         pixels: u32,
         fit: BridgePictureFit,
-        turn: ImageTurn,
+        turn: BridgePictureTurn,
     ) -> ImageRequest {
         let slot = BridgePictureSlot { pixels, fit };
         let key = content.key(slot);
@@ -155,7 +155,7 @@ impl<H: ImageCore> ImageStore<H> {
         let id = state.next_waiter;
         state.next_waiter += 1;
         let load = state.loads.entry(key.clone()).or_insert_with(|| {
-            let signal = BridgePictureTurnSignal::new(turn.into());
+            let signal = BridgePictureTurnSignal::new(turn);
             let admission = Arc::new(DecodeAdmission::waiting());
             let (send, result) = watch::channel(None);
             let weak = Arc::downgrade(&self.0);
@@ -253,7 +253,7 @@ impl<H: ImageCore> ImageStore<H> {
         pixels: u32,
         fit: BridgePictureFit,
     ) -> impl Future<Output = ()> + use<H> {
-        let request = self.request(content, pixels, fit, ImageTurn::Prefetch);
+        let request = self.request(content, pixels, fit, BridgePictureTurn::Prefetch);
         async move {
             // The load logs its own failure, and a view that draws the picture shows it.
             drop(request.result().await);
@@ -391,7 +391,7 @@ impl ImageRequest {
         }
     }
 
-    pub fn set_turn(&self, turn: ImageTurn) {
+    pub fn set_turn(&self, turn: BridgePictureTurn) {
         let Answer::InFlight { demand, .. } = &self.answer else { return };
         // A store that is gone has no load to reorder.
         if let Some(state) = demand.state.upgrade() {

@@ -7,7 +7,7 @@ use bae_gpui_album_tracks::{
     GpuiTrackRow, TrackRemoval, TrackRowLift, TrackRowListed, TrackRowRemove,
 };
 use bae_gpui_bae_kit::{
-    theme::ThemeSpace, BridgeQueueEntry, BridgeQueueLane, BridgeTrackList, ImageTurn,
+    theme::ThemeSpace, BridgePictureTurn, BridgeQueueEntry, BridgeQueueLane, BridgeTrackList,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle};
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, WindowAction};
@@ -145,7 +145,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             row.hover = self.hover;
             row.picked = self.drawn.picked;
             row.rating = self.drawn.rating;
-            row.load(ImageTurn::Visible, &self.images, theme, strings, window, cx)
+            row.load(BridgePictureTurn::Visible, &self.images, theme, strings, window, cx)
         })
     }
 

@@ -7,7 +7,8 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiTheme, ThemeRadius, ThemeSpace},
-    BridgeCoverImageSource, BridgeCoverKey, BridgeMappingImage, BridgeReleaseImage, ImageTurn,
+    BridgeCoverImageSource, BridgeCoverKey, BridgeMappingImage, BridgePictureTurn,
+    BridgeReleaseImage,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
@@ -211,7 +212,7 @@ fn load<H: ImageCore>(
 ) -> AnyElement {
     let source = ImageContent::from(source);
     strings.update(cx, |strings, cx| {
-        artwork.load(id, Some(source), ImageTurn::Visible, images, strings, window, cx)
+        artwork.load(id, Some(source), BridgePictureTurn::Visible, images, strings, window, cx)
     })
 }
 

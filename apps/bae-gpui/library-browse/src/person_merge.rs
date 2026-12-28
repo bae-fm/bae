@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiTheme, ThemeSpace},
-    BridgeError, BridgeKeptName, BridgeMergeCandidate, BridgeMergePreview, ImageTurn,
+    BridgeError, BridgeKeptName, BridgeMergeCandidate, BridgeMergePreview, BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{
     ImageCore, KeyedRead, ListAnchor, LiveSearchResults, PersonEditorReads, PersonWrites,
@@ -453,7 +453,7 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
         };
         let row = GpuiLibraryRow { id, face, place: LibraryRowPlace::List };
         strings.update(cx, |strings, cx| {
-            row.load(ImageTurn::Visible, &images, theme, strings, window, cx)
+            row.load(BridgePictureTurn::Visible, &images, theme, strings, window, cx)
         })
     }
 

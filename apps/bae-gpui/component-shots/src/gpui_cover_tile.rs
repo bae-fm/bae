@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{theme::GpuiThemeColor, ImageTurn};
+use bae_gpui_bae_kit::{theme::GpuiThemeColor, BridgePictureTurn};
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_components::Artwork;
 use bae_gpui_fake_core::{FakeImages, OwedAnswers};
@@ -120,7 +120,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
     let picture = GpuiCoverTile::artwork(theme, width).load(
         "cover-picture",
         Some(release_file("front").into()),
-        ImageTurn::Visible,
+        BridgePictureTurn::Visible,
         &images,
         &strings,
         window,

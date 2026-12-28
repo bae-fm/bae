@@ -1,5 +1,5 @@
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
-use bae_gpui_bae_kit::{theme::GpuiThemeIcon, ImageTurn};
+use bae_gpui_bae_kit::{theme::GpuiThemeIcon, BridgePictureTurn};
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageResult, ImageStore};
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control, OnReturn},
@@ -38,7 +38,7 @@ impl<H: ImageCore> ArtworkPicture<H> {
         images: &ImageStore<H>,
         source: ImageContent,
         scale: f32,
-        turn: ImageTurn,
+        turn: BridgePictureTurn,
         cx: &mut Context<Self>,
     ) {
         self.style = style;

@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     text,
     theme::GpuiTheme,
     BridgeAlbumDetailRequest, BridgeAlbumHead, BridgeAlbumReleaseChoices, BridgeConfig,
-    BridgeCoverImageSource, BridgeError, BridgeRatingTarget, BridgeStars, ImageTurn,
+    BridgeCoverImageSource, BridgeError, BridgePictureTurn, BridgeRatingTarget, BridgeStars,
 };
 use bae_gpui_bae_kit_services::{
     AlbumGone, AlbumPageReader, AlbumWrites, Downloads, ImageContent, ImageCore, ImageStore,
@@ -697,7 +697,7 @@ where
         let images = &self.parts.images;
         let cover = strings.update(cx, |words, cx| {
             let id = "album-panel-cover-art";
-            artwork.load(id, source, ImageTurn::Visible, images, words, window, cx)
+            artwork.load(id, source, BridgePictureTurn::Visible, images, words, window, cx)
         });
         let discogs_notice = shown.release.discogs_page.clone().map(|page| {
             GpuiDiscogsDataNotice {

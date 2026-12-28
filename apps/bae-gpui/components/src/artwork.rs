@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, ThemeOpacity, ThemeRadius},
-    BridgePictureFit, ImageTurn,
+    BridgePictureFit, BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{css_shadow, rounded, shot_elements::labelled_image, MotionSettings};
@@ -105,7 +105,7 @@ impl Artwork {
         self,
         id: impl Into<ElementId>,
         source: Option<ImageContent>,
-        turn: ImageTurn,
+        turn: BridgePictureTurn,
         images: &ImageStore<H>,
         strings: &Strings,
         window: &mut Window,
@@ -136,7 +136,7 @@ impl Artwork {
         self,
         id: ElementId,
         source: ImageContent,
-        turn: ImageTurn,
+        turn: BridgePictureTurn,
         images: &ImageStore<H>,
         slot: PictureSlot,
         window: &mut Window,

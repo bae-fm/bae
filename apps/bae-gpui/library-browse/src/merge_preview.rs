@@ -2,7 +2,8 @@ use bae_gpui_bae_kit::{
     bridge_words::Title,
     strings::Strings,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
-    BridgeCoverImageSource, BridgeImageRef, BridgeMergePreview, BridgeMergeSection, ImageTurn,
+    BridgeCoverImageSource, BridgeImageRef, BridgeMergePreview, BridgeMergeSection,
+    BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::shot_elements::shown_text;
@@ -126,7 +127,15 @@ impl<H: ImageCore> MergePreview<H> {
         let source = BridgeCoverImageSource::Library { image: image.clone() };
         let images = &self.images;
         self.strings.clone().update(cx, |strings, cx| {
-            style.load(id, Some(source.into()), ImageTurn::Visible, images, strings, window, cx)
+            style.load(
+                id,
+                Some(source.into()),
+                BridgePictureTurn::Visible,
+                images,
+                strings,
+                window,
+                cx,
+            )
         })
     }
 

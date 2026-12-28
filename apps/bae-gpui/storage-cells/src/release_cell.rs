@@ -3,7 +3,7 @@
 use bae_gpui_bae_kit::{
     strings::Strings,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
-    BridgeCoverImageSource, BridgeImageRef, ImageTurn,
+    BridgeCoverImageSource, BridgeImageRef, BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::shot_elements::shown_text;
@@ -37,7 +37,15 @@ impl GpuiReleaseCell<'_> {
             mask: ArtworkMask::Rounded(ThemeRadius::ARTWORK),
             ..Artwork::square(Self::COVER, theme)
         }
-        .load("release-cover", source, ImageTurn::Visible, images, strings, window, cx);
+        .load(
+            "release-cover",
+            source,
+            BridgePictureTurn::Visible,
+            images,
+            strings,
+            window,
+            cx,
+        );
         div()
             .flex()
             .w_full()

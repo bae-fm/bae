@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     strings::{LocalePreferences, MessageBugs, Strings},
     theme::GpuiTheme,
     BridgeCatalog, BridgeCoverImageSource, BridgeError, BridgeLinkSite, BridgePictureFit,
-    ImageTurn, SiteMarkKind,
+    BridgePictureTurn, SiteMarkKind,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_views::{
@@ -53,7 +53,7 @@ impl Render for CoverFixture {
         let picture = artwork.load(
             "cover-picture",
             self.source.clone(),
-            ImageTurn::Visible,
+            BridgePictureTurn::Visible,
             &self.images,
             &self.strings,
             window,

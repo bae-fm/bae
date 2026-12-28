@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiWindowTheme, ThemeRadius, ThemeSize},
-    BridgeCloudHome, BridgeMembersView, BridgeStorageLocation, ImageTurn,
+    BridgeCloudHome, BridgeMembersView, BridgePictureTurn, BridgeStorageLocation,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore, SyncStatusStore};
 use bae_gpui_bae_kit_views::{
@@ -189,7 +189,7 @@ impl<I: ImageCore> GpuiAvatarButton<I> {
                 profile.avatar_version.as_deref(),
                 PICTURE_SIDE,
                 theme,
-                ImageTurn::Visible,
+                BridgePictureTurn::Visible,
                 &self.person.images,
                 window,
                 cx,

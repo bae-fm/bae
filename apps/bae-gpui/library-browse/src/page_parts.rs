@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
-use bae_gpui_bae_kit::ImageTurn;
+use bae_gpui_bae_kit::BridgePictureTurn;
 use bae_gpui_bae_kit_services::ImageCore;
 use bae_gpui_library_kit::{GpuiLibraryRow, LibraryRowFace, LibraryRowPlace, LibraryRowPress};
 use gpui::{AnyElement, App, Context, ElementId, ListState, Window};
@@ -37,7 +37,7 @@ impl<S, H: ImageCore> LibraryPageServices<S, H> {
         let images = self.pictures.images().clone();
         let row = GpuiLibraryRow { id, face, place };
         strings.update(cx, |strings, cx| {
-            row.load(ImageTurn::Visible, &images, theme, strings, window, cx)
+            row.load(BridgePictureTurn::Visible, &images, theme, strings, window, cx)
         })
     }
 }

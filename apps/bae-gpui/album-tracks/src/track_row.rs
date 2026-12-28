@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
         ThemeSpace,
     },
     BridgeCoverImageSource, BridgeCurrentTrackState, BridgeImageRef, BridgeListedTrack,
-    BridgeMemberRef, BridgeTrackRating, ImageTurn,
+    BridgeMemberRef, BridgePictureTurn, BridgeTrackRating,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_store::Track;
@@ -223,7 +223,7 @@ impl GpuiTrackRow {
     /// image store.
     pub fn load<H: ImageCore>(
         self,
-        turn: ImageTurn,
+        turn: BridgePictureTurn,
         images: &ImageStore<H>,
         theme: GpuiTheme,
         strings: &Strings,

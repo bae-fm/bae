@@ -3,7 +3,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeOpacity, ThemeRadius, ThemeSpace},
-    BridgeAlbumAppearance, BridgeCoverImageSource, ImageTurn,
+    BridgeAlbumAppearance, BridgeCoverImageSource, BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
@@ -41,7 +41,7 @@ impl GpuiArtistAlbumTile<'_> {
     pub fn load<H: ImageCore>(
         self,
         decode_side: Pixels,
-        turn: ImageTurn,
+        turn: BridgePictureTurn,
         images: &ImageStore<H>,
         strings: &Strings,
         open: impl Fn(&mut Window, &mut App) + 'static,

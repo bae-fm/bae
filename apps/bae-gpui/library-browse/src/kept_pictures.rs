@@ -3,7 +3,7 @@
 use bae_gpui_bae_kit::{
     text,
     theme::{GpuiTheme, ThemeSpace},
-    BridgePersonPicture, ImageTurn,
+    BridgePersonPicture, BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{ImageCore, PersonWrites};
 use bae_gpui_bae_kit_views::{
@@ -91,7 +91,7 @@ impl<S: PersonWrites, H: ImageCore> GpuiKeptPictures<S, H> {
             ElementId::Name(format!("editor-picture-face:{id}").into()),
             picture,
             style,
-            ImageTurn::Visible,
+            BridgePictureTurn::Visible,
             window,
             cx,
         );

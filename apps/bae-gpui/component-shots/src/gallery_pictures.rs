@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     BridgeCoverImageSource, BridgeImageRef, BridgeLibraryImageType, BridgePictureFit,
-    BridgeRemoteImageSet, ImageTurn,
+    BridgePictureTurn, BridgeRemoteImageSet,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_fake_core::{FakeImages, OwedAnswers, SettleStep};
@@ -99,7 +99,7 @@ impl Gallery {
             .map(|picture| {
                 let picture = picture.clone();
                 let (pixels, fit) = (self.thumbnail_pixels, BridgePictureFit::Contain);
-                self.images.request(picture, pixels, fit, ImageTurn::Visible)
+                self.images.request(picture, pixels, fit, BridgePictureTurn::Visible)
             })
             .collect();
         self.deliver(cx)?;

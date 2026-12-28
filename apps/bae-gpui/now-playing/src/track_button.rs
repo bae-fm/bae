@@ -10,8 +10,8 @@ use bae_gpui_bae_kit::{
         GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeRadius, ThemeSize,
         ThemeSpace,
     },
-    BridgeCoverImageSource, BridgeListedTrack, BridgePlaybackPauseReason, BridgePlaybackValueState,
-    ImageTurn, LibraryTrack,
+    BridgeCoverImageSource, BridgeListedTrack, BridgePictureTurn, BridgePlaybackPauseReason,
+    BridgePlaybackValueState, LibraryTrack,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore, NowPlaying, PlaybackStore};
 use bae_gpui_bae_kit_views::{
@@ -198,7 +198,7 @@ impl<H: ImageCore> Render for TrackButton<H> {
                 artwork.load(
                     "now-playing-cover",
                     Some(cover),
-                    ImageTurn::Visible,
+                    BridgePictureTurn::Visible,
                     images,
                     strings,
                     window,

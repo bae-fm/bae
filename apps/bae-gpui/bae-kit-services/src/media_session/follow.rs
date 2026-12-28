@@ -1,7 +1,8 @@
 use std::{error::Error, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    line_clock::line_now_ms, BridgeCoverImageSource, BridgeImageRef, BridgePictureFit, ImageTurn,
+    line_clock::line_now_ms, BridgeCoverImageSource, BridgeImageRef, BridgePictureFit,
+    BridgePictureTurn,
 };
 use gpui::{App, AppContext, Context, Entity, RenderImage, Subscription, Task};
 
@@ -191,8 +192,12 @@ impl MediaSession {
         self.cover = next.map(|(occurrence, image)| {
             let source = BridgeCoverImageSource::Library { image: image.clone() };
             // The system's media controls get the whole picture.
-            let request =
-                images.request(source.into(), 512, BridgePictureFit::Contain, ImageTurn::Visible);
+            let request = images.request(
+                source.into(),
+                512,
+                BridgePictureFit::Contain,
+                BridgePictureTurn::Visible,
+            );
             let load = request.present(cx, |session: &mut Self, result, cx| {
                 // A cover that can't be loaded is no error of the system's session, which
                 // shows the track with no picture. The image store logs the failure.

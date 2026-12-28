@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSize, ThemeSpace},
-    BridgeCoverImageSource, BridgeNowPlayingDisplay, ImageTurn, LibraryTrack,
+    BridgeCoverImageSource, BridgeNowPlayingDisplay, BridgePictureTurn, LibraryTrack,
 };
 use bae_gpui_bae_kit_services::{
     ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle, NowPlaying, PlaybackStore,
@@ -120,7 +120,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             ..Artwork::square(ThemeSize::BAR_ARTWORK, theme)
         };
         let source = image.map(|image| BridgeCoverImageSource::Library { image }.into());
-        let turn = ImageTurn::Visible;
+        let turn = BridgePictureTurn::Visible;
         artwork.load("now-playing-cover", source, turn, &self.images, strings, window, cx)
     }
 

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{BridgeCoverImageSource, CancellableTaskSlot, ImageTurn};
+use bae_gpui_bae_kit::{BridgeCoverImageSource, BridgePictureTurn, CancellableTaskSlot};
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{FakeImages, OwedAnswers};
@@ -25,7 +25,7 @@ impl Leaf {
         leaf: &Entity<Self>,
         store: &ImageStore<FakeImages>,
         content: ImageContent,
-        turn: ImageTurn,
+        turn: BridgePictureTurn,
         cx: &mut TestAppContext,
     ) {
         leaf.update(cx, |leaf, cx| {
@@ -84,16 +84,21 @@ async fn concurrent_requests_share_load(cx: &mut TestAppContext) {
     settling.wait(cx, |_| 0).unwrap();
     work.take();
 
-    for (leaf, turn) in [(&first, ImageTurn::Visible), (&second, ImageTurn::Focused)] {
+    for (leaf, turn) in
+        [(&first, BridgePictureTurn::Visible), (&second, BridgePictureTurn::Focused)]
+    {
         Leaf::ask(leaf, &store, embedded.clone().into(), turn, cx);
     }
     cx.run_until_parked();
-    assert_eq!(fake.picture_turn(&embedded, 112, BridgePictureFit::Cover), ImageTurn::Focused);
+    assert_eq!(
+        fake.picture_turn(&embedded, 112, BridgePictureFit::Cover),
+        BridgePictureTurn::Focused
+    );
     assert_eq!(line.call_count("picture"), 1);
     assert_eq!(store.unanswered_images(), 1);
 
     first.update(cx, |leaf, _| leaf.load.cancel());
-    Leaf::ask(&second, &store, new_cover, ImageTurn::Visible, cx);
+    Leaf::ask(&second, &store, new_cover, BridgePictureTurn::Visible, cx);
     settling.wait(cx, |_| store.unanswered_images()).unwrap();
     let presented = second.read_with(cx, |leaf, _| leaf.picture.clone().unwrap());
     assert_eq!(presented.as_bytes(0), Some(&[0, 0, 255, 255][..]));
@@ -114,7 +119,7 @@ async fn concurrent_requests_share_load(cx: &mut TestAppContext) {
     let before = reads();
     line.hold("fetch_library_image_bytes");
     for leaf in [&first, &second] {
-        Leaf::ask(leaf, &store, both.clone(), ImageTurn::Visible, cx);
+        Leaf::ask(leaf, &store, both.clone(), BridgePictureTurn::Visible, cx);
     }
     cx.run_until_parked();
     line.release("fetch_library_image_bytes");
@@ -157,12 +162,11 @@ fn cancelled_cached_presentation_does_not_run(cx: &mut TestAppContext) {
     let leaf = cx.new(|_| Leaf::default());
     leaf.update(cx, |leaf, cx| {
         leaf.load.replace(|| {
-            f.store.request(image, 112, BridgePictureFit::Cover, ImageTurn::Visible).present(
-                cx,
-                |_, _, _| {
+            f.store
+                .request(image, 112, BridgePictureFit::Cover, BridgePictureTurn::Visible)
+                .present(cx, |_, _, _| {
                     panic!("The cancelled cache answer reached the leaf");
-                },
-            )
+                })
         });
         leaf.load.cancel();
     });
@@ -225,7 +229,10 @@ fn import_pictures_ask_core_for_the_slots_pixels(cx: &mut TestAppContext) {
     let source = image.tiled_source().unwrap().clone();
     let warm = f.store.warm(image, pixels, BridgePictureFit::Cover);
     cx.run_until_parked();
-    assert_eq!(f.fake.picture_turn(&source, pixels, BridgePictureFit::Cover), ImageTurn::Prefetch);
+    assert_eq!(
+        f.fake.picture_turn(&source, pixels, BridgePictureFit::Cover),
+        BridgePictureTurn::Prefetch
+    );
     drop(warm);
     f.settle(cx);
 }
@@ -254,8 +261,12 @@ fn absent_library_image_resolves_to_nil(cx: &mut TestAppContext) {
 fn last_cancelled_request_cancels_the_fetch(cx: &mut TestAppContext) {
     let f = Fixture::new(cx);
     f.line.hold("fetch_library_image_bytes");
-    let request =
-        f.store.request(cover("release", "v1"), 112, BridgePictureFit::Cover, ImageTurn::Visible);
+    let request = f.store.request(
+        cover("release", "v1"),
+        112,
+        BridgePictureFit::Cover,
+        BridgePictureTurn::Visible,
+    );
     cx.run_until_parked();
     assert_eq!(f.line.snapshot().pending_calls.len(), 1);
     drop(request);
@@ -268,8 +279,10 @@ fn cancelled_request_leaves_the_shared_fetch_running(cx: &mut TestAppContext) {
     let f = Fixture::new(cx);
     let image = cover("release", "v1");
     f.line.hold("fetch_library_image_bytes");
-    let dropped = f.store.request(image.clone(), 112, BridgePictureFit::Cover, ImageTurn::Focused);
-    let waiting = f.store.request(image.clone(), 112, BridgePictureFit::Cover, ImageTurn::Visible);
+    let dropped =
+        f.store.request(image.clone(), 112, BridgePictureFit::Cover, BridgePictureTurn::Focused);
+    let waiting =
+        f.store.request(image.clone(), 112, BridgePictureFit::Cover, BridgePictureTurn::Visible);
     cx.run_until_parked();
     drop(dropped);
     cx.run_until_parked();
@@ -301,18 +314,32 @@ fn a_load_asks_the_highest_turn_of_its_requests(cx: &mut TestAppContext) {
     let f = Fixture::new(cx);
     let image = local(1_000);
     f.line.hold("picture");
-    let first = f.store.request(image.clone(), 112, BridgePictureFit::Cover, ImageTurn::Prefetch);
-    let second = f.store.request(image.clone(), 112, BridgePictureFit::Cover, ImageTurn::Visible);
+    let first =
+        f.store.request(image.clone(), 112, BridgePictureFit::Cover, BridgePictureTurn::Prefetch);
+    let second =
+        f.store.request(image.clone(), 112, BridgePictureFit::Cover, BridgePictureTurn::Visible);
     cx.run_until_parked();
     let source = image.tiled_source().unwrap();
-    assert_eq!(f.fake.picture_turn(source, 112, BridgePictureFit::Cover), ImageTurn::Visible);
-    first.set_turn(ImageTurn::Focused);
-    assert_eq!(f.fake.picture_turn(source, 112, BridgePictureFit::Cover), ImageTurn::Focused);
-    first.set_turn(ImageTurn::Prefetch);
-    assert_eq!(f.fake.picture_turn(source, 112, BridgePictureFit::Cover), ImageTurn::Visible);
-    first.set_turn(ImageTurn::Focused);
+    assert_eq!(
+        f.fake.picture_turn(source, 112, BridgePictureFit::Cover),
+        BridgePictureTurn::Visible
+    );
+    first.set_turn(BridgePictureTurn::Focused);
+    assert_eq!(
+        f.fake.picture_turn(source, 112, BridgePictureFit::Cover),
+        BridgePictureTurn::Focused
+    );
+    first.set_turn(BridgePictureTurn::Prefetch);
+    assert_eq!(
+        f.fake.picture_turn(source, 112, BridgePictureFit::Cover),
+        BridgePictureTurn::Visible
+    );
+    first.set_turn(BridgePictureTurn::Focused);
     drop(first);
-    assert_eq!(f.fake.picture_turn(source, 112, BridgePictureFit::Cover), ImageTurn::Visible);
+    assert_eq!(
+        f.fake.picture_turn(source, 112, BridgePictureFit::Cover),
+        BridgePictureTurn::Visible
+    );
     drop(second);
     f.settle(cx);
 }
@@ -410,7 +437,7 @@ use std::{
 
 struct HoldDecodes {
     release: Arc<(Mutex<Option<usize>>, Condvar)>,
-    started: Receiver<(thread::ThreadId, ImageTurn)>,
+    started: Receiver<(thread::ThreadId, BridgePictureTurn)>,
 }
 
 impl HoldDecodes {
@@ -432,7 +459,7 @@ impl HoldDecodes {
         Self { release, started }
     }
 
-    fn next(&self) -> (thread::ThreadId, ImageTurn) {
+    fn next(&self) -> (thread::ThreadId, BridgePictureTurn) {
         self.started.recv_timeout(Duration::from_secs(5)).expect("a decode starts")
     }
 
@@ -451,7 +478,12 @@ impl Drop for HoldDecodes {
     }
 }
 
-fn queue(f: &Fixture, image: ImageContent, turn: ImageTurn, cx: &TestAppContext) -> ImageRequest {
+fn queue(
+    f: &Fixture,
+    image: ImageContent,
+    turn: BridgePictureTurn,
+    cx: &TestAppContext,
+) -> ImageRequest {
     f.fake.answer_image(&image, 112, BridgePictureFit::Cover, Ok(Some(png())));
     let request = f.store.request(image, 112, BridgePictureFit::Cover, turn);
     cx.run_until_parked();
@@ -463,7 +495,7 @@ fn queue(f: &Fixture, image: ImageContent, turn: ImageTurn, cx: &TestAppContext)
 fn check_worker(content: ImageContent, cx: &TestAppContext) {
     let f = Fixture::new(cx);
     let gate = HoldDecodes::install(&f);
-    let request = queue(&f, content, ImageTurn::Visible, cx);
+    let request = queue(&f, content, BridgePictureTurn::Visible, cx);
     let (worker, _) = gate.next();
     assert_ne!(worker, thread::current().id());
     gate.allow_one();
@@ -485,7 +517,7 @@ fn occupy_workers(f: &Fixture, hold: &HoldDecodes, cx: &TestAppContext) -> Vec<I
     (0..ImageDecodeQueue::width())
         .map(|index| {
             let blocked =
-                queue(f, cover(&format!("occupied-{index}"), "v1"), ImageTurn::Visible, cx);
+                queue(f, cover(&format!("occupied-{index}"), "v1"), BridgePictureTurn::Visible, cx);
             hold.next();
             blocked
         })
@@ -497,7 +529,7 @@ fn decodes_run_at_most_width_at_once(cx: &mut TestAppContext) {
     let f = Fixture::new(cx);
     let hold = HoldDecodes::install(&f);
     let occupied = occupy_workers(&f, &hold, cx);
-    let extra = queue(&f, cover("extra", "v1"), ImageTurn::Visible, cx);
+    let extra = queue(&f, cover("extra", "v1"), BridgePictureTurn::Visible, cx);
     assert_eq!(f.store.waiting_decodes(), 1);
     drop(occupied);
     drop(hold);
@@ -509,10 +541,10 @@ fn request_after_cancel_joins_the_running_decode(cx: &mut TestAppContext) {
     let f = Fixture::new(cx);
     let hold = HoldDecodes::install(&f);
     let image = cover("release", "v1");
-    let first = queue(&f, image.clone(), ImageTurn::Visible, cx);
+    let first = queue(&f, image.clone(), BridgePictureTurn::Visible, cx);
     hold.next();
     drop(first);
-    let second = f.store.request(image, 112, BridgePictureFit::Cover, ImageTurn::Focused);
+    let second = f.store.request(image, 112, BridgePictureFit::Cover, BridgePictureTurn::Focused);
     hold.allow_one();
     f.await_request(second, cx).unwrap().unwrap();
     assert!(hold.started.try_recv().is_err(), "the second request starts no decode");
@@ -525,7 +557,7 @@ fn cancel_before_the_decode_starts_drops_it(cx: &mut TestAppContext) {
     let hold = HoldDecodes::install(&f);
     let occupied = occupy_workers(&f, &hold, cx);
     let unused = cover("unused", "v1");
-    let queued = queue(&f, unused.clone(), ImageTurn::Visible, cx);
+    let queued = queue(&f, unused.clone(), BridgePictureTurn::Visible, cx);
     assert_eq!(f.store.waiting_decodes(), 1);
     drop(queued);
     cx.run_until_parked();
@@ -542,12 +574,14 @@ fn a_higher_turn_decodes_first(cx: &mut TestAppContext) {
     let f = Fixture::new(cx);
     let hold = HoldDecodes::install(&f);
     let occupied = occupy_workers(&f, &hold, cx);
-    let slow = queue(&f, cover("slow", "v1"), ImageTurn::Prefetch, cx);
-    let first = queue(&f, cover("first", "v1"), ImageTurn::Visible, cx);
-    first.set_turn(ImageTurn::Focused);
-    let visible = queue(&f, cover("visible", "v1"), ImageTurn::Visible, cx);
+    let slow = queue(&f, cover("slow", "v1"), BridgePictureTurn::Prefetch, cx);
+    let first = queue(&f, cover("first", "v1"), BridgePictureTurn::Visible, cx);
+    first.set_turn(BridgePictureTurn::Focused);
+    let visible = queue(&f, cover("visible", "v1"), BridgePictureTurn::Visible, cx);
     assert_eq!(f.store.waiting_decodes(), 3);
-    for turn in [ImageTurn::Focused, ImageTurn::Visible, ImageTurn::Prefetch] {
+    for turn in
+        [BridgePictureTurn::Focused, BridgePictureTurn::Visible, BridgePictureTurn::Prefetch]
+    {
         hold.allow_one();
         assert_eq!(hold.next().1, turn);
     }
@@ -610,7 +644,7 @@ fn a_picture_asked_for_both_ways_is_decoded_for_each(cx: &mut TestAppContext) {
     }
 
     let cropped = f.load(image.clone(), 64, cx).unwrap().unwrap();
-    let request = f.store.request(image, 64, BridgePictureFit::Contain, ImageTurn::Visible);
+    let request = f.store.request(image, 64, BridgePictureFit::Contain, BridgePictureTurn::Visible);
     let fitted = f.await_request(request, cx).unwrap().unwrap();
 
     assert_eq!((cropped.size(0).width.0, cropped.size(0).height.0), (77, 64));

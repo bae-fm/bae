@@ -6,7 +6,8 @@ use bae_gpui_bae_kit::{
     bridge_upload_step_key,
     strings::Strings,
     theme::{GpuiTheme, GpuiWindowTheme, ThemeRadius, ThemeSize},
-    BridgeImportStep, BridgeMessage, BridgeReleaseUploadTransfer, BridgeUploadStep, ImageTurn,
+    BridgeImportStep, BridgeMessage, BridgePictureTurn, BridgeReleaseUploadTransfer,
+    BridgeUploadStep,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
 use bae_gpui_bae_kit_store::{LatestStream, OutboxStore};
@@ -80,7 +81,7 @@ impl<H: ImageCore> ImportListRowEnvironment<H> {
                 artwork.load(
                     id,
                     Some(source),
-                    ImageTurn::Visible,
+                    BridgePictureTurn::Visible,
                     &self.images,
                     strings,
                     window,

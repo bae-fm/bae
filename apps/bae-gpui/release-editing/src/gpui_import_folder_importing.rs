@@ -6,8 +6,8 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     strings::Strings,
     theme::{GpuiTheme, GpuiWindowTheme, ThemeRadius, ThemeSpace},
-    BridgeCandidateImportStatus, BridgeImportCandidateHead, BridgeImportStep, BridgePrepareStep,
-    ImageTurn,
+    BridgeCandidateImportStatus, BridgeImportCandidateHead, BridgeImportStep, BridgePictureTurn,
+    BridgePrepareStep,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore, PreviewAudio};
 use bae_gpui_bae_kit_store::LatestStream;
@@ -192,7 +192,7 @@ impl<I: Importer, P: PreviewAudio, H: ImageCore> GpuiImportFolderImporting<I, P,
                 Some(cover) => artwork.load(
                     "import-importing-cover",
                     Some(cover),
-                    ImageTurn::Focused,
+                    BridgePictureTurn::Focused,
                     images,
                     strings,
                     window,

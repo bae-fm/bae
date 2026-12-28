@@ -1,5 +1,5 @@
 use bae_gpui_bae_kit::{
-    BridgeCoverImageSource, BridgePersonPicture, BridgePersonPictures, ImageTurn,
+    BridgeCoverImageSource, BridgePersonPicture, BridgePersonPictures, BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, PersonEditorReads};
 use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription};
@@ -66,7 +66,7 @@ pub fn kept_face<S, H: ImageCore>(
     id: impl Into<ElementId>,
     picture: &BridgePersonPicture,
     style: Artwork,
-    turn: ImageTurn,
+    turn: BridgePictureTurn,
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {

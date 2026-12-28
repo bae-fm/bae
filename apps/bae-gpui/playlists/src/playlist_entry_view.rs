@@ -4,7 +4,7 @@ use bae_gpui_album_tracks::{
     GpuiTrackRow, TrackRemoval, TrackRowLead, TrackRowLift, TrackRowListed,
 };
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
-use bae_gpui_bae_kit::{BridgePlaylistEntryRow, BridgeTrackList, ImageTurn};
+use bae_gpui_bae_kit::{BridgePictureTurn, BridgePlaylistEntryRow, BridgeTrackList};
 use bae_gpui_bae_kit_services::{
     ImageCore, LibraryCalls, LibrarySessionHandle, Playback, PlaylistWrites,
 };
@@ -199,7 +199,7 @@ where
         let title = row.title.clone();
         let images = &self.parts.images;
         let drawn = self.parts.strings.update(cx, |strings, cx| {
-            row.load(ImageTurn::Visible, images, theme, strings, window, cx)
+            row.load(BridgePictureTurn::Visible, images, theme, strings, window, cx)
         });
         let play = self.play();
         let removal =

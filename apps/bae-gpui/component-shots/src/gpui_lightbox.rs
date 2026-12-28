@@ -1,7 +1,7 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    strings::Strings, BridgeError, BridgeErrorCategory, BridgePictureFit, ImageTurn,
+    strings::Strings, BridgeError, BridgeErrorCategory, BridgePictureFit, BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_views::focus::kept_focus;
@@ -193,7 +193,7 @@ pub(super) fn settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> gp
             picture,
             capture.stage_pixels,
             BridgePictureFit::Contain,
-            ImageTurn::Focused,
+            BridgePictureTurn::Focused,
         );
         capture.gallery.deliver(cx)?;
         // A failed state's answer is the failure the stage shows.

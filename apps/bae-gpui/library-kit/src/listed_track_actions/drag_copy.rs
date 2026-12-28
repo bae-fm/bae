@@ -1,7 +1,7 @@
 //! The copy of a track's row that follows the pointer while the row is dragged.
 
 use bae_gpui_album_tracks::{GpuiTrackRow, TrackRowLead, TrackRowLift, TrackRowListed};
-use bae_gpui_bae_kit::{theme::GpuiTheme, BridgeListedTrack, ImageTurn};
+use bae_gpui_bae_kit::{theme::GpuiTheme, BridgeListedTrack, BridgePictureTurn};
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
@@ -50,7 +50,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             if let Some((number, width)) = self.hanging.clone() {
                 row.lead = TrackRowLead::Hanging { text: Some(number), width };
             }
-            row.load(ImageTurn::Visible, &self.images, theme, strings, window, cx)
+            row.load(BridgePictureTurn::Visible, &self.images, theme, strings, window, cx)
         });
         div().w(self.width).debug_selector(|| "track-row-drag".into()).child(row)
     }

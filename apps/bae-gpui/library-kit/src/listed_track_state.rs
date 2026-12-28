@@ -2,8 +2,8 @@
 
 use bae_gpui_album_tracks::{GpuiTrackRow, TrackRowLift, TrackRowListed};
 use bae_gpui_bae_kit::{
-    strings::Strings, theme::GpuiTheme, BridgeListedTrack, BridgeTrackList, BridgeTrackRow,
-    ImageTurn,
+    strings::Strings, theme::GpuiTheme, BridgeListedTrack, BridgePictureTurn, BridgeTrackList,
+    BridgeTrackRow,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle};
 use bae_gpui_bae_kit_views::AnchorBounds;
@@ -130,7 +130,10 @@ where
             row.picked = self.drawn.picked;
             row.rating = self.drawn.rating;
             let prepared = prepare(&mut row, strings);
-            (prepared, row.load(ImageTurn::Visible, &self.images, theme, strings, window, cx))
+            (
+                prepared,
+                row.load(BridgePictureTurn::Visible, &self.images, theme, strings, window, cx),
+            )
         })
     }
 

@@ -6,7 +6,7 @@ use std::{rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     diagnostics::AppBug,
     theme::{GpuiTheme, GpuiThemeColor},
-    BridgePictureFit, BridgePictureTiles, ImageTurn,
+    BridgePictureFit, BridgePictureTiles, BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{
     ImageContent, ImageCore, ImageResult, ImageStore, LightboxFailure, PictureTileSource,
@@ -103,7 +103,7 @@ impl<H: ImageCore> ShownPicture<H> {
         }
         let earlier = self.load.take();
         let source = self.source.clone();
-        let turn = ImageTurn::Focused;
+        let turn = BridgePictureTurn::Focused;
         let receive = Self::answered;
         let load =
             PictureLoad::ask_after(earlier, images, source, side, fit, scale, turn, cx, receive);
