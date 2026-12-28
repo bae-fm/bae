@@ -94,6 +94,17 @@ extension ShotScene {
                     )
                 )
             },
+            importRowScene("mac.component.import-row.musicbrainz-busy") {
+                importRow(
+                    try lowTideRow(
+                        live: PreviewData.triageLive(
+                            [.skip, .revealFolder],
+                            identifying: .running,
+                            status: .line(line: .musicBrainzBusy)
+                        )
+                    )
+                )
+            },
             importRowScene("mac.component.import-row.import-queued") {
                 importRow(
                     try lowTideRow(

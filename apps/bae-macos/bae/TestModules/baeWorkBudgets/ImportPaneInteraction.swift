@@ -194,6 +194,11 @@ enum ImportPaneInteraction: Hashable {
     case showSetAsideReleases
     /// A step of a pick's read, shown under its row.
     case showPickStep
+    /// MusicBrainz starts to keep the run waiting, which a line says above
+    /// Find online's sections.
+    case showMusicBrainzBusy
+    /// MusicBrainz answers the run, and the line goes.
+    case hideMusicBrainzBusy
     /// The folder button reveals the folder in Finder.
     case revealFolder
     /// *Cancel* on a queued folder shows its draft.

@@ -310,8 +310,10 @@ async fn run_driver(
                 _ = driver.token.cancelled() => IdentifyEvent::Cancelled,
                 () = driver.inner.catalogs.musicbrainz_held_up(work, !waiting_on_musicbrainz) => {
                     waiting_on_musicbrainz = !waiting_on_musicbrainz;
-                    driver.record_musicbrainz_wait(waiting_on_musicbrainz).await;
-                    continue;
+                    match driver.record_musicbrainz_wait(waiting_on_musicbrainz).await {
+                        Ok(()) => continue,
+                        Err(failure) => IdentifyEvent::Broke { failure },
+                    }
                 }
                 changed = snapshots.changed(), if extracting => match changed {
                     Ok(()) => match snapshots.snapshot() {
@@ -560,14 +562,19 @@ impl Driver {
         }
     }
 
-    /// Store whether MusicBrainz keeps the run waiting.
-    async fn record_musicbrainz_wait(&self, waiting: bool) {
-        // No caller waits on the driver to hear it: a bug.
-        if let Err(error) =
-            self.inner.tables.set_candidate_run_musicbrainz_wait(&self.key, self.run, waiting).await
-        {
-            self.report_run_failure("Record a run's wait on MusicBrainz", &error);
-        }
+    /// Store whether MusicBrainz keeps the run waiting. A failed write breaks
+    /// the run, whose screens would otherwise keep what the write was to
+    /// change; the bug is reported as well.
+    async fn record_musicbrainz_wait(&self, waiting: bool) -> Result<(), InternalFailure> {
+        let what = "Record a run's wait on MusicBrainz";
+        self.inner
+            .tables
+            .set_candidate_run_musicbrainz_wait(&self.key, self.run, waiting)
+            .await
+            .map_err(|error| {
+                self.report_run_failure(what, &error);
+                InternalFailure { detail: format!("{what}: {error}") }
+            })
     }
 
     /// The run reached `answer`, which is now being written.

@@ -105,12 +105,13 @@ async fn a_wide_table_takes_the_panes_width(_cx: &mut TestAppContext) {
 async fn a_busy_musicbrainz_shows_while_it_keeps_the_run_waiting(_cx: &mut TestAppContext) {
     let line = "MusicBrainz is busy. Waiting…";
     let cards = BridgeCandidateCards { groups: Vec::new() };
-    let mut stage = BrowserStage::open(BridgeIdentifyState::Idle, cards).await;
+    let state = BridgeIdentifyState::Triangulating { run: bare_run(), narrowed_out_count: 0 };
+    let mut stage = BrowserStage::open(state, cards).await;
 
-    stage.answer_running(true);
+    stage.answer_running("MusicBrainz starts to keep the run waiting", true);
 
     assert_eq!(stage.times_painted(line), 1);
-    stage.answer_running(false);
+    stage.answer_running("MusicBrainz answers the run", false);
     assert_eq!(stage.times_painted(line), 0);
     stage.finish();
 }

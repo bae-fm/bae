@@ -49,6 +49,8 @@ enum State {
     Still,
     Importing,
     Identifying,
+    /// Identifying while MusicBrainz turns everyone away.
+    IdentifyingBusy,
     ImportQueued,
     Uploading,
 }
@@ -62,7 +64,7 @@ const DEFAULT: Shown = Shown {
     selected: false,
 };
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 11] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 12] = [
     component("gpui.component.import-row.default", |window, cx| draw(DEFAULT, window, cx)),
     component("gpui.component.import-row.unidentified", |window, cx| {
         let folder = "Archive/Unsorted recordings/Second transfer/Side sessions/Low Tide Hours";
@@ -88,6 +90,9 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 11] = [
     }),
     component("gpui.component.import-row.identifying", |window, cx| {
         draw(Shown { state: State::Identifying, ..DEFAULT }, window, cx)
+    }),
+    component("gpui.component.import-row.musicbrainz-busy", |window, cx| {
+        draw(Shown { state: State::IdentifyingBusy, ..DEFAULT }, window, cx)
     }),
     component("gpui.component.import-row.import-queued", |window, cx| {
         draw(Shown { state: State::ImportQueued, ..DEFAULT }, window, cx)
@@ -208,6 +213,9 @@ fn row(shown: Shown) -> BridgeTriageRow {
     };
     let status = match shown.state {
         State::Still | State::Identifying => None,
+        State::IdentifyingBusy => {
+            Some(BridgeTriageRowStatus::Line { line: BridgeTriageStateLine::MusicBrainzBusy })
+        }
         State::Importing => Some(BridgeTriageRowStatus::Line {
             line: BridgeTriageStateLine::Importing {
                 step: BridgeImportStep::Running { phase: BridgeImportPhase::MeasuringLoudness },
@@ -225,7 +233,7 @@ fn row(shown: Shown) -> BridgeTriageRow {
         actionable: true,
         placement: BridgeTriagePlacement::Pending,
         live: BridgeTriageListLiveState {
-            identifying: matches!(shown.state, State::Identifying)
+            identifying: matches!(shown.state, State::Identifying | State::IdentifyingBusy)
                 .then_some(BridgeIdentifyingStep::Running),
             offers: Vec::new(),
             badge: shown.badge.then_some(BridgeRowBadge {

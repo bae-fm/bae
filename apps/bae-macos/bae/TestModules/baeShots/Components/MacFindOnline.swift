@@ -81,6 +81,25 @@ extension ShotScene {
                 )
             },
             component(
+                "mac.component.find-online.musicbrainz-busy",
+                width: 842,
+                height: 296,
+                images: PreviewData.artImageStore()
+            ) {
+                findOnline(
+                    height: 296,
+                    state: PreviewData.searchState(
+                        identifyState: .triangulating(
+                            run: PreviewData.identifyRunNothingFound,
+                            narrowedOutCount: 0
+                        ),
+                        signals: PreviewData.settledSignals,
+                        musicBrainzBusy: true
+                    ),
+                    atContentHeight: true
+                )
+            },
+            component(
                 "mac.component.find-online.failed",
                 width: 842,
                 height: 256,

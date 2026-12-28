@@ -156,6 +156,16 @@ impl Board {
         self
     }
 
+    /// While MusicBrainz keeps the run waiting by turning everyone away.
+    fn musicbrainz_busy(mut self) -> Self {
+        if let Some(read) = &mut self.shown.read {
+            if let Ok(runtime) = &mut read.runtime {
+                runtime.musicbrainz_busy = true;
+            }
+        }
+        self
+    }
+
     fn search_open(mut self) -> Self {
         self.section = FindOnlineSection::Search;
         self
@@ -290,7 +300,7 @@ fn artwork_read() -> Board {
     built
 }
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 27] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 28] = [
     component("gpui.component.find-online.default", |window, cx| {
         draw(
             "find-online-default",
@@ -338,6 +348,24 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 27] = [
                     Vec::new(),
                 )
                 .discogs_bar()
+            },
+            window,
+            cx,
+        )
+    }),
+    component("gpui.component.find-online.musicbrainz-busy", |window, cx| {
+        draw(
+            "find-online-musicbrainz-busy",
+            || {
+                board(
+                    Some(BridgeIdentifyState::Triangulating {
+                        run: stated(),
+                        narrowed_out_count: 0,
+                    }),
+                    Vec::new(),
+                )
+                .discogs_bar()
+                .musicbrainz_busy()
             },
             window,
             cx,

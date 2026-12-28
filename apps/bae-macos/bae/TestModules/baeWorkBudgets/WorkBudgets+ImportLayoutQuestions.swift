@@ -211,6 +211,9 @@ extension WorkBudgets {
         // The row gains the step's line, and the rows and the Discogs data
         // notice below it move.
         .importPane(.showPickStep): 108,
+        // The line lays out and both sections move down under it.
+        .importPane(.showMusicBrainzBusy): 36,
+        .importPane(.hideMusicBrainzBusy): 0,
         .importPane(.revealFolder): 0,
         // Find online closes, and the draft's editor lays out from nothing.
         .importPane(.cancelIdentification): 549,

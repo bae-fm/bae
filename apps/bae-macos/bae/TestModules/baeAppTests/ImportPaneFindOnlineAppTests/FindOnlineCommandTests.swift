@@ -145,16 +145,27 @@ struct FindOnlineCommandTests {
                 try await run.settled("Find online to open") {
                     run.calls("import.subscribeCandidateRuntime").count == 1
                 }
-                Self.oweRunning(musicbrainzBusy: true, in: run)
-                try await run.settled("the busy line to show") {
-                    try run.lists(line)
+                Self.oweRunning(musicbrainzBusy: false, in: run)
+                try await run.settled("the running lookups to show")
+
+                let shown = try await run.overBudget(
+                    .importPane(.showMusicBrainzBusy),
+                    settling: "the busy line to show",
+                    until: { try run.lists(line) }
+                ) {
+                    Self.oweRunning(musicbrainzBusy: true, in: run)
                 }
                 #expect(try run.texts().filter { $0.text == line }.count == 1)
 
-                Self.oweRunning(musicbrainzBusy: false, in: run)
-                try await run.settled("the busy line to go") {
-                    try !run.lists(line)
+                let gone = try await run.overBudget(
+                    .importPane(.hideMusicBrainzBusy),
+                    settling: "the busy line to go",
+                    until: { try !run.lists(line) }
+                ) {
+                    Self.oweRunning(musicbrainzBusy: false, in: run)
                 }
+                let over = shown + gone
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
     }

@@ -32,22 +32,39 @@ async fn queued_done_row(_cx: &mut TestAppContext) {
 
 /// An import or an identification kept waiting says MusicBrainz is busy: the import on its
 /// step's line, which has a bar, and the identification on a line of words.
-#[gpui::test]
-async fn busy_musicbrainz_row(_cx: &mut TestAppContext) {
-    let busy = "MusicBrainz is busy. Waiting…";
-    let mut rows = ImportRows::open().await;
-    rows.input.activate_accessibility();
-    let view = rows.row(done_from_tags_row());
-    let step = BridgeImportStep::Preparing { step: BridgePrepareStep::MusicBrainzBusy };
-    let mut row = done_from_tags_row();
-    row.live = live(line(BridgeTriageStateLine::Importing { step }));
-    rows.show(&view, row, false);
-    assert_eq!(rows.names("ProgressIndicator"), [busy]);
+mod busy_musicbrainz_row {
+    use super::*;
 
-    let mut row = done_from_tags_row();
-    row.live = live(line(BridgeTriageStateLine::MusicBrainzBusy));
-    rows.show(&view, row, false);
-    assert!(rows.names("ProgressIndicator").is_empty());
-    assert!(rows.input.painted_words().iter().any(|words| words == busy));
-    rows.finish();
+    const BUSY: &str = "MusicBrainz is busy. Waiting…";
+
+    /// Draw the row with `state_line` in the column of `rows`.
+    fn show(rows: &mut ImportRows, state_line: BridgeTriageStateLine) {
+        rows.input.activate_accessibility();
+        let view = rows.row(done_from_tags_row());
+        let mut row = done_from_tags_row();
+        row.live = live(line(state_line));
+        rows.show(&view, row, false);
+    }
+
+    #[gpui::test]
+    async fn on_import(_cx: &mut TestAppContext) {
+        let mut rows = ImportRows::open().await;
+        let step = BridgeImportStep::Preparing { step: BridgePrepareStep::MusicBrainzBusy };
+
+        show(&mut rows, BridgeTriageStateLine::Importing { step });
+
+        assert_eq!(rows.names("ProgressIndicator"), [BUSY]);
+        rows.finish();
+    }
+
+    #[gpui::test]
+    async fn on_identification(_cx: &mut TestAppContext) {
+        let mut rows = ImportRows::open().await;
+
+        show(&mut rows, BridgeTriageStateLine::MusicBrainzBusy);
+
+        assert!(rows.names("ProgressIndicator").is_empty());
+        assert!(rows.input.painted_words().iter().any(|words| words == BUSY));
+        rows.finish();
+    }
 }

@@ -351,7 +351,7 @@ impl<H: ImageCore> Render for GpuiFindOnline<H> {
                 }
                 .element(strings, &self.window.strings, theme, cx)
             });
-        // Once for the whole page, whichever section's lookups wait.
+        // Once, above both sections, while the candidate's identification waits on MusicBrainz.
         let busy = self.shown.musicbrainz_busy().then(|| self.busy.clone());
         // The Discogs notice, the failed command and a wait on MusicBrainz are one block above
         // both sections.

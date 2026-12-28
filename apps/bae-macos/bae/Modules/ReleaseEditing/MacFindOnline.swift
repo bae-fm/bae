@@ -198,7 +198,8 @@ struct MacFindOnline: View {
                 if let error = state.error {
                     MacNotice(error: error)
                 }
-                // Once for the whole page, whichever section's lookups wait.
+                // Once, above both sections, while the candidate's
+                // identification waits on MusicBrainz.
                 if state.musicBrainzBusy {
                     MusicBrainzBusyLine()
                 }

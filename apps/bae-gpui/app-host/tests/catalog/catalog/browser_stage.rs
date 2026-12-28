@@ -28,7 +28,7 @@ use bae_gpui_services::{
     settings_navigation::SettingsNavigation,
     ui_store::UiStore,
 };
-use bae_gpui_work_budgets::pressing_answer;
+use bae_gpui_work_budgets::{musicbrainz_wait_answer, pressing_answer};
 use gpui::{AppContext, Entity, Task};
 
 use super::{bare_run, KEY, SELECT};
@@ -236,15 +236,17 @@ impl BrowserStage {
     }
 
     /// Answer the folder's runtime with its run looking up, and MusicBrainz keeping it waiting
-    /// or not.
-    pub(super) fn answer_running(&mut self, musicbrainz_busy: bool) {
+    /// or not, which `interaction` counts.
+    pub(super) fn answer_running(&mut self, interaction: &'static str, musicbrainz_busy: bool) {
         let state = BridgeIdentifyState::Triangulating { run: bare_run(), narrowed_out_count: 0 };
-        self.identify.owe_runtime(BridgeCandidateRuntimeSnapshot {
+        let runtime = BridgeCandidateRuntimeSnapshot {
             identify_state: BridgeShownIdentifyState::State { state },
             has_groups: false,
             musicbrainz_busy,
-        });
-        self.window.app.settle().unwrap();
+        };
+        let identify = self.identify.clone();
+        let budget = musicbrainz_wait_answer(interaction);
+        self.window.app.counted(budget, |_| identify.owe_runtime(runtime));
     }
 
     /// Where the folder's pane stands, which core opens on Find online.

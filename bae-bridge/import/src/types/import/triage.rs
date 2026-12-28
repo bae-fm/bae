@@ -154,8 +154,8 @@ pub struct BridgeCandidateRuntimeSnapshot {
     /// Whether the shown identify state has any match card, which the key's
     /// cards read returns.
     pub has_groups: bool,
-    /// Whether MusicBrainz keeps one of the candidate's lookups waiting by
-    /// turning everyone away, which the pane says.
+    /// Whether MusicBrainz keeps one of the identification run's lookups
+    /// waiting by turning everyone away, which the pane says.
     pub musicbrainz_busy: bool,
 }
 
