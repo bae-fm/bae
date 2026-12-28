@@ -611,6 +611,10 @@ async fn coordinator_shutdown_gives_up_a_removal_that_has_not_begun_writing() {
 /// waiting: the shutdown reads no more of what removals report, so the commit
 /// lock that the removal's report holds is free for the pass it waits on.
 #[tokio::test]
+#[expect(
+    clippy::await_holding_lock,
+    reason = "only the coordinator's own thread takes the start gate, which no task of this runtime does"
+)]
 async fn coordinator_shutdown_frees_the_lock_of_a_removal_already_written() {
     let harness = CoordinatorHarness::with_roots(&["/music", "/other"]).await;
     let commit = harness.folder_state_commit.lock("hold for a test").await;
