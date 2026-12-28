@@ -998,7 +998,8 @@ or a work opens its page in place, with Back. Choosing a result empties the fiel
 and takes the keyboard out of it. On Windows and Linux, Return on a focused
 result chooses it. Search never switches the Library to the artists or composers
 view. A search that fails says why in an alert, *Search failed:* before the
-reason.
+reason. On macOS, Windows and Linux, a search that fails after the person
+cleared the field is logged, and nothing shows it.
 
 On macOS, Windows and Linux, a search or filter field without the keyboard shows
 the start of its text when the text does not fit, and ends it with "…".

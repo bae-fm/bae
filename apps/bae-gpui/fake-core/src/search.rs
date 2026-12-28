@@ -70,6 +70,9 @@ impl FakeSearch {
                     "subscribe_library_search.set_query",
                     query.as_deref().unwrap_or(""),
                 ))?;
+                if let Some(error) = line.take_refusal("subscribe_library_search.set_query") {
+                    return Err(error);
+                }
                 let mut target = target.lock().unwrap();
                 if target.0 != query {
                     target.0 = query;

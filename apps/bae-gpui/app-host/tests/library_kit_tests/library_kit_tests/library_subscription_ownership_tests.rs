@@ -209,6 +209,26 @@ fn a_failure_after_the_field_is_cleared_is_logged(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn a_failure_to_clear_the_search_is_logged(cx: &mut TestAppContext) {
+    let page = Projection::new(cx);
+    page.type_query("first", cx);
+    Projection::advance(cx, 300);
+    page.answer("first", 1, true);
+    page.wait(cx);
+
+    page.line.refuse_next(
+        "subscribe_library_search.set_query",
+        BridgeError::internal("The clear was refused"),
+    );
+    let (_, events) = logged(|| page.type_query("", cx));
+    assert!(events.iter().any(|event| event.contains("The clear was refused")), "{events:?}");
+    assert!(!page.failed(cx));
+    page.fail();
+    page.wait(cx);
+    assert!(!page.failed(cx));
+}
+
+#[gpui::test]
 fn clearing_the_field_is_no_query(cx: &mut TestAppContext) {
     let page = Projection::new(cx);
     page.type_query("first", cx);

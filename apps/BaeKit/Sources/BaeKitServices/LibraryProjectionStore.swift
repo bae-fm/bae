@@ -4,6 +4,9 @@ import BaeKitStore
 import Combine
 import Foundation
 import Observation
+import os.log
+
+private let logger = Logger.bae("LibraryProjectionStore")
 
 public struct LibraryProjectionState<Value: Sendable>: Sendable {
     public let value: Value?
@@ -144,6 +147,9 @@ public final class LibraryProjectionStore {
         /// What `setQuery` last returned, which the answers to the query the
         /// search reads carry.
         var revision: UInt64?
+        /// The query last asked of the search, `nil` before the first and
+        /// once the field is cleared.
+        var query: String?
     }
     @ObservationIgnored
     private var openedSearch: OpenSearch?
@@ -206,7 +212,7 @@ public final class LibraryProjectionStore {
         let deliveries = ScreenSubscription(
             live.values,
             onValue: { [weak self] snapshot in self?.applySearch(snapshot) },
-            onError: { [weak self] error in self?.searchFailed(error) }
+            onError: { [weak self] error in self?.searchReadFailed(error) }
         )
         openedSearch = OpenSearch(live: live, deliveries: deliveries)
     }
@@ -230,7 +236,13 @@ public final class LibraryProjectionStore {
         )
     }
 
-    private func searchFailed(_ error: any Error) {
+    /// A read of the live search failed. It shows only while the search has a
+    /// query: after the field is cleared there is no search to say it of.
+    private func searchReadFailed(_ error: any Error) {
+        logger.error(
+            "a library search read failed: \(String(reflecting: error))"
+        )
+        guard openedSearch?.query != nil else { return }
         search = search.failed(error)
     }
 
@@ -240,6 +252,7 @@ public final class LibraryProjectionStore {
     /// query that failed, so a move to another query drops it.
     private func setSearchQuery(_ query: String?) {
         guard let opened = openedSearch else { return }
+        openedSearch?.query = query
         do {
             let revision = try opened.live.setQuery(query)
             guard revision != opened.revision else { return }
@@ -252,7 +265,12 @@ public final class LibraryProjectionStore {
             }
         }
         catch {
-            searchFailed(error)
+            logger.error(
+                "the library search could not take its text: \(String(reflecting: error))"
+            )
+            // A cleared field has no search to say the failure of.
+            guard query != nil else { return }
+            search = search.failed(error)
         }
     }
 

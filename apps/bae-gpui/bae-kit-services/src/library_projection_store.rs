@@ -281,8 +281,12 @@ impl LibraryProjectionStore {
             }
             Err(error) => {
                 tracing::error!(?error, "the library search could not take its text");
-                search.visible = true;
                 search.target = None;
+                // A cleared field has no search to say the failure of.
+                if query.is_none() {
+                    return;
+                }
+                search.visible = true;
                 search.state = LibraryProjectionState::default();
                 if apply(&mut search.state, Err(error), &self.strings) == Delivery::Changed {
                     cx.notify();

@@ -79,6 +79,7 @@ private final class SearchProbe: @unchecked Sendable {
     private let recordedQueries = CallLog<String?>()
     private let opens = Counter()
     private let valuesAsked = Counter()
+    private let refusesClear = Recorded(false)
     private var pending: [Result<BridgeLibrarySearchSnapshot, BridgeError>] = []
     private var waiter:
         CheckedContinuation<BridgeLibrarySearchSnapshot, any Error>?
@@ -89,6 +90,12 @@ private final class SearchProbe: @unchecked Sendable {
         return LibrarySearch(
             setQuery: { [self] query in
                 recordedQueries.record(query)
+                if query == nil, refusesClear.value {
+                    throw BridgeError.Diagnostic(
+                        category: .internal,
+                        detail: "the clear was refused"
+                    )
+                }
                 return lock.withLock {
                     if query != standing.query {
                         standing = (query, standing.revision + 1)
@@ -98,6 +105,11 @@ private final class SearchProbe: @unchecked Sendable {
             },
             values: PulledValues(read: { [self] in try await nextValue() })
         )
+    }
+
+    /// Has the search throw when it is pointed at no query.
+    func refuseClear() {
+        refusesClear.change { $0 = true }
     }
 
     var openCount: Int { opens.count }
@@ -223,6 +235,77 @@ struct LibraryProjectionStoreSearchTests {
 }
 
 extension LibraryProjectionStoreSearchTests {
+    @MainActor
+    @Test("a failure after the field is cleared is logged and not shown")
+    func aFailureAfterTheFieldIsClearedIsLogged() async throws {
+        let probe = SearchProbe()
+        let clock = ManualClock()
+        let store = LibraryProjectionStore(
+            library: Library(librarySearch: { probe.open() }),
+            bugReporter: BugReports.recording(),
+            clock: clock
+        )
+        let logged = LogCapture()
+
+        // The search's task starts here, so it logs to the capture too.
+        LogCapture.$current.withValue(logged) {
+            store.activateSearch("query")
+        }
+        try await clock.untilSleeps(begun: 1)
+        clock.advance(by: .milliseconds(300))
+        try await Wait.until { probe.lastQuery == "query" }
+        probe.emitValue(query: "query", revision: 1)
+        try await Wait.until { store.search.value != nil }
+        store.activateSearch("")
+
+        probe.emitError()
+        // The search asks again only after it has handled the failure: it
+        // asked on opening, past the answer, and now past the failure.
+        try await Wait.until { probe.asks >= 3 }
+
+        #expect(
+            logged.lines.contains {
+                $0.hasPrefix("error [LibraryProjectionStore] ")
+                    && $0.contains("search failed")
+            },
+            "\(logged.lines)"
+        )
+        #expect(store.search.error == nil)
+    }
+
+    @MainActor
+    @Test("a clear that the search refuses is logged and not shown")
+    func aFailureToClearTheSearchIsLogged() async throws {
+        let probe = SearchProbe()
+        let clock = ManualClock()
+        let store = LibraryProjectionStore(
+            library: Library(librarySearch: { probe.open() }),
+            bugReporter: BugReports.recording(),
+            clock: clock
+        )
+        let logged = LogCapture()
+
+        store.activateSearch("query")
+        try await clock.untilSleeps(begun: 1)
+        clock.advance(by: .milliseconds(300))
+        try await Wait.until { probe.lastQuery == "query" }
+        probe.emitValue(query: "query", revision: 1)
+        try await Wait.until { store.search.value != nil }
+        probe.refuseClear()
+        LogCapture.$current.withValue(logged) {
+            store.activateSearch("")
+        }
+
+        #expect(
+            logged.lines.contains { $0.contains("the clear was refused") },
+            "\(logged.lines)"
+        )
+        #expect(store.search.error == nil)
+        probe.emitError()
+        try await Wait.until { probe.asks >= 3 }
+        #expect(store.search.error == nil)
+    }
+
     @MainActor
     @Test(
         "typing again inside the pause moves the search once, to the last query"
