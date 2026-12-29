@@ -137,7 +137,10 @@ coven::fragment!(
 coven::fragment!(
     LackedAlbumHeld complete(item_key: String) { held_album: Option<String> },
     r#"
-    SELECT (SELECT MIN(item.held_album) FROM artist_list_items_held AS item
+    SELECT (SELECT MIN(held.held_album) FROM artist_list_items AS item
+            CROSS JOIN artist_list_item_held AS held
+                    ON held.list_key = item.list_key AND held.artist_key = item.artist_key
+                       AND held.item_key = item.item_key
             WHERE item.release_group = :item_key
                OR (item.release_group IS NULL AND item.item_key = :item_key)) AS held_album
 "#

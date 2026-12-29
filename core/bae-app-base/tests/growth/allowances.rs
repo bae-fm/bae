@@ -3,7 +3,8 @@
 
 use crate::{
     ALBUMS, ALBUMS_AFTER_THE_PLAYING, ALBUMS_OF_ONE_PERSON, FILTERED_ALBUMS,
-    FILTERED_ALBUMS_OF_ONE_PERSON, TRACKS,
+    FILTERED_ALBUMS_OF_ONE_PERSON, FILTERED_LISTED_ALBUMS, LISTED_ALBUMS, TRACKS,
+    WORKS_BESIDE_LISTED_ALBUMS, WORKS_OF_ONE_PERSON,
 };
 use coven::growth::{Allowance, Allows};
 
@@ -264,26 +265,58 @@ const GROW: &[Grows] = &[
         why: PERSON_COUNTS,
         reads: &[
             "bae_bridge_people::reads::person_page::MergeSectionsOf",
-            "bae_bridge_people::reads::person_listing::sections::CatalogAlbumCounts",
             "bae_bridge_people::reads::person_listing::sections::CatalogWorksCount",
-            "bae_bridge_people::reads::person_listing::sections::LackedDiscogsPlaces",
             "bae_bridge_people::reads::person_listing::sections::LibrarySectionsOf",
             "bae_subsonic::reads::EveryArtist",
         ],
     },
     Grows {
-        with: &[ALBUMS_OF_ONE_PERSON],
+        with: &[ALBUMS_OF_ONE_PERSON, LISTED_ALBUMS],
+        why: PERSON_COUNTS,
+        reads: &["bae_bridge_people::reads::person_listing::sections::CatalogAlbumCounts"],
+    },
+    Grows {
+        with: &[ALBUMS_OF_ONE_PERSON, LISTED_ALBUMS],
+        why: LISTED,
+        reads: &[
+            "bae_bridge_people::reads::person_listing::ListedWorksLength",
+            "bae_bridge_people::reads::person_listing::key_reads::CatalogPartKeyAfterWorks",
+            "bae_bridge_people::reads::person_listing::key_reads::CatalogPartLastKeyAfterWorks",
+        ],
+    },
+    Grows {
+        with: &[LISTED_ALBUMS],
+        why: LISTED,
+        reads: &["bae_bridge_people::reads::person_listing::sections::LackedDiscogsPlaces"],
+    },
+    Grows {
+        with: &[
+            ALBUMS_OF_ONE_PERSON,
+            FILTERED_ALBUMS_OF_ONE_PERSON,
+            LISTED_ALBUMS,
+            FILTERED_LISTED_ALBUMS,
+        ],
         why: LISTED,
         reads: &[
             "bae_bridge_people::reads::person_listing::ListedAlbumsLength",
-            "bae_bridge_people::reads::person_listing::ListedWorksLength",
+            "bae_bridge_people::reads::person_listing::key_reads::CatalogPartKeyAfterAlbums",
+            "bae_bridge_people::reads::person_listing::key_reads::CatalogPartLastKeyAfterAlbums",
+        ],
+    },
+    Grows {
+        with: &[
+            ALBUMS_OF_ONE_PERSON,
+            FILTERED_ALBUMS_OF_ONE_PERSON,
+            WORKS_OF_ONE_PERSON,
+            LISTED_ALBUMS,
+            FILTERED_LISTED_ALBUMS,
+            WORKS_BESIDE_LISTED_ALBUMS,
+        ],
+        why: LISTED,
+        reads: &[
             "bae_bridge_people::reads::person_listing::catalog::CatalogPartBefore",
             "bae_bridge_people::reads::person_listing::catalog::CatalogPartTop",
             "bae_bridge_people::reads::person_listing::catalog::CatalogPartWindow",
-            "bae_bridge_people::reads::person_listing::key_reads::CatalogPartKeyAfterAlbums",
-            "bae_bridge_people::reads::person_listing::key_reads::CatalogPartKeyAfterWorks",
-            "bae_bridge_people::reads::person_listing::key_reads::CatalogPartLastKeyAfterAlbums",
-            "bae_bridge_people::reads::person_listing::key_reads::CatalogPartLastKeyAfterWorks",
         ],
     },
     Grows {

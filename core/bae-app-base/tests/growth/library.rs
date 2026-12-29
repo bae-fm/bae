@@ -39,6 +39,8 @@ pub(crate) struct Holds {
     pub(crate) tracks: usize,
     /// Albums and works that credit the named person.
     pub(crate) credits: usize,
+    /// Albums that the catalogs list for the named person: ten or more.
+    pub(crate) listed: usize,
 }
 
 impl Holds {
@@ -46,7 +48,20 @@ impl Holds {
     pub(crate) const EACH: usize = 10;
 
     pub(crate) const FEW: Self =
-        Self { albums: Self::EACH, tracks: Self::EACH, credits: Self::EACH };
+        Self { albums: Self::EACH, tracks: Self::EACH, credits: Self::EACH, listed: Self::EACH };
+
+    /// The albums that MusicBrainz lists for the named person, of the
+    /// [`Holds::listed`] that the two catalogs list: all but the last three
+    /// tenths.
+    pub(crate) fn musicbrainz_listed(self) -> std::ops::Range<usize> {
+        0..self.listed - self.listed * 3 / 10
+    }
+
+    /// The albums that Discogs lists: all but the first three tenths, so that
+    /// both catalogs list four tenths.
+    pub(crate) fn discogs_listed(self) -> std::ops::Range<usize> {
+        self.listed * 3 / 10..self.listed
+    }
 }
 
 /// A library with the rows a series asks for, open.
@@ -364,38 +379,47 @@ pub(crate) const CATALOG_COVER: &str = "https://example.com/cover.jpg";
 pub(crate) const DISCOGS_PERSON: &str = "1";
 pub(crate) const DISCOGS_MEMBER: &str = "2";
 
-/// What the catalogs list for the named person, a composer with three works
-/// for each album the library credits to them, a third of the works the
-/// library's: a tenth as many albums and one more, from both catalogs, about
-/// half of which the library holds; a list of roles that has one role
-/// still to resolve; the lists of the band's member, held back; and a cover.
+/// What the catalogs list for the named person: the albums of
+/// [`Holds::listed`] from both catalogs, each as one they made and one they
+/// arranged, a third of Discogs' as one they produced too, and a tenth held by
+/// the library; three works for each album the library credits to them, a third of
+/// the works the library's; a list of roles that has one role still to resolve;
+/// the lists of the band's member, held back; and a cover.
 async fn catalogued(records: &bae_records::Records, holds: Holds) {
     let count = holds.credits;
-    let albums = count.div_ceil(10);
-    // The library holds half of the albums the catalogs list, or as many as it
-    // has releases for, and lacks the rest.
-    for number in 0..albums.div_ceil(2).min(holds.albums) {
+    // The library holds a tenth of the listed albums, half of them as albums
+    // that credit the person, as arranger too, so no section lists those among
+    // what the catalogs add, and the rest as other people's.
+    let own = holds.listed / 20;
+    let others = holds.listed / 10 - own;
+    assert!(
+        own <= holds.credits && others <= holds.albums,
+        "the library has a release for each album it holds"
+    );
+    let releases = (0..others)
+        .map(|number| bulk_library::release_id(number as u64))
+        .chain((0..own).map(credited_release));
+    for (number, release) in releases.enumerate() {
         let held = ReleaseRecord::album(
             &MetadataRef::new(Catalog::MusicBrainz, catalogued_group(number))
                 .expect("a MusicBrainz id"),
         );
-        let release = bulk_library::release_id(number as u64);
         records.insert_release_records(&release, &[held]).await.unwrap();
     }
     records
         .save_artist_list_for_test(
             ArtistList::MusicBrainzAlbums,
             MUSICBRAINZ_PERSON,
-            (0..=albums).map(catalogued_album).collect(),
+            holds.musicbrainz_listed().map(catalogued_album).collect(),
         )
         .await
         .unwrap();
+    let discogs = holds.discogs_listed().map(|number| {
+        let linked = holds.musicbrainz_listed().contains(&number);
+        discogs_album(number, linked)
+    });
     records
-        .save_artist_list_for_test(
-            ArtistList::Discogs,
-            DISCOGS_PERSON,
-            (0..=albums).map(catalogued_master).collect(),
-        )
+        .save_artist_list_for_test(ArtistList::Discogs, DISCOGS_PERSON, discogs.collect())
         .await
         .unwrap();
     records
@@ -440,13 +464,30 @@ fn catalogued_album(number: usize) -> ListedItem {
     ))
 }
 
-/// [`catalogued_album`] `number` as Discogs lists it.
+/// [`catalogued_album`] `number` as Discogs lists it, linked to its release
+/// group, as an album the person made.
 pub(crate) fn catalogued_master(number: usize) -> ListedItem {
-    let page = AlbumPage::Discogs {
-        page: DiscogsPage::Master(number.to_string()),
-        release_group: Some(catalogued_group(number)),
-    };
-    ListedItem::Album(album_listed(page, number, vec![AlbumSection::Albums]))
+    discogs_listed(number, Some(catalogued_group(number)), vec![AlbumSection::Albums])
+}
+
+/// Album `number` as Discogs lists it for the named person, `linked` to the
+/// release group that MusicBrainz lists it as.
+fn discogs_album(number: usize, linked: bool) -> ListedItem {
+    let mut sections =
+        vec![AlbumSection::Albums, AlbumSection::Role(CreditRole::Kind(CreditRoleKind::Arranger))];
+    if number.is_multiple_of(3) {
+        sections.push(AlbumSection::Role(CreditRole::Kind(CreditRoleKind::Producer)));
+    }
+    discogs_listed(number, linked.then(|| catalogued_group(number)), sections)
+}
+
+fn discogs_listed(
+    number: usize,
+    release_group: Option<String>,
+    sections: Vec<AlbumSection>,
+) -> ListedItem {
+    let page = AlbumPage::Discogs { page: DiscogsPage::Master(number.to_string()), release_group };
+    ListedItem::Album(album_listed(page, number, sections))
 }
 
 pub(crate) fn catalogued_group(number: usize) -> String {

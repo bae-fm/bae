@@ -3040,6 +3040,7 @@ tables = [
     "person_data_downloaded",
     "artist_list_items",
     "artist_list_sections",
+    "artist_list_item_held",
     "artist_lists_saved",
     "artist_list_queue",
     "artist_list_batch",

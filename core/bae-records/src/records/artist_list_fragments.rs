@@ -216,8 +216,10 @@ coven::fragment!(
 // role sections. `identity` tells one album from another across the lists: two
 // catalogs' rows of one release group are one.
 //
-// `artist_list_items_held` says which album the library holds of each row.
-// CROSS JOIN keeps the person's records the outer loop.
+// Only the list of works has works, so these rows pass none of it. Each `IN`
+// of the rank is one list that SQLite makes once, where a subquery
+// for a row's role would scan the roles for each row. CROSS JOIN keeps the
+// person's records the outer loop.
 coven::fragment!(
     PersonListedAlbum with keys(person_id TEXT) {
         entry_holder: sql,
@@ -241,23 +243,28 @@ coven::fragment!(
            item.artist_key AS entry_artist, item.item_key AS entry_item,
            listed.section AS entry_section, listed.role AS entry_role,
            listed.role_words AS entry_role_words,
-           CASE listed.section
-               WHEN 'albums' THEN 0
-               ELSE 4 + CASE COALESCE((SELECT part.section FROM credit_role_sections AS part
-                                       WHERE part.role = listed.role), 'other')
-                            WHEN 'musicians' THEN 0 WHEN 'production' THEN 1 ELSE 2 END
+           CASE
+               WHEN listed.section = 'albums' THEN 0
+               WHEN listed.role IN (SELECT part.role FROM credit_role_sections AS part
+                                    WHERE part.section = 'musicians') THEN 4
+               WHEN listed.role IN (SELECT part.role FROM credit_role_sections AS part
+                                    WHERE part.section = 'production') THEN 5
+               ELSE 6
            END AS entry_rank,
            COALESCE(item.release_group, item.item_key) AS identity,
            CASE item.list_key WHEN 'discogs' THEN 'discogs' ELSE 'musicbrainz' END AS entry_catalog,
            item.title AS entry_title, item.year AS entry_year, item.credit AS entry_credit,
            item.cover_url AS entry_cover,
-           item.held_album AS entry_held_album
+           held.held_album AS entry_held_album
     FROM @crate::records::artist_list_fragments::PersonArtistLists(keys: (SELECT * FROM keys)) AS wanted
-    CROSS JOIN artist_list_items_held AS item
+    CROSS JOIN artist_list_items AS item
             ON item.list_key = wanted.list_key AND item.artist_key = wanted.artist_key
+    LEFT JOIN artist_list_item_held AS held
+           ON held.list_key = item.list_key AND held.artist_key = item.artist_key
+              AND held.item_key = item.item_key
     CROSS JOIN artist_list_sections AS listed
             ON listed.list_key = item.list_key AND listed.artist_key = item.artist_key
                AND listed.item_key = item.item_key
-    WHERE listed.section <> 'works'
+    WHERE wanted.list_key <> 'musicbrainz_works'
 "#
 );

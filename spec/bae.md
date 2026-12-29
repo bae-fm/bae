@@ -1891,8 +1891,9 @@ MusicBrainz album, until the library holds that album with both records.
 The library holds an album or work when a release or work it has stores the
 catalog's id (`release_records`, `works`), for an album of one release group by
 the group's id or that of any Discogs page linked to it. So an album imported or
-removed later moves between held and lacked as the page reads, with nothing
-written. An album that the library lacks is no row of `albums`, so it appears in
+removed later moves between held and lacked in the same write, which updates
+what this device stores of the listed albums it holds, and a work moves as the
+page reads. An album that the library lacks is no row of `albums`, so it appears in
 no grid, search, count or in Storage. *Works* counts works, so bae lists no part
 of a work that the catalogs list and the library lacks; a part of a work that the
 library holds, bae lists with the others.
@@ -13116,6 +13117,9 @@ that they ask about:
 - the albums that a Subsonic client asks for in a random order
 - how much waits to be sent, which reads each change and each file that waits
 - how far the downloads are, which reads each release in the batch
+- the albums and works that the catalogs list for a person, which the person's
+  page counts and orders: each read of them passes each one and sorts them, and
+  stays within the limit for a person with 1,000 listed albums
 
 Two reads that no screen shows read a whole list at once: a scan reads what bae
 knows of each file in a watched folder, and the automation tools list each
@@ -13263,6 +13267,7 @@ Beside them, device-local tables:
 | `artist_list_batch` | a list of a batch whose fetching a person's page shows, keyed by the list and the artist, with how many entries it has once it has answered and how many are fetched. Owned by the records domain |
 | `artist_list_unresolved` | a role on a release or recording that a list of roles is to resolve to an album, keyed by the list, the artist, the release or recording and the role. Owned by the records domain |
 | `artist_list_seen` | a section row that the read in progress has answered, so that the read's end deletes what it did not answer. Owned by the records domain |
+| `artist_list_item_held` | item of a catalog's list (`artist_list_items`) that the library holds an album of, keyed by the list, the artist and the item: that album, which a person page's lists and a lacked album's page read. Triggers look it up again as the items, the catalog records and the releases change. Owned by the records domain |
 | `person_download_batch` | person bae has had to download data for since none was left, keyed by the person, which the Activity panel's Downloading metadata line counts (§6.4). Owned by the records domain |
 | `person_download_parts` | a part of a queued person's data that a download on this device gave them, keyed by the person, the part (picture, bio, links or name) and the part's language or folded name (§2.3, *A person's data*). Owned by the records domain |
 | `release_storage` | release, keyed by the release: its files' count and size, whether they are uploaded, how many of them this device keeps pinned and whole, how many wait in this device's upload queue and the place of the first, the name of the file whose original failed a move of it, with the text of the error behind that failure when coven kept it, and the name of the file whose missing original a move of it waits for, each from the move's pending record, and the other device that the album and release views name as holding its audio (§4.2) |

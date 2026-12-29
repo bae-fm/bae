@@ -1,7 +1,12 @@
 use super::*;
 use crate::test_fixtures::aggregate_ordering::*;
+use crate::test_fixtures::held_listings::held_of_listed;
 use crate::test_fixtures::live_query::*;
 use crate::test_fixtures::*;
+use bae_catalogs::artist_lists::{AlbumPage, AlbumSection, ArtistList, ListedAlbum, ListedItem};
+use bae_catalogs::catalog::Catalog;
+use bae_catalogs::musicbrainz::DiscogsPage;
+use bae_catalogs::records::{MetadataRef, ReleaseRecord};
 use bae_store::test_fixtures::live_query::next_run_is_only_the_request;
 use bae_store::test_fixtures::*;
 
@@ -252,4 +257,169 @@ async fn the_writing_roles_view_is_the_vocabularys_writing_roles() {
     let expected: Vec<&str> =
         bae_types::credit_role::CreditRoleKind::writing().map(|kind| kind.key()).collect();
     assert_eq!(stored, expected);
+}
+
+const LISTING_ARTIST: &str = "7c000000-0000-4000-8000-000000000007";
+const DISCOGS_LISTING_ARTIST: &str = "4242";
+const HELD_ALBUM: &str = "0a1b2c3d-0002-4000-8000-00000000000a";
+const OTHER_ALBUM: &str = "0a1b2c3d-0002-4000-8000-00000000000b";
+const LISTED_RELEASE: &str = "0a1b2c3d-0003-4000-8000-00000000000a";
+const OTHER_RELEASE: &str = "0a1b2c3d-0003-4000-8000-00000000000b";
+
+/// A library of two albums, each with one release that no record describes.
+async fn two_albums() -> (bae_store::Store, Records, bae_util::test_files::TestFolder) {
+    let (db, folder) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
+    let records = test_records(&db);
+    library::RecordsFixture::new()
+        .album(HELD_ALBUM, "Album Held", Some(1999), &[])
+        .release(HELD_ALBUM, LISTED_RELEASE)
+        .album(OTHER_ALBUM, "Album Other", Some(2000), &[])
+        .release(OTHER_ALBUM, OTHER_RELEASE)
+        .write(&records)
+        .await;
+    (db, records, folder)
+}
+
+fn listed(page: AlbumPage) -> ListedItem {
+    ListedItem::Album(ListedAlbum {
+        page,
+        title: "Album Held".to_string(),
+        year: Some(1999),
+        credit: None,
+        cover_url: None,
+        sections: vec![AlbumSection::Albums],
+    })
+}
+
+/// Release group `group` as MusicBrainz lists it.
+fn listed_group(group: &str) -> ListedItem {
+    listed(AlbumPage::ReleaseGroup(group.to_string()))
+}
+
+/// Master `master` as Discogs lists it, linked to `group`.
+fn listed_master(master: &str, group: Option<&str>) -> ListedItem {
+    let page = DiscogsPage::Master(master.to_string());
+    listed(AlbumPage::Discogs { page, release_group: group.map(str::to_string) })
+}
+
+async fn save_albums(records: &Records, items: Vec<ListedItem>) {
+    let list = ArtistList::MusicBrainzAlbums;
+    records.save_artist_list_for_test(list, LISTING_ARTIST, items).await.unwrap();
+}
+
+async fn save_discogs(records: &Records, items: Vec<ListedItem>) {
+    let list = ArtistList::Discogs;
+    records.save_artist_list_for_test(list, DISCOGS_LISTING_ARTIST, items).await.unwrap();
+}
+
+fn album_record(catalog: Catalog, key: &str) -> ReleaseRecord {
+    ReleaseRecord::album(&MetadataRef::new(catalog, key).expect("a catalog id"))
+}
+
+fn held(rows: &[(&str, &str)]) -> Vec<(String, String)> {
+    rows.iter().map(|(item, album)| (item.to_string(), album.to_string())).collect()
+}
+
+/// A listed row is held once the library has a record of its release group,
+/// whichever of the two arrives first, and no longer once the record goes.
+#[tokio::test]
+async fn a_listed_row_is_held_while_a_record_names_its_release_group() {
+    let (db, records, _folder) = two_albums().await;
+    save_albums(&records, vec![listed_group("group-1")]).await;
+    assert_eq!(held_of_listed(&db).await, held(&[]));
+
+    let record = album_record(Catalog::MusicBrainz, "group-1");
+    records.insert_release_records(LISTED_RELEASE, std::slice::from_ref(&record)).await.unwrap();
+    assert_eq!(held_of_listed(&db).await, held(&[("group-1", HELD_ALBUM)]));
+
+    save_albums(&records, vec![listed_group("group-1"), listed_group("group-2")]).await;
+    let second = album_record(Catalog::MusicBrainz, "group-2");
+    records.insert_release_records(OTHER_RELEASE, &[second]).await.unwrap();
+    assert_eq!(
+        held_of_listed(&db).await,
+        held(&[("group-1", HELD_ALBUM), ("group-2", OTHER_ALBUM)])
+    );
+
+    records.insert_release_records(LISTED_RELEASE, &[]).await.unwrap();
+    assert_eq!(held_of_listed(&db).await, held(&[("group-2", OTHER_ALBUM)]));
+}
+
+/// A record of a Discogs master that one listed row of a release group names
+/// holds each listed row of the group, until no row of the group names it.
+#[tokio::test]
+async fn a_discogs_page_holds_each_row_of_the_group_that_names_it() {
+    let (db, records, _folder) = two_albums().await;
+    let record = album_record(Catalog::Discogs, "10");
+    records.insert_release_records(LISTED_RELEASE, &[record]).await.unwrap();
+    save_albums(&records, vec![listed_group("group-1")]).await;
+    assert_eq!(held_of_listed(&db).await, held(&[]));
+
+    save_discogs(&records, vec![listed_master("10", Some("group-1"))]).await;
+    assert_eq!(
+        held_of_listed(&db).await,
+        held(&[("master:10", HELD_ALBUM), ("group-1", HELD_ALBUM)])
+    );
+
+    // The master no longer links the group.
+    save_discogs(&records, vec![listed_master("10", None)]).await;
+    assert_eq!(held_of_listed(&db).await, held(&[("master:10", HELD_ALBUM)]));
+
+    save_discogs(&records, vec![listed_master("10", Some("group-1"))]).await;
+    save_discogs(&records, Vec::new()).await;
+    assert_eq!(held_of_listed(&db).await, held(&[]));
+}
+
+/// A record of a Discogs release holds each listed row of the release group
+/// that names it, and a pressing's record holds the rows that name its master.
+#[tokio::test]
+async fn a_discogs_pressing_record_holds_the_rows_that_name_its_release_or_master() {
+    let (db, records, _folder) = two_albums().await;
+    save_albums(&records, vec![listed_group("group-1"), listed_group("group-2")]).await;
+    let release = DiscogsPage::Release("456".to_string());
+    let release = AlbumPage::Discogs { page: release, release_group: Some("group-1".to_string()) };
+    save_discogs(&records, vec![listed(release), listed_master("10", Some("group-2"))]).await;
+
+    let pressing = |key: &str, master: Option<&str>| {
+        let page = MetadataRef::new(Catalog::Discogs, key).expect("a catalog id");
+        ReleaseRecord::stored(&page, master.map(str::to_string))
+    };
+    records.insert_release_records(LISTED_RELEASE, &[pressing("456", None)]).await.unwrap();
+    assert_eq!(
+        held_of_listed(&db).await,
+        held(&[("release:456", HELD_ALBUM), ("group-1", HELD_ALBUM)])
+    );
+
+    records.insert_release_records(LISTED_RELEASE, &[pressing("999", Some("10"))]).await.unwrap();
+    assert_eq!(
+        held_of_listed(&db).await,
+        held(&[("master:10", HELD_ALBUM), ("group-2", HELD_ALBUM)])
+    );
+
+    records.insert_release_records(LISTED_RELEASE, &[]).await.unwrap();
+    assert_eq!(held_of_listed(&db).await, held(&[]));
+}
+
+/// The held album follows a release that moves to another album, and goes with
+/// a release that is deleted.
+#[tokio::test]
+async fn the_held_album_follows_its_release() {
+    let (db, records, _folder) = two_albums().await;
+    let record = album_record(Catalog::MusicBrainz, "group-1");
+    records.insert_release_records(LISTED_RELEASE, std::slice::from_ref(&record)).await.unwrap();
+    save_albums(&records, vec![listed_group("group-1")]).await;
+
+    records
+        .set_records_atomic(RecordsChange {
+            release_id: LISTED_RELEASE.to_string(),
+            records: vec![record],
+            current_album_id: HELD_ALBUM.to_string(),
+            target_album_id: OTHER_ALBUM.to_string(),
+            new_album: None,
+        })
+        .await
+        .unwrap();
+    assert_eq!(held_of_listed(&db).await, held(&[("group-1", OTHER_ALBUM)]));
+
+    delete_release(&records, LISTED_RELEASE).await;
+    assert_eq!(held_of_listed(&db).await, held(&[]));
 }

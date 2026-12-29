@@ -221,6 +221,9 @@ const DEVICE_LOCAL_TABLES: &[&str] = &[
     "artist_list_batch",
     "artist_list_unresolved",
     "artist_list_seen",
+    // The album the library holds of each listed row, which each device works
+    // out from its own rows.
+    "artist_list_item_held",
     // The albums and works the library lacks whose page this device's last
     // read did not keep, with why and, for an album, the catalog that failed:
     // the open page on this device says it (spec §2.3).

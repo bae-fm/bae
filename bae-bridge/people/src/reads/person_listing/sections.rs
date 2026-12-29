@@ -81,45 +81,47 @@ coven::read!(
 
 // For each section of albums of the page of the artist `artist` shows as with
 // albums the library lacks: the place among those, in their order, of the
-// first that Discogs named, and the Discogs record of the page's person.
+// first that Discogs named, and the Discogs record of the page's person. Two
+// catalogs' rows of one album are one, with MusicBrainz's year and title where
+// it has any, as in `CatalogAlbum`. A section's albums in their order make one
+// text, a `1` for each that Discogs named and a `0` for each other, so the
+// first `1` is at the place; one sort of each section finds it, and each album's
+// title is looked up once. It gives no section's place in the page's order:
+// `CatalogAlbumCounts` gives that of each section with an album the library
+// lacks, and working it out again for each row costs as much as a lookup.
 coven::read!(
     LackedDiscogsPlaces(artist: String) {
         section_role: Option<String>,
         section_role_words: Option<String>,
-        section_rank: i64,
         first_discogs: Option<i64>,
         discogs_artist_id: Option<String>,
     },
     r#"
-    SELECT NULLIF(placed.entry_role, '') AS section_role,
-           NULLIF(placed.entry_role_words, '') AS section_role_words,
-           MIN(placed.entry_rank) AS section_rank,
-           MIN(placed.place) FILTER (WHERE placed.discogs_named) AS first_discogs,
-           person.discogs_artist_id
+    SELECT NULLIF(album.entry_role, '') AS section_role,
+           NULLIF(album.entry_role_words, '') AS section_role_words,
+           NULLIF(INSTR(GROUP_CONCAT(album.discogs_named, ''
+                            ORDER BY COALESCE(album.entry_year, 4294967296),
+                                     title.title_sort_key, album.identity), '1'), 0)
+               AS first_discogs,
+           (SELECT person.discogs_artist_id
+            FROM @bae_records::records::browse_fragments::PersonRecord AS person
+            WHERE person.person_id = album.entry_holder) AS discogs_artist_id
     FROM (SELECT listed.entry_holder, listed.entry_section, listed.entry_role,
-                 listed.entry_role_words, listed.entry_rank,
+                 listed.entry_role_words, listed.identity,
+                 listed.entry_list, listed.entry_artist, listed.entry_item, listed.entry_year,
                  SUM(listed.entry_catalog = 'discogs') > 0 AS discogs_named,
-                 MIN(listed.entry_catalog = 'discogs') AS preferred,
-                 ROW_NUMBER() OVER (
-                     PARTITION BY listed.entry_holder, listed.entry_section, listed.entry_role,
-                                  listed.entry_role_words
-                     ORDER BY COALESCE(listed.entry_year, 4294967296), title.title_sort_key,
-                              listed.identity) AS place
+                 MIN(listed.entry_catalog = 'discogs') AS preferred
           FROM @bae_records::records::artist_list_fragments::PersonListedAlbum(keys: (
                    SELECT shown.shown_person_id AS person_id
                    FROM @bae_records::records::browse_fragments::ShownPerson AS shown
                    WHERE shown.person_id = :artist)) AS listed
-          CROSS JOIN @bae_views::artist_list_titles::ArtistListTitle AS title
-                  ON title.title_list = listed.entry_list
-                     AND title.title_artist = listed.entry_artist
-                     AND title.title_item = listed.entry_item
           WHERE listed.entry_held_album IS NULL
           GROUP BY listed.entry_holder, listed.entry_section, listed.entry_role,
-                   listed.entry_role_words, listed.identity) AS placed
-    JOIN @bae_records::records::browse_fragments::PersonRecord AS person
-      ON person.person_id = placed.entry_holder
-    GROUP BY placed.entry_holder, placed.entry_section, placed.entry_role,
-             placed.entry_role_words
+                   listed.entry_role_words, listed.identity) AS album
+    CROSS JOIN @bae_views::artist_list_titles::ArtistListTitle AS title
+            ON title.title_list = album.entry_list AND title.title_artist = album.entry_artist
+               AND title.title_item = album.entry_item
+    GROUP BY album.entry_holder, album.entry_section, album.entry_role, album.entry_role_words
 "#
 );
 
@@ -269,17 +271,21 @@ fn listed_sections(
         tally.listed = row.listed;
         tally.listed_held = row.listed_held;
     }
-    // A section with an album the library lacks is among the counted ones,
-    // which are read on the same snapshot, so this adds no section.
-    for row in places {
-        let at = (row.section_rank, row.section_role, row.section_role_words);
-        let tally = sections.entry(at).or_default();
-        tally.first_discogs = row.first_discogs;
-        tally.discogs_artist_id = row.discogs_artist_id;
-    }
     sections
         .into_iter()
-        .map(|((_, role, role_words), tally)| listed_section(tally, role, role_words, layout))
+        .map(|((_, role, role_words), mut tally)| {
+            // A place is of a section of albums, which its role names.
+            if matches!(tally.kind.as_str(), "albums" | "role") {
+                let place = places.iter().find(|place| {
+                    place.section_role == role && place.section_role_words == role_words
+                });
+                if let Some(place) = place {
+                    tally.first_discogs = place.first_discogs;
+                    tally.discogs_artist_id = place.discogs_artist_id.clone();
+                }
+            }
+            listed_section(tally, role, role_words, layout)
+        })
         .collect()
 }
 

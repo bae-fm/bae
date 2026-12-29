@@ -20,7 +20,8 @@
 //! every row to find a few.
 //!
 //! The series are in three tests, which run beside each other in shards: those
-//! of more albums, of one release's tracks and of the library's people. Each
+//! of more albums, of one release's tracks and one person's listed albums, and
+//! of the library's people. Each
 //! test grows the libraries that its series compare and runs every read and
 //! write on its series. The test of the people also says which statements
 //! return or change no row.
@@ -72,6 +73,20 @@ const ALBUMS_OF_ONE_PERSON: &str = "albums of one person";
 /// for a list that a filter narrows.
 const FILTERED_ALBUMS_OF_ONE_PERSON: &str = "albums of one person under a filter";
 
+/// [`ALBUMS_OF_ONE_PERSON`], for the works that the person's page lists, where
+/// a read serves their albums too.
+const WORKS_OF_ONE_PERSON: &str = "albums of one person, for their listed works";
+
+/// The series whose libraries have a person for whom the catalogs list more and
+/// more albums.
+const LISTED_ALBUMS: &str = "listed albums of one person";
+
+/// [`LISTED_ALBUMS`], for the section of one of the person's roles.
+const FILTERED_LISTED_ALBUMS: &str = "listed albums of one person under a filter";
+
+/// [`LISTED_ALBUMS`], for the works that the person's page lists.
+const WORKS_BESIDE_LISTED_ALBUMS: &str = "listed albums of one person, for their listed works";
+
 /// The series whose libraries have a release, a folder to import and a page of a
 /// lacked album of more and more tracks, and a page of a lacked work of as many
 /// parts.
@@ -81,13 +96,17 @@ const TRACKS: &str = "tracks of one release";
 const PEOPLE: &str = "people of the library";
 
 /// Each series of the check.
-const SERIES: [&str; 8] = [
+const SERIES: [&str; 12] = [
     ALBUMS,
     FILTERED_ALBUMS,
     ALBUMS_AFTER_THE_PLAYING,
     ALBUMS_BEFORE_THE_PLAYING,
     ALBUMS_OF_ONE_PERSON,
     FILTERED_ALBUMS_OF_ONE_PERSON,
+    WORKS_OF_ONE_PERSON,
+    LISTED_ALBUMS,
+    FILTERED_LISTED_ALBUMS,
+    WORKS_BESIDE_LISTED_ALBUMS,
     TRACKS,
     PEOPLE,
 ];
@@ -104,6 +123,16 @@ const ALBUM_COUNTS: [usize; 2] = [100, 1_000];
 /// The check extends the steps of a statement to this many.
 const MOST_ALBUMS: usize = 100_000;
 
+/// How many albums the catalogs list for one person in the libraries that list
+/// more than the smallest one does: a session musician's lists have thousands.
+const LISTED_COUNTS: [usize; 2] = [100, 1_000];
+
+/// How many albums of other people, and how many albums that credit the named
+/// person, each library of the series of listed albums has, the smallest one's
+/// too: enough for the library to hold a tenth of the most listed albums, half
+/// among each. No statement's steps grow with them in the series.
+const BESIDE_LISTED: usize = LISTED_COUNTS[1] / 20;
+
 /// How many tracks the named release of such a library has: at most a box
 /// set's.
 const TRACK_COUNTS: [usize; 2] = [50, 200];
@@ -115,6 +144,9 @@ enum Asked {
     Whole,
     /// Lists that a filter narrows, or the albums of one of a person's roles.
     Filtered,
+    /// The works that a person's page lists, from a read that serves the albums
+    /// that the catalogs list too.
+    Works,
     /// The queue, while its first track plays and Up Next is empty.
     FirstPlays,
     /// The queue, while its last track plays and Up Next is empty.
@@ -123,7 +155,8 @@ enum Asked {
 
 impl Asked {
     /// Each one, those that move the queue last.
-    const ALL: [Self; 4] = [Self::Whole, Self::Filtered, Self::FirstPlays, Self::LastPlays];
+    const ALL: [Self; 5] =
+        [Self::Whole, Self::Filtered, Self::Works, Self::FirstPlays, Self::LastPlays];
 
     /// Whether `read` can take other steps for this than for [`Asked::Whole`].
     fn differs_for(self, read: &DeclaredRead) -> bool {
@@ -132,6 +165,7 @@ impl Asked {
             Self::Filtered => {
                 read.parameters.iter().any(|parameter| values::narrowing(read, parameter).is_some())
             }
+            Self::Works => values::lists_albums_or_works(read),
             Self::FirstPlays | Self::LastPlays => read.path.contains("playback"),
         }
     }
@@ -175,7 +209,7 @@ async fn run(reads: &[DeclaredRead], library: &GrownLibrary) -> LibraryRun {
     let mut runs = LibraryRun::new();
     for asked in Asked::ALL {
         match asked {
-            Asked::Whole | Asked::Filtered => {}
+            Asked::Whole | Asked::Filtered | Asked::Works => {}
             Asked::FirstPlays => library.play_alone(0).await,
             Asked::LastPlays => library.play_alone(library.holds.albums - 1).await,
         }
@@ -269,6 +303,12 @@ fn declared_writes() -> Vec<DeclaredWrite> {
     writes
 }
 
+/// A library of the series of listed albums, whose person the catalogs list
+/// `listed` albums for.
+fn listing(listed: usize) -> Holds {
+    Holds { listed, albums: BESIDE_LISTED, credits: BESIDE_LISTED, ..Holds::FEW }
+}
+
 /// [`run_on`] the libraries that `holds` makes of each of `sizes`.
 async fn larger(
     reads: &[DeclaredRead],
@@ -335,20 +375,29 @@ async fn no_read_and_no_save_costs_more_as_the_albums_grow() {
         series((ALBUMS_BEFORE_THE_PLAYING, MOST_ALBUMS), Asked::LastPlays, few, &albums),
         series((ALBUMS_OF_ONE_PERSON, ALBUM_COUNTS[1]), Asked::Whole, few, &credits),
         series((FILTERED_ALBUMS_OF_ONE_PERSON, ALBUM_COUNTS[1]), Asked::Filtered, few, &credits),
+        series((WORKS_OF_ONE_PERSON, ALBUM_COUNTS[1]), Asked::Works, few, &credits),
     ];
     judge(reads, writes, &part, &smallest);
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn no_read_and_no_save_costs_more_as_a_release_grows() {
+async fn no_read_and_no_save_costs_more_as_a_release_or_a_persons_lists_grow() {
     let reads = &one_for_each_statement(&declared_reads());
     let writes = &declared_writes();
-    let (smallest, tracks) = tokio::join!(
+    let (smallest, tracks, least_listed, listed) = tokio::join!(
         run_on(reads, writes, Holds::FEW),
         larger(reads, writes, TRACK_COUNTS, |tracks| Holds { tracks, ..Holds::FEW }),
+        run_on(reads, writes, listing(Holds::EACH)),
+        larger(reads, writes, LISTED_COUNTS, listing),
     );
     let few = (Holds::EACH, &smallest);
-    let part = [series((TRACKS, TRACK_COUNTS[1]), Asked::Whole, few, &tracks)];
+    let few_listed = (Holds::EACH, &least_listed);
+    let part = [
+        series((TRACKS, TRACK_COUNTS[1]), Asked::Whole, few, &tracks),
+        series((LISTED_ALBUMS, LISTED_COUNTS[1]), Asked::Whole, few_listed, &listed),
+        series((FILTERED_LISTED_ALBUMS, LISTED_COUNTS[1]), Asked::Filtered, few_listed, &listed),
+        series((WORKS_BESIDE_LISTED_ALBUMS, LISTED_COUNTS[1]), Asked::Works, few_listed, &listed),
+    ];
     judge(reads, writes, &part, &smallest);
 }
 

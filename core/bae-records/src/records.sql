@@ -325,9 +325,9 @@ UNION ALL SELECT 'musicbrainz_works', 'musicbrainz', 1
 UNION ALL SELECT 'musicbrainz_roles', 'musicbrainz', 2
 UNION ALL SELECT 'discogs', 'discogs', 3;
 
--- One album or work of a list. An album the library holds stays a row here:
--- the reads say whether the library holds it, from `release_records` and
--- `works`. `item_key` is the catalog's id of the item: a MusicBrainz release
+-- One album or work of a list. An album or work the library holds stays a row
+-- here: `artist_list_item_held` gives the album the library holds of a row, and
+-- the reads look the work up in `works`. `item_key` is the catalog's id of the item: a MusicBrainz release
 -- group's or work's, or Discogs' `master:123` or `release:456`.
 CREATE TABLE IF NOT EXISTS artist_list_items (
     list_key TEXT NOT NULL
@@ -358,6 +358,13 @@ CREATE INDEX IF NOT EXISTS idx_artist_list_items_release_group
 -- the title and writers of.
 CREATE INDEX IF NOT EXISTS idx_artist_list_items_item
     ON artist_list_items (list_key, item_key);
+
+-- The rows that name a Discogs page, which a catalog record of that page asks
+-- for.
+CREATE INDEX IF NOT EXISTS idx_artist_list_items_discogs_master
+    ON artist_list_items (discogs_master) WHERE discogs_master IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_artist_list_items_discogs_release
+    ON artist_list_items (discogs_release) WHERE discogs_release IS NOT NULL;
 
 -- The sections of a person's page an item is listed in: Albums, Works, or one
 -- role's. `role` and `role_words` are a credit's role columns in a role
@@ -1200,16 +1207,16 @@ CREATE INDEX IF NOT EXISTS idx_release_records_catalog_key ON release_records (c
 CREATE INDEX IF NOT EXISTS idx_release_records_catalog_album ON release_records
     (catalog, CASE WHEN kind = 'album' THEN key ELSE album_key END);
 
--- Each row of a list with the album the library holds of it, or null. A person's page and
--- the page of a lacked album ask it.
+-- Each row of a list with the album the library holds of it, or null:
+-- `artist_list_item_held` stores what this finds.
 --
 -- The library holds the album by the release records of the release group, or
 -- of a Discogs page that a listed row of the group names, so that each row of
 -- one album finds the same one; an item of no group, by its own Discogs page.
 -- A `+` takes a column's affinity away, so that the index of release records by
 -- album key answers the lookup.
-CREATE VIEW IF NOT EXISTS artist_list_items_held AS
-SELECT item.*,
+CREATE VIEW IF NOT EXISTS artist_list_item_held_found AS
+SELECT item.list_key, item.artist_key, item.item_key,
     COALESCE(
         (SELECT MIN(release.album_id)
          FROM release_records AS record
@@ -1244,6 +1251,142 @@ SELECT item.*,
          WHERE record.catalog = 'discogs' AND record.kind = 'pressing'
            AND record.key = item.discogs_release)) AS held_album
 FROM artist_list_items AS item;
+
+-- The album the library holds of each listed row that it holds one of. A
+-- person's page and the page of a lacked album ask it: a page reads each
+-- listed album of its person, so the triggers below look the album up as a row
+-- or a record it depends on changes, and a read looks nothing up. This
+-- device's own.
+CREATE TABLE IF NOT EXISTS artist_list_item_held (
+    list_key TEXT NOT NULL,
+    artist_key TEXT NOT NULL,
+    item_key TEXT NOT NULL,
+    held_album TEXT NOT NULL,
+    PRIMARY KEY (list_key, artist_key, item_key)
+) STRICT, WITHOUT ROWID;
+
+-- Inserting a listed row's key writes its row of `artist_list_item_held`
+-- again, only where it differs, and deletes it where the library holds no
+-- album of the listed row or the listed row is gone.
+CREATE VIEW IF NOT EXISTS artist_list_item_held_refresh AS
+SELECT NULL AS list_key, NULL AS artist_key, NULL AS item_key WHERE 0;
+
+CREATE TRIGGER IF NOT EXISTS artist_list_item_held_refresh
+INSTEAD OF INSERT ON artist_list_item_held_refresh
+BEGIN
+    DELETE FROM artist_list_item_held
+    WHERE list_key = NEW.list_key AND artist_key = NEW.artist_key AND item_key = NEW.item_key
+      AND NOT EXISTS (
+          SELECT 1 FROM artist_list_item_held_found AS found
+          WHERE found.list_key = NEW.list_key AND found.artist_key = NEW.artist_key
+            AND found.item_key = NEW.item_key AND found.held_album IS NOT NULL);
+    INSERT INTO artist_list_item_held (list_key, artist_key, item_key, held_album)
+    SELECT found.list_key, found.artist_key, found.item_key, found.held_album
+    FROM artist_list_item_held_found AS found
+    WHERE found.list_key = NEW.list_key AND found.artist_key = NEW.artist_key
+      AND found.item_key = NEW.item_key AND found.held_album IS NOT NULL
+    ON CONFLICT (list_key, artist_key, item_key) DO UPDATE SET held_album = excluded.held_album
+    WHERE artist_list_item_held.held_album IS NOT excluded.held_album;
+END;
+
+-- A listed row arriving, changing the ids that name it or going changes what
+-- the library holds of it and of the other rows of its release group, which
+-- find the album by its Discogs pages too.
+CREATE TRIGGER IF NOT EXISTS artist_list_item_held_listed AFTER INSERT ON artist_list_items
+BEGIN
+    INSERT INTO artist_list_item_held_refresh (list_key, artist_key, item_key)
+    VALUES (NEW.list_key, NEW.artist_key, NEW.item_key);
+    INSERT INTO artist_list_item_held_refresh (list_key, artist_key, item_key)
+    SELECT list_key, artist_key, item_key FROM artist_list_items
+    WHERE release_group = NEW.release_group;
+END;
+
+CREATE TRIGGER IF NOT EXISTS artist_list_item_held_renamed
+AFTER UPDATE OF release_group, discogs_master, discogs_release ON artist_list_items
+BEGIN
+    INSERT INTO artist_list_item_held_refresh (list_key, artist_key, item_key)
+    VALUES (NEW.list_key, NEW.artist_key, NEW.item_key);
+    INSERT INTO artist_list_item_held_refresh (list_key, artist_key, item_key)
+    SELECT list_key, artist_key, item_key FROM artist_list_items
+    WHERE release_group = OLD.release_group;
+    INSERT INTO artist_list_item_held_refresh (list_key, artist_key, item_key)
+    SELECT list_key, artist_key, item_key FROM artist_list_items
+    WHERE release_group = NEW.release_group;
+END;
+
+CREATE TRIGGER IF NOT EXISTS artist_list_item_held_unlisted AFTER DELETE ON artist_list_items
+BEGIN
+    INSERT INTO artist_list_item_held_refresh (list_key, artist_key, item_key)
+    VALUES (OLD.list_key, OLD.artist_key, OLD.item_key);
+    INSERT INTO artist_list_item_held_refresh (list_key, artist_key, item_key)
+    SELECT list_key, artist_key, item_key FROM artist_list_items
+    WHERE release_group = OLD.release_group;
+END;
+
+-- Inserting a catalog record refreshes the listed rows that it can settle:
+-- those of its MusicBrainz release group, or those that name its Discogs master
+-- or release with the other rows of their release groups. A record's album key
+-- is its own key when it is an album's and its `album_key` otherwise, and only a
+-- pressing's record has a pressing key; a record may lack either.
+CREATE VIEW IF NOT EXISTS artist_list_item_held_record AS
+SELECT NULL AS catalog, NULL AS kind, NULL AS key, NULL AS album_key WHERE 0;
+
+CREATE TRIGGER IF NOT EXISTS artist_list_item_held_record
+INSTEAD OF INSERT ON artist_list_item_held_record
+BEGIN
+    INSERT INTO artist_list_item_held_refresh (list_key, artist_key, item_key)
+    SELECT list_key, artist_key, item_key FROM artist_list_items
+    WHERE NEW.catalog = 'musicbrainz'
+      AND release_group = CASE WHEN NEW.kind = 'album' THEN NEW.key ELSE NEW.album_key END;
+    INSERT INTO artist_list_item_held_refresh (list_key, artist_key, item_key)
+    SELECT list_key, artist_key, item_key FROM artist_list_items
+    WHERE NEW.catalog = 'discogs'
+      AND discogs_master = CASE WHEN NEW.kind = 'album' THEN NEW.key ELSE NEW.album_key END;
+    INSERT INTO artist_list_item_held_refresh (list_key, artist_key, item_key)
+    SELECT member.list_key, member.artist_key, member.item_key
+    FROM artist_list_items AS named
+    CROSS JOIN artist_list_items AS member ON member.release_group = named.release_group
+    WHERE NEW.catalog = 'discogs'
+      AND named.discogs_master = CASE WHEN NEW.kind = 'album' THEN NEW.key ELSE NEW.album_key END;
+    INSERT INTO artist_list_item_held_refresh (list_key, artist_key, item_key)
+    SELECT list_key, artist_key, item_key FROM artist_list_items
+    WHERE NEW.catalog = 'discogs' AND NEW.kind = 'pressing' AND discogs_release = NEW.key;
+    INSERT INTO artist_list_item_held_refresh (list_key, artist_key, item_key)
+    SELECT member.list_key, member.artist_key, member.item_key
+    FROM artist_list_items AS named
+    CROSS JOIN artist_list_items AS member ON member.release_group = named.release_group
+    WHERE NEW.catalog = 'discogs' AND NEW.kind = 'pressing' AND named.discogs_release = NEW.key;
+END;
+
+CREATE TRIGGER IF NOT EXISTS artist_list_item_held_record_added AFTER INSERT ON release_records
+BEGIN
+    INSERT INTO artist_list_item_held_record (catalog, kind, key, album_key)
+    VALUES (NEW.catalog, NEW.kind, NEW.key, NEW.album_key);
+END;
+
+CREATE TRIGGER IF NOT EXISTS artist_list_item_held_record_changed
+AFTER UPDATE OF release_id, catalog, key, album_key, kind ON release_records
+BEGIN
+    INSERT INTO artist_list_item_held_record (catalog, kind, key, album_key)
+    VALUES (OLD.catalog, OLD.kind, OLD.key, OLD.album_key);
+    INSERT INTO artist_list_item_held_record (catalog, kind, key, album_key)
+    VALUES (NEW.catalog, NEW.kind, NEW.key, NEW.album_key);
+END;
+
+CREATE TRIGGER IF NOT EXISTS artist_list_item_held_record_removed AFTER DELETE ON release_records
+BEGIN
+    INSERT INTO artist_list_item_held_record (catalog, kind, key, album_key)
+    VALUES (OLD.catalog, OLD.kind, OLD.key, OLD.album_key);
+END;
+
+-- A release that moves to another album changes the album that its records say
+-- the library holds.
+CREATE TRIGGER IF NOT EXISTS artist_list_item_held_release_moved
+AFTER UPDATE OF album_id ON releases
+BEGIN
+    INSERT INTO artist_list_item_held_record (catalog, kind, key, album_key)
+    SELECT catalog, kind, key, album_key FROM release_records WHERE release_id = NEW.id;
+END;
 
 -- The mediums a release holds — the discs, records or tapes its audio was
 -- read from — in order.

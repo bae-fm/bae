@@ -53,7 +53,7 @@ impl GrownLibrary {
         (asked == Asked::Filtered)
             .then(|| narrowing(read, parameter))
             .flatten()
-            .or_else(|| self.value_beside(read, parameter))
+            .or_else(|| self.value_beside(read, parameter, asked))
             .or_else(|| self.value_of(read, parameter))
             .or_else(|| shared(&parameter.name, &parameter.ty))
     }
@@ -61,7 +61,12 @@ impl GrownLibrary {
     /// What a read binds that has no row for what the others name: a folder at
     /// the point of an import that the read is about, or an id that names
     /// nothing, where the read lists those.
-    fn value_beside(&self, read: &DeclaredRead, parameter: &DeclaredParameter) -> Option<Value> {
+    fn value_beside(
+        &self,
+        read: &DeclaredRead,
+        parameter: &DeclaredParameter,
+        asked: Asked,
+    ) -> Option<Value> {
         let key = |number| self.folders.library.key(&other_folder(number)).as_bytes().to_vec();
         let hex_of = |path: &std::path::Path| hex::encode_upper(coven::path_bytes(path));
         let path = |folder: &str| self.folders.library.path(folder);
@@ -77,22 +82,17 @@ impl GrownLibrary {
             ) => Value::Blob(CandidateKey::grouping(&grouping(0)).as_bytes().to_vec()),
             ("GroupingsTouched", "touched") => list(&json!([hex::encode_upper(key(COMBINED))])),
             // What the catalogs list for the named person, and the queue of
-            // their lists.
+            // their lists. A read of a section's part serves the *Albums*
+            // section, the *Works* one where the works are asked for, and one
+            // role's where the list is narrowed.
+            (name, "kind") if asked == Asked::Works && reads_a_part(name) => text("works"),
+            (name, "kind") if lists_albums(name) => text("albums"),
             (
-                "CatalogPartTop"
-                | "CatalogPartWindow"
-                | "CatalogPartBefore"
-                | "ListedWorksLength"
-                | "CatalogPartKeyAfterWorks"
-                | "CatalogPartLastKeyAfterWorks",
+                "ListedWorksLength" | "CatalogPartKeyAfterWorks" | "CatalogPartLastKeyAfterWorks",
                 "kind",
             ) => text("works"),
-            (
-                "ListedAlbumsLength"
-                | "CatalogPartKeyAfterAlbums"
-                | "CatalogPartLastKeyAfterAlbums",
-                "kind",
-            ) => text("albums"),
+            // A key past each item of a part, so the count passes them all.
+            ("CatalogPartBefore", "order_key_0") => Value::Integer(2),
             // The works' rows alone, as the *Works* list counts them.
             (
                 "ListedWorksLength" | "CatalogPartKeyAfterWorks" | "CatalogPartLastKeyAfterWorks",
@@ -354,8 +354,9 @@ impl GrownLibrary {
             ])),
             "people" => list(&json!([person()])),
             "work" => text(credited_work(0)),
-            // The last album the catalogs list for the named person, which the library lacks.
-            "item" | "item_key" => text(catalogued_group(self.holds.credits.div_ceil(10))),
+            // The last album MusicBrainz lists for the named person, which the
+            // library lacks.
+            "item" | "item_key" => text(catalogued_group(self.holds.musicbrainz_listed().end - 1)),
             // The last work the catalogs list for them, which the library lacks.
             "work_key" => text(format!("catalogued work {}", self.holds.credits * 3 - 1)),
 
@@ -437,18 +438,44 @@ impl GrownLibrary {
     }
 }
 
+/// Whether the read named `name` reads the part of a section's list that the
+/// catalogs add, whichever section it is: the *Albums* one, a role's or the
+/// *Works* one.
+fn reads_a_part(name: &str) -> bool {
+    matches!(name, "CatalogPartTop" | "CatalogPartWindow" | "CatalogPartBefore")
+}
+
+/// Whether the read named `name` reads a section of albums of what the catalogs
+/// list for a person.
+fn lists_albums(name: &str) -> bool {
+    reads_a_part(name)
+        || matches!(
+            name,
+            "ListedAlbumsLength" | "CatalogPartKeyAfterAlbums" | "CatalogPartLastKeyAfterAlbums"
+        )
+}
+
+/// Whether `read` reads a section of the works that the catalogs list, or of
+/// the albums, by what it binds.
+pub(crate) fn lists_albums_or_works(read: &DeclaredRead) -> bool {
+    read.path.rsplit("::").next().is_some_and(reads_a_part)
+}
+
 /// What `parameter` of `read` binds to narrow a list to few of its rows or
 /// none, or none for a parameter that narrows no list.
 pub(crate) fn narrowing(read: &DeclaredRead, parameter: &DeclaredParameter) -> Option<Value> {
+    let name = read.path.rsplit("::").next()?;
+    let arranger = || text(CreditedAs::of(CreditRoleKind::Arranger).columns().role.to_string());
     Some(match parameter.name.as_str() {
+        // The section of one of the person's roles, of what the catalogs list.
+        "kind" if lists_albums(name) => text("role"),
+        "role" if lists_albums(name) => arranger(),
         // The releases that are pinned whole, or uploaded: this library has
         // none.
         "pinned" | "stored" => Value::Integer(1),
         "filter" => text("needs_you"),
         "filter_text" => text("no such folder"),
-        "role" if read.path.contains("person_albums") => {
-            text(CreditedAs::of(CreditRoleKind::Arranger).columns().role.to_string())
-        }
+        "role" if read.path.contains("person_albums") => arranger(),
         _ => return None,
     })
 }
