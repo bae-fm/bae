@@ -234,23 +234,37 @@ impl Household {
     }
 
     /// Run `joining`, a join of the household, together with `approving`, the
-    /// owner's approval of it, and return what the join gave. When the two
-    /// outlast [`HANG_GUARD`], print what the owner's sync was doing and panic.
-    pub async fn join_while_approving<T>(
+    /// owner's approval of it, and return what the join gave. Panic with the
+    /// join's error when the join fails while `approving` still runs, and
+    /// panic when the two outlast [`HANG_GUARD`]. Either panic first prints
+    /// what the owner's sync was doing.
+    pub async fn join_while_approving<T, E: std::fmt::Debug>(
         &self,
-        joining: impl Future<Output = T>,
+        joining: impl Future<Output = Result<T, E>>,
         approving: impl Future<Output = ()>,
-    ) -> T {
+    ) -> Result<T, E> {
+        let both = async {
+            let mut joining = std::pin::pin!(joining);
+            let mut approving = std::pin::pin!(approving);
+            tokio::select! {
+                // An approval that has ended is seen before the join's end,
+                // and then the caller gets what the join gave.
+                biased;
+                () = &mut approving => joining.await,
+                joined = &mut joining => match joined {
+                    // A join that failed may have sent no request, and then
+                    // the approval waits for one that never comes.
+                    Err(error) => panic!("the join failed while its approval ran: {error:?}"),
+                    Ok(joined) => {
+                        approving.await;
+                        Ok(joined)
+                    }
+                },
+            }
+        };
         // This guard starts before a wait inside `approving` does, so it ends
         // first and drops that wait, and the report is printed here.
-        let (joined, ()) = self
-            .reporting_sync(async {
-                tokio::time::timeout(HANG_GUARD, async { tokio::join!(joining, approving) })
-                    .await
-                    .unwrap()
-            })
-            .await;
-        joined
+        self.reporting_sync(async { tokio::time::timeout(HANG_GUARD, both).await.unwrap() }).await
     }
 
     /// `waiting`, printing what the owner's sync was doing when it panics.
