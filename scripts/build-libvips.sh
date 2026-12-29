@@ -30,6 +30,30 @@
 # when it is whole and checked, so no build ever reads a partly written dist.
 set -euo pipefail
 
+# A shell of this recipe that ends before the recipe has finished names its last
+# command and that command's line, and gives a status other than 0. Such a shell
+# can otherwise give 0: bash 3.2 does on an unset variable when it has an EXIT
+# trap. When a subshell ends early, it reports first, and the shell around it
+# then names the last command that it ran itself.
+finished=false
+work=""
+# The DEBUG trap records the line of the command that runs, and -T gives that
+# trap to functions and subshells. Line 1 is what bash 5 says of a command in an
+# EXIT trap. bash 3.2 can record the last line of the block around a command.
+line=0
+set -T
+trap '[[ $LINENO -le 1 ]] || line=$LINENO' DEBUG
+end_shell() { # STATUS COMMAND LINE [FOLDER-TO-REMOVE]
+    local status="$1"
+    if [[ "$finished" != true ]]; then
+        echo "$0: ended early with status $status. Its last command, on line $3: $2" >&2
+        if [[ "$status" == 0 ]]; then status=1; fi
+    fi
+    if [[ -n "${4:-}" ]]; then rm -rf "$4"; fi
+    exit "$status"
+}
+trap 'end_shell $? "$BASH_COMMAND" "$line" "$work"' EXIT
+
 if [[ $# -ne 2 ]]; then
     echo "Usage: $0 TARGET DIST" >&2
     exit 2
@@ -103,6 +127,7 @@ holds_pin() {
     [[ -f "$dist/VERSION" && "$(cat "$dist/VERSION")" == "$release" ]]
 }
 if holds_pin; then
+    finished=true
     exit 0
 fi
 
@@ -193,6 +218,7 @@ if [[ ! -x "$tools/bin/meson" || ! -x "$tools/bin/ninja$exe" || ! -x "$tools/bin
     mkdir -p "$tools/pkgconf-src"
     unpack "$cache/downloads/$pkgconf_tarball" "$tools/pkgconf-src"
     (
+        trap 'end_shell $? "$BASH_COMMAND" "$line"' EXIT
         cd "$tools/pkgconf-src/$pkgconf_name"
         if [[ "$windows_host" == true ]]; then
             # No ./configure and make on Windows: pkgconf builds with meson,
@@ -207,6 +233,7 @@ if [[ ! -x "$tools/bin/meson" || ! -x "$tools/bin/ninja$exe" || ! -x "$tools/bin
             make install >/dev/null
             ln -sf pkgconf "$tools/bin/pkg-config"
         fi
+        trap - EXIT
     )
     rm -rf "$tools/pkgconf-src"
 fi
@@ -223,7 +250,6 @@ tarball="$cache/downloads/$vips_tarball"
 # The folder's name is short because a Windows build's longest paths, deep in
 # glib's tree, come near the 260 characters the compiler accepts.
 work="$(mktemp -d "$(dirname "$dist")/.vb.XXXXXX")"
-trap 'rm -rf "$work"' EXIT
 stage="$work/dist"
 mkdir -p "$stage"
 
@@ -269,9 +295,11 @@ EOF2
         mkdir -p "$work/nasm"
         unpack "$cache/downloads/$nasm_tarball" "$work/nasm"
         (
+            trap 'end_shell $? "$BASH_COMMAND" "$line"' EXIT
             cd "$work/nasm/${nasm_tarball%.tar.xz}"
             ./configure CFLAGS=-w >/dev/null
             make -j"$(cpu_count)" nasm >/dev/null
+            trap - EXIT
         )
         export PATH="$work/nasm/${nasm_tarball%.tar.xz}:$PATH"
         ;;
@@ -355,12 +383,14 @@ if [[ "$target" == android-* ]]; then
     mkdir -p "$work/iconv"
     unpack "$cache/downloads/$iconv_tarball" "$work/iconv"
     (
+        trap 'end_shell $? "$BASH_COMMAND" "$line"' EXIT
         cd "$work/iconv/${iconv_tarball%.tar.gz}"
         export CC="$clang" AR="$ANDROID_NDK_TOOLCHAIN/bin/llvm-ar" RANLIB="$ANDROID_NDK_TOOLCHAIN/bin/llvm-ranlib"
         ./configure --host="$triple" --prefix="$stage" --libdir="$stage/lib" \
             --enable-shared --disable-static --disable-nls --disable-rpath
         make -j"$(cpu_count)" LDFLAGS=-avoid-version
         make install
+        trap - EXIT
     )
     rm -f "$stage"/lib/libiconv.la "$stage"/lib/libcharset.la
     # glib's iconv test includes iconv.h from here.
@@ -459,3 +489,4 @@ else
     echo "$0: could not put $stage in place as $dist" >&2
     exit 1
 fi
+finished=true
