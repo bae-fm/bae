@@ -193,13 +193,7 @@ final class ResetSignInInteractionTests: HostedTestCase {
         )
         let session = FakeSession(libraries: [stopped]) { _ in [] }
         session.host.bootstrapError.change { $0 = Self.signedOutOfDropbox }
-        let screen = try await HostedScreen.shown(
-            session.view,
-            fake: session.line,
-            installed: { $0 },
-            for: self
-        )
-        addTeardownBlock { await session.close() }
+        let screen = try await HostedScreen.fakeSession(session, for: self)
         try await screen.untilSettled("the unfinished reset to offer Sign in again") {
             screen.find(.button("Sign in again…")) != nil
         }

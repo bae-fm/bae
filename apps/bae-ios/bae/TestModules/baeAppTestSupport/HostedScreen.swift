@@ -155,12 +155,11 @@ final class HostedScreen {
         }
     }
 
-    /// The app's root view over the fake session, once the library it opens
-    /// shows `album`'s tile; closed when `test` ends. The fake hands on its
-    /// first answers as the wait for the grid settles.
+    /// The app's root view over the fake session; closed when `test` ends.
+    /// The app counts as settled only while the session finds, opens or
+    /// closes no library.
     static func fakeSession(
         _ session: FakeSession,
-        showing album: String,
         for test: HostedTestCase
     ) async throws -> HostedScreen {
         let screen = try await shown(
@@ -178,6 +177,18 @@ final class HostedScreen {
             default: nil
             }
         }
+        return screen
+    }
+
+    /// The app's root view over the fake session, once the library it opens
+    /// shows `album`'s tile; closed when `test` ends. The fake hands on its
+    /// first answers as the wait for the grid settles.
+    static func fakeSession(
+        _ session: FakeSession,
+        showing album: String,
+        for test: HostedTestCase
+    ) async throws -> HostedScreen {
+        let screen = try await fakeSession(session, for: test)
         try await screen.untilSettled("the grid to show \(album)") {
             screen.find(.button(containing: album)) != nil
         }
