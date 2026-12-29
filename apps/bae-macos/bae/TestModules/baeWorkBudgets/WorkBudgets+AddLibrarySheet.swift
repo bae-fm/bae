@@ -5,7 +5,7 @@ extension WorkBudgets {
         interaction: .addLibrary(.openCodeEntryOverLibrary),
         turns: 3,
         reason:
-            "the Add library sheet lays out, puts the code flow over its first screen, then the code sheet lays out and focuses its field"
+            "the Add library sheet and the code sheet over it lay out, the libraries' read lists the open library on the first screen under the code sheet, then the Add library sheet grows to fit the list"
     )
 
     static let openCodeEntryFromMenuExceptions = exceptions(

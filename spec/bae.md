@@ -11875,10 +11875,7 @@ that needs it. Each number of the budget table is a ceiling: no lower than the
 highest count that repeated runs give on the interaction's fixture. A Mac or iPhone
 interaction test prints its interaction's layout questions and turns, so the
 log of a run has the counts, and a number above its interaction's counts is
-set to the highest of them. A run that counts more fails. On a Mac with a macOS
-before 27.2, whose SwiftUI asks the views of a menu or a sheet more questions, a
-run checks the body runs and the layout turns, and prints a total over its
-budget. When a
+set to the highest of them. A run that counts more fails. When a
 change to a view raises a count, the fix raises the number with a reason that
 names the views that ask more and what they now do, or fixes the view. When
 repeated runs of the same code give different counts, the fix finds what
@@ -13102,10 +13099,9 @@ three hours, and then fails.
 The Mac app's tests stop after 170 minutes and the check fails, so that newer
 pushes do not wait long behind a Mac that no longer starts apps.
 
-GitHub's Macs run macOS 27.0, where the Mac app's tests leave out two checks.
+GitHub's Macs run macOS 27.0, where the Mac app's tests leave out one check.
 AppKit there keeps a closed window until the tests end, so no test checks that
-its window went. SwiftUI there asks more layout questions than on the Macs that
-the tests' budgets were set on, so no test compares its total of them (§11.6).
+its window went.
 
 ### 11.12 What a read and a save may cost
 
