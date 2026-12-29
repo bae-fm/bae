@@ -345,12 +345,18 @@ fn an_invite_made_offline_waits_for_storage_until_online() {
 /// An invite this device makes is listed from the write that makes it,
 /// granting its access, then with its code once a pass has granted it, until
 /// it is cancelled, read from coven's open invites as they change.
+///
+/// Sync is stopped while the invite is made, so that no pass grants it before
+/// the list is read. A live query runs when its reader asks and gives no result
+/// equal to the last one, so a list first read after the grant shows the code
+/// at once and gives nothing more.
 #[test]
 fn an_invite_is_listed_until_it_is_cancelled() {
     bae_app_base::test_libraries::run_library_test(async |library| {
         let first = library.first();
         let mut invites = subscribe_invites(first.store());
         bae_app_base::followed::query_matching(&mut invites, Vec::is_empty).await;
+        first.stop_sync().await;
         let invite = first
             .store()
             .invite_member(
@@ -368,6 +374,8 @@ fn an_invite_is_listed_until_it_is_cancelled() {
             bae_app_base::followed::query_matching(&mut invites, |invites| !invites.is_empty())
                 .await;
         assert_eq!(open(&listed[0]).id, invite.0.to_string());
+        assert_eq!(open(&listed[0]).shown, BridgeInviteShown::Granting);
+        first.store().start_sync().await.unwrap();
         let granted = bae_app_base::followed::query_matching(&mut invites, |invites| {
             invites.iter().any(|entry| matches!(open(entry).shown, BridgeInviteShown::Code { .. }))
         })
