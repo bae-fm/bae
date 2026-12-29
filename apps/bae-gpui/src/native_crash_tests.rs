@@ -18,6 +18,10 @@ mod release_diagnostics;
 const CHILD_TEST: &str = "BAE_TEST_NATIVE_CRASH";
 const ARGUMENT: &str = "synthetic-private-crash-argument";
 const ENVIRONMENT: &str = "synthetic-private-crash-environment";
+/// The limit on a child session's close and on the parent's read of an upload. These tests
+/// check what a report contains, not how soon it arrives, so the limit ends only a send that
+/// is stuck.
+const SEND_TIMEOUT: Duration = Duration::from_secs(60);
 
 #[test]
 #[expect(
@@ -205,7 +209,7 @@ fn child_session() -> Option<native_capture::Session> {
     let dsn = env::var(CHILD_TEST).ok()?;
     let database = env::var_os("BAE_TEST_CRASH_DATABASE").unwrap();
     Some(
-        native_capture::Session::start(Path::new(&database), &dsn, "0.0.0", "test")
+        native_capture::Session::start(Path::new(&database), &dsn, "0.0.0", "test", SEND_TIMEOUT)
             .expect("start Sentry Native and Crashpad"),
     )
 }
@@ -261,7 +265,7 @@ fn assert_crash(status: std::process::ExitStatus) {
 
 fn receive_post(receiver: &TcpListener, request_line: &str) -> (Vec<u8>, Option<String>) {
     let (mut stream, _) = receiver.accept().unwrap();
-    stream.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    stream.set_read_timeout(Some(SEND_TIMEOUT)).unwrap();
     let mut request = BufReader::new(&mut stream);
     let mut line = String::new();
     request.read_line(&mut line).unwrap();

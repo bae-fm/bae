@@ -2,6 +2,7 @@ use std::{
     ffi::{c_char, c_int, CString},
     io,
     path::Path,
+    time::Duration,
 };
 
 #[cfg(unix)]
@@ -16,6 +17,7 @@ type Init = unsafe extern "C" fn(
     *const c_char,
     *const PathChar,
     *const PathChar,
+    u64,
 ) -> c_int;
 type Capture = unsafe extern "C" fn(
     *const c_char,
@@ -26,7 +28,7 @@ type Capture = unsafe extern "C" fn(
     *const usize,
     usize,
 ) -> c_int;
-type Close = unsafe extern "C" fn() -> c_int;
+type Close = unsafe extern "C" fn(u64) -> c_int;
 
 pub(crate) const LIBRARY: &str =
     if cfg!(windows) { "bae_crash_capture.dll" } else { "libbae_crash_capture.so" };
@@ -37,16 +39,21 @@ pub(crate) struct Session {
     // successfully initialized library mapped until the process exits.
     capture: Capture,
     pub(crate) close: Close,
+    timeout_ms: u64,
 }
 
 impl Session {
+    /// Start capture. A close of the session waits at most `timeout` for the queued
+    /// reports to be sent, and then at most `timeout` again for the sender to stop.
     #[expect(clippy::disallowed_methods, reason = "the handler is an installed executable")]
     pub(crate) fn start(
         database: &Path,
         dsn: &str,
         version: &str,
         commit: &str,
+        timeout: Duration,
     ) -> io::Result<Self> {
+        let timeout_ms = u64::try_from(timeout.as_millis()).map_err(io::Error::other)?;
         let executable = std::env::current_exe()?;
         let installed = executable
             .parent()
@@ -84,6 +91,7 @@ impl Session {
                 commit.as_ptr(),
                 database.as_ptr(),
                 handler.as_ptr(),
+                timeout_ms,
             )
         };
         if result != 0 {
@@ -92,7 +100,7 @@ impl Session {
             )));
         }
         std::mem::forget(library);
-        Ok(Self { capture, close })
+        Ok(Self { capture, close, timeout_ms })
     }
 
     /// Send a bug report. `fields` are the names and values of what it says of its
@@ -132,7 +140,7 @@ impl Session {
 
     pub(crate) fn close(self) -> io::Result<()> {
         // SAFETY: Consuming the session prevents calls after close.
-        if unsafe { (self.close)() } == 0 {
+        if unsafe { (self.close)(self.timeout_ms) } == 0 {
             Ok(())
         } else {
             Err(io::Error::other("Sentry Native could not flush its reports before shutdown"))

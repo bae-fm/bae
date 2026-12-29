@@ -17,7 +17,7 @@ static void configure_scope(sentry_scope_t *scope, void *commit) {
 
 BAE_EXPORT int bae_crash_init(const char *dsn, const char *release,
     const char *dist, const char *commit, const bae_path_char *database,
-    const bae_path_char *handler) {
+    const bae_path_char *handler, uint64_t timeout_ms) {
     sentry_options_t *options = sentry_options_new();
     if (!options) {
         return 1;
@@ -33,7 +33,7 @@ BAE_EXPORT int bae_crash_init(const char *dsn, const char *release,
     sentry_options_set_max_breadcrumbs(options, 0);
     sentry_options_set_attach_screenshot(options, 0);
     sentry_options_set_attach_stacktrace(options, 0);
-    sentry_options_set_shutdown_timeout(options, 1000);
+    sentry_options_set_shutdown_timeout(options, timeout_ms);
 #ifdef _WIN32
     sentry_options_set_database_pathw(options, database);
     sentry_options_set_handler_pathw(options, handler);
@@ -77,8 +77,8 @@ BAE_EXPORT int bae_crash_event(const char *operation, const char *detail,
     return sentry_uuid_is_nil(&id);
 }
 
-BAE_EXPORT int bae_crash_close(void) {
-    int timed_out = sentry_flush(1000);
+BAE_EXPORT int bae_crash_close(uint64_t timeout_ms) {
+    int timed_out = sentry_flush(timeout_ms);
     int undelivered = sentry_close();
     return timed_out || undelivered;
 }

@@ -1,4 +1,4 @@
-use std::{env, ffi::OsString, io, path::PathBuf};
+use std::{env, ffi::OsString, io, path::PathBuf, time::Duration};
 
 use bae_gpui::{
     diagnostics::{self, BugEvent, CrashBuild, CrashCapture},
@@ -6,6 +6,10 @@ use bae_gpui::{
 };
 
 use crate::native_capture::Session;
+
+/// The limit on each of the two waits of a close, which the person spends waiting for bae to
+/// quit.
+const CLOSE_TIMEOUT: Duration = Duration::from_secs(1);
 
 /// The variable that names the folder the crash database is in.
 #[cfg(target_os = "linux")]
@@ -20,7 +24,7 @@ pub(super) fn start_capture() -> io::Result<Option<Box<dyn CrashCapture>>> {
         option_env!("BAE_GIT_COMMIT"),
     )?;
     let database = crash_database(env::var_os(DATABASE_PARENT))?;
-    let session = Session::start(&database, build.dsn, build.version, build.commit)?;
+    let session = Session::start(&database, build.dsn, build.version, build.commit, CLOSE_TIMEOUT)?;
     Ok(Some(Box::new(session)))
 }
 
