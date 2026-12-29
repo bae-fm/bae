@@ -445,10 +445,11 @@ extension AlbumPageTests {
         try await screen.untilSettled()
         try assertCentredInStrip("Insert scan", on: screen)
         let narrow = try XCTUnwrap(screen.find(.button("Sleeve scan"))).frame.width
+        // The line answers these reads in the order of their arguments, the
+        // shown insert's before the sleeve's, so the earlier thumbnail widens
+        // last.
         try await screen.checkWork(.galleryStrip(.widenedThumbnail)) {
-            while library.line.handOnHeld(call: read) {
-                try await screen.untilSettled()
-            }
+            library.line.release(call: read)
         }
         let wide = try XCTUnwrap(screen.find(.button("Sleeve scan"))).frame.width
         XCTAssertGreaterThan(wide, narrow)

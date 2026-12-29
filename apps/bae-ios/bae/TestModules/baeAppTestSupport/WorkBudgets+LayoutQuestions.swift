@@ -162,6 +162,10 @@ extension WorkBudgets {
         .openAlbumGallery: 71,
         .openDiscogsPageFromAlbumGallery: 0,
         .pickAlbumPicture: 6,
+        // The count is of the shown thumbnail widening before the earlier one.
+        // In the other order SwiftUI asks 34: it asks the shown thumbnail for
+        // its alignment guides at zero and unlimited width while that
+        // thumbnail is still narrow, and again once it is wide.
         .galleryStrip(.widenedThumbnail): 30,
         .galleryStrip(.newWidth): 159,
         .zoomAlbumPicture: 0,
