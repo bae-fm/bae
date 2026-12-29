@@ -354,6 +354,9 @@ extension DesktopSubscriptionsTests {
                 "ImportSelectionSubscription",
                 "ImportSummarySubscription",
                 "ScanningFoldersSubscription",
+                // The shares of the running saves, which fill the rings of
+                // the tracks that Save as is writing.
+                "ShareStream",
                 "SubsonicSubscription",
                 "TransfersFastValueStream",
                 "TransfersFastValueStream",
