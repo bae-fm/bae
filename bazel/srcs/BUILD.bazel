@@ -6,3 +6,18 @@ check_srcs_aggregates()
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
 check_srcs()
+
+# What coven's typed lints read beside clippy.toml, which is a setting of its
+# own: by the Cargo.toml files they find the workspace and the crates that a
+# crate depends on, and owner-construction-check.toml has the owner rules. Each
+# lint has them as inputs, so a file more here runs each lint again when it
+# changes. Without the workspace's Cargo.toml or the owner rules the lints check
+# none of those rules and say nothing.
+filegroup(
+    name = "typed_lints",
+    srcs = [
+        ":cargo_toml",
+        "//:owner-construction-check.toml",
+    ],
+    visibility = ["//visibility:public"],
+)

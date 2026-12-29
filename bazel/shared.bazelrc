@@ -139,7 +139,7 @@ common --repo_env=CARGO_NET_GIT_FETCH_WITH_CLI=true
 # The lints' settings apply to every command, not only to the checks: only the
 # lint aspects read them, and a setting that differs from the last command's
 # makes Bazel analyze the whole build again.
-build --@coven//tools/typed-lints:manifests=//bazel/srcs:toml
+build --@coven//tools/typed-lints:manifests=//bazel/srcs:typed_lints
 build --@rules_rust//rust/settings:rustfmt.toml=//:rustfmt.toml
 build --@rules_rust//rust/settings:clippy.toml=//:clippy.toml
 build --@rules_rust//rust/settings:clippy_flags=-Dwarnings

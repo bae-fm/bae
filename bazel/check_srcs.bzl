@@ -34,6 +34,7 @@ KINDS = {
         "**/Cargo.lock",
         "**/Cargo.toml",
     ],
+    "cargo_toml": ["**/Cargo.toml"],
     "cc": ["**/*.cc"],
     "cpp": ["**/*.cpp"],
     "css": ["**/*.css"],
