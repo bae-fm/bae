@@ -2724,11 +2724,13 @@ key that spells the fact.
 | work part | the parent and child works |
 | release record | the release and the catalog |
 | cover | the release |
-| artist image | the artist |
+| an artist's main picture | the artist |
 
-Every other row gets a fresh id, a place in a list (an album's or track's
+Appendix B names each synced table's identity. A row that it calls
+*independent* gets a fresh id, a place in a list (an album's or track's
 credits, a release's labels, barcodes, media, Discogs details and mediums)
-included: a UUIDv7,
+included. Where Appendix B names a key after *independent*, the row takes the
+fresh ids in that key: a carved track's row takes its track's. A fresh id is a UUIDv7,
 whose first 48 bits are when it was made by the device's clock, so one write's
 new rows sit together in the store's indexes. Anyone who can read the row can
 read when it was made, as its `created_at` already says.
@@ -8172,10 +8174,13 @@ coven syncs only the tables it is told about. bae declares each library table
 with:
 
 - **its row identity**: a *shared key*, an id computed from the fact the row
-  states (§2.6), or an *independent* id minted fresh for each row: releases,
-  tracks, files, audio formats and segments, track credits and works, role
-  credits, plays and playlists. A cover takes its release's id, and a rating
-  its person and what it rates;
+  states, or an *independent* id, which bae makes fresh for the row or takes
+  from the fresh ids of the rows it belongs to (§2.6). bae makes one for a
+  release, a track, a file, a play, a playlist, and each place in the list of
+  an album's or a track's credits or of a release's labels, barcodes, media,
+  Discogs details or mediums, among others. A carved track's row takes its
+  track's, a cover its release's id, and a rating its person and what it rates.
+  Appendix B names each table's identity;
 - **its audience**: every library table is in the store; `history` and
   `playlists` name theirs per row, and `playlist_entries` take their
   playlist's (§5.3,
@@ -13514,7 +13519,7 @@ Never synced (§4.3, §4.7).
 ## Appendix B. Synced tables
 
 The table below lists the synced tables: the library's, the people's and the import's two, `release_sheet_bindings` and `release_sheet_places`. *Shared key* rows take an id computed
-from their fact (§2.6); *independent* rows a fresh id. Every synced table's
+from their fact (§2.6); an *independent* row takes a fresh id, or, where the table names a key after *independent*, the fresh ids in that key. Every synced table's
 rows reach every device that can read their audience: a local release's rows
 too (§4.2). *Audience* is the store unless the table names one (§5.3); *owner*
 tables are changed only by their author's devices (§5.5), and an *admins only*
@@ -13532,18 +13537,18 @@ transfer queues (A.9), so they never sync.
 | `person_merges` | shared key | store | | |
 | `person_data_downloaded` | shared key | store | | |
 | `albums` | shared key | store | | |
-| `album_people` | shared key | store | | |
+| `album_people` | independent | store | | |
 | `releases` | independent | store | | |
 | `release_records` | shared key | store | | |
-| `release_mediums` | shared key | store | | |
+| `release_mediums` | independent | store | | |
 | `labels` | shared key | store | | |
 | `label_merges` | shared key | store | | |
-| `release_labels` | shared key | store | | |
-| `release_barcodes` | shared key | store | | |
-| `release_media` | shared key | store | | |
+| `release_labels` | independent | store | | |
+| `release_barcodes` | independent | store | | |
+| `release_media` | independent | store | | |
 | `release_discogs_details` | independent | store | | |
 | `tracks` | independent | store | | |
-| `track_people` | shared key | store | | |
+| `track_people` | independent | store | | |
 | `works` | shared key | store | | |
 | `work_people` | shared key | store | | |
 | `work_parts` | shared key | store | | |
@@ -13586,7 +13591,7 @@ transfer queues (A.9), so they never sync.
 | `library_languages` | shared key: the language's `code` | store | admins only | |
 | `history` | independent, one per play | per row: the person's circle or the store, by their setting | yes | |
 | `playlists` | independent | per row: the person's circle or the store | yes | |
-| `playlist_entries` | shared key: the playlist and a position id | its playlist's | yes | |
+| `playlist_entries` | independent: its playlist and a fresh position id | its playlist's | yes | |
 
 ---
 
