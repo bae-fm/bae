@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     unless_released::UpdateUnlessReleased,
 };
 use bae_gpui_bae_kit_store::{LatestSource, LatestStream, RingShare, ValueFollowing};
-use bae_gpui_bae_kit_views::progress_indicator;
+use bae_gpui_bae_kit_views::{progress_indicator, shot_elements::unspoken};
 use bae_gpui_components::{GpuiProgressRing, PROGRESS_RING_SIDE};
 use gpui::{
     div, px, AnyElement, App, AppContext, Context, Div, Entity, IntoElement, ParentElement,
@@ -71,7 +71,8 @@ impl RowSave {
         div()
             .relative()
             .flex_none()
-            .child(length.invisible())
+            // The hidden length keeps its width, and a screen reader hears nothing of it.
+            .child(unspoken(length.invisible()))
             .child(
                 TextDirection::translated(strings)
                     .inset_trailing(div().absolute().top_0().bottom_0(), px(0.))

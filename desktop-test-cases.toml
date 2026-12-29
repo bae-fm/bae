@@ -635,6 +635,12 @@ reason = "Save is off while another name is blank on iOS, Windows and Linux alon
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/library_kit_app_tests/library_kit_app_tests/mac_track_row_save_tests.rs::a_screen_reader_hears_saving_in_place_of_an_album_rows_length",
+]
+reason = "GPUI gives a screen reader the words of an element that it does not draw, so the app silences the hidden length itself. SwiftUI hides the length from a screen reader with one modifier, which the Mac's test of a row on screen reads."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_subscription_ownership_tests.rs::desktop_session_locale_precedes_library_reads",
 ]
 reason = "On Windows and Linux bae sets the language before it opens the library's reads, and the Mac app sets it as its reads start."

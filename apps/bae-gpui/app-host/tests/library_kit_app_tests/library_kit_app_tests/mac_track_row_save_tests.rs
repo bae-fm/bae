@@ -1,17 +1,28 @@
-use bae_gpui_album_tracks::{GpuiTrackRow, TrackRowLift, TrackRowListed, TrackSaves};
+use std::rc::Rc;
+
+use bae_gpui_album_tracks::{
+    GpuiTrackRow, TrackLeadActions, TrackRowLift, TrackRowListed, TrackSaves,
+};
 use bae_gpui_app_host::painted_scene::{Painted, Painter};
+use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiWindowTheme},
     BridgeDurationClock, BridgeListedTrack, BridgeTrackDisplay, BridgeTrackRating, ShareChange,
 };
 use bae_gpui_bae_kit_store::LatestStream;
-use bae_gpui_fake_core::{FakeStream, OwedAnswers};
+use bae_gpui_bae_kit_views::focus;
+use bae_gpui_fake_core::{FakeBridgeHost, FakeStream, OwedAnswers};
 use gpui::{
     div, point, px, size, AppContext, Background, Context, IntoElement, ParentElement, Render,
-    Styled, Window,
+    Styled, TestAppContext, Window,
 };
 
-use crate::{stage::theme, test_strings::english};
+use super::{track, Asked};
+use crate::{
+    stage::{close, stage, theme},
+    test_strings::english,
+    FakeApp,
+};
 
 /// A listed row of the track "track", which follows `saves`.
 struct SavingRow {
@@ -126,4 +137,60 @@ fn a_row_on_screen_shows_the_ring_while_its_track_is_saved() {
     assert!(saving.sprites.len() < resting.sprites.len(), "the length's words leave");
 
     assert_eq!(tell(None), resting);
+}
+
+/// The words of each node a screen reader reads in `window`, in order.
+fn heard(window: &mut HarnessWindow) -> Vec<String> {
+    window
+        .read_aria()
+        .iter()
+        .filter_map(|node| node["value"].as_str().or_else(|| node["label"].as_str()))
+        .map(str::to_string)
+        .collect()
+}
+
+/// A screen reader reads an album row's pieces as one group, with *Saving* once in place of the
+/// length while the track is saved, and the length again after it.
+#[gpui::test]
+async fn a_screen_reader_hears_saving_in_place_of_an_album_rows_length(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let line = OwedAnswers::default();
+    let shares = LatestStream::default();
+    let source = FakeStream::new(&line, "feed_track_save_shares");
+    let _feed =
+        app.cx.update(|cx| shares.fed_shares(source.clone(), |error, _| panic!("{error}"), cx));
+    let theme_entity = app.cx.update(|cx| GpuiWindowTheme::fixed(theme(), cx));
+    let saves = TrackSaves { shares: shares.clone(), theme: theme_entity };
+    let album_track = track("Track Title 1", "1", None);
+    let asked = Asked::default();
+    let mut window = stage(&app, move |window, cx| {
+        let actions = TrackLeadActions {
+            focus: focus::kept_focus("row", window, cx),
+            on_play: Rc::new(asked.press("play")),
+            on_pause: Rc::new(asked.press("pause")),
+            on_resume: Rc::new(asked.press("resume")),
+        };
+        let strings = english();
+        let row = GpuiTrackRow::album("row", &album_track, px(22.), actions, &saves, &strings)
+            .album_element(theme(), &strings, window, cx);
+        div().w(px(840.)).h(px(52.)).child(row).into_any_element()
+    })
+    .await;
+    window.activate_accessibility();
+    app.cx.run_until_parked();
+    let resting = ["1", "Track Title 1", "5:03"];
+    assert_eq!(heard(&mut window), resting);
+
+    let tell = |value: Option<f64>, window: &mut HarnessWindow| {
+        source.owe(Ok(vec![ShareChange { key: b"track-1".to_vec(), value }]));
+        app.cx.run_until_parked();
+        assert!(line.hand_on_next(), "the share is handed on");
+        app.cx.run_until_parked();
+        heard(window)
+    };
+    assert_eq!(tell(Some(0.25), &mut window), ["1", "Track Title 1", "Saving"]);
+    assert_eq!(tell(Some(0.5), &mut window), ["1", "Track Title 1", "Saving"]);
+    assert_eq!(tell(None, &mut window), resting);
+    close(window);
+    app.finish();
 }
