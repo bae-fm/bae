@@ -2064,6 +2064,12 @@ reason = "AppKit gives a Mac window's screen, its place and the end of a resize,
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/test-support/src/logged.rs::tests::keeps_a_line_whose_code_a_thread_with_no_subscriber_reached_first",
+]
+reason = "Rust's tracing keeps for the whole process whether a line of code logs, from the answer of the first thread to reach it, and the Mac's loggers look for a test's capture on each call."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageSaveTests.swift::aRowBeingSavedTakesItsClicks",
 ]
 reason = "The Mac's ring is a native view over the row, which could take the row's clicks. GPUI paints the ring, and no click can land on it."
