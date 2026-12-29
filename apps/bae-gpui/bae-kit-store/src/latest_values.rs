@@ -806,6 +806,12 @@ impl<V: Clone + PartialEq + 'static> LatestSource<V> {
         Rc::ptr_eq(&self.stream.0, &other.stream.0) && self.key == other.key
     }
 
+    /// Whether the key holds a value now, never what: a view that words whether a leaf following
+    /// the key shows one reads this as it draws.
+    pub fn holds_value(&self) -> bool {
+        self.stream.0.borrow().get(&self.key).is_some_and(|key| key.value.is_some())
+    }
+
     /// Attach a leaf and return what the key holds so it can present it immediately. `receive`
     /// hears each value the stream pushes after that.
     pub fn follow(

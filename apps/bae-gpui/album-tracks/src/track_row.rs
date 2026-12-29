@@ -217,7 +217,7 @@ impl GpuiTrackRow {
     }
 
     /// The row's name for a screen reader that reads it as one control: its title,
-    /// the line under it, its length and its rating.
+    /// the line under it, its length, or *Saving* while the track is saved, and its rating.
     pub fn spoken_name(&self, strings: &Strings) -> SharedString {
         let rating = match self.rating {
             BridgeTrackRating::Stars { mine: Some(mine) } => {
@@ -228,8 +228,14 @@ impl GpuiTrackRow {
             | BridgeTrackRating::Stars { mine: None }
             | BridgeTrackRating::Heart { hearted: false } => None,
         };
-        let words =
-            [Some(&self.title), self.subtitle.as_ref(), Some(&self.duration), rating.as_ref()];
+        // While the track is saved, the row shows a ring in its length's place.
+        let saving: Option<SharedString> = self
+            .save
+            .as_ref()
+            .is_some_and(RowSaveSource::runs)
+            .then(|| text!(strings, Localizable, "Saving").into_owned().into());
+        let length = saving.as_ref().unwrap_or(&self.duration);
+        let words = [Some(&self.title), self.subtitle.as_ref(), Some(length), rating.as_ref()];
         spoken_row_name(words, strings)
     }
 
@@ -428,7 +434,7 @@ impl GpuiTrackRow {
             .text_align(direction.text_end())
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY));
         let duration = match save {
-            Some(save) => RowSave::place(save, duration, strings, window, cx),
+            Some(save) => RowSave::place(save, duration, one_control, strings, window, cx),
             None => duration.into_any_element(),
         };
         // The button keeps its place while hidden, so the pointer entering never

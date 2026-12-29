@@ -1,4 +1,4 @@
-use std::rc::Rc;
+use std::{rc::Rc, time::Duration};
 
 use bae_gpui_album_tracks::{
     GpuiTrackRow, TrackLeadActions, TrackRowLift, TrackRowListed, TrackSaves,
@@ -7,7 +7,8 @@ use bae_gpui_app_host::painted_scene::{Painted, Painter};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiWindowTheme},
-    BridgeDurationClock, BridgeListedTrack, BridgeTrackDisplay, BridgeTrackRating, ShareChange,
+    BridgeDurationClock, BridgeListedTrack, BridgeSearchResults, BridgeTrackDisplay,
+    BridgeTrackRating, BridgeTrackRow, ShareChange,
 };
 use bae_gpui_bae_kit_store::LatestStream;
 use bae_gpui_bae_kit_views::focus;
@@ -24,6 +25,24 @@ use crate::{
     FakeApp,
 };
 
+/// The track "track", of 3:30.
+fn listed_track() -> BridgeListedTrack {
+    BridgeListedTrack {
+        track_id: "track".into(),
+        display: BridgeTrackDisplay {
+            title: "Track Title 1".into(),
+            artist_line: None,
+            album_id: "album".into(),
+            release_id: "release".into(),
+            album_title: "Album Title A".into(),
+            cover_image: None,
+        },
+        duration_clock: BridgeDurationClock::of_length(210_000),
+        duration_ms: 210_000,
+        rating: BridgeTrackRating::Hidden,
+    }
+}
+
 /// A listed row of the track "track", which follows `saves`.
 struct SavingRow {
     saves: TrackSaves,
@@ -31,20 +50,7 @@ struct SavingRow {
 
 impl Render for SavingRow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let track = BridgeListedTrack {
-            track_id: "track".into(),
-            display: BridgeTrackDisplay {
-                title: "Track Title 1".into(),
-                artist_line: None,
-                album_id: "album".into(),
-                release_id: "release".into(),
-                album_title: "Album Title A".into(),
-                cover_image: None,
-            },
-            duration_clock: BridgeDurationClock::of_length(210_000),
-            duration_ms: 210_000,
-            rating: BridgeTrackRating::Hidden,
-        };
+        let track = listed_track();
         let listed =
             TrackRowListed { who: None, lift: TrackRowLift::Resting, bleed: false, remove: None };
         let strings = english();
@@ -192,5 +198,48 @@ async fn a_screen_reader_hears_saving_in_place_of_an_album_rows_length(_cx: &mut
     assert_eq!(tell(Some(0.5), &mut window), ["1", "Track Title 1", "Saving"]);
     assert_eq!(tell(None, &mut window), resting);
     close(window);
+    app.finish();
+}
+
+/// A search row reads as one button, whose name says *Saving* once in place of the length while
+/// the track is saved, and the length again after it.
+#[gpui::test]
+async fn a_screen_reader_hears_saving_in_place_of_a_search_rows_length(_cx: &mut TestAppContext) {
+    let mut app = FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
+    app.settle().expect("the library opens");
+    app.window.visual.simulate_keystrokes("/");
+    app.window.type_text("t");
+    app.cx.executor().advance_clock(Duration::from_millis(300));
+    app.cx.run_until_parked();
+    let library = app.host.opened_library();
+    let mut found = BridgeSearchResults {
+        tracks: vec![BridgeTrackRow { track: listed_track(), current: None }],
+        found: true,
+        ..Default::default()
+    };
+    found.section_counts.tracks = 1;
+    library.search().answer("t", 1, found);
+    app.settle().expect("the results show");
+    app.window.activate_accessibility();
+    app.settle().expect("the window settles");
+
+    // Each word that says the row's length or that its track is saved, anywhere in the window.
+    let lengths = |app: &mut FakeApp| {
+        let mut words = heard(&mut app.window);
+        words.retain(|words| words.contains("3:30") || words.contains("Saving"));
+        words
+    };
+    let resting = ["Track Title 1, Album Title A, 3:30"];
+    assert_eq!(lengths(&mut app), resting);
+
+    let tell = |app: &mut FakeApp, value: Option<f64>| {
+        let change = ShareChange { key: b"track".to_vec(), value };
+        library.desktop().track_save_shares().owe(Ok(vec![change]));
+        app.settle().expect("the share arrives");
+    };
+    tell(&mut app, Some(0.25));
+    assert_eq!(lengths(&mut app), ["Track Title 1, Album Title A, Saving"]);
+    tell(&mut app, None);
+    assert_eq!(lengths(&mut app), resting);
     app.finish();
 }

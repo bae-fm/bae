@@ -635,6 +635,12 @@ reason = "Save is off while another name is blank on iOS, Windows and Linux alon
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/library_kit_app_tests/library_kit_app_tests/mac_track_row_save_tests.rs::a_screen_reader_hears_saving_in_place_of_a_search_rows_length",
+]
+reason = "The Mac's test of a search row's name is in the test of its clicks, which the Mac needs because its ring is a native view over the row. GPUI paints the ring, and no click can land on it."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/library_kit_app_tests/library_kit_app_tests/mac_track_row_save_tests.rs::a_screen_reader_hears_saving_in_place_of_an_album_rows_length",
 ]
 reason = "GPUI gives a screen reader the words of an element that it does not draw, so the app silences the hidden length itself. SwiftUI hides the length from a screen reader with one modifier, which the Mac's test of a row on screen reads."

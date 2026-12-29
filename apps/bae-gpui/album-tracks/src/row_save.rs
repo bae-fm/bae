@@ -36,6 +36,14 @@ pub struct RowSaveSource {
     theme: Entity<GpuiWindowTheme>,
 }
 
+impl RowSaveSource {
+    /// Whether the track's save runs now. A row that [`RowSave::place`] draws draws again as
+    /// the answer changes.
+    pub(crate) fn runs(&self) -> bool {
+        self.share.holds_value()
+    }
+}
+
 /// Whether the track a row shows is being saved, kept while the row is drawn. It redraws the row
 /// as a save starts or ends; while one runs, its ring draws each share between.
 pub(crate) struct RowSave {
@@ -47,10 +55,12 @@ pub(crate) struct RowSave {
 
 impl RowSave {
     /// The row's `length`, or the ring in its place and width while the track of `save` is
-    /// saved, so that nothing in the row moves.
+    /// saved, so that nothing in the row moves. In a row that reads as `one_control`, whose
+    /// name says that the track is being saved, the ring says nothing of its own.
     pub(crate) fn place(
         save: RowSaveSource,
         length: Div,
+        one_control: bool,
         strings: &Strings,
         window: &mut Window,
         cx: &mut App,
@@ -66,8 +76,12 @@ impl RowSave {
             return length.into_any_element();
         };
         let ring = ring.cached(StyleRefinement::default().size(PROGRESS_RING_SIDE));
-        let label = text!(strings, Localizable, "Saving").into_owned().into();
-        let ring = progress_indicator("track-save-ring", label, None, ring, cx);
+        let ring = if one_control {
+            ring.into_any_element()
+        } else {
+            let label = text!(strings, Localizable, "Saving").into_owned().into();
+            progress_indicator("track-save-ring", label, None, ring, cx)
+        };
         div()
             .relative()
             .flex_none()
