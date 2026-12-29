@@ -25,8 +25,9 @@ import fm.bae.fastvalues.LatestSource
 
 /**
  * The progress ring, as far across as the spinner beside small text is: it shows [content] in the accent over a
- * hairline. A followed share reaches the ring from its stream, so arriving bytes recompose nothing. [onStage] draws it
- * in the dark colours, on the gallery's stage, which stays dark in both appearances.
+ * hairline. A followed share reaches the ring from its stream, so arriving bytes recompose nothing while the ring
+ * fills; a change between turning and filling recomposes the arc alone. [onStage] draws the ring in the dark colours,
+ * on the gallery's stage, which stays dark in both appearances.
  */
 @Composable
 fun AndroidProgressRing(
@@ -35,7 +36,7 @@ fun AndroidProgressRing(
     onStage: Boolean = false,
 ) {
     val colors = if (onStage) stageColors() else MaterialTheme.colorScheme
-    val state = remember { RingState() }
+    val state = remember { RingState(content) }
     SideEffect { state.show(content) }
     ProgressRingLayers(state, colors.primary, colors.outlineVariant, modifier.countsLayout("AndroidProgressRing"))
 }
@@ -50,8 +51,8 @@ private fun stageColors(): ColorScheme {
 /**
  * The ring of a long call's steps: [idle] until the call runs a step, then a ring in its place that fills to the
  * step's [fraction] done and turns for a step that counts nothing (null). The ring shows each value [steps] hands it,
- * gliding within a step, which [stepKey] names; only a step starting or ending recomposes. With no call to follow,
- * [idle] alone.
+ * gliding within a step, which [stepKey] names. A step starting or ending recomposes, a change between turning and
+ * filling recomposes the arc alone, and a new share recomposes nothing. With no call to follow, [idle] alone.
  */
 @Composable
 fun <Step : Any> AndroidStepRing(

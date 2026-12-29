@@ -1,48 +1,36 @@
 package fm.bae.app.ui.components
 
-import android.content.Context
-import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.semantics
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
+import androidx.compose.ui.viewinterop.AndroidView
+import fm.bae.app.LocalBugReports
 import fm.bae.app.ui.appearance.ThemeIcon
-import fm.bae.app.ui.appearance.observeAndroidAnimatorScale
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.app.ui.work.countsOnSizeChanged
 import fm.bae.fastvalues.FastValueArrival
 import fm.bae.fastvalues.LatestSource
 import fm.bae.fastvalues.PixelGlide
 import fm.bae.fastvalues.ValueFollowing
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.PI
 import kotlin.math.floor
 
@@ -55,19 +43,11 @@ private const val RADIUS = 6.25f
 /** The stroke's width, in the box. */
 private const val STROKE = 1.75f
 
-/** Degrees in a whole circle, in half of one and in a quarter, and where the top and the bottom are on a canvas. */
+/** Degrees in a whole circle and in half of one, and where the top and the bottom are on a canvas. */
 private const val WHOLE = 360f
 private const val HALF = 180f
-private const val QUARTER = 90f
 private const val TOP = -90f
 private const val BOTTOM = 90f
-
-/** How long the arc takes to turn once, at an animator scale of one. */
-private const val TURN_MILLIS = 800f
-
-/** With the system's animations off, the arc turns a step this often, a whole turn in [STEPS] steps. */
-private const val STEP_MILLIS = 300L
-private const val STEPS = 8
 
 /** What a progress ring shows. */
 sealed interface RingShare {
@@ -90,12 +70,24 @@ sealed interface RingShare {
     data object Turning : RingShare
 }
 
+/** Whether the arc is out in a ring that first shows this content. */
+private val RingShare.startsTurning: Boolean
+    get() =
+        when (this) {
+            is RingShare.Followed -> turnsWithoutShare && !source.holdsValue
+            is RingShare.Fixed -> false
+            RingShare.Turning -> true
+        }
+
 /**
- * What one ring shows, which its layers read as they move: a stream hands it each share, and no composable reads any
- * of it in composition. A stream's new share glides the stroke's end, which moves the layers only when the end reaches
- * a new pixel.
+ * What one ring shows, which its layers read as they move: a stream hands it each share, and no composable reads the
+ * share in composition. A stream's new share glides the stroke's end, which moves the layers only when the end reaches
+ * a new pixel. A ring made for the content [first] knows from its first composition whether its arc is out, so the arc
+ * is there with the track.
  */
-class RingState {
+class RingState(
+    first: RingShare? = null,
+) {
     private val following = ValueFollowing<Double> { share, arrival -> draw(share, arrival) }
 
     /** The stroke's end, in pixels along the circle from the top, which a pushed share glides. */
@@ -110,16 +102,12 @@ class RingState {
         private set
 
     /** Whether the arc is out in place of the stroke. */
-    var isTurning by mutableStateOf(false)
+    var isTurning by mutableStateOf(first?.startsTurning == true)
         private set
 
     /** How far around the circle the stroke ends, in degrees from the top. */
     var sweep by mutableFloatStateOf(0f)
         private set
-
-    /** How far the turning arc has turned, in degrees. */
-    var turn by mutableFloatStateOf(0f)
-        internal set
 
     /** Shows [content], following its stream when it has one. */
     internal fun show(content: RingShare) {
@@ -191,13 +179,16 @@ class RingState {
 val RingStateKey = SemanticsPropertyKey<RingState>("RingState")
 
 /**
- * The layers of a progress ring that shows [state]: a hairline track and, over it, an accent stroke with round ends
- * that fills clockwise from the top as far as a share, or an arc of a quarter that turns. The stroke is two half rings
- * and a dot at each end. Each part is drawn once into a layer of its own, and a new share or the turn rotates or hides
- * the layers, a half ring into the half of the box that clips it, so nothing is composed, laid out or drawn again. No
- * part is an Android View: Compose places an `AndroidView` again in each frame that moves it, so a ring on a sliding
- * page or a scrolling row would lay the window out in each frame. With the system's animations off the arc advances in
- * eight steps over 2.4 seconds. It is decoration to a screen reader: what surrounds it names what it stands for.
+ * A progress ring that shows [state]: a hairline track and, over it, an accent stroke with round ends that fills
+ * clockwise from the top as far as a share, or an arc of a quarter that turns. The stroke is two half rings and a dot
+ * at each end. The track and each part of the stroke are drawn once into a layer of their own, and a new share of a
+ * ring that fills rotates or hides the layers, a half ring into the half of the box that clips it, so nothing is
+ * composed, laid out or drawn again. A ring that fills contains no Android View: Compose places an `AndroidView` again
+ * in each frame that moves it, so the ring would lay the window out in each frame of a sliding page or a scrolling row.
+ * The turning arc is one
+ * ([ProgressRingArcView]), which the ring contains only while the arc is out: the render thread plays its drawing only
+ * in a View, and the arc can turn for as long as a transfer runs, where a slide or a scroll is brief. The ring is
+ * decoration to a screen reader: what surrounds it names what it stands for.
  */
 @Composable
 internal fun ProgressRingLayers(
@@ -206,13 +197,7 @@ internal fun ProgressRingLayers(
     hairline: Color,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(state) { onDispose { state.stop() } }
-    // A stopped activity pauses Compose's frame clock and no `delay`, so the turn runs only while it is started.
-    LaunchedEffect(state, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { state.turnWhileAsked(context) }
-    }
     Box(
         modifier =
             modifier
@@ -244,14 +229,24 @@ internal fun ProgressRingLayers(
         }
         Spacer(Modifier.matchParentSize().ringPart(shows = drawn) { topDot(accent) })
         Spacer(Modifier.matchParentSize().ringPart(angle = { state.sweep }, shows = drawn) { topDot(accent) })
-        Spacer(
-            Modifier
-                .matchParentSize()
-                .ringPart(angle = { state.turn }, shows = { state.isTurning }) {
-                    arc(accent, TOP, QUARTER, StrokeCap.Round)
-                },
-        )
+        TurningArc(state, accent, Modifier.matchParentSize())
     }
+}
+
+/** The arc of [state]'s ring, in a View while it is out. */
+@Composable
+private fun TurningArc(
+    state: RingState,
+    accent: Color,
+    modifier: Modifier = Modifier,
+) {
+    if (!state.isTurning) return
+    val bugs = LocalBugReports.current
+    AndroidView(
+        modifier = modifier.countsLayout("TurningArc"),
+        factory = { context -> ProgressRingArcView(context, bugs) },
+        update = { arc -> arc.setLayers(listOf(LoopingVectorView.Layer(tint = accent.toArgb()))) },
+    )
 }
 
 /** One part of the ring in a layer of its own, which [angle] turns and [shows] shows without drawing it again. */
@@ -278,12 +273,11 @@ private fun DrawScope.unit(): Float = size.minDimension / BOX
 
 private fun DrawScope.track(color: Color) = drawCircle(color, radius = RADIUS * unit(), style = Stroke(STROKE * unit()))
 
-/** The stroke's arc from [start] over [sweep] degrees, with its ends as [cap] draws them. */
+/** The stroke's arc from [start] over [sweep] degrees. */
 private fun DrawScope.arc(
     color: Color,
     start: Float,
     sweep: Float,
-    cap: StrokeCap = StrokeCap.Butt,
 ) {
     val radius = RADIUS * unit()
     drawArc(
@@ -293,43 +287,10 @@ private fun DrawScope.arc(
         useCenter = false,
         topLeft = center - Offset(radius, radius),
         size = Size(radius * 2, radius * 2),
-        style = Stroke(STROKE * unit(), cap = cap),
+        style = Stroke(STROKE * unit()),
     )
 }
 
 /** The round end of a stroke, at the top. */
 private fun DrawScope.topDot(color: Color) =
     drawCircle(color, radius = STROKE * unit() / 2f, center = center - Offset(0f, RADIUS * unit()))
-
-/**
- * Turns the arc while it is out, at the speed the system's animator scale sets, and in steps while the scale is zero.
- * A turn takes a frame callback on each frame, which moves one layer. An `AnimatedVectorDrawable`, which the render
- * thread plays with none, plays only in a View.
- */
-private suspend fun RingState.turnWhileAsked(context: Context) {
-    snapshotFlow { isTurning }.collectLatest { turning ->
-        turn = 0f
-        if (!turning) return@collectLatest
-        animatorScales(context).collectLatest { scale ->
-            turn = 0f
-            if (scale > 0f) {
-                val start = withInfiniteAnimationFrameMillis { it }
-                while (true) {
-                    withInfiniteAnimationFrameMillis { turn = (it - start) / (TURN_MILLIS * scale) % 1f * WHOLE }
-                }
-            } else {
-                while (true) {
-                    delay(STEP_MILLIS)
-                    turn = (turn + WHOLE / STEPS) % WHOLE
-                }
-            }
-        }
-    }
-}
-
-/** The system's animator scale, now and as it changes. */
-private fun animatorScales(context: Context): Flow<Float> =
-    callbackFlow {
-        val stop = observeAndroidAnimatorScale(context) { trySend(it) }
-        awaitClose { stop() }
-    }

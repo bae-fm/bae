@@ -9,6 +9,8 @@ internal object AlbumDetailBudgets {
         "the heart shows the person's choice at once and runs again as the saved rating answers with who hearts the album"
     private const val RING_MOVES = "the thumbnail that gains the ring and the one that loses it each run"
     private const val QUESTION_THEN_ANSWER = "the question closes at once and the line shows as the unpin answers"
+    private const val ARC_SLIDES =
+        "Compose places the arc's AndroidView on the gallery's loading page again in each frame of that page's slide"
 
     val exceptions: List<WorkBudgets.Exception> =
         listOf(
@@ -60,7 +62,7 @@ internal object AlbumDetailBudgets {
             WorkBudgets.FrameException(Interaction.OPEN_RELEASE_SHEET, 32, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_TRACK_CREDITS, 36, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_TRACK_MENU, 3, MEASURED),
-            WorkBudgets.FrameException(Interaction.PICK_GALLERY_THUMBNAIL, 4, MEASURED),
+            WorkBudgets.FrameException(Interaction.PICK_GALLERY_THUMBNAIL, 16, ARC_SLIDES),
             WorkBudgets.FrameException(Interaction.PLAY_ALBUM_NEXT, 4, MEASURED),
             WorkBudgets.FrameException(Interaction.PLAY_TRACK_FROM_MENU, 5, MENU_THEN_PLAYING_BAR_SNACKBAR_AND_ROWS),
             WorkBudgets.FrameException(Interaction.PLAY_TRACK_NEXT, 4, MEASURED),
@@ -70,6 +72,7 @@ internal object AlbumDetailBudgets {
                 2,
                 DIALOG_THEN_THE_LIST_BEHIND_IT,
             ),
+            WorkBudgets.FrameException(Interaction.SWIPE_GALLERY_PICTURE, 16, ARC_SLIDES),
             WorkBudgets.FrameException(Interaction.SHUFFLE_ALBUM, 5, MENU_THEN_PLAYING_BAR_SNACKBAR_AND_ROWS),
             WorkBudgets.FrameException(Interaction.UNHEART_ALBUM, 4, MEASURED),
         )

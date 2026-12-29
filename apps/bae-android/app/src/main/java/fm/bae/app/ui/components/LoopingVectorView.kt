@@ -54,6 +54,7 @@ open class LoopingVectorView(
     private var shown = false
     private var stopObserving: (() -> Unit)? = null
     private var scale = 0f
+    private var still = false
     private val recheck = Runnable { start() }
 
     /** When the view began waiting for the process's animator scale, on the uptime clock, or null when it waits not. */
@@ -96,13 +97,28 @@ open class LoopingVectorView(
             stopObserving = null
             onScale(0f)
         }
+        tellStill()
     }
 
     private fun onScale(next: Float) {
         if (scale == next) return
         scale = next
         restart()
+        tellStill()
     }
+
+    private fun tellStill() {
+        val next = shown && scale == 0f
+        if (still == next) return
+        still = next
+        onStill(next)
+    }
+
+    /**
+     * Hears each change of whether the view is shown while the system's animations are off ([still]), when the
+     * drawing rests, for a drawing that moves some other way then.
+     */
+    protected open fun onStill(still: Boolean) = Unit
 
     /**
      * Puts new copies of the drawing in place, at rest, and starts them when the scale is above zero. A drawing reads
