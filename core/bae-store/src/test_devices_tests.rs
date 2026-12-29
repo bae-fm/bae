@@ -62,3 +62,16 @@ fn the_cycle_record_says_what_sync_did_and_is_doing() {
         assert!(closed.starts_with("coven's database can't be read: "), "{closed}");
     });
 }
+
+/// A failed read is no pass's end, and neither is the unchanged row the query
+/// gives after it: only a row that differs from the last one read is.
+#[test]
+fn a_row_read_again_after_a_failed_read_ends_no_pass() {
+    let mut heard = Heard::new((None, None));
+    heard.hear(Err(crate::DbError::unreadable("the sync status".to_string(), "a failed read")));
+    assert!(heard.unread.is_some());
+    heard.hear(Ok((None, None)));
+    assert_eq!((heard.ended.as_deref(), heard.unread.as_deref()), (None, None));
+    heard.hear(Ok((Some(coven::LastPass::Synced), Some(1))));
+    assert_eq!(heard.ended.as_deref(), Some("synced, last synced at Some(1)"));
+}

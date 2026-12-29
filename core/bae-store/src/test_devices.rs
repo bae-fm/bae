@@ -191,13 +191,40 @@ pub struct SyncCycles {
     _watcher: tokio::task::JoinHandle<()>,
 }
 
+/// The sync status row's last pass and last synced time.
+type PassEnds = (Option<coven::LastPass>, Option<i64>);
+
 /// What a [`SyncCycles`] has heard since it began.
-#[derive(Default)]
 struct Heard {
+    /// The row as the last read that succeeded gave it.
+    row: PassEnds,
     /// How the latest pass to end ended.
     ended: Option<String>,
-    /// Why the latest read of how passes end failed, until one succeeds.
+    /// Why the latest read of the row failed, until one succeeds.
     unread: Option<String>,
+}
+
+impl Heard {
+    /// Nothing heard, over `row` as the record begins.
+    fn new(row: PassEnds) -> Self {
+        Self { row, ended: None, unread: None }
+    }
+
+    /// Take one result of the live query of the row. After a failed read the
+    /// query gives the next row even when the row has not changed, which is no
+    /// pass's end.
+    fn hear(&mut self, read: Result<PassEnds, crate::DbError>) {
+        match read {
+            Ok(row) => {
+                if row != self.row {
+                    self.ended = Some(end_text(&row));
+                    self.row = row;
+                }
+                self.unread = None;
+            }
+            Err(error) => self.unread = Some(error.to_string()),
+        }
+    }
 }
 
 impl SyncCycles {
@@ -210,22 +237,18 @@ impl SyncCycles {
             .await
             .expect("the live query of the last pass is open")
             .expect("read how the last pass ended");
-        let (record, heard) = tokio::sync::watch::channel(Heard::default());
+        let began = end_text(&standing);
+        let (record, heard) = tokio::sync::watch::channel(Heard::new(standing));
         #[expect(
             clippy::disallowed_methods,
             reason = "test support: the watcher ends with its test"
         )]
         let watcher = tokio::spawn(async move {
-            // The query gives no result equal to the last one, so each is a
-            // change of the row or a failed read, until the query ends.
             while let Some(read) = ends.next_inline().await {
-                record.send_modify(|heard| match read {
-                    Ok(end) => *heard = Heard { ended: Some(end_text(&end)), unread: None },
-                    Err(error) => heard.unread = Some(error.to_string()),
-                });
+                record.send_modify(|heard| heard.hear(read));
             }
         });
-        Self { store: store.clone(), heard, standing: end_text(&standing), _watcher: watcher }
+        Self { store: store.clone(), heard, standing: began, _watcher: watcher }
     }
 
     /// How the latest pass to end ended, and whether a pass is running or
