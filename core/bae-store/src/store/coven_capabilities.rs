@@ -66,6 +66,12 @@ impl Store {
         self.reported(self.inner.handle.pending().await).map_err(DbError::from)
     }
 
+    /// Whether a sync pass is owed or running.
+    #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
+    pub(crate) fn sync_pass_owed(&self) -> bool {
+        self.inner.handle.sync_pass_owed()
+    }
+
     pub fn set_transfer_limits(&self, limits: coven::TransferLimits) {
         self.inner.handle.set_transfer_limits(limits)
     }

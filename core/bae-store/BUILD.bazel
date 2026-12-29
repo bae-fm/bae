@@ -369,6 +369,7 @@ rust_library(
         "//bazel/config:dev": [
             "//core/bae-util:bae-util",
             "@crates//:coven-0.1.0",
+            "@crates//:futures-util-0.3.34",
             "@crates//:hex-0.4.3",
             "@crates//:regex-1.13.2",
             "@crates//:rusqlite-0.42.0",
@@ -385,6 +386,7 @@ rust_library(
         "//bazel/config:dev_baeium": [
             "//core/bae-util:bae-util",
             "@crates//:coven-0.1.0",
+            "@crates//:futures-util-0.3.34",
             "@crates//:hex-0.4.3",
             "@crates//:regex-1.13.2",
             "@crates//:rusqlite-0.42.0",
@@ -401,6 +403,7 @@ rust_library(
         "//bazel/config:dev_linux": [
             "//core/bae-util:bae-util",
             "@crates//:coven-0.1.0",
+            "@crates//:futures-util-0.3.34",
             "@crates//:hex-0.4.3",
             "@crates//:regex-1.13.2",
             "@crates//:rusqlite-0.42.0",
@@ -430,6 +433,7 @@ rust_library(
         "//bazel/config:dev_windows": [
             "//core/bae-util:bae-util",
             "@crates//:coven-0.1.0",
+            "@crates//:futures-util-0.3.34",
             "@crates//:hex-0.4.3",
             "@crates//:regex-1.13.2",
             "@crates//:rusqlite-0.42.0",
@@ -446,6 +450,7 @@ rust_library(
         "//bazel/config:dev_windows_baeium": [
             "//core/bae-util:bae-util",
             "@crates//:coven-0.1.0",
+            "@crates//:futures-util-0.3.34",
             "@crates//:hex-0.4.3",
             "@crates//:regex-1.13.2",
             "@crates//:rusqlite-0.42.0",
@@ -709,6 +714,7 @@ rust_library(
         "//bazel/config:app_lint": [
             "//core/bae-util:bae-util",
             "@crates//:coven-0.1.0",
+            "@crates//:futures-util-0.3.34",
             "@crates//:hex-0.4.3",
             "@crates//:regex-1.13.2",
             "@crates//:rusqlite-0.42.0",
@@ -766,6 +772,7 @@ rust_test(
         "//bazel/config:dev": [
             "//core/bae-util:bae-util",
             "@crates//:coven-0.1.0",
+            "@crates//:futures-util-0.3.34",
             "@crates//:regex-1.13.2",
             "@crates//:sha2-0.10.9",
             "@crates//:sqlive-reads-0.1.0",
@@ -775,6 +782,7 @@ rust_test(
         "//bazel/config:dev_baeium": [
             "//core/bae-util:bae-util",
             "@crates//:coven-0.1.0",
+            "@crates//:futures-util-0.3.34",
             "@crates//:regex-1.13.2",
             "@crates//:sha2-0.10.9",
             "@crates//:sqlive-reads-0.1.0",
@@ -784,6 +792,7 @@ rust_test(
         "//bazel/config:dev_linux": [
             "//core/bae-util:bae-util",
             "@crates//:coven-0.1.0",
+            "@crates//:futures-util-0.3.34",
             "@crates//:regex-1.13.2",
             "@crates//:sha2-0.10.9",
             "@crates//:sqlive-reads-0.1.0",
@@ -793,6 +802,7 @@ rust_test(
         "//bazel/config:dev_windows": [
             "//core/bae-util:bae-util",
             "@crates//:coven-0.1.0",
+            "@crates//:futures-util-0.3.34",
             "@crates//:regex-1.13.2",
             "@crates//:sha2-0.10.9",
             "@crates//:sqlive-reads-0.1.0",
@@ -802,6 +812,7 @@ rust_test(
         "//bazel/config:dev_windows_baeium": [
             "//core/bae-util:bae-util",
             "@crates//:coven-0.1.0",
+            "@crates//:futures-util-0.3.34",
             "@crates//:regex-1.13.2",
             "@crates//:sha2-0.10.9",
             "@crates//:sqlive-reads-0.1.0",

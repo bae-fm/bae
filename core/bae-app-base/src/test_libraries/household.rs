@@ -3,6 +3,8 @@
 //! of their own.
 
 use super::own_profile;
+use bae_store::test_devices::{self as stores, SyncCycles};
+use std::future::Future;
 
 /// The diagnostics the household's bootstrap calls report to: none.
 static NO_DIAGNOSTICS: std::sync::LazyLock<bae_diagnostics::Diagnostics> =
@@ -42,6 +44,8 @@ pub struct Household {
     pub storage: std::sync::Arc<coven::MemoryStorage>,
     pub sources: crate::test_libraries::TestSources,
     pub robin: bae_members::profiles::Profile,
+    /// The record of the owner's sync, for a wait on it that panics.
+    owners_sync: SyncCycles,
 }
 
 /// The Dropbox account a household on Dropbox invites.
@@ -96,12 +100,11 @@ impl Household {
                 .unwrap();
             }
         }
-        let robin = own_profile(&bae_members::Profiles::new(
-            bae_store::test_devices::store_under(owner.clone(), sources.clock().clone()),
-            sources.files().clone(),
-        ))
-        .await;
-        Self { _dir: dir, owner, storage, sources, robin }
+        let store = stores::store_under(owner.clone(), sources.clock().clone());
+        let robin =
+            own_profile(&bae_members::Profiles::new(store.clone(), sources.files().clone())).await;
+        let owners_sync = SyncCycles::follow(&store).await;
+        Self { _dir: dir, owner, storage, sources, robin, owners_sync }
     }
 
     /// An invite giving S3 storage's `key`, or the Dropbox guest's account,
@@ -131,13 +134,10 @@ impl Household {
             bae_members::membership::InviteShown::Code { .. }
             | bae_members::membership::InviteShown::Granting => None,
         };
-        let code = crate::followed::query_matching(&mut invites, |invites| {
+        let waiting = crate::followed::query_matching(&mut invites, |invites| {
             invites.iter().any(|invite| granted(invite).is_some())
-        })
-        .await
-        .iter()
-        .find_map(granted)
-        .unwrap();
+        });
+        let code = self.reporting_sync(waiting).await.iter().find_map(granted).unwrap();
         Invited { code, member }
     }
 
@@ -226,13 +226,20 @@ impl Household {
             bae_members::membership::InviteShown::Code { .. }
             | bae_members::membership::InviteShown::Granting => None,
         };
-        crate::followed::query_matching(&mut invites, |invites| {
+        let waiting = crate::followed::query_matching(&mut invites, |invites| {
             invites.iter().any(|invite| deciding(invite).is_some())
-        })
-        .await
-        .iter()
-        .find_map(deciding)
-        .unwrap()
+        });
+        self.reporting_sync(waiting).await.iter().find_map(deciding).unwrap()
+    }
+
+    /// `waiting`, printing what the owner's sync was doing when it panics.
+    async fn reporting_sync<T>(&self, waiting: impl Future<Output = T>) -> T {
+        match stores::catching(waiting).await {
+            Ok(value) => value,
+            Err(panic) => {
+                stores::resume_after_report(panic, &[("the owner", &self.owners_sync)]).await
+            }
+        }
     }
 }
 

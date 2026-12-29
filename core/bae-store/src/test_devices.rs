@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use bae_util::test_channels::HANG_GUARD;
 use coven::Storage;
+use futures_util::FutureExt;
 
 use crate::Store;
 
@@ -180,50 +181,117 @@ pub async fn stop_sync(store: &Store) {
     store.stop_sync().await.unwrap();
 }
 
-/// What the latest sync cycle a device's store completed reported, for as
-/// long as the record lives: what a test that never got where it waited for
-/// names.
+/// What a device's sync did and is doing, for as long as the record lives:
+/// what a test that never got where it waited for names.
 pub struct SyncCycles {
-    last: Arc<std::sync::Mutex<String>>,
+    store: Store,
+    /// How the latest pass to end since the record began ended.
+    latest: tokio::sync::watch::Receiver<Option<String>>,
+    /// How the last pass stood as the record began.
+    standing: String,
     _watcher: tokio::task::JoinHandle<()>,
 }
 
 impl SyncCycles {
-    /// Record the cycles `store` completes from now on: the last pass as
-    /// it stands is no cycle.
-    pub fn follow(store: &Store) -> Self {
-        let last = Arc::new(std::sync::Mutex::new(String::new()));
+    /// Record how each pass of `store` ends once this returns: the last pass
+    /// as it stands is no cycle.
+    pub async fn follow(store: &Store) -> Self {
         let mut ends = pass_ends(store);
-        let recorded = last.clone();
+        let standing = ends
+            .next_inline()
+            .await
+            .expect("the live query of the last pass is open")
+            .expect("read how the last pass ended");
+        let (record, latest) = tokio::sync::watch::channel(None);
         #[expect(
             clippy::disallowed_methods,
             reason = "test support: the watcher ends with its test"
         )]
         let watcher = tokio::spawn(async move {
-            let mut previous = match ends.next_inline().await {
-                Some(Ok(end)) => end,
-                _ => return,
-            };
-            while let Some(Ok(current)) = ends.next_inline().await {
-                if current == previous {
-                    continue;
-                }
-                previous = current.clone();
-                let last = match &current {
-                    (Some(coven::LastPass::Synced), Some(at)) => format!("synced at {at}"),
-                    (Some(coven::LastPass::Failed { error, .. }), _) => format!("failed: {error}"),
-                    _ => continue,
-                };
-                *recorded.lock().expect("cycle record") = last;
+            // The query gives no result equal to the last one, so each is a
+            // change of the row, until the store closes.
+            while let Some(Ok(end)) = ends.next_inline().await {
+                record.send_replace(Some(end_text(&end)));
             }
         });
-        Self { last, _watcher: watcher }
+        Self { store: store.clone(), latest, standing: end_text(&standing), _watcher: watcher }
     }
 
-    /// What the latest completed cycle reported.
-    pub fn last(&self) -> String {
-        self.last.lock().expect("cycle record").clone()
+    /// How the latest pass to end ended, and whether a pass is running or
+    /// owed now: a loop that starts no pass and a pass that never ends read
+    /// differently.
+    pub fn summary(&self) -> String {
+        let ended = match &*self.latest.borrow() {
+            Some(end) => format!("the last pass to end: {end}"),
+            // A pass that ends as the one before it did changes no row.
+            None => format!(
+                "no pass has ended since this record began, unless one ended as the one before \
+                 it: {}",
+                self.standing
+            ),
+        };
+        format!("{ended}; {}", pass_now(&self.store))
     }
+
+    /// [`Self::summary`] with the pending records coven holds now.
+    pub async fn report(&self) -> String {
+        let summary = self.summary();
+        match self.store.pending().await {
+            Ok(pending) => format!("{summary}; pending: {pending:?}"),
+            Err(error) => format!("{summary}; the pending records can't be read: {error}"),
+        }
+    }
+}
+
+/// How the pass that left the sync status row as `end` ended.
+fn end_text((last_pass, last_synced): &(Option<coven::LastPass>, Option<i64>)) -> String {
+    match last_pass {
+        None => "no pass has ended on this device".to_string(),
+        Some(coven::LastPass::Synced) => format!("synced, last synced at {last_synced:?}"),
+        Some(coven::LastPass::Offline { error, .. }) => format!("offline: {error}"),
+        Some(coven::LastPass::Blocked { slot, reason, error }) => {
+            format!("blocked at {slot:?}: {reason:?}, {error:?}")
+        }
+        Some(coven::LastPass::Failed { error, .. }) => format!("failed: {error}"),
+    }
+}
+
+/// Whether a pass of `store` is running or owed, which coven tells a build
+/// with debug assertions. The attempt that connects before a loop runs is no
+/// pass.
+fn pass_now(store: &Store) -> &'static str {
+    #[cfg(debug_assertions)]
+    {
+        if store.sync_pass_owed() {
+            "a pass is running or owed now"
+        } else {
+            "no pass is running or owed now"
+        }
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        let _ = store;
+        "this build can't tell whether a pass is running or owed"
+    }
+}
+
+/// Run `running`, catching its panic, so that what sync was doing can print
+/// before the panic goes on ([`resume_after_report`]).
+pub async fn catching<T>(running: impl std::future::Future<Output = T>) -> std::thread::Result<T> {
+    std::panic::AssertUnwindSafe(running).catch_unwind().await
+}
+
+/// Print what the sync of each of `devices`, named, did and is doing, then let
+/// `panic` go on.
+pub async fn resume_after_report(
+    panic: Box<dyn std::any::Any + Send>,
+    devices: &[(&str, &SyncCycles)],
+) -> ! {
+    for (device, cycles) in devices {
+        let report = cycles.report().await;
+        eprintln!("The sync of {device}: {report}");
+    }
+    std::panic::resume_unwind(panic)
 }
 
 /// Ask `store` for a pass and wait for the pass that answers it: one that
@@ -249,7 +317,7 @@ where
     })
     .await;
     if reached.is_err() {
-        panic!("{what} never came. The last cycle: {}", cycles.last());
+        panic!("{what} never came. Sync: {}", cycles.summary());
     }
 }
 
@@ -300,10 +368,10 @@ pub async fn settle<F, Fut>(
              B held {:?} with {} unsent writes after {}",
             a.pending().await.unwrap(),
             a.unsent_writes_for_test().await.unwrap(),
-            a_cycles.last(),
+            a_cycles.summary(),
             b.pending().await.unwrap(),
             b.unsent_writes_for_test().await.unwrap(),
-            b_cycles.last(),
+            b_cycles.summary(),
         );
     }
 }
@@ -410,14 +478,14 @@ struct StoreDevice {
 
 #[cfg(any(test, feature = "test-utils"))]
 impl StoreDevice {
-    fn new(
+    async fn new(
         handle: coven::CovenHandle,
         sources: &crate::TestSources,
         installation: coven::Coven,
         dir: bae_util::test_files::TestFolder,
     ) -> Self {
         let store = sources.store(handle);
-        let cycles = SyncCycles::follow(&store);
+        let cycles = SyncCycles::follow(&store).await;
         Self { store, cycles, _installation: installation, _dir: dir }
     }
 }
@@ -458,7 +526,7 @@ impl TwoStores {
         let dir = bae_util::test_files::TestFolder::new();
         let (installation, handle) =
             create_first_store(schema, dir.path(), &sources, storage.clone()).await;
-        let a = StoreDevice::new(handle, &sources, installation, dir);
+        let a = StoreDevice::new(handle, &sources, installation, dir).await;
         let code = a.store.generate_restore_code().await.unwrap();
         let dir = bae_util::test_files::TestFolder::new();
         let installation = sources.installation(dir.path().to_path_buf());
@@ -471,7 +539,7 @@ impl TwoStores {
             "Device B",
         )
         .await;
-        let b = StoreDevice::new(handle, &sources, installation, dir);
+        let b = StoreDevice::new(handle, &sources, installation, dir).await;
         b.store.start_sync().await.unwrap();
         Self { a, b }
     }
@@ -519,3 +587,7 @@ impl TwoStores {
         .await;
     }
 }
+
+#[cfg(test)]
+#[path = "test_devices_tests.rs"]
+mod tests;

@@ -117,14 +117,19 @@ pub struct TwoDevices {
 /// thread allows. The first device is closed before the runtime ends, as
 /// closing a library in the bridge does: a device still syncing as its runtime
 /// shuts down has its next database call cancelled, which coven reports as a
-/// panic. The test closes each device it restores the same way.
+/// panic. The test closes each device it restores the same way. A test that
+/// panics prints what the first device's sync was doing.
 pub fn run_library_test<F>(test: F)
 where
     F: AsyncFnOnce(&DeviceLibrary) + Send + 'static,
 {
     stores::on_device_runtime(async move || {
         let library = DeviceLibrary::new().await;
-        test(&library).await;
+        let ran = stores::catching(test(&library)).await;
+        if let Err(panic) = ran {
+            stores::resume_after_report(panic, &[library.first.named_sync("the first device")])
+                .await;
+        }
         library.first.close().await;
     });
 }
@@ -138,7 +143,11 @@ where
 {
     stores::on_device_runtime(async move || {
         let mut library = DeviceLibrary::new().await;
-        test(&mut library.first).await;
+        let ran = stores::catching(test(&mut library.first)).await;
+        if let Err(panic) = ran {
+            stores::resume_after_report(panic, &[library.first.named_sync("the first device")])
+                .await;
+        }
         library.first.close().await;
     });
 }
@@ -149,14 +158,22 @@ where
 ///
 /// Making the two takes about 1 s, half for each: coven creates a store with
 /// its keys, sets up S3 storage and syncs, and the second device restores
-/// from the first's code. A test of this takes at least that.
+/// from the first's code. A test of this takes at least that. A test that
+/// panics prints what each device's sync was doing.
 pub fn run_two_device_test<F>(test: F)
 where
     F: AsyncFnOnce(&mut TwoDevices) + Send + 'static,
 {
     stores::on_device_runtime(async move || {
         let mut devices = TwoDevices::new().await;
-        test(&mut devices).await;
+        let ran = stores::catching(test(&mut devices)).await;
+        if let Err(panic) = ran {
+            stores::resume_after_report(
+                panic,
+                &[devices.a().named_sync("device A"), devices.b().named_sync("device B")],
+            )
+            .await;
+        }
         devices.close().await;
     });
 }
@@ -307,6 +324,12 @@ impl TwoDevices {
 }
 
 impl TestDevice {
+    /// The record of the device's sync, under the name a failed test prints it
+    /// by.
+    fn named_sync<'a>(&'a self, name: &'a str) -> (&'a str, &'a SyncCycles) {
+        (name, &self.library.cycles)
+    }
+
     /// Close the device's library: stop its sync loop, end the manager's
     /// tasks and close its store.
     pub async fn close(&self) {
@@ -397,7 +420,7 @@ impl RunningLibrary {
         )
         .await;
         let manager = LibraryManager::clone(library.manager());
-        let cycles = SyncCycles::follow(&store);
+        let cycles = SyncCycles::follow(&store).await;
         Self {
             manager,
             transfers: library.transfers().clone(),

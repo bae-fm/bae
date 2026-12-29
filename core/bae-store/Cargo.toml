@@ -47,6 +47,8 @@ regex = { workspace = true, optional = true }
 # reads a kept store's id from the file beside it.
 sha2 = { workspace = true, optional = true }
 uuid = { workspace = true, optional = true }
+# A test harness catches a panic of a test to print what sync was doing.
+futures-util = { workspace = true, optional = true }
 
 [dev-dependencies]
 bae-util = { workspace = true, features = ["test-utils"] }
@@ -60,6 +62,7 @@ sqlive-reads = { workspace = true }
 # crate's own test build, where the test-utils feature is off.
 sha2 = { workspace = true }
 uuid = { workspace = true }
+futures-util = { workspace = true }
 
 [features]
 default = []
@@ -73,6 +76,7 @@ oauth-providers = []
 test-utils = [
     "dep:regex",
     "dep:sha2",
+    "dep:futures-util",
     "dep:uuid",
     "bae-util/test-utils",
     "coven/test-utils",
