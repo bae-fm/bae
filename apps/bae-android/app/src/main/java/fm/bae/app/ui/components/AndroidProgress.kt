@@ -7,6 +7,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,6 +30,8 @@ import fm.bae.app.coreString
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.work.countsLayout
+import fm.bae.app.ui.work.countsViewLayout
+import fm.bae.app.ui.work.countsViewMeasure
 import fm.bae.fastvalues.FastValueArrival
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge_shared.BridgeOpenProgress
@@ -68,24 +73,31 @@ fun <Step : Any> AndroidProgress(
         val text = textColor.toArgb()
         val style = ThemeText.body.style
         val bugs = LocalBugReports.current
-        FollowedStep(
-            steps = steps,
-            factory = { context -> StepProgressView<Step>(context, bugs) },
-            update = { view ->
-                view.applyStyle(
-                    accent = accent,
-                    text = text,
-                    textSizeSp = style.fontSize.value,
-                    lineHeightSp = style.lineHeight.value,
-                )
-                view.describe(stepKey, fraction)
-                view.title = title
-                view.look = look
-            },
-            modifier = Modifier.fillMaxWidth(),
-            onStepping = onStepping,
-            idle = idle,
-        )
+        val stepping = remember(steps) { mutableStateOf(false) }
+        IdleBetweenSteps(stepping, idle)
+        if (steps != null) {
+            AndroidView(
+                modifier = Modifier.fillMaxWidth(),
+                factory = { context -> StepProgressView<Step>(context, bugs) },
+                update = { view ->
+                    view.applyStyle(
+                        accent = accent,
+                        text = text,
+                        textSizeSp = style.fontSize.value,
+                        lineHeightSp = style.lineHeight.value,
+                    )
+                    view.describe(stepKey, fraction)
+                    view.title = title
+                    view.look = look
+                    view.onStepping = { started ->
+                        stepping.value = started
+                        onStepping(started)
+                    }
+                    view.follow(steps)
+                },
+                onRelease = { view -> view.stopFollowing() },
+            )
+        }
     }
 }
 
@@ -153,11 +165,12 @@ fun MovingBar(
     )
 }
 
-/** A call's step: its title, over its bar in the [StepLook.BAR] look. */
+/** A call's step: its title, over its bar in the [StepLook.BAR] look. The view is gone between steps. */
 class StepProgressView<Step : Any>(
     context: Context,
     bugs: BugReports,
-) : StepView<Step>(context) {
+) : LinearLayout(context) {
+    private val following = StepFollowing<Step>(::draw, ::showStepping)
     private val label = TextView(context).apply { includeFontPadding = false }
     private val line = FrameLayout(context)
     private val bar = AndroidProgressBarView(context, bugs)
@@ -171,7 +184,10 @@ class StepProgressView<Step : Any>(
             bar.visibility = if (value == StepLook.BAR) View.VISIBLE else View.GONE
         }
 
+    var onStepping: (Boolean) -> Unit = {}
+
     init {
+        visibility = View.GONE
         orientation = VERTICAL
         layoutParams = LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         // The label spans the line and is one line tall, so new words draw it again and lay nothing out.
@@ -215,7 +231,42 @@ class StepProgressView<Step : Any>(
             TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, lineHeightSp, resources.displayMetrics).toInt()
     }
 
-    override fun draw(
+    /** How a step reads, as [StepFollowing.describe] takes it; told before [follow]. */
+    fun describe(
+        stepKey: (Step) -> String,
+        fraction: (Step) -> Double?,
+    ) = following.describe(stepKey, fraction)
+
+    fun follow(steps: LatestSource<Step>) = following.follow(steps)
+
+    fun stopFollowing() = following.stop()
+
+    private fun showStepping(started: Boolean) {
+        visibility = if (started) View.VISIBLE else View.GONE
+        // ValueFollowing can show during a View update, which mustn't change composition state itself.
+        post { onStepping(started) }
+    }
+
+    override fun onMeasure(
+        widthMeasureSpec: Int,
+        heightMeasureSpec: Int,
+    ) {
+        countsViewMeasure(this)
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    override fun onLayout(
+        changed: Boolean,
+        left: Int,
+        top: Int,
+        right: Int,
+        bottom: Int,
+    ) {
+        countsViewLayout(this)
+        super.onLayout(changed, left, top, right, bottom)
+    }
+
+    private fun draw(
         key: String,
         done: Double?,
         arrival: FastValueArrival,

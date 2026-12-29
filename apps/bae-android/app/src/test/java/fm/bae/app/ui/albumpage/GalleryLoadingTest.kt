@@ -2,15 +2,11 @@ package fm.bae.app.ui.albumpage
 
 import android.app.Application
 import android.graphics.Bitmap
-import android.view.View
-import android.view.ViewGroup
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.core.view.children
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BugReports
 import fm.bae.app.LocalBugReports
@@ -25,7 +21,7 @@ import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.shots.boardGallery
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.TestTheme
-import fm.bae.app.ui.components.AndroidProgressRingView
+import fm.bae.app.ui.ring
 import fm.bae.fastvalues.feed
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -48,8 +44,6 @@ import uniffi.bae_bridge_shared.ShareChange
 class GalleryLoadingTest {
     @get:Rule
     val compose = createComposeRule()
-
-    private var host: View? = null
 
     @Test
     fun anImageStillLoadingIsNamed() {
@@ -98,7 +92,6 @@ class GalleryLoadingTest {
                 decode = { _, _ -> Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888) },
             )
         compose.setContent {
-            host = LocalView.current
             TestTheme {
                 CompositionLocalProvider(
                     LocalImageStore provides store,
@@ -123,7 +116,7 @@ class GalleryLoadingTest {
                 .shares
                 .deliver(listOf(ShareChange(ByteArray(0), share)))
             compose.waitForIdle()
-            assertEquals(share, checkNotNull(ring()).share)
+            assertEquals(share, checkNotNull(compose.ring()).share)
         }
 
         // The stage asks for the picture in the slot whose read it follows.
@@ -132,25 +125,19 @@ class GalleryLoadingTest {
             compose.waitForIdle()
         }
 
-        assertTrue(checkNotNull(ring()).isTurning)
+        assertTrue(checkNotNull(compose.ring()).isTurning)
         deliver(0.4)
         answerRead { completeExceptionally(BridgeException.Diagnostic(BridgeErrorCategory.DatabaseBusy, "busy")) }
 
         compose.onNodeWithText("Retry").performClick()
         compose.waitForIdle()
-        assertTrue(checkNotNull(ring()).isTurning)
+        assertTrue(checkNotNull(compose.ring()).isTurning)
         deliver(0.6)
         answerRead { complete(ByteArray(1)) }
-        assertNull(ring())
+        assertNull(compose.ring())
 
         // Each load of the picture followed its read.
         assertEquals(2, handle.pictureReads.size)
         assertEquals(handle.pictureReads[0].source, handle.pictureReads[1].source)
     }
-
-    /** The stage's ring, while it shows one. */
-    private fun ring(): AndroidProgressRingView? =
-        generateSequence(listOf(checkNotNull(host).rootView)) { level ->
-            level.flatMap { (it as? ViewGroup)?.children?.toList() ?: emptyList() }.ifEmpty { null }
-        }.flatten().filterIsInstance<AndroidProgressRingView>().singleOrNull()
 }

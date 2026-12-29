@@ -1,18 +1,20 @@
 package fm.bae.app.core
 
-import android.content.Context
-import androidx.test.core.app.ApplicationProvider
+import android.app.Application
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BugReports
 import fm.bae.app.data.SyncActivityStore
+import fm.bae.app.ui.TestTheme
 import fm.bae.app.ui.activity.ringShare
-import fm.bae.app.ui.components.AndroidProgressRingView
+import fm.bae.app.ui.components.AndroidProgressRing
 import fm.bae.app.ui.components.RingShare
+import fm.bae.app.ui.ring
 import fm.bae.fastvalues.LatestStream
 import fm.bae.fastvalues.streamKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -24,8 +26,11 @@ import uniffi.bae_bridge_sync.BridgeTransferBatch
 
 /** What the Activity button's ring shows for core's ring. */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [35], application = Application::class)
 class ActivityRingShareTest {
+    @get:Rule
+    val compose = createComposeRule()
+
     private val bars = LatestStream.activityBars(BridgeActivityLine.entries.associateWith { 0.5 })
     private val store = SyncActivityStore(bars)
 
@@ -54,8 +59,8 @@ class ActivityRingShareTest {
     /** A failed read leaves the line's key with no value. */
     @Test
     fun theArcTurnsOnceTheLinesBarHasNoShare() {
-        val ring = AndroidProgressRingView(ApplicationProvider.getApplicationContext<Context>(), BugReports())
-        ring.show(share(BridgeRingLine.PINNING))
+        compose.setContent { TestTheme { AndroidProgressRing(share(BridgeRingLine.PINNING)) } }
+        val ring = checkNotNull(compose.ring())
         assertFalse(ring.isTurning)
 
         bars.write(BridgeActivityLine.PINS.streamKey, null)

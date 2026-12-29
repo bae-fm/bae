@@ -1,14 +1,12 @@
 package fm.bae.app.core
 
-import android.view.ViewGroup
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.core.view.children
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.FakeCoreTestApp
-import fm.bae.app.ui.components.AndroidProgressRingView
+import fm.bae.app.ui.ring
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -37,27 +35,19 @@ class ActivitySheetInteractionTest : InteractionOnFake() {
         compose.onNodeWithContentDescription("Activity").performClick()
         compose.waitForText("Downloading metadata")
         compose.onNodeWithText("3 of 12 people").assertExists()
-        assertEquals(false, checkNotNull(ring()).isTurning)
+        assertEquals(false, checkNotNull(compose.ring()).isTurning)
 
         deliverMetadata(wait = BridgeMetadataWait.MusicBrainzBusy)
         compose.waitForText("MusicBrainz is busy")
         // With no problem listed, a button with no ring shows the pause symbol.
         compose.onNodeWithContentDescription("Activity").assertExists()
-        assertNull(ring())
+        assertNull(compose.ring())
 
         perform(
             Interaction.CLOSE_ACTIVITY_WHILE_METADATA_WAITS,
             action = { compose.onNodeWithContentDescription("Drag handle").performClick() },
             shows = { compose.waitUntilGone(hasContentDescription("Activity")) },
         )
-    }
-
-    /** The Activity button's ring, while it shows one. */
-    private fun ring(): AndroidProgressRingView? {
-        val content = compose.activity.window.decorView
-        return generateSequence(listOf(content)) { level ->
-            level.flatMap { (it as? ViewGroup)?.children?.toList() ?: emptyList() }.ifEmpty { null }
-        }.flatten().filterIsInstance<AndroidProgressRingView>().singleOrNull()
     }
 
     /** Core's word while it downloads metadata, or while the downloads wait for [wait]: the indicator and the line. */
