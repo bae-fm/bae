@@ -37,22 +37,23 @@ set -euo pipefail
 # then names the last command that it ran itself.
 finished=false
 work=""
-# The DEBUG trap records the line of the command that runs, and -T gives that
-# trap to functions and subshells. Line 1 is what bash 5 says of a command in an
-# EXIT trap. bash 3.2 can record the last line of the block around a command.
-line=0
+# The DEBUG trap records the file and line of the command that runs, and -T
+# gives that trap to functions, sourced files and subshells. Line 1 is what bash
+# 5 says of a command in an EXIT trap. bash 3.2 can record a line of the block
+# around the command instead of the command's own.
+place="$0"
 set -T
-trap '[[ $LINENO -le 1 ]] || line=$LINENO' DEBUG
-end_shell() { # STATUS COMMAND LINE [FOLDER-TO-REMOVE]
+trap '[[ $LINENO -le 1 ]] || place=${BASH_SOURCE[0]}:$LINENO' DEBUG
+end_shell() { # STATUS COMMAND FILE:LINE [FOLDER-TO-REMOVE]
     local status="$1"
     if [[ "$finished" != true ]]; then
-        echo "$0: ended early with status $status. Its last command, on line $3: $2" >&2
+        echo "$0 ended early with status $status. The last command that the shell ran is at $3: $2" >&2
         if [[ "$status" == 0 ]]; then status=1; fi
     fi
     if [[ -n "${4:-}" ]]; then rm -rf "$4"; fi
     exit "$status"
 }
-trap 'end_shell $? "$BASH_COMMAND" "$line" "$work"' EXIT
+trap 'end_shell $? "$BASH_COMMAND" "$place" "$work"' EXIT
 
 if [[ $# -ne 2 ]]; then
     echo "Usage: $0 TARGET DIST" >&2
@@ -218,7 +219,7 @@ if [[ ! -x "$tools/bin/meson" || ! -x "$tools/bin/ninja$exe" || ! -x "$tools/bin
     mkdir -p "$tools/pkgconf-src"
     unpack "$cache/downloads/$pkgconf_tarball" "$tools/pkgconf-src"
     (
-        trap 'end_shell $? "$BASH_COMMAND" "$line"' EXIT
+        trap 'end_shell $? "$BASH_COMMAND" "$place"' EXIT
         cd "$tools/pkgconf-src/$pkgconf_name"
         if [[ "$windows_host" == true ]]; then
             # No ./configure and make on Windows: pkgconf builds with meson,
@@ -295,7 +296,7 @@ EOF2
         mkdir -p "$work/nasm"
         unpack "$cache/downloads/$nasm_tarball" "$work/nasm"
         (
-            trap 'end_shell $? "$BASH_COMMAND" "$line"' EXIT
+            trap 'end_shell $? "$BASH_COMMAND" "$place"' EXIT
             cd "$work/nasm/${nasm_tarball%.tar.xz}"
             ./configure CFLAGS=-w >/dev/null
             make -j"$(cpu_count)" nasm >/dev/null
@@ -383,7 +384,7 @@ if [[ "$target" == android-* ]]; then
     mkdir -p "$work/iconv"
     unpack "$cache/downloads/$iconv_tarball" "$work/iconv"
     (
-        trap 'end_shell $? "$BASH_COMMAND" "$line"' EXIT
+        trap 'end_shell $? "$BASH_COMMAND" "$place"' EXIT
         cd "$work/iconv/${iconv_tarball%.tar.gz}"
         export CC="$clang" AR="$ANDROID_NDK_TOOLCHAIN/bin/llvm-ar" RANLIB="$ANDROID_NDK_TOOLCHAIN/bin/llvm-ranlib"
         ./configure --host="$triple" --prefix="$stage" --libdir="$stage/lib" \
