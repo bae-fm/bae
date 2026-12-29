@@ -249,11 +249,7 @@ fn joining_writes_the_invites_name_and_cannot_edit_another_person() {
         let guest = installation_in(&guest_dir);
         let control = bae_app_base::JoinControl::checking_often();
         let joining = household.join(&invite.code, &guest, &control);
-        let (joined, ()) = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-            tokio::join!(joining, household.approve())
-        })
-        .await
-        .unwrap();
+        let joined = household.join_while_approving(joining, household.approve()).await;
         let guest = loaded(joined.unwrap().unwrap());
         let library_dir = bae_util::test_files::TestFolder::new();
         let (library, profile) =
@@ -339,11 +335,7 @@ fn a_stopped_join_resumes_and_writes_the_profile() {
             &control,
             &NO_DIAGNOSTICS,
         );
-        let (joined, ()) = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-            tokio::join!(resuming, household.approve())
-        })
-        .await
-        .unwrap();
+        let joined = household.join_while_approving(resuming, household.approve()).await;
         let guest = loaded(joined.unwrap().unwrap());
         let library_dir = bae_util::test_files::TestFolder::new();
         let (library, profile) = joined_profile(guest, &household, library_dir.path()).await;
@@ -501,11 +493,7 @@ fn a_stopped_dropbox_join_resumes_with_the_sign_in_it_kept() {
             &control,
             &NO_DIAGNOSTICS,
         );
-        let (joined, ()) = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-            tokio::join!(resuming, household.approve())
-        })
-        .await
-        .unwrap();
+        let joined = household.join_while_approving(resuming, household.approve()).await;
         let guest = loaded(joined.unwrap().unwrap());
         assert_eq!(sign_in.presented(), presented);
         let library_dir = bae_util::test_files::TestFolder::new();
@@ -538,11 +526,7 @@ fn a_stopped_join_whose_sign_in_dropbox_refuses_signs_in_again_and_resumes() {
             &control,
             &NO_DIAGNOSTICS,
         );
-        let (joined, ()) = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-            tokio::join!(resuming, household.approve())
-        })
-        .await
-        .unwrap();
+        let joined = household.join_while_approving(resuming, household.approve()).await;
         let guest = loaded(joined.unwrap().unwrap());
         assert_eq!(sign_in.presented(), presented + 1);
         let library_dir = bae_util::test_files::TestFolder::new();
@@ -640,11 +624,7 @@ fn a_join_whose_request_was_sent_goes_on_after_its_invite_ends() {
             &control,
             &NO_DIAGNOSTICS,
         );
-        let (joined, ()) = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-            tokio::join!(joining, household.approve())
-        })
-        .await
-        .unwrap();
+        let joined = household.join_while_approving(joining, household.approve()).await;
         let guest = loaded(joined.unwrap().expect("the sent request is approved"));
         let library_dir = bae_util::test_files::TestFolder::new();
         let (library, profile) = joined_profile(guest, &household, library_dir.path()).await;

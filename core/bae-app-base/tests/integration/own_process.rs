@@ -1,7 +1,8 @@
 //! One test's body run in a process of its own: this test binary again,
 //! filtered to that one test. Integration tests share a process, so a test
-//! that changes something process-wide (a resource limit) or can take
-//! the process down (a stack overflow aborts it) runs this way.
+//! that changes something process-wide (a resource limit), can take the
+//! process down (a stack overflow aborts it) or checks what the code prints
+//! to standard error runs this way.
 
 use std::process::Command;
 
@@ -12,12 +13,13 @@ const RAN: &str = "BAE_TEST_OWN_PROCESS_RAN";
 /// Run `body` in a child process that runs only the test named `name`, its
 /// path in this binary (`module::test`), and fail unless the child ran the
 /// body and passed. The child records that the body ran because a filter
-/// that matches no test passes with nothing run.
-pub(crate) fn in_own_process(name: &str, body: impl FnOnce()) {
+/// that matches no test passes with nothing run. Gives the test what the
+/// child wrote to its standard error, and the child none.
+pub(crate) fn in_own_process(name: &str, body: impl FnOnce()) -> Option<String> {
     if std::env::var_os(RAN).is_some() {
         body();
         println!("{RAN}={name}");
-        return;
+        return None;
     }
     let output = Command::new(std::env::current_exe().expect("this test binary"))
         .args([name, "--exact", "--nocapture", "--test-threads=1"])
@@ -35,4 +37,5 @@ pub(crate) fn in_own_process(name: &str, body: impl FnOnce()) {
         printed.contains(&format!("{RAN}={name}")),
         "{name} ran no test in its own process: no test in this binary has that name"
     );
+    Some(stderr.into_owned())
 }

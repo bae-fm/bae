@@ -29,11 +29,7 @@ fn an_approved_join_whose_load_is_refused_opens_the_library() {
             })
             .await;
         let joining = household.join(&invite.code, &guest, &control);
-        let (joined, ()) = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-            tokio::join!(joining, household.approve())
-        })
-        .await
-        .unwrap();
+        let joined = household.join_while_approving(joining, household.approve()).await;
         let bae_app_base::JoinedLibrary::Published { handle, failure } =
             joined.unwrap().expect("the approved join is a library")
         else {
@@ -90,11 +86,7 @@ fn a_join_whose_load_is_refused_gets_the_profile_when_the_library_loads() {
             })
             .await;
         let joining = household.join(&invite.code, &guest, &control);
-        let (joined, ()) = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-            tokio::join!(joining, household.approve())
-        })
-        .await
-        .unwrap();
+        let joined = household.join_while_approving(joining, household.approve()).await;
         let bae_app_base::JoinedLibrary::Published { handle, .. } =
             joined.unwrap().expect("the approved join is a library")
         else {

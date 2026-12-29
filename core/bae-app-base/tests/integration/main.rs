@@ -3,8 +3,9 @@
 //!
 //! Bazel runs the binary in shards (`bazel/rust_test.bzl`), each a process
 //! that runs its part of the tests. The tests of a shard share its process. A
-//! test that changes something process-wide or can take the process down runs
-//! its body in a process of its own (`own_process`).
+//! test that changes something process-wide, can take the process down or
+//! checks what the code prints to standard error runs its body in a process of
+//! its own (`own_process`).
 //!
 //! Run one area with a filter on its module: `builds-next bazel test
 //! //core/bae-app-base:test_integration --test_arg=test_members::`.
@@ -27,6 +28,7 @@ mod test_delete;
 mod test_export;
 mod test_gap_appended_rip;
 mod test_history;
+mod test_household;
 mod test_image_track_audio;
 mod test_import_open_files;
 mod test_import_service;

@@ -4,6 +4,7 @@
 
 use super::own_profile;
 use bae_store::test_devices::{self as stores, SyncCycles};
+use bae_util::test_channels::HANG_GUARD;
 use std::future::Future;
 
 /// The diagnostics the household's bootstrap calls report to: none.
@@ -232,6 +233,26 @@ impl Household {
         self.reporting_sync(waiting).await.iter().find_map(deciding).unwrap()
     }
 
+    /// Run `joining`, a join of the household, together with `approving`, the
+    /// owner's approval of it, and return what the join gave. When the two
+    /// outlast [`HANG_GUARD`], print what the owner's sync was doing and panic.
+    pub async fn join_while_approving<T>(
+        &self,
+        joining: impl Future<Output = T>,
+        approving: impl Future<Output = ()>,
+    ) -> T {
+        // This guard starts before a wait inside `approving` does, so it ends
+        // first and drops that wait, and the report is printed here.
+        let (joined, ()) = self
+            .reporting_sync(async {
+                tokio::time::timeout(HANG_GUARD, async { tokio::join!(joining, approving) })
+                    .await
+                    .unwrap()
+            })
+            .await;
+        joined
+    }
+
     /// `waiting`, printing what the owner's sync was doing when it panics.
     async fn reporting_sync<T>(&self, waiting: impl Future<Output = T>) -> T {
         let ran = stores::catching(waiting).await;
@@ -265,17 +286,7 @@ impl Household {
         let invite = self.invite(key).await;
         let control = crate::JoinControl::checking_often();
         let joining = self.join_as(name, &invite.code, installation, &control);
-        // This guard ends before the wait inside `approve` does, so it reports
-        // too.
-        let (joined, ()) = self
-            .reporting_sync(async {
-                tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-                    tokio::join!(joining, self.approve())
-                })
-                .await
-                .unwrap()
-            })
-            .await;
+        let joined = self.join_while_approving(joining, self.approve()).await;
         let library = self.library(loaded(joined.unwrap().unwrap()), dir).await;
         library.manager().attach_and_start_sync().await.unwrap();
         library

@@ -223,11 +223,7 @@ fn an_approval_is_listed_by_the_joiners_name_until_dismissed() {
             let request = household.join_request().await;
             library.membership().approve_join_request(&request).await.unwrap();
         };
-        let (joined, ()) = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-            tokio::join!(joining, approving)
-        })
-        .await
-        .unwrap();
+        let joined = household.join_while_approving(joining, approving).await;
         let guest = loaded(joined.unwrap().unwrap());
 
         let mut changes = changes_at(library.store(), BridgeAdminChangePlace::Members);
