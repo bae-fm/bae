@@ -66,7 +66,15 @@ impl Store {
         self.reported(self.inner.handle.pending().await).map_err(DbError::from)
     }
 
-    /// Whether a sync pass is owed or running.
+    /// What the person's retry would do if made now.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub(crate) async fn retry_effect(&self) -> Result<coven::RetryEffect, DbError> {
+        let effect = self.inner.handle.read(coven::RetryEffect::read).await;
+        self.reported(effect).map_err(DbError::from)
+    }
+
+    /// Whether a sync pass is owed or running. It is not while sync is stopped
+    /// or paused, or while a cooldown or a retry's backoff holds the pass.
     #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
     pub(crate) fn sync_pass_owed(&self) -> bool {
         self.inner.handle.sync_pass_owed()

@@ -185,11 +185,19 @@ pub async fn stop_sync(store: &Store) {
 /// what a test that never got where it waited for names.
 pub struct SyncCycles {
     store: Store,
-    /// How the latest pass to end since the record began ended.
-    latest: tokio::sync::watch::Receiver<Option<String>>,
+    heard: tokio::sync::watch::Receiver<Heard>,
     /// How the last pass stood as the record began.
     standing: String,
     _watcher: tokio::task::JoinHandle<()>,
+}
+
+/// What a [`SyncCycles`] has heard since it began.
+#[derive(Default)]
+struct Heard {
+    /// How the latest pass to end ended.
+    ended: Option<String>,
+    /// Why the latest read of how passes end failed, until one succeeds.
+    unread: Option<String>,
 }
 
 impl SyncCycles {
@@ -202,26 +210,30 @@ impl SyncCycles {
             .await
             .expect("the live query of the last pass is open")
             .expect("read how the last pass ended");
-        let (record, latest) = tokio::sync::watch::channel(None);
+        let (record, heard) = tokio::sync::watch::channel(Heard::default());
         #[expect(
             clippy::disallowed_methods,
             reason = "test support: the watcher ends with its test"
         )]
         let watcher = tokio::spawn(async move {
             // The query gives no result equal to the last one, so each is a
-            // change of the row, until the store closes.
-            while let Some(Ok(end)) = ends.next_inline().await {
-                record.send_replace(Some(end_text(&end)));
+            // change of the row or a failed read, until the query ends.
+            while let Some(read) = ends.next_inline().await {
+                record.send_modify(|heard| match read {
+                    Ok(end) => *heard = Heard { ended: Some(end_text(&end)), unread: None },
+                    Err(error) => heard.unread = Some(error.to_string()),
+                });
             }
         });
-        Self { store: store.clone(), latest, standing: end_text(&standing), _watcher: watcher }
+        Self { store: store.clone(), heard, standing: end_text(&standing), _watcher: watcher }
     }
 
     /// How the latest pass to end ended, and whether a pass is running or
     /// owed now: a loop that starts no pass and a pass that never ends read
-    /// differently.
+    /// differently. It reads nothing from the store's database.
     pub fn summary(&self) -> String {
-        let ended = match &*self.latest.borrow() {
+        let heard = self.heard.borrow();
+        let mut ended = match &heard.ended {
             Some(end) => format!("the last pass to end: {end}"),
             // A pass that ends as the one before it did changes no row.
             None => format!(
@@ -230,15 +242,26 @@ impl SyncCycles {
                 self.standing
             ),
         };
+        if let Some(error) = &heard.unread {
+            ended = format!("{ended} (a later read of how passes end failed: {error})");
+        }
         format!("{ended}; {}", pass_now(&self.store))
     }
 
-    /// [`Self::summary`] with the pending records coven holds now.
-    pub async fn report(&self) -> String {
-        let summary = self.summary();
-        match self.store.pending().await {
-            Ok(pending) => format!("{summary}; pending: {pending:?}"),
-            Err(error) => format!("{summary}; the pending records can't be read: {error}"),
+    /// What coven's database says now: what the person's retry would do, which
+    /// tells a failure that holds every pass from a loop that would run one,
+    /// and the pending records. The reads are given [`HANG_GUARD`], so that a
+    /// store that answers nothing still lets its test fail.
+    pub async fn retry_and_pending(&self) -> String {
+        let read = async {
+            let retry = self.store.retry_effect().await?;
+            let pending = self.store.pending().await?;
+            Ok::<_, crate::DbError>(format!("a retry would be: {retry:?}; pending: {pending:?}"))
+        };
+        match tokio::time::timeout(HANG_GUARD, read).await {
+            Ok(Ok(read)) => read,
+            Ok(Err(error)) => format!("coven's database can't be read: {error}"),
+            Err(_) => format!("coven's database did not answer in {HANG_GUARD:?}"),
         }
     }
 }
@@ -257,15 +280,16 @@ fn end_text((last_pass, last_synced): &(Option<coven::LastPass>, Option<i64>)) -
 }
 
 /// Whether a pass of `store` is running or owed, which coven tells a build
-/// with debug assertions. The attempt that connects before a loop runs is no
-/// pass.
+/// with debug assertions. A pass that a retry's wait or a cooldown holds is not
+/// owed, and the attempt that connects before a loop runs is no pass.
 fn pass_now(store: &Store) -> &'static str {
     #[cfg(debug_assertions)]
     {
         if store.sync_pass_owed() {
             "a pass is running or owed now"
         } else {
-            "no pass is running or owed now"
+            "no pass is running or may begin now: sync is idle, stopped or paused, or a retry's \
+             wait or a cooldown holds the next pass"
         }
     }
     #[cfg(not(debug_assertions))]
@@ -276,20 +300,26 @@ fn pass_now(store: &Store) -> &'static str {
 }
 
 /// Run `running`, catching its panic, so that what sync was doing can print
-/// before the panic goes on ([`resume_after_report`]).
+/// before the panic goes on ([`value_or_report`]).
 pub async fn catching<T>(running: impl std::future::Future<Output = T>) -> std::thread::Result<T> {
     std::panic::AssertUnwindSafe(running).catch_unwind().await
 }
 
-/// Print what the sync of each of `devices`, named, did and is doing, then let
-/// `panic` go on.
-pub async fn resume_after_report(
-    panic: Box<dyn std::any::Any + Send>,
-    devices: &[(&str, &SyncCycles)],
-) -> ! {
+/// What a test's body or wait, `ran` ([`catching`]), returned. When it
+/// panicked, print what the sync of each of `devices`, named, did and is doing,
+/// then let the panic go on.
+pub async fn value_or_report<T>(ran: std::thread::Result<T>, devices: &[(&str, &SyncCycles)]) -> T {
+    let panic = match ran {
+        Ok(value) => return value,
+        Err(panic) => panic,
+    };
+    // What needs no read of a database prints first.
     for (device, cycles) in devices {
-        let report = cycles.report().await;
-        eprintln!("The sync of {device}: {report}");
+        eprintln!("The sync of {device}: {}", cycles.summary());
+    }
+    for (device, cycles) in devices {
+        let read = cycles.retry_and_pending().await;
+        eprintln!("On {device}, {read}");
     }
     std::panic::resume_unwind(panic)
 }

@@ -126,10 +126,7 @@ where
     stores::on_device_runtime(async move || {
         let library = DeviceLibrary::new().await;
         let ran = stores::catching(test(&library)).await;
-        if let Err(panic) = ran {
-            stores::resume_after_report(panic, &[library.first.named_sync("the first device")])
-                .await;
-        }
+        stores::value_or_report(ran, &[library.first.named_sync("the first device")]).await;
         library.first.close().await;
     });
 }
@@ -144,10 +141,7 @@ where
     stores::on_device_runtime(async move || {
         let mut library = DeviceLibrary::new().await;
         let ran = stores::catching(test(&mut library.first)).await;
-        if let Err(panic) = ran {
-            stores::resume_after_report(panic, &[library.first.named_sync("the first device")])
-                .await;
-        }
+        stores::value_or_report(ran, &[library.first.named_sync("the first device")]).await;
         library.first.close().await;
     });
 }
@@ -167,13 +161,8 @@ where
     stores::on_device_runtime(async move || {
         let mut devices = TwoDevices::new().await;
         let ran = stores::catching(test(&mut devices)).await;
-        if let Err(panic) = ran {
-            stores::resume_after_report(
-                panic,
-                &[devices.a().named_sync("device A"), devices.b().named_sync("device B")],
-            )
-            .await;
-        }
+        let records = [devices.a().named_sync("device A"), devices.b().named_sync("device B")];
+        stores::value_or_report(ran, &records).await;
         devices.close().await;
     });
 }

@@ -3,10 +3,13 @@ use super::*;
 /// What a record that has heard no pass end says first.
 const NONE_ENDED: &str = "no pass has ended since this record began";
 
+/// What a record says of a store with no pass to run.
+const NONE_OWED: &str = "; no pass is running or may begin now: ";
+
 /// The record says in words that no pass has ended and that none is owed
 /// while sync is stopped, that a pass held at its storage is running, and then
-/// how a pass that found the device offline ended. Its report names the pending
-/// records, or why they can't be read once the store is closed.
+/// how a pass that found the device offline ended. It reads what a retry would
+/// do and the pending records, or why it can't once the store is closed.
 #[test]
 fn the_cycle_record_says_what_sync_did_and_is_doing() {
     on_device_runtime(async || {
@@ -27,7 +30,7 @@ fn the_cycle_record_says_what_sync_did_and_is_doing() {
         let cycles = SyncCycles::follow(&store).await;
         let stopped = cycles.summary();
         assert!(stopped.starts_with(NONE_ENDED), "{stopped}");
-        assert!(stopped.ends_with("; no pass is running or owed now"), "{stopped}");
+        assert!(stopped.contains(NONE_OWED), "{stopped}");
 
         // Starting again connects before a loop runs any pass, so the request
         // is held once a pass has ended.
@@ -45,20 +48,17 @@ fn the_cycle_record_says_what_sync_did_and_is_doing() {
 
         storage.set_online(false);
         pass(&store).await;
-        let mut latest = cycles.latest.clone();
-        tokio::time::timeout(
-            HANG_GUARD,
-            latest.wait_for(|end| end.as_ref().is_some_and(|end| end.starts_with("offline: "))),
-        )
-        .await
-        .unwrap()
-        .unwrap();
-        let offline = cycles.report().await;
-        assert!(offline.starts_with("the last pass to end: offline: "), "{offline}");
-        assert!(offline.contains("; pending: ["), "{offline}");
+        let mut heard = cycles.heard.clone();
+        let offline =
+            |heard: &Heard| heard.ended.as_ref().is_some_and(|end| end.starts_with("offline: "));
+        tokio::time::timeout(HANG_GUARD, heard.wait_for(offline)).await.unwrap().unwrap();
+        let summary = cycles.summary();
+        assert!(summary.starts_with("the last pass to end: offline: "), "{summary}");
+        let read = cycles.retry_and_pending().await;
+        assert!(read.starts_with("a retry would be: Pass; pending: ["), "{read}");
 
         store.close().await.unwrap();
-        let closed = cycles.report().await;
-        assert!(closed.contains("; the pending records can't be read: "), "{closed}");
+        let closed = cycles.retry_and_pending().await;
+        assert!(closed.starts_with("coven's database can't be read: "), "{closed}");
     });
 }

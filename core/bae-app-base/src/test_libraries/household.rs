@@ -234,12 +234,8 @@ impl Household {
 
     /// `waiting`, printing what the owner's sync was doing when it panics.
     async fn reporting_sync<T>(&self, waiting: impl Future<Output = T>) -> T {
-        match stores::catching(waiting).await {
-            Ok(value) => value,
-            Err(panic) => {
-                stores::resume_after_report(panic, &[("the owner", &self.owners_sync)]).await
-            }
-        }
+        let ran = stores::catching(waiting).await;
+        stores::value_or_report(ran, &[("the owner", &self.owners_sync)]).await
     }
 }
 
@@ -269,11 +265,17 @@ impl Household {
         let invite = self.invite(key).await;
         let control = crate::JoinControl::checking_often();
         let joining = self.join_as(name, &invite.code, installation, &control);
-        let (joined, ()) = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-            tokio::join!(joining, self.approve())
-        })
-        .await
-        .unwrap();
+        // This guard ends before the wait inside `approve` does, so it reports
+        // too.
+        let (joined, ()) = self
+            .reporting_sync(async {
+                tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
+                    tokio::join!(joining, self.approve())
+                })
+                .await
+                .unwrap()
+            })
+            .await;
         let library = self.library(loaded(joined.unwrap().unwrap()), dir).await;
         library.manager().attach_and_start_sync().await.unwrap();
         library
