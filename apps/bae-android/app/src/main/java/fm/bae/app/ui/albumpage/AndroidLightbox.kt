@@ -5,10 +5,8 @@ import android.view.WindowManager
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -17,24 +15,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -53,33 +46,19 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
-import fm.bae.app.BaeLogger
 import fm.bae.app.LocalBugReports
-import fm.bae.app.LocalErrorDisplays
 import fm.bae.app.R
-import fm.bae.app.data.DecodeSize
 import fm.bae.app.data.ImageContent
-import fm.bae.app.data.ImageTurn
 import fm.bae.app.data.LiveValue
-import fm.bae.app.data.LocalImageStore
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.SymbolIcons
-import fm.bae.app.ui.appearance.ThemeIcon
 import fm.bae.app.ui.appearance.ThemeSpace
-import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidIconButton
 import fm.bae.app.ui.components.AndroidNotice
-import fm.bae.app.ui.components.AndroidProgressRing
-import fm.bae.app.ui.components.ErrorAction
 import fm.bae.app.ui.components.IconTone
 import fm.bae.app.ui.components.NoticeLook
-import fm.bae.app.ui.components.RingShare
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
-import fm.bae.fastvalues.LatestSource
-import fm.bae.fastvalues.LatestStream
-import fm.bae.fastvalues.only
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge_albums.BridgePictureName
@@ -87,15 +66,12 @@ import uniffi.bae_bridge_albums.BridgeReleaseShown
 import uniffi.bae_bridge_shared.BridgeCoverKey
 import uniffi.bae_bridge_shared.BridgeGallerySource
 import uniffi.bae_bridge_shared.BridgeImageRef
-import uniffi.bae_bridge_shared.BridgePictureFit
 import uniffi.bae_bridge_shared.BridgePictureTurn
 import uniffi.bae_bridge_shared.bridgeDiscogsDataNotice
 
 private const val DISMISS_THRESHOLD_DP = 150f
 private const val DRAG_FADE_DISTANCE_MULTIPLIER = 2f
 private const val DRAG_BACKDROP_FADE = 0.7f
-private const val TAG = "bae.AndroidLightbox"
-private val logger = BaeLogger(TAG)
 
 /** Presents the release gallery over the album page. */
 @Composable
@@ -374,126 +350,5 @@ private fun BoxScope.GalleryFoot(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-    }
-}
-
-/**
- * A gallery image decoded to the page bounds, which zooms from core's tiles; the
- * progress ring naming the load while it runs, a failure message if it fails.
- */
-@Composable
-private fun GalleryImage(
-    content: ImageContent,
-    label: String,
-    turn: () -> BridgePictureTurn,
-) {
-    val store = LocalImageStore.current
-    val imageTurn = rememberImageTurn(content, turn)
-    BoxWithConstraints(Modifier.fillMaxSize().countsLayout("GalleryImage"), contentAlignment = Alignment.Center) {
-        val fitSize = DecodeSize.Slot(maxOf(constraints.maxWidth, constraints.maxHeight), BridgePictureFit.CONTAIN)
-        var fitted by remember(content, fitSize) { mutableStateOf(store.cachedImage(content, fitSize)) }
-        var attempt by remember(content) { mutableIntStateOf(0) }
-        var failure by remember(content, attempt) { mutableStateOf<GalleryFailure?>(null) }
-        val unloaded = stringResource(R.string.image_load_failed)
-        val bugs = LocalBugReports.current
-        val errors = LocalErrorDisplays.current
-        // How far core's read of the picture has got: a stream for each load, so a Retry starts with none.
-        val readShare = remember(content, fitSize, attempt) { LatestStream.pictureReadShare() }
-
-        LaunchedEffect(content, fitSize, attempt) {
-            if (fitted != null) return@LaunchedEffect
-            val feed =
-                store.followRead(content, fitSize, readShare, this) {
-                    bugs.report("read how far a picture's read has got", it)
-                }
-            try {
-                val loaded = store.image(content, fitSize, imageTurn)
-                if (loaded == null) {
-                    logger.warning("no bytes for gallery image $label")
-                    failure = GalleryFailure.NoBytes
-                } else {
-                    fitted = loaded
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                logger.error("Failed to load gallery image $label", e)
-                failure = galleryFailure(errors, bugs, "load a gallery image", e)
-            } finally {
-                feed?.cancel()
-            }
-        }
-
-        val shown = fitted
-        val failed = failure
-        when {
-            failed != null -> {
-                // A picture that did not load, or whose tiles core could not give, which the person may try again.
-                AndroidNotice(
-                    title = unloaded,
-                    advice = null,
-                    error = failed.error,
-                    look = NoticeLook.STAGE,
-                    action =
-                        if (failed.offersRetry) {
-                            ErrorAction(stringResource(R.string.retry)) { attempt++ }
-                        } else {
-                            null
-                        },
-                )
-            }
-
-            shown != null -> {
-                ZoomableGalleryImage(
-                    bitmap = shown,
-                    content = content,
-                    contentDescription = label,
-                    onFailure = { failure = it },
-                )
-            }
-
-            else -> {
-                GalleryImageLoading(readShare.only)
-            }
-        }
-    }
-}
-
-/**
- * What the load of [content] asks, which follows [turn] while it runs. [turn] is read beside composition, so turning
- * the page composes neither picture again.
- */
-@Composable
-private fun rememberImageTurn(
-    content: ImageContent,
-    turn: () -> BridgePictureTurn,
-): ImageTurn {
-    val imageTurn = remember(content) { ImageTurn(Snapshot.withoutReadObservation { turn() }) }
-    val latest by rememberUpdatedState(turn)
-    LaunchedEffect(imageTurn) { snapshotFlow { latest() }.collect { imageTurn.asked = it } }
-    return imageTurn
-}
-
-/**
- * The ring naming the load of a gallery image, on the gallery's backdrop: it fills as far as core's read of the
- * picture's file has come, and turns while core counts nothing.
- */
-@Composable
-private fun GalleryImageLoading(share: LatestSource<Double>) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
-        modifier = Modifier.countsLayout("GalleryImageLoading"),
-    ) {
-        AndroidProgressRing(
-            RingShare.Followed(share, turnsWithoutShare = true),
-            modifier = Modifier.size(ThemeIcon.large),
-            onStage = true,
-        )
-        Text(
-            text = stringResource(R.string.gallery_loading_image),
-            style = ThemeText.body.style,
-            color = BaeTheme.colors.onFillSecondary,
-        )
     }
 }
