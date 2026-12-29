@@ -83,7 +83,7 @@ struct AlbumPagePickingTests {
 
 extension HarnessWindow {
     /// Which of `tracks` the page's rows read as selected, in order.
-    fileprivate func pickedTracks(of tracks: [String]) throws -> [String] {
+    func pickedTracks(of tracks: [String]) throws -> [String] {
         let nodes = try nodes()
         return tracks.filter { track in
             nodes.contains { $0.textWords == track && $0.selected == true }

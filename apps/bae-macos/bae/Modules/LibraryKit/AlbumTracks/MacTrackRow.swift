@@ -75,6 +75,9 @@ public struct MacTrackRow: View {
         /// What the row's Remove from queue button does, which shows at the
         /// row's end under the pointer; nil draws no button.
         var onRemove: (() -> Void)?
+        /// Whether what draws the row reads it as one control, which its
+        /// pieces name.
+        var isOneControl = false
     }
 
     let lead: Lead
@@ -154,11 +157,18 @@ public struct MacTrackRow: View {
     public var body: some View {
         Group {
             // VoiceOver reads a row's pieces in the board's order: number, title,
-            // artists, length. Read loose, they sort by position, and the title,
-            // which sits higher than the centred number, comes before it. A sort priority orders only the elements of its
-            // container, so priorities on the pieces inside one container per row
-            // order the pieces and leave the order of rows alone.
-            if showsCover {
+            // artists, length. Read loose, they sort by position, and the
+            // title, which sits higher than the centred number, comes before
+            // it. A sort priority orders only the elements of its container,
+            // so priorities on the pieces inside one container per row order
+            // the pieces and leave the order of rows alone.
+            //
+            // A row read as one control has no container of its own: with one
+            // inside it, the control keeps the name it had as it was built.
+            if let listed, listed.isOneControl {
+                row
+            }
+            else if showsCover {
                 row
                     .accessibilityElement(children: .contain)
             }
@@ -350,7 +360,8 @@ extension MacTrackRow {
         who: BridgeMemberRef? = nil,
         lift: Lift = .resting,
         bleed: Bool = false,
-        onRemove: (() -> Void)? = nil
+        onRemove: (() -> Void)? = nil,
+        isOneControl: Bool = false
     ) {
         self.init(
             lead: lead,
@@ -364,7 +375,8 @@ extension MacTrackRow {
                     who: who,
                     lift: lift,
                     bleed: bleed,
-                    onRemove: onRemove
+                    onRemove: onRemove,
+                    isOneControl: isOneControl
                 )
             ),
             current: current,

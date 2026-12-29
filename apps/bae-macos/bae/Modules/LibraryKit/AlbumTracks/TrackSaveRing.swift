@@ -30,6 +30,9 @@ struct TrackSaveRing: ViewModifier {
         let saving = save?.observedHoldsValue ?? false
         content
             .opacity(saving ? 0 : 1)
+            // SwiftUI sends no click to a view of opacity 0, and the ring
+            // takes none, so the hidden length keeps its box to click.
+            .contentShape(Rectangle())
             .accessibilityHidden(saving)
             .overlay(alignment: .trailing) {
                 if saving, let save {

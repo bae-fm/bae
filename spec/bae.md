@@ -6353,24 +6353,24 @@ Two ways put a release back on disk, from desktop:
   Save as… offers every format, for a track
   and for a release, starting with the one last used; its Format menu ends in
   Edit formats…, which opens Settings at Save as and keeps the panel open.
-  A track's Save as runs to its end when the screen or window that
-  offered it closes and when another Save as starts. While it runs, each row
-  of that track, in each list of tracks, shows a ring in place of the track's
-  length, in the same width, so that nothing in the row moves; the length comes
-  back when the save completes, fails or is cancelled. A screen reader reads
-  *Saving* in place of the length while the track is saved, in a row read as a
-  group and in the name of a row read as one control, and the length again
-  after it. A row that appears during the save shows how far the save has got.
-  With two saves of one track, the row shows the one that started last. The
-  ring of a copy, for a track already in the format, fills with the bytes
-  written of the file's size, and the ring of an encode with the frames given to
-  the encoder of the frames the saved file has, its silences and the next
-  track's pregap among them. The now playing
-  bar and the queue's now playing card show no ring for a save that starts
-  there. A release's Save as or an
-  export that bae can't queue, and a track's Save as that fails, show why in an
-  alert, after that screen has closed too; a queued one that fails stays in its
-  queue with its error.
+  A track's Save as runs to its end when the screen or window that offered it
+  closes and when another Save as starts. While it runs, each row of that
+  track, in each list of tracks, shows a ring in place of the track's length,
+  in the same width, so that nothing in the row moves; the length comes back
+  when the save completes, fails or is cancelled. A click, a double-click or a
+  right-click on the ring does what it does on the length. A screen reader
+  reads *Saving* in place of the length while the track is saved, in a row
+  read as a group and in the name of a row read as one control, and the length
+  again after it. A row that appears during the save shows how far the save
+  has got. With two saves of one track, the row shows the one that started
+  last. The ring of a copy, for a track already in the format, fills with the
+  bytes written of the file's size, and the ring of an encode with the frames
+  given to the encoder of the frames the saved file has, its silences and the
+  next track's pregap among them. The now playing bar and the queue's now
+  playing card show no ring for a save that starts there. A release's Save as
+  or an export that bae can't queue, and a track's Save as that fails, show
+  why in an alert, after that screen has closed too; a queued one that fails
+  stays in its queue with its error.
   On Windows and Linux, bae shows the format menu in a *Save as* sheet.
   *Continue…* opens the system dialog to choose where to save. For a track,
   bae suggests a file name with the extension of the format you chose. The

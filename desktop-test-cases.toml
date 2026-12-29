@@ -2064,6 +2064,12 @@ reason = "AppKit gives a Mac window's screen, its place and the end of a resize,
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageSaveTests.swift::aRowBeingSavedTakesItsClicks",
+]
+reason = "The Mac's ring is a native view over the row, which could take the row's clicks. GPUI paints the ring, and no click can land on it."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageSaveTests.swift::aSaveRunsTheRingOfItsOwnRowAlone",
 ]
 reason = "SwiftUI runs a view's body when what the view reads changes, which the Mac's test counts. GPUI records what a frame reads for the whole window and draws the window again."

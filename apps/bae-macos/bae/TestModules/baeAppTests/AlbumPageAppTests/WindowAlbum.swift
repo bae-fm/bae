@@ -33,6 +33,8 @@ enum WindowAlbum {
         rowPlaylistTracks: [Int] = [],
         edit: (inout PageAlbum.Answers) -> Void = { _ in },
         debounceClock: any Clock<Duration> = ContinuousClock(),
+        searchResults: [String: BridgeSearchResults] = [:],
+        searchClock: any Clock<Duration> = ContinuousClock(),
         _ body: (GridWindow, FakeApp) async throws -> Void
     ) async throws {
         let pages = PageAlbum.releases(
@@ -67,6 +69,8 @@ enum WindowAlbum {
             cover: FakeAlbumPage.runCover,
             albumChange: change,
             gallery: readGallery,
+            searchResults: searchResults,
+            searchClock: searchClock,
             playlists: FakePlaylistState(
                 playlists: [
                     .init(

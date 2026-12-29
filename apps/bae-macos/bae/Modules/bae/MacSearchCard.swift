@@ -209,7 +209,8 @@ private struct SearchTrackRow: View {
             listed: track,
             current: current,
             hover: hovering,
-            picked: picked
+            picked: picked,
+            isOneControl: true
         )
         .onHover { hovering = $0 }
         .contentShape(Rectangle())

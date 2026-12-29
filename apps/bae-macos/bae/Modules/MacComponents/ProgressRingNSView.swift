@@ -35,6 +35,10 @@ public final class ProgressRingNSView: NSView, SpinningView {
         }
     }
 
+    /// The ring handles no mouse event: where one can be clicked, the button
+    /// around it takes the click.
+    public override func hitTest(_: NSPoint) -> NSView? { nil }
+
     public override func accessibilityRole() -> NSAccessibility.Role? {
         .progressIndicator
     }
