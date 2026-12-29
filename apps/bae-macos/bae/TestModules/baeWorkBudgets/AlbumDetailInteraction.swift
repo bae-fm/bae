@@ -148,6 +148,10 @@ enum AlbumDetailInteraction: Hashable, Sendable {
     case scrollAlbumPage
     /// A track's row flashes.
     case flashTrackRow
+    /// A save of one track starts, whose share its row's ring shows.
+    case startTrackSave
+    /// The save of one track ends, and its row shows its length again.
+    case endTrackSave
     /// The pointer comes onto a linked name, or goes from one of its lines to
     /// the other.
     case hoverLinkedName

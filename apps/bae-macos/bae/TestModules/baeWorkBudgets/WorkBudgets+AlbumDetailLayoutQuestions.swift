@@ -76,6 +76,8 @@ extension WorkBudgets {
         .albumDetail(.resizeAlbumPage): 1241,
         .albumDetail(.scrollAlbumPage): 1440,
         .albumDetail(.flashTrackRow): 0,
+        .albumDetail(.startTrackSave): 0,
+        .albumDetail(.endTrackSave): 0,
         .albumDetail(.hoverLinkedName): 0,
         // the picked release lists four tracks
         .albumDetail(.chooseRelease): 170,

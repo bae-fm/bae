@@ -52,11 +52,12 @@ public final class ValueFollowing<Value: Sendable & Equatable> {
 
 extension LatestSource {
     /// Whether the key holds a value, under observation: a SwiftUI view that
-    /// reads this in its body runs again as a key of the stream gains or
-    /// loses its value, and for nothing of the values between. What a view
-    /// reads to show a native view only while there is something to draw.
+    /// reads this in its body runs again as the key gains or loses its value,
+    /// and for nothing of the values between or of the stream's other keys.
+    /// What a view reads to show a native view only while there is something
+    /// to draw.
     @MainActor
-    public var observedHoldsValue: Bool { stream.routes.present.contains(key) }
+    public var observedHoldsValue: Bool { stream.routes[holdsValue: key] }
 }
 
 extension FastValueArrival {

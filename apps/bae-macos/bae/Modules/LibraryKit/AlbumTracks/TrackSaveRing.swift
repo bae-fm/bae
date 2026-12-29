@@ -1,4 +1,5 @@
 import BaeKitStore
+import BaeKitViews
 import MacComponents
 import SwiftUI
 
@@ -14,11 +15,18 @@ extension EnvironmentValues {
 /// in the length's width, so that nothing in the row moves. A modifier of the
 /// length's text, so a row with no save builds nothing more.
 struct TrackSaveRing: ViewModifier {
+    @CountsBody(TrackSaveRing.self)
+    private var countsBody
+
     /// The track's key on the saves' stream; nil on a row of no track that
     /// bae has.
     let save: LatestSource<Double>?
 
     func body(content: Content) -> some View {
+        // The modifier counts its body runs alone: the row counts the
+        // layout of the length it modifies.
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         let saving = save?.observedHoldsValue ?? false
         content
             .opacity(saving ? 0 : 1)

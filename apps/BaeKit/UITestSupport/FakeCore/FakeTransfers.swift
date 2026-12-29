@@ -102,6 +102,9 @@
             /// test feeds.
             public let exportPercents =
                 Recorded<FakeTransfersFastValueStream?>(nil)
+            /// The stream the app last opened of each running track save's
+            /// share, which a test feeds.
+            public let trackSaveShares = Recorded<FakeShareStream?>(nil)
         #endif
         private let storageChanged: @Sendable (String) -> Void
         private let line: OwedAnswers
@@ -527,7 +530,9 @@
             }
 
             public override func feedTrackSaveShares() -> ShareStream {
-                FakeShareStream(line: line)
+                let stream = FakeShareStream(line: line)
+                trackSaveShares.change { $0 = stream }
+                return stream
             }
 
             public override func moveReleasesToThisDevice(
