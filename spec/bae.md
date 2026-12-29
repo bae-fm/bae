@@ -728,9 +728,9 @@ app's alert shows the error under *Transfer failed*; when an export or a
 On macOS, Windows and Linux a screen reader reads each row of the album page's
 track list as one group, in the order its number, title, artists and length,
 before moving to the next row, and reads a column from its first track to its
-last before the next column. While a row's track is saved, it reads *Saving* in
-place of the length (§4.6). A row fills once the pointer has rested on it for
-50 ms.
+last before the next column. While *Save as…* writes a row's track, the screen
+reader reads *Saving* in place of the length (§4.6). A row fills once the
+pointer has rested on it for 50 ms.
 
 On macOS, Windows and Linux the person picks several tracks of the album page's
 track list: cmd-click on macOS and Ctrl-click on Windows and Linux picks or
@@ -6358,19 +6358,20 @@ Two ways put a release back on disk, from desktop:
   track, in each list of tracks, shows a ring in place of the track's length,
   in the same width, so that nothing in the row moves; the length comes back
   when the save completes, fails or is cancelled. A click, a double-click or a
-  right-click on the ring does what it does on the length. A screen reader
-  reads *Saving* in place of the length while the track is saved, in a row
-  read as a group and in the name of a row read as one control, and the length
-  again after it. A row that appears during the save shows how far the save
-  has got. With two saves of one track, the row shows the one that started
-  last. The ring of a copy, for a track already in the format, fills with the
-  bytes written of the file's size, and the ring of an encode with the frames
-  given to the encoder of the frames the saved file has, its silences and the
-  next track's pregap among them. The now playing bar and the queue's now
-  playing card show no ring for a save that starts there. A release's Save as
-  or an export that bae can't queue, and a track's Save as that fails, show
-  why in an alert, after that screen has closed too; a queued one that fails
-  stays in its queue with its error.
+  right-click on the ring does what it does on the length. While Save as
+  writes the track, a screen reader reads *Saving* in place of the length,
+  both in a row that it reads as a group and in the name of a row that it
+  reads as one control. When the save ends, the screen reader reads the length
+  again. A row that appears during the save shows how far the save has got.
+  With two saves of one track, the row shows the one that started last. The
+  ring of a copy, for a track already in the format, fills with the bytes
+  written of the file's size, and the ring of an encode with the frames given
+  to the encoder of the frames the saved file has, its silences and the next
+  track's pregap among them. The now playing bar and the queue's now playing
+  card show no ring for a save that starts there. A release's Save as or an
+  export that bae can't queue, and a track's Save as that fails, show why in
+  an alert, after that screen has closed too; a queued one that fails stays in
+  its queue with its error.
   On Windows and Linux, bae shows the format menu in a *Save as* sheet.
   *Continue…* opens the system dialog to choose where to save. For a track,
   bae suggests a file name with the extension of the format you chose. The
