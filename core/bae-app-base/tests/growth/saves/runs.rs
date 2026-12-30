@@ -16,7 +16,9 @@ use bae_import_tables::import_state::tests::{
 };
 use bae_import_tables::test_fixtures::{extracted_signals, triangulating};
 use bae_import_tables::test_library as import;
-use bae_import_tables::{AnswerPictures, ImportClaim, NewImportCandidateVerdict, PickCoverFetched};
+use bae_import_tables::{
+    AnswerPictures, ImportClaim, NewImportCandidateVerdict, PickCoverFetch, PickCoverFetched,
+};
 use bae_preferences::{CatalogAvailability, SourceAvailability};
 
 /// Run the saves on `library`, whose artists are those before `artist`.
@@ -159,7 +161,8 @@ async fn covered(library: &import::Library) {
 
 /// A folder linked to a release and answered before its pictures are read,
 /// with a pick whose cover is still to fetch: the check against the pictures
-/// agrees. Then an answer whose check the person's skip ends.
+/// agrees. Then an answer whose cover's fetch ends before its check, which the
+/// person's skip ends.
 async fn checked(library: &import::Library, artist: usize) {
     let tables = library.tables();
     let folder = "Checked";
@@ -175,6 +178,9 @@ async fn checked(library: &import::Library, artist: usize) {
     let landed = tables.store_check_verdict(&answer, &key, &coven::UuidIds).await.unwrap();
     assert!(landed.is_some(), "the check was owed");
     lookups::owe_check(library, &candidate).await;
+    let pick = tables.load_pick_cover(&hash).await.unwrap().expect("the pick's cover is to fetch");
+    let cover = PickCoverFetch { content_hash: hash, pick };
+    lookups::end_fetch(library, &cover, PickCoverFetched::Nothing).await;
     library.write(library.skip(folder)).await;
 }
 

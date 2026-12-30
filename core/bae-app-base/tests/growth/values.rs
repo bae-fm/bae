@@ -568,7 +568,7 @@ fn shared(name: &str, ty: &str) -> Option<Value> {
         // The rest of what a screen asks with.
         "source" | "catalog" => text("musicbrainz"),
         "language" => text("en"),
-        "catalogs" | "as_band" | "grouping_releases" => yes(true),
+        "catalogs" | "as_band" | "grouping_releases" | "mirrors" => yes(true),
         "places" => list(&json!([0])),
         "commands" => list(&json!(["can_identify"])),
         "entries" => list(&json!({ "pending": "pending" })),
