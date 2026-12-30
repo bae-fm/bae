@@ -8,7 +8,6 @@ extension WorkBudgets {
                 "The displayed count changes beside the stepper and the edited form enables Cancel.",
                 [
                     "CardHeader": [.body: 2],
-                    "MacButton": [.body: 13],
                     "ReleaseEditControls": [.body: 4],
                     "SaveRowControls": [.body: 4],
                 ]
@@ -24,7 +23,6 @@ extension WorkBudgets {
                 [
                     "CardHeader": [.body: 2],
                     "IconHoverButtonStyle.Hovering": [.body: 2],
-                    "MacButton": [.body: 14],
                     "MacIconButton": [.body: 7],
                     "MacMenuOpener": [.body: 4],
                     "MacReleaseFields": [.body: 2],
@@ -44,7 +42,6 @@ extension WorkBudgets {
                     "CardHeader": [.body: 2],
                     "DiscogsDetailsEditor": [.body: 2],
                     "IconHoverButtonStyle.Hovering": [.body: 2],
-                    "MacButton": [.body: 9],
                     "MacIconButton": [.body: 7],
                     "MacMenuOpener": [.body: 3],
                     "MacReleaseFields": [.body: 2],
@@ -136,7 +133,6 @@ extension WorkBudgets {
                 [
                     "CardHeader": [.body: 2],
                     "DiscogsDetailsEditor": [.body: 2],
-                    "MacButton": [.body: 9],
                     "MacIconButton": [.body: 7],
                     "MacMenuOpener": [.body: 3],
                     "MacReleaseFields": [.body: 2],
@@ -201,7 +197,6 @@ extension WorkBudgets {
                 "The menu closes and the pressing fields lay out with the added carrier and its stepper.",
                 [
                     "CardHeader": [.body: 2],
-                    "MacButton": [.body: 19],
                     "MacIconButton": [.body: 9],
                     "MacMenuOpener": [.body: 5],
                     "MacReleaseFields": [.body: 2],
@@ -230,7 +225,6 @@ extension WorkBudgets {
                     "CardHeader": [.body: 2],
                     "CommittedTextField": [.body: 2],
                     "IconHoverButtonStyle.Hovering": [.body: 4],
-                    "MacButton": [.body: 23],
                     "MacIconButton": [.body: 6],
                     "MacReleaseFields": [.body: 2],
                     "MacReleaseIdentity": [.body: 2],

@@ -318,10 +318,11 @@ extension ReleaseEditorView {
                     measuring: session.isSavingAudio
                         ? session.saveShare : nil,
                     reading: session.readingLine,
-                    onCancel: {
-                        searchSection = nil
-                        session.cancelChanges()
-                    },
+                    // Both actions capture values that stay equal while
+                    // the form is shown. An action that captures the view
+                    // compares unequal each time the row is drawn again, and
+                    // its button then runs its body with nothing to change.
+                    onCancel: { session.cancelChanges() },
                     onSave: {
                         session.save(
                             presence: presence,

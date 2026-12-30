@@ -290,7 +290,6 @@ extension WorkBudgets {
                 "The editor disables its controls while the place changes and enables them once the form answers. The rows under Disc 2 arrive in the same turn as one of those changes or in a turn of their own.",
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "MacButton": [.body: 13],
                     "MacInlineField": [.body: 20],
                     "ReleaseEditControls": [.body: 7],
                     "SaveRowControls": [.body: 7],
@@ -314,7 +313,6 @@ extension WorkBudgets {
                 "The editor disables its controls while the binding changes. The new caption and the old audio's Files row arrive separately.",
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "MacButton": [.body: 18],
                     "MacInlineField": [.body: 20],
                     "ReleaseEditControls": [.body: 8],
                     "SaveRowControls": [.body: 8],
@@ -338,7 +336,6 @@ extension WorkBudgets {
                 "The editor disables its controls while the sheet moves to Files and the whole-file track replaces the old rows with its own controls.",
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "MacButton": [.body: 18],
                     "MacInlineField": [.body: 21],
                     "ReleaseEditControls": [.body: 8],
                     "SaveRowControls": [.body: 8],
@@ -403,7 +400,6 @@ extension WorkBudgets {
                 "The form's fields run for the closing search, the disabled controls and the applied values; the Save row runs for each of those changes.",
                 [
                     "MacInlineField": [.body: 21],
-                    "MacButton": [.body: 34],
                     "IconHoverButtonStyle.Hovering": [.body: 8],
                     "MacIconButton": [.body: 7],
                     "ReleaseEditControls": [.body: 9],
@@ -491,7 +487,6 @@ extension WorkBudgets {
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 8],
                     "MacAlbumPicker": [.body: 2],
-                    "MacButton": [.body: 11],
                     "MacInlineField": [.body: 20],
                     "MacPopUpButton": [.body: 2],
                     "ReleaseEditControls": [.body: 7],
@@ -509,7 +504,6 @@ extension WorkBudgets {
                 "The editor disables its controls while the form changes and updates the album pop-up when the filed-album read answers.",
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "MacButton": [.body: 11],
                     "MacInlineField": [.body: 20],
                     "ReleaseEditControls": [.body: 7],
                     "SaveRowControls": [.body: 7],
@@ -541,8 +535,6 @@ extension WorkBudgets {
                 "Unlink disables and re-enables the editor's controls. The head read removes the records row, which moves the sections below it.",
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    // Repeats count from 9 to 11.
-                    "MacButton": [.body: 11],
                     "MacInlineField": [.body: 20],
                     "ReleaseEditControls": [.body: 7],
                     "SaveRowControls": [.body: 7],
@@ -633,7 +625,6 @@ extension WorkBudgets {
                 "Save takes the focus from the title and disables the editor while it sends the title, and the editor enables again with the refusal in the error row.",
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "MacButton": [.body: 10],
                     "MacInlineField": [.body: 20],
                     "ReleaseEditControls": [.body: 5],
                     "SaveRowControls": [.body: 5],
@@ -650,7 +641,6 @@ extension WorkBudgets {
                 "The editor disables its controls while the form changes and updates the album pop-up when the filed-album read answers. Each inline field runs as the editor disables and enables.",
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "MacButton": [.body: 11],
                     "MacInlineField": [.body: 20],
                     "ReleaseEditControls": [.body: 7],
                     "SaveRowControls": [.body: 7],

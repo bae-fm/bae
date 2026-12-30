@@ -8,7 +8,6 @@ extension WorkBudgets {
                 "The confirmation closes. The editor disables input while the file read runs, then shows the refusal and enables the form.",
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "MacButton": [.body: 10],
                     "MacInlineField": [.body: 20],
                     "ReleaseEditControls": [.body: 5],
                     "SaveRowControls": [.body: 5],
@@ -25,7 +24,6 @@ extension WorkBudgets {
                 "Save leaves the form disabled until the refusal arrives and the error row lays out.",
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "MacButton": [.body: 9],
                     "MacInlineField": [.body: 20],
                     "ReleaseEditControls": [.body: 5],
                     "SaveRowControls": [.body: 5],
@@ -42,7 +40,6 @@ extension WorkBudgets {
                 "Save takes the focus from the second title and disables the editor while it sends both titles, and the editor enables again with the refusal in the error row.",
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "MacButton": [.body: 17],
                     "MacInlineField": [.body: 21],
                     "ReleaseEditControls": [.body: 8],
                     "SaveRowControls": [.body: 8],
@@ -58,7 +55,6 @@ extension WorkBudgets {
             (
                 "Save disables the editor until the refusal returns and the form enables editing again.",
                 [
-                    "MacButton": [.body: 4],
                     "MacInlineField": [.body: 10],
                     "ReleaseEditControls": [.body: 4],
                     "SaveRowControls": [.body: 4],
@@ -72,10 +68,9 @@ extension WorkBudgets {
         of: .releaseEditor(.endReleaseSaveByClose),
         [
             (
-                "Save disables the editor until the close's answer returns and the form enables editing again. The two buttons draw 3 or 4 times between them, as the two states reach them in one run-loop turn or two.",
+                "Save disables the editor until the close's answer returns and the form enables editing again.",
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "MacButton": [.body: 4],
                     "MacInlineField": [.body: 20],
                     "ReleaseEditControls": [.body: 4],
                     "SaveRowControls": [.body: 4],
@@ -92,7 +87,6 @@ extension WorkBudgets {
                 "The confirmation closes and the editor disables input until the close's answer returns, then enables the form.",
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "MacButton": [.body: 4],
                     "MacInlineField": [.body: 20],
                     "ReleaseEditControls": [.body: 4],
                     "SaveRowControls": [.body: 4],
@@ -109,7 +103,6 @@ extension WorkBudgets {
                 "The editor disables the fields while it saves, and the save of a form that ignores a sheet shows its ring, which the identify bar measures in both of its arrangements. The controls and notices update when Save starts, when the form answers and when Save finishes before the sheet closes.",
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "MacButton": [.body: 21],
                     "MacInlineField": [.body: 18],
                     "ReleaseEditControls": [.body: 9],
                     "SaveRowControls": [.body: 9],
@@ -141,7 +134,6 @@ extension WorkBudgets {
                 [
                     "CardHeader": [.body: 2],
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "MacButton": [.body: 16],
                     "MacInlineField": [.body: 21],
                     "ReleaseEditControls": [.body: 8],
                     "SaveRowControls": [.body: 8],
@@ -166,7 +158,6 @@ extension WorkBudgets {
                 [
                     "CardHeader": [.body: 3],
                     "MacAlbumArtistField": [.body: 4],
-                    "MacButton": [.body: 29],
                     "MacInlineField": [.body: 20],
                     "MacMenuOpener": [.body: 7],
                     "MacReleaseFields": [.body: 2],
@@ -190,7 +181,6 @@ extension WorkBudgets {
                     "CardHeader": [.body: 3],
                     "IconHoverButtonStyle.Hovering": [.body: 8],
                     "MacAlbumArtistField": [.body: 2],
-                    "MacButton": [.body: 16],
                     "MacInlineField": [.body: 21],
                     "MacReleaseIdentity": [.body: 2],
                     "ReleaseEditControls": [.body: 8],
@@ -206,11 +196,10 @@ extension WorkBudgets {
         of: .releaseEditor(.saveOverAReplacedLabelList),
         [
             (
-                "The label field runs as each of the two texts is typed, as it loses the focus and as the stored name reaches it, and the stored list redraws the form. The editor turns its controls off as the save starts, and closes once it succeeds. Whether the save ends in the run-loop turn that stores the list or the one after varies from run to run.",
+                "The label field runs as each of the two texts is typed, as it loses the focus and as the stored name reaches it, and the stored list redraws the form. The editor turns its controls off as the save starts, and closes once it succeeds. Whether SwiftUI redraws the save row between the second text and the press of Save varies from run to run.",
                 [
                     "CommittedTextField": [.body: 5],
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "MacButton": [.body: 13],
                     "MacInlineField": [.body: 21],
                     "ReleaseEditControls": [.body: 5],
                     "SaveRowControls": [.body: 5],
@@ -234,7 +223,6 @@ extension WorkBudgets {
                 "The editor turns its controls off as the save starts and on again as it stops, the refusal shows under the action row and the second change adds two rows: its own, and the first change's, which the form took before its reads failed. Whether the refusal and those rows arrive in one run-loop turn or two varies from run to run.",
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 12],
-                    "MacButton": [.body: 15],
                     "MacInlineField": [.body: 28],
                     "ReleaseEditControls": [.body: 6],
                     "SaveRowControls": [.body: 6],
@@ -251,7 +239,6 @@ extension WorkBudgets {
                 "The editor turns its controls off as the accepted save starts, and on again as core refuses it and the failure's line shows.",
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "MacButton": [.body: 10],
                     "MacInlineField": [.body: 20],
                     "ReleaseEditControls": [.body: 5],
                     "SaveRowControls": [.body: 5],
@@ -268,7 +255,6 @@ extension WorkBudgets {
                 "The editor turns its controls off as the save starts, and Close dismisses it. A refusal that arrives before SwiftUI drops the closed sheet's views turns the save row's controls back on.",
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "MacButton": [.body: 4],
                     "MacInlineField": [.body: 20],
                     "ReleaseEditControls": [.body: 4],
                     "SaveRowControls": [.body: 4],
@@ -285,7 +271,6 @@ extension WorkBudgets {
                 "Saving disables the form. The album page receives the new credit line and the editor sheet detaches.",
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "MacButton": [.body: 9],
                     "MacInlineField": [.body: 20],
                     "ReleaseEditControls": [.body: 6],
                     "SaveRowControls": [.body: 6],
@@ -302,7 +287,6 @@ extension WorkBudgets {
                 "Save disables the form while it waits. The title's row arrives with the new title, the album page receives the saved credit line and the editor sheet detaches.",
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "MacButton": [.body: 9],
                     "MacInlineField": [.body: 21],
                     "ReleaseEditControls": [.body: 6],
                     "SaveRowControls": [.body: 6],
@@ -328,10 +312,10 @@ extension WorkBudgets {
         of: .releaseEditor(.askToDropReleaseTrackData),
         [
             (
-                "Saving disables the form, including the CUE caption in Files, and the save of a form that ignores a sheet shows its ring, which the identify bar measures in both of its arrangements. The refusal takes the ring away, enables the controls and presents the warning. Repeats count 17 or 18 MacButton bodies.",
+                "Saving disables the form, including the CUE caption in Files, and the save of a form that ignores a sheet shows its ring, which the identify bar measures in both of its arrangements. The refusal takes the ring away, enables the controls and presents the warning. The identify bar builds its five buttons anew three times, twice as Save starts and once at the refusal, and each of the 15 runs its body once.",
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "MacButton": [.body: 18],
+                    "MacButton": [.body: 15],
                     "MacInlineField": [.body: 18],
                     "ReleaseEditControls": [.body: 7],
                     "SaveRowControls": [.body: 7],
