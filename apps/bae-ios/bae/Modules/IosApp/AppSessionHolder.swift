@@ -551,42 +551,14 @@ extension AppSessionHolder {
     }
 
     /// Wait for core to decide that `service`'s copy is behind and must
-    /// reset, which core decides at most once for the open library, and run
-    /// the reset. A library that closes first ends the wait with nothing to
-    /// show; any other failure of the wait is a bug.
+    /// reset (`AppService.waitForCopyReset`), and run the reset.
     private func waitForCopyReset(_ service: IosServices.AppService) {
         let libraryId = service.libraryId
-        copyResetWait.replace(
-            "copy reset of \(libraryId)",
-            work: { try await service.copyReset() },
-            onSuccess: { [weak self] reset in
-                // The reset runs as a command of its own: closing the library
-                // ends this wait.
-                self?.runCommand { await self?.resetCopyBehind(libraryId, reset: reset) }
-            },
-            onError: { [weak self] error in
-                switch error {
-                case BridgeError.Cancelled:
-                    logger.debug(
-                        "The wait for a copy reset of \(libraryId) ended because its library closed"
-                    )
-                case BridgeError.ShuttingDown:
-                    logger.debug(
-                        "The wait for a copy reset of \(libraryId) ended because bae is shutting down"
-                    )
-                default:
-                    logger.reportBug(
-                        operation: "BridgeSync.copyReset",
-                        detail: AppBug(
-                            "the wait for a copy reset failed",
-                            error: error,
-                            localDetail: "the library \(libraryId)"
-                        ),
-                        to: self?.bugReports
-                    )
-                }
-            }
-        )
+        service.waitForCopyReset(in: copyResetWait) { [weak self] reset in
+            // The reset runs as a command of its own: closing the library
+            // ends this wait.
+            self?.runCommand { await self?.resetCopyBehind(libraryId, reset: reset) }
+        }
     }
 
     /// Whether the full player slides in and out (`AppRuntime`).

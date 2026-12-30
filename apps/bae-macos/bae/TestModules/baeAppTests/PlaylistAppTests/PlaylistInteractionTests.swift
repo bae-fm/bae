@@ -752,6 +752,39 @@ extension PlaylistInteractionTests {
         }
     }
 
+    @Test("A create that fails after Cancel shows why in an alert")
+    func aFailedCreateAfterCancelShowsAnAlert() async throws {
+        let playlists = FakePlaylistState.household()
+        let refusal = BridgeError.Diagnostic(
+            category: .config,
+            detail: "Test refusal"
+        )
+        playlists.refuse(.create, with: refusal)
+        try await Fixture.openPlaylists(playlists) { run, line in
+            // The harness's window takes the app's alert as the main window.
+            run.window.identifier = ErrorAlertWindow.main.identifier
+            try await run.withKeyFocus {
+                let sheet = try await Self.holdCreate(
+                    "Evening",
+                    on: line,
+                    in: run
+                )
+                let cancel = try run.listedControl(named: "Cancel", in: sheet)
+                // The person presses Cancel before the app has core's answer.
+                try #require(
+                    line.handOnHeld(call: "createPlaylistOfPicked")
+                )
+                try run.press(cancel)
+                try await run.settled("the alert to take the sheet's place") {
+                    run.window.attachedSheet.map { $0 !== sheet } ?? false
+                }
+                try await run.closeAlert(
+                    saying: try #require(DisplayError(refusal)).line
+                )
+            }
+        }
+    }
+
     @Test("Escape closes the Edit playlist sheet while its save runs")
     func escapeClosesTheSheetAMenuOpenedWhileSaveRuns() async throws {
         try await Fixture.openPlaylistPage { run, line in

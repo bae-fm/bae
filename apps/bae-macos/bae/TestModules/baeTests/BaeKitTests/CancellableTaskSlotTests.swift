@@ -3,6 +3,8 @@ import BaeKitConcurrency
 import Foundation
 import Testing
 
+@testable import baeTestSupport
+
 /// Exercises `CancellableTaskSlot`'s supersede and delivery semantics: a new
 /// run cancels the one in flight, the slot routes a value to `onSuccess` and
 /// an error to `onError`, and a cancelled run delivers neither, however its
@@ -16,21 +18,21 @@ struct CancellableTaskSlotTests {
     func replacedRunDropsValue() async {
         let slot = CancellableTaskSlot()
         let recorder = Recorder()
-        let started = Gate()
-        let replaced = Gate()
+        let started = FetchGate()
+        let replaced = FetchGate()
 
         slot.replace(
             "first",
             work: { () -> Int in
-                started.open()
-                await replaced.wait()
+                await started.open()
+                await replaced.pass()
                 return 1
             },
             onSuccess: { recorder.succeed($0) },
             onError: { recorder.fail($0) }
         )
         let first = slot.latest
-        await started.wait()
+        await started.pass()
 
         slot.replace(
             "second",
@@ -38,7 +40,7 @@ struct CancellableTaskSlotTests {
             onSuccess: { recorder.succeed($0) },
             onError: { recorder.fail($0) }
         )
-        replaced.open()
+        await replaced.open()
         await first?.value
         await slot.latest?.value
 
@@ -50,21 +52,21 @@ struct CancellableTaskSlotTests {
     func replacedRunDropsError() async {
         let slot = CancellableTaskSlot()
         let recorder = Recorder()
-        let started = Gate()
-        let replaced = Gate()
+        let started = FetchGate()
+        let replaced = FetchGate()
 
         slot.replace(
             "first",
             work: { () -> Int in
-                started.open()
-                await replaced.wait()
+                await started.open()
+                await replaced.pass()
                 throw WorkError()
             },
             onSuccess: { recorder.succeed($0) },
             onError: { recorder.fail($0) }
         )
         let first = slot.latest
-        await started.wait()
+        await started.pass()
 
         slot.replace(
             "second",
@@ -72,7 +74,7 @@ struct CancellableTaskSlotTests {
             onSuccess: { recorder.succeed($0) },
             onError: { recorder.fail($0) }
         )
-        replaced.open()
+        await replaced.open()
         await first?.value
         await slot.latest?.value
 
@@ -119,23 +121,23 @@ struct CancellableTaskSlotTests {
     func cancelSwallowsCallbacks() async {
         let slot = CancellableTaskSlot()
         let recorder = Recorder()
-        let started = Gate()
-        let cancelled = Gate()
+        let started = FetchGate()
+        let cancelled = FetchGate()
 
         slot.replace(
             "parked",
             work: { () -> Int in
-                started.open()
-                await cancelled.wait()
+                await started.open()
+                await cancelled.pass()
                 return 1
             },
             onSuccess: { recorder.succeed($0) },
             onError: { recorder.fail($0) }
         )
-        await started.wait()
+        await started.pass()
 
         slot.cancel()
-        cancelled.open()
+        await cancelled.open()
         await slot.latest?.value
 
         #expect(recorder.successes.isEmpty)
@@ -174,25 +176,6 @@ struct CancellableTaskSlotTests {
 
         func fail(_ error: Error) {
             errors.append(error)
-        }
-    }
-
-    /// A gate that opens once. A wait on it ignores the cancellation of the
-    /// task that waits, and returns once the gate is open.
-    @MainActor
-    private final class Gate {
-        private var isOpen = false
-        private var waiter: CheckedContinuation<Void, Never>?
-
-        func open() {
-            isOpen = true
-            waiter?.resume()
-            waiter = nil
-        }
-
-        func wait() async {
-            guard !isOpen else { return }
-            await withCheckedContinuation { waiter = $0 }
         }
     }
 }

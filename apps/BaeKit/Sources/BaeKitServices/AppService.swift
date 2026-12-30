@@ -284,6 +284,46 @@ open class AppService: @unchecked Sendable, Observable {
         try await appHandle.sync().copyReset()
     }
 
+    /// Wait in `slot` for core to decide that this library's copy is behind
+    /// and must reset (`copyReset`), which core decides at most once, and hand
+    /// the decision to `onReset`. A library that closes first ends the wait
+    /// with nothing to show, as does a cancel of `slot`; any other failure of
+    /// the wait is a bug.
+    public func waitForCopyReset(
+        in slot: CancellableTaskSlot,
+        onReset: @escaping @MainActor (BridgeCopyReset) -> Void
+    ) {
+        let libraryId = self.libraryId
+        let bugReports = self.bugReports
+        slot.replace(
+            "copy reset of \(libraryId)",
+            work: { try await self.copyReset() },
+            onSuccess: onReset,
+            onError: { error in
+                switch error {
+                case BridgeError.Cancelled:
+                    logger.debug(
+                        "The wait for a copy reset of \(libraryId) ended because its library closed"
+                    )
+                case BridgeError.ShuttingDown:
+                    logger.debug(
+                        "The wait for a copy reset of \(libraryId) ended because bae is shutting down"
+                    )
+                default:
+                    logger.reportBug(
+                        operation: "BridgeSync.copyReset",
+                        detail: AppBug(
+                            "the wait for a copy reset failed",
+                            error: error,
+                            localDetail: "the library \(libraryId)"
+                        ),
+                        to: bugReports
+                    )
+                }
+            }
+        )
+    }
+
     /// Give back the memory the open library's store keeps cached. Reads
     /// after it load what they need again.
     public func releaseMemory() async throws {

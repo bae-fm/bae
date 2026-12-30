@@ -5,6 +5,9 @@ import BaeKitStore
 import Combine
 import Foundation
 import Observation
+import os.log
+
+private let logger = Logger.bae("ImportListSlot")
 
 /// Holds the import sidebar's `PaginatedList`, the reads around it and the
 /// view and folds it shows. A change to the view or the folds opens a new
@@ -500,6 +503,11 @@ extension ImportListSlot {
 
     /// A read failed: report it, and have the next change rebuild the list.
     private func fail(_ error: any Error) {
+        // A read that a newer one replaced says nothing.
+        if Task.isCancelled {
+            logger.failure("A replaced read of the import list failed", error)
+            return
+        }
         // A cancellation has no line and is not a failed read.
         guard let displayed = DisplayError(error) else { return }
         sourceFailed = true
@@ -544,6 +552,10 @@ extension ImportListSlot {
         // The rows can answer before the count, and a read can fail between
         // the two.
         await newList.waitForCount()
+        guard !Task.isCancelled else {
+            newList.cancel()
+            return
+        }
         // The first read's failure never reaches `onError`: `PaginatedList`
         // keeps it as `initialLoadError` for a list view to render inline, the
         // way every other list surface reads it. The import tab is not a bare
@@ -555,7 +567,6 @@ extension ImportListSlot {
             loadFailure = initial
             uiStore.showError(initial)
         }
-        guard !Task.isCancelled else { return }
         current = ShownImportList(
             handle: made,
             list: newList,

@@ -740,40 +740,12 @@ extension AppDelegate {
     }
 
     /// Wait for core to decide that the copy of `service`'s library is behind
-    /// and must reset, which core decides at most once, and run the reset. A
-    /// library that closes first ends the wait with nothing to show; any
-    /// other failure of the wait is a bug.
+    /// and must reset (`AppService.waitForCopyReset`), and run the reset.
     private func waitForCopyReset(_ service: AppService) {
         let libraryId = service.libraryId
-        copyResetSlot.replace(
-            "copy reset of \(libraryId)",
-            work: { try await service.copyReset() },
-            onSuccess: {
-                self.resetCopyBehind(libraryId: libraryId, reset: $0)
-            },
-            onError: { error in
-                switch error {
-                case BridgeError.Cancelled:
-                    baeAppLogger.debug(
-                        "The wait for a copy reset of \(libraryId) ended because its library closed"
-                    )
-                case BridgeError.ShuttingDown:
-                    baeAppLogger.debug(
-                        "The wait for a copy reset of \(libraryId) ended because bae is shutting down"
-                    )
-                default:
-                    baeAppLogger.reportBug(
-                        operation: "BridgeSync.copyReset",
-                        detail: AppBug(
-                            "the wait for a copy reset failed",
-                            error: error,
-                            localDetail: "the library \(libraryId)"
-                        ),
-                        to: self.bugReports
-                    )
-                }
-            }
-        )
+        service.waitForCopyReset(in: copyResetSlot) {
+            self.resetCopyBehind(libraryId: libraryId, reset: $0)
+        }
     }
 
     /// Close the open library and return to the welcome once it has shut

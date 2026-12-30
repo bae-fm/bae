@@ -334,8 +334,9 @@ extension StorageManagerStore {
 
     /// Ask core about the list on screen with `read`. `nil` before the first
     /// list shows; when `count` advances before the answer comes, which then
-    /// answers for a list the person has left; and when the read fails, which
-    /// goes to `onError`.
+    /// answers for a list the person has left; and when the read fails. A
+    /// failure goes to `onError`, unless the caller's task was cancelled or
+    /// `count` advanced, and then it is only logged.
     private func askAboutShownList<Answer>(
         droppedBy count: KeyPath<StorageManagerStore, Int> = \.generation,
         _ read: (ShownList) async throws -> Answer?
@@ -353,10 +354,11 @@ extension StorageManagerStore {
             return answer
         }
         catch {
-            // A read that a newer gesture replaced or dropped says nothing.
-            if Task.isCancelled {
+            // A read that a newer gesture or another list replaced, or that
+            // was dropped, says nothing.
+            if Task.isCancelled || asked != self[keyPath: count] {
                 storageStoreLogger.failure(
-                    "A cancelled read about the list failed",
+                    "A replaced read about the list failed",
                     error
                 )
             }

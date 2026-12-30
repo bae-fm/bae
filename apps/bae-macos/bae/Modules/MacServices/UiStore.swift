@@ -227,12 +227,7 @@ public class UiStore: @unchecked Sendable {
         _ error: any Error,
         of sheetId: UUID
     ) {
-        if newPlaylistSheet?.id == sheetId {
-            newPlaylistSheet?.error = DisplayError(error)
-        }
-        else {
-            showError(error)
-        }
+        show(error, of: sheetId, in: \.newPlaylistSheet)
     }
 
     /// Close the Edit playlist sheet `sheetId`, when it is still the one up.
@@ -247,8 +242,19 @@ public class UiStore: @unchecked Sendable {
         _ error: any Error,
         of sheetId: UUID
     ) {
-        if editPlaylistSheet?.id == sheetId {
-            editPlaylistSheet?.error = DisplayError(error)
+        show(error, of: sheetId, in: \.editPlaylistSheet)
+    }
+
+    /// Show `error` in the sheet at `sheet` while it is the sheet `sheetId`,
+    /// and in an alert once that one is gone.
+    @MainActor
+    private func show<Sheet: PlaylistSheet>(
+        _ error: any Error,
+        of sheetId: UUID,
+        in sheet: ReferenceWritableKeyPath<UiStore, Sheet?>
+    ) {
+        if self[keyPath: sheet]?.id == sheetId {
+            self[keyPath: sheet]?.error = DisplayError(error)
         }
         else {
             showError(error)
@@ -450,6 +456,16 @@ public class UiStore: @unchecked Sendable {
         discogsNoticeDismissed = true
     }
 }
+
+// MARK: - Playlist sheets
+
+/// A playlist sheet's state, which says why the sheet's write failed.
+private protocol PlaylistSheet: Identifiable where ID == UUID {
+    var error: DisplayError? { get set }
+}
+
+extension NewPlaylistSheetState: PlaylistSheet {}
+extension EditPlaylistSheetState: PlaylistSheet {}
 
 // MARK: - Sheets
 
