@@ -121,6 +121,33 @@ async fn a_failure_keeps_none_of_the_words_a_request_asked() {
     assert!(!faults.contains("zyxword"), "{faults}");
 }
 
+/// A check names a version in a header, which anyone may send, so its failure
+/// is the sender's to report.
+#[tokio::test]
+async fn a_failed_check_keeps_no_text_of_what_it_named() {
+    let test = published().await;
+
+    let response = reqwest::Client::new()
+        .get(format!("{}/releases/1", test.origin))
+        .header("x-bae-mirror-check", "primary/zyxword")
+        .send()
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), 500);
+    assert_eq!(*test.cloud.faults.lock().unwrap(), Vec::<String>::new());
+}
+
+#[tokio::test]
+async fn a_request_but_get_is_refused() {
+    let test = published().await;
+
+    let response =
+        reqwest::Client::new().post(format!("{}/releases/1", test.origin)).send().await.unwrap();
+
+    assert_eq!(response.status(), 400);
+}
+
 #[tokio::test]
 async fn musicbrainz_waits_as_told_over_the_limit_and_gets_its_answer() {
     let test = published().await;

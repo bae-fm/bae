@@ -235,10 +235,17 @@ impl Service {
         } else {
             CatalogName::Discogs
         };
-        match self.answer(host, catalog, &request).await {
+        let mut response = match self.answer(host, catalog, &request).await {
             Ok(response) => response,
             Err(failure) => failed(catalog, failure),
+        };
+        // A check names a copy and a version of the caller's choosing, which a
+        // failure's text would quote. The job, which sends it, reports what
+        // the check answered.
+        if request.check.is_some() {
+            response.fault = None;
         }
+        response
     }
 
     async fn answer<H: Host>(
@@ -247,16 +254,11 @@ impl Service {
         catalog: CatalogName,
         request: &Request<'_>,
     ) -> Result<Response, Failure> {
-        if request.method != "GET" {
-            return Ok(Response {
-                status: 405,
-                headers: vec![("allow", "GET".to_string())],
-                body: br#"{"error":"The service answers GET requests only."}"#.to_vec(),
-                fault: None,
-            });
-        }
         if !host.admits(catalog, request.address).await? {
             return Ok(refused(catalog));
+        }
+        if request.method != "GET" {
+            return Err(Failure::unsupported("The service answers GET requests only."));
         }
         // What the request asks is read before storage is, so that a request
         // the service doesn't support costs nothing.

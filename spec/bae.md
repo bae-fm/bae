@@ -11407,8 +11407,9 @@ ended, and a search's scores.
 
 **Refusals.** What the data doesn't have gets the catalog's 404. A failure of
 the service is a 500, never a 404 or an empty list, and names no rate limit
-zone. A path, a search field or a set of fields that the service doesn't
-support gets a 400, a search by year among them.
+zone. A path, a method, a search field or a set of fields that the service
+doesn't support gets a 400, a search by year and a method other than GET among
+them.
 
 **The limit on requests.** The service counts the requests of each internet
 address, each catalog by itself, and admits 1,000 in 10 seconds. Over the
@@ -11417,7 +11418,9 @@ limit, a MusicBrainz request gets a 503 with `X-RateLimit-Zone: per-ip` and
 
 **No record.** The service keeps no record of who asked for what, and leaves
 Cloudflare's logs of the Worker off. Of each failure of its own it keeps the
-failure's text, without the address or the request.
+failure's text, without the address or the request. A failure of one of the
+job's checks of a new version is the job's to report, and the service keeps no
+text of it.
 
 **Copies.** The data is in eastern North America, with each catalog's pointer to
 its current version, and a copy is in western Europe and one in Asia. A request
