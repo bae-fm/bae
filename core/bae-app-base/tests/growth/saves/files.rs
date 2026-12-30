@@ -75,7 +75,7 @@ async fn combined(library: &import::Library, sheeted: &FolderCandidate) {
 }
 
 /// The cover of a catalog at `url`, with a copy of a smaller size.
-pub(super) fn cover(url: &str) -> RemoteCover {
+pub(crate) fn cover(url: &str) -> RemoteCover {
     let copy = DownscaledCopy { url: format!("{url}?500"), max_edge: 500 };
     RemoteCover {
         image: RemoteImageSet { url: url.to_string(), downscaled: vec![copy] },

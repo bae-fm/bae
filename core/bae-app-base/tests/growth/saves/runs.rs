@@ -1,5 +1,5 @@
-//! The saves of a folder's identification: its run, its answer, and what the
-//! folder's import then removes.
+//! The saves of a folder's identification: its run, its answer, the cover of its
+//! pick, and what the folder's import then removes.
 
 use crate::lookups;
 use bae_catalogs::catalog::LookupCatalog;
@@ -16,7 +16,7 @@ use bae_import_tables::import_state::tests::{
 };
 use bae_import_tables::test_fixtures::{extracted_signals, triangulating};
 use bae_import_tables::test_library as import;
-use bae_import_tables::NewImportCandidateVerdict;
+use bae_import_tables::{ImportClaim, NewImportCandidateVerdict, PickCoverFetched};
 use bae_preferences::{CatalogAvailability, SourceAvailability};
 
 /// Run the saves on `library`, whose artists are those before `artist`.
@@ -27,6 +27,7 @@ pub(crate) async fn save(library: &import::Library, artist: usize) {
     ran(library, artist).await;
     answered(library, folder).await;
     decided(library).await;
+    covered(library).await;
     searched(library).await;
     imported(library, folder).await;
     library.write(library.unwatch()).await;
@@ -126,6 +127,32 @@ async fn decided(library: &import::Library) {
     answered(library, folder).await;
     let edits = bae_import::folder_scanner::CandidateFileEdits::default();
     library.write(library.files_decided(&library.candidate(folder), edits)).await;
+}
+
+/// The cover of a folder's pick: the person asks to import the folder once the
+/// cover is fetched and takes that back, and the catalog has no picture at the
+/// cover's address. Then the covers still to fetch of a folder that is imported
+/// without waiting and of one that the person skips.
+async fn covered(library: &import::Library) {
+    let tables = library.tables();
+    let folder = "Covered";
+    library.write(library.scan(folder)).await;
+    let candidate = library.candidate(folder);
+    let cover = lookups::cover_to_fetch(library, &candidate).await;
+    let (hash, key) = (cover.content_hash.as_str(), candidate.key());
+    assert!(tables.ask_import_after_pick_cover(hash, &key).await.unwrap());
+    tables.forget_imports_asked_after_pick_covers(Some(hash)).await.unwrap();
+    lookups::end_fetch(library, &cover, PickCoverFetched::Nothing).await;
+
+    lookups::cover_to_fetch(library, &candidate).await;
+    let claim = tables.claim_candidate_import(&key, "import", None).await.unwrap();
+    assert!(matches!(claim, ImportClaim::Claimed { .. }), "nothing else imports the folder");
+    tables.move_candidate_import(&key, "import", None).await.unwrap();
+
+    let skipped = "Covered and skipped";
+    library.write(library.scan(skipped)).await;
+    lookups::cover_to_fetch(library, &library.candidate(skipped)).await;
+    library.write(library.skip(skipped)).await;
 }
 
 /// A search that waits on a busy MusicBrainz, whose answers the person no longer

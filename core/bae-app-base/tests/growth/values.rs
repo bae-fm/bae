@@ -8,7 +8,7 @@ use crate::extras::{
 use crate::folders::{
     artist_folder, folder_image, grouping, imported_release, other_folder, run, BOX, COMBINED,
     FAILED_IMPORT, FILE_MODIFIED_AT_NS, FILE_SIZE, IDENTIFYING, IMAGE, IMPORTED, INVALID, LINKED,
-    SHEET, SHEETED, SHEET_AUDIO,
+    LOOKED_UP, SHEET, SHEETED, SHEET_AUDIO,
 };
 use crate::library::{
     arranged_track, band_member, catalogued_group, credited_release, credited_track, credited_work,
@@ -128,6 +128,10 @@ impl GrownLibrary {
             ("CandidateStanding", "candidate_key") => Value::Blob(key(IDENTIFYING)),
             ("StoredFailure", "content_hash") => {
                 text(self.folders.library.files(&other_folder(FAILED_IMPORT)).content_hash)
+            }
+            // The folder whose pick's cover is still to fetch.
+            ("PickCoverOf", "content_hash") => {
+                text(self.folders.library.files(&other_folder(LOOKED_UP)).content_hash)
             }
             ("StatesOf", "candidate") => text(self.folders.content_hash.clone()),
             ("WatchedAmong", "folders") => {

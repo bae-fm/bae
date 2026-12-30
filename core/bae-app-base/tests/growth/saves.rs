@@ -13,6 +13,7 @@ mod settings;
 mod transfers;
 
 use crate::library::GrownLibrary;
+pub(crate) use files::cover;
 
 /// Run each of the saves on `library`.
 pub(crate) async fn save(library: &GrownLibrary) {

@@ -1,6 +1,7 @@
 //! What bae keeps of the lookups of a folder to import: the search that the
 //! person typed, what they changed in its identification, the picture in its
-//! files' tags, and the release of a catalog that it is linked to.
+//! files' tags, the release of a catalog that it is linked to, and the cover of
+//! the release that its identification picked.
 
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::records::{LookupRef, MetadataRef, PayloadSource};
@@ -12,7 +13,11 @@ use bae_import::folder_scanner::FolderCandidate;
 use bae_import::test_searches::typed_query;
 use bae_import::test_verdicts::found_release;
 use bae_import::{CatalogApplyId, CatalogApplyStep, PaneCommand, PaneFailure, ReleaseLink};
+use bae_import_tables::import_state::tests::concluding;
+use bae_import_tables::test_fixtures::extracted_signals;
 use bae_import_tables::test_library as import;
+use bae_import_tables::test_verdicts::fetched_release;
+use bae_import_tables::{NewImportCandidateVerdict, PickCoverFetch, PickCoverFetched};
 use bae_preferences::{CatalogAvailability, SourceAvailability};
 
 /// The MusicBrainz release that a search found first.
@@ -88,6 +93,48 @@ pub(crate) async fn link(library: &import::Library, candidate: &FolderCandidate,
     tables.replace_link(&candidate.files.content_hash(), Some(&link), &[release]).await.unwrap();
     let master = MetadataRef::new(Catalog::Discogs, (number + 1).to_string()).unwrap();
     tables.replace_group_album_links(vec![(linked_group(number), vec![master])]).await.unwrap();
+}
+
+/// The MusicBrainz release that [`cover_to_fetch`]'s identification picks.
+const PICKED: &str = "mb-picked";
+
+/// Identify `candidate` with a pick whose cover a catalog offers, which is then
+/// still to fetch.
+pub(crate) async fn cover_to_fetch(
+    library: &import::Library,
+    candidate: &FolderCandidate,
+) -> PickCoverFetch {
+    let tables = library.tables();
+    let content_hash = candidate.files.content_hash();
+    let mut verdict = concluding(
+        NewImportCandidateVerdict {
+            content_hash: content_hash.clone(),
+            file_edit_revision: 0,
+            candidate_key: candidate.key(),
+            verdict: import::verdict(PICKED, None),
+            signals: extracted_signals(),
+            pick: None,
+            releases: vec![fetched_release(PICKED)],
+        },
+        PICKED,
+    );
+    let pick = verdict.pick.as_mut().expect("the verdict has a pick");
+    pick.cover = Some(crate::saves::cover("https://covers.test/picked"));
+    assert!(tables.store_verdict(&verdict, &coven::UuidIds).await.unwrap());
+    let pick = tables.load_pick_cover(&content_hash).await.unwrap();
+    PickCoverFetch { content_hash, pick: pick.expect("the pick's cover is to fetch") }
+}
+
+/// End `cover`'s fetch with `fetched`.
+pub(crate) async fn end_fetch(
+    library: &import::Library,
+    cover: &PickCoverFetch,
+    fetched: PickCoverFetched,
+) {
+    let PickCoverFetch { content_hash, pick } = cover;
+    let ended =
+        library.tables().end_pick_cover_fetch(content_hash, &pick.fetch_id, fetched).await.unwrap();
+    assert!(ended.is_some(), "the cover was to fetch");
 }
 
 /// Start to read a release of a catalog into a form. Returns the id of that.

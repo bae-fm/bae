@@ -6,6 +6,7 @@ use crate::lookups::{self, LookedUp};
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::records::{LookupRef, MetadataRef, ReleaseRecord};
 use bae_catalogs::search::MetadataResult;
+use bae_diagnostics::{UiError, UiErrorCategory};
 use bae_import::folder_scan_status::HeldRootScan;
 use bae_import::folder_scanner::{
     CandidateFile, FileRole, FolderSidecar, ScanItem, ScannedFile, SidecarFiles, SkippedFile,
@@ -17,6 +18,7 @@ use bae_import::{
 use bae_import_tables::import_state::tests::metadata_draft;
 use bae_import_tables::test_fixtures::{audio_layout_files, extracted_signals, triangulating};
 use bae_import_tables::test_library as import;
+use bae_import_tables::PickCoverFetched;
 use bae_store::Store;
 use bae_util::test_files::TestFolder;
 
@@ -205,7 +207,9 @@ pub(crate) fn other_folder(number: usize) -> String {
 pub(crate) const COMBINED: usize = 1;
 /// Which of them is being identified.
 pub(crate) const IDENTIFYING: usize = 3;
-/// Which of them bae searched for and linked to a catalog's release.
+/// Which of them bae searched for, identified with a pick whose cover it doesn't
+/// have, and linked to a catalog's release. The first artist's cover is still to
+/// fetch, and each other artist's failed.
 pub(crate) const LOOKED_UP: usize = 4;
 /// Which of them failed to import.
 pub(crate) const FAILED_IMPORT: usize = 6;
@@ -272,6 +276,13 @@ async fn artist_folders(library: &import::Library, artist: usize) {
     assert!(published);
     let looked_up = library.candidate(&folder(LOOKED_UP));
     lookups::look_up(library, &looked_up).await;
+    // After the search, whose last step takes the files' tags for the draft and
+    // so ends the fetch of a pick's cover.
+    let cover = lookups::cover_to_fetch(library, &looked_up).await;
+    if artist > 0 {
+        let error = UiError::diagnostic(UiErrorCategory::Internal, "it broke");
+        lookups::end_fetch(library, &cover, PickCoverFetched::Failed(error)).await;
+    }
     lookups::link(library, &looked_up, artist).await;
     let record = LookupRef::new(LookupCatalog::MusicBrainz, imported_release(artist));
     let records = vec![ReleaseRecord::of_lookup(&record, Some(format!("mb-imported-{artist}")))];
