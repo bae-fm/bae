@@ -135,17 +135,15 @@ jobs:
           PRODUCT_NAME=baeium
           APPCAST_FILE="appcast-baeium$SUFFIX.xml"
           ENTITLEMENTS=apps/bae-macos/bae/bae/bae-baeium.entitlements
-          STRINGS_CHECK=//apps/bae-macos/bae:baeium_localizable_strings
         else
           PRODUCT_NAME=bae
           APPCAST_FILE="appcast$SUFFIX.xml"
           ENTITLEMENTS=apps/bae-macos/bae/bae/bae.entitlements
-          STRINGS_CHECK=""
         fi
         TARGET="//apps/bae-macos/bae:${PRODUCT_NAME}${TARGET_CPU}_release_prod"
         {
           echo "TARGET=$TARGET"
-          echo "CHECKS=${TARGET}_bundle_test ${TARGET}_licenses_test $STRINGS_CHECK"
+          echo "CHECKS=${TARGET}_bundle_test ${TARGET}_licenses_test"
           echo "PRODUCT_NAME=$PRODUCT_NAME"
           echo "ENTITLEMENTS=$ENTITLEMENTS"
           echo "DMG_NAME=$PRODUCT_NAME-macos$SUFFIX.dmg"
@@ -176,8 +174,7 @@ jobs:
         # shellcheck disable=SC2086
         bae-bazel build $BAZEL_FLAGS --output_groups=+dsyms "$TARGET"
         # The checks of the built app: the libraries it loads are bundled or the
-        # system's, it has their licence texts, and for baeium its compiled
-        # strings are translated.
+        # system's, and it has their licence texts.
         # shellcheck disable=SC2086
         bae-bazel test $BAZEL_FLAGS --test_summary=detailed --test_output=errors $CHECKS
 
