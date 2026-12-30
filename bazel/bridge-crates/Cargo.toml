@@ -545,10 +545,10 @@ yoke-0_8_4 = { package = "yoke", version = "=0.8.4", default-features = false, f
 yoke-derive-0_8_4 = { package = "yoke-derive", version = "=0.8.4", default-features = false }
 zbus-lockstep-0_5_2 = { package = "zbus-lockstep", version = "=0.5.2", default-features = false }
 zbus-lockstep-macros-0_5_2 = { package = "zbus-lockstep-macros", version = "=0.5.2", default-features = false }
-zbus_macros-5_19_0 = { package = "zbus_macros", version = "=5.19.0", default-features = true }
-zbus_macros-6_9_0 = { package = "zbus_macros", version = "=6.9.0", default-features = false, features = ["comms", "proxy", "service"] }
+zbus_macros-5_19_2 = { package = "zbus_macros", version = "=5.19.2", default-features = true }
+zbus_macros-6_11_0 = { package = "zbus_macros", version = "=6.11.0", default-features = false, features = ["comms", "proxy", "service"] }
 zbus_names-4_3_4 = { package = "zbus_names", version = "=4.3.4", default-features = false }
-zbus_utils-6_2_0 = { package = "zbus_utils", version = "=6.2.0", default-features = true, features = ["codegen", "gvariant"] }
+zbus_utils-6_2_1 = { package = "zbus_utils", version = "=6.2.1", default-features = true, features = ["codegen", "gvariant"] }
 zbus_xml-5_2_1 = { package = "zbus_xml", version = "=5.2.1", default-features = false }
 zcheapstr-1_4_0 = { package = "zcheapstr", version = "=1.4.0", default-features = true, features = ["serde"] }
 zed-font-kit-0_3_0 = { package = "zed-font-kit", version = "=0.3.0", default-features = false }
@@ -569,9 +569,9 @@ zstd-safe-8_4_0 = { package = "zstd-safe", version = "=8.4.0", default-features 
 zstd-sys-2_2_0_zstd_1_6_0 = { package = "zstd-sys", version = "=2.2.0+zstd.1.6.0", default-features = false, features = ["std"] }
 zune-core-0_5_1 = { package = "zune-core", version = "=0.5.1", default-features = false, features = ["std"] }
 zune-jpeg-0_5_15 = { package = "zune-jpeg", version = "=0.5.15", default-features = true, features = ["neon", "std", "x86"] }
-zvariant-5_15_1 = { package = "zvariant", version = "=5.15.1", default-features = true, features = ["enumflags2"] }
+zvariant-5_15_2 = { package = "zvariant", version = "=5.15.2", default-features = true, features = ["enumflags2"] }
 zvariant_derive-5_15_1 = { package = "zvariant_derive", version = "=5.15.1", default-features = true }
-zvariant_utils-4_2_0 = { package = "zvariant_utils", version = "=4.2.0", default-features = true }
+zvariant_utils-4_2_1 = { package = "zvariant_utils", version = "=4.2.1", default-features = true }
 
 [target.aarch64-apple-ios.dependencies]
 addr2line-0_27_1 = { package = "addr2line", version = "=0.27.1", default-features = false }
@@ -2766,12 +2766,12 @@ xxhash-rust-0_8_21 = { package = "xxhash-rust", version = "=0.8.21", default-fea
 yazi-0_2_2 = { package = "yazi", version = "=0.2.2", default-features = false, features = ["std"] }
 yeslogic-fontconfig-sys-6_0_2 = { package = "yeslogic-fontconfig-sys", version = "=6.0.2", default-features = false }
 yoke-0_8_4 = { package = "yoke", version = "=0.8.4", default-features = true, features = ["alloc", "derive", "zerofrom"] }
-zbus-5_19_0 = { package = "zbus", version = "=5.19.0", default-features = false, features = ["async-executor", "async-fs", "async-io", "async-lock", "async-process", "async-task", "blocking"] }
-zbus-6_9_0 = { package = "zbus", version = "=6.9.0", default-features = true, features = ["comms", "core", "default-rt", "object-manager", "proxy", "service", "tracing"] }
+zbus-5_19_2 = { package = "zbus", version = "=5.19.2", default-features = false, features = ["async-executor", "async-fs", "async-io", "async-lock", "async-process", "async-task", "blocking"] }
+zbus-6_11_0 = { package = "zbus", version = "=6.11.0", default-features = true, features = ["comms", "core", "default-rt", "object-manager", "proxy", "service", "tracing"] }
 zbus-lockstep-0_5_2 = { package = "zbus-lockstep", version = "=0.5.2", default-features = false }
 zbus-secret-service-keyring-store-2_0_0 = { package = "zbus-secret-service-keyring-store", version = "=2.0.0", default-features = true, features = ["crypto-rust", "rt-default"] }
 zbus_names-4_3_4 = { package = "zbus_names", version = "=4.3.4", default-features = false }
-zbus_utils-6_2_0 = { package = "zbus_utils", version = "=6.2.0", default-features = true, features = ["codegen", "gvariant"] }
+zbus_utils-6_2_1 = { package = "zbus_utils", version = "=6.2.1", default-features = true, features = ["codegen", "gvariant"] }
 zbus_xml-5_2_1 = { package = "zbus_xml", version = "=5.2.1", default-features = false }
 zcheapstr-1_4_0 = { package = "zcheapstr", version = "=1.4.0", default-features = true, features = ["serde"] }
 zed-font-kit-0_3_0 = { package = "zed-font-kit", version = "=0.3.0", default-features = false }
@@ -2788,17 +2788,18 @@ zgvariant-2_0_0 = { package = "zgvariant", version = "=2.0.0", default-features 
 zip-8_6_0 = { package = "zip", version = "=8.6.0", default-features = false, features = ["_deflate-any", "deflate", "deflate-flate2", "deflate-flate2-zlib-rs", "deflate-zopfli"] }
 zlib-rs-0_6_8 = { package = "zlib-rs", version = "=0.6.8", default-features = false, features = ["rust-allocator", "std"] }
 zmij-1_0_21 = { package = "zmij", version = "=1.0.21", default-features = false }
-zocket-0_2_1 = { package = "zocket", version = "=0.2.1", default-features = false }
+zocket-0_3_0 = { package = "zocket", version = "=0.3.0", default-features = false }
 zopfli-0_8_4 = { package = "zopfli", version = "=0.8.4", default-features = true, features = ["gzip", "std", "zlib"] }
-zruntime-0_2_5 = { package = "zruntime", version = "=0.2.5", default-features = true, features = ["broadcast", "event", "helper", "lock", "process", "runtime", "tcp", "tracing", "unblock", "unix"] }
+zruntime-0_2_5 = { package = "zruntime", version = "=0.2.5", default-features = true, features = ["event", "helper", "runtime", "tracing"] }
+zruntime-0_3_1 = { package = "zruntime", version = "=0.3.1", default-features = false, features = ["broadcast", "event", "helper", "lock", "process", "runtime", "tcp", "tracing", "unblock", "unix"] }
 zstd-0_14_5 = { package = "zstd", version = "=0.14.5", default-features = false }
 zstd-safe-8_4_0 = { package = "zstd-safe", version = "=8.4.0", default-features = false, features = ["alloc", "std"] }
 zstd-sys-2_2_0_zstd_1_6_0 = { package = "zstd-sys", version = "=2.2.0+zstd.1.6.0", default-features = false, features = ["std"] }
 zune-core-0_5_1 = { package = "zune-core", version = "=0.5.1", default-features = false, features = ["std"] }
 zune-inflate-0_2_55 = { package = "zune-inflate", version = "=0.2.55", default-features = false, features = ["simd-adler32", "zlib"] }
 zune-jpeg-0_5_15 = { package = "zune-jpeg", version = "=0.5.15", default-features = true, features = ["neon", "std", "x86"] }
-zvariant-5_15_1 = { package = "zvariant", version = "=5.15.1", default-features = true, features = ["enumflags2"] }
-zvariant_utils-4_2_0 = { package = "zvariant_utils", version = "=4.2.0", default-features = true }
+zvariant-5_15_2 = { package = "zvariant", version = "=5.15.2", default-features = true, features = ["enumflags2"] }
+zvariant_utils-4_2_1 = { package = "zvariant_utils", version = "=4.2.1", default-features = true }
 
 [target.x86_64-apple-darwin.dependencies]
 addr2line-0_27_1 = { package = "addr2line", version = "=0.27.1", default-features = false }
@@ -4686,12 +4687,12 @@ xxhash-rust-0_8_21 = { package = "xxhash-rust", version = "=0.8.21", default-fea
 yazi-0_2_2 = { package = "yazi", version = "=0.2.2", default-features = false, features = ["std"] }
 yeslogic-fontconfig-sys-6_0_2 = { package = "yeslogic-fontconfig-sys", version = "=6.0.2", default-features = false }
 yoke-0_8_4 = { package = "yoke", version = "=0.8.4", default-features = true, features = ["alloc", "derive", "zerofrom"] }
-zbus-5_19_0 = { package = "zbus", version = "=5.19.0", default-features = false, features = ["async-executor", "async-fs", "async-io", "async-lock", "async-process", "async-task", "blocking"] }
-zbus-6_9_0 = { package = "zbus", version = "=6.9.0", default-features = true, features = ["comms", "core", "default-rt", "object-manager", "proxy", "service", "tracing"] }
+zbus-5_19_2 = { package = "zbus", version = "=5.19.2", default-features = false, features = ["async-executor", "async-fs", "async-io", "async-lock", "async-process", "async-task", "blocking"] }
+zbus-6_11_0 = { package = "zbus", version = "=6.11.0", default-features = true, features = ["comms", "core", "default-rt", "object-manager", "proxy", "service", "tracing"] }
 zbus-lockstep-0_5_2 = { package = "zbus-lockstep", version = "=0.5.2", default-features = false }
 zbus-secret-service-keyring-store-2_0_0 = { package = "zbus-secret-service-keyring-store", version = "=2.0.0", default-features = true, features = ["crypto-rust", "rt-default"] }
 zbus_names-4_3_4 = { package = "zbus_names", version = "=4.3.4", default-features = false }
-zbus_utils-6_2_0 = { package = "zbus_utils", version = "=6.2.0", default-features = true, features = ["codegen", "gvariant"] }
+zbus_utils-6_2_1 = { package = "zbus_utils", version = "=6.2.1", default-features = true, features = ["codegen", "gvariant"] }
 zbus_xml-5_2_1 = { package = "zbus_xml", version = "=5.2.1", default-features = false }
 zcheapstr-1_4_0 = { package = "zcheapstr", version = "=1.4.0", default-features = true, features = ["serde"] }
 zed-font-kit-0_3_0 = { package = "zed-font-kit", version = "=0.3.0", default-features = false }
@@ -4708,17 +4709,18 @@ zgvariant-2_0_0 = { package = "zgvariant", version = "=2.0.0", default-features 
 zip-8_6_0 = { package = "zip", version = "=8.6.0", default-features = false, features = ["_deflate-any", "deflate", "deflate-flate2", "deflate-flate2-zlib-rs", "deflate-zopfli"] }
 zlib-rs-0_6_8 = { package = "zlib-rs", version = "=0.6.8", default-features = false, features = ["rust-allocator", "std"] }
 zmij-1_0_21 = { package = "zmij", version = "=1.0.21", default-features = false }
-zocket-0_2_1 = { package = "zocket", version = "=0.2.1", default-features = false }
+zocket-0_3_0 = { package = "zocket", version = "=0.3.0", default-features = false }
 zopfli-0_8_4 = { package = "zopfli", version = "=0.8.4", default-features = true, features = ["gzip", "std", "zlib"] }
-zruntime-0_2_5 = { package = "zruntime", version = "=0.2.5", default-features = true, features = ["broadcast", "event", "helper", "lock", "process", "runtime", "tcp", "tracing", "unblock", "unix"] }
+zruntime-0_2_5 = { package = "zruntime", version = "=0.2.5", default-features = true, features = ["event", "helper", "runtime", "tracing"] }
+zruntime-0_3_1 = { package = "zruntime", version = "=0.3.1", default-features = false, features = ["broadcast", "event", "helper", "lock", "process", "runtime", "tcp", "tracing", "unblock", "unix"] }
 zstd-0_14_5 = { package = "zstd", version = "=0.14.5", default-features = false }
 zstd-safe-8_4_0 = { package = "zstd-safe", version = "=8.4.0", default-features = false, features = ["alloc", "std"] }
 zstd-sys-2_2_0_zstd_1_6_0 = { package = "zstd-sys", version = "=2.2.0+zstd.1.6.0", default-features = false, features = ["std"] }
 zune-core-0_5_1 = { package = "zune-core", version = "=0.5.1", default-features = false, features = ["std"] }
 zune-inflate-0_2_55 = { package = "zune-inflate", version = "=0.2.55", default-features = false, features = ["simd-adler32", "zlib"] }
 zune-jpeg-0_5_15 = { package = "zune-jpeg", version = "=0.5.15", default-features = true, features = ["neon", "std", "x86"] }
-zvariant-5_15_1 = { package = "zvariant", version = "=5.15.1", default-features = true, features = ["enumflags2"] }
-zvariant_utils-4_2_0 = { package = "zvariant_utils", version = "=4.2.0", default-features = true }
+zvariant-5_15_2 = { package = "zvariant", version = "=5.15.2", default-features = true, features = ["enumflags2"] }
+zvariant_utils-4_2_1 = { package = "zvariant_utils", version = "=4.2.1", default-features = true }
 
 [patch.crates-io]
 rustls-platform-verifier = { git = "https://github.com/bae-fm/rustls-platform-verifier", rev = "47a4336458b70db9c92a40ba8e0e30ca5fef0b29" }

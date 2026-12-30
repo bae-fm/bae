@@ -23,14 +23,6 @@ ignore = [
     "RUSTSEC-2026-0370",
     "RUSTSEC-2026-0371",
     "RUSTSEC-2026-0372",
-    # zbus 5, from the same two crates: a message with a header field that it
-    # doesn't know stops its connection to D-Bus, and the fix is in zbus 6.9.
-    # Until bae starts again, a stopped connection answers no screen reader,
-    # reaches no desktop portal, or doesn't tell GPUI that the computer sleeps
-    # or wakes, or which power mode it is in. The sender is a program of the same
-    # user, or, for GPUI's two connections to the system bus (sleep and the power
-    # mode), any local user.
-    "RUSTSEC-2026-0724",
     # basic-toml: unmaintained TOML parser, read only by askama's proc macro,
     # which uniffi_bindgen uses to template the generated bindings. Compile-time
     # only; no runtime exposure. No upgrade path until askama drops it.
