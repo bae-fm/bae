@@ -746,6 +746,18 @@ pub(super) async fn add_track_audio_sources(
     track: &bae_records::DbTrack,
     sources: &[(&str, bae_records::source_audio::SourceAudioLayout)],
 ) -> Vec<NewReleaseFile> {
+    let originals = manager.app_dir.test_originals();
+    add_track_audio_sources_in(&manager.records, &originals, track, sources).await
+}
+
+/// [`add_track_audio_sources`] over the records alone, the files' originals
+/// written under `originals`.
+pub(super) async fn add_track_audio_sources_in(
+    records: &bae_records::Records,
+    originals: &std::path::Path,
+    track: &bae_records::DbTrack,
+    sources: &[(&str, bae_records::source_audio::SourceAudioLayout)],
+) -> Vec<NewReleaseFile> {
     assert!(matches!(sources.len(), 1 | 2), "a track's audio is a body and at most one pregap");
     let now = UtcDateTime::now();
     let mut files = Vec::with_capacity(sources.len());
@@ -771,7 +783,7 @@ pub(super) async fn add_track_audio_sources(
             container: bae_util::audio_container::AudioContainer::Flac,
             duration_ms: 1_000,
         });
-        manager.add_file(&file, 1_000).await.unwrap();
+        crate::manager::release::add_zeroed_file(records, originals, &file, 1_000).await.unwrap();
         files.push(file);
     }
     let audio_format = bae_records::DbAudioFormat {
@@ -807,7 +819,7 @@ pub(super) async fn add_track_audio_sources(
             created_at: now,
         })
         .collect::<Vec<_>>();
-    manager.insert_audio_format_with_segments_for_test(&audio_format, &segments).await.unwrap();
+    records.insert_audio_format_with_segments_for_test(&audio_format, &segments).await.unwrap();
     files
 }
 

@@ -87,55 +87,59 @@ impl ImportServices {
     }
 
     /// The live query [`Self::subscribe_import_candidate_head`] reads
-    /// through, with no key, for a test that counts its runs as it reads it.
+    /// through, over `store` and with no key, for a test that counts its runs
+    /// as it reads it.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn subscribe_import_candidate_head_query_for_test(
-        &self,
+        store: &bae_store::Store,
     ) -> coven::ReconfigurableLiveQuery<
         Option<bae_import::CandidateKey>,
         Option<ImportCandidateHead>,
         bae_import::ImportError,
     > {
-        crate::reads::pane::subscribe_head(self.library.store())
+        crate::reads::pane::subscribe_head(store)
     }
 
     /// The live query [`Self::subscribe_import_candidate_summary`] reads
-    /// through, with no key, for a test that counts its runs as it reads it.
+    /// through, over `store` and with no key, for a test that counts its runs
+    /// as it reads it.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn subscribe_import_candidate_summary_query_for_test(
-        &self,
+        store: &bae_store::Store,
     ) -> coven::ReconfigurableLiveQuery<
         Option<bae_import::CandidateKey>,
         Option<bae_import::CandidateDraftSummary>,
         bae_import::ImportError,
     > {
-        crate::reads::pane::subscribe_summary(self.library.store())
+        crate::reads::pane::subscribe_summary(store)
     }
 
     /// The live query [`Self::subscribe_import_candidate_tracks`] reads
-    /// through, with no key, for a test that counts its runs as it reads it.
+    /// through, over `store` and with no key, for a test that counts its runs
+    /// as it reads it.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn subscribe_import_candidate_tracks_query_for_test(
-        &self,
+        store: &bae_store::Store,
     ) -> coven::ReconfigurableLiveQuery<
         Option<bae_import::CandidateKey>,
         Option<Vec<bae_import::TrackTableSide>>,
         bae_import::ImportError,
     > {
-        crate::reads::pane::subscribe_tracks(self.library.store())
+        crate::reads::pane::subscribe_tracks(store)
     }
 
     /// The live query [`Self::subscribe_import_candidate_filed_album`] reads
-    /// through, with no key, for a test that counts its runs as it reads it.
+    /// through, over `store` and with no key, for a test that counts its runs
+    /// as it reads it.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn subscribe_import_candidate_filed_album_query_for_test(
-        &self,
+        store: &bae_store::Store,
     ) -> coven::ReconfigurableLiveQuery<
         Option<bae_import::CandidateKey>,
         Option<bae_import::DraftAlbum>,
         bae_import::ImportError,
     > {
-        crate::reads::pane::subscribe_filed_album(self.library.store())
+        crate::reads::pane::subscribe_filed_album(store)
     }
 
     /// The pane's head read through `query`, which starts with no key.

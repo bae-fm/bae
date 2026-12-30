@@ -103,7 +103,7 @@ impl Automation {
     }
 
     /// Every candidate the import list lists, in candidate-key order, read
-    /// with one statement for the candidates and one for their drafts.
+    /// with their drafts in one statement.
     pub(crate) async fn list_candidates(
         &self,
     ) -> Result<Vec<AutomationCandidate>, AutomationError> {

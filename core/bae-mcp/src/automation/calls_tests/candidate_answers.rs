@@ -2,6 +2,7 @@
 //! validation, and of the library albums that hold a release a verdict offers.
 
 use super::*;
+use crate::reads::candidates::{load_listed_candidate, load_listed_candidates};
 use bae_import::folder_scanner::{
     AudioDamage, FileVersion, InvalidCandidate, ProposedRole, SkippedFile,
 };
@@ -37,7 +38,7 @@ async fn an_invalid_folder_is_listed_with_its_reason_and_answered_by_its_key() {
     let root = fixture.root();
     let broken = invalid(&root, "Broken");
     let reason = broken.reason().to_string();
-    write_scan(&fixture, &root, |items| items.push(ScanItem::Invalid(broken))).await;
+    write_scan(&fixture.tables, &root, |items| items.push(ScanItem::Invalid(broken))).await;
     let key = key_of(&root, "Broken");
 
     let listed = fixture.list_candidates().await;
@@ -88,7 +89,7 @@ async fn a_verdict_s_offered_release_names_the_library_album_holding_it() {
     let item = candidate(&fixture.tmp, &root, "A");
     let ScanItem::Valid(found) = &item else { unreachable!("the walk finds a release") };
     let found = found.clone();
-    write_scan(&fixture, &root, |items| items.push(item)).await;
+    write_scan(&fixture.tables, &root, |items| items.push(item)).await;
     bae_import::test_verdicts::store_found_verdict(
         &fixture.tables,
         &found,
@@ -109,22 +110,27 @@ async fn a_verdict_s_offered_release_names_the_library_album_holding_it() {
 }
 
 /// The list of every candidate reads with one statement, and so does one
-/// candidate.
+/// candidate. The reads run on a store with no library opened over it, so no
+/// service reads it while a count runs.
 #[tokio::test]
 async fn the_candidates_read_with_one_statement_each() {
-    let fixture = automation_over().await;
-    let root = fixture.root();
-    write_scan(&fixture, &root, |items| {
-        items.push(candidate(&fixture.tmp, &root, "A"));
-        items.push(candidate(&fixture.tmp, &root, "B"));
+    let (store, tmp) = bae_store::test_fixtures::temp_db(bae_app_base::SCHEMA).await;
+    let tables = bae_import::tables::ImportTables::new(store.clone());
+    let root = watched_root(&tmp);
+    write_scan(&tables, &root, |items| {
+        items.push(candidate(&tmp, &root, "A"));
+        items.push(candidate(&tmp, &root, "B"));
     })
     .await;
 
-    let counter = fixture.store.track_work_for_test().await.unwrap();
-    assert_eq!(fixture.list_candidates().await.len(), 2);
+    let counter = store.track_work_for_test().await.unwrap();
+    let listed = load_listed_candidates(&store).await.expect("the list reads");
     assert_eq!(counter.take().app_read_statements, 1);
+    assert_eq!(listed.len(), 2);
 
-    let counter = fixture.store.track_work_for_test().await.unwrap();
-    fixture.get_candidate(&key_of(&root, "A")).await.expect("the candidate reads");
+    let counter = store.track_work_for_test().await.unwrap();
+    let key = CandidateKey::folder(&root.join("A"));
+    let found = load_listed_candidate(&store, &key).await.expect("the candidate reads");
     assert_eq!(counter.take().app_read_statements, 1);
+    assert!(found.is_some());
 }

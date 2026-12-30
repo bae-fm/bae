@@ -297,31 +297,13 @@ impl TestLibrary {
 
     /// The release editor over this library, built as the open library
     /// builds it.
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "test code: it takes the runtime the test runs on"
-    )]
     pub fn release_editor(&self) -> bae_import::ReleaseEditor {
-        crate::assembly::release_editor(
+        release_editor_over(
             &self.store,
             &self.records,
             &self.import_tables,
-            bae_import::ReleaseReads::new(
-                self.import_tables.clone(),
-                self.catalogs.clone(),
-                self.diagnostics.clone(),
-                bae_diagnostics::OwnedTasks::new(
-                    self.diagnostics.clone(),
-                    tokio::runtime::Handle::current(),
-                    tokio_util::sync::CancellationToken::new(),
-                ),
-            ),
-            self.store.test_sources().files(),
-            std::num::NonZeroUsize::MIN,
+            self.catalogs.clone(),
             &self.diagnostics,
-            tokio::runtime::Handle::current(),
-            &self.clock,
-            &self.ids,
             &self.closing,
         )
     }
@@ -559,6 +541,42 @@ impl TestLibrary {
             fetch_window,
         )
     }
+}
+
+/// The release editor over `store`, built as the open library builds it, on
+/// the clock, ids and file budget `store` was built on.
+#[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
+pub(crate) fn release_editor_over(
+    store: &Store,
+    records: &bae_records::Records,
+    import_tables: &bae_import::tables::ImportTables,
+    catalogs: CatalogSessions,
+    diagnostics: &Diagnostics,
+    closing: &CancellationToken,
+) -> bae_import::ReleaseEditor {
+    let sources = store.test_sources();
+    crate::assembly::release_editor(
+        store,
+        records,
+        import_tables,
+        bae_import::ReleaseReads::new(
+            import_tables.clone(),
+            catalogs,
+            diagnostics.clone(),
+            bae_diagnostics::OwnedTasks::new(
+                diagnostics.clone(),
+                tokio::runtime::Handle::current(),
+                tokio_util::sync::CancellationToken::new(),
+            ),
+        ),
+        sources.files(),
+        std::num::NonZeroUsize::MIN,
+        diagnostics,
+        tokio::runtime::Handle::current(),
+        sources.clock(),
+        sources.ids(),
+        closing,
+    )
 }
 
 /// Open a test library in `dir` under the real clock and real UUID provider.

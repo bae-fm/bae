@@ -71,6 +71,8 @@ bae-identify = { workspace = true, features = ["test-utils"] }
 # The catalog fakes and releases the import tests seed.
 bae-catalogs = { workspace = true, features = ["test-utils"] }
 bae-types = { workspace = true, features = ["test-utils"] }
+# The bare store the statement counts run on.
+bae-store = { workspace = true, features = ["test-utils"] }
 # The library albums the candidate tests write.
 bae-records = { workspace = true, features = ["test-utils"] }
 # The hang guard bounding the scan waits.

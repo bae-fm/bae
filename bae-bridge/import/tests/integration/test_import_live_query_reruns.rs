@@ -5,6 +5,7 @@
 //! other folder's file has, so each write stores rows of its own, as a real
 //! scan's folders do.
 
+use bae_bridge_import::ImportServices;
 use bae_import::folder_scanner::{
     CandidateFile, CategorizedFiles, FileRole, ScanItem, ScannedAudio, ScannedFile,
 };
@@ -75,11 +76,14 @@ async fn a_scan_leaves_the_open_candidate_pane_alone() {
     tables.save_folder_scan_item(&root, generation, &seed).await.unwrap();
 
     // The pane's queries on the seed, as the pane reads them.
-    let mut pane = services.subscribe_import_candidate_head_query_for_test();
+    let mut pane =
+        ImportServices::subscribe_import_candidate_head_query_for_test(test_library.store());
     pane.requests().set(Some(key.clone())).unwrap();
-    let mut summary = services.subscribe_import_candidate_summary_query_for_test();
+    let mut summary =
+        ImportServices::subscribe_import_candidate_summary_query_for_test(test_library.store());
     summary.requests().set(Some(key.clone())).unwrap();
-    let mut tracks = services.subscribe_import_candidate_tracks_query_for_test();
+    let mut tracks =
+        ImportServices::subscribe_import_candidate_tracks_query_for_test(test_library.store());
     tracks.requests().set(Some(key.clone())).unwrap();
     pane.next_inline().await.expect("the head runs").result.unwrap().expect("the head reads");
     summary.next_inline().await.expect("the draft runs").result.unwrap().expect("the draft reads");
@@ -194,11 +198,14 @@ async fn a_write_marks_only_the_pane_read_whose_rows_it_changes() {
 
     let mut playback =
         bae_playback::tables::PlaybackNowRow::new(test_library.store().clone()).await.unwrap();
-    let mut head = services.subscribe_import_candidate_head_query_for_test();
+    let mut head =
+        ImportServices::subscribe_import_candidate_head_query_for_test(test_library.store());
     head.requests().set(Some(shown.clone())).unwrap();
-    let mut draft = services.subscribe_import_candidate_summary_query_for_test();
+    let mut draft =
+        ImportServices::subscribe_import_candidate_summary_query_for_test(test_library.store());
     draft.requests().set(Some(shown.clone())).unwrap();
-    let mut tracks = services.subscribe_import_candidate_tracks_query_for_test();
+    let mut tracks =
+        ImportServices::subscribe_import_candidate_tracks_query_for_test(test_library.store());
     tracks.requests().set(Some(shown.clone())).unwrap();
     head.next_inline().await.expect("the head runs").result.unwrap().expect("the head reads");
     draft.next_inline().await.expect("the draft runs").result.unwrap().expect("the draft reads");

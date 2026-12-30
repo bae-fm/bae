@@ -5,12 +5,16 @@
 //! identified candidates. `scripts/perf.sh run first-selection` runs it.
 //! It prints the time of the first value and of each selection, and their
 //! statements, steps and footprints, as costs.
+//!
+//! The counts take every app read on the library's store, so no service starts
+//! on the library and its transfers are closed: the pane's four queries run
+//! straight over the store.
 
-use crate::import_services::start_services;
 use bae_app_base::{
     FixtureAlbum, FixtureCandidate, FixtureCandidateState, FixtureTracks, FixtureWatchedFolder,
     LibraryFixture,
 };
+use bae_bridge_import::ImportServices;
 use bae_import::CandidateKey;
 use std::time::{Duration, Instant};
 
@@ -58,18 +62,21 @@ pub(crate) async fn the_import_pane_first_selection() {
     let temp = bae_util::test_files::TestFolder::new();
     let library = temp.create_folder("library");
     let test_library = bae_app_base::test_libraries::open_test_library(&library).await;
-    test_library.preferences().set_identify_automatically(false).await.unwrap();
     let root = temp.path().join("watched");
     test_library.manager().write_fixture(&fixture(&root)).await.expect("write the fixture");
-    let services = start_services(&test_library).await.expect("the test library's services start");
+    // The transfer queues' workers read the store on their own. Writing the
+    // fixture needs the open library, so they are ended after it.
+    test_library.transfers().close().await;
 
-    let work = test_library.store().track_work_for_test().await.unwrap();
+    let store = test_library.store();
+    let work = store.track_work_for_test().await.unwrap();
     work.take();
     let started = Instant::now();
-    let mut pane = services.subscribe_import_candidate_head_query_for_test();
-    let mut summary = services.subscribe_import_candidate_summary_query_for_test();
-    let mut tracks = services.subscribe_import_candidate_tracks_query_for_test();
-    let mut filed_album = services.subscribe_import_candidate_filed_album_query_for_test();
+    let mut pane = ImportServices::subscribe_import_candidate_head_query_for_test(store);
+    let mut summary = ImportServices::subscribe_import_candidate_summary_query_for_test(store);
+    let mut tracks = ImportServices::subscribe_import_candidate_tracks_query_for_test(store);
+    let mut filed_album =
+        ImportServices::subscribe_import_candidate_filed_album_query_for_test(store);
     tokio::time::timeout(SETTLE, async {
         pane.next_inline().await.expect("the pane's head query runs");
         summary.next_inline().await.expect("the pane's summary query runs");
@@ -102,7 +109,7 @@ pub(crate) async fn the_import_pane_first_selection() {
         report(&metric, started.elapsed(), &work.take());
     }
 
-    services.library.close().await.unwrap();
+    test_library.manager().close().await.unwrap();
 }
 
 /// Read `query` until it returns a value for `key`.

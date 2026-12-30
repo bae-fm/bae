@@ -75,10 +75,15 @@ impl Fixture {
 
     /// The watched root under the temporary directory, created if missing.
     pub(super) fn root(&self) -> PathBuf {
-        let root = self.tmp.create_folder("watched");
-        bae_import::watched_path::canonical_absolute_root(&root)
-            .expect("the watched root has a canonical path")
+        watched_root(&self.tmp)
     }
+}
+
+/// The folder a test watches, under `files`, created if missing.
+fn watched_root(files: &bae_util::test_files::TestFolder) -> PathBuf {
+    let root = files.create_folder("watched");
+    bae_import::watched_path::canonical_absolute_root(&root)
+        .expect("the watched root has a canonical path")
 }
 
 pub(super) async fn automation_over() -> Fixture {
@@ -243,7 +248,8 @@ fn candidate(
 /// return the key automation names it by.
 pub(super) async fn scan(fixture: &Fixture, name: &str) -> String {
     let root = fixture.root();
-    write_scan(fixture, &root, |items| items.push(candidate(&fixture.tmp, &root, name))).await;
+    write_scan(&fixture.tables, &root, |items| items.push(candidate(&fixture.tmp, &root, name)))
+        .await;
     key_of(&root, name)
 }
 
@@ -254,11 +260,10 @@ fn key_of(root: &std::path::Path, name: &str) -> String {
 
 /// Watch `root` and store one complete scan of it.
 async fn write_scan(
-    fixture: &Fixture,
+    tables: &bae_import::tables::ImportTables,
     root: &std::path::Path,
     build: impl FnOnce(&mut Vec<ScanItem>),
 ) {
-    let tables = &fixture.tables;
     tables.add_watched_import_folder(root).await.expect("the root is watched");
     let generation = tables
         .begin_folder_scan(root, bae_import::VolumeKind::Local)
@@ -326,14 +331,15 @@ async fn runtime_only_entries_are_not_candidates() {
 async fn the_tables_are_the_answer() {
     let fixture = automation_over().await;
     let root = fixture.root();
-    write_scan(&fixture, &root, |items| {
+    write_scan(&fixture.tables, &root, |items| {
         items.push(candidate(&fixture.tmp, &root, "A"));
         items.push(candidate(&fixture.tmp, &root, "B"));
     })
     .await;
 
     fixture.skip(&key_of(&root, "A")).await;
-    write_scan(&fixture, &root, |items| items.push(candidate(&fixture.tmp, &root, "A"))).await;
+    write_scan(&fixture.tables, &root, |items| items.push(candidate(&fixture.tmp, &root, "A")))
+        .await;
 
     assert_eq!(keys(&fixture.list_candidates().await), vec![key_of(&root, "A").as_str()]);
     let candidate = fixture.get_candidate(&key_of(&root, "A")).await.expect("still scanned");

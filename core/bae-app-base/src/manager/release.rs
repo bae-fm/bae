@@ -13,25 +13,14 @@ impl LibraryManager {
         Ok(())
     }
 
-    /// Test-only: seed a single file row, its file staged on this device
-    /// only from an original of `size` zero bytes written under the app
-    /// directory, for a test that doesn't read its bytes. Production inserts
-    /// files only as part of an import.
+    /// Test-only: [`add_zeroed_file`] under the app directory.
     #[cfg(any(test, feature = "test-utils"))]
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "file system: test-only, writes originals under AppDir::test_originals, files coven does not own"
-    )]
     pub async fn add_file(
         &self,
         file: &bae_records::NewReleaseFile,
         size: u64,
     ) -> Result<coven::FileId, LibraryError> {
-        let folder = self.app_dir.test_originals();
-        std::fs::create_dir_all(&folder)?;
-        let path = folder.join(&file.id);
-        std::fs::File::create_new(&path)?.set_len(size)?;
-        self.add_external_file_for_test(file, &path).await
+        add_zeroed_file(&self.records, &self.app_dir.test_originals(), file, size).await
     }
 
     /// Test-only: seed a file row, its file staged on this device only from
@@ -121,3 +110,24 @@ impl LibraryManager {
 #[cfg(test)]
 #[path = "release_tests.rs"]
 mod tests;
+
+/// Test-only: seed a single file row, its file staged on this device only
+/// from an original of `size` zero bytes written under `originals`, for a test
+/// that doesn't read its bytes. Production inserts files only as part of an
+/// import.
+#[cfg(any(test, feature = "test-utils"))]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "file system: test-only, writes originals for a test, files coven does not own"
+)]
+pub(crate) async fn add_zeroed_file(
+    records: &bae_records::Records,
+    originals: &std::path::Path,
+    file: &bae_records::NewReleaseFile,
+    size: u64,
+) -> Result<coven::FileId, LibraryError> {
+    std::fs::create_dir_all(originals)?;
+    let path = originals.join(&file.id);
+    std::fs::File::create_new(&path)?.set_len(size)?;
+    Ok(records.insert_file_for_test(file, &path).await?)
+}

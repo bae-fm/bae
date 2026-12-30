@@ -66,12 +66,25 @@ pub(super) fn seed_musicbrainz(
 /// [`insert_n_tracks`], each track playing a file of its own, as the editor
 /// reads a release's tracks.
 pub(super) async fn insert_editable_tracks(manager: &LibraryManager, release_id: &str, n: usize) {
-    insert_n_tracks(&manager.records, release_id, n).await;
+    let originals = manager.app_dir.test_originals();
+    insert_editable_tracks_in(&manager.records, &originals, release_id, n).await;
+}
+
+/// [`insert_editable_tracks`] over the records alone, the files' originals
+/// written under `originals`.
+pub(super) async fn insert_editable_tracks_in(
+    records: &bae_records::Records,
+    originals: &std::path::Path,
+    release_id: &str,
+    n: usize,
+) {
+    insert_n_tracks(records, release_id, n).await;
     for (index, track) in
-        manager.records.get_tracks_for_release(release_id).await.unwrap().iter().enumerate()
+        records.get_tracks_for_release(release_id).await.unwrap().iter().enumerate()
     {
-        add_track_audio_sources(
-            manager,
+        add_track_audio_sources_in(
+            records,
+            originals,
             track,
             &[(&format!("{index:02}.flac"), bae_records::source_audio::SourceAudioLayout::File)],
         )
