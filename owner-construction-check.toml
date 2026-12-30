@@ -736,7 +736,6 @@ shared_state_types = [
     "tokio::sync::mpsc::Receiver",
     "tokio::sync::oneshot::Receiver",
     "tokio::sync::watch::Receiver",
-    "tokio::sync::Semaphore",
     "std::sync::mpsc::Sender",
     "tokio::sync::mpsc::Sender",
     "tokio::sync::oneshot::Sender",
