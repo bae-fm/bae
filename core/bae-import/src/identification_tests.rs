@@ -31,6 +31,8 @@ pub(crate) const FIXTURE_DISC_ID: &str = "ayQ_jFizitCdB_btUSn6qV6ENaI-";
 
 /// The modification time every copied fixture file carries, since the content
 /// hash covers it and `std::fs::copy` keeps it on macOS but not on Linux.
+/// A written file takes it through [`stamp_fixture_modified_at`] when two
+/// folders' hashes must be equal.
 pub(crate) fn fixture_modified_at() -> std::time::SystemTime {
     // 2020-01-01T00:00:00Z.
     std::time::UNIX_EPOCH + Duration::from_secs(1_577_836_800)
@@ -40,8 +42,14 @@ pub(crate) fn fixture_modified_at() -> std::time::SystemTime {
 /// [`fixture_modified_at`].
 pub(crate) fn copy_fixture(folder: &TestFolder, source: &Path, target: &Path) {
     folder.copy_fixture(source, target);
+    stamp_fixture_modified_at(folder, target);
+}
+
+/// Set the modification time of the file at `path` to
+/// [`fixture_modified_at`].
+pub(crate) fn stamp_fixture_modified_at(folder: &TestFolder, path: &Path) {
     folder
-        .open_with(target, std::fs::OpenOptions::new().write(true))
+        .open_with(path, std::fs::OpenOptions::new().write(true))
         .set_modified(fixture_modified_at())
         .unwrap();
 }

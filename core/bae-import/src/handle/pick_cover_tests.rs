@@ -537,7 +537,8 @@ async fn removing_the_identified_copy_during_the_download_ends_the_fetch() {
     let dir = fixture.disc_id_candidate("Album");
     let copy = fixture.disc_id_candidate("Copy");
     for folder in [&dir, &copy] {
-        fixture.temp.write(folder.join(FOLDERS_OWN), cover_png());
+        let cover = fixture.temp.write(folder.join(FOLDERS_OWN), cover_png());
+        stamp_fixture_modified_at(&fixture.temp, &cover);
     }
     fixture.route_disc_id_match(&dir, "mb-cover", "rg-cover", 2);
     fixture.provider.route(COVER, 200, cover_png());
