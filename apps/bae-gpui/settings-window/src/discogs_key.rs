@@ -297,9 +297,10 @@ impl<S: LibrarySettings> DiscogsKey<S> {
                             .into_owned()
                     })
                 });
-                let shown = key.update(cx, |key, cx| key.saved(rejected, failure.clone(), cx));
-                // The pane closed, so the window's alert says what went wrong.
-                if let (Err(_), Some(failure)) = (shown, failure) {
+                let kept = key.update(cx, |key, cx| key.saved(rejected, failure.clone(), cx));
+                // The pane closed, or discogs.com went off and took the key's rows with it, so
+                // the window's alert says what went wrong.
+                if let (Err(_) | Ok(false), Some(failure)) = (kept, failure) {
                     ui.update(cx, |ui, cx| ui.show_error(window, failure, None, cx));
                 }
             });
@@ -309,16 +310,25 @@ impl<S: LibrarySettings> DiscogsKey<S> {
         cx.notify();
     }
 
-    fn saved(&mut self, rejected: bool, failure: Option<DisplayError>, cx: &mut Context<Self>) {
+    /// Takes what a save ended with, and says whether the key's rows keep it, which they do
+    /// while discogs.com is on.
+    fn saved(
+        &mut self,
+        rejected: bool,
+        failure: Option<DisplayError>,
+        cx: &mut Context<Self>,
+    ) -> bool {
         self.saving = false;
+        let on = self.is_on(cx);
         // A rejected key says so under the field, and every other failure in a notice of its own.
-        if rejected {
+        if on && rejected {
             self.was_rejected = true;
-        } else {
+        } else if on {
             self.save_error = failure;
         }
         self.shows = !self.is_blank(cx);
         cx.notify();
+        on
     }
 
     /// The key's rows under discogs.com's switch, or none while it is off or its key works.

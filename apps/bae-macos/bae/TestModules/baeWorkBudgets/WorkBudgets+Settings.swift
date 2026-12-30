@@ -58,6 +58,7 @@ extension WorkBudgets {
         rejectSettingsDiscogsKeyExceptions,
         renameSettingsSaveFormatExceptions,
         saveSettingsDiscogsKeyExceptions,
+        turnOffDiscogsWhileSavingKeyExceptions,
         toggleSettingsMcpExceptions,
         toggleSettingsMcpWhileSavingExceptions,
         toggleSettingsSubsonicExceptions,

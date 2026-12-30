@@ -16,19 +16,20 @@ enum BoardConfig {
         importWhenIdentified: false,
         importDestination: .cloud,
         lookupCatalogs: [
-            BridgeLookupCatalogSetting(
+            BridgeCatalogSources(
                 catalog: .musicBrainz,
-                service: .official,
-                availability: .on,
-                canChange: true
+                sources: [
+                    BridgeCatalogSource(service: .official, availability: .on, canChange: true)
+                ]
             ),
-            BridgeLookupCatalogSetting(
+            BridgeCatalogSources(
                 catalog: .discogs,
-                service: .official,
-                availability: .on,
-                canChange: true
+                sources: [
+                    BridgeCatalogSource(service: .official, availability: .on, canChange: true)
+                ]
             ),
         ],
+        hasMirrors: false,
         hasSourceToSearch: true,
         discogsKeyNeeded: false,
         showRemainingTime: false,

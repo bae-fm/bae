@@ -1,7 +1,7 @@
 //! This device's preferences for the library, as the settings screens and the
 //! controls that follow a preference show them.
 
-use crate::types::{BridgeDiscogsTokenStatus, BridgeLookupCatalogSetting, BridgeSubsonicNetwork};
+use crate::types::{BridgeCatalogSources, BridgeDiscogsTokenStatus, BridgeSubsonicNetwork};
 use bae_bridge_shared::BridgeSidePauseCountdown;
 use bae_catalogs::sources::BuildSources;
 use bae_preferences::{DiscogsTokenStatus, DiscogsValidation, LookupCatalogPreferences};
@@ -101,8 +101,9 @@ coven::read!(
         import_when_identified,
         import_destination: bae_bridge_shared::BridgeImportDestination =
             bae_bridge_shared::BridgeImportDestination::from_core(import_destination),
-        lookup_catalogs: Vec<crate::types::BridgeLookupCatalogSetting> =
+        lookup_catalogs: Vec<crate::types::BridgeCatalogSources> =
             crate::reads::preferences::lookup_catalogs(choices, has_mirrors, discogs_key)?,
+        has_mirrors,
         has_source_to_search: bool =
             crate::reads::preferences::has_source_to_search(choices, has_mirrors, discogs_key)?,
         discogs_key_needed: bool =
@@ -188,11 +189,11 @@ pub(crate) fn lookup_catalogs(
     choices: ShownCatalogChoices,
     has_mirrors: bool,
     discogs_key: Option<DiscogsValidation>,
-) -> Result<Vec<BridgeLookupCatalogSetting>, DbError> {
+) -> Result<Vec<BridgeCatalogSources>, DbError> {
     let sources = sources(choices, has_mirrors, discogs_key)?;
     Ok(bae_preferences::lookup_catalog_settings(&sources)
         .into_iter()
-        .map(BridgeLookupCatalogSetting::from_core)
+        .map(BridgeCatalogSources::from_core)
         .collect())
 }
 

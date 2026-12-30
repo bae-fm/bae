@@ -3924,8 +3924,9 @@ key. On Windows and Linux, a stored key that bae cannot read shows why,
 with *Retry*. Saving a key, or checking a stored one again, asks Discogs whether
 it works, and the key's setting says so while it asks, with Save off until
 Discogs answers. On macOS, Windows and Linux, a save goes on when the person
-leaves the pane, and a key Discogs rejects or a save that fails after they left
-shows in an alert; leaving the pane ends a check of the stored key. When a
+leaves the pane or switches discogs.com off, and a key Discogs rejects or a save
+that fails after either shows in an alert; leaving the pane ends a check of the
+stored key. When a
 check cannot reach Discogs, bae keeps the key and marks it unvalidated. On
 macOS, Windows and Linux, Import settings shows *Key not checked*, says
 “Your key is saved.” and offers *Check now* to ask Discogs again. On these

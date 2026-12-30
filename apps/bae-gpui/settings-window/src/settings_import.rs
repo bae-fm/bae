@@ -11,8 +11,8 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeCatalogService, BridgeConfig, BridgeDiscogsTokenStatus, BridgeImportDestination,
-    BridgeLookupCatalog, BridgeSourceAvailability, HeldWhileWriting,
+    BridgeCatalogService, BridgeCatalogSource, BridgeConfig, BridgeDiscogsTokenStatus,
+    BridgeImportDestination, BridgeLookupCatalog, BridgeSourceAvailability, HeldWhileWriting,
 };
 use bae_gpui_bae_kit_services::ConfigStore;
 use bae_gpui_bae_kit_views::{
@@ -103,26 +103,24 @@ pub(crate) fn is_on(
     catalog: BridgeLookupCatalog,
     service: BridgeCatalogService,
 ) -> bool {
-    config.lookup_catalogs.iter().any(|setting| {
-        setting.catalog == catalog
-            && setting.service == service
-            && setting.availability != BridgeSourceAvailability::Off
+    sources(config, catalog).iter().any(|source| {
+        source.service == service && source.availability != BridgeSourceAvailability::Off
     })
 }
 
-/// Whether this build asks mirrors of the catalogs, which core lists among the sources.
-fn has_mirrors(config: &BridgeConfig) -> bool {
-    config.lookup_catalogs.iter().any(|setting| setting.service == BridgeCatalogService::Mirror)
+/// The sources of `catalog`, in the order the config says bae asks them.
+fn sources(config: &BridgeConfig, catalog: BridgeLookupCatalog) -> &[BridgeCatalogSource] {
+    &config
+        .lookup_catalogs
+        .iter()
+        .find(|list| list.catalog == catalog)
+        .expect("the config lists each catalog")
+        .sources
 }
 
 /// The source of `catalog` that the config says bae asks first.
 fn stored_first(config: &BridgeConfig, catalog: BridgeLookupCatalog) -> BridgeCatalogService {
-    config
-        .lookup_catalogs
-        .iter()
-        .find(|setting| setting.catalog == catalog)
-        .expect("a listed catalog has a source")
-        .service
+    sources(config, catalog).first().expect("a listed catalog has sources").service
 }
 
 /// A setting that a switch turns.
@@ -241,16 +239,12 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
     /// The sources of `catalog` in the order drawn: core's, or the person's while its write runs.
     fn shown_sources(&self, catalog: BridgeLookupCatalog, cx: &App) -> Vec<BridgeCatalogService> {
         let config = self.parts.config.read(cx);
-        let mut sources: Vec<_> = config
-            .lookup_catalogs
-            .iter()
-            .filter(|setting| setting.catalog == catalog)
-            .map(|setting| setting.service)
-            .collect();
+        let mut shown: Vec<_> =
+            sources(config, catalog).iter().map(|source| source.service).collect();
         if let Some(held) = &self.holds.first[catalog_place(catalog)] {
-            sources.sort_by_key(|service| service != held.value());
+            shown.sort_by_key(|service| service != held.value());
         }
-        sources
+        shown
     }
 
     /// Turns a switch. Turning discogs.com off with a key saved asks first, since that clears the
@@ -283,7 +277,7 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
                 parts.send("Save a catalog's switch", write, cx);
             }
         });
-        let mirrors = has_mirrors(self.parts.config.read(cx));
+        let mirrors = self.parts.config.read(cx).has_mirrors;
         let strings = self.parts.strings.read(cx);
         // With a mirror of Discogs, which bae goes on asking, the question names discogs.com.
         let title = if mirrors {
@@ -477,12 +471,8 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
             content,
             footer: Some(GpuiNote(footer).element(theme, cx).into_any_element()),
         }];
-        let mut catalogs = Vec::new();
-        for setting in &self.parts.config.read(cx).lookup_catalogs {
-            if !catalogs.contains(&setting.catalog) {
-                catalogs.push(setting.catalog);
-            }
-        }
+        let catalogs: Vec<_> =
+            self.parts.config.read(cx).lookup_catalogs.iter().map(|list| list.catalog).collect();
         sections.extend(catalogs.into_iter().map(|catalog| self.source_list(catalog, window, cx)));
         sections
     }
@@ -533,13 +523,9 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
         let place = source_place(catalog, service);
         let setting = Setting::Source(catalog, service);
         let on = self.shown(setting, cx);
-        let can_change = self
-            .parts
-            .config
-            .read(cx)
-            .lookup_catalogs
+        let can_change = sources(self.parts.config.read(cx), catalog)
             .iter()
-            .find(|row| row.catalog == catalog && row.service == service)
+            .find(|source| source.service == service)
             .expect("the drawn source is one the config lists")
             .can_change;
         let works =
@@ -658,8 +644,11 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
         let theme = self.parts.theme.read(cx).theme();
         let catalogs = self.parts.config.read(cx).lookup_catalogs.clone();
         let mut rows = vec![self.identify_row(theme, cx)];
-        for setting in catalogs {
-            let (catalog, service) = (setting.catalog, setting.service);
+        let switches = catalogs
+            .into_iter()
+            .flat_map(|list| list.sources.into_iter().map(move |source| (list.catalog, source)));
+        for (catalog, source) in switches {
+            let service = source.service;
             let setting_of = Setting::Source(catalog, service);
             let on = self.shown(setting_of, cx);
             let works =
@@ -675,7 +664,7 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
                 BridgeLookupCatalog::Discogs => "settings-search-discogs",
             };
             let focus = &self.focuses.sources[source_place(catalog, service)];
-            let control = Control::new(id, title, focus).enabled(setting.can_change);
+            let control = Control::new(id, title, focus).enabled(source.can_change);
             rows.push(self.toggle_row(control, setting_of, saved, theme, cx));
             if catalog == BridgeLookupCatalog::Discogs && on {
                 let key = self.key.update(cx, |key, cx| key.rows(theme, window, cx));
@@ -824,7 +813,7 @@ impl<H: DesktopServices> Render for GpuiSettingsImport<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = self.parts.theme.read(cx).theme();
-        let mut sections = if has_mirrors(self.parts.config.read(cx)) {
+        let mut sections = if self.parts.config.read(cx).has_mirrors {
             self.source_lists(window, cx)
         } else {
             vec![self.catalog_switches(window, cx)]

@@ -119,6 +119,8 @@ enum SettingsInteraction: Hashable, Sendable {
     case checkSettingsDiscogsKeyWhileReading
     /// Save a key that Discogs rejects.
     case rejectSettingsDiscogsKey
+    /// Save a key, turn Discogs off while core answers, then the refusal.
+    case turnOffDiscogsWhileSavingKey
     /// Click Copy beside a running Subsonic server’s address.
     case copySettingsSubsonicAddress
     /// Turn on the MCP server when its settings write is refused.

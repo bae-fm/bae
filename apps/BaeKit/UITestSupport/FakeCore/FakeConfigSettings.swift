@@ -386,21 +386,19 @@
             enabled: Bool,
             in config: inout BridgeConfig
         ) throws {
+            let (catalog, index) = place(of: source, service, in: config)
             guard
-                let index = config.lookupCatalogs.firstIndex(where: {
-                    $0.catalog == source && $0.service == service
-                })
+                enabled
+                    || config.lookupCatalogs[catalog].sources[index]
+                        .canChange
             else {
-                preconditionFailure("the test gave no setting for \(source)")
-            }
-            guard enabled || config.lookupCatalogs[index].canChange else {
                 throw BridgeError.Diagnostic(
                     category: .config,
                     detail: "\(source) is the only source left to search"
                 )
             }
             let needsKey = source == .discogs && service == .official
-            config.lookupCatalogs[index].availability =
+            config.lookupCatalogs[catalog].sources[index].availability =
                 enabled
                 ? (needsKey && !Self.isUsable(config.discogsTokenStatus)
                     ? .notConfigured : .on)
@@ -421,19 +419,32 @@
             _ service: BridgeCatalogService,
             in config: inout BridgeConfig
         ) {
-            let places = config.lookupCatalogs.indices.filter {
-                config.lookupCatalogs[$0].catalog == source
-            }
-            let listed = places.map { config.lookupCatalogs[$0] }
-            guard listed.contains(where: { $0.service == service }) else {
-                preconditionFailure("the test gave no setting for \(source)")
-            }
-            let ordered =
+            let catalog = place(of: source, service, in: config).catalog
+            let listed = config.lookupCatalogs[catalog].sources
+            config.lookupCatalogs[catalog].sources =
                 listed.filter { $0.service == service }
                 + listed.filter { $0.service != service }
-            for (place, setting) in zip(places, ordered) {
-                config.lookupCatalogs[place] = setting
+        }
+
+        /// Where the settings list `service` of `source`, which the test must
+        /// have given.
+        private func place(
+            of source: BridgeLookupCatalog,
+            _ service: BridgeCatalogService,
+            in config: BridgeConfig
+        ) -> (catalog: Int, source: Int) {
+            guard
+                let catalog = config.lookupCatalogs.firstIndex(where: {
+                    $0.catalog == source
+                }),
+                let index = config.lookupCatalogs[catalog].sources
+                    .firstIndex(
+                        where: { $0.service == service }
+                    )
+            else {
+                preconditionFailure("the test gave no setting for \(source)")
             }
+            return (catalog, index)
         }
 
         private static func isUsable(
@@ -443,18 +454,25 @@
         }
 
         private static func updateCatalogChoices(_ config: inout BridgeConfig) {
-            let asked = config.lookupCatalogs.filter { $0.availability == .on }
+            let asked = config.lookupCatalogs.flatMap { list in
+                list.sources.filter { $0.availability == .on }
+                    .map { _ in list.catalog }
+            }
             config.hasSourceToSearch = !asked.isEmpty
             config.discogsKeyNeeded =
-                !asked.contains { $0.catalog == .discogs }
-                && config.lookupCatalogs.contains {
-                    $0.catalog == .discogs && $0.availability == .notConfigured
+                !asked.contains(.discogs)
+                && config.lookupCatalogs.contains { list in
+                    list.catalog == .discogs
+                        && list.sources.contains {
+                            $0.availability == .notConfigured
+                        }
                 }
-            for index in config.lookupCatalogs.indices {
-                let setting = config.lookupCatalogs[index]
-                config.lookupCatalogs[index].canChange =
-                    asked.count != 1 || asked.first?.catalog != setting.catalog
-                    || asked.first?.service != setting.service
+            for catalog in config.lookupCatalogs.indices {
+                for index in config.lookupCatalogs[catalog].sources.indices {
+                    let source = config.lookupCatalogs[catalog].sources[index]
+                    config.lookupCatalogs[catalog].sources[index].canChange =
+                        asked.count != 1 || source.availability != .on
+                }
             }
         }
 
@@ -465,16 +483,18 @@
             ) throws {
                 config.discogsTokenStatus = status
                 guard
-                    let index = config.lookupCatalogs.firstIndex(where: {
-                        $0.catalog == .discogs && $0.service == .official
-                    })
+                    let catalog = config.lookupCatalogs.firstIndex(where: {
+                        $0.catalog == .discogs
+                    }),
+                    let index = config.lookupCatalogs[catalog].sources
+                        .firstIndex(where: { $0.service == .official })
                 else {
                     throw line.fail(
                         "The test's preferences have no discogs.com source."
                     )
                 }
                 // Saving a key switches discogs.com on, as core does.
-                config.lookupCatalogs[index].availability =
+                config.lookupCatalogs[catalog].sources[index].availability =
                     Self.isUsable(status) ? .on : .notConfigured
                 Self.updateCatalogChoices(&config)
             }

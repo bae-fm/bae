@@ -61,12 +61,18 @@ pub enum BridgeSourceAvailability {
     NotConfigured,
 }
 
-/// One source of a catalog and whether this library asks it — one switch, as a
-/// surface draws it. The settings list each catalog's sources in the order the
-/// library asks them.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeLookupCatalogSetting {
+/// One catalog's sources, in the order the library asks them, as the settings
+/// list them.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeCatalogSources {
     pub catalog: BridgeLookupCatalog,
+    pub sources: Vec<BridgeCatalogSource>,
+}
+
+/// One source of a catalog and whether this library asks it — one switch, as a
+/// surface draws it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeCatalogSource {
     pub service: BridgeCatalogService,
     pub availability: BridgeSourceAvailability,
     /// Whether this switch can be moved at all. Core's answer: it cannot when

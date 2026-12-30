@@ -117,6 +117,38 @@ async fn saving_a_refused_key_shows_invalid_key(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_key_refused_after_discogs_goes_off_opens_the_alert(_cx: &mut TestAppContext) {
+    let library = fixture::synced_library();
+    library.discogs.lock().unwrap().save = BridgeDiscogsSaveOutcome::Rejected;
+    let mut settings = open_import(library).await;
+    settings.window.type_text("refused-key");
+    settings.app.settle().expect("the key is typed");
+    settings.app.host.line.hold("save_discogs_token");
+    settings.window.click("discogs-key-save");
+    settings.app.settle().expect("the save is asked");
+    settings.window.click("settings-search-discogs");
+    settings.app.settle().expect("Discogs goes off");
+
+    let budget = writes_once("a_key_refused_after_discogs_goes_off_opens_the_alert")
+        .allow_draws(4, "the refusal and its alert");
+    settings.app.counted(budget, |app| app.host.line.release("save_discogs_token"));
+    settings.read_aloud();
+    assert_eq!(
+        settings.window.alert_message().as_deref(),
+        Some("Could not save the Discogs key: Invalid key")
+    );
+
+    // Discogs comes back with an empty field, and nothing of the refusal under it.
+    settings.window.click("alert-answer-0");
+    settings.app.settle().expect("the alert closes");
+    settings.window.click("settings-search-discogs");
+    settings.app.settle().expect("Discogs comes on");
+    assert!(!settings.texts().contains(&"Invalid key".to_string()));
+    assert!(!enabled(&mut settings.window, "Save"));
+    settings.finish();
+}
+
+#[gpui::test]
 async fn saving_a_valid_key_shows_it_was_saved(_cx: &mut TestAppContext) {
     let mut settings = open_import(fixture::synced_library()).await;
     settings.window.type_text("fixture-key");

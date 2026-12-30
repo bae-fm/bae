@@ -75,6 +75,8 @@ extension WorkBudgets {
         // The key's field comes into the box, which lays out again.
         .settings(.turnOnSettingsSource): 49,
         .settings(.openSettingsSourceLink): 0,
+        // The key's spinner comes into the box and leaves with its field.
+        .settings(.turnOffDiscogsWhileSavingKey): 19,
         .settings(.openSettingsServerFailureDetails): 8,
         .settings(.copySettingsMcpToken): 17,
         .settings(.openSettingsSubsonicNetworkMenu): 49,

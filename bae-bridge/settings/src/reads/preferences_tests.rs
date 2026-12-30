@@ -135,7 +135,11 @@ fn switches(
     config
         .lookup_catalogs
         .iter()
-        .map(|setting| (setting.catalog, setting.service, setting.availability, setting.can_change))
+        .flat_map(|catalog| {
+            catalog.sources.iter().map(|source| {
+                (catalog.catalog, source.service, source.availability, source.can_change)
+            })
+        })
         .collect()
 }
 
@@ -149,6 +153,7 @@ async fn a_build_without_mirrors_shows_the_official_services() {
 
     let (store, _tmp) = library().await;
     let config = shown(&store).await;
+    assert!(!config.has_mirrors);
     assert_eq!(
         switches(&config),
         [(MusicBrainz, Official, On, false), (Discogs, Official, NotConfigured, true)]
@@ -189,6 +194,7 @@ async fn a_build_with_mirrors_shows_each_catalogs_sources_in_order() {
     })
     .await;
     let config = shown_with_mirrors(&store).await;
+    assert!(config.has_mirrors);
     assert_eq!(
         switches(&config),
         [

@@ -263,10 +263,13 @@ pub fn unreadable_list() -> FakeLibrary {
 pub fn remove_discogs_key(library: &mut FakeLibrary) {
     set_key_status(library, BridgeDiscogsTokenStatus::NotConfigured);
     let config = library.config.as_mut().expect("the fixture has settings");
-    for setting in &mut config.lookup_catalogs {
-        if setting.catalog == BridgeLookupCatalog::Discogs {
-            setting.availability = BridgeSourceAvailability::NotConfigured;
-        }
+    let discogs = config
+        .lookup_catalogs
+        .iter_mut()
+        .filter(|list| list.catalog == BridgeLookupCatalog::Discogs)
+        .flat_map(|list| &mut list.sources);
+    for source in discogs {
+        source.availability = BridgeSourceAvailability::NotConfigured;
     }
 }
 

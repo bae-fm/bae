@@ -275,19 +275,22 @@ extension MacSettingsSourceTests {
         var config = BridgeConfig.fake()
         let catalogs: [BridgeLookupCatalog] = [.musicBrainz, .discogs]
         let services: [BridgeCatalogService] = [.mirror, .official]
-        config.lookupCatalogs = catalogs.flatMap { catalog in
-            services.map { service in
-                let isOn = on.contains { $0 == (catalog, service) }
-                let needsKey = catalog == .discogs && service == .official
-                return BridgeLookupCatalogSetting(
-                    catalog: catalog,
-                    service: service,
-                    availability: !isOn
-                        ? .off : needsKey ? .notConfigured : .on,
-                    canChange: !(isOn && on.count == 1)
-                )
-            }
+        config.lookupCatalogs = catalogs.map { catalog in
+            BridgeCatalogSources(
+                catalog: catalog,
+                sources: services.map { service in
+                    let isOn = on.contains { $0 == (catalog, service) }
+                    let needsKey = catalog == .discogs && service == .official
+                    return BridgeCatalogSource(
+                        service: service,
+                        availability: !isOn
+                            ? .off : needsKey ? .notConfigured : .on,
+                        canChange: !(isOn && on.count == 1)
+                    )
+                }
+            )
         }
+        config.hasMirrors = true
         return config
     }
 

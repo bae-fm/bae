@@ -9,6 +9,6 @@ A settings row that the person drags to another place in its box by the grip bef
 | `note` | The line under the name. |
 | children | The row's controls. |
 
-A dragged row's grip and words follow the platform's own drag, and a line in the accent marks where it would go (`MacQueueInsertLine`). A screen reader's Move up and Move down actions on the grip move the row too.
+A dragged row's name and note follow the pointer in the platform's own drag, and a line in the accent marks where it would go (`MacQueueInsertLine`). A screen reader's Move up and Move down actions on the grip move the row too.
 
 **In the code:** macOS: `MacGripRow` (`apps/bae-macos/bae/Modules/SettingsWindow/MacGripRow.swift`), in `MacSettingsImport`.

@@ -408,20 +408,29 @@ fn needs_key(source: BridgeLookupCatalog, service: BridgeCatalogService) -> bool
     source == BridgeLookupCatalog::Discogs && service == BridgeCatalogService::Official
 }
 
+/// The sources of `source` that the settings list, which the fixture must have given.
+fn listed(
+    config: &mut BridgeConfig,
+    source: BridgeLookupCatalog,
+) -> Result<&mut Vec<BridgeCatalogSource>, BridgeError> {
+    config
+        .lookup_catalogs
+        .iter_mut()
+        .find(|list| list.catalog == source)
+        .map(|list| &mut list.sources)
+        .ok_or_else(|| BridgeError::internal(format!("The fixture has no setting of {source:?}")))
+}
+
 fn catalog(
     config: &mut BridgeConfig,
     source: BridgeLookupCatalog,
     service: BridgeCatalogService,
-) -> Result<&mut BridgeLookupCatalogSetting, BridgeError> {
-    config
-        .lookup_catalogs
-        .iter_mut()
-        .find(|row| row.catalog == source && row.service == service)
-        .ok_or_else(|| {
-            BridgeError::internal(format!(
-                "The fixture has no setting of {source:?}'s {service:?} source"
-            ))
-        })
+) -> Result<&mut BridgeCatalogSource, BridgeError> {
+    listed(config, source)?.iter_mut().find(|row| row.service == service).ok_or_else(|| {
+        BridgeError::internal(format!(
+            "The fixture has no setting of {source:?}'s {service:?} source"
+        ))
+    })
 }
 
 fn set_source(
@@ -457,10 +466,7 @@ fn set_first(
     service: BridgeCatalogService,
 ) -> Result<(), BridgeError> {
     catalog(config, source, service)?;
-    let rows = &mut config.lookup_catalogs;
-    let start = rows.iter().position(|row| row.catalog == source).expect("found above");
-    let count = rows.iter().filter(|row| row.catalog == source).count();
-    rows[start..start + count].sort_by_key(|row| row.service != service);
+    listed(config, source)?.sort_by_key(|row| row.service != service);
     Ok(())
 }
 
@@ -488,17 +494,21 @@ fn update_catalog_choices(config: &mut BridgeConfig) {
     let on = config
         .lookup_catalogs
         .iter()
+        .flat_map(|list| &list.sources)
         .filter(|row| row.availability == BridgeSourceAvailability::On)
         .count();
     config.has_source_to_search = on != 0;
     let discogs = |availability: BridgeSourceAvailability| {
-        config.lookup_catalogs.iter().any(|row| {
-            row.catalog == BridgeLookupCatalog::Discogs && row.availability == availability
-        })
+        config
+            .lookup_catalogs
+            .iter()
+            .filter(|list| list.catalog == BridgeLookupCatalog::Discogs)
+            .flat_map(|list| &list.sources)
+            .any(|row| row.availability == availability)
     };
     config.discogs_key_needed =
         discogs(BridgeSourceAvailability::NotConfigured) && !discogs(BridgeSourceAvailability::On);
-    for row in &mut config.lookup_catalogs {
+    for row in config.lookup_catalogs.iter_mut().flat_map(|list| &mut list.sources) {
         row.can_change = on != 1 || row.availability != BridgeSourceAvailability::On;
     }
 }

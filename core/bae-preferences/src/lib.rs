@@ -29,7 +29,7 @@ pub use catalog_availability::{
 pub use identification::{CatalogChoices, IdentificationPreferences, LookupCatalogPreferences};
 pub use import_destination::ImportDestination;
 pub use name_pattern::{NamePattern, NamePatternError, NamePiece};
-pub use presentation::{lookup_catalog_settings, LookupCatalogSetting};
+pub use presentation::{lookup_catalog_settings, LookupCatalogSettings, LookupSourceSetting};
 #[cfg(any(test, feature = "test-utils"))]
 pub use row::{fail_preferences_writes_for_test, plant_unknown_replay_gain_mode_for_test};
 pub use row::{preferences, save_settings, subscribe_preferences, PreferencesRow};

@@ -174,7 +174,10 @@ fn a_switch_can_change_unless_it_is_the_last_source_asked() {
     let can_change = |prefs: &Preferences| {
         crate::lookup_catalog_settings(&prefs.metadata_sources(BAEIUM))
             .into_iter()
-            .map(|setting| (setting.availability.catalog, setting.can_change))
+            .flat_map(|catalog| {
+                let name = catalog.catalog;
+                catalog.sources.into_iter().map(move |source| (name, source.can_change))
+            })
             .collect::<Vec<_>>()
     };
     let mut prefs = Preferences::default();

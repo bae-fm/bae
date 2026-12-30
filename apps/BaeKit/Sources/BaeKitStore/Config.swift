@@ -36,12 +36,15 @@ public struct Config: Equatable {
     /// Where an import goes, shown and changed in the import pane and
     /// Settings; core reads it as each import starts.
     public let importDestination: BridgeImportDestination
-    /// Where each catalog is asked, one entry for each source of each catalog,
-    /// a catalog's sources in the order the library asks them. Core folds the
-    /// person's choice and the source's credentials into one availability, so
-    /// the switches in Settings render this rather than working out "on and
+    /// Where each catalog is asked, one entry for each catalog with its
+    /// sources in the order the library asks them. Core folds the person's
+    /// choice and the source's credentials into one availability, so the
+    /// switches in Settings render this rather than working out "on and
     /// reachable" themselves.
-    public let lookupCatalogs: [BridgeLookupCatalogSetting]
+    public let lookupCatalogs: [BridgeCatalogSources]
+    /// Whether this build asks a mirror of each catalog besides the catalog's
+    /// own service.
+    public let hasMirrors: Bool
     /// Whether any catalog is asked, core's answer: with none, Find online
     /// has nothing to search and says so.
     public let hasSourceToSearch: Bool
@@ -89,6 +92,7 @@ public struct Config: Equatable {
         importWhenIdentified = bridge.importWhenIdentified
         importDestination = bridge.importDestination
         lookupCatalogs = bridge.lookupCatalogs
+        hasMirrors = bridge.hasMirrors
         hasSourceToSearch = bridge.hasSourceToSearch
         showRemainingTime = bridge.showRemainingTime
         libraryFullWidth = bridge.libraryFullWidth

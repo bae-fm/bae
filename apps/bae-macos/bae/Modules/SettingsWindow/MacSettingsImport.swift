@@ -31,7 +31,7 @@ struct MacSettingsImport: View {
     var body: some View {
         SettingsPane(.import) {
             Form {
-                if hasMirrors {
+                if configStore.config.hasMirrors {
                     sourceLists
                 }
                 else {
@@ -63,17 +63,13 @@ struct MacSettingsImport: View {
             .formStyle(.settings)
         }
         .macAlert(isPresented: $confirmsTurningDiscogsOff) {
-            TurnOffDiscogsConfirmation.alert(besideAMirror: hasMirrors) {
+            TurnOffDiscogsConfirmation.alert(
+                besideAMirror: configStore.config.hasMirrors
+            ) {
                 setSource(.discogs, .official, enabled: false)
             }
         }
         .countsLayout(countsBody)
-    }
-
-    /// Whether this build asks mirrors of the catalogs, which core lists
-    /// among the sources.
-    private var hasMirrors: Bool {
-        configStore.config.lookupCatalogs.contains { $0.service == .mirror }
     }
 
     private var identifyRow: some View {
@@ -95,25 +91,13 @@ struct MacSettingsImport: View {
                 "In each list below, bae asks the top one first, and the next if that finds nothing."
             )
         }
-        let settings = configStore.config.lookupCatalogs
-        ForEach(catalogs, id: \.self) { catalog in
+        ForEach(configStore.config.lookupCatalogs, id: \.catalog) { list in
             MacCatalogSources(
-                catalog: catalog,
-                settings: settings.filter { $0.catalog == catalog },
+                catalog: list.catalog,
+                sources: list.sources,
                 keySaved: configStore.config.discogsTokenStatus == .valid,
                 turn: turn
             )
-        }
-    }
-
-    /// The catalogs the settings list, in core's order.
-    private var catalogs: [BridgeLookupCatalog] {
-        configStore.config.lookupCatalogs.reduce(into: []) {
-            catalogs,
-            setting in
-            if !catalogs.contains(setting.catalog) {
-                catalogs.append(setting.catalog)
-            }
         }
     }
 
@@ -123,12 +107,14 @@ struct MacSettingsImport: View {
         MacSection {
             identifyRow
             ForEach(configStore.config.lookupCatalogs, id: \.catalog) {
-                setting in
-                catalogSwitch(setting)
-                if setting.catalog == .discogs, isOn(setting) {
-                    // The key belongs to the Discogs switch above it.
-                    MacNested {
-                        DiscogsKeySection()
+                list in
+                ForEach(list.sources, id: \.service) { source in
+                    catalogSwitch(list.catalog, source)
+                    if list.catalog == .discogs, isOn(source) {
+                        // The key belongs to the Discogs switch above it.
+                        MacNested {
+                            DiscogsKeySection()
+                        }
                     }
                 }
             }
@@ -142,39 +128,43 @@ struct MacSettingsImport: View {
     }
 
     private func catalogSwitch(
-        _ setting: BridgeLookupCatalogSetting
+        _ catalog: BridgeLookupCatalog,
+        _ source: BridgeCatalogSource
     ) -> some View {
         let title: LocalizedStringKey =
-            "Search \(bridgeLookupCatalogName(catalog: setting.catalog))"
+            "Search \(bridgeLookupCatalogName(catalog: catalog))"
         let keySaved =
-            setting.catalog == .discogs && isOn(setting)
+            catalog == .discogs && isOn(source)
             && configStore.config.discogsTokenStatus == .valid
         return SettingToggleRow(
             title: title,
             note: keySaved ? "Key saved" : nil,
-            isOn: isOn(setting),
-            set: { turn(setting, $0) },
-            canChange: setting.canChange
+            isOn: isOn(source),
+            set: { turn(catalog, source, $0) },
+            canChange: source.canChange
         )
     }
 
     /// Whether the person has the source switched on, key or no key.
-    private func isOn(_ setting: BridgeLookupCatalogSetting) -> Bool {
-        setting.availability != .off
+    private func isOn(_ source: BridgeCatalogSource) -> Bool {
+        source.availability != .off
     }
 
     /// Turns a source's switch. Turning discogs.com off with a key saved asks
     /// first, since that clears the key.
-    private func turn(_ setting: BridgeLookupCatalogSetting, _ enabled: Bool) {
+    private func turn(
+        _ catalog: BridgeLookupCatalog,
+        _ source: BridgeCatalogSource,
+        _ enabled: Bool
+    ) {
         let clearsKey =
-            !enabled && setting.catalog == .discogs
-            && setting.service == .official
+            !enabled && catalog == .discogs && source.service == .official
             && configStore.config.discogsTokenStatus != .notConfigured
         if clearsKey {
             confirmsTurningDiscogsOff = true
         }
         else {
-            setSource(setting.catalog, setting.service, enabled: enabled)
+            setSource(catalog, source.service, enabled: enabled)
         }
     }
 

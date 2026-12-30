@@ -24,19 +24,28 @@
                 importWhenIdentified: false,
                 importDestination: .cloud,
                 lookupCatalogs: [
-                    BridgeLookupCatalogSetting(
+                    BridgeCatalogSources(
                         catalog: .musicBrainz,
-                        service: .official,
-                        availability: .on,
-                        canChange: false
+                        sources: [
+                            BridgeCatalogSource(
+                                service: .official,
+                                availability: .on,
+                                canChange: false
+                            )
+                        ]
                     ),
-                    BridgeLookupCatalogSetting(
+                    BridgeCatalogSources(
                         catalog: .discogs,
-                        service: .official,
-                        availability: .notConfigured,
-                        canChange: true
+                        sources: [
+                            BridgeCatalogSource(
+                                service: .official,
+                                availability: .notConfigured,
+                                canChange: true
+                            )
+                        ]
                     ),
                 ],
+                hasMirrors: false,
                 hasSourceToSearch: true,
                 discogsKeyNeeded: true,
                 showRemainingTime: false,

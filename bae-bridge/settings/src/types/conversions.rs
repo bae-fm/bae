@@ -1,7 +1,8 @@
 use crate::types::{
-    BridgeCatalogService, BridgeLookupCatalogSetting, BridgeNamePatternError, BridgeSaveBitDepth,
-    BridgeSaveCodec, BridgeSaveFilenamePiece, BridgeSaveFilenameValue, BridgeSaveFolderPiece,
-    BridgeSaveFolderValue, BridgeSavePreset, BridgeSaveQuality, BridgeSourceAvailability,
+    BridgeCatalogService, BridgeCatalogSource, BridgeCatalogSources, BridgeNamePatternError,
+    BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveFilenamePiece, BridgeSaveFilenameValue,
+    BridgeSaveFolderPiece, BridgeSaveFolderValue, BridgeSavePreset, BridgeSaveQuality,
+    BridgeSourceAvailability,
 };
 use bae_bridge_shared::BridgeLookupCatalog;
 
@@ -18,14 +19,22 @@ mirror_enum! {
     variants: { Mirror, Official },
 }
 
-impl BridgeLookupCatalogSetting {
-    pub(crate) fn from_core(entry: bae_preferences::LookupCatalogSetting) -> Self {
-        let bae_preferences::LookupCatalogSetting { availability, can_change } = entry;
-        let bae_preferences::ServiceAvailability { catalog, service, state } = availability;
+impl BridgeCatalogSources {
+    pub(crate) fn from_core(catalog: bae_preferences::LookupCatalogSettings) -> Self {
+        let bae_preferences::LookupCatalogSettings { catalog, sources } = catalog;
         Self {
             catalog: BridgeLookupCatalog::from_core(catalog),
+            sources: sources.into_iter().map(BridgeCatalogSource::from_core).collect(),
+        }
+    }
+}
+
+impl BridgeCatalogSource {
+    fn from_core(source: bae_preferences::LookupSourceSetting) -> Self {
+        let bae_preferences::LookupSourceSetting { service, availability, can_change } = source;
+        Self {
             service: BridgeCatalogService::from_core(service),
-            availability: BridgeSourceAvailability::from_core(state),
+            availability: BridgeSourceAvailability::from_core(availability),
             can_change,
         }
     }

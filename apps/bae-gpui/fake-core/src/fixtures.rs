@@ -82,19 +82,24 @@ pub fn fake_config(id: &str) -> BridgeConfig {
         import_when_identified: false,
         import_destination: BridgeImportDestination::Cloud,
         lookup_catalogs: vec![
-            BridgeLookupCatalogSetting {
+            BridgeCatalogSources {
                 catalog: BridgeLookupCatalog::MusicBrainz,
-                service: BridgeCatalogService::Official,
-                availability: BridgeSourceAvailability::On,
-                can_change: false,
+                sources: vec![BridgeCatalogSource {
+                    service: BridgeCatalogService::Official,
+                    availability: BridgeSourceAvailability::On,
+                    can_change: false,
+                }],
             },
-            BridgeLookupCatalogSetting {
+            BridgeCatalogSources {
                 catalog: BridgeLookupCatalog::Discogs,
-                service: BridgeCatalogService::Official,
-                availability: BridgeSourceAvailability::NotConfigured,
-                can_change: true,
+                sources: vec![BridgeCatalogSource {
+                    service: BridgeCatalogService::Official,
+                    availability: BridgeSourceAvailability::NotConfigured,
+                    can_change: true,
+                }],
             },
         ],
+        has_mirrors: false,
         has_source_to_search: true,
         discogs_key_needed: true,
         show_remaining_time: false,

@@ -192174,176 +192174,176 @@
         }
       }
     },
-    "[Discogs](https://www.discogs.com) is a music database with detailed release info. To connect, [get your free API key](https://www.discogs.com/settings/developers). Your key is kept in this Mac’s keychain." : {
+    "[Discogs](https://www.discogs.com) is a music database with detailed release info. To connect, [get your free API key](https://www.discogs.com/settings/developers). bae keeps your key in this Mac’s keychain." : {
       "comment" : "Import settings in baeium: what Discogs is, under the switches; Discogs and the API key are links",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) is a music database with detailed release info. To connect, [get your free API key](https://www.discogs.com/settings/developers). Your key is kept in this Mac’s keychain."
+            "value" : "[Discogs](https://www.discogs.com) is a music database with detailed release info. To connect, [get your free API key](https://www.discogs.com/settings/developers). bae keeps your key in this Mac’s keychain."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) قاعدة بيانات موسيقية تضم معلومات مفصلة عن الإصدارات. للاتصال، [احصل على مفتاح API المجاني](https://www.discogs.com/settings/developers). يُحفظ مفتاحك في سلسلة مفاتيح هذا الـ Mac."
+            "value" : "[Discogs](https://www.discogs.com) قاعدة بيانات موسيقية تضم معلومات مفصلة عن الإصدارات. للاتصال، [احصل على مفتاح API المجاني](https://www.discogs.com/settings/developers). يحفظ bae مفتاحك في سلسلة مفاتيح هذا الـ Mac."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) е музикална база данни с подробна информация за изданията. За да се свържете, [вземете безплатния си API ключ](https://www.discogs.com/settings/developers). Ключът се пази в ключодържателя на този Mac."
+            "value" : "[Discogs](https://www.discogs.com) е музикална база данни с подробна информация за изданията. За да се свържете, [вземете безплатния си API ключ](https://www.discogs.com/settings/developers). bae пази ключа ви в ключодържателя на този Mac."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) je hudební databáze s podrobnými informacemi o vydáních. Pro připojení [získejte svůj bezplatný klíč API](https://www.discogs.com/settings/developers). Klíč je uložen v klíčence tohoto Macu."
+            "value" : "[Discogs](https://www.discogs.com) je hudební databáze s podrobnými informacemi o vydáních. Pro připojení [získejte svůj bezplatný klíč API](https://www.discogs.com/settings/developers). bae uchovává váš klíč v klíčence tohoto Macu."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) er en musikdatabase med detaljerede udgivelsesoplysninger. For at oprette forbindelse skal du [hente din gratis API-nøgle](https://www.discogs.com/settings/developers). Din nøgle opbevares i denne Macs nøglering."
+            "value" : "[Discogs](https://www.discogs.com) er en musikdatabase med detaljerede udgivelsesoplysninger. For at oprette forbindelse skal du [hente din gratis API-nøgle](https://www.discogs.com/settings/developers). bae opbevarer din nøgle i denne Macs nøglering."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) ist eine Musikdatenbank mit detaillierten Angaben zu Veröffentlichungen. Zum Verbinden [hol dir deinen kostenlosen API-Schlüssel](https://www.discogs.com/settings/developers). Dein Schlüssel wird im Schlüsselbund dieses Mac aufbewahrt."
+            "value" : "[Discogs](https://www.discogs.com) ist eine Musikdatenbank mit detaillierten Angaben zu Veröffentlichungen. Zum Verbinden [hol dir deinen kostenlosen API-Schlüssel](https://www.discogs.com/settings/developers). bae bewahrt deinen Schlüssel im Schlüsselbund dieses Mac auf."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Το [Discogs](https://www.discogs.com) είναι μια μουσική βάση δεδομένων με αναλυτικές πληροφορίες για εκδόσεις. Για να συνδεθείτε, [αποκτήστε το δωρεάν κλειδί API](https://www.discogs.com/settings/developers). Το κλειδί σας φυλάσσεται στην Κλειδοθήκη αυτού του Mac."
+            "value" : "Το [Discogs](https://www.discogs.com) είναι μια μουσική βάση δεδομένων με αναλυτικές πληροφορίες για εκδόσεις. Για να συνδεθείτε, [αποκτήστε το δωρεάν κλειδί API](https://www.discogs.com/settings/developers). Το bae φυλάσσει το κλειδί σας στην Κλειδοθήκη αυτού του Mac."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) es una base de datos musical con información detallada de ediciones. Para conectarlo, [consigue tu clave de API gratuita](https://www.discogs.com/settings/developers). Tu clave se guarda en el llavero de este Mac."
+            "value" : "[Discogs](https://www.discogs.com) es una base de datos musical con información detallada de ediciones. Para conectarlo, [consigue tu clave de API gratuita](https://www.discogs.com/settings/developers). bae guarda tu clave en el llavero de este Mac."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) on musiikkitietokanta, jossa on yksityiskohtaiset julkaisutiedot. Yhdistä [hankkimalla ilmainen API-avaimesi](https://www.discogs.com/settings/developers). Avaimesi säilytetään tämän Macin avainnipussa."
+            "value" : "[Discogs](https://www.discogs.com) on musiikkitietokanta, jossa on yksityiskohtaiset julkaisutiedot. Yhdistä [hankkimalla ilmainen API-avaimesi](https://www.discogs.com/settings/developers). bae säilyttää avaimesi tämän Macin avainnipussa."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) est une base de données musicale avec des informations détaillées sur les éditions. Pour vous connecter, [obtenez votre clé d’API gratuite](https://www.discogs.com/settings/developers). Votre clé est conservée dans le trousseau de ce Mac."
+            "value" : "[Discogs](https://www.discogs.com) est une base de données musicale avec des informations détaillées sur les éditions. Pour vous connecter, [obtenez votre clé d’API gratuite](https://www.discogs.com/settings/developers). bae conserve votre clé dans le trousseau de ce Mac."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) הוא מאגר מוזיקה עם מידע מפורט על הוצאות. כדי להתחבר, [קבל את מפתח ה-API החינמי שלך](https://www.discogs.com/settings/developers). המפתח נשמר בצרור המפתחות של ה-Mac הזה."
+            "value" : "[Discogs](https://www.discogs.com) הוא מאגר מוזיקה עם מידע מפורט על הוצאות. כדי להתחבר, [קבל את מפתח ה-API החינמי שלך](https://www.discogs.com/settings/developers). bae שומר את המפתח בצרור המפתחות של ה-Mac הזה."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) je glazbena baza podataka s detaljnim podacima o izdanjima. Za povezivanje [nabavite svoj besplatni API ključ](https://www.discogs.com/settings/developers). Vaš se ključ čuva u privjesku ključeva ovog Maca."
+            "value" : "[Discogs](https://www.discogs.com) je glazbena baza podataka s detaljnim podacima o izdanjima. Za povezivanje [nabavite svoj besplatni API ključ](https://www.discogs.com/settings/developers). bae čuva vaš ključ u privjesku ključeva ovog Maca."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A [Discogs](https://www.discogs.com) egy zenei adatbázis részletes kiadási információkkal. A csatlakozáshoz [szerezd meg az ingyenes API-kulcsodat](https://www.discogs.com/settings/developers). A kulcsod a Mac kulcstartójában van tárolva."
+            "value" : "A [Discogs](https://www.discogs.com) egy zenei adatbázis részletes kiadási információkkal. A csatlakozáshoz [szerezd meg az ingyenes API-kulcsodat](https://www.discogs.com/settings/developers). A bae a Mac kulcstartójában tárolja a kulcsodat."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) è un database musicale con informazioni dettagliate sulle edizioni. Per collegarlo, [ottieni la tua chiave API gratuita](https://www.discogs.com/settings/developers). La chiave viene conservata nel portachiavi di questo Mac."
+            "value" : "[Discogs](https://www.discogs.com) è un database musicale con informazioni dettagliate sulle edizioni. Per collegarlo, [ottieni la tua chiave API gratuita](https://www.discogs.com/settings/developers). bae conserva la tua chiave nel portachiavi di questo Mac."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) は、リリースの詳細情報を備えた音楽データベースです。接続するには、[無料の API キーを取得](https://www.discogs.com/settings/developers)してください。キーはこの Mac のキーチェーンに保管されます。"
+            "value" : "[Discogs](https://www.discogs.com) は、リリースの詳細情報を備えた音楽データベースです。接続するには、[無料の API キーを取得](https://www.discogs.com/settings/developers)してください。bae はキーをこの Mac のキーチェーンに保管します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com)는 발매 정보가 자세한 음악 데이터베이스입니다. 연결하려면 [무료 API 키를 받으세요](https://www.discogs.com/settings/developers). 키는 이 Mac의 키체인에 보관됩니다."
+            "value" : "[Discogs](https://www.discogs.com)는 발매 정보가 자세한 음악 데이터베이스입니다. 연결하려면 [무료 API 키를 받으세요](https://www.discogs.com/settings/developers). bae는 키를 이 Mac의 키체인에 보관합니다."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) er en musikkdatabase med detaljert informasjon om utgivelser. For å koble til, [hent din gratis API-nøkkel](https://www.discogs.com/settings/developers). Nøkkelen din lagres i nøkkelringen på denne Macen."
+            "value" : "[Discogs](https://www.discogs.com) er en musikkdatabase med detaljert informasjon om utgivelser. For å koble til, [hent din gratis API-nøkkel](https://www.discogs.com/settings/developers). bae lagrer nøkkelen din i nøkkelringen på denne Macen."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) is een muziekdatabase met gedetailleerde uitgave-informatie. Om te verbinden, [haal je gratis API-sleutel op](https://www.discogs.com/settings/developers). Je sleutel wordt bewaard in de sleutelhanger van deze Mac."
+            "value" : "[Discogs](https://www.discogs.com) is een muziekdatabase met gedetailleerde uitgave-informatie. Om te verbinden, [haal je gratis API-sleutel op](https://www.discogs.com/settings/developers). bae bewaart je sleutel in de sleutelhanger van deze Mac."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) to baza danych muzycznych ze szczegółowymi informacjami o wydaniach. Aby się połączyć, [zdobądź bezpłatny klucz API](https://www.discogs.com/settings/developers). Klucz jest przechowywany w pęku kluczy tego Maca."
+            "value" : "[Discogs](https://www.discogs.com) to baza danych muzycznych ze szczegółowymi informacjami o wydaniach. Aby się połączyć, [zdobądź bezpłatny klucz API](https://www.discogs.com/settings/developers). bae przechowuje klucz w pęku kluczy tego Maca."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O [Discogs](https://www.discogs.com) é um banco de dados musical com informações detalhadas de lançamentos. Para conectar, [obtenha sua chave de API gratuita](https://www.discogs.com/settings/developers). Sua chave fica guardada no chaveiro deste Mac."
+            "value" : "O [Discogs](https://www.discogs.com) é um banco de dados musical com informações detalhadas de lançamentos. Para conectar, [obtenha sua chave de API gratuita](https://www.discogs.com/settings/developers). O bae guarda sua chave no chaveiro deste Mac."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O [Discogs](https://www.discogs.com) é uma base de dados musical com informações detalhadas de edições. Para ligar, [obtém a tua chave de API gratuita](https://www.discogs.com/settings/developers). A tua chave é guardada na keychain deste Mac."
+            "value" : "O [Discogs](https://www.discogs.com) é uma base de dados musical com informações detalhadas de edições. Para ligar, [obtém a tua chave de API gratuita](https://www.discogs.com/settings/developers). O bae guarda a tua chave na keychain deste Mac."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) este o bază de date muzicală cu informații detaliate despre ediții. Pentru a te conecta, [obține-ți cheia API gratuită](https://www.discogs.com/settings/developers). Cheia ta este păstrată în Keychain-ul acestui Mac."
+            "value" : "[Discogs](https://www.discogs.com) este o bază de date muzicală cu informații detaliate despre ediții. Pentru a te conecta, [obține-ți cheia API gratuită](https://www.discogs.com/settings/developers). bae păstrează cheia ta în Keychain-ul acestui Mac."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) je hudobná databáza s podrobnými informáciami o vydaniach. Na pripojenie [získajte svoj bezplatný kľúč API](https://www.discogs.com/settings/developers). Váš kľúč sa uchováva v kľúčenke tohto Macu."
+            "value" : "[Discogs](https://www.discogs.com) je hudobná databáza s podrobnými informáciami o vydaniach. Na pripojenie [získajte svoj bezplatný kľúč API](https://www.discogs.com/settings/developers). bae uchováva váš kľúč v kľúčenke tohto Macu."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) är en musikdatabas med detaljerad information om utgåvor. För att ansluta, [skaffa din gratis API-nyckel](https://www.discogs.com/settings/developers). Din nyckel sparas i nyckelringen på den här Macen."
+            "value" : "[Discogs](https://www.discogs.com) är en musikdatabas med detaljerad information om utgåvor. För att ansluta, [skaffa din gratis API-nyckel](https://www.discogs.com/settings/developers). bae sparar din nyckel i nyckelringen på den här Macen."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com), yayınlar hakkında ayrıntılı bilgi içeren bir müzik veritabanıdır. Bağlanmak için [ücretsiz API anahtarınızı alın](https://www.discogs.com/settings/developers). Anahtarınız bu Mac’in anahtar zincirinde saklanır."
+            "value" : "[Discogs](https://www.discogs.com), yayınlar hakkında ayrıntılı bilgi içeren bir müzik veritabanıdır. Bağlanmak için [ücretsiz API anahtarınızı alın](https://www.discogs.com/settings/developers). bae anahtarınızı bu Mac’in anahtar zincirinde saklar."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) — це музична база даних з докладними відомостями про видання. Щоб підключитися, [отримайте безкоштовний ключ API](https://www.discogs.com/settings/developers). Ключ зберігається у в’язці ключів цього Mac."
+            "value" : "[Discogs](https://www.discogs.com) — це музична база даних з докладними відомостями про видання. Щоб підключитися, [отримайте безкоштовний ключ API](https://www.discogs.com/settings/developers). bae зберігає ваш ключ у в’язці ключів цього Mac."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) 是一个包含详细发行信息的音乐数据库。要连接，请[获取你的免费 API 密钥](https://www.discogs.com/settings/developers)。你的密钥保存在这台 Mac 的钥匙串中。"
+            "value" : "[Discogs](https://www.discogs.com) 是一个包含详细发行信息的音乐数据库。要连接，请[获取你的免费 API 密钥](https://www.discogs.com/settings/developers)。bae 将你的密钥保存在这台 Mac 的钥匙串中。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) 是一個包含詳細發行資訊的音樂資料庫。若要連接，請[取得你的免費 API 金鑰](https://www.discogs.com/settings/developers)。你的金鑰保存在這台 Mac 的鑰匙圈中。"
+            "value" : "[Discogs](https://www.discogs.com) 是一個包含詳細發行資訊的音樂資料庫。若要連接，請[取得你的免費 API 金鑰](https://www.discogs.com/settings/developers)。bae 會將你的金鑰保存在這台 Mac 的鑰匙圈中。"
           }
         }
       }

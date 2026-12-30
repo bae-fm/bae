@@ -25,86 +25,52 @@ struct MacCatalogSources: View {
     private var commandCount
 
     let catalog: BridgeLookupCatalog
-    /// The catalog's two sources, in the stored order.
-    let settings: [BridgeLookupCatalogSetting]
+    /// The catalog's sources, in the stored order.
+    let sources: [BridgeCatalogSource]
     /// Whether discogs.com has a key that works, which its note says.
     let keySaved: Bool
     /// Takes the value the person turns a source's switch to.
-    let turn: @MainActor (BridgeLookupCatalogSetting, Bool) -> Void
+    let turn:
+        @MainActor (BridgeLookupCatalog, BridgeCatalogSource, Bool) -> Void
 
     /// The source the person moved first, while its write runs.
     @State
     private var held: HeldWhileWriting<BridgeCatalogService>?
+    /// The rows' actions keep their identity, so that a row whose source
+    /// stays as it was is left as it is.
+    @State
+    private var actions = LatestActionSlot<MacSourceActions>()
+
     var body: some View {
+        let actions = actions.keep(
+            MacSourceActions(
+                turn: { turn(catalog, $0, $1) },
+                move: move,
+                swap: swap
+            )
+        )
+        // The section takes values that compare, so that a write's answer
+        // that draws nothing new leaves it and its box as they are.
         MacSection {
-            ForEach(shown, id: \.service) { setting in
-                row(setting)
-            }
+            MacSourceRows(
+                catalog: catalog,
+                sources: shown,
+                keySaved: keySaved,
+                actions: actions
+            )
         } header: {
             Text(verbatim: bridgeLookupCatalogName(catalog: catalog))
         } footer: {
-            MacLinkedText(MacCatalogWords.besideItsMirror(catalog))
+            MacCatalogFooter(catalog: catalog)
         }
         .countsLayout(countsBody)
     }
 
     /// The sources as drawn.
-    private var shown: [BridgeLookupCatalogSetting] {
-        guard let held else { return settings }
-        return settings.filter { $0.service == held.value }
-            + settings.filter { $0.service != held.value }
-    }
-
-    private func row(_ setting: BridgeLookupCatalogSetting) -> some View {
-        let isOn = setting.availability != .off
-        return MacGripRow(
-            title: title(setting.service),
-            note: note(setting.service, isOn: isOn),
-            list: bridgeLookupCatalogName(catalog: catalog),
-            isOn: isOn,
-            canChange: setting.canChange,
-            set: { turn(setting, $0) },
-            move: { move(setting.service, towards: $0) },
-            drag: { drag(setting.service) }
-        ) {
-            if catalog == .discogs, setting.service == .official, isOn {
-                DiscogsKeySection()
-            }
-        }
-        // The rows of the other sources take the drop of this one, above
-        // the first row and below the last.
-        .modifier(
-            MacSourceDropRow(
-                types: shown.filter { $0.service != setting.service }
-                    .map { dragType($0.service) },
-                edge: setting.service == shown.first?.service
-                    ? .top : .bottom,
-                dropped: swap
-            )
-        )
-    }
-
-    private func title(_ service: BridgeCatalogService) -> String {
-        switch (catalog, service) {
-        case (_, .mirror): String(localized: "bae mirror")
-        case (.musicBrainz, .official): "musicbrainz.org"
-        case (.discogs, .official): "discogs.com"
-        }
-    }
-
-    private func note(_ service: BridgeCatalogService, isOn: Bool)
-        -> LocalizedStringKey
-    {
-        switch (catalog, service) {
-        case (.musicBrainz, .mirror): "Updated twice a week."
-        case (.discogs, .mirror): "Updated once a month."
-        case (.musicBrainz, .official):
-            "Has the newest releases, but can be slow."
-        case (.discogs, .official):
-            isOn && keySaved
-                ? "Has the newest releases, and pictures. Key saved."
-                : "Has the newest releases, and pictures."
-        }
+    private var shown: [BridgeCatalogSource] {
+        guard let held else { return sources }
+        return sources.filter { $0.service == held.value }
+            + sources.filter { $0.service != held.value }
     }
 
     /// Moves the source one place towards `edge`; the source already at that
@@ -121,7 +87,9 @@ struct MacCatalogSources: View {
 
     /// Puts the second source first.
     private func swap() {
-        guard let second = shown.last?.service else { return }
+        guard let second = shown.last?.service else {
+            preconditionFailure("a listed catalog has sources")
+        }
         HeldWhileWriting.start(&held, holding: second)
         UnansweredCommand.task(counting: commandCount) {
             do {
@@ -133,17 +101,133 @@ struct MacCatalogSources: View {
             HeldWhileWriting.end(&held)
         }
     }
+}
 
-    /// The type a drag of this catalog's `service` carries, which names both,
-    /// so that a row knows what is over it and takes no other list's row.
-    private func dragType(_ service: BridgeCatalogService) -> UTType {
-        MacSourceDrag.type(catalog: catalog, service: service)
+/// What a source's row asks of its catalog's list.
+private struct MacSourceActions {
+    let turn: @MainActor (BridgeCatalogSource, Bool) -> Void
+    let move: @MainActor (BridgeCatalogService, VerticalEdge) -> Void
+    let swap: @MainActor () -> Void
+}
+
+/// The rows of one catalog's sources, in the order drawn.
+private struct MacSourceRows: View {
+    @CountsBody(MacSourceRows.self)
+    private var countsBody
+
+    let catalog: BridgeLookupCatalog
+    let sources: [BridgeCatalogSource]
+    let keySaved: Bool
+    let actions: LatestAction<MacSourceActions>
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        ForEach(sources, id: \.service) { source in
+            MacSourceRow(
+                catalog: catalog,
+                source: source,
+                others: sources.map(\.service)
+                    .filter { $0 != source.service },
+                edge: source.service == sources.first?.service ? .top : .bottom,
+                keySaved: keySaved && catalog == .discogs
+                    && source.service == .official,
+                actions: actions
+            )
+        }
+    }
+}
+
+/// What a catalog is, under its list.
+private struct MacCatalogFooter: View {
+    @CountsBody(MacCatalogFooter.self)
+    private var countsBody
+
+    let catalog: BridgeLookupCatalog
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        MacLinkedText(MacCatalogWords.besideItsMirror(catalog))
+    }
+}
+
+/// The row of one source, which takes a drop of the catalog's other source,
+/// with discogs.com's key under it while it is on.
+private struct MacSourceRow: View {
+    @CountsBody(MacSourceRow.self)
+    private var countsBody
+
+    let catalog: BridgeLookupCatalog
+    let source: BridgeCatalogSource
+    /// The catalog's other sources, whose drop the row takes.
+    let others: [BridgeCatalogService]
+    /// Where a dropped row would go: above the first row, below the last.
+    let edge: VerticalEdge
+    /// Whether the note says that a key is saved.
+    let keySaved: Bool
+    let actions: LatestAction<MacSourceActions>
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        let isOn = source.availability != .off
+        MacGripRow(
+            title: title,
+            note: note,
+            list: bridgeLookupCatalogName(catalog: catalog),
+            isOn: isOn,
+            canChange: source.canChange,
+            set: { actions.run.turn(source, $0) },
+            move: { actions.run.move(source.service, $0) },
+            drag: { drag() }
+        ) {
+            if catalog == .discogs, source.service == .official, isOn {
+                DiscogsKeySection()
+            }
+        }
+        .modifier(
+            MacSourceDropRow(
+                types: others.map {
+                    MacSourceDrag.type(catalog: catalog, service: $0)
+                },
+                edge: edge,
+                dropped: { actions.run.swap() }
+            )
+        )
     }
 
-    private func drag(_ service: BridgeCatalogService) -> NSItemProvider {
+    private var title: String {
+        switch (catalog, source.service) {
+        case (_, .mirror): String(localized: "bae mirror")
+        case (.musicBrainz, .official): "musicbrainz.org"
+        case (.discogs, .official): "discogs.com"
+        }
+    }
+
+    private var note: LocalizedStringKey {
+        switch (catalog, source.service) {
+        case (.musicBrainz, .mirror): "Updated twice a week."
+        case (.discogs, .mirror): "Updated once a month."
+        case (.musicBrainz, .official):
+            "Has the newest releases, but can be slow."
+        case (.discogs, .official):
+            keySaved
+                ? "Has the newest releases, and pictures. Key saved."
+                : "Has the newest releases, and pictures."
+        }
+    }
+
+    /// What a drag of the row carries, which names its catalog and source.
+    private func drag() -> NSItemProvider {
         let provider = NSItemProvider()
         provider.registerDataRepresentation(
-            forTypeIdentifier: dragType(service).identifier,
+            forTypeIdentifier:
+                MacSourceDrag.type(
+                    catalog: catalog,
+                    service: source.service
+                )
+                .identifier,
             visibility: .ownProcess
         ) { completion in
             completion(Data(), nil)

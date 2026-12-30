@@ -107,14 +107,12 @@ extension ShotScene {
             size: CGSize(width: 690, height: 790),
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
-            let read = ReadKey()
-            return ShotStage(
+            ShotStage(
                 importWindow(
                     config: importConfig(discogs: .on, status: .unvalidated),
                     discogs: Discogs(
                         revalidateDiscogsToken: {},
                         getDiscogsToken: {
-                            await read.answered()
                             throw BridgeError.Diagnostic(
                                 category: .keyring,
                                 detail: "the keychain refused the read"
@@ -122,7 +120,12 @@ extension ShotScene {
                         }
                     )
                 ),
-                isDrawn: { _ in read.isAnswered }
+                isDrawn: { host in
+                    showsTheFailedRead(
+                        host,
+                        size: CGSize(width: 690, height: 790)
+                    )
+                }
             )
         }
     }
@@ -180,6 +183,18 @@ extension ShotScene {
 
     private static func keyFieldHasTheKeyboard(_ host: NSView) -> Bool {
         host.window?.firstResponder is NSTextView
+    }
+
+    /// Whether the notice that the key could not be read shows, and the check
+    /// that follows the read has ended.
+    private static func showsTheFailedRead(_ host: NSView, size: CGSize)
+        -> Bool
+    {
+        let labels = elementLabels(in: host, size: size)
+        return labels.contains {
+            $0.hasPrefix("Could not read the stored Discogs key")
+        }
+            && !labels.contains("Checking the key with Discogs…")
     }
 
     private static func importWindow(
@@ -279,15 +294,5 @@ private final class StoredKey {
         host.window?.makeFirstResponder(nil)
         left = true
         return false
-    }
-}
-
-/// The read of the stored key a shot's pane makes, which the shot waits for.
-@MainActor
-private final class ReadKey {
-    private(set) var isAnswered = false
-
-    func answered() {
-        isAnswered = true
     }
 }

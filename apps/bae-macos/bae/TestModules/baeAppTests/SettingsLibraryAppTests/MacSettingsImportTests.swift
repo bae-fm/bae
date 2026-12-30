@@ -349,6 +349,70 @@ extension MacSettingsImportTests {
         )
     }
 
+    @Test("A key refused after Discogs goes off opens the alert")
+    func aKeyRefusedAfterDiscogsGoesOffOpensTheAlert() async throws {
+        try await SettingsInteractionWindow.open(
+            .import,
+            prepare: { app in
+                app.handle.fakeSettings.discogsSaveOutcome.change {
+                    $0 = .rejected
+                }
+            },
+            body: { settings in
+                try await settings.withKeyFocus {
+                    try await turnDiscogsOffWhileSaving(in: settings)
+                }
+            }
+        )
+    }
+
+    /// Saves a key, turns Discogs off while core answers, and hands on the
+    /// refusal.
+    private func turnDiscogsOffWhileSaving(
+        in settings: SettingsInteractionWindow
+    ) async throws {
+        let field = try settings.control("API key", role: kAXTextFieldRole)
+        try settings.type("refused-key", into: field)
+        try await settings.settled()
+        let save = try settings.control("Save", role: kAXButtonRole)
+        settings.app.line.hold(call: "saveDiscogsToken")
+        try await settings.interact(
+            .settings(.turnOffDiscogsWhileSavingKey),
+            calls: [
+                RecordedCall("saveDiscogsToken", "refused-key"),
+                RecordedCall(
+                    "setMetadataSourceEnabled",
+                    "discogs, official, false"
+                ),
+            ]
+        ) {
+            try settings.click(save)
+            try await settings.settled("the key to be saved") {
+                !settings.screen.calls("saveDiscogsToken").isEmpty
+            }
+            try settings.click(
+                settings.control("Search Discogs", role: kAXCheckBoxRole)
+            )
+            try await settings.settled("the key field to leave") {
+                try !settings.nodes()
+                    .contains { $0.controlName == "API key" }
+            }
+            #expect(
+                settings.app.line.handOnHeld(call: "saveDiscogsToken"),
+                "Turning Discogs off ended the save"
+            )
+        } check: {
+            let alert = try #require(
+                settings.window.attachedSheet,
+                "The refused key showed no alert"
+            )
+            try settings.expectText(
+                "Could not save the Discogs key: Invalid\u{00a0}key",
+                in: alert
+            )
+        }
+    }
+
     @Test("Saving a refused Discogs key shows Invalid key")
     func savingARefusedKeyShowsInvalidKey() async throws {
         try await SettingsInteractionWindow.open(
@@ -472,8 +536,8 @@ extension MacSettingsImportTests {
 
     @Test("A screen reader reads the pane's controls from top to bottom")
     func thePaneReadsItsControlsInOrder() async throws {
-        var config = configWithSavedKey
-        config.lookupCatalogs = MacSettingsSourceTests.mirrored().lookupCatalogs
+        var config = MacSettingsSourceTests.mirrored()
+        config.discogsTokenStatus = .valid
         try await SettingsInteractionWindow.open(
             .import,
             config: config,
@@ -511,7 +575,7 @@ extension MacSettingsImportTests {
             let nodes = try settings.nodes()
             let paragraphs = [
                 "MusicBrainz is an open music database that anyone can add to and edit. It needs no account or key.",
-                "Discogs is a music database with detailed release info. To connect, get your free API key. Your key is kept in this Mac’s keychain.",
+                "Discogs is a music database with detailed release info. To connect, get your free API key. bae keeps your key in this Mac’s keychain.",
             ]
             let linked = nodes.compactMap(\.textWords)
                 .filter { paragraphs.contains($0) }
@@ -535,8 +599,8 @@ extension MacSettingsImportTests {
     @Test("A click on a link under the Discogs sources opens its page")
     func clickingALinkOpensItsPage() async throws {
         var opened: [String] = []
-        var config = configWithSavedKey
-        config.lookupCatalogs = MacSettingsSourceTests.mirrored().lookupCatalogs
+        var config = MacSettingsSourceTests.mirrored()
+        config.discogsTokenStatus = .valid
         try await SettingsInteractionWindow.open(
             .import,
             config: config,
@@ -691,11 +755,15 @@ extension MacSettingsImportTests {
         config.discogsKeyNeeded = false
         config.lookupCatalogs = [BridgeLookupCatalog.musicBrainz, .discogs]
             .map {
-                BridgeLookupCatalogSetting(
+                BridgeCatalogSources(
                     catalog: $0,
-                    service: .official,
-                    availability: .on,
-                    canChange: true
+                    sources: [
+                        BridgeCatalogSource(
+                            service: .official,
+                            availability: .on,
+                            canChange: true
+                        )
+                    ]
                 )
             }
         return config

@@ -1,9 +1,8 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    /// A new order redraws its list three times: as the rows take their new
-    /// places, as core's settings arrive and as the write returns. The form
-    /// runs its boxes' and sections' bodies again with it.
+    /// A new order moves the rows once. The list and the form's boxes run
+    /// again as core's settings arrive with the order already drawn.
     static let reorderSettingsSourcesExceptions =
         [
             SettingsInteraction.dragSettingsSource,
@@ -15,14 +14,11 @@ extension WorkBudgets {
                 of: .settings(interaction),
                 [
                     (
-                        "The rows take their new places, core's settings arrive and the write returns.",
+                        "The rows take their new places. Then core's settings arrive, which the pane reads, so the form runs its boxes again, and the write returns, which the list runs for to let go of the order it held.",
                         [
-                            "MacBoxRows": [.body: 9],
+                            "MacBoxRows": [.body: 6],
                             "MacCatalogSources": [.body: 3],
-                            "MacGripRow": [.body: 6],
-                            "MacSection": [.body: 3],
-                            "MacSourceDropRow": [.body: 6],
-                            "SettingsFormSection": [.body: 9],
+                            "SettingsFormSection": [.body: 6],
                         ]
                     )
                 ]
@@ -40,6 +36,8 @@ extension WorkBudgets {
                     "MacGripRow": [.body: 4],
                     "MacSection": [.body: 2],
                     "MacSourceDropRow": [.body: 4],
+                    "MacSourceRow": [.body: 4],
+                    "MacSourceRows": [.body: 2],
                     "SettingsFormSection": [.body: 6],
                 ]
             )
