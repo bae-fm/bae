@@ -38,18 +38,6 @@ impl LibraryManager {
         )
     }
 
-    /// Which metadata sources this library asks, one entry per
-    /// [`Catalog`](bae_catalogs::catalog::Catalog). See
-    /// [`Preferences::metadata_sources`](bae_preferences::Preferences::metadata_sources)
-    /// — the answer is a fact about the stored preferences, read here off the
-    /// current ones.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub async fn metadata_sources(
-        &self,
-    ) -> Result<Vec<bae_preferences::CatalogAvailability>, bae_store::DbError> {
-        Ok(self.preferences().await?.metadata_sources())
-    }
-
     #[cfg(any(test, feature = "test-utils"))]
     pub async fn save_presets(
         &self,

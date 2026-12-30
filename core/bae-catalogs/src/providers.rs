@@ -1,4 +1,5 @@
-//! The services bae asks about releases, one of each for the app's life.
+//! The services bae asks about releases, one of each for the app's life: each
+//! catalog's official service, and in a build that has them our mirrors.
 //!
 //! Each owns its rate limit and the answers it has already had, so there is
 //! exactly one of each per app: two MusicBrainz objects would each let a
@@ -12,22 +13,27 @@ use std::future::Future;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use crate::catalog::LookupCatalog;
+use crate::catalog::{Catalog, LookupCatalog};
 use crate::discogs::client::{
     Discogs, DiscogsClient, DiscogsError, DiscogsSearchParams, DiscogsValidationObserver,
 };
 use crate::failure::Failure;
-use crate::musicbrainz::{MusicBrainz, ReleaseSearchParams};
-use crate::payloads::{DiscIdRelease, ReadDepth, ReleasePayloads};
+use crate::musicbrainz::{DiscogsPage, MusicBrainz, ReleaseSearchParams};
+use crate::payloads::{DiscIdRelease, ReadDepth, ReadOrders, ReleasePayloads};
 use crate::rate_limiter::{CallClass, CallWork};
 use crate::records::LookupRef;
 use crate::remote_image::RemoteCover;
 use crate::search::MetadataResult;
+use crate::sources::{AskFrom, AskedSources, BuildSources, CatalogService};
 use crate::wikidata::Wikidata;
 use crate::CatalogError;
 use bae_diagnostics::Diagnostics;
 use bae_util::http::Http;
 use tracing::warn;
+
+mod asking;
+
+pub(crate) use asking::SourceOrder;
 
 /// A part of bae that names work a person awaits, each its own set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -50,6 +56,8 @@ pub struct Providers {
     musicbrainz: Arc<MusicBrainz>,
     discogs: Arc<Discogs>,
     wikidata: Arc<Wikidata>,
+    /// Our mirrors, in a build that has them.
+    mirrors: Option<Mirrors>,
     /// The number the next piece of work these providers' limiters tell apart
     /// is known by.
     next_work: Arc<AtomicU64>,
@@ -60,16 +68,43 @@ pub struct Providers {
     diagnostics: Diagnostics,
 }
 
+/// Our mirrors of the catalogs.
+#[derive(Clone)]
+struct Mirrors {
+    musicbrainz: Arc<MusicBrainz>,
+    discogs: Arc<Discogs>,
+}
+
 impl Providers {
+    /// The official services, as a build with no mirrors asks them.
     pub fn new(http: Http, diagnostics: Diagnostics) -> Self {
         Self {
             musicbrainz: Arc::new(MusicBrainz::new(http.clone(), diagnostics.clone())),
             discogs: Arc::new(Discogs::new(http.clone(), diagnostics.clone())),
             wikidata: Arc::new(Wikidata::new(http.clone(), diagnostics.clone())),
             http,
+            mirrors: None,
             next_work: Arc::default(),
             awaited: Arc::default(),
             diagnostics,
+        }
+    }
+
+    /// These providers with our mirrors at `address` too, which makes them a
+    /// build's that has both.
+    pub fn with_mirrors(mut self, address: &str) -> Self {
+        let musicbrainz = MusicBrainz::mirror(self.http.clone(), address, self.diagnostics.clone());
+        let discogs = Discogs::mirror(self.http.clone(), address, self.diagnostics.clone());
+        self.mirrors =
+            Some(Mirrors { musicbrainz: Arc::new(musicbrainz), discogs: Arc::new(discogs) });
+        self
+    }
+
+    /// The sources this build has.
+    pub fn build_sources(&self) -> BuildSources {
+        match self.mirrors {
+            Some(_) => BuildSources::MirrorsAndOfficial,
+            None => BuildSources::Official,
         }
     }
 
@@ -102,10 +137,22 @@ impl Providers {
             musicbrainz,
             discogs,
             wikidata,
+            mirrors: None,
             next_work: Arc::default(),
             awaited: Arc::default(),
             diagnostics,
         }
+    }
+
+    /// These providers with the mirrors a test built and keeps.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn with_test_mirrors(
+        mut self,
+        musicbrainz: Arc<MusicBrainz>,
+        discogs: Arc<Discogs>,
+    ) -> Self {
+        self.mirrors = Some(Mirrors { musicbrainz, discogs });
+        self
     }
 
     /// What MusicBrainz says of the artist `artist_id`.
@@ -133,6 +180,15 @@ impl Providers {
         class: CallClass,
     ) -> Result<crate::wikidata::PersonEntity, crate::wikidata::WikidataError> {
         self.wikidata.fetch_person(item, class).await
+    }
+
+    /// The Wikidata item `item`, as its raw JSON.
+    pub(crate) async fn fetch_wikidata_entity(
+        &self,
+        item: &str,
+        class: CallClass,
+    ) -> Result<String, crate::wikidata::WikidataError> {
+        self.wikidata.fetch_entity(item, class).await
     }
 
     /// The summary of a Wikipedia page, if the page has one.
@@ -164,6 +220,10 @@ impl Providers {
         self.musicbrainz.await_work(&all);
         self.discogs.await_work(&all);
         self.wikidata.await_work(&all);
+        if let Some(mirrors) = &self.mirrors {
+            mirrors.musicbrainz.await_work(&all);
+            mirrors.discogs.await_work(&all);
+        }
     }
 
     /// Return once MusicBrainz keeps a call of `work` waiting by turning
@@ -212,90 +272,101 @@ impl Providers {
             None => DiscogsClient::new(self.discogs.clone(), api_key),
         }
     }
-
-    /// The selected release and the documents it links to, as far as `depth`
-    /// follows them, asking another catalog than the release's own only when
-    /// `asked` names it.
-    pub(crate) async fn fetch_payloads(
-        &self,
-        discogs: Option<&DiscogsClient>,
-        asked: &[LookupCatalog],
-        release: &LookupRef,
-        depth: ReadDepth,
-        class: CallClass,
-    ) -> Result<ReleasePayloads, CatalogError> {
-        crate::payloads::fetch_documents(
-            &self.musicbrainz,
-            &self.wikidata,
-            discogs,
-            asked,
-            release,
-            depth,
-            class,
-        )
-        .await
-    }
-
-    /// A release a Disc ID lookup returned, read for an identify run from
-    /// that answer, and the documents it links to as far as such a read
-    /// follows them, asking Discogs only when `asked` names it.
-    pub(crate) async fn read_disc_id_release(
-        &self,
-        discogs: Option<&DiscogsClient>,
-        asked: &[LookupCatalog],
-        answered: &DiscIdRelease,
-        class: CallClass,
-    ) -> Result<ReleasePayloads, CatalogError> {
-        crate::payloads::read_disc_id_release(
-            &self.musicbrainz,
-            &self.wikidata,
-            discogs,
-            asked,
-            answered,
-            class,
-        )
-        .await
-    }
-
-    pub(crate) async fn search_musicbrainz(
-        &self,
-        params: ReleaseSearchParams,
-        class: CallClass,
-    ) -> Result<Vec<MetadataResult>, CatalogError> {
-        crate::search::search_mb(&self.musicbrainz, params, class).await
-    }
 }
 
 /// One operation's view of the catalogs: the client for the library's stored
-/// Discogs key, when there is one Discogs may be asked with, the catalogs the
-/// person has switched on, and the other providers a release fetch follows
-/// links into.
+/// Discogs key, when there is one discogs.com may be asked with, the sources
+/// the person has switched on in their order, where in that order its lookups
+/// start, and the other providers a release fetch follows links into.
 #[derive(Clone)]
 pub struct CatalogSession {
     client: Option<Arc<DiscogsClient>>,
-    /// The catalogs switched on that this session can ask. A read follows
-    /// links into these, and always into its release's own catalog.
-    asked: Vec<LookupCatalog>,
+    /// The sources switched on that this session can ask. A read follows
+    /// links into these catalogs, and always into its release's own.
+    asked: AskedSources,
+    from: AskFrom,
     providers: crate::providers::Providers,
 }
 
 impl CatalogSession {
-    /// A session asking the catalogs of `asked` it can: Discogs only with
-    /// `client`.
+    /// A session asking the official service of each of `asked` it can:
+    /// Discogs only with `client`.
     pub fn new(
         client: Option<Arc<DiscogsClient>>,
-        mut asked: Vec<LookupCatalog>,
+        asked: Vec<LookupCatalog>,
         providers: Providers,
     ) -> Self {
-        if client.is_none() {
-            asked.retain(|catalog| *catalog != LookupCatalog::Discogs);
-        }
-        Self { client, asked, providers }
+        Self::with_sources(client, AskedSources::official(&asked), providers)
+    }
+
+    /// A session asking the sources of `asked` it can: discogs.com only with
+    /// `client`, and a mirror only in a build that has mirrors.
+    pub fn with_sources(
+        client: Option<Arc<DiscogsClient>>,
+        asked: AskedSources,
+        providers: Providers,
+    ) -> Self {
+        let can_ask = |catalog, service: &CatalogService| match (service, catalog) {
+            (CatalogService::Mirror, _) => providers.mirrors.is_some(),
+            (CatalogService::Official, LookupCatalog::Discogs) => client.is_some(),
+            (CatalogService::Official, LookupCatalog::MusicBrainz) => true,
+        };
+        let kept = |catalog| {
+            asked.of(catalog).iter().copied().filter(|service| can_ask(catalog, service)).collect()
+        };
+        let asked =
+            AskedSources::new(kept(LookupCatalog::MusicBrainz), kept(LookupCatalog::Discogs));
+        Self { client, asked, from: AskFrom::First, providers }
+    }
+
+    /// This session with its lookups starting at `from`.
+    pub fn asking(&self, from: AskFrom) -> Self {
+        Self { from, ..self.clone() }
     }
 
     /// The catalogs switched on that this session can ask.
-    pub fn asked(&self) -> &[LookupCatalog] {
+    pub fn asked(&self) -> Vec<LookupCatalog> {
+        self.asked.catalogs()
+    }
+
+    /// The sources this session asks.
+    pub fn sources(&self) -> &AskedSources {
         &self.asked
+    }
+
+    /// The order a lookup of this session asks MusicBrainz's sources in.
+    fn musicbrainz_lookups(&self) -> Result<SourceOrder, CatalogError> {
+        SourceOrder::new(self.asked.of(LookupCatalog::MusicBrainz), self.from)
+            .ok_or(CatalogError::SwitchedOff { catalog: Catalog::MusicBrainz })
+    }
+
+    /// Where a read of a release on `own` asks: its own catalog always, as
+    /// whoever reads a release names its catalog — the official service when
+    /// that catalog's sources are all off, which for Discogs takes a key — and
+    /// another only when this session asks it.
+    fn read_orders(&self, own: LookupCatalog) -> ReadOrders {
+        let services = |catalog: LookupCatalog| {
+            let has_official = match catalog {
+                LookupCatalog::MusicBrainz => true,
+                LookupCatalog::Discogs => self.client.is_some(),
+            };
+            match self.asked.of(catalog) {
+                [] if catalog == own && has_official => &[CatalogService::Official][..],
+                asked => asked,
+            }
+        };
+        let musicbrainz = services(LookupCatalog::MusicBrainz);
+        ReadOrders {
+            musicbrainz: SourceOrder::new(musicbrainz, AskFrom::First),
+            links: SourceOrder::new(musicbrainz, self.from),
+            discogs: SourceOrder::new(services(LookupCatalog::Discogs), AskFrom::First),
+        }
+    }
+
+    /// A session asking the official services alone: what stays on them
+    /// whatever the person's order and switches.
+    fn official(&self) -> Self {
+        Self { asked: self.asked.official_only(), from: AskFrom::First, ..self.clone() }
     }
 
     /// Ask the sources the records of `request` lead to, Discogs among them
@@ -332,7 +403,7 @@ impl CatalogSession {
         crate::artist_search::ask_catalog_people(
             &self.providers,
             self.client.as_deref(),
-            self.asked(),
+            &self.official().asked(),
             name,
             states,
         )
@@ -367,7 +438,11 @@ impl CatalogSession {
         class: CallClass,
     ) -> Result<crate::source_release::SourceRelease, CatalogError> {
         let release = self.release_of_listed_album(key, class).await?;
-        let read = self.fetch_payloads(&release, ReadDepth::Complete, class).await?.extract()?;
+        let read = self
+            .official()
+            .fetch_payloads(&release, ReadDepth::Complete, class)
+            .await?
+            .extract()?;
         // The page keeps what it reads for good, so a track with no title fails the read.
         let mut tracks = read.mediums.iter().flat_map(|medium| medium.tracks());
         if tracks.any(|track| track.title.is_none()) {
@@ -437,13 +512,14 @@ impl CatalogSession {
         crate::artist_lists::resolve_roles(&self.providers.musicbrainz, kind, targets, class).await
     }
 
-    /// Ask one provider for releases matching `params`.
+    /// Ask MusicBrainz for releases matching `params`.
     pub async fn search_musicbrainz(
         &self,
         params: ReleaseSearchParams,
         class: CallClass,
     ) -> Result<Vec<MetadataResult>, CatalogError> {
-        self.providers.search_musicbrainz(params, class).await
+        let order = self.musicbrainz_lookups()?;
+        crate::search::search_mb(&self.providers, &order, params, class).await
     }
 
     /// The releases MusicBrainz lists under the disc ID `discid`, each with
@@ -453,7 +529,8 @@ impl CatalogSession {
         discid: &str,
         class: CallClass,
     ) -> Result<Vec<(MetadataResult, DiscIdRelease)>, Failure> {
-        crate::search::lookup_by_discid(&self.providers.musicbrainz, discid, class).await
+        let order = self.musicbrainz_lookups().map_err(asked_nothing)?;
+        crate::search::lookup_by_discid(&self.providers, &order, discid, class).await
     }
 
     /// The releases MusicBrainz lists the recordings `isrcs` on.
@@ -462,7 +539,8 @@ impl CatalogSession {
         isrcs: &[String],
         class: CallClass,
     ) -> Result<Vec<MetadataResult>, Failure> {
-        crate::search::lookup_by_isrcs(&self.providers.musicbrainz, isrcs, class).await
+        let order = self.musicbrainz_lookups().map_err(asked_nothing)?;
+        crate::search::lookup_by_isrcs(&self.providers, &order, isrcs, class).await
     }
 
     pub(crate) async fn search_discogs(
@@ -470,29 +548,59 @@ impl CatalogSession {
         params: DiscogsSearchParams,
         class: CallClass,
     ) -> Result<Vec<crate::search::MetadataResult>, CatalogError> {
-        let client = self.client.as_ref().ok_or(CatalogError::DiscogsNotConfigured)?;
-        Ok(crate::search::search_discogs(client, params, class).await?)
+        let order = SourceOrder::new(self.asked.of(LookupCatalog::Discogs), self.from)
+            .ok_or(CatalogError::DiscogsNotConfigured)?;
+        let client = self.client.as_deref();
+        Ok(crate::search::search_discogs(&self.providers, client, &order, params, class).await?)
     }
 
+    /// The selected release and the documents it links to, as far as `depth`
+    /// follows them.
     pub async fn fetch_payloads(
         &self,
         release: &LookupRef,
         depth: ReadDepth,
         class: CallClass,
     ) -> Result<ReleasePayloads, CatalogError> {
-        self.providers
-            .fetch_payloads(self.client.as_deref(), &self.asked, release, depth, class)
-            .await
+        crate::payloads::fetch_documents(
+            &self.providers,
+            self.client.as_deref(),
+            self.read_orders(release.catalog()),
+            release,
+            depth,
+            class,
+        )
+        .await
     }
 
+    /// A release a Disc ID lookup returned, read for an identify run from
+    /// that answer, and the documents it links to as far as such a read
+    /// follows them.
     pub async fn read_disc_id_release(
         &self,
         answered: &DiscIdRelease,
         class: CallClass,
     ) -> Result<ReleasePayloads, CatalogError> {
-        self.providers
-            .read_disc_id_release(self.client.as_deref(), &self.asked, answered, class)
+        let orders = self.read_orders(answered.release().catalog());
+        let client = self.client.as_deref();
+        crate::payloads::read_disc_id_release(&self.providers, client, orders, answered, class)
             .await
+    }
+
+    /// The pictures discogs.com lists for the release or master `page`: what
+    /// is asked of it where a document was read from our mirror, which has
+    /// none. [`CatalogError::DiscogsNotConfigured`] without a key to ask it
+    /// with.
+    pub async fn discogs_pictures(
+        &self,
+        page: &DiscogsPage,
+        class: CallClass,
+    ) -> Result<Vec<RemoteCover>, CatalogError> {
+        let client = self.client.as_ref().ok_or(CatalogError::DiscogsNotConfigured)?;
+        Ok(match page {
+            DiscogsPage::Release(id) => client.get_release(id, class).await?.0.covers,
+            DiscogsPage::Master(id) => client.get_master(id, class).await?.0.covers,
+        })
     }
 
     pub async fn release_covers(
@@ -578,6 +686,16 @@ impl CatalogSession {
         let client = self.client.as_ref()?;
         Some(DiscogsCheck::of(client.validate_token(CallClass::REQUESTED).await))
     }
+}
+
+/// A lookup of a catalog the session asks no source of, which the callers
+/// that hold the sources rule out.
+fn asked_nothing(error: CatalogError) -> Failure {
+    crate::search::lookup_or_internal(
+        crate::search::provider_failure(&error),
+        "looking up a catalog with no source to ask",
+        &error,
+    )
 }
 
 /// What a token-validation request proves about a key: Discogs accepted it,

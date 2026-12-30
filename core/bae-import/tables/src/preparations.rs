@@ -129,7 +129,6 @@ impl ImportTables {
         else {
             return Ok(None);
         };
-        let pending_cover = stored.pick_cover;
         let mut prep = stored.preparation;
         if !prep.file_edits.is_at_revision(verdict.file_edit_revision) {
             return Ok(None);
@@ -152,13 +151,18 @@ impl ImportTables {
         });
         prep.signals = Some(verdict.signals.clone());
         let owed_by = owed.as_ref().map(|owed| owed.check_id.clone());
-        let earlier = match owed {
-            Some(owed) => owed.earlier,
-            None => EarlierState {
-                metadata: prep.metadata.clone(),
-                author: prep.author,
-                link: prep.link.clone(),
-            },
+        // The covers of the answer the check is owed for, and what the
+        // candidate had before that answer.
+        let (owed_covers, earlier) = match owed {
+            Some(owed) => (Some(owed.covers), owed.earlier),
+            None => (
+                None,
+                EarlierState {
+                    metadata: prep.metadata.clone(),
+                    author: prep.author,
+                    link: prep.link.clone(),
+                },
+            ),
         };
         let before = (prep.metadata.clone(), prep.author);
         let unread = verdict.pictures == AnswerPictures::Unread;
@@ -171,22 +175,17 @@ impl ImportTables {
             name_pressing_rows(&mut metadata, &prep.metadata, ids);
             // Whether an owed check's answer picks the cover that the
             // candidate already has or is getting.
-            let same_cover = owed_by.is_some()
-                && cover_address(pending_cover.as_ref(), &prep.metadata)
-                    == match &pick.cover {
-                        Some(cover) => Some((&cover.image, cover.source.catalog())),
-                        None => cover_address(None, &earlier.metadata),
-                    };
-            if same_cover {
+            let same_covers = owed_covers.is_some_and(|covers| covers == pick.covers);
+            if same_covers {
                 metadata.cover = prep.metadata.cover.clone();
                 pick_cover = (!unread).then_some(PickCoverChange::Checked);
             } else {
                 metadata.cover = earlier.metadata.cover.clone();
-                if let Some(cover) = &pick.cover {
+                if !pick.covers.is_empty() {
                     pick_cover = Some(PickCoverChange::Fetch(crate::PickCover {
                         fetch_id: ids.new_id().to_string(),
                         candidate_key: verdict.candidate_key.clone(),
-                        cover: cover.clone(),
+                        covers: pick.covers.clone(),
                         state: crate::PickCoverState::ToFetch {
                             import_asked: false,
                             retried: false,
@@ -216,6 +215,7 @@ impl ImportTables {
             Some(PictureCheckChange::Owe(PictureCheck {
                 check_id: ids.new_id().to_string(),
                 picked: verdict.pick.is_some(),
+                covers: verdict.pick.as_ref().map(|pick| pick.covers.clone()).unwrap_or_default(),
                 earlier,
             }))
         } else {
@@ -619,21 +619,6 @@ fn name_pressing_rows(
         &replaced.draft.pressing,
         &mut || ids.new_id().to_string(),
     );
-}
-
-/// The catalog address of the cover a candidate has or is getting: of the
-/// pick's cover still recorded, else of its draft's.
-fn cover_address<'a>(
-    pending: Option<&'a crate::PickCover>,
-    metadata: &'a bae_import_base::CandidateMetadataDraft,
-) -> Option<(&'a bae_catalogs::remote_image::RemoteImageSet, bae_catalogs::catalog::Catalog)> {
-    match (pending, &metadata.cover) {
-        (Some(pending), _) => Some((&pending.cover.image, pending.cover.source.catalog())),
-        (None, Some(bae_import_base::cover_art::PreparedCover::Remote { image, source, .. })) => {
-            Some((image, *source))
-        }
-        (None, _) => None,
-    }
 }
 
 /// Settle the cover a metadata application leaves the candidate with.

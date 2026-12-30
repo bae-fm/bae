@@ -834,11 +834,11 @@ pub enum AnswerPictures {
 pub struct VerdictPick {
     pub link: bae_identify::PressingLink,
     /// The draft, with no cover of its own: the candidate keeps the one it
-    /// has until `cover` is fetched.
+    /// has until one of `covers` is fetched.
     pub metadata: bae_import_base::CandidateMetadataDraft,
-    /// The picture the pick's releases offer, which is fetched after the
-    /// verdict's write.
-    pub cover: Option<bae_catalogs::remote_image::RemoteCover>,
+    /// The covers the pick's releases offer, in the order to try them, which
+    /// are fetched after the verdict's write.
+    pub covers: Vec<bae_catalogs::remote_image::CoverEntry>,
 }
 
 /// What identification concluded about one candidate. Present as a whole or

@@ -3,7 +3,11 @@
 
 use crate::types::{BridgeDiscogsTokenStatus, BridgeLookupCatalogSetting, BridgeSubsonicNetwork};
 use bae_bridge_shared::BridgeSidePauseCountdown;
-use bae_preferences::{DiscogsTokenStatus, DiscogsValidation, LookupCatalogPreferences};
+use bae_catalogs::catalog::LookupCatalog;
+use bae_catalogs::sources::BuildSources;
+use bae_preferences::{
+    DiscogsTokenStatus, DiscogsValidation, LookupCatalogPreferences, SourceAvailability,
+};
 use bae_store::{DbError, Store};
 
 // The cover and loudness settings every save format shares.
@@ -45,9 +49,26 @@ coven::fragment!(
 "#
 );
 
-// The settings screens show the preferences with the library's id and path.
+// Where the person chose each catalog is asked.
+coven::fragment!(
+    ShownCatalogChoices {
+        ask_musicbrainz_mirror: Option<bool>,
+        ask_musicbrainz_official: Option<bool>,
+        ask_discogs_mirror: Option<bool>,
+        ask_discogs_official: Option<bool>
+    },
+    r#"
+    SELECT stored.ask_musicbrainz_mirror, stored.ask_musicbrainz_official,
+        stored.ask_discogs_mirror, stored.ask_discogs_official,
+        stored.musicbrainz_first, stored.discogs_first
+    FROM @bae_preferences::fragments::StoredPreferences AS stored
+"#
+);
+
+// The settings screens show the preferences with the library's id and path,
+// and the catalog sources of the app's build.
 coven::read!(
-    PreferencesShown(library: String, directory: String) {
+    PreferencesShown(library: String, directory: String, mirrors: bool) {
         library_id: String,
         library_path: String,
         pause_between_sides: bool,
@@ -58,8 +79,7 @@ coven::read!(
         identify_automatically: bool,
         import_when_identified: bool,
         import_destination: bae_preferences::ImportDestination,
-        ask_musicbrainz: bool,
-        ask_discogs: bool,
+        has_mirrors: bool,
         discogs_key: Option<bae_preferences::DiscogsValidation>,
         show_remaining_time: bool,
         library_full_width: bool,
@@ -85,11 +105,11 @@ coven::read!(
         import_destination: bae_bridge_shared::BridgeImportDestination =
             bae_bridge_shared::BridgeImportDestination::from_core(import_destination),
         lookup_catalogs: Vec<crate::types::BridgeLookupCatalogSetting> =
-            crate::reads::preferences::lookup_catalogs(ask_musicbrainz, ask_discogs, discogs_key),
+            crate::reads::preferences::lookup_catalogs(choices, has_mirrors, discogs_key)?,
         has_source_to_search: bool =
-            crate::reads::preferences::has_source_to_search(
-                ask_musicbrainz, ask_discogs, discogs_key
-            ),
+            crate::reads::preferences::has_source_to_search(choices, has_mirrors, discogs_key)?,
+        discogs_key_needed: bool =
+            crate::reads::preferences::discogs_key_needed(choices, has_mirrors, discogs_key)?,
         show_remaining_time,
         library_full_width,
         album_head_detail: crate::types::BridgeAlbumHeadDetail =
@@ -103,19 +123,19 @@ coven::read!(
         subsonic,
         discogs_token_status: crate::types::BridgeDiscogsTokenStatus =
             crate::reads::preferences::discogs_token_status(discogs_key),
-        discogs_usable: bool = crate::reads::preferences::discogs_usable(discogs_key),
     },
     r#"
     SELECT :library AS library_id, :directory AS library_path,
         stored.pause_between_sides, stored.replay_gain_mode,
         stored.side_pause_countdown_seconds, stored.max_concurrent_uploads,
         stored.max_concurrent_downloads, stored.identify_automatically,
-        stored.import_when_identified, stored.import_destination, stored.ask_musicbrainz,
-        stored.ask_discogs, stored.discogs_key, stored.show_remaining_time,
+        stored.import_when_identified, stored.import_destination, :mirrors AS has_mirrors,
+        stored.discogs_key, stored.show_remaining_time,
         stored.library_full_width, stored.album_head_detail, stored.ask_before_unpinning,
         stored.cast_enabled, stored.cast_transcode_format,
-        save_extras.*, mcp.*, subsonic.*
+        choices.*, save_extras.*, mcp.*, subsonic.*
     FROM @bae_preferences::fragments::StoredPreferences AS stored
+    JOIN @crate::reads::preferences::ShownCatalogChoices AS choices ON 1
     JOIN @crate::reads::preferences::ShownSaveExtras AS save_extras ON 1
     JOIN @crate::reads::preferences::ShownMcpConfig AS mcp ON 1
     JOIN @crate::reads::preferences::ShownSubsonicConfig AS subsonic ON 1
@@ -136,35 +156,69 @@ pub(crate) fn subsonic_network(
         .map(BridgeSubsonicNetwork::from_core)
 }
 
-/// The sources Find online asks, from the switches and the stored Discogs key.
+/// The sources Find online asks, from the person's choices, the stored Discogs
+/// key and whether the app's build has mirrors.
 fn sources(
-    musicbrainz: bool,
-    discogs: bool,
+    choices: ShownCatalogChoices,
+    has_mirrors: bool,
     discogs_key: Option<DiscogsValidation>,
-) -> Vec<bae_preferences::CatalogAvailability> {
-    bae_preferences::metadata_sources(
-        LookupCatalogPreferences { musicbrainz, discogs },
-        discogs_key,
-    )
+) -> Result<Vec<bae_preferences::ServiceAvailability>, DbError> {
+    let ShownCatalogChoices {
+        ask_musicbrainz_mirror,
+        ask_musicbrainz_official,
+        ask_discogs_mirror,
+        ask_discogs_official,
+        musicbrainz_first,
+        discogs_first,
+    } = choices;
+    let choices = LookupCatalogPreferences {
+        musicbrainz: bae_preferences::stored_catalog_choices(
+            ask_musicbrainz_mirror,
+            ask_musicbrainz_official,
+            musicbrainz_first,
+        )?,
+        discogs: bae_preferences::stored_catalog_choices(
+            ask_discogs_mirror,
+            ask_discogs_official,
+            discogs_first,
+        )?,
+    };
+    let build = if has_mirrors { BuildSources::MirrorsAndOfficial } else { BuildSources::Official };
+    Ok(bae_preferences::metadata_sources(&choices, build, discogs_key))
 }
 
 pub(crate) fn lookup_catalogs(
-    musicbrainz: bool,
-    discogs: bool,
+    choices: ShownCatalogChoices,
+    has_mirrors: bool,
     discogs_key: Option<DiscogsValidation>,
-) -> Vec<BridgeLookupCatalogSetting> {
-    bae_preferences::lookup_catalog_settings(&sources(musicbrainz, discogs, discogs_key))
+) -> Result<Vec<BridgeLookupCatalogSetting>, DbError> {
+    let sources = sources(choices, has_mirrors, discogs_key)?;
+    Ok(bae_preferences::lookup_catalog_settings(&sources)
         .into_iter()
         .map(BridgeLookupCatalogSetting::from_core)
-        .collect()
+        .collect())
 }
 
 pub(crate) fn has_source_to_search(
-    musicbrainz: bool,
-    discogs: bool,
+    choices: ShownCatalogChoices,
+    has_mirrors: bool,
     discogs_key: Option<DiscogsValidation>,
-) -> bool {
-    bae_preferences::asks_a_source(&sources(musicbrainz, discogs, discogs_key))
+) -> Result<bool, DbError> {
+    let sources = sources(choices, has_mirrors, discogs_key)?;
+    Ok(bae_preferences::asks_a_source(&bae_preferences::catalog_availability(&sources)))
+}
+
+/// Whether Discogs can't be asked for want of a key: discogs.com is switched
+/// on without a usable one, and no other source of Discogs is asked.
+pub(crate) fn discogs_key_needed(
+    choices: ShownCatalogChoices,
+    has_mirrors: bool,
+    discogs_key: Option<DiscogsValidation>,
+) -> Result<bool, DbError> {
+    let sources = sources(choices, has_mirrors, discogs_key)?;
+    Ok(bae_preferences::catalog_availability(&sources).into_iter().any(|entry| {
+        entry.catalog == LookupCatalog::Discogs && entry.state == SourceAvailability::NotConfigured
+    }))
 }
 
 pub(crate) fn discogs_token_status(
@@ -177,15 +231,17 @@ pub(crate) fn max_concurrent_transfers() -> u32 {
     bae_preferences::MAX_CONCURRENT_TRANSFERS
 }
 
-pub(crate) fn discogs_usable(discogs_key: Option<DiscogsValidation>) -> bool {
-    DiscogsTokenStatus::of(discogs_key).is_usable()
-}
-
-/// What the read takes of the library `store` holds, kept in `library_path`.
-fn read_of(store: &Store, library_path: &std::path::Path) -> PreferencesShownParams {
+/// What the read takes of the library `store` holds, kept in `library_path`,
+/// in a build with `build`'s catalog sources.
+fn read_of(
+    store: &Store,
+    library_path: &std::path::Path,
+    build: BuildSources,
+) -> PreferencesShownParams {
     PreferencesShownParams {
         library: store.store_id().to_string(),
         directory: library_path.to_string_lossy().to_string(),
+        mirrors: build == BuildSources::MirrorsAndOfficial,
     }
 }
 
@@ -200,8 +256,9 @@ fn preferences_of(rows: Vec<PreferencesShownRow>) -> Result<crate::types::Bridge
 pub async fn config(
     store: &Store,
     library_path: &std::path::Path,
+    build: BuildSources,
 ) -> Result<crate::types::BridgeConfig, DbError> {
-    let params = read_of(store, library_path);
+    let params = read_of(store, library_path, build);
     store.read(move |sql| preferences_of(bae_store::statement_rows(&sql, &params)?)).await
 }
 
@@ -210,8 +267,9 @@ pub async fn config(
 pub fn subscribe_config(
     store: &Store,
     library_path: &std::path::Path,
+    build: BuildSources,
 ) -> coven::LiveQuery<crate::types::BridgeConfig, DbError> {
-    store.subscribe(read_of(store, library_path)).process(preferences_of)
+    store.subscribe(read_of(store, library_path, build)).process(preferences_of)
 }
 
 #[cfg(test)]

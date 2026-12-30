@@ -239,7 +239,7 @@ pub fn saved_release_parts(
     );
     let navigation = cx.new(|_| SettingsNavigation::default());
     let mut config = fake_config("library");
-    config.discogs_usable = true;
+    config.discogs_key_needed = false;
     let catalog = CatalogSearchParts::new(
         FakeImporter::new(line.clone()),
         search,

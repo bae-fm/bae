@@ -334,8 +334,10 @@ pub fn parse_release_group(json: &str) -> Result<ReleaseGroupResponse, serde_jso
     serde_json::from_str(json)
 }
 
-/// A Discogs page MusicBrainz is asked about by its address.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+/// A Discogs page: a release's or a master's.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize, serde::Deserialize,
+)]
 pub enum DiscogsPage {
     /// A release's page, which MusicBrainz releases link as themselves.
     Release(String),
@@ -344,8 +346,22 @@ pub enum DiscogsPage {
 }
 
 impl DiscogsPage {
-    /// The address MusicBrainz files the page's links under.
-    pub(super) fn resource(&self) -> String {
+    /// The page at `address`, when it is a Discogs release's or master's.
+    pub fn of_address(address: &str) -> Option<Self> {
+        use crate::catalog::{parse_catalog_url, Catalog, CatalogPage};
+        match parse_catalog_url(address)? {
+            CatalogPage::Release(release) if release.catalog() == Catalog::Discogs => {
+                Some(Self::Release(release.key().to_string()))
+            }
+            CatalogPage::Group(master) if master.catalog() == Catalog::Discogs => {
+                Some(Self::Master(master.key().to_string()))
+            }
+            CatalogPage::Release(_) | CatalogPage::Group(_) => None,
+        }
+    }
+
+    /// The page's address, which MusicBrainz files its links under.
+    pub fn resource(&self) -> String {
         match self {
             Self::Release(id) => crate::catalog::Catalog::Discogs.release_address(id),
             Self::Master(id) => crate::catalog::Catalog::Discogs.album_address(id),

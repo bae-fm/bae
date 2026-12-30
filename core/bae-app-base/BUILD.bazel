@@ -35,6 +35,7 @@ cargo_build_script(
     version = "0.0.0-dev",
     crate_features = select({
         "//bazel/config:dev": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "memory-storage",
@@ -48,6 +49,7 @@ cargo_build_script(
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "memory-storage",
@@ -56,10 +58,12 @@ cargo_build_script(
             "test-utils",
         ],
         "//bazel/config:gpui_windows": [
+            "catalog-mirrors",
             "default",
             "oauth-providers",
         ],
         "//bazel/config:dev_windows": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "memory-storage",
@@ -73,6 +77,7 @@ cargo_build_script(
             "test-utils",
         ],
         "//bazel/config:windows": [
+            "catalog-mirrors",
             "default",
             "oauth-providers",
         ],
@@ -80,6 +85,7 @@ cargo_build_script(
             "default",
         ],
         "//bazel/config:gpui_linux_release": [
+            "catalog-mirrors",
             "default",
             "oauth-providers",
         ],
@@ -93,16 +99,19 @@ cargo_build_script(
             "default",
         ],
         "//bazel/config:macos": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "oauth-providers",
         ],
         "//bazel/config:macos_opt": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "oauth-providers",
         ],
         "//bazel/config:macos_release": [
+            "catalog-mirrors",
             "default",
             "oauth-providers",
         ],
@@ -110,6 +119,7 @@ cargo_build_script(
             "default",
         ],
         "//bazel/config:macos_release_exports": [
+            "catalog-mirrors",
             "default",
             "oauth-providers",
         ],
@@ -117,18 +127,22 @@ cargo_build_script(
             "default",
         ],
         "//bazel/config:ios": [
+            "catalog-mirrors",
             "default",
             "oauth-providers",
         ],
         "//bazel/config:ios_opt": [
+            "catalog-mirrors",
             "default",
             "oauth-providers",
         ],
         "//bazel/config:android": [
+            "catalog-mirrors",
             "default",
             "oauth-providers",
         ],
         "//bazel/config:android_opt": [
+            "catalog-mirrors",
             "default",
             "oauth-providers",
         ],
@@ -136,16 +150,19 @@ cargo_build_script(
             "default",
         ],
         "//bazel/config:phone_host": [
+            "catalog-mirrors",
             "default",
             "memory-storage",
             "oauth-providers",
         ],
         "//bazel/config:phone_host_linux": [
+            "catalog-mirrors",
             "default",
             "memory-storage",
             "oauth-providers",
         ],
         "//bazel/config:app_lint": [
+            "catalog-mirrors",
             "default",
             "memory-storage",
             "multicast",
@@ -819,6 +836,7 @@ rust_library(
     }) + MEMBER_RUSTC_FLAGS,
     crate_features = select({
         "//bazel/config:dev": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "memory-storage",
@@ -832,6 +850,7 @@ rust_library(
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "memory-storage",
@@ -840,10 +859,12 @@ rust_library(
             "test-utils",
         ],
         "//bazel/config:gpui_windows": [
+            "catalog-mirrors",
             "default",
             "oauth-providers",
         ],
         "//bazel/config:dev_windows": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "memory-storage",
@@ -857,6 +878,7 @@ rust_library(
             "test-utils",
         ],
         "//bazel/config:windows": [
+            "catalog-mirrors",
             "default",
             "oauth-providers",
         ],
@@ -864,6 +886,7 @@ rust_library(
             "default",
         ],
         "//bazel/config:gpui_linux_release": [
+            "catalog-mirrors",
             "default",
             "oauth-providers",
         ],
@@ -877,16 +900,19 @@ rust_library(
             "default",
         ],
         "//bazel/config:macos": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "oauth-providers",
         ],
         "//bazel/config:macos_opt": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "oauth-providers",
         ],
         "//bazel/config:macos_release": [
+            "catalog-mirrors",
             "default",
             "oauth-providers",
         ],
@@ -894,6 +920,7 @@ rust_library(
             "default",
         ],
         "//bazel/config:macos_release_exports": [
+            "catalog-mirrors",
             "default",
             "oauth-providers",
         ],
@@ -901,18 +928,22 @@ rust_library(
             "default",
         ],
         "//bazel/config:ios": [
+            "catalog-mirrors",
             "default",
             "oauth-providers",
         ],
         "//bazel/config:ios_opt": [
+            "catalog-mirrors",
             "default",
             "oauth-providers",
         ],
         "//bazel/config:android": [
+            "catalog-mirrors",
             "default",
             "oauth-providers",
         ],
         "//bazel/config:android_opt": [
+            "catalog-mirrors",
             "default",
             "oauth-providers",
         ],
@@ -920,16 +951,19 @@ rust_library(
             "default",
         ],
         "//bazel/config:phone_host": [
+            "catalog-mirrors",
             "default",
             "memory-storage",
             "oauth-providers",
         ],
         "//bazel/config:phone_host_linux": [
+            "catalog-mirrors",
             "default",
             "memory-storage",
             "oauth-providers",
         ],
         "//bazel/config:app_lint": [
+            "catalog-mirrors",
             "default",
             "memory-storage",
             "multicast",
@@ -1970,6 +2004,7 @@ rust_test(
     crate = ":bae-app-base",
     crate_features = select({
         "//bazel/config:dev": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "memory-storage",
@@ -1983,6 +2018,7 @@ rust_test(
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "memory-storage",
@@ -1991,6 +2027,7 @@ rust_test(
             "test-utils",
         ],
         "//bazel/config:dev_windows": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "memory-storage",
@@ -2226,6 +2263,7 @@ rust_test(
     rustc_env = {"CARGO_PKG_NAME": "bae-app-base"} | MEMBER_RUSTC_ENV,
     crate_features = select({
         "//bazel/config:dev": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "memory-storage",
@@ -2239,6 +2277,7 @@ rust_test(
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "memory-storage",
@@ -2247,6 +2286,7 @@ rust_test(
             "test-utils",
         ],
         "//bazel/config:dev_windows": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "memory-storage",
@@ -2575,6 +2615,7 @@ rust_test(
     rustc_env = {"CARGO_PKG_NAME": "bae-app-base"} | MEMBER_RUSTC_ENV,
     crate_features = select({
         "//bazel/config:dev": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "memory-storage",
@@ -2588,6 +2629,7 @@ rust_test(
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "memory-storage",
@@ -2596,6 +2638,7 @@ rust_test(
             "test-utils",
         ],
         "//bazel/config:dev_windows": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "memory-storage",
@@ -2924,6 +2967,7 @@ rust_test(
     rustc_env = {"CARGO_PKG_NAME": "bae-app-base"} | MEMBER_RUSTC_ENV,
     crate_features = select({
         "//bazel/config:dev": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "memory-storage",
@@ -2937,6 +2981,7 @@ rust_test(
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "memory-storage",
@@ -2945,6 +2990,7 @@ rust_test(
             "test-utils",
         ],
         "//bazel/config:dev_windows": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "memory-storage",
@@ -3273,6 +3319,7 @@ rust_test(
     rustc_env = {"CARGO_PKG_NAME": "bae-app-base"} | MEMBER_RUSTC_ENV,
     crate_features = select({
         "//bazel/config:dev": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "memory-storage",
@@ -3286,6 +3333,7 @@ rust_test(
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "memory-storage",
@@ -3294,6 +3342,7 @@ rust_test(
             "test-utils",
         ],
         "//bazel/config:dev_windows": [
+            "catalog-mirrors",
             "default",
             "dev-reset",
             "memory-storage",

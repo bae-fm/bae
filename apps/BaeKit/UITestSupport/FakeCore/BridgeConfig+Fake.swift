@@ -26,16 +26,19 @@
                 lookupCatalogs: [
                     BridgeLookupCatalogSetting(
                         catalog: .musicBrainz,
+                        service: .official,
                         availability: .on,
                         canChange: false
                     ),
                     BridgeLookupCatalogSetting(
                         catalog: .discogs,
+                        service: .official,
                         availability: .notConfigured,
                         canChange: true
                     ),
                 ],
                 hasSourceToSearch: true,
+                discogsKeyNeeded: true,
                 showRemainingTime: false,
                 libraryFullWidth: false,
                 albumHeadDetail: .less,
@@ -54,8 +57,7 @@
                     username: "",
                     network: .thisMachine
                 ),
-                discogsTokenStatus: .notConfigured,
-                discogsUsable: false
+                discogsTokenStatus: .notConfigured
             )
         }
     }

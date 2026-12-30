@@ -10,6 +10,7 @@ use tracing::{debug, info, warn};
 mod cancel;
 mod combinations;
 mod commit;
+mod cover_list;
 mod covers;
 mod discogs_key;
 mod documents;

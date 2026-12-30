@@ -135,7 +135,7 @@ impl DiscogsClient {
         artist_id: &str,
         class: CallClass,
     ) -> Result<DiscogsArtistDocument, DiscogsError> {
-        let url = artist_url(artist_id);
+        let url = self.discogs.artist_url(artist_id);
         self.retried("Discogs artist document fetch", || async {
             let body = self.get_cached(self.get(&url), class).await?;
             let artist: ArtistResponse = serde_json::from_str(&body)?;
@@ -196,7 +196,7 @@ impl DiscogsClient {
         name: &str,
         class: CallClass,
     ) -> Result<Vec<DiscogsArtistMatch>, DiscogsError> {
-        let url = format!("{API_BASE_URL}/database/search");
+        let url = self.discogs.search_url();
         let query = [("type", "artist"), ("q", name), ("per_page", "25")];
         self.retried("Discogs artist search", || async {
             let body = self.get_cached(self.get(&url).query(&query), class).await?;

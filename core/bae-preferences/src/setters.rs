@@ -8,6 +8,7 @@ use crate::{
     SaveFolderPattern, SaveFormat, SaveQuality, SidePauseCountdown, SubsonicNetwork,
 };
 use bae_catalogs::catalog::LookupCatalog;
+use bae_catalogs::sources::{BuildSources, CatalogService};
 
 /// A preference the UI writes and nothing else reacts to: the write *is* the
 /// whole operation, and the row's live queries re-render whoever reads it.
@@ -117,30 +118,54 @@ impl PreferencesRow {
         .await
     }
 
-    /// Ask, or stop asking, one metadata source. The switch behind every place
-    /// the sources are asked together.
+    /// Switch one source on or off, in a build with `build`'s sources. The
+    /// switch behind every place the sources are asked together.
     ///
-    /// Refused when switching `source` off would leave nothing to ask: a
+    /// Refused when switching the source off would leave nothing to ask: a
     /// library that asks no source cannot look anything up, and the run that
     /// would report so has nothing to report about. The surface disables the
     /// last remaining source's switch, so this is the backstop for two writes
     /// racing, not the path a person takes.
     ///
-    /// Writes the preference only. Re-laying live runs and searches over the
-    /// new list is import's job.
+    /// Switching discogs.com off clears the stored key's state in the same
+    /// write. Writes the preference only: removing the key from the keyring,
+    /// and re-laying live runs and searches over the new list, are import's
+    /// job.
     pub async fn set_metadata_source_enabled(
         &self,
-        source: LookupCatalog,
+        build: BuildSources,
+        catalog: LookupCatalog,
+        service: CatalogService,
         enabled: bool,
     ) -> Result<(), PreferencesError> {
         self.edit(move |prefs| {
-            if !enabled && crate::is_the_only_asked_source(&prefs.metadata_sources(), source) {
+            if !enabled
+                && crate::is_the_only_asked_source(&prefs.metadata_sources(build), catalog, service)
+            {
                 return Err(PreferencesError::Invalid(format!(
                     "{} is the only source left to search",
-                    source.display_name()
+                    catalog.display_name()
                 )));
             }
-            prefs.identification.catalogs.set(source, enabled);
+            prefs.identification.catalogs.of_mut(catalog).set(service, enabled);
+            if !enabled && (catalog, service) == (LookupCatalog::Discogs, CatalogService::Official)
+            {
+                prefs.discogs = None;
+            }
+            Ok(())
+        })
+        .await
+    }
+
+    /// Ask `service` first of `catalog`'s sources. What starts after the write
+    /// follows the new order.
+    pub async fn set_metadata_source_first(
+        &self,
+        catalog: LookupCatalog,
+        service: CatalogService,
+    ) -> Result<(), PreferencesError> {
+        self.edit(move |prefs| {
+            prefs.identification.catalogs.of_mut(catalog).first = Some(service);
             Ok(())
         })
         .await

@@ -38,6 +38,8 @@ fn in_flight(barcode: BarcodeProgress) -> IdentifyState {
             documents: bae_identify::documents::DocumentReading::Pending,
             pressings: Vec::new(),
             full_reads: Vec::new(),
+            next_sources: Vec::new(),
+            pass: Default::default(),
         },
     }
 }

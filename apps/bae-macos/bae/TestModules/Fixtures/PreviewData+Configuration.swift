@@ -729,7 +729,7 @@ extension PreviewData {
         makeConfigStore(libraryFullWidth: false, storage: storage)
     }
 
-    /// Every metadata source and whether the library asks it, in core's
+    /// Each catalog's own service and whether the library asks it, in core's
     /// order. The ordinary library asks both; a shot that is about one
     /// source being off or unreachable names that source's state.
     ///
@@ -747,6 +747,7 @@ extension PreviewData {
         ) -> BridgeLookupCatalogSetting {
             BridgeLookupCatalogSetting(
                 catalog: catalog,
+                service: .official,
                 availability: availability,
                 canChange: !(availability == .on && onlyAsked)
             )
@@ -814,6 +815,11 @@ extension PreviewData {
                     hasSourceToSearch: catalogs.contains {
                         $0.availability == .on
                     },
+                    // As core answers it: discogs.com is on and wants a key.
+                    discogsKeyNeeded: catalogs.contains {
+                        $0.catalog == .discogs
+                            && $0.availability == .notConfigured
+                    },
                     showRemainingTime: false,
                     libraryFullWidth: libraryFullWidth,
                     albumHeadDetail: albumHeadDetail,
@@ -828,9 +834,7 @@ extension PreviewData {
                         username: "",
                         network: .thisMachine
                     ),
-                    discogsTokenStatus: tokenStatus,
-                    discogsUsable: tokenStatus == .valid
-                        || tokenStatus == .unvalidated
+                    discogsTokenStatus: tokenStatus
                 )
             ),
             saving: BridgeSaving(

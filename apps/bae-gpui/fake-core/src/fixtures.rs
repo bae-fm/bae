@@ -84,16 +84,19 @@ pub fn fake_config(id: &str) -> BridgeConfig {
         lookup_catalogs: vec![
             BridgeLookupCatalogSetting {
                 catalog: BridgeLookupCatalog::MusicBrainz,
+                service: BridgeCatalogService::Official,
                 availability: BridgeSourceAvailability::On,
                 can_change: false,
             },
             BridgeLookupCatalogSetting {
                 catalog: BridgeLookupCatalog::Discogs,
+                service: BridgeCatalogService::Official,
                 availability: BridgeSourceAvailability::NotConfigured,
                 can_change: true,
             },
         ],
         has_source_to_search: true,
+        discogs_key_needed: true,
         show_remaining_time: false,
         library_full_width: false,
         album_head_detail: BridgeAlbumHeadDetail::Less,
@@ -109,7 +112,6 @@ pub fn fake_config(id: &str) -> BridgeConfig {
             network: BridgeSubsonicNetwork::ThisMachine,
         },
         discogs_token_status: BridgeDiscogsTokenStatus::NotConfigured,
-        discogs_usable: false,
     }
 }
 

@@ -187,27 +187,32 @@ CREATE INDEX IF NOT EXISTS idx_source_release_group
     ON source_release (catalog, source_group_id) WHERE source_group_id IS NOT NULL;
 
 -- The images the release offers a picker: its pressing's own ('release'),
--- then its album's ('album'), each in the order they are offered.
+-- then its album's ('album'), each in the order they are offered. A row with
+-- no address is a Discogs release or master whose pictures are not stated:
+-- its document was read from a source with none, so discogs.com is asked
+-- what it lists when they are wanted.
 CREATE TABLE IF NOT EXISTS source_release_cover (
     catalog       TEXT NOT NULL,
     release_id    TEXT NOT NULL,
     scope         TEXT NOT NULL CHECK (scope IN ('release', 'album')),
     position      INTEGER NOT NULL CHECK (position >= 0),
     -- The original; its downscaled copies are in source_release_cover_copy.
-    url           TEXT NOT NULL,
+    url           TEXT,
     -- The cover's label as JSON (a `CoverLabel`).
-    label         TEXT NOT NULL,
+    label         TEXT,
     source        TEXT NOT NULL CHECK (source IN ('musicbrainz', 'discogs')),
     -- The page of the Discogs release or master whose document lists a
     -- Discogs image; NULL for a MusicBrainz one.
     discogs_page  TEXT CHECK (discogs_page <> ''),
     -- Whether a catalog says the image exists, or it is an address nothing
     -- said anything about.
-    standing      TEXT NOT NULL CHECK (standing IN ('stated', 'unstated')),
+    standing      TEXT CHECK (standing IN ('stated', 'unstated')),
     PRIMARY KEY (catalog, release_id, scope, position),
     FOREIGN KEY (catalog, release_id)
         REFERENCES source_release (catalog, release_id) ON DELETE CASCADE,
-    CHECK ((source = 'discogs') = (discogs_page IS NOT NULL))
+    CHECK ((source = 'discogs') = (discogs_page IS NOT NULL)),
+    CHECK ((url IS NULL) = (label IS NULL) AND (url IS NULL) = (standing IS NULL)),
+    CHECK (url IS NOT NULL OR source = 'discogs')
 ) STRICT;
 
 -- The downscaled copies the catalog serves of one offered image, one per size

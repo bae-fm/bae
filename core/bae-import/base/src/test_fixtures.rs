@@ -183,6 +183,8 @@ pub fn copy_and_tag(
 #[cfg(any(test, feature = "test-utils"))]
 pub fn signals_context(track_count: u32) -> bae_identify::state::SignalsContext {
     bae_identify::state::SignalsContext {
+        next_sources: Vec::new(),
+        pass: Default::default(),
         origin: bae_catalogs::AudioOrigin::default(),
         providers: Vec::new(),
         artwork: bae_identify::signals::ArtworkScan::Absent,

@@ -87,7 +87,7 @@ struct MacSettingsImportTests {
                 calls: [
                     RecordedCall(
                         "setMetadataSourceEnabled",
-                        "musicBrainz, false"
+                        "musicBrainz, official, false"
                     )
                 ]
             ) {
@@ -108,7 +108,10 @@ struct MacSettingsImportTests {
                 to: false,
                 .settings(.toggleSettingsDiscogs),
                 calls: [
-                    RecordedCall("setMetadataSourceEnabled", "discogs, false")
+                    RecordedCall(
+                        "setMetadataSourceEnabled",
+                        "discogs, official, false"
+                    )
                 ]
             ) {
                 try settings.expectSwitch("Search MusicBrainz", on: true)
@@ -241,7 +244,7 @@ extension MacSettingsImportTests {
                         calls: [
                             RecordedCall(
                                 "setMetadataSourceEnabled",
-                                "discogs, false"
+                                "discogs, official, false"
                             ),
                             RecordedCall("revalidateDiscogsToken"),
                         ]
@@ -751,11 +754,12 @@ extension MacSettingsImportTests {
     private var configWithSavedKey: BridgeConfig {
         var config = BridgeConfig.fake()
         config.discogsTokenStatus = .valid
-        config.discogsUsable = true
+        config.discogsKeyNeeded = false
         config.lookupCatalogs = [BridgeLookupCatalog.musicBrainz, .discogs]
             .map {
                 BridgeLookupCatalogSetting(
                     catalog: $0,
+                    service: .official,
                     availability: .on,
                     canChange: true
                 )

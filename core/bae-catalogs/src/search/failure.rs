@@ -67,6 +67,10 @@ pub(crate) fn musicbrainz_failure(error: &MusicBrainzError) -> RequestFailure {
         }
         MusicBrainzError::NothingAsked(_) => RequestFailure::Other(UiErrorCategory::Internal),
         MusicBrainzError::Other(_) => RequestFailure::Unreadable,
+        // MusicBrainz's 503 to everyone.
+        MusicBrainzError::TurnedAway => {
+            RequestFailure::Catalog(LookupFailure::Provider { status: Some(503) })
+        }
     }
 }
 
@@ -168,6 +172,7 @@ pub fn provider_failure(error: &CatalogError) -> Option<LookupFailure> {
         CatalogError::Discogs(error) => discogs_failure(error).lookup_failure(),
         CatalogError::RemoteImage(error) => remote_image_failure(error),
         CatalogError::DiscogsNotConfigured
+        | CatalogError::SwitchedOff { .. }
         | CatalogError::SourceData { .. }
         | CatalogError::InvalidKey(_) => None,
     }

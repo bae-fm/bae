@@ -35,13 +35,16 @@ pub(crate) use lists::{
 use rate::{mb_rate_answer, RATE_WINDOW, RATE_ZONE, REQUEST_INTERVAL};
 pub use types::*;
 
-/// Where every MusicBrainz web-service request goes.
-const BASE_URL: &str = "https://musicbrainz.org/ws/2";
+/// Where MusicBrainz's own web service is asked.
+const OFFICIAL_BASE_URL: &str = "https://musicbrainz.org/ws/2";
 
-/// The MusicBrainz web service, as bae asks it: the transport requests go out
-/// on, the rate limit they wait for, and the answers already had.
+/// One source of MusicBrainz's web service, as bae asks it: its address, the
+/// transport requests go out on, the rate limit they wait for, and the
+/// answers already had.
 pub struct MusicBrainz {
     http: Http,
+    /// The address every request's path follows.
+    base_url: String,
     limiter: RateLimiter,
     /// Every answer kept, keyed by the full request URL.
     responses: SessionCache<CachedResponse>,
@@ -51,25 +54,6 @@ pub struct MusicBrainz {
     asking: KeyedTurns<(String, CallClass)>,
     /// Hears of a request that fails on a fault in bae's own code.
     diagnostics: Diagnostics,
-}
-
-/// One web-service URL. `path` is everything after `ws/2/`, query string
-/// included.
-fn ws2(path: &str) -> String {
-    format!("{BASE_URL}/{path}")
-}
-
-/// Where a release's own document is fetched from. Named once, because the
-/// response cache is keyed by URL: the request and anything putting an answer
-/// where the request will look for it have to agree on it.
-fn release_url(release_id: &str) -> String {
-    ws2(&format!(
-        "release/{release_id}?inc=recordings+artist-credits+release-groups+release-group-rels+url-rels+labels+media+discids+recording-level-rels+work-level-rels+work-rels+artist-rels+annotation"
-    ))
-}
-
-fn release_group_url(release_group_id: &str) -> String {
-    ws2(&format!("release-group/{release_group_id}?inc=artist-credits+url-rels&fmt=json"))
 }
 
 /// Whether an answer stays in the session's cache.
@@ -83,22 +67,6 @@ enum Keeping {
 /// a page.
 const RECORDING_SEARCH_PAGE: usize = 100;
 
-/// Where a Disc ID's releases are looked up. The endpoint takes these
-/// includes and refuses `annotation`, `discids`, `media` and the recording-
-/// and work-level relations. `artist-rels` is asked for, so a release read
-/// from the answer states the artists it credits as roles, which the draft of
-/// an unattended pick is read from. Every release in its answer lists all its
-/// media, each with its tracks and the Disc IDs registered against it,
-/// whatever is asked. Its releases lack the annotation and the recording- and
-/// work-level relations the release lookup states. Neither endpoint states a
-/// release group's own links, `release-group-rels` included: those are on the
-/// group's page.
-fn discid_url(discid: &str) -> String {
-    ws2(&format!(
-        "discid/{discid}?inc=recordings+artist-credits+release-groups+url-rels+labels+artist-rels"
-    ))
-}
-
 /// The Discogs pages one URL lookup asks about, in the order the request
 /// names them: each once, in one order whatever order they were handed in, so
 /// asking about the same pages is the same request and finds its kept answer.
@@ -107,25 +75,6 @@ fn asked_pages(pages: &[DiscogsPage]) -> Vec<DiscogsPage> {
     asked.sort();
     asked.dedup();
     asked
-}
-
-/// MusicBrainz's URL documents for `pages`, as [`asked_pages`] orders them,
-/// including the relationships each needs. Query encoding preserves each
-/// complete address.
-fn discogs_lookup_url(pages: &[DiscogsPage]) -> String {
-    let mut include: Vec<&str> = pages.iter().map(DiscogsPage::include).collect();
-    include.sort();
-    include.dedup();
-    let mut url = reqwest::Url::parse(&ws2("url")).expect("MusicBrainz base URL is valid");
-    {
-        let mut query = url.query_pairs_mut();
-        for page in pages {
-            query.append_pair("resource", &page.resource());
-        }
-        // A space is encoded as the `+` MusicBrainz separates includes with.
-        query.append_pair("inc", &include.join(" ")).append_pair("fmt", "json");
-    }
-    url.to_string()
 }
 
 /// The body on a success, and the error the status names otherwise, carrying
@@ -210,6 +159,11 @@ pub enum MusicBrainzError {
     /// made.
     #[error("MusicBrainz was asked for nothing: {0}")]
     NothingAsked(&'static str),
+    /// MusicBrainz turns everyone away, and the call gave way rather than
+    /// wait: its caller asks another source. No caller outside the asking of
+    /// the sources sees it.
+    #[error("MusicBrainz is turning every client away")]
+    TurnedAway,
 }
 
 impl std::fmt::Debug for MusicBrainzError {
@@ -231,7 +185,8 @@ impl TypedError for MusicBrainzError {
                 Provider,
                 Other,
                 ErrorAnswer,
-                NothingAsked
+                NothingAsked,
+                TurnedAway
             }
         ));
         match self {
@@ -243,7 +198,8 @@ impl TypedError for MusicBrainzError {
             | Self::Provider { .. }
             | Self::Other(_)
             | Self::ErrorAnswer(_)
-            | Self::NothingAsked(_) => {}
+            | Self::NothingAsked(_)
+            | Self::TurnedAway => {}
         }
     }
 }
@@ -350,10 +306,19 @@ fn quoted(value: &str) -> String {
 }
 
 impl MusicBrainz {
+    /// MusicBrainz's own web service.
     pub fn new(http: Http, diagnostics: Diagnostics) -> Self {
         let clock = http.clock().clone();
         let limiter = RateLimiter::counted(REQUEST_INTERVAL, RATE_WINDOW, clock);
-        Self::with_limiter(http, limiter, diagnostics)
+        Self::with_limiter(http, OFFICIAL_BASE_URL.to_string(), limiter, diagnostics)
+    }
+
+    /// Our mirror of MusicBrainz at `address`, which answers MusicBrainz's
+    /// paths under `ws/2/` and has no wait between requests.
+    pub fn mirror(http: Http, address: &str, diagnostics: Diagnostics) -> Self {
+        let clock = http.clock().clone();
+        let limiter = RateLimiter::counted(Duration::ZERO, RATE_WINDOW, clock);
+        Self::with_limiter(http, format!("{address}/ws/2"), limiter, diagnostics)
     }
 
     /// One whose requests are not spaced and whose window holds nothing: a
@@ -362,7 +327,15 @@ impl MusicBrainz {
     pub fn for_test(http: Http) -> Self {
         let clock = http.clock().clone();
         let limiter = RateLimiter::counted(Duration::ZERO, Duration::ZERO, clock);
-        Self::with_limiter(http, limiter, Diagnostics::noop())
+        Self::with_limiter(http, OFFICIAL_BASE_URL.to_string(), limiter, Diagnostics::noop())
+    }
+
+    /// [`Self::for_test`] for the mirror at `address`.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn mirror_for_test(http: Http, address: &str) -> Self {
+        let clock = http.clock().clone();
+        let limiter = RateLimiter::counted(Duration::ZERO, Duration::ZERO, clock);
+        Self::with_limiter(http, format!("{address}/ws/2"), limiter, Diagnostics::noop())
     }
 
     /// The requests waiting in `priority`'s queue once at least `count` are,
@@ -382,14 +355,74 @@ impl MusicBrainz {
         self.limiter.admitted_tickets()
     }
 
-    fn with_limiter(http: Http, limiter: RateLimiter, diagnostics: Diagnostics) -> Self {
+    fn with_limiter(
+        http: Http,
+        base_url: String,
+        limiter: RateLimiter,
+        diagnostics: Diagnostics,
+    ) -> Self {
         Self {
             http,
+            base_url,
             limiter,
             responses: SessionCache::new("MusicBrainz response cache", PROVIDER_RESPONSE_CAPACITY),
             asking: KeyedTurns::new("MusicBrainz requests"),
             diagnostics,
         }
+    }
+
+    /// One web-service URL. `path` is everything after `ws/2/`, query string
+    /// included.
+    fn ws2(&self, path: &str) -> String {
+        format!("{}/{path}", self.base_url)
+    }
+
+    /// Where a release's own document is fetched from. Named once, because the
+    /// response cache is keyed by URL: the request and anything putting an answer
+    /// where the request will look for it have to agree on it.
+    fn release_url(&self, release_id: &str) -> String {
+        self.ws2(&format!(
+            "release/{release_id}?inc=recordings+artist-credits+release-groups+release-group-rels+url-rels+labels+media+discids+recording-level-rels+work-level-rels+work-rels+artist-rels+annotation"
+        ))
+    }
+
+    fn release_group_url(&self, release_group_id: &str) -> String {
+        self.ws2(&format!("release-group/{release_group_id}?inc=artist-credits+url-rels&fmt=json"))
+    }
+
+    /// Where a Disc ID's releases are looked up. The endpoint takes these
+    /// includes and refuses `annotation`, `discids`, `media` and the recording-
+    /// and work-level relations. `artist-rels` is asked for, so a release read
+    /// from the answer states the artists it credits as roles, which the draft of
+    /// an unattended pick is read from. Every release in its answer lists all its
+    /// media, each with its tracks and the Disc IDs registered against it,
+    /// whatever is asked. Its releases lack the annotation and the recording- and
+    /// work-level relations the release lookup states. Neither endpoint states a
+    /// release group's own links, `release-group-rels` included: those are on the
+    /// group's page.
+    fn discid_url(&self, discid: &str) -> String {
+        self.ws2(&format!(
+            "discid/{discid}?inc=recordings+artist-credits+release-groups+url-rels+labels+artist-rels"
+        ))
+    }
+
+    /// MusicBrainz's URL documents for `pages`, as [`asked_pages`] orders them,
+    /// including the relationships each needs. Query encoding preserves each
+    /// complete address.
+    fn discogs_lookup_url(&self, pages: &[DiscogsPage]) -> String {
+        let mut include: Vec<&str> = pages.iter().map(DiscogsPage::include).collect();
+        include.sort();
+        include.dedup();
+        let mut url = reqwest::Url::parse(&self.ws2("url")).expect("MusicBrainz base URL is valid");
+        {
+            let mut query = url.query_pairs_mut();
+            for page in pages {
+                query.append_pair("resource", &page.resource());
+            }
+            // A space is encoded as the `+` MusicBrainz separates includes with.
+            query.append_pair("inc", &include.join(" ")).append_pair("fmt", "json");
+        }
+        url.to_string()
     }
 
     /// The refusal of a call that names nothing to search by, which makes no
@@ -483,7 +516,9 @@ impl MusicBrainz {
     /// until the refusing window starts over, or longer and longer while the
     /// servers turn everyone away, and this one is sent again then, however
     /// often that takes — so a rate limit never reaches a caller as a failed
-    /// lookup, and only dropping the future ends the wait.
+    /// lookup, and only dropping the future ends the wait. A call that gives
+    /// way ([`CallClass::giving_way`]) is instead given back as
+    /// [`MusicBrainzError::TurnedAway`] while the servers turn everyone away.
     async fn send(
         &self,
         request: reqwest::Request,
@@ -491,7 +526,9 @@ impl MusicBrainz {
     ) -> Result<reqwest::Response, MusicBrainzError> {
         loop {
             let attempt = request.try_clone().expect("a MusicBrainz request has no streamed body");
-            let admitted = self.limiter.wait(class).await;
+            let Some(admitted) = self.limiter.admission(class).await else {
+                return Err(MusicBrainzError::TurnedAway);
+            };
             let response =
                 self.http.execute(attempt).await.map_err(MusicBrainzError::from_reqwest)?;
             let rate =
@@ -524,7 +561,11 @@ impl MusicBrainz {
                     wait.map_or_else(|| format!("{RATE_WINDOW:?}"), |wait| format!("{wait:?}"))
                 ),
                 // Logged as its row begins and ends.
-                RateAnswer::Overloaded { .. } => {}
+                RateAnswer::Overloaded { .. } => {
+                    if class.gives_way() {
+                        return Err(MusicBrainzError::TurnedAway);
+                    }
+                }
                 RateAnswer::Counted(_) | RateAnswer::Silent | RateAnswer::Failing => {
                     return Ok(response)
                 }
@@ -554,7 +595,7 @@ impl MusicBrainz {
         class: CallClass,
     ) -> Result<Vec<(MbReleaseResponse, String)>, MusicBrainzError> {
         debug!("MusicBrainz: Looking up DiscID '{}'", discid);
-        let url = discid_url(discid);
+        let url = self.discid_url(discid);
         debug!("MusicBrainz API request: {}", url);
 
         let body = match self.get(&url, class).await {
@@ -596,7 +637,7 @@ impl MusicBrainz {
         class: CallClass,
     ) -> Result<(MbReleaseResponse, String), MusicBrainzError> {
         self.retried("MusicBrainz release fetch", class, || async {
-            let raw_json = match self.get(&release_url(release_id), class).await {
+            let raw_json = match self.get(&self.release_url(release_id), class).await {
                 Ok(body) => body,
                 Err(MusicBrainzError::Provider { status: Some(404), .. }) => {
                     return Err(MusicBrainzError::NotFound(release_id.to_string()));
@@ -617,7 +658,7 @@ impl MusicBrainz {
         release_group_id: &str,
         class: CallClass,
     ) -> Result<String, MusicBrainzError> {
-        let url = release_group_url(release_group_id);
+        let url = self.release_group_url(release_group_id);
         debug!("Fetching release-group JSON: {}", url);
 
         self.retried("MusicBrainz release-group fetch", class, || async {
@@ -648,7 +689,7 @@ impl MusicBrainz {
         class: CallClass,
     ) -> Result<HashMap<DiscogsPage, Vec<String>>, MusicBrainzError> {
         let pages = asked_pages(pages);
-        let url = discogs_lookup_url(&pages);
+        let url = self.discogs_lookup_url(&pages);
         self.retried("MusicBrainz URL lookup", class, || async {
             let body = match self.get(&url, class).await {
                 Ok(body) => body,
@@ -708,7 +749,7 @@ impl MusicBrainz {
     ) -> Result<RecordingSearchResponse, MusicBrainzError> {
         let offset = offset.to_string();
         let limit = RECORDING_SEARCH_PAGE.to_string();
-        let request = self.http.get(&ws2("recording")).query(&[
+        let request = self.http.get(&self.ws2("recording")).query(&[
             ("query", query),
             ("limit", limit.as_str()),
             ("offset", offset.as_str()),
@@ -751,7 +792,7 @@ impl MusicBrainz {
         let query = params.build_query();
         debug!("MusicBrainz: Searching with params: {:?}", params);
         debug!("   Query: {}", query);
-        let url = ws2("release");
+        let url = self.ws2("release");
         debug!("MusicBrainz API request: {}?query={}&limit=25", url, query);
 
         let request = self.http.get(&url).query(&[("query", query.as_str()), ("limit", "25")]);
@@ -795,7 +836,7 @@ impl MusicBrainz {
                 "relations": [page.relation_json(id)],
             }))
         };
-        let url = discogs_lookup_url(&pages);
+        let url = self.discogs_lookup_url(&pages);
         match pages.as_slice() {
             [page] => match document(page) {
                 Some(document) => self.seed_response(&url, 200, document.to_string()),
@@ -830,22 +871,22 @@ impl MusicBrainz {
             &self.responses,
             &raw_json,
             &["artist"],
-            artist::artist_url,
+            |artist_id| self.artist_url(artist_id),
         );
-        self.seed_response(&release_url(release_id), 200, raw_json);
+        self.seed_response(&self.release_url(release_id), 200, raw_json);
     }
 
     /// Pre-populate the answer for `artist_id` as an artist MusicBrainz does
     /// not have (404), which the person's sources read as nothing to give.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_artist_absent(&self, artist_id: &str) {
-        self.seed_response(&artist::artist_url(artist_id), 404, String::new());
+        self.seed_response(&self.artist_url(artist_id), 404, String::new());
     }
 
     /// Pre-populate a release-group document. Pairs with `seed_release_cache`.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_release_group_json_cache(&self, release_group_id: &str, raw_json: String) {
-        self.seed_response(&release_group_url(release_group_id), 200, raw_json);
+        self.seed_response(&self.release_group_url(release_group_id), 200, raw_json);
     }
 }
 

@@ -91,6 +91,7 @@ impl ImportServiceHandle {
                         lead,
                         bae_catalogs::payloads::ReadDepth::Identification,
                         class,
+                        None,
                     ))
                     .await??;
                 let release = &prepared.release;

@@ -170,7 +170,7 @@ pub(crate) fn seed_named_artists_absent(
     responses: &bae_util::session_cache::SessionCache<bae_util::http::CachedResponse>,
     raw_json: &str,
     keys: &[&str],
-    artist_url: fn(&str) -> String,
+    artist_url: impl Fn(&str) -> String,
 ) {
     for artist_id in named_ids(raw_json, keys) {
         let key = bae_util::http::response_key(&artist_url(&artist_id));

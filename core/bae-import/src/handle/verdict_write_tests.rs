@@ -144,7 +144,7 @@ impl Fixture {
                                 }),
                                 cover: None,
                             },
-                            cover: None,
+                            covers: Vec::new(),
                         }
                     }),
                     releases: Vec::new(),

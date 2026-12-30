@@ -22,10 +22,12 @@ CREATE TABLE IF NOT EXISTS import_candidate_claimed_record (
     CHECK (kind = 'pressing' OR album IS NULL)
 ) STRICT;
 
--- The covers a linked pressing offers the picker, in the order offered, by
--- `bae_catalogs::source_release::pick_covers` over its claimed releases as
--- they are stored: the cover as JSON (a `RemoteCover`), and the catalog that
--- serves it, which the picker's filter reads.
+-- The covers a linked pressing offers the picker, in the order offered: the
+-- pictures among `bae_catalogs::source_release::pick_covers` over its claimed
+-- releases as they are stored, offered by
+-- `bae_catalogs::remote_image::offered_covers`: the cover as JSON (a
+-- `RemoteCover`), and the catalog that serves it, which the picker's filter
+-- reads.
 CREATE TABLE IF NOT EXISTS import_candidate_offered_cover (
     content_hash TEXT NOT NULL,
     position     INTEGER NOT NULL CHECK (position >= 0),

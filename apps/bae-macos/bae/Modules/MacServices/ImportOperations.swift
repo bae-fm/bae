@@ -340,6 +340,7 @@ extension ImportOperations {
                 try await handle.settings()
                     .setMetadataSourceEnabled(
                         source: $0,
+                        service: .official,
                         enabled: $1
                     )
             },

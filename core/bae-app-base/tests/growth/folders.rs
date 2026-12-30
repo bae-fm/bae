@@ -284,7 +284,8 @@ async fn artist_folders(library: &import::Library, artist: usize) {
     let cover = lookups::cover_to_fetch(library, &looked_up).await;
     if artist > 0 {
         let error = UiError::diagnostic(UiErrorCategory::Internal, "it broke");
-        lookups::end_fetch(library, &cover, PickCoverFetched::Failed(error)).await;
+        lookups::end_fetch(library, &cover, PickCoverFetched::Failed { error, catalog: None })
+            .await;
     }
     lookups::link(library, &looked_up, artist).await;
     let record = LookupRef::new(LookupCatalog::MusicBrainz, imported_release(artist));

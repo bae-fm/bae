@@ -113,7 +113,10 @@ pub(super) fn started_with_choices(
     providers: Vec<LookupCatalog>,
     choices: LookupChoices,
 ) -> (IdentifyState, Vec<Effect>) {
-    step(IdentifyState::Idle, IdentifyEvent::Started { providers, choices, title_search: None })
+    step(
+        IdentifyState::Idle,
+        IdentifyEvent::Started { providers, next_sources: Vec::new(), choices, title_search: None },
+    )
 }
 
 /// Choices leaving out the disc ID (when `disc_id`) and the named barcodes.
@@ -792,6 +795,7 @@ pub(super) fn started_searching(
         IdentifyState::Idle,
         IdentifyEvent::Started {
             providers,
+            next_sources: Vec::new(),
             choices: LookupChoices::default(),
             title_search: TitleSearch::of(album, artist),
         },

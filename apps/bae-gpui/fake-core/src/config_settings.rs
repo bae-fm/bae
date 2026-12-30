@@ -114,11 +114,13 @@ impl FakeConfigSettings {
     pub async fn set_metadata_source_enabled(
         &self,
         source: BridgeLookupCatalog,
+        service: BridgeCatalogService,
         enabled: bool,
     ) -> Result<(), BridgeError> {
-        self.write("set_metadata_source_enabled", format!("{source:?}, {enabled}"), |config| {
-            set_source(config, source, enabled)?;
-            if source == BridgeLookupCatalog::Discogs && !enabled {
+        let switch = format!("{source:?}, {service:?}, {enabled}");
+        self.write("set_metadata_source_enabled", switch, |config| {
+            set_source(config, source, service, enabled)?;
+            if needs_key(source, service) && !enabled {
                 self.discogs.lock().unwrap().token = None;
             }
             Ok(())
@@ -391,35 +393,47 @@ impl FakeConfigSettings {
     }
 }
 
+/// Whether the source is discogs.com, the one that needs a key.
+fn needs_key(source: BridgeLookupCatalog, service: BridgeCatalogService) -> bool {
+    source == BridgeLookupCatalog::Discogs && service == BridgeCatalogService::Official
+}
+
 fn catalog(
     config: &mut BridgeConfig,
     source: BridgeLookupCatalog,
+    service: BridgeCatalogService,
 ) -> Result<&mut BridgeLookupCatalogSetting, BridgeError> {
-    config.lookup_catalogs.iter_mut().find(|row| row.catalog == source).ok_or_else(|| {
-        BridgeError::internal(format!("The fixture has no {source:?} catalog setting"))
-    })
+    config
+        .lookup_catalogs
+        .iter_mut()
+        .find(|row| row.catalog == source && row.service == service)
+        .ok_or_else(|| {
+            BridgeError::internal(format!(
+                "The fixture has no setting of {source:?}'s {service:?} source"
+            ))
+        })
 }
 
 fn set_source(
     config: &mut BridgeConfig,
     source: BridgeLookupCatalog,
+    service: BridgeCatalogService,
     enabled: bool,
 ) -> Result<(), BridgeError> {
-    let usable = config.discogs_usable;
-    let row = catalog(config, source)?;
+    let usable = is_usable(config.discogs_token_status);
+    let row = catalog(config, source, service)?;
     if !enabled && !row.can_change {
         return Err(BridgeError::config(format!("{source:?} is the only source left to search")));
     }
     row.availability = if !enabled {
         BridgeSourceAvailability::Off
-    } else if source == BridgeLookupCatalog::Discogs && !usable {
+    } else if needs_key(source, service) && !usable {
         BridgeSourceAvailability::NotConfigured
     } else {
         BridgeSourceAvailability::On
     };
-    if source == BridgeLookupCatalog::Discogs && !enabled {
+    if needs_key(source, service) && !enabled {
         config.discogs_token_status = BridgeDiscogsTokenStatus::NotConfigured;
-        config.discogs_usable = false;
     }
     update_catalog_choices(config);
     Ok(())
@@ -429,20 +443,20 @@ fn set_discogs_status(
     config: &mut BridgeConfig,
     status: BridgeDiscogsTokenStatus,
 ) -> Result<(), BridgeError> {
-    let usable =
-        matches!(status, BridgeDiscogsTokenStatus::Valid | BridgeDiscogsTokenStatus::Unvalidated);
-    let row = catalog(config, BridgeLookupCatalog::Discogs)?;
-    if row.availability != BridgeSourceAvailability::Off {
-        row.availability = if usable {
-            BridgeSourceAvailability::On
-        } else {
-            BridgeSourceAvailability::NotConfigured
-        };
-    }
-    config.discogs_usable = usable;
+    let row = catalog(config, BridgeLookupCatalog::Discogs, BridgeCatalogService::Official)?;
+    // Saving a key switches discogs.com on, as core does.
+    row.availability = if is_usable(status) {
+        BridgeSourceAvailability::On
+    } else {
+        BridgeSourceAvailability::NotConfigured
+    };
     config.discogs_token_status = status;
     update_catalog_choices(config);
     Ok(())
+}
+
+fn is_usable(status: BridgeDiscogsTokenStatus) -> bool {
+    matches!(status, BridgeDiscogsTokenStatus::Valid | BridgeDiscogsTokenStatus::Unvalidated)
 }
 
 fn update_catalog_choices(config: &mut BridgeConfig) {
@@ -452,6 +466,13 @@ fn update_catalog_choices(config: &mut BridgeConfig) {
         .filter(|row| row.availability == BridgeSourceAvailability::On)
         .count();
     config.has_source_to_search = on != 0;
+    let discogs = |availability: BridgeSourceAvailability| {
+        config.lookup_catalogs.iter().any(|row| {
+            row.catalog == BridgeLookupCatalog::Discogs && row.availability == availability
+        })
+    };
+    config.discogs_key_needed =
+        discogs(BridgeSourceAvailability::NotConfigured) && !discogs(BridgeSourceAvailability::On);
     for row in &mut config.lookup_catalogs {
         row.can_change = on != 1 || row.availability != BridgeSourceAvailability::On;
     }

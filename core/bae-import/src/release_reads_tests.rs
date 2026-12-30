@@ -34,6 +34,7 @@ async fn a_release_read_fails_when_the_preferences_cannot_be_read() {
             &LookupRef::new(LookupCatalog::MusicBrainz, "mb-release-1"),
             ReadDepth::Complete,
             CallClass::REQUESTED,
+            None,
         )
         .await
         .unwrap_err();
@@ -107,7 +108,7 @@ async fn a_release_stored_complete_is_read_again_completely() {
     let (reads, stored, _temp) = reads_of_a_stored_release(&host).await;
 
     let read = reads
-        .release(stored.release(), ReadDepth::Identification, CallClass::REQUESTED)
+        .release(stored.release(), ReadDepth::Identification, CallClass::REQUESTED, None)
         .await
         .unwrap();
 
@@ -125,7 +126,7 @@ async fn a_disc_id_release_stored_complete_is_read_with_a_release_lookup() {
     let answered =
         DiscIdRelease::new("mb-1".to_string(), mb_release_json("mb-1", "rg-1", &[1_000]));
 
-    let read = reads.disc_id_release(&answered, CallClass::REQUESTED).await.unwrap();
+    let read = reads.disc_id_release(&answered, CallClass::REQUESTED, None).await.unwrap();
 
     assert_eq!(host.count_containing("/release/mb-1?"), 1);
     assert_eq!(read.stored.unfetched, Vec::new());
@@ -141,7 +142,7 @@ async fn a_reading_no_fuller_than_the_stored_one_gives_way_to_it() {
     let (reads, stored, _temp) = reads_of_a_stored_release(&host).await;
 
     let read = reads
-        .release(stored.release(), ReadDepth::Identification, CallClass::REQUESTED)
+        .release(stored.release(), ReadDepth::Identification, CallClass::REQUESTED, None)
         .await
         .unwrap();
 

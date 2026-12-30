@@ -112,11 +112,11 @@ coven::fragment!(
     Covers on source_release {
         struct StoredReleaseCover {
             scope: String,
-            url: String,
-            label: String,
+            url: Option<String>,
+            label: Option<String>,
             source: String,
             discogs_page: Option<String>,
-            standing: String,
+            standing: Option<String>,
             copies: Vec<bae_catalogs::remote_image::DownscaledCopy>
         }
         covers: json<Vec<StoredReleaseCover>>

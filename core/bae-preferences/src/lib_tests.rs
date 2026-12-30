@@ -49,137 +49,150 @@ fn a_new_library_keeps_subsonic_off_on_this_machine() {
     assert_eq!(config.network, SubsonicNetwork::ThisMachine);
 }
 
-/// The row names a column per catalog, but nothing else reads them by name:
-/// the accessors are total over the catalogs bae asks, so each has an answer
-/// and a new one cannot be silently forgotten.
-#[test]
-fn lookup_catalog_preferences_are_total_over_the_asked_catalogs() {
-    let mut prefs = LookupCatalogPreferences::default();
-    for catalog in bae_catalogs::catalog::LookupCatalog::ALL {
-        assert!(prefs.enabled(catalog), "every asked catalog starts asked");
-    }
-
-    prefs.set(bae_catalogs::catalog::LookupCatalog::Discogs, false);
-    assert!(prefs.enabled(bae_catalogs::catalog::LookupCatalog::MusicBrainz));
-    assert!(!prefs.enabled(bae_catalogs::catalog::LookupCatalog::Discogs));
+/// Each source and its state, in the order asked, as one line each.
+fn states(
+    prefs: &Preferences,
+    build: BuildSources,
+) -> Vec<(LookupCatalog, CatalogService, SourceAvailability)> {
+    prefs
+        .metadata_sources(build)
+        .into_iter()
+        .map(|entry| (entry.catalog, entry.service, entry.state))
+        .collect()
 }
 
-/// The availability list folds two questions that are not the same — whether
-/// the person wants a source asked, and whether this library holds what it
-/// needs — into the one answer everything that asks the sources together
-/// reads. The switch comes first: a source switched off is off whatever it
-/// holds, and one switched on without its credential says it needs one.
+use bae_catalogs::catalog::LookupCatalog;
+use bae_catalogs::sources::{BuildSources, CatalogService};
+
+const MB: LookupCatalog = LookupCatalog::MusicBrainz;
+const DG: LookupCatalog = LookupCatalog::Discogs;
+const MIRROR: CatalogService = CatalogService::Mirror;
+const OFFICIAL: CatalogService = CatalogService::Official;
+const BAE: BuildSources = BuildSources::MirrorsAndOfficial;
+const BAEIUM: BuildSources = BuildSources::Official;
+
+/// Set the switch of one source.
+fn switch(prefs: &mut Preferences, catalog: LookupCatalog, service: CatalogService, on: bool) {
+    prefs.identification.catalogs.of_mut(catalog).set(service, on);
+}
+
+/// bae starts with both mirrors on and first, musicbrainz.org on and second,
+/// and discogs.com off and second.
 #[test]
-fn metadata_sources_fold_the_credential_and_the_switch() {
-    use crate::SourceAvailability;
-    use bae_catalogs::catalog::LookupCatalog;
+fn baes_defaults_ask_the_mirrors_first_and_not_discogs_com() {
+    use SourceAvailability::{Off, On};
+
+    assert_eq!(
+        states(&Preferences::default(), BAE),
+        [(MB, MIRROR, On), (MB, OFFICIAL, On), (DG, MIRROR, On), (DG, OFFICIAL, Off)]
+    );
+}
+
+/// baeium has no mirrors, and starts with both official services on.
+#[test]
+fn baeiums_defaults_ask_both_official_services() {
+    use SourceAvailability::{NotConfigured, On};
+
+    assert_eq!(
+        states(&Preferences::default(), BAEIUM),
+        [(MB, OFFICIAL, On), (DG, OFFICIAL, NotConfigured)]
+    );
+}
+
+/// A choice the person made stays where the build's default differs.
+#[test]
+fn a_choice_the_person_made_stays_over_the_default() {
+    use SourceAvailability::{NotConfigured, Off};
 
     let mut prefs = Preferences::default();
-    assert_eq!(
-        prefs
-            .metadata_sources()
-            .into_iter()
-            .map(|entry| (entry.catalog, entry.state))
-            .collect::<Vec<_>>(),
-        vec![
-            (LookupCatalog::MusicBrainz, SourceAvailability::On),
-            (LookupCatalog::Discogs, SourceAvailability::NotConfigured),
-        ],
-        "a fresh library has Discogs switched on and no key, so it needs one"
-    );
+    switch(&mut prefs, DG, OFFICIAL, true);
+    switch(&mut prefs, MB, MIRROR, false);
+    assert_eq!(states(&prefs, BAE)[3], (DG, OFFICIAL, NotConfigured));
+    assert_eq!(states(&prefs, BAE)[0], (MB, MIRROR, Off));
 
-    prefs.identification.catalogs.set(LookupCatalog::Discogs, false);
-    assert_eq!(
-        prefs.metadata_sources()[1].state,
-        SourceAvailability::Off,
-        "switched off, Discogs is off, key or no key"
-    );
-    prefs.identification.catalogs.set(LookupCatalog::Discogs, true);
-
-    prefs.discogs = Some(DiscogsValidation::Valid);
-    prefs.identification.catalogs.set(LookupCatalog::Discogs, false);
-    assert_eq!(
-        prefs.metadata_sources()[1].state,
-        SourceAvailability::Off,
-        "with a key, a switch that is off is off"
-    );
-
-    prefs.identification.catalogs.set(LookupCatalog::Discogs, true);
-    prefs.discogs = Some(DiscogsValidation::Rejected);
-    assert_eq!(
-        prefs.metadata_sources()[1].state,
-        SourceAvailability::NotConfigured,
-        "a rejected key is no key: switched on, it needs another"
-    );
+    switch(&mut prefs, DG, OFFICIAL, false);
+    assert_eq!(states(&prefs, BAEIUM)[1], (DG, OFFICIAL, Off));
 }
 
-/// Search Discogs is a switch like any other: the person can move it without
-/// a key. Only the last source still asked is held, since switching it off
-/// would leave nothing to ask.
+/// The person's order puts a source first; a source the build lacks has no
+/// place in it.
+#[test]
+fn the_person_chooses_which_source_is_asked_first() {
+    let mut prefs = Preferences::default();
+    prefs.identification.catalogs.musicbrainz.first = Some(OFFICIAL);
+
+    assert_eq!(prefs.asked_sources(BAE).of(MB), [OFFICIAL, MIRROR]);
+    assert_eq!(prefs.asked_sources(BAE).of(DG), [MIRROR]);
+
+    prefs.identification.catalogs.musicbrainz.first = Some(MIRROR);
+    assert_eq!(prefs.asked_sources(BAEIUM).of(MB), [OFFICIAL]);
+}
+
+/// A stored key means that discogs.com is switched on. A rejected key is no
+/// key: switched on, discogs.com needs another.
+#[test]
+fn a_recorded_key_switches_discogs_com_on() {
+    use SourceAvailability::{NotConfigured, On};
+
+    let mut prefs = Preferences::default();
+    prefs.record_discogs_key(DiscogsValidation::Valid);
+    assert_eq!(states(&prefs, BAE)[3], (DG, OFFICIAL, On));
+
+    prefs.record_discogs_key(DiscogsValidation::Rejected);
+    assert_eq!(states(&prefs, BAE)[3], (DG, OFFICIAL, NotConfigured));
+}
+
+/// A catalog is asked while one of its sources is, and waits for a key only
+/// where none is and one switched on lacks it.
+#[test]
+fn a_catalog_needs_a_key_only_while_no_source_of_it_is_asked() {
+    use SourceAvailability::{NotConfigured, Off, On};
+
+    let discogs = |prefs: &Preferences| prefs.catalog_availability(BAE)[1].state;
+    let mut prefs = Preferences::default();
+    switch(&mut prefs, DG, OFFICIAL, true);
+    assert_eq!(discogs(&prefs), On, "the mirror answers");
+
+    switch(&mut prefs, DG, MIRROR, false);
+    assert_eq!(discogs(&prefs), NotConfigured);
+
+    switch(&mut prefs, DG, OFFICIAL, false);
+    assert_eq!(discogs(&prefs), Off);
+}
+
+/// A switch moves unless its source is the only one still asked, since
+/// switching it off would leave nothing to ask. A source without its key is
+/// not asked, and its switch moves.
 #[test]
 fn a_switch_can_change_unless_it_is_the_last_source_asked() {
-    use bae_catalogs::catalog::LookupCatalog;
-
-    let mut prefs = Preferences::default();
     let can_change = |prefs: &Preferences| {
-        crate::lookup_catalog_settings(&prefs.metadata_sources())
+        crate::lookup_catalog_settings(&prefs.metadata_sources(BAEIUM))
             .into_iter()
             .map(|setting| (setting.availability.catalog, setting.can_change))
             .collect::<Vec<_>>()
     };
-    assert_eq!(
-        can_change(&prefs),
-        vec![(LookupCatalog::MusicBrainz, false), (LookupCatalog::Discogs, true)],
-        "without a key MusicBrainz is the only source asked, and Discogs still moves"
-    );
+    let mut prefs = Preferences::default();
+    assert_eq!(can_change(&prefs), [(MB, false), (DG, true)]);
 
-    prefs.discogs = Some(DiscogsValidation::Valid);
-    assert_eq!(
-        can_change(&prefs),
-        vec![(LookupCatalog::MusicBrainz, true), (LookupCatalog::Discogs, true)]
-    );
+    prefs.record_discogs_key(DiscogsValidation::Valid);
+    assert_eq!(can_change(&prefs), [(MB, true), (DG, true)]);
 }
 
 /// A library asks no source once every source is switched off or lacks what it
-/// needs: MusicBrainz off and Discogs without a key.
+/// needs.
 #[test]
 fn a_library_with_every_source_off_or_unreachable_asks_none() {
     use crate::asks_a_source;
-    use bae_catalogs::catalog::LookupCatalog;
 
+    let asks = |prefs: &Preferences| asks_a_source(&prefs.catalog_availability(BAEIUM));
     let mut prefs = Preferences::default();
-    assert!(asks_a_source(&prefs.metadata_sources()), "a fresh library asks MusicBrainz");
+    assert!(asks(&prefs), "a fresh library asks MusicBrainz");
 
-    prefs.identification.catalogs.set(LookupCatalog::MusicBrainz, false);
-    assert!(!asks_a_source(&prefs.metadata_sources()), "Discogs has no key to be asked with");
+    switch(&mut prefs, MB, OFFICIAL, false);
+    assert!(!asks(&prefs), "discogs.com has no key to be asked with");
 
-    prefs.discogs = Some(DiscogsValidation::Valid);
-    assert!(asks_a_source(&prefs.metadata_sources()), "a key lets Discogs be asked");
-}
-
-/// The rule that decides both the refusal and the greyed-out switch: switching
-/// off the only source still being asked would leave nothing to ask.
-#[test]
-fn the_only_asked_source_is_the_one_that_cannot_be_switched_off() {
-    use crate::is_the_only_asked_source;
-    use bae_catalogs::catalog::LookupCatalog;
-
-    let mut prefs = Preferences::default();
-    let sources = prefs.metadata_sources();
-    assert!(is_the_only_asked_source(&sources, LookupCatalog::MusicBrainz));
-    assert!(
-        !is_the_only_asked_source(&sources, LookupCatalog::Discogs),
-        "a source nothing is asking is not the last one asked"
-    );
-
-    prefs.discogs = Some(DiscogsValidation::Valid);
-    let sources = prefs.metadata_sources();
-    for catalog in LookupCatalog::ALL {
-        assert!(
-            !is_the_only_asked_source(&sources, catalog),
-            "with both asked, neither is the last"
-        );
-    }
+    prefs.record_discogs_key(DiscogsValidation::Valid);
+    assert!(asks(&prefs), "a key lets discogs.com be asked");
 }
 
 /// `is_usable` is the single source of truth for whether Discogs can be a

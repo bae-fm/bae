@@ -132,12 +132,29 @@ forward! { BridgeSettings: save this => {
         Ok(this.library.preferences().set_import_destination(destination.into_core()).await?)
     }
 
-    /// Ask, or stop asking, one metadata source. Refused when it would leave
+    /// Switch one source of a catalog on or off. Refused when it would leave
     /// nothing to ask — the error carries the sentence to show.
-    fn set_metadata_source_enabled(source: bae_bridge_shared::BridgeLookupCatalog, enabled: bool) -> () {
+    fn set_metadata_source_enabled(
+        source: bae_bridge_shared::BridgeLookupCatalog,
+        service: crate::types::BridgeCatalogService,
+        enabled: bool
+    ) -> () {
         Ok(this
             .services
-            .set_metadata_source_enabled(source.into_core(), enabled)
+            .set_metadata_source_enabled(source.into_core(), service.into_core(), enabled)
+            .await?)
+    }
+
+    /// Ask `service` first of a catalog's sources. What starts after this
+    /// follows the new order.
+    fn set_metadata_source_first(
+        source: bae_bridge_shared::BridgeLookupCatalog,
+        service: crate::types::BridgeCatalogService
+    ) -> () {
+        Ok(this
+            .library
+            .preferences()
+            .set_metadata_source_first(source.into_core(), service.into_core())
             .await?)
     }
 

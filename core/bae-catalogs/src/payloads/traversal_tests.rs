@@ -137,11 +137,8 @@ async fn failed_canonical_group_is_not_requested_again_through_another_alias() {
         release_json("mb-release", Some("shared-group"), &[]),
     );
     let discogs = server.fakes.discogs_client("fixture-token");
-    let payloads = server
-        .providers
+    let payloads = crate::fake_catalogs::official_session(&server.providers, Some(discogs))
         .fetch_payloads(
-            Some(&discogs),
-            &LookupCatalog::ALL,
             &LookupRef::new(LookupCatalog::Discogs, "910001"),
             ReadDepth::Complete,
             CallClass::REQUESTED,
@@ -198,19 +195,15 @@ async fn cyclic_release_and_album_links_fetch_each_document_once() {
     let server = ProviderServer::start(linked_pair_answers()).await;
     let discogs = server.fakes.discogs_client("fixture-token");
     let selected = LookupRef::new(LookupCatalog::MusicBrainz, "cycle-release");
-    let payloads = tokio::time::timeout(
-        HANG_GUARD,
-        server.providers.fetch_payloads(
-            Some(&discogs),
-            &LookupCatalog::ALL,
-            &selected,
-            ReadDepth::Complete,
-            CallClass::REQUESTED,
-        ),
-    )
-    .await
-    .unwrap()
-    .unwrap();
+    let payloads =
+        tokio::time::timeout(
+            HANG_GUARD,
+            crate::fake_catalogs::official_session(&server.providers, Some(discogs))
+                .fetch_payloads(&selected, ReadDepth::Complete, CallClass::REQUESTED),
+        )
+        .await
+        .unwrap()
+        .unwrap();
 
     assert_eq!(
         server.requests(),
@@ -248,32 +241,14 @@ async fn cyclic_release_and_album_links_fetch_each_document_once() {
 async fn a_linked_release_is_read_from_what_fetching_its_namer_fetched() {
     let server = ProviderServer::start(linked_pair_answers()).await;
     let discogs = server.fakes.discogs_client("fixture-token");
+    let session = crate::fake_catalogs::official_session(&server.providers, Some(discogs));
     let namer = LookupRef::new(LookupCatalog::MusicBrainz, "cycle-release");
-    server
-        .providers
-        .fetch_payloads(
-            Some(&discogs),
-            &LookupCatalog::ALL,
-            &namer,
-            ReadDepth::Complete,
-            CallClass::REQUESTED,
-        )
-        .await
-        .unwrap();
+    session.fetch_payloads(&namer, ReadDepth::Complete, CallClass::REQUESTED).await.unwrap();
     let asked = server.requests();
 
     let named = LookupRef::new(LookupCatalog::Discogs, "920001");
-    let twin = server
-        .providers
-        .fetch_payloads(
-            Some(&discogs),
-            &LookupCatalog::ALL,
-            &named,
-            ReadDepth::Complete,
-            CallClass::REQUESTED,
-        )
-        .await
-        .unwrap();
+    let twin =
+        session.fetch_payloads(&named, ReadDepth::Complete, CallClass::REQUESTED).await.unwrap();
     let mut with_addresses = asked;
     with_addresses.insert(BOTH_ADDRESSES.into(), 1);
     assert_eq!(server.requests(), with_addresses, "the twin's read asks by its addresses alone");
@@ -295,11 +270,8 @@ fn stored_keys(payloads: &ReleasePayloads) -> Vec<DocumentKey> {
 async fn discogs_920001_read_in_full(answers: HashMap<String, (u16, String)>) -> SourceRelease {
     let server = ProviderServer::start(answers).await;
     let discogs = server.fakes.discogs_client("fixture-token");
-    server
-        .providers
+    crate::fake_catalogs::official_session(&server.providers, Some(discogs))
         .fetch_payloads(
-            Some(&discogs),
-            &LookupCatalog::ALL,
             &LookupRef::new(LookupCatalog::Discogs, "920001"),
             ReadDepth::Complete,
             CallClass::REQUESTED,
@@ -372,11 +344,8 @@ async fn a_complete_read_of_a_discogs_release_asks_about_no_other_release_s_addr
     );
     let server = ProviderServer::start(answers).await;
     let discogs = server.fakes.discogs_client("fixture-token");
-    let payloads = server
-        .providers
+    let payloads = crate::fake_catalogs::official_session(&server.providers, Some(discogs))
         .fetch_payloads(
-            Some(&discogs),
-            &LookupCatalog::ALL,
             &LookupRef::new(LookupCatalog::Discogs, "920001"),
             ReadDepth::Complete,
             CallClass::REQUESTED,
@@ -405,11 +374,8 @@ async fn a_complete_read_of_a_discogs_release_asks_about_no_other_release_s_addr
 async fn a_complete_read_of_a_discogs_release_asks_about_both_addresses_at_once() {
     let server = ProviderServer::start(linked_pair_answers()).await;
     let discogs = server.fakes.discogs_client("fixture-token");
-    let payloads = server
-        .providers
+    let payloads = crate::fake_catalogs::official_session(&server.providers, Some(discogs))
         .fetch_payloads(
-            Some(&discogs),
-            &LookupCatalog::ALL,
             &LookupRef::new(LookupCatalog::Discogs, "920001"),
             ReadDepth::Complete,
             CallClass::REQUESTED,
@@ -471,11 +437,8 @@ async fn an_address_musicbrainz_does_not_know_is_absent_beside_one_it_does() {
     let release = release_json("cycle-release", None, &["https://www.discogs.com/release/920001"]);
     server.fakes.seed_musicbrainz_release("cycle-release", release);
     let discogs = server.fakes.discogs_client("fixture-token");
-    let payloads = server
-        .providers
+    let payloads = crate::fake_catalogs::official_session(&server.providers, Some(discogs))
         .fetch_payloads(
-            Some(&discogs),
-            &LookupCatalog::ALL,
             &LookupRef::new(LookupCatalog::Discogs, "920001"),
             ReadDepth::Complete,
             CallClass::REQUESTED,
@@ -513,11 +476,8 @@ async fn a_failed_lookup_by_both_addresses_fails_both() {
     );
     let server = ProviderServer::start(answers).await;
     let discogs = server.fakes.discogs_client("fixture-token");
-    let payloads = server
-        .providers
+    let payloads = crate::fake_catalogs::official_session(&server.providers, Some(discogs))
         .fetch_payloads(
-            Some(&discogs),
-            &LookupCatalog::ALL,
             &LookupRef::new(LookupCatalog::Discogs, "920001"),
             ReadDepth::Complete,
             CallClass::REQUESTED,
@@ -567,15 +527,8 @@ async fn an_identification_read_of_a_discogs_release_asks_musicbrainz_nothing() 
     let server = ProviderServer::start(linked_pair_answers()).await;
     let discogs = server.fakes.discogs_client("fixture-token");
     let selected = LookupRef::new(LookupCatalog::Discogs, "920001");
-    let payloads = server
-        .providers
-        .fetch_payloads(
-            Some(&discogs),
-            &LookupCatalog::ALL,
-            &selected,
-            ReadDepth::Identification,
-            CallClass::REQUESTED,
-        )
+    let payloads = crate::fake_catalogs::official_session(&server.providers, Some(discogs))
+        .fetch_payloads(&selected, ReadDepth::Identification, CallClass::REQUESTED)
         .await
         .unwrap();
 
@@ -647,15 +600,8 @@ async fn an_identification_read_of_a_musicbrainz_release_reads_what_its_statemen
     let selected = LookupRef::new(LookupCatalog::MusicBrainz, "cycle-release");
     let server = ProviderServer::start(statement_answers()).await;
     let discogs = server.fakes.discogs_client("fixture-token");
-    let identification = server
-        .providers
-        .fetch_payloads(
-            Some(&discogs),
-            &LookupCatalog::ALL,
-            &selected,
-            ReadDepth::Identification,
-            CallClass::REQUESTED,
-        )
+    let identification = crate::fake_catalogs::official_session(&server.providers, Some(discogs))
+        .fetch_payloads(&selected, ReadDepth::Identification, CallClass::REQUESTED)
         .await
         .unwrap();
 
@@ -681,17 +627,11 @@ async fn an_identification_read_of_a_musicbrainz_release_reads_what_its_statemen
 
     let complete_server = ProviderServer::start(statement_answers()).await;
     let complete_discogs = complete_server.fakes.discogs_client("fixture-token");
-    let complete = complete_server
-        .providers
-        .fetch_payloads(
-            Some(&complete_discogs),
-            &LookupCatalog::ALL,
-            &selected,
-            ReadDepth::Complete,
-            CallClass::REQUESTED,
-        )
-        .await
-        .unwrap();
+    let complete =
+        crate::fake_catalogs::official_session(&complete_server.providers, Some(complete_discogs))
+            .fetch_payloads(&selected, ReadDepth::Complete, CallClass::REQUESTED)
+            .await
+            .unwrap();
     assert!(complete.unfetched.is_empty(), "{:?}", complete.unfetched);
     let identified = identification.extract().unwrap();
     let completed = complete.extract().unwrap();
@@ -719,9 +659,8 @@ async fn a_read_from_a_disc_id_answer_asks_for_no_release() {
     );
     let server = ProviderServer::start(answers).await;
     let discogs = server.fakes.discogs_client("fixture-token");
-    let read = server
-        .providers
-        .read_disc_id_release(Some(&discogs), &LookupCatalog::ALL, &answered, CallClass::REQUESTED)
+    let read = crate::fake_catalogs::official_session(&server.providers, Some(discogs))
+        .read_disc_id_release(&answered, CallClass::REQUESTED)
         .await
         .unwrap();
 
@@ -756,19 +695,13 @@ async fn a_read_from_a_disc_id_answer_asks_for_no_release() {
 
     let complete_server = ProviderServer::start(statement_answers()).await;
     let complete_discogs = complete_server.fakes.discogs_client("fixture-token");
-    let complete = complete_server
-        .providers
-        .fetch_payloads(
-            Some(&complete_discogs),
-            &LookupCatalog::ALL,
-            answered.release(),
-            ReadDepth::Complete,
-            CallClass::REQUESTED,
-        )
-        .await
-        .unwrap()
-        .extract()
-        .unwrap();
+    let complete =
+        crate::fake_catalogs::official_session(&complete_server.providers, Some(complete_discogs))
+            .fetch_payloads(answered.release(), ReadDepth::Complete, CallClass::REQUESTED)
+            .await
+            .unwrap()
+            .extract()
+            .unwrap();
     assert_eq!(stored.album_links(), complete.album_links());
     assert_eq!(stored.links(), complete.links());
 }
@@ -797,15 +730,8 @@ async fn ambiguous_master_backlinks_do_not_fetch_or_claim_either_album() {
     server.fakes.seed_discogs_master("930002", serde_json::json!({"id":930002}).to_string());
     let discogs = server.fakes.discogs_client("fixture-token");
     let selected = LookupRef::new(LookupCatalog::Discogs, "930001");
-    let payloads = server
-        .providers
-        .fetch_payloads(
-            Some(&discogs),
-            &LookupCatalog::ALL,
-            &selected,
-            ReadDepth::Complete,
-            CallClass::REQUESTED,
-        )
+    let payloads = crate::fake_catalogs::official_session(&server.providers, Some(discogs))
+        .fetch_payloads(&selected, ReadDepth::Complete, CallClass::REQUESTED)
         .await
         .unwrap();
 
@@ -836,15 +762,8 @@ async fn a_malformed_optional_group_is_skipped() {
         ("/ws/2/release-group/optional-shape-group".into(), (200, "{}".into())),
     ]))
     .await;
-    let fetched = server
-        .providers
-        .fetch_payloads(
-            None,
-            &LookupCatalog::ALL,
-            &selected,
-            ReadDepth::Complete,
-            CallClass::REQUESTED,
-        )
+    let fetched = crate::fake_catalogs::official_session(&server.providers, None)
+        .fetch_payloads(&selected, ReadDepth::Complete, CallClass::REQUESTED)
         .await
         .unwrap();
     assert!(fetched.supporting.is_empty());
@@ -880,11 +799,8 @@ async fn a_malformed_reverse_alias_is_skipped() {
         .seed_discogs_page_lookup(&[(DiscogsPage::Release("940001".into()), Some("mb-alias"))]);
     server.fakes.seed_musicbrainz_release("mb-alias", "{}".into());
     let discogs = server.fakes.discogs_client("fixture-token");
-    let fetched = server
-        .providers
+    let fetched = crate::fake_catalogs::official_session(&server.providers, Some(discogs))
         .fetch_payloads(
-            Some(&discogs),
-            &LookupCatalog::ALL,
             &LookupRef::new(LookupCatalog::Discogs, "940001"),
             ReadDepth::Complete,
             CallClass::REQUESTED,
@@ -904,15 +820,8 @@ async fn a_malformed_required_anchor_is_rejected() {
         (200, "{}".into()),
     )]))
     .await;
-    assert!(server
-        .providers
-        .fetch_payloads(
-            None,
-            &LookupCatalog::ALL,
-            &selected,
-            ReadDepth::Complete,
-            CallClass::REQUESTED
-        )
+    assert!(crate::fake_catalogs::official_session(&server.providers, None)
+        .fetch_payloads(&selected, ReadDepth::Complete, CallClass::REQUESTED)
         .await
         .is_err());
     assert_eq!(
@@ -936,10 +845,8 @@ async fn a_master_backlink_is_followed() {
     ]);
     fakes.seed_musicbrainz_release_group("album-group", linked_release_group());
     let client = fakes.discogs_client("test-token");
-    let fetched = providers
+    let fetched = crate::fake_catalogs::official_session(&providers, Some(client))
         .fetch_payloads(
-            Some(&client),
-            &LookupCatalog::ALL,
             &LookupRef::new(LookupCatalog::Discogs, "7811"),
             ReadDepth::Complete,
             CallClass::REQUESTED,

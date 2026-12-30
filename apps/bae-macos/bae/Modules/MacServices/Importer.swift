@@ -681,9 +681,9 @@ extension Importer {
         try await operations.setIdentifyAutomatically(enabled)
     }
 
-    /// Ask, or stop asking, one metadata source — the same write behind the
-    /// Find online header's checkboxes and the Settings ones. Throws when core
-    /// refuses, which is when it would leave nothing to ask.
+    /// Switch a catalog's own service on or off, as its switch in Settings
+    /// does. Throws when core refuses, which is when it would leave nothing to
+    /// ask.
     @MainActor
     public func setMetadataSourceEnabled(
         _ source: BridgeLookupCatalog,

@@ -16,10 +16,21 @@ enum BoardConfig {
         importWhenIdentified: false,
         importDestination: .cloud,
         lookupCatalogs: [
-            BridgeLookupCatalogSetting(catalog: .musicBrainz, availability: .on, canChange: true),
-            BridgeLookupCatalogSetting(catalog: .discogs, availability: .on, canChange: true),
+            BridgeLookupCatalogSetting(
+                catalog: .musicBrainz,
+                service: .official,
+                availability: .on,
+                canChange: true
+            ),
+            BridgeLookupCatalogSetting(
+                catalog: .discogs,
+                service: .official,
+                availability: .on,
+                canChange: true
+            ),
         ],
         hasSourceToSearch: true,
+        discogsKeyNeeded: false,
         showRemainingTime: false,
         libraryFullWidth: false,
         albumHeadDetail: .less,
@@ -34,8 +45,7 @@ enum BoardConfig {
             username: "",
             network: .thisMachine
         ),
-        discogsTokenStatus: .notConfigured,
-        discogsUsable: false
+        discogsTokenStatus: .notConfigured
     )
 
     /// How the library saves as the boards show it.

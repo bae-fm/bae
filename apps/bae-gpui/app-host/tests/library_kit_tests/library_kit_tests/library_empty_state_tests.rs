@@ -133,7 +133,7 @@ fn add_discogs_key_opens_the_key_settings(cx: &mut TestAppContext) {
 fn a_usable_discogs_takes_the_key_button_away(cx: &mut TestAppContext) {
     let mut shown = nothing_imported(cx);
     shown.config.update(cx, |config, cx| {
-        config.discogs_usable = true;
+        config.discogs_key_needed = false;
         cx.notify();
     });
     shown.window.visual.run_until_parked();
@@ -158,7 +158,7 @@ fn a_config_change_draws_nothing_without_buttons(cx: &mut TestAppContext) {
     let shown = Shown::open(LibraryBrowserMode::Composers, browse, cx);
     shown.work.take();
     shown.config.update(cx, |config, cx| {
-        config.discogs_usable = true;
+        config.discogs_key_needed = false;
         cx.notify();
     });
     cx.run_until_parked();

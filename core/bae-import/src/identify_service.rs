@@ -7,6 +7,7 @@ use crate::extraction::{ExtractionWatch, SignalsSnapshot};
 use crate::{CandidateRuntime, CandidateWork, IdentifyRunId, ImportEvent, ImportEventBus};
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::rate_limiter::CallClass;
+use bae_catalogs::sources::AskedSources;
 use bae_catalogs::InternalFailure;
 use bae_identify::signals::ArtworkScan;
 use bae_identify::state::{step, Effect, IdentifyEvent, IdentifyState, TitleSearch};
@@ -32,16 +33,6 @@ fn emit_step(tx: &mpsc::UnboundedSender<IdentifyEvent>, event: IdentifyEvent) {
     }
 }
 
-/// The providers a run asks: every source this library has switched on and can
-/// reach. A projection of `metadata_sources()`, read once when the run starts,
-/// so a key added or a source switched on since joins the next run rather than
-/// this one.
-async fn run_providers(store: &bae_store::Store) -> Result<Vec<LookupCatalog>, bae_store::DbError> {
-    Ok(bae_preferences::asked_sources(
-        &bae_preferences::preferences(store).await?.metadata_sources(),
-    ))
-}
-
 /// Thread-safe handle to the running identify service.
 #[derive(Clone)]
 pub struct IdentifyService {
@@ -49,8 +40,6 @@ pub struct IdentifyService {
 }
 
 struct IdentifyServiceInner {
-    /// The library's store: the sources it asks.
-    store: bae_store::Store,
     /// Import's tables: what release groups were read to be.
     tables: crate::tables::ImportTables,
     /// The catalogs a run's lookups ask.
@@ -100,7 +89,6 @@ impl IdentifyService {
     /// records into, which ends a
     /// removed or rebound candidate's run in the send that says so.
     pub fn new(
-        store: bae_store::Store,
         tables: crate::tables::ImportTables,
         catalogs: crate::CatalogSessions,
         release_reads: crate::ReleaseReads,
@@ -111,7 +99,6 @@ impl IdentifyService {
     ) -> IdentifyService {
         let inner = Arc::new(IdentifyServiceInner {
             tables,
-            store,
             catalogs,
             release_reads,
             tasks,
@@ -173,9 +160,13 @@ impl IdentifyService {
         title_search: Option<TitleSearch>,
         snapshots: ExtractionWatch,
     ) -> Result<bool, bae_store::DbError> {
+        // The switches and the order are taken once, here: a key added or a
+        // source switched on since joins the next run rather than this one.
         // Read before the prior run is cancelled, so nothing comes between
         // the cancel and the start.
-        let providers = run_providers(&self.inner.store).await?;
+        let sources = self.inner.catalogs.asked_now().await?;
+        let providers = sources.catalogs();
+        let next_sources = sources.catalogs_with_a_next_source();
         // A restart (the user re-selects after a scan refresh, or changes what
         // the run asks about) supersedes the prior run — a candidate is
         // identified once at a time, and a run of it replaces the check of its
@@ -208,7 +199,9 @@ impl IdentifyService {
                         subject,
                         generation,
                         class,
+                        sources,
                         providers,
+                        next_sources,
                         choices,
                         title_search,
                         token,
@@ -297,7 +290,10 @@ async fn run_driver(
     // superseded cannot deregister its successor.
     generation: u64,
     class: CallClass,
+    // The sources as the run took them when it started.
+    sources: AskedSources,
     providers: Vec<LookupCatalog>,
+    next_sources: Vec<LookupCatalog>,
     choices: LookupChoices,
     title_search: Option<TitleSearch>,
     token: CancellationToken,
@@ -307,7 +303,7 @@ async fn run_driver(
     // The work the run's lookups are part of, which tells its wait on
     // MusicBrainz from every other's.
     let (class, work) = class.in_work(|| inner.catalogs.new_work());
-    let driver = Driver { inner, run, key, subject, class, event_tx, token };
+    let driver = Driver { inner, run, key, subject, class, sources, event_tx, token };
     let mut standing = RunStanding::NotStarted;
     let mut waiting_on_musicbrainz = false;
 
@@ -315,7 +311,7 @@ async fn run_driver(
     // The run's first step is its start, ahead of anything the extraction has
     // already said: a snapshot taken in `Idle` leaves the run there, which is
     // what a cancelled run looks like.
-    let mut start = Some(IdentifyEvent::Started { providers, choices, title_search });
+    let mut start = Some(IdentifyEvent::Started { providers, next_sources, choices, title_search });
     // Whether the extraction is still going. Its sender goes with it, and
     // once that is gone its last snapshot has been read: there is nothing
     // further to wait on there, only the lookups it started.
@@ -411,6 +407,8 @@ struct Driver {
     key: crate::CandidateKey,
     subject: RunSubject,
     class: CallClass,
+    /// The sources as the run took them when it started.
+    sources: AskedSources,
     /// Where the effects' answers come back to the driver loop.
     event_tx: mpsc::UnboundedSender<IdentifyEvent>,
     token: CancellationToken,
@@ -465,9 +463,11 @@ impl Driver {
             state: state.clone(),
         });
 
+        let from = state.asks_from();
         for effect in effects {
             dispatch_effect(
                 self.inner.clone(),
+                crate::RunSources { asked: self.sources.clone(), from },
                 effect,
                 self.class,
                 self.event_tx.clone(),

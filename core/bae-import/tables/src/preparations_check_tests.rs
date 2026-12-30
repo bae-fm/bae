@@ -61,7 +61,7 @@ async fn an_earlier_draft_leaves_out_an_artist_the_library_no_longer_holds() {
                         provenance: Some(release_pick("rel-1")),
                         cover: None,
                     },
-                    cover: None,
+                    covers: Vec::new(),
                 }),
                 releases: Vec::new(),
                 pictures: AnswerPictures::Unread,
@@ -104,7 +104,7 @@ fn picking_rel_1(
                 provenance: Some(release_pick("rel-1")),
                 cover: None,
             },
-            cover,
+            covers: cover.into_iter().map(Into::into).collect(),
         }),
         releases: Vec::new(),
         pictures,
@@ -233,7 +233,11 @@ async fn a_cover_retried_before_its_check_ended_may_still_import() {
         &std::io::Error::other("no answer"),
     );
     tables
-        .end_pick_cover_fetch(&hash, &fetch.fetch_id, crate::PickCoverFetched::Failed(failed))
+        .end_pick_cover_fetch(
+            &hash,
+            &fetch.fetch_id,
+            crate::PickCoverFetched::Failed { error: failed, catalog: None },
+        )
         .await
         .unwrap();
     tables
@@ -254,4 +258,99 @@ async fn a_cover_retried_before_its_check_ended_may_still_import() {
     let pick = tables.load_pick_cover(&hash).await.unwrap().expect("the cover is still to fetch");
     assert!(!pick.unchecked);
     assert_eq!(pick.state, crate::PickCoverState::ToFetch { import_asked: false, retried: false });
+}
+
+/// A picture a catalog offers at `url`.
+fn offered_at(url: &str) -> bae_catalogs::remote_image::RemoteCover {
+    bae_catalogs::remote_image::RemoteCover {
+        image: bae_catalogs::remote_image::RemoteImageSet::original(url.to_owned()),
+        label: bae_catalogs::remote_image::CoverLabel::Lead { release_group: false },
+        source: bae_catalogs::remote_image::CoverService::MusicBrainz,
+        standing: bae_catalogs::remote_image::CoverStanding::Unstated,
+    }
+}
+
+/// End the fetch of the pick's cover with the picture of `cover`, a later one
+/// of its covers than the first.
+async fn end_fetch_with(
+    tables: &crate::ImportTables,
+    hash: &str,
+    cover: &bae_catalogs::remote_image::RemoteCover,
+) {
+    let fetch = tables.load_pick_cover(hash).await.unwrap().expect("a cover is to fetch");
+    let picture = bae_import_base::cover_art::PreparedCover::Remote {
+        image: cover.image.clone(),
+        source: bae_catalogs::catalog::Catalog::MusicBrainz,
+        fetched: bae_catalogs::remote_image::RemoteImage {
+            bytes: vec![1, 2, 3],
+            content_type: bae_util::content_type::ContentType::Jpeg,
+        },
+        fetch_id: Some(fetch.fetch_id.clone()),
+    };
+    tables
+        .end_pick_cover_fetch(hash, &fetch.fetch_id, crate::PickCoverFetched::Image(picture))
+        .await
+        .unwrap();
+}
+
+/// A check compares the covers its answer offers with those of the answer it
+/// is owed for, and not with the draft's, which came from a later one of them:
+/// the cover, the revision and the fetches stay as they are.
+#[tokio::test]
+async fn a_check_of_the_same_covers_leaves_the_fetched_one_alone() {
+    let (own, album) = (offered_at("https://img/own"), offered_at("https://img/album"));
+    let answer = |hash: &str, pictures| {
+        let mut row = picking_rel_1(hash, None, pictures);
+        row.pick.as_mut().expect("a pick").covers = vec![own.clone().into(), album.clone().into()];
+        row
+    };
+    let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
+    fetched(&db, "rel-1").await;
+    let (_, hash) = stored_pane_candidate(&db).await;
+    let tables = crate::ImportTables::new(db.clone());
+    assert!(tables
+        .store_verdict(&answer(&hash, AnswerPictures::Unread), &coven::UuidIds)
+        .await
+        .unwrap());
+    end_fetch_with(&tables, &hash, &album).await;
+    let before =
+        crate::preparations::stored_preparation(&tables, &hash).await.unwrap().expect("stored");
+
+    let owed = tables.load_picture_check(&hash).await.unwrap().expect("a check is owed");
+    let check = answer(&hash, AnswerPictures::Check { check_id: owed.check_id });
+    tables
+        .store_check_verdict(&check, &pane_candidate_key(), &coven::UuidIds)
+        .await
+        .unwrap()
+        .expect("the check lands");
+
+    let after =
+        crate::preparations::stored_preparation(&tables, &hash).await.unwrap().expect("stored");
+    assert_eq!(after.metadata, before.metadata);
+    assert_eq!(after.metadata_revision, before.metadata_revision);
+    assert_eq!(tables.load_pick_cover(&hash).await.unwrap(), None);
+}
+
+/// A person picks a cover while the pick's fetch runs, and the fetch puts the
+/// picture of a later one of the pick's covers in the draft first: the person
+/// read the cover of that fetch, so their pick replaces it.
+#[tokio::test]
+async fn a_cover_picked_while_the_fetch_runs_replaces_what_the_fetch_brought() {
+    let (own, album) = (offered_at("https://img/own"), offered_at("https://img/album"));
+    let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
+    fetched(&db, "rel-1").await;
+    let (_, hash) = stored_pane_candidate(&db).await;
+    let tables = crate::ImportTables::new(db.clone());
+    let mut row = picking_rel_1(&hash, None, AnswerPictures::Read);
+    row.pick.as_mut().expect("a pick").covers = vec![own.into(), album.clone().into()];
+    assert!(tables.store_verdict(&row, &coven::UuidIds).await.unwrap());
+    let read = cover_as_read(&tables, &hash).await;
+
+    end_fetch_with(&tables, &hash, &album).await;
+    let persons = bae_import_base::cover_art::PreparedCover::Local("cover.jpg".to_string());
+    tables.set_prepared_cover(&pane_candidate_key(), &read, &persons).await.unwrap();
+
+    let stored =
+        crate::preparations::stored_preparation(&tables, &hash).await.unwrap().expect("stored");
+    assert_eq!(stored.metadata.cover, Some(persons));
 }

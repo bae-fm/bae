@@ -4,6 +4,7 @@
 #[cfg(any(test, feature = "test-utils"))]
 use bae_app_dir::default_transfer_concurrency;
 use bae_app_dir::usize_bound;
+use bae_catalogs::sources::{AskedSources, BuildSources};
 use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use serde::{Deserialize, Serialize};
 use std::num::NonZeroU32;
@@ -21,10 +22,10 @@ mod server;
 mod setters;
 
 pub use catalog_availability::{
-    asked_sources, asks_a_source, is_the_only_asked_source, metadata_sources, CatalogAvailability,
-    SourceAvailability,
+    asked_sources, asks_a_source, catalog_availability, is_the_only_asked_source, metadata_sources,
+    CatalogAvailability, ServiceAvailability, SourceAvailability,
 };
-pub use identification::{IdentificationPreferences, LookupCatalogPreferences};
+pub use identification::{CatalogChoices, IdentificationPreferences, LookupCatalogPreferences};
 pub use import_destination::ImportDestination;
 pub use name_pattern::{NamePattern, NamePatternError, NamePiece};
 pub use presentation::{lookup_catalog_settings, LookupCatalogSetting};
@@ -32,7 +33,8 @@ pub use presentation::{lookup_catalog_settings, LookupCatalogSetting};
 pub use row::{fail_preferences_writes_for_test, plant_unknown_replay_gain_mode_for_test};
 pub use row::{preferences, save_settings, subscribe_preferences, PreferencesRow};
 pub use row::{
-    stored_codec, stored_filename_pattern, stored_folder_pattern, stored_subsonic_network,
+    stored_catalog_choices, stored_codec, stored_filename_pattern, stored_folder_pattern,
+    stored_subsonic_network,
 };
 pub use save::{
     Numerals, SaveBitDepth, SaveCodec, SaveExtras, SaveFilenamePattern, SaveFilenameValue,
@@ -213,10 +215,28 @@ impl DiscogsTokenStatus {
 }
 
 impl Preferences {
-    /// Which metadata sources this library asks: [`metadata_sources`] of these
-    /// preferences.
-    pub fn metadata_sources(&self) -> Vec<CatalogAvailability> {
-        metadata_sources(self.identification.catalogs, self.discogs)
+    /// Which sources this library asks in a build with `build`'s sources:
+    /// [`metadata_sources`] of these preferences.
+    pub fn metadata_sources(&self, build: BuildSources) -> Vec<ServiceAvailability> {
+        metadata_sources(&self.identification.catalogs, build, self.discogs)
+    }
+
+    /// Whether this library asks each catalog: [`catalog_availability`] of
+    /// [`Self::metadata_sources`].
+    pub fn catalog_availability(&self, build: BuildSources) -> Vec<CatalogAvailability> {
+        catalog_availability(&self.metadata_sources(build))
+    }
+
+    /// The sources a lookup of this library asks, each catalog's in order.
+    pub fn asked_sources(&self, build: BuildSources) -> AskedSources {
+        asked_sources(&self.metadata_sources(build))
+    }
+
+    /// Record the state of a stored Discogs key, which switches discogs.com
+    /// on: the row holds no key's state without that switch.
+    pub fn record_discogs_key(&mut self, validation: DiscogsValidation) {
+        self.discogs = Some(validation);
+        self.identification.catalogs.discogs.official = Some(true);
     }
 }
 

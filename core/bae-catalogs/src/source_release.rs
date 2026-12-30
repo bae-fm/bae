@@ -13,9 +13,10 @@ use crate::album_links::AlbumLinks;
 use crate::catalog::{Catalog, LookupCatalog};
 use crate::credits::ArtistCredit;
 use crate::medium_coverage::MediumCoverage;
+use crate::musicbrainz::DiscogsPage;
 use crate::records::{LookupRef, MetadataRef, ReleaseRecord};
 use crate::release_metadata::ReleaseMetadata;
-use crate::remote_image::RemoteCover;
+use crate::remote_image::{CoverEntry, RemoteCover};
 use crate::search::{ImportSearchReleaseDetail, SourceFailure};
 use crate::{CatalogError, LookupFailure};
 use bae_types::pressing::Pressing;
@@ -142,10 +143,10 @@ impl Shortfall {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReleaseCovers {
     /// This pressing's own artwork, whichever catalog printed it.
-    pub release: Vec<RemoteCover>,
+    pub release: Vec<CoverEntry>,
     /// The album's artwork, which is some release of the album's and may not
     /// be this one.
-    pub album: Vec<RemoteCover>,
+    pub album: Vec<CoverEntry>,
 }
 
 /// A MusicBrainz release as the Cover Art Archive addresses it.
@@ -518,15 +519,19 @@ impl SourceRelease {
         self.covered_mediums(coverage).flat_map(|medium| medium.entries.iter().cloned()).collect()
     }
 
-    /// Every cover option this one release offers, its pressing's images
-    /// before its album's, each offered once, by
-    /// [`crate::remote_image::offered_covers`].
-    pub(crate) fn covers(&self) -> Vec<RemoteCover> {
-        let mut unique = Vec::new();
-        for cover in self.covers.release.iter().chain(&self.covers.album).cloned() {
-            crate::remote_image::push_unique_cover(&mut unique, cover);
-        }
-        crate::remote_image::offered_covers(unique)
+    /// The one picture a card of this release shows
+    /// ([`crate::remote_image::card_cover`]).
+    pub(crate) fn card_cover(&self) -> Option<RemoteCover> {
+        crate::remote_image::card_cover(self.covers.release.iter().chain(&self.covers.album))
+    }
+
+    /// The Discogs releases and masters whose pictures the release's documents
+    /// do not state, its own before its album's.
+    fn unlisted_discogs_pages(&self) -> impl Iterator<Item = &DiscogsPage> {
+        self.covers.release.iter().chain(&self.covers.album).filter_map(|entry| match entry {
+            CoverEntry::UnlistedDiscogs(page) => Some(page),
+            CoverEntry::Picture(_) => None,
+        })
     }
 
     /// On-demand picker artwork: the Discogs images the release stored, and
@@ -536,8 +541,14 @@ impl SourceRelease {
         &self,
         http: &bae_util::http::Http,
     ) -> Result<Vec<RemoteCover>, CatalogError> {
-        let mut covers = self.covers();
-        covers.retain(|cover| cover.source.catalog() != Catalog::MusicBrainz);
+        let mut covers = Vec::new();
+        for entry in self.covers.release.iter().chain(&self.covers.album) {
+            if let Some(cover) = entry.picture() {
+                if cover.source.catalog() != Catalog::MusicBrainz {
+                    crate::remote_image::push_unique_cover(&mut covers, cover.clone());
+                }
+            }
+        }
         if let Some(archive) = &self.archive_release {
             let mut gallery = crate::remote_image::musicbrainz_gallery(
                 http,
@@ -638,32 +649,53 @@ pub fn catalog_rank(catalog: Catalog) -> usize {
     catalog.rank()
 }
 
-/// The cover options a pick offers, in the order a surface shows them and so
-/// the order the default is the first of.
+/// The covers a pick tries, in the order it tries them.
 ///
 /// A pick claims a primary release and, where it names one, that release on
 /// each other catalog, and it is picked whole — so its artwork is every
 /// claimed release's artwork, not the primary's alone. Every claimed
 /// release's own images come first, the primary's first among them, because
-/// a pressing's own cover is the one this import wants; the albums' images
+/// a pressing's own cover is the one this import wants; each Discogs master's
 /// follow in the same order, each of them being some release of the album's
-/// and possibly not this one. An image reachable twice — the release an
-/// editor cross-linked to the primary also claimed as a partner, two
-/// partners under one master — is offered once.
-pub fn pick_covers(primary: &SourceRelease, partners: &[SourceRelease]) -> Vec<RemoteCover> {
+/// and possibly not this one; and the front of a MusicBrainz release group,
+/// which may hold nothing, is tried only when nothing before it is stated. An
+/// image reachable twice — the release an editor cross-linked to the primary
+/// also claimed as a partner, two partners under one master — is listed once.
+pub fn pick_covers(primary: &SourceRelease, partners: &[SourceRelease]) -> Vec<CoverEntry> {
     let claimed = || std::iter::once(primary).chain(partners);
     let mut covers = Vec::new();
     for release in claimed() {
-        for cover in &release.covers.release {
-            crate::remote_image::push_unique_cover(&mut covers, cover.clone());
+        for entry in &release.covers.release {
+            crate::remote_image::push_unique_entry(&mut covers, entry.clone());
         }
     }
-    for release in claimed() {
-        for cover in &release.covers.album {
-            crate::remote_image::push_unique_cover(&mut covers, cover.clone());
+    let album = || claimed().flat_map(|release| &release.covers.album);
+    for entry in album().filter(|entry| !entry.is_release_group_front()) {
+        crate::remote_image::push_unique_entry(&mut covers, entry.clone());
+    }
+    if !crate::remote_image::states_a_picture(&covers) {
+        for entry in album().filter(|entry| entry.is_release_group_front()) {
+            crate::remote_image::push_unique_entry(&mut covers, entry.clone());
         }
     }
-    crate::remote_image::offered_covers(covers)
+    covers
+}
+
+/// The Discogs releases and masters one pick's releases claim whose pictures
+/// are not stated, each once, which a cover picker asks discogs.com about.
+pub fn unlisted_discogs_pages(
+    primary: &SourceRelease,
+    partners: &[SourceRelease],
+) -> Vec<DiscogsPage> {
+    let mut pages: Vec<DiscogsPage> = Vec::new();
+    for release in std::iter::once(primary).chain(partners) {
+        for page in release.unlisted_discogs_pages() {
+            if !pages.contains(page) {
+                pages.push(page.clone());
+            }
+        }
+    }
+    pages
 }
 
 /// The complete galleries behind [`pick_covers`], for the picker: the same

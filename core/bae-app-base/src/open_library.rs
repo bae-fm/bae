@@ -287,6 +287,18 @@ impl OpenLibrary {
         &self.parts.providers
     }
 
+    /// The catalog sources the app's build has.
+    pub fn build_sources(&self) -> bae_catalogs::sources::BuildSources {
+        #[cfg(desktop)]
+        {
+            self.parts.catalogs.build_sources()
+        }
+        #[cfg(not(desktop))]
+        {
+            self.parts.providers.build_sources()
+        }
+    }
+
     pub fn remote_images(&self) -> &bae_local_cache::images::RemoteImageCache {
         &self.parts.remote_images
     }

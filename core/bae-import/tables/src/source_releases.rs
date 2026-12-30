@@ -17,9 +17,12 @@ use super::import_state::lookup_failure_columns::failure_of;
 use super::*;
 use bae_catalogs::album_links::GroupAlbum;
 use bae_catalogs::catalog::LookupCatalog;
+use bae_catalogs::musicbrainz::DiscogsPage;
 use bae_catalogs::records::{MetadataRef, ReleaseRecord};
 use bae_catalogs::release_metadata::{AlbumMetadata, ReleaseMetadata};
-use bae_catalogs::remote_image::{CoverService, CoverStanding, RemoteCover, RemoteImageSet};
+use bae_catalogs::remote_image::{
+    CoverEntry, CoverService, CoverStanding, RemoteCover, RemoteImageSet,
+};
 use bae_catalogs::source_release::{
     ArchiveRelease, CatalogFacts, DisplayCredit, EntryKind, PartDirection, PerformedWork,
     PreparedRelease, ReleaseCovers, RoleCredit, Shortfall, SourceMedium, SourceRelease, SourceWork,
@@ -201,16 +204,29 @@ fn stored_release_of(
         .collect::<Result<Vec<_>, DbError>>()?;
     let mut covers = ReleaseCovers { release: Vec::new(), album: Vec::new() };
     for stored_cover in stored.covers.covers {
-        let cover = RemoteCover {
-            image: RemoteImageSet::stored(stored_cover.url, stored_cover.copies),
-            label: super::cover_labels::label_of(&stored_cover.label)?,
-            source: cover_service(
-                catalog_column(&stored_cover.source)?,
-                stored_cover.discogs_page.as_deref(),
-            )?,
-            standing: CoverStanding::from_column(&stored_cover.standing).ok_or_else(|| {
-                DbError::unreadable("source_release_cover.standing", &stored_cover.standing)
-            })?,
+        let cover = match (stored_cover.url, stored_cover.label, stored_cover.standing) {
+            (Some(url), Some(label), Some(standing)) => CoverEntry::Picture(RemoteCover {
+                image: RemoteImageSet::stored(url, stored_cover.copies),
+                label: super::cover_labels::label_of(&label)?,
+                source: cover_service(
+                    catalog_column(&stored_cover.source)?,
+                    stored_cover.discogs_page.as_deref(),
+                )?,
+                standing: CoverStanding::from_column(&standing).ok_or_else(|| {
+                    DbError::unreadable("source_release_cover.standing", &standing)
+                })?,
+            }),
+            (None, None, None) => CoverEntry::UnlistedDiscogs(
+                stored_cover.discogs_page.as_deref().and_then(DiscogsPage::of_address).ok_or_else(
+                    || {
+                        DbError::unreadable(
+                            "source_release_cover.discogs_page",
+                            &stored_cover.discogs_page,
+                        )
+                    },
+                )?,
+            ),
+            incomplete => return Err(DbError::unreadable("source_release_cover.url", incomplete)),
         };
         match stored_cover.scope.as_str() {
             "release" => covers.release.push(cover),
@@ -325,9 +341,9 @@ fn prepared(stored: SourceRelease, kept: Vec<GroupAlbum>) -> PreparedRelease {
         reason = "kept finding: keeps the joined albums that are MusicBrainz release groups, to add their archive images"
     )]
     for group in joined.iter().filter(|album| album.catalog() == Catalog::MusicBrainz) {
-        bae_catalogs::remote_image::push_unique_cover(
+        bae_catalogs::remote_image::push_unique_entry(
             &mut release.covers.album,
-            RemoteCover::musicbrainz_release_group(group.key()),
+            RemoteCover::musicbrainz_release_group(group.key()).into(),
         );
         if !release.archive_groups.iter().any(|kept| kept == group.key()) {
             release.archive_groups.push(group.key().to_string());

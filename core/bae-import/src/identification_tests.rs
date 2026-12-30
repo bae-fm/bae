@@ -150,6 +150,19 @@ impl Fixture {
     }
 
     pub(crate) async fn with_ids(_name: &str, ids: coven::IdSourceRef) -> Self {
+        Self::asking(ids, None).await
+    }
+
+    /// A fixture of a build with mirrors, both of them `mirror`, beside the
+    /// catalogs' own services on [`Self::provider`].
+    pub(crate) async fn mirrored(mirror: &bae_util::test_host::FakeHost) -> Self {
+        Self::asking(Arc::new(coven::SequentialIds::new()), Some(mirror)).await
+    }
+
+    async fn asking(
+        ids: coven::IdSourceRef,
+        mirror: Option<&bae_util::test_host::FakeHost>,
+    ) -> Self {
         bae_util::test_logs::install();
         let temp = TestFolder::new();
         let clock: coven::ClockRef = Arc::new(coven::FixedClock::new((fixed_now()).into()));
@@ -159,11 +172,15 @@ impl Fixture {
         let request_time = Arc::new(coven::FixedClock::new(std::time::UNIX_EPOCH));
         let request_waits = Arc::new(coven::PollingClock::new(request_time.clone()));
         // Discogs goes to the fake too, so no test reaches the real API.
-        let http = bae_util::http::Http::for_test()
+        let mut http = bae_util::http::Http::for_test()
             .serve("musicbrainz.org", provider.base_url())
             .serve("coverartarchive.org", provider.base_url())
             .serve("api.discogs.com", provider.base_url())
+            .serve("images.example", provider.base_url())
             .on_clock(request_waits.clone());
+        if let Some(mirror) = mirror {
+            http = http.serve("mirror.test", mirror.base_url());
+        }
         // Production request spacing, on a clock that passes each wait as it
         // is armed until a test holds the waits: admission order is part of
         // what these tests measure.
@@ -183,6 +200,19 @@ impl Fixture {
                 bae_diagnostics::Diagnostics::noop(),
             )),
         );
+        let providers = match mirror {
+            Some(_) => providers.with_test_mirrors(
+                Arc::new(bae_catalogs::musicbrainz::MusicBrainz::mirror_for_test(
+                    http.clone(),
+                    "https://mirror.test",
+                )),
+                Arc::new(bae_catalogs::discogs::client::Discogs::mirror_for_test(
+                    http.clone(),
+                    "https://mirror.test",
+                )),
+            ),
+            None => providers,
+        };
         // No Discogs key, so lookups ask MusicBrainz alone unless a test calls
         // `use_discogs`.
         let bugs = Arc::new(bae_diagnostics::RecordingBugReporter::default());

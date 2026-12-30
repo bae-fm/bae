@@ -10,9 +10,9 @@ import SwiftUI
 /// Discogs source switch there, and its field takes focus while no key is
 /// stored.
 ///
-/// Present while core says Discogs can't be used — no key, or one Discogs
-/// rejected — the same condition the Find online bar shows on. Saving a key
-/// changes the config core sends, so the button goes as soon as it is saved.
+/// Present while core says Discogs can't be asked for want of a key, the
+/// condition the Find online bar shows on. Saving a key changes the config
+/// core sends, so the button goes as soon as it is saved.
 public struct AddDiscogsKeyButton: View {
 
     public init() {}
@@ -28,7 +28,7 @@ public struct AddDiscogsKeyButton: View {
 
     public var body: some View {
         Group {
-            if !configStore.config.discogsUsable {
+            if configStore.config.discogsKeyNeeded {
                 MacButton(
                     "Add \(bridgeCatalogName(catalog: .discogs)) key…"
                 ) {

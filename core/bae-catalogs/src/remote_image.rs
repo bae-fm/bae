@@ -12,7 +12,11 @@ mod fetch;
 
 pub use archive::{musicbrainz_gallery, musicbrainz_group_gallery};
 pub(crate) use covers::served_address;
-pub use covers::{musicbrainz_album_cover, musicbrainz_release_cover, push_unique_cover};
+pub(crate) use covers::states_a_picture;
+pub use covers::{
+    card_cover, musicbrainz_album_cover, musicbrainz_release_cover, push_unique_cover,
+    push_unique_entry, CoverEntry,
+};
 pub use covers::{
     offered_covers, preferred_cover, served_by_discogs, service_of, CoverImageType, CoverLabel,
     CoverService, CoverStanding, DownscaledCopy, RemoteCover, RemoteImageSet, ARCHIVE,

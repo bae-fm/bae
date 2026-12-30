@@ -12,16 +12,16 @@ pub struct AddDiscogsKeyButton<'a> {
 }
 
 impl AddDiscogsKeyButton<'_> {
-    /// The button while Discogs can't be asked, and nothing once it can.
+    /// The button while Discogs wants a key, and nothing once it doesn't.
     pub fn element(
         self,
-        discogs_usable: bool,
+        discogs_key_needed: bool,
         theme: GpuiTheme,
         strings: &Strings,
         open_key_settings: impl Fn(&mut Window, &mut App) + 'static,
         cx: &App,
     ) -> Option<AnyElement> {
-        (!discogs_usable).then(|| {
+        discogs_key_needed.then(|| {
             let catalog = bridge_catalog_name(BridgeCatalog::Discogs);
             let label = text!(strings, Localizable, "Add %@ key…", catalog);
             GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)

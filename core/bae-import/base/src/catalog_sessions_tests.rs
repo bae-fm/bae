@@ -1,4 +1,5 @@
 use super::*;
+use bae_catalogs::sources::CatalogService;
 use bae_util::test_files::TestFolder;
 
 /// Sessions over a fresh library whose keyring is in memory, asking
@@ -19,7 +20,7 @@ async fn asks_discogs(sessions: &CatalogSessions) -> bool {
 async fn record_validation(db: &Store, validation: DiscogsValidation) {
     bae_preferences::PreferencesRow::new(db.clone())
         .edit(move |prefs| {
-            prefs.discogs = Some(validation);
+            prefs.record_discogs_key(validation);
             Ok(())
         })
         .await
@@ -51,16 +52,20 @@ async fn a_switched_off_catalog_is_not_asked() {
     sessions.store_discogs_key("the-key", DiscogsValidation::Valid).await.unwrap();
     let preferences = bae_preferences::PreferencesRow::new(db.clone());
     let switch = |catalog, enabled| {
-        preferences.edit(move |prefs| {
-            prefs.identification.catalogs.set(catalog, enabled);
-            Ok(())
-        })
+        preferences.set_metadata_source_enabled(
+            BuildSources::Official,
+            catalog,
+            CatalogService::Official,
+            enabled,
+        )
     };
 
     switch(LookupCatalog::Discogs, false).await.unwrap();
     assert_eq!(sessions.session().await.unwrap().asked(), [LookupCatalog::MusicBrainz]);
 
+    // Switching discogs.com off cleared the key's state.
     switch(LookupCatalog::Discogs, true).await.unwrap();
+    sessions.store_discogs_key("the-key", DiscogsValidation::Valid).await.unwrap();
     switch(LookupCatalog::MusicBrainz, false).await.unwrap();
     assert_eq!(sessions.session().await.unwrap().asked(), [LookupCatalog::Discogs]);
 }

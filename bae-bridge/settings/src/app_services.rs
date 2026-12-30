@@ -35,7 +35,12 @@ impl SettingsServices {
     /// them.
     pub async fn config(&self) -> Result<crate::types::BridgeConfig, bae_store::DbError> {
         let manager = self.library.manager();
-        crate::reads::preferences::config(self.library.store(), &manager.library_path()).await
+        crate::reads::preferences::config(
+            self.library.store(),
+            &manager.library_path(),
+            self.library.build_sources(),
+        )
+        .await
     }
 
     /// The library's preferences as the settings screens read them: the
@@ -47,6 +52,7 @@ impl SettingsServices {
         manager.values_until_closed(crate::reads::preferences::subscribe_config(
             self.library.store(),
             &manager.library_path(),
+            self.library.build_sources(),
         ))
     }
 
@@ -109,7 +115,7 @@ impl SettingsServices {
         ))
     }
 
-    /// Ask, or stop asking, one metadata source — the switch on the Find online
+    /// Switch one source of a catalog on or off — the switch on the Find online
     /// header and in Settings, which are two views of this one preference.
     ///
     /// Written here rather than delegated, because switching a source off is
@@ -117,16 +123,22 @@ impl SettingsServices {
     /// import does once the preference is written.
     pub async fn set_metadata_source_enabled(
         &self,
-        source: bae_catalogs::catalog::LookupCatalog,
+        catalog: bae_catalogs::catalog::LookupCatalog,
+        service: bae_catalogs::sources::CatalogService,
         enabled: bool,
     ) -> Result<(), MetadataSourceSwitchError> {
-        self.library.preferences().set_metadata_source_enabled(source, enabled).await?;
+        let build = self.library.build_sources();
+        self.library
+            .preferences()
+            .set_metadata_source_enabled(build, catalog, service, enabled)
+            .await?;
         #[cfg(desktop)]
         if !enabled {
             bae_import::stop_asking_metadata_source(
                 self.library.import(),
                 self.library.identification(),
-                source,
+                catalog,
+                service,
             )
             .await
             .map_err(bae_app_base::LibraryError::from)?;

@@ -295,7 +295,7 @@ impl SectionStage {
             };
             let seed = fake_seed();
             let mut config = fake_config("library");
-            config.discogs_usable = true;
+            config.discogs_key_needed = false;
             let config = ConfigStore::new(config, seed.saving, seed.recorded_storage, cx);
             let browser = FindOnlineBrowserParts::new(
                 importer.clone(),

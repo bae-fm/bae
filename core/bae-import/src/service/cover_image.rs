@@ -38,7 +38,7 @@ impl ImportCover {
         snapshot: &FileTagSnapshot,
     ) -> Result<Option<Self>, ImportError> {
         match cover {
-            Some(PreparedCover::Remote { image, source, fetched }) => Ok(Some(Self::Remote {
+            Some(PreparedCover::Remote { image, source, fetched, .. }) => Ok(Some(Self::Remote {
                 bytes: downloaded_cover(fetched)?,
                 catalog: source,
                 url: image.url,

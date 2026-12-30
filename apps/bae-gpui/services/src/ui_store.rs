@@ -507,7 +507,7 @@ impl UiStore {
         self.import_folder_picker
     }
 
-    /// Whether the person put away the notice that Discogs can't be asked.
+    /// Whether the person put away the notice that Discogs wants a key.
     pub fn discogs_notice_dismissed(&self) -> bool {
         self.discogs_notice_dismissed
     }

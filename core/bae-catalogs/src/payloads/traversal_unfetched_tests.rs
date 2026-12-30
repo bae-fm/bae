@@ -29,15 +29,8 @@ async fn documents_a_fetch_could_not_get_are_named() {
         ("/ws/2/release-group/missing-parts-group".into(), (400, "Rejected group request".into())),
     ]))
     .await;
-    let fetched = server
-        .providers
-        .fetch_payloads(
-            None,
-            &LookupCatalog::ALL,
-            &selected,
-            ReadDepth::Complete,
-            CallClass::REQUESTED,
-        )
+    let fetched = crate::fake_catalogs::official_session(&server.providers, None)
+        .fetch_payloads(&selected, ReadDepth::Complete, CallClass::REQUESTED)
         .await
         .unwrap();
     let mut unfetched = fetched.unfetched.clone();
@@ -122,7 +115,7 @@ async fn a_read_asks_a_switched_off_discogs_nothing() {
         ]
     );
     let stored = payloads.extract().unwrap();
-    assert!(!stored.fetch_could_add(ReadDepth::Complete, session.asked()));
+    assert!(!stored.fetch_could_add(ReadDepth::Complete, &session.asked()));
     assert!(stored.fetch_could_add(ReadDepth::Complete, &LookupCatalog::ALL));
 }
 
@@ -199,19 +192,10 @@ async fn a_page_a_catalog_does_not_have_is_not_missing() {
     ]))
     .await;
     let discogs = server.fakes.discogs_client("fixture-token");
+    let session = crate::fake_catalogs::official_session(&server.providers, Some(discogs));
 
     for depth in [ReadDepth::Identification, ReadDepth::Complete] {
-        let fetched = server
-            .providers
-            .fetch_payloads(
-                Some(&discogs),
-                &LookupCatalog::ALL,
-                &selected,
-                depth,
-                CallClass::REQUESTED,
-            )
-            .await
-            .unwrap();
+        let fetched = session.fetch_payloads(&selected, depth, CallClass::REQUESTED).await.unwrap();
         assert_eq!(fetched.unfetched, Vec::new());
         assert!(!fetched
             .extract()
@@ -236,16 +220,9 @@ async fn a_page_a_catalog_does_not_have_is_not_missing() {
 async fn a_full_read_after_an_identification_read_asks_for_the_new_pages_alone() {
     let server = ProviderServer::start(linked_pair_answers()).await;
     let discogs = server.fakes.discogs_client("fixture-token");
+    let session = crate::fake_catalogs::official_session(&server.providers, Some(discogs));
     let selected = LookupRef::new(LookupCatalog::MusicBrainz, "cycle-release");
-    let read = |depth| {
-        server.providers.fetch_payloads(
-            Some(&discogs),
-            &LookupCatalog::ALL,
-            &selected,
-            depth,
-            CallClass::REQUESTED,
-        )
-    };
+    let read = |depth| session.fetch_payloads(&selected, depth, CallClass::REQUESTED);
 
     read(ReadDepth::Identification).await.unwrap();
     let mut asked = HashMap::from([
@@ -285,11 +262,8 @@ async fn a_page_absent_under_one_key_is_absent_under_another() {
     );
     let discogs = server.fakes.discogs_client("fixture-token");
 
-    let fetched = server
-        .providers
+    let fetched = crate::fake_catalogs::official_session(&server.providers, Some(discogs))
         .fetch_payloads(
-            Some(&discogs),
-            &LookupCatalog::ALL,
             &LookupRef::new(LookupCatalog::Discogs, "910001"),
             ReadDepth::Complete,
             CallClass::REQUESTED,
@@ -309,15 +283,8 @@ async fn a_page_absent_under_one_key_is_absent_under_another() {
 async fn failure_of_a_release_answered_404(path: &str, release: LookupRef) -> CatalogError {
     let server = ProviderServer::start(HashMap::from([(path.into(), (404, String::new()))])).await;
     let discogs = server.fakes.discogs_client("fixture-token");
-    server
-        .providers
-        .fetch_payloads(
-            Some(&discogs),
-            &LookupCatalog::ALL,
-            &release,
-            ReadDepth::Complete,
-            CallClass::REQUESTED,
-        )
+    crate::fake_catalogs::official_session(&server.providers, Some(discogs))
+        .fetch_payloads(&release, ReadDepth::Complete, CallClass::REQUESTED)
         .await
         .unwrap_err()
 }
@@ -353,11 +320,8 @@ async fn musicbrainz_read_in_full(
     answers: HashMap<String, (u16, String)>,
 ) -> SourceRelease {
     let server = ProviderServer::start(answers).await;
-    server
-        .providers
+    crate::fake_catalogs::official_session(&server.providers, None)
         .fetch_payloads(
-            None,
-            &LookupCatalog::ALL,
             &LookupRef::new(LookupCatalog::MusicBrainz, id),
             ReadDepth::Complete,
             CallClass::REQUESTED,

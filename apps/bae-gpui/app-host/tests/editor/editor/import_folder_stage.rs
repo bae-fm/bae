@@ -155,7 +155,7 @@ impl FolderStage {
             let alert = cx.new(AppErrorAlert::new);
             let ui = cx.new(|cx| UiStore::new(alert, cx));
             let mut config = fake_config("library");
-            config.discogs_usable = true;
+            config.discogs_key_needed = false;
             let seed = fake_seed();
             let store = ConfigStore::new(config, seed.saving, seed.recorded_storage, cx);
             let shown = told.clone();

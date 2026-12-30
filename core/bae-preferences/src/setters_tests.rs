@@ -3,6 +3,7 @@
 
 use crate::*;
 use bae_catalogs::catalog::LookupCatalog;
+use bae_catalogs::sources::{BuildSources, CatalogService};
 use bae_store::test_fixtures::*;
 
 /// The last-used format must name a preset that exists; any format can be it,
@@ -76,68 +77,81 @@ async fn each_subsonic_setting_is_stored_on_its_own_and_as_set() {
     );
 }
 
+const BAE: BuildSources = BuildSources::MirrorsAndOfficial;
+const MB: LookupCatalog = LookupCatalog::MusicBrainz;
+const DG: LookupCatalog = LookupCatalog::Discogs;
+
 /// Something has to be asked. The row refuses the write that would leave
-/// nothing, and refuses it whichever source is last: the rule is about the
-/// list, not about MusicBrainz.
+/// nothing, whichever source is last.
 #[tokio::test]
 async fn the_last_source_being_asked_cannot_be_switched_off() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     let row = PreferencesRow::new(db.clone());
+    let switch_off =
+        |catalog, service| row.set_metadata_source_enabled(BAE, catalog, service, false);
 
-    // No Discogs key in a fresh library, so MusicBrainz is the only one asked.
-    let states: Vec<_> = preferences(&db)
-        .await
-        .unwrap()
-        .metadata_sources()
-        .into_iter()
-        .map(|entry| (entry.catalog, entry.state))
-        .collect();
-    assert_eq!(
-        states,
-        vec![
-            (LookupCatalog::MusicBrainz, SourceAvailability::On),
-            (LookupCatalog::Discogs, SourceAvailability::NotConfigured),
-        ]
-    );
+    switch_off(MB, CatalogService::Mirror).await.expect("musicbrainz.org is still asked");
+    switch_off(MB, CatalogService::Official).await.expect("Discogs's mirror is still asked");
+    let before = preferences(&db).await.unwrap();
 
-    let refused = row
-        .set_metadata_source_enabled(LookupCatalog::MusicBrainz, false)
+    let refused = switch_off(DG, CatalogService::Mirror)
         .await
         .expect_err("the only source being asked cannot be switched off");
-    assert!(refused.to_string().contains("MusicBrainz"), "the refusal names the source: {refused}");
-    assert_eq!(
-        preferences(&db).await.unwrap().metadata_sources()[0].state,
-        SourceAvailability::On,
-        "the refused write changed nothing"
-    );
+
+    assert!(refused.to_string().contains("Discogs"), "the refusal names it: {refused}");
+    assert_eq!(preferences(&db).await.unwrap(), before, "the refused write changed nothing");
 }
 
-/// A source switched on without its credential says it needs one rather than
-/// looking on; switched off, it is off. Either way the person's switch is what
-/// is stored.
+/// Switching discogs.com off clears the stored key's state in the same write,
+/// and switching its mirror off keeps it.
 #[tokio::test]
-async fn an_unreachable_source_reports_the_switch_before_the_missing_key() {
+async fn switching_discogs_com_off_clears_the_key_and_the_mirror_does_not() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     let row = PreferencesRow::new(db.clone());
-    assert_eq!(
-        preferences(&db).await.unwrap().metadata_sources()[1].state,
-        SourceAvailability::NotConfigured,
-        "switched on, with no key, Discogs needs one"
-    );
+    row.edit(|prefs| {
+        prefs.record_discogs_key(DiscogsValidation::Valid);
+        Ok(())
+    })
+    .await
+    .unwrap();
 
-    row.set_metadata_source_enabled(LookupCatalog::Discogs, false)
-        .await
-        .expect("switching off a source nothing is asking is allowed");
+    row.set_metadata_source_enabled(BAE, DG, CatalogService::Mirror, false).await.unwrap();
+    assert_eq!(preferences(&db).await.unwrap().discogs, Some(DiscogsValidation::Valid));
+
+    row.set_metadata_source_enabled(BAE, DG, CatalogService::Official, false).await.unwrap();
     let stored = preferences(&db).await.unwrap();
-    assert_eq!(
-        stored.metadata_sources()[1].state,
-        SourceAvailability::Off,
-        "switched off, it is off"
-    );
-    assert!(
-        !stored.identification.catalogs.enabled(LookupCatalog::Discogs),
-        "the switch is stored where the person left it"
-    );
+    assert_eq!(stored.discogs, None);
+    assert_eq!(stored.identification.catalogs.discogs.official, Some(false));
+}
+
+/// The row holds no key's state without discogs.com switched on.
+#[tokio::test]
+async fn the_row_refuses_a_keys_state_without_discogs_com() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let row = PreferencesRow::new(db.clone());
+
+    let refused = row
+        .edit(|prefs| {
+            prefs.discogs = Some(DiscogsValidation::Valid);
+            Ok(())
+        })
+        .await;
+
+    assert!(refused.is_err());
+    assert_eq!(preferences(&db).await.unwrap().discogs, None);
+}
+
+/// Each catalog's order is stored on its own.
+#[tokio::test]
+async fn the_source_asked_first_is_stored_for_its_catalog() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let row = PreferencesRow::new(db.clone());
+
+    row.set_metadata_source_first(MB, CatalogService::Official).await.unwrap();
+
+    let catalogs = preferences(&db).await.unwrap().identification.catalogs;
+    assert_eq!(catalogs.musicbrainz.first, Some(CatalogService::Official));
+    assert_eq!(catalogs.discogs.first, None);
 }
 
 /// The concurrency settings reach the open store when they are written, not

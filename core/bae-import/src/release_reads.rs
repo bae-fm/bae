@@ -1,7 +1,7 @@
 //! Reading a catalog release for import: from the release stored when
 //! something last read it, or fetched from its catalog.
 
-use crate::{CatalogApplyStep, CatalogApplySteps, CatalogSessions, ImportError};
+use crate::{CatalogApplyStep, CatalogApplySteps, CatalogSessions, ImportError, RunSources};
 use bae_catalogs::payloads::{DiscIdRelease, ReadDepth, ReleasePayloads};
 use bae_catalogs::rate_limiter::CallClass;
 use bae_catalogs::records::LookupRef;
@@ -28,6 +28,15 @@ pub(crate) fn test_tasks() -> bae_diagnostics::OwnedTasks {
         tokio::runtime::Handle::current(),
         tokio_util::sync::CancellationToken::new(),
     )
+}
+
+/// What a read asks for: the release, how far it is read, how its calls are
+/// admitted, and the run it is for, whose sources it asks.
+struct Wanted<'a> {
+    release: &'a LookupRef,
+    depth: ReadDepth,
+    class: CallClass,
+    run: Option<&'a RunSources>,
 }
 
 /// Where import reads a catalog release: the store holding releases already
@@ -65,21 +74,18 @@ impl ReleaseReads {
     /// fetched again at least as deep as it was stored, and the answer is the
     /// stored reading unless the new one is fuller (see
     /// [`bae_catalogs::source_release::Shortfall`]).
-    /// Nothing is stored here: the write that names the release stores it.
+    /// Nothing is stored here: the write that names the release stores it. A
+    /// run reads at the sources of `run`.
     pub(crate) async fn release(
         &self,
         release_ref: &LookupRef,
         depth: ReadDepth,
         class: CallClass,
+        run: Option<&RunSources>,
     ) -> Result<PreparedRelease, ImportError> {
-        self.prepare(
-            release_ref,
-            depth,
-            class,
-            |depth, class| self.fetch(release_ref, depth, class),
-            &CatalogApplySteps::unread(),
-        )
-        .await
+        let wanted = Wanted { release: release_ref, depth, class, run };
+        let read = |depth, class| self.fetch(release_ref, depth, class, run);
+        self.prepare(wanted, read, &CatalogApplySteps::unread()).await
     }
 
     /// The release an apply of `release_ref` reads, read whole as
@@ -102,16 +108,14 @@ impl ReleaseReads {
         release_ref: &LookupRef,
         steps: &CatalogApplySteps,
     ) -> Result<PreparedRelease, ImportError> {
-        let read = |depth, class| self.fetch(release_ref, depth, class);
-        self.stored_or_fetched(
-            stored,
-            release_ref,
-            ReadDepth::Complete,
-            CallClass::AWAITED,
-            read,
-            steps,
-        )
-        .await
+        let wanted = Wanted {
+            release: release_ref,
+            depth: ReadDepth::Complete,
+            class: CallClass::AWAITED,
+            run: None,
+        };
+        let read = |depth, class| self.fetch(release_ref, depth, class, None);
+        self.stored_or_fetched(stored, wanted, read, steps).await
     }
 
     /// The release `release_ref` names as the library stores it, or `None`
@@ -132,23 +136,20 @@ impl ReleaseReads {
         &self,
         answered: &DiscIdRelease,
         class: CallClass,
+        run: Option<&RunSources>,
     ) -> Result<PreparedRelease, ImportError> {
         let read = |depth, class| -> CatalogRead<'_> {
             match depth {
                 ReadDepth::Identification => Box::pin(async move {
-                    Ok(self.catalogs.session().await?.read_disc_id_release(answered, class).await?)
+                    let session = self.catalogs.session_for(run).await?;
+                    Ok(session.read_disc_id_release(answered, class).await?)
                 }),
-                ReadDepth::Complete => self.fetch(answered.release(), depth, class),
+                ReadDepth::Complete => self.fetch(answered.release(), depth, class, run),
             }
         };
-        self.prepare(
-            answered.release(),
-            ReadDepth::Identification,
-            class,
-            read,
-            &CatalogApplySteps::unread(),
-        )
-        .await
+        let wanted =
+            Wanted { release: answered.release(), depth: ReadDepth::Identification, class, run };
+        self.prepare(wanted, read, &CatalogApplySteps::unread()).await
     }
 
     /// Every partner release of this pick: other catalogs' releases of the
@@ -172,10 +173,14 @@ impl ReleaseReads {
                 });
             }
             claimed.push(partner.catalog());
-            let read = |depth, class| self.fetch(partner, depth, class);
-            prepared.push(
-                self.prepare(partner, ReadDepth::Complete, CallClass::AWAITED, read, steps).await?,
-            );
+            let wanted = Wanted {
+                release: partner,
+                depth: ReadDepth::Complete,
+                class: CallClass::AWAITED,
+                run: None,
+            };
+            let read = |depth, class| self.fetch(partner, depth, class, None);
+            prepared.push(self.prepare(wanted, read, steps).await?);
         }
         Ok(prepared)
     }
@@ -186,47 +191,46 @@ impl ReleaseReads {
         release: &'a LookupRef,
         depth: ReadDepth,
         class: CallClass,
+        run: Option<&'a RunSources>,
     ) -> CatalogRead<'a> {
         Box::pin(async move {
-            Ok(self.catalogs.session().await?.fetch_payloads(release, depth, class).await?)
+            let session = self.catalogs.session_for(run).await?;
+            Ok(session.fetch_payloads(release, depth, class).await?)
         })
     }
 
-    /// [`Self::stored_or_fetched`] over `release_ref` as the library stores
-    /// it now.
+    /// [`Self::stored_or_fetched`] over the release `wanted` names as the
+    /// library stores it now.
     async fn prepare<'a>(
         &self,
-        release_ref: &LookupRef,
-        depth: ReadDepth,
-        class: CallClass,
+        wanted: Wanted<'_>,
         read: impl FnOnce(ReadDepth, CallClass) -> CatalogRead<'a>,
         steps: &CatalogApplySteps,
     ) -> Result<PreparedRelease, ImportError> {
-        let stored = self.stored(release_ref).await?;
-        self.stored_or_fetched(stored, release_ref, depth, class, read, steps).await
+        let stored = self.stored(wanted.release).await?;
+        self.stored_or_fetched(stored, wanted, read, steps).await
     }
 
-    /// `stored`, the release `release_ref` names as the library stores it,
+    /// `stored`, the release `wanted` names as the library stores it,
     /// unless reading it again could add what its stored read missed;
     /// otherwise what `read` extracts, told to `steps` while it reads, where
-    /// that is fuller than `stored`. The release is read again to `depth`, or
-    /// as deep as it was stored where that is deeper. `read` reads to the
-    /// depth it is handed and asks the catalogs in the class it is handed:
-    /// `class`, as part of a piece of work whose wait on MusicBrainz `steps`
+    /// that is fuller than `stored`. The release is read again to the depth
+    /// wanted, or as deep as it was stored where that is deeper. `read` reads
+    /// to the depth it is handed and asks the catalogs in the class it is
+    /// handed: the class wanted, as part of a piece of work whose wait on MusicBrainz `steps`
     /// hear of.
     async fn stored_or_fetched<'a>(
         &self,
         stored: Option<PreparedRelease>,
-        release_ref: &LookupRef,
-        depth: ReadDepth,
-        class: CallClass,
+        wanted: Wanted<'_>,
         read: impl FnOnce(ReadDepth, CallClass) -> CatalogRead<'a>,
         steps: &CatalogApplySteps,
     ) -> Result<PreparedRelease, ImportError> {
+        let Wanted { release: release_ref, depth, class, run } = wanted;
         let depth = stored.as_ref().map_or(depth, |stored| depth.max(stored.stored.depth()));
         if let Some(stored) = &stored {
-            let session = self.catalogs.session().await?;
-            if !stored.stored.fetch_could_add(depth, session.asked()) {
+            let session = self.catalogs.session_for(run).await?;
+            if !stored.stored.fetch_could_add(depth, &session.asked()) {
                 return Ok(stored.clone());
             }
         }

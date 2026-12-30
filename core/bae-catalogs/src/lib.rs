@@ -47,6 +47,7 @@ pub mod rip;
 pub mod search;
 mod serde_helpers;
 pub mod source_release;
+pub mod sources;
 #[cfg(any(test, feature = "test-utils"))]
 pub mod test_documents;
 #[cfg(test)]

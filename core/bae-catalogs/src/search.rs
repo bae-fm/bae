@@ -7,10 +7,11 @@ use crate::catalog::{parse_catalog_url, Catalog, CatalogPage, LookupCatalog};
 use crate::discogs::client::{DiscogsClient, DiscogsError, DiscogsSearchParams};
 use crate::musicbrainz::{self, MbReleaseResponse, ReleaseSearchParams, SearchRelease};
 use crate::parse_year;
-use crate::providers::CatalogSession;
+use crate::providers::{CatalogSession, Providers, SourceOrder};
 use crate::rate_limiter::CallClass;
 use crate::records::{LookupRef, MetadataRef};
-use crate::remote_image::RemoteCover;
+use crate::remote_image::{CoverEntry, RemoteCover};
+use crate::sources::AskFrom;
 use crate::CatalogError;
 use crate::{Failure, LookupFailure};
 use bae_types::pressing::{
@@ -144,7 +145,7 @@ impl MetadataResult {
             barcodes: detail.barcodes.clone(),
             media: detail.media.clone(),
             links: detail.links.clone(),
-            cover_art: detail.default_cover().cloned(),
+            cover_art: detail.default_cover(),
             source_group_id: detail.source_group_id.clone(),
             // One release a person chose is the whole list; there is no other
             // catalog's album on it to join.
@@ -178,7 +179,7 @@ impl MetadataResult {
             barcodes: pressing.typed.barcodes.clone(),
             media: release.stated_media(),
             links: release.links(),
-            cover_art: release.covers().first().cloned(),
+            cover_art: release.card_cover(),
             source_group_id: release.source_group_id.clone(),
             album_links: release.album_links(),
             source_tracks: None,
@@ -266,12 +267,16 @@ pub struct ImportSearchReleaseDetail {
     /// What the release's own document says it is made of.
     pub media: StatedMedia,
     pub links: Vec<MetadataRef>,
-    pub cover_art: Vec<RemoteCover>,
+    /// The covers a pick of this release tries
+    /// ([`crate::source_release::pick_covers`]).
+    pub cover_art: Vec<CoverEntry>,
 }
 
 impl ImportSearchReleaseDetail {
-    pub fn default_cover(&self) -> Option<&RemoteCover> {
-        self.cover_art.first()
+    /// The one picture a card of the pick shows
+    /// ([`crate::remote_image::card_cover`]).
+    pub fn default_cover(&self) -> Option<RemoteCover> {
+        crate::remote_image::card_cover(self.cover_art.iter())
     }
 }
 
@@ -475,7 +480,18 @@ fn mb_discid_releases_to_metadata(
         .collect()
 }
 
-fn search_release_to_metadata(r: SearchRelease, cover_art: Option<RemoteCover>) -> MetadataResult {
+/// The picture a search result's card shows: the archive's front of its
+/// release group, and of the release itself where the result names no group.
+/// Both are unstated: a search returns no `cover-art-archive` block.
+fn search_result_cover(release: &SearchRelease) -> RemoteCover {
+    match &release.release_group {
+        Some(group) => RemoteCover::musicbrainz_release_group(&group.id),
+        None => RemoteCover::musicbrainz_release(&release.id),
+    }
+}
+
+fn search_release_to_metadata(r: SearchRelease) -> MetadataResult {
+    let cover_art = Some(search_result_cover(&r));
     let labels = musicbrainz::release_labels(&r.label_info);
     let (facts, media) = crate::musicbrainz::pressing::read(crate::musicbrainz::pressing::Stated {
         release_id: &r.id,
@@ -515,35 +531,29 @@ fn search_release_to_metadata(r: SearchRelease, cover_art: Option<RemoteCover>) 
 
 /// Search MusicBrainz for metadata matching the provider params.
 ///
-/// Each result carries the archive's address for that release's front image,
-/// unstated: the search endpoint takes no `inc` and returns no
-/// `cover-art-archive` block, so the result says nothing about whether the
-/// archive holds one. A stated cover from another record is preferred over it
-/// wherever covers are picked ([`crate::remote_image::offered_covers`]),
-/// and the release's own document states it once a pick fetches it.
+/// A search states nothing about a release's cover, so each result's card
+/// takes the album's ([`search_result_cover`]); the release's own document
+/// states its cover once a pick reads it.
 pub(crate) async fn search_mb(
-    musicbrainz: &musicbrainz::MusicBrainz,
+    providers: &Providers,
+    order: &SourceOrder,
     params: ReleaseSearchParams,
     class: CallClass,
 ) -> Result<Vec<MetadataResult>, CatalogError> {
-    let releases = musicbrainz.search_releases_with_params(&params, class).await?;
+    let releases = providers.musicbrainz_release_search(order, &params, class).await?;
 
-    Ok(releases
-        .into_iter()
-        .map(|r| {
-            let cover_art = RemoteCover::musicbrainz_release(&r.id);
-            search_release_to_metadata(r, Some(cover_art))
-        })
-        .collect())
+    Ok(releases.into_iter().map(search_release_to_metadata).collect())
 }
 
 /// Search Discogs for metadata matching the provider params.
-pub async fn search_discogs(
-    client: &DiscogsClient,
+pub(crate) async fn search_discogs(
+    providers: &Providers,
+    official: Option<&DiscogsClient>,
+    order: &SourceOrder,
     params: DiscogsSearchParams,
     class: CallClass,
 ) -> Result<Vec<MetadataResult>, DiscogsError> {
-    let results = client.search_with_params(&params, class).await?;
+    let results = providers.discogs_search(official, order, &params, class).await?;
     Ok(results.into_iter().map(discogs_search_result_to_metadata).collect())
 }
 
@@ -589,7 +599,41 @@ pub async fn search_source(
     query: &impl ProviderQuery,
     class: CallClass,
 ) -> SourceLookup {
-    search_provider(session, source, query, class).await.map_err(|error| {
+    lookup_of(search_provider(session, source, query, class).await, source, query)
+}
+
+/// [`search_provider`] of a search a person typed, or an automation client:
+/// where the catalog's first source finds nothing, the next one is asked.
+pub async fn search_typed(
+    session: &CatalogSession,
+    source: LookupCatalog,
+    query: &impl ProviderQuery,
+    class: CallClass,
+) -> Result<Vec<MetadataResult>, CatalogError> {
+    let found = search_provider(session, source, query, class).await?;
+    if found.is_empty() && session.sources().of(source).len() > 1 {
+        return search_provider(&session.asking(AskFrom::Next), source, query, class).await;
+    }
+    Ok(found)
+}
+
+/// [`search_typed`] in the typed failure a surface renders.
+pub async fn search_typed_source(
+    session: &CatalogSession,
+    source: LookupCatalog,
+    query: &impl ProviderQuery,
+    class: CallClass,
+) -> SourceLookup {
+    lookup_of(search_typed(session, source, query, class).await, source, query)
+}
+
+/// What a surface renders of `searched`, the answer to `query` of `source`.
+fn lookup_of(
+    searched: Result<Vec<MetadataResult>, CatalogError>,
+    source: LookupCatalog,
+    query: &impl ProviderQuery,
+) -> SourceLookup {
+    searched.map_err(|error| {
         lookup_or_internal(
             provider_failure(&error),
             &format!("asking {} a search for {query:?}", source.as_str()),
@@ -603,20 +647,15 @@ pub async fn search_source(
 /// from. Empty when the disc is unknown to MB — a settled lookup with no
 /// matches, which is what `NotFound` means on this endpoint too.
 pub(crate) async fn lookup_by_discid(
-    musicbrainz: &musicbrainz::MusicBrainz,
+    providers: &Providers,
+    order: &SourceOrder,
     discid: &str,
     class: CallClass,
 ) -> Result<Vec<(MetadataResult, crate::payloads::DiscIdRelease)>, Failure> {
-    let releases = match musicbrainz.lookup_by_discid(discid, class).await {
-        Ok(releases) => releases,
-        Err(musicbrainz::MusicBrainzError::NotFound(_)) => return Ok(Vec::new()),
-        Err(e) => {
-            return Err(mb_failure(
-                &e,
-                &format!("reading MusicBrainz's answer for Disc ID {discid}"),
-            ))
-        }
-    };
+    let releases =
+        providers.musicbrainz_discid_releases(order, discid, class).await.map_err(|error| {
+            mb_failure(&error, &format!("reading MusicBrainz's answer for Disc ID {discid}"))
+        })?;
 
     Ok(mb_discid_releases_to_metadata(discid, releases))
 }
@@ -626,12 +665,13 @@ pub(crate) async fn lookup_by_discid(
 /// `isrcs` are codes as [`crate::isrc::code`] reads them; a recording the
 /// search returned under none of them answers nothing.
 pub(crate) async fn lookup_by_isrcs(
-    musicbrainz: &musicbrainz::MusicBrainz,
+    providers: &Providers,
+    order: &SourceOrder,
     isrcs: &[String],
     class: CallClass,
 ) -> Result<Vec<MetadataResult>, Failure> {
     let recordings =
-        musicbrainz.search_recordings_by_isrcs(isrcs, class).await.map_err(|error| {
+        providers.musicbrainz_isrc_recordings(order, isrcs, class).await.map_err(|error| {
             mb_failure(&error, &format!("reading MusicBrainz's answer for ISRCs {isrcs:?}"))
         })?;
     Ok(isrc_releases_to_metadata(isrcs, recordings))
@@ -659,8 +699,7 @@ fn isrc_releases_to_metadata(
             if release.artist_credit.is_empty() {
                 release.artist_credit = recording.artist_credit.clone();
             }
-            let cover_art = RemoteCover::musicbrainz_release(&release.id);
-            results.push(search_release_to_metadata(release, Some(cover_art)));
+            results.push(search_release_to_metadata(release));
         }
     }
     results

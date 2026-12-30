@@ -59,16 +59,19 @@ coven::write!(
         url: Option<&'p str>,
         source: Option<&'p str>,
         content_type: Option<&'p str>,
+        fetch_id: Option<&'p str>,
         bytes: Option<&'p [u8]>,
     ),
     r#"
     INSERT INTO import_candidate_cover
-        (content_hash, kind, file_id, embedded_hash, url, source, content_type, bytes)
-    VALUES (:content_hash, :kind, :file_id, :embedded_hash, :url, :source, :content_type, :bytes)
+        (content_hash, kind, file_id, embedded_hash, url, source, content_type, fetch_id, bytes)
+    VALUES (:content_hash, :kind, :file_id, :embedded_hash, :url, :source, :content_type,
+        :fetch_id, :bytes)
     ON CONFLICT (content_hash) DO UPDATE SET
         kind = excluded.kind, file_id = excluded.file_id,
         embedded_hash = excluded.embedded_hash, url = excluded.url,
-        source = excluded.source, content_type = excluded.content_type, bytes = excluded.bytes
+        source = excluded.source, content_type = excluded.content_type,
+        fetch_id = excluded.fetch_id, bytes = excluded.bytes
 "#
 );
 
@@ -118,11 +121,11 @@ pub(super) fn save_cover(
 ) -> Result<(), DbError> {
     let selection = cover.selection();
     let columns = cover_columns(&selection);
-    let fetched = match cover {
-        PreparedCover::Remote { fetched, .. } => {
-            Some((fetched.content_type.as_str(), fetched.bytes.as_slice()))
+    let (fetched, fetch_id) = match cover {
+        PreparedCover::Remote { fetched, fetch_id, .. } => {
+            (Some((fetched.content_type.as_str(), fetched.bytes.as_slice())), fetch_id.as_deref())
         }
-        PreparedCover::Local(_) | PreparedCover::Embedded(_) => None,
+        PreparedCover::Local(_) | PreparedCover::Embedded(_) => (None, None),
     };
     // The copies reference the previous choice's address, which the upsert
     // replaces, so they go first.
@@ -135,6 +138,7 @@ pub(super) fn save_cover(
         url: columns.url,
         source: columns.source,
         content_type: fetched.map(|(content_type, _)| content_type),
+        fetch_id,
         bytes: fetched.map(|(_, bytes)| bytes),
     })?;
     if let PreparedCover::Remote { image, .. } = cover {
@@ -220,6 +224,7 @@ coven::fragment!(
     ChosenCover {
         prepared_copies: String,
         prepared_content_type: Option<String>,
+        prepared_fetch_id: Option<String>,
         prepared_bytes: Option<Vec<u8>>,
         prepared_hash: sql
     },
@@ -233,7 +238,8 @@ coven::fragment!(
          FROM import_candidate_cover_copy AS copy
          WHERE copy.content_hash = cover.content_hash AND copy.image_url = cover.url)
             AS prepared_copies,
-        cover.content_type AS prepared_content_type, cover.bytes AS prepared_bytes
+        cover.content_type AS prepared_content_type, cover.fetch_id AS prepared_fetch_id,
+        cover.bytes AS prepared_bytes
     FROM import_candidate_cover AS cover
 "#
 );
@@ -251,6 +257,7 @@ impl ChosenCover {
             prepared_source,
             prepared_copies,
             prepared_content_type,
+            prepared_fetch_id,
             prepared_bytes,
             ..
         } = self;
@@ -280,7 +287,7 @@ impl ChosenCover {
                     content_type: ContentType::from_mime(&content_type),
                     bytes,
                 };
-                PreparedCover::Remote { image, source, fetched }
+                PreparedCover::Remote { image, source, fetched, fetch_id: prepared_fetch_id }
             }
         })
     }

@@ -167,6 +167,10 @@ pub enum PreparedCover {
         image: RemoteImageSet,
         source: Catalog,
         fetched: bae_catalogs::remote_image::RemoteImage,
+        /// The fetch of a pick's cover that brought the picture, which tells
+        /// a person's pick made while it ran that the picture it brought is
+        /// the one to replace; `None` for a cover a person chose.
+        fetch_id: Option<String>,
     },
     /// Local file in the album folder (relative path from album root)
     Local(String),

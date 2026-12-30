@@ -34,6 +34,10 @@ pub enum CatalogError {
     #[error("Discogs API key not configured")]
     DiscogsNotConfigured,
 
+    /// A search of a catalog whose sources are all switched off.
+    #[error("{} is switched off in Import settings", catalog.display_name())]
+    SwitchedOff { catalog: Catalog },
+
     /// The source responded, but its payload can't be mapped to a release (no
     /// artist credits, missing release_group, medium with no tracks, no track title, ...).
     ///
@@ -62,6 +66,7 @@ impl TypedError for CatalogError {
                 Wikidata,
                 Discogs,
                 DiscogsNotConfigured,
+                SwitchedOff,
                 SourceData,
                 InvalidKey,
                 RemoteImage
@@ -73,7 +78,7 @@ impl TypedError for CatalogError {
             Self::Discogs(error) => error.record(fields),
             Self::InvalidKey(error) => fields.cause(error),
             Self::RemoteImage(error) => error.record(fields),
-            Self::DiscogsNotConfigured | Self::SourceData { .. } => {}
+            Self::DiscogsNotConfigured | Self::SwitchedOff { .. } | Self::SourceData { .. } => {}
         }
     }
 }
@@ -96,7 +101,7 @@ impl CatalogError {
             Self::MusicBrainz(_) => Some(Catalog::MusicBrainz),
             Self::Wikidata(_) => Some(Catalog::Wikidata),
             Self::Discogs(_) | Self::DiscogsNotConfigured => Some(Catalog::Discogs),
-            Self::SourceData { catalog, .. } => Some(*catalog),
+            Self::SourceData { catalog, .. } | Self::SwitchedOff { catalog } => Some(*catalog),
             Self::InvalidKey(invalid) => Some(invalid.catalog),
             Self::RemoteImage(_) => None,
         }
@@ -114,6 +119,7 @@ impl CatalogError {
                 RequestFailure::Unreadable.category(invalid.catalog.display_name())
             }
             Self::DiscogsNotConfigured => UiErrorCategory::DiscogsKeyMissing,
+            Self::SwitchedOff { .. } => UiErrorCategory::NoCatalogAsked,
             Self::MusicBrainz(error) => {
                 musicbrainz_failure(error).category(Catalog::MusicBrainz.display_name())
             }

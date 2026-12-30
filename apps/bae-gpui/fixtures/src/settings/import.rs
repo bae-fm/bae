@@ -1,9 +1,9 @@
 //! Libraries whose Import pane shots and tests draw, each with cloud storage.
 
 use bae_gpui_bae_kit::{
-    BridgeConfig, BridgeDiscogsSaveOutcome, BridgeDiscogsTokenStatus, BridgeLookupCatalog,
-    BridgeLookupCatalogSetting, BridgeRecordedStorage, BridgeSourceAvailability,
-    BridgeStorageLocation,
+    BridgeCatalogService, BridgeConfig, BridgeDiscogsSaveOutcome, BridgeDiscogsTokenStatus,
+    BridgeLookupCatalog, BridgeLookupCatalogSetting, BridgeRecordedStorage,
+    BridgeSourceAvailability, BridgeStorageLocation,
 };
 use bae_gpui_fake_core::{with_storage, FakeBridgeHost, FakeLibrary};
 
@@ -42,21 +42,30 @@ pub fn set_catalogs(
 ) {
     let catalogs =
         [(BridgeLookupCatalog::MusicBrainz, music_brainz), (BridgeLookupCatalog::Discogs, discogs)];
-    config(library).lookup_catalogs = catalogs
+    let config = config(library);
+    config.lookup_catalogs = catalogs
         .map(|(catalog, (availability, can_change))| BridgeLookupCatalogSetting {
             catalog,
+            service: BridgeCatalogService::Official,
             availability,
             can_change,
         })
         .into();
+    config.discogs_key_needed = discogs.0 == BridgeSourceAvailability::NotConfigured;
 }
 
 /// Sets what the config says of the Discogs key.
 pub fn set_key_status(library: &mut FakeLibrary, status: BridgeDiscogsTokenStatus) {
     let config = config(library);
     config.discogs_token_status = status;
-    config.discogs_usable =
+    let usable =
         matches!(status, BridgeDiscogsTokenStatus::Valid | BridgeDiscogsTokenStatus::Unvalidated);
+    // As core answers it: discogs.com is on and wants a key.
+    config.discogs_key_needed = !usable
+        && config.lookup_catalogs.iter().any(|setting| {
+            setting.catalog == BridgeLookupCatalog::Discogs
+                && setting.availability != BridgeSourceAvailability::Off
+        });
 }
 
 /// Both catalogs on, with a saved key that Discogs gave `status`.

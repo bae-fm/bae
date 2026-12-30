@@ -8,13 +8,6 @@ use crate::person_sources::CatalogMembership;
 use bae_types::credit_role::QualifierKind;
 use serde::Deserialize;
 
-/// Where an artist's own document is fetched from, with what a person's
-/// fields read of it: its links, its relations to other artists, other names
-/// and annotation.
-pub(super) fn artist_url(artist_id: &str) -> String {
-    ws2(&format!("artist/{artist_id}?inc=url-rels+artist-rels+aliases+annotation&fmt=json"))
-}
-
 /// The relation MusicBrainz states between a member and its band.
 const MEMBER_OF_BAND: &str = "member of band";
 
@@ -226,6 +219,15 @@ struct LifeSpanDocument {
 }
 
 impl MusicBrainz {
+    /// Where an artist's own document is fetched from, with what a person's
+    /// fields read of it: its links, its relations to other artists, other names
+    /// and annotation.
+    pub(super) fn artist_url(&self, artist_id: &str) -> String {
+        self.ws2(&format!(
+            "artist/{artist_id}?inc=url-rels+artist-rels+aliases+annotation&fmt=json"
+        ))
+    }
+
     /// The artist `artist_id`: its name, annotation, other names, links, and
     /// its members or the bands it is in.
     pub async fn lookup_artist(
@@ -234,7 +236,7 @@ impl MusicBrainz {
         class: CallClass,
     ) -> Result<MbArtist, MusicBrainzError> {
         self.retried("MusicBrainz artist fetch", class, || async {
-            let body = match self.get(&artist_url(artist_id), class).await {
+            let body = match self.get(&self.artist_url(artist_id), class).await {
                 Ok(body) => body,
                 Err(MusicBrainzError::Provider { status: Some(404), .. }) => {
                     return Err(MusicBrainzError::NotFound(artist_id.to_string()));
@@ -289,7 +291,7 @@ impl MusicBrainz {
         }
         let query = format!("artist:{}", quoted(name));
         self.retried("MusicBrainz artist search", class, || async {
-            let request = self.http.get(&ws2("artist")).query(&[
+            let request = self.http.get(&self.ws2("artist")).query(&[
                 ("query", query.as_str()),
                 ("limit", "25"),
                 ("fmt", "json"),

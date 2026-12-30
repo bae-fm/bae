@@ -3,6 +3,7 @@
 //! without re-fetching. A state stood back up from a stored verdict carries an
 //! empty one.
 
+use super::pass::Pass;
 use super::pressings::{FullRead, FullReadState, PressingLookup};
 use super::search::TitleSearch;
 use super::{
@@ -334,6 +335,10 @@ impl SearchEvidence {
 pub struct SignalsContext {
     /// The catalogs this run asks, fixed when it starts.
     pub providers: Vec<LookupCatalog>,
+    /// The catalogs of `providers` with a source after their first.
+    pub next_sources: Vec<LookupCatalog>,
+    /// Which of the run's passes its lookups are in.
+    pub pass: Pass,
     /// Where the artwork pass has got to, from the latest snapshot.
     pub artwork: ArtworkScan,
     /// What the candidate's files say about where its audio came from.
@@ -366,6 +371,8 @@ impl Default for SignalsContext {
     fn default() -> Self {
         Self {
             providers: Vec::new(),
+            next_sources: Vec::new(),
+            pass: Pass::First,
             artwork: ArtworkScan::Absent,
             origin: AudioOrigin::default(),
             audio: AudioFacts::default(),
@@ -410,11 +417,13 @@ impl SignalsContext {
     /// The context a run starts with, before its first snapshot.
     pub(super) fn started(
         providers: Vec<LookupCatalog>,
+        next_sources: Vec<LookupCatalog>,
         choices: LookupChoices,
         title_search: Option<TitleSearch>,
     ) -> Self {
         Self {
             providers,
+            next_sources,
             search: SearchEvidence { query: title_search, ..Default::default() },
             disc: DiscIdEvidence { excluded: choices.disc_id_excluded, ..Default::default() },
             barcode: BarcodeEvidence { excluded: choices.excluded_barcodes, ..Default::default() },

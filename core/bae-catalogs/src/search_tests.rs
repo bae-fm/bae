@@ -189,10 +189,10 @@ fn mb_detail_offers_the_stated_archive_front_alone() {
 
     assert_eq!(
         detail.cover_art,
-        vec![RemoteCover {
+        vec![crate::remote_image::CoverEntry::Picture(RemoteCover {
             standing: crate::remote_image::CoverStanding::Stated,
             ..RemoteCover::musicbrainz_release("mb-release-1")
-        }]
+        })]
     );
 }
 
@@ -503,7 +503,7 @@ fn a_musicbrainz_search_result_states_its_media() {
         ]
     }))
     .expect("search release parses");
-    let result = search_release_to_metadata(release, None);
+    let result = search_release_to_metadata(release);
     assert_eq!(
         result.facts(),
         bae_types::pressing::PressingFacts {
@@ -609,7 +609,7 @@ fn a_musicbrainz_search_result_keeps_every_label() {
     }))
     .expect("search release parses");
     assert_eq!(
-        search_release_to_metadata(release, None).labels,
+        search_release_to_metadata(release).labels,
         vec![
             ReleaseLabel::of(Some("Label A"), Some("AB 100")),
             ReleaseLabel::of(Some("Label B"), Some("CL 719")),
@@ -656,10 +656,7 @@ fn a_search_result_carries_its_notes() {
         "disambiguation": "made in Nordland",
     }))
     .expect("search release parses");
-    assert_eq!(
-        search_release_to_metadata(release, None).notes,
-        vec!["made in Nordland".to_string()]
-    );
+    assert_eq!(search_release_to_metadata(release).notes, vec!["made in Nordland".to_string()]);
 
     let result = crate::discogs::client::DiscogsSearchResult {
         id: 1,
@@ -698,7 +695,7 @@ fn a_musicbrainz_search_result_names_its_whole_credit() {
     }))
     .expect("search release parses");
     assert_eq!(
-        search_release_to_metadata(release, None)
+        search_release_to_metadata(release)
             .artist
             .as_ref()
             .map(bae_types::credits::CreditLine::plain_text)

@@ -1,4 +1,4 @@
-//! The notice that Discogs is not among the sources Find online can ask.
+//! The notice that Discogs wants a key, so Find online can't ask it.
 
 use std::rc::Rc;
 
@@ -23,9 +23,9 @@ pub struct FindOnlineDiscogsBar<'a> {
 }
 
 impl FindOnlineDiscogsBar<'_> {
-    /// Whether the bar shows: while Discogs can't be asked, until the person puts it away.
+    /// Whether the bar shows: while Discogs wants a key, until the person puts it away.
     pub fn shows(config: &BridgeConfig, ui: &UiStore) -> bool {
-        !config.discogs_usable && !ui.discogs_notice_dismissed()
+        config.discogs_key_needed && !ui.discogs_notice_dismissed()
     }
 
     /// The bar, whose Open settings selects the Import pane in `navigation` before

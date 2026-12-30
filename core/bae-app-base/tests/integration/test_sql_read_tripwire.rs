@@ -109,7 +109,7 @@ async fn pure_reads_use_the_read_connection() {
                         provenance: None,
                         cover: None,
                     },
-                    cover: None,
+                    covers: Vec::new(),
                 }),
                 releases: Vec::new(),
                 pictures: bae_import::tables::AnswerPictures::Read,

@@ -9,13 +9,13 @@ use gpui::{div, px, AnyElement, App, AppContext, ParentElement, Styled};
 use crate::scenes::{component, preview, ComponentDraw};
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
-    component("gpui.component.import-empty-state.no-discogs-key", |_, cx| draw(false, cx)),
-    component("gpui.component.import-empty-state.discogs-key-added", |_, cx| draw(true, cx)),
+    component("gpui.component.import-empty-state.no-discogs-key", |_, cx| draw(true, cx)),
+    component("gpui.component.import-empty-state.discogs-key-added", |_, cx| draw(false, cx)),
 ];
 
-fn draw(discogs_usable: bool, cx: &mut App) -> AnyElement {
+fn draw(discogs_key_needed: bool, cx: &mut App) -> AnyElement {
     let strings = cx.new(|_| BaeShotLook::strings());
-    let config = cx.new(|_| BridgeConfig { discogs_usable, ..fake_config("library-1") });
+    let config = cx.new(|_| BridgeConfig { discogs_key_needed, ..fake_config("library-1") });
     preview(div().w_full().h(px(380.)).child(GpuiImportEmptyState {
         config,
         theme: BaeShotLook::theme(),

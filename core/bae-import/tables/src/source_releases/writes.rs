@@ -6,6 +6,7 @@ use super::tracklist::{insert_entry, insert_release_role, Numbering};
 use crate::import_state::lookup_failure_columns::failure_columns;
 use bae_catalogs::album_links::AlbumLinks;
 use bae_catalogs::records::ReleaseRecord;
+use bae_catalogs::remote_image::CoverEntry;
 use bae_catalogs::source_release::{CatalogFacts, SourceRelease, UnfetchedReason};
 use bae_store::WriteContext;
 use bae_store::{DbError, WriteStatements};
@@ -162,17 +163,34 @@ pub(super) fn replace_source_release_on(
     }
     for (scope, covers) in [("release", &release.covers.release), ("album", &release.covers.album)]
     {
-        for (position, cover) in covers.iter().enumerate() {
+        for (position, entry) in covers.iter().enumerate() {
+            let cover = match entry {
+                CoverEntry::Picture(cover) => cover,
+                CoverEntry::UnlistedDiscogs(page) => {
+                    sql.run(&InsertSourceReleaseCoverParams {
+                        catalog,
+                        key,
+                        scope,
+                        position: position as i64,
+                        url: None,
+                        label: None,
+                        source: entry.catalog().as_str(),
+                        discogs_page: Some(&page.resource()),
+                        standing: None,
+                    })?;
+                    continue;
+                }
+            };
             sql.run(&InsertSourceReleaseCoverParams {
                 catalog,
                 key,
                 scope,
                 position: position as i64,
-                url: &cover.image.url,
-                label: &crate::cover_labels::label_json(&cover.label)?,
+                url: Some(&cover.image.url),
+                label: Some(&crate::cover_labels::label_json(&cover.label)?),
                 source: cover.source.catalog().as_str(),
                 discogs_page: cover.source.discogs_page().map(url::Url::as_str),
-                standing: cover.standing.as_str(),
+                standing: Some(cover.standing.as_str()),
             })?;
             for copy in &cover.image.downscaled {
                 sql.run(&InsertSourceReleaseCoverCopyParams {
@@ -486,11 +504,11 @@ coven::write!(
         key: &'p str,
         scope: &'static str,
         position: i64,
-        url: &'p str,
-        label: &'p str,
+        url: Option<&'p str>,
+        label: Option<&'p str>,
         source: &'static str,
         discogs_page: Option<&'p str>,
-        standing: &'static str,
+        standing: Option<&'static str>,
     ),
     r#"
     INSERT INTO source_release_cover (

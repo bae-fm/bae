@@ -105,7 +105,9 @@ struct LibraryEmptyStateTests {
             Self.albums,
             prepare: Self.changeablePreferences
         ) { run in
-            run.handle.fakeSettings.changeConfig { $0.discogsUsable = true }
+            run.handle.fakeSettings.changeConfig {
+                $0.discogsKeyNeeded = false
+            }
             try await run.settled()
 
             let words = try run.windowWords()
@@ -145,12 +147,12 @@ struct LibraryEmptyStateTests {
                 counter: run.viewWork
             ) {
                 run.handle.fakeSettings.changeConfig {
-                    $0.discogsUsable = true
+                    $0.discogsKeyNeeded = false
                 }
                 try await run.settled()
             }
 
-            #expect(run.target.configStore.config.discogsUsable)
+            #expect(!run.target.configStore.config.discogsKeyNeeded)
             for view in ["LibraryEmptyState", "AddDiscogsKeyButton"] {
                 #expect(run.viewWork.work(of: view) == nil, "\(view) ran")
             }

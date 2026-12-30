@@ -8,6 +8,7 @@ import uniffi.bae_bridge_settings.BridgeAddDeviceRequest
 import uniffi.bae_bridge_settings.BridgeAdminChangePlace
 import uniffi.bae_bridge_settings.BridgeAlbumHeadDetail
 import uniffi.bae_bridge_settings.BridgeCacheLimitChoice
+import uniffi.bae_bridge_settings.BridgeCatalogService
 import uniffi.bae_bridge_settings.BridgeConfig
 import uniffi.bae_bridge_settings.BridgeDeviceCutOff
 import uniffi.bae_bridge_settings.BridgeDeviceRemoval
@@ -175,9 +176,17 @@ internal open class FakeSettings(
 
     override suspend fun setMetadataSourceEnabled(
         source: BridgeLookupCatalog,
+        service: BridgeCatalogService,
         enabled: Boolean,
     ) {
         unfaked("setMetadataSourceEnabled")
+    }
+
+    override suspend fun setMetadataSourceFirst(
+        source: BridgeLookupCatalog,
+        service: BridgeCatalogService,
+    ) {
+        unfaked("setMetadataSourceFirst")
     }
 
     override suspend fun setLoudness(loudness: BridgeLoudness) {

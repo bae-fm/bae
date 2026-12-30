@@ -2411,7 +2411,7 @@ task_types = [
 ]
 # The service's record of each candidate's typed search, built with the service;
 # of_run makes a search's token and gives it to each lookup of the search.
-"core/bae-import/src/handle/search.rs" = ["SearchLookups::new", "SearchLookups::of_run"]
+"core/bae-import/src/handle/search.rs" = ["SearchLookups::new", "SearchLookups::start"]
 "core/bae-import/src/pictures.rs" = ["ImportPictures::new"]
 "core/bae-import/src/handle/identification.rs" = [
     "ImportServiceHandle::start_identification_queue",
@@ -2568,10 +2568,12 @@ task_types = [
 "core/bae-cast/src/session_server.rs" = ["SessionServer::start", "SessionServer::media_source"]
 "core/bae-cast/src/renderer/service_browser.rs" = ["MdnsBrowse::start"]
 "core/bae-catalogs/src/discogs/client.rs" = [
+    "Discogs::mirror",
     "Discogs::new",
     "Discogs::with_limiter",
 ]
 "core/bae-catalogs/src/musicbrainz/mod.rs" = [
+    "MusicBrainz::mirror",
     "MusicBrainz::new",
     "MusicBrainz::with_limiter",
 ]
@@ -2579,6 +2581,7 @@ task_types = [
 "core/bae-catalogs/src/person_fill.rs" = ["PersonFetcher::new"]
 "core/bae-catalogs/src/providers.rs" = [
     "Providers::new",
+    "Providers::with_mirrors",
 ]
 "core/bae-catalogs/src/rate_limiter/callers.rs" = ["Callers::new"]
 "core/bae-catalogs/src/rate_limiter.rs" = [

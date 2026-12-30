@@ -94,7 +94,11 @@ async fn linking_the_album_offers_no_catalog_cover() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_release_stored_again_offers_what_it_holds_now() {
     let archive = bae_util::http::serve_not_found().await;
-    let http = bae_util::http::Http::for_test().serve("coverartarchive.org", &archive);
+    // Neither the archive nor Discogs' image host has a picture to give, so a
+    // pick's fetch goes through its covers and finds none.
+    let http = bae_util::http::Http::for_test()
+        .serve("coverartarchive.org", &archive)
+        .serve("images.example", &archive);
     let fakes = FakeCatalogs::over(http.clone());
     let (handle, _tmp, key, _hash) = pane_fixture_with(fakes.providers(), http).await;
     handle
@@ -232,6 +236,47 @@ async fn cover_gallery_reports_unconfigured_discogs_as_failure() {
     assert_eq!(error.category(), bae_diagnostics::UiErrorCategory::DiscogsKeyMissing);
     // The failed fetch stored no answer.
     assert_eq!(fetched, None);
+}
+
+/// With discogs.com switched off, a release whose only record is on Discogs
+/// has no picture to offer, and nothing is missing.
+#[tokio::test(flavor = "multi_thread")]
+async fn cover_gallery_with_discogs_com_off_offers_nothing_and_no_error() {
+    let (parts, records, _tmp) = setup_test_import().await;
+    let artist = make_person("Artist Name", None, None);
+    bae_records::test_fixtures::test_records(&records).insert_person(&artist).await.unwrap();
+    let (_album, release) = insert_library_release(&records, &artist.id, "Album Title").await;
+    bae_records::test_fixtures::test_records(&records)
+        .insert_release_records(
+            &release.id,
+            &[bae_catalogs::records::ReleaseRecord::stored(
+                &bae_catalogs::records::MetadataRef::new(
+                    bae_catalogs::catalog::Catalog::Discogs,
+                    "22",
+                )
+                .unwrap(),
+                Some("11".to_string()),
+            )],
+        )
+        .await
+        .unwrap();
+    bae_preferences::PreferencesRow::new(records.clone())
+        .set_metadata_source_enabled(
+            bae_catalogs::sources::BuildSources::Official,
+            bae_catalogs::catalog::LookupCatalog::Discogs,
+            bae_catalogs::sources::CatalogService::Official,
+            false,
+        )
+        .await
+        .unwrap();
+    let handle = parts.start().await.unwrap();
+
+    handle.refresh_release_covers(&release.id).await.unwrap();
+
+    let fetched =
+        bae_records::test_fixtures::test_cover_lists(&records).fetched(&release.id).await.unwrap();
+    shut_down(handle).await;
+    assert_eq!(fetched, Some(true));
 }
 
 /// Without a key Discogs is not asked, and a release that also has a

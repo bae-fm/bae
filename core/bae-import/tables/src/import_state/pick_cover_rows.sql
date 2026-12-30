@@ -11,8 +11,9 @@ CREATE TABLE IF NOT EXISTS import_candidate_pick_cover (
     fetch_id      TEXT NOT NULL,
     -- The copy of the files that an import after the fetch is of.
     candidate_key BLOB NOT NULL,
-    -- The picture to fetch, as the catalog offers it (`RemoteCover`).
-    cover         TEXT NOT NULL CHECK (json_valid(cover)),
+    -- The covers to try in their order until one gives a picture, as a JSON
+    -- array of `CoverEntry`.
+    covers        TEXT NOT NULL CHECK (json_valid(covers) AND json_array_length(covers) > 0),
     -- While to fetch: whether a person asked for the candidate to be imported
     -- once the fetch ends, and whether the person retried a failed fetch.
     import_asked  INTEGER CHECK (import_asked IN (0, 1)),
@@ -21,13 +22,16 @@ CREATE TABLE IF NOT EXISTS import_candidate_pick_cover (
     -- against the folder's pictures, which the fetch starts no automatic
     -- import after. A decision that ends the check leaves it set.
     unchecked     INTEGER NOT NULL CHECK (unchecked IN (0, 1)),
-    -- How the fetch failed: the error chain and its category.
+    -- How the fetch failed: the error chain and its category, and the catalog
+    -- of the entry it failed at, where it failed at one.
     error         TEXT,
     category      TEXT,
+    failed_catalog TEXT CHECK (failed_catalog IN ('musicbrainz', 'discogs')),
     FOREIGN KEY (content_hash) REFERENCES import_candidate_state (content_hash) ON DELETE CASCADE,
     CHECK ((import_asked IS NULL) = (error IS NOT NULL)),
     CHECK ((retried IS NULL) = (error IS NOT NULL)),
-    CHECK ((category IS NULL) = (error IS NULL))
+    CHECK ((category IS NULL) = (error IS NULL)),
+    CHECK (failed_catalog IS NULL OR error IS NOT NULL)
 ) STRICT;
 
 -- The covers still to fetch, which a library that opens reads without the

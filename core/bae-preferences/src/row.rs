@@ -6,13 +6,14 @@
 //! `fragments.rs`.
 
 use super::{
-    AlbumHeadDetail, CastTranscodeFormat, DiscogsValidation, IdentificationPreferences,
-    ImportDestination, LookupCatalogPreferences, McpConfig, NamePattern, NamePatternError,
-    NamePiece, Preferences, PreferencesError, ReplayGainMode, SaveBitDepth, SaveCodec, SaveExtras,
-    SaveFilenameValue, SaveFolderValue, SaveNamePatternDetails, SavePreset, SaveSettings,
-    SidePauseCountdown, SubsonicConfig, SubsonicNetwork,
+    AlbumHeadDetail, CastTranscodeFormat, CatalogChoices, DiscogsValidation,
+    IdentificationPreferences, ImportDestination, LookupCatalogPreferences, McpConfig, NamePattern,
+    NamePatternError, NamePiece, Preferences, PreferencesError, ReplayGainMode, SaveBitDepth,
+    SaveCodec, SaveExtras, SaveFilenameValue, SaveFolderValue, SaveNamePatternDetails, SavePreset,
+    SaveSettings, SidePauseCountdown, SubsonicConfig, SubsonicNetwork,
 };
 use crate::fragments::{NameTokenColumns, SavePresetColumns, SavePresetsAmong, StoredPreferences};
+use bae_catalogs::sources::CatalogService;
 use bae_store::WriteContext;
 use bae_store::{statement_row, DbError, Store, WriteStatements};
 use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ValueRef};
@@ -107,8 +108,12 @@ coven::write!(
         import_destination: &'static str,
         identify_automatically: bool,
         import_when_identified: bool,
-        ask_musicbrainz: bool,
-        ask_discogs: bool,
+        ask_musicbrainz_mirror: Option<bool>,
+        ask_musicbrainz_official: Option<bool>,
+        ask_discogs_mirror: Option<bool>,
+        ask_discogs_official: Option<bool>,
+        musicbrainz_first: Option<&'static str>,
+        discogs_first: Option<&'static str>,
         cast_enabled: bool,
         cast_transcode_format: &'static str,
         mcp_enabled: bool,
@@ -131,8 +136,12 @@ coven::write!(
         show_remaining_time = :show_remaining_time, library_full_width = :library_full_width,
         album_head_detail = :album_head_detail, ask_before_unpinning = :ask_before_unpinning, import_destination = :import_destination,
         identify_automatically = :identify_automatically,
-        import_when_identified = :import_when_identified, ask_musicbrainz = :ask_musicbrainz,
-        ask_discogs = :ask_discogs, cast_enabled = :cast_enabled,
+        import_when_identified = :import_when_identified,
+        ask_musicbrainz_mirror = :ask_musicbrainz_mirror,
+        ask_musicbrainz_official = :ask_musicbrainz_official,
+        ask_discogs_mirror = :ask_discogs_mirror, ask_discogs_official = :ask_discogs_official,
+        musicbrainz_first = :musicbrainz_first, discogs_first = :discogs_first,
+        cast_enabled = :cast_enabled,
         cast_transcode_format = :cast_transcode_format, mcp_enabled = :mcp_enabled,
         mcp_port = :mcp_port, subsonic_enabled = :subsonic_enabled,
         subsonic_port = :subsonic_port, subsonic_username = :subsonic_username,
@@ -280,8 +289,16 @@ fn preferences_of(stored: StoredPreferences) -> Result<Preferences, DbError> {
             automatic: stored.identify_automatically,
             import_when_identified: stored.import_when_identified,
             catalogs: LookupCatalogPreferences {
-                musicbrainz: stored.ask_musicbrainz,
-                discogs: stored.ask_discogs,
+                musicbrainz: stored_catalog_choices(
+                    stored.ask_musicbrainz_mirror,
+                    stored.ask_musicbrainz_official,
+                    stored.musicbrainz_first,
+                )?,
+                discogs: stored_catalog_choices(
+                    stored.ask_discogs_mirror,
+                    stored.ask_discogs_official,
+                    stored.discogs_first,
+                )?,
             },
         },
         cast_enabled: stored.cast_enabled,
@@ -336,6 +353,22 @@ pub fn stored_codec(
         "opus_ogg" => SaveCodec::OpusOgg { bitrate_kbps: bitrate_kbps()? },
         _ => return Err(invalid("codec", codec)),
     })
+}
+
+/// One catalog's choices as the `preferences` row's columns for it hold them:
+/// the switch of each of its sources, and which comes first.
+pub fn stored_catalog_choices(
+    mirror: Option<bool>,
+    official: Option<bool>,
+    first: Option<String>,
+) -> Result<CatalogChoices, DbError> {
+    let first = first
+        .map(|first| {
+            CatalogService::from_column(&first)
+                .ok_or_else(|| invalid("the source asked first", first))
+        })
+        .transpose()?;
+    Ok(CatalogChoices { mirror, official, first })
 }
 
 /// The Subsonic server's network as the `subsonic_network` and
@@ -443,8 +476,12 @@ fn write_preferences_on(
         },
         identify_automatically: identification.automatic,
         import_when_identified: identification.import_when_identified,
-        ask_musicbrainz: identification.catalogs.musicbrainz,
-        ask_discogs: identification.catalogs.discogs,
+        ask_musicbrainz_mirror: identification.catalogs.musicbrainz.mirror,
+        ask_musicbrainz_official: identification.catalogs.musicbrainz.official,
+        ask_discogs_mirror: identification.catalogs.discogs.mirror,
+        ask_discogs_official: identification.catalogs.discogs.official,
+        musicbrainz_first: identification.catalogs.musicbrainz.first.map(CatalogService::as_str),
+        discogs_first: identification.catalogs.discogs.first.map(CatalogService::as_str),
         cast_enabled: *cast_enabled,
         cast_transcode_format: match cast_transcode_format {
             CastTranscodeFormat::Mp3 => "mp3",

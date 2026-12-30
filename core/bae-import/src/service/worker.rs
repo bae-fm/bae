@@ -193,7 +193,6 @@ impl ImportService {
         });
 
         let identify = crate::IdentifyService::new(
-            services.store.clone(),
             services.tables.clone(),
             services.catalogs.clone(),
             release_reads.clone(),

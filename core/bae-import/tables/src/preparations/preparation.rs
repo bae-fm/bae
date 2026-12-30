@@ -89,10 +89,10 @@ pub struct CoverAsRead {
     pub cover: Option<CoverSelection>,
     /// What the draft was read from.
     pub provenance: Option<MetadataProvenance>,
-    /// The cover identification's pick was still fetching, which the fetch
-    /// may put in the draft meanwhile: a pick replaces it as it does the
-    /// cover it read.
-    pub fetching: Option<CoverSelection>,
+    /// The fetch of identification's pick that was still running, whose cover
+    /// may be put in the draft meanwhile: a pick replaces it as it does the
+    /// cover it read. Which picture that is, the fetch finds out.
+    pub fetching: Option<String>,
 }
 
 impl CoverAsRead {
@@ -100,10 +100,7 @@ impl CoverAsRead {
     pub fn of(stored: &StoredPreparation, file_edit_revision: u64) -> Self {
         Self {
             fetching: stored.pick_cover.as_ref().and_then(|pick| match pick.state {
-                PickCoverState::ToFetch { .. } => Some(CoverSelection::Remote(
-                    pick.cover.image.clone(),
-                    pick.cover.source.catalog(),
-                )),
+                PickCoverState::ToFetch { .. } => Some(pick.fetch_id.clone()),
                 PickCoverState::Failed { .. } => None,
             }),
             ..Self::of_draft(&stored.preparation, file_edit_revision)
@@ -130,7 +127,11 @@ impl CoverAsRead {
     ) -> Result<(), bae_import_base::ImportError> {
         let stored = Self::of_draft(preparation, self.file_edit_revision);
         let new_source = stored.provenance.is_some() && stored.provenance != self.provenance;
-        let fetched = self.fetching.is_some() && stored.cover == self.fetching;
+        let fetched = self.fetching.is_some()
+            && matches!(
+                &preparation.metadata.cover,
+                Some(PreparedCover::Remote { fetch_id, .. }) if *fetch_id == self.fetching
+            );
         if (stored.cover != self.cover && !fetched) || new_source {
             return Err(bae_import_base::candidate_standing::CandidateStateRefusal::CoverChanged(
                 self.content_hash.clone(),

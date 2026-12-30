@@ -717,8 +717,10 @@ async fn read_two_releases(
     let (event_tx, events) = tokio::sync::mpsc::unbounded_channel();
     let token = CancellationToken::new();
     let class = CallClass::of_work(CallPriority::Requested, inner.catalogs.new_work());
+    let asked = inner.catalogs.asked_now().await.unwrap();
     dispatch_effect(
         inner.clone(),
+        crate::RunSources { asked, from: bae_catalogs::sources::AskFrom::First },
         Effect::ReadReleases { releases, audio: ReadAudio::of_lengths(&[1_000]) },
         class,
         event_tx,

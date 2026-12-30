@@ -109,7 +109,7 @@ impl BrowserStage {
             let following =
                 follow_picks(&picks, &selection, |error, _| panic!("{}", error.line), cx);
             let mut config = fake_config("library");
-            config.discogs_usable = true;
+            config.discogs_key_needed = false;
             let alert = cx.new(AppErrorAlert::new);
             let ui = cx.new(|cx| UiStore::new(alert, cx));
             let navigation = cx.new(|_| SettingsNavigation::default());

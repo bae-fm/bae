@@ -85,7 +85,9 @@ async fn a_stored_release_reads_back_as_it_was_extracted() {
     assert_eq!(discogs.mediums[1].entries[0].children.len(), 2);
     for extracted in [&musicbrainz, &discogs] {
         assert!(
-            extracted.covers.release.iter().all(|cover| !cover.image.downscaled.is_empty()),
+            extracted.covers.release.iter().all(|cover| cover
+                .picture()
+                .is_some_and(|picture| !picture.image.downscaled.is_empty())),
             "every offered image carries the copies its catalog serves"
         );
     }
@@ -310,7 +312,7 @@ async fn a_stored_release_carries_what_its_album_s_group_was_read_to_be() {
     expected.other_records.push(ReleaseRecord::album(
         &MetadataRef::new(Catalog::MusicBrainz, "mb-group-same").unwrap(),
     ));
-    expected.covers.album.push(RemoteCover::musicbrainz_release_group("mb-group-same"));
+    expected.covers.album.push(RemoteCover::musicbrainz_release_group("mb-group-same").into());
     expected.archive_groups.push("mb-group-same".to_string());
 
     // Stored first, then the statement read.

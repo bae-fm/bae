@@ -276,6 +276,7 @@ async fn a_pick_of_a_release_a_run_read_reads_the_rest() {
             &release,
             bae_catalogs::payloads::ReadDepth::Identification,
             bae_catalogs::rate_limiter::CallClass::REQUESTED,
+            None,
         )
         .await
         .unwrap();
@@ -322,6 +323,7 @@ async fn a_pick_of_a_release_a_run_read_reads_the_rest() {
             &release,
             bae_catalogs::payloads::ReadDepth::Complete,
             bae_catalogs::rate_limiter::CallClass::REQUESTED,
+            None,
         )
         .await
         .unwrap();
@@ -740,7 +742,7 @@ async fn picking_a_release_read_from_its_disc_id_answer_reads_it_in_full() {
     let complete = scratch
         .import
         .release_reads
-        .release(&release, bae_catalogs::payloads::ReadDepth::Complete, CallClass::REQUESTED)
+        .release(&release, bae_catalogs::payloads::ReadDepth::Complete, CallClass::REQUESTED, None)
         .await
         .unwrap();
     assert_eq!(picked, complete.release);

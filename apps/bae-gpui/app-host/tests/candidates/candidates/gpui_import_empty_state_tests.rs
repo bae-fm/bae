@@ -31,7 +31,8 @@ impl Render for Empty {
 async fn with_a_usable_discogs() -> Stage<Empty> {
     Stage::open(|parts, log, _, cx| {
         let (theme, strings) = (parts.theme.clone(), parts.strings.clone());
-        let config = cx.new(|_| BridgeConfig { discogs_usable: true, ..fake_config("library-1") });
+        let config =
+            cx.new(|_| BridgeConfig { discogs_key_needed: false, ..fake_config("library-1") });
         cx.new(|_| Empty { config, theme, strings, log })
     })
     .await

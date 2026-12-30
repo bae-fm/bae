@@ -88,9 +88,9 @@ struct MacSettingsImport: View {
         .countsLayout(countsBody)
     }
 
-    /// The source switches split after the Discogs switch, where its key rows
-    /// go; with no Discogs source every switch is `beforeKey` and `discogs` is
-    /// nil.
+    /// The switches of the catalogs' own services, split after the Discogs
+    /// switch, where its key rows go; with no Discogs source every switch is
+    /// `beforeKey` and `discogs` is nil.
     private struct SourceSwitches {
         let beforeKey: [BridgeLookupCatalogSetting]
         let discogs: BridgeLookupCatalogSetting?
@@ -99,6 +99,7 @@ struct MacSettingsImport: View {
 
     private var sourceSwitches: SourceSwitches {
         let settings = configStore.config.lookupCatalogs
+            .filter { $0.service == .official }
         guard
             let discogs = settings.firstIndex(where: { $0.catalog == .discogs })
         else {

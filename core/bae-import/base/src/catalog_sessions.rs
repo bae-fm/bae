@@ -14,6 +14,7 @@ use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::discogs::client::{DiscogsClient, DiscogsError, DiscogsKeySignal};
 use bae_catalogs::providers::{Awaiting, CatalogSession, DiscogsCheck, Providers};
 use bae_catalogs::rate_limiter::{CallClass, CallWork};
+use bae_catalogs::sources::{AskFrom, AskedSources, BuildSources};
 use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_diagnostics::{lock_or_crash, Diagnostics};
 use bae_preferences::DiscogsValidation;
@@ -106,6 +107,22 @@ pub struct CatalogSessions {
     writes: Arc<std::sync::Mutex<Vec<bae_diagnostics::ReportedTask>>>,
 }
 
+/// The sources a run took when it started, and where in each catalog's order
+/// its lookups start now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunSources {
+    pub asked: AskedSources,
+    pub from: AskFrom,
+}
+
+/// `session` with its lookups starting where `run`'s do, when a run asks.
+fn starting_as(session: CatalogSession, run: Option<&RunSources>) -> CatalogSession {
+    match run {
+        Some(run) => session.asking(run.from),
+        None => session,
+    }
+}
+
 /// The stored Discogs key as the sessions hold it.
 #[derive(Default)]
 struct DiscogsKey {
@@ -139,6 +156,17 @@ impl CatalogSessions {
         }
     }
 
+    /// The sources the app's build has.
+    pub fn build_sources(&self) -> BuildSources {
+        self.providers.build_sources()
+    }
+
+    /// The sources as the person has them now: what a run takes once, when it
+    /// starts.
+    pub async fn asked_now(&self) -> Result<AskedSources, DbError> {
+        Ok(bae_preferences::preferences(&self.store).await?.asked_sources(self.build_sources()))
+    }
+
     /// Return once MusicBrainz keeps a call of `work` waiting, or once it no
     /// longer does, as `waiting` says ([`Providers::musicbrainz_held_up`]).
     pub async fn musicbrainz_held_up(&self, work: CallWork, waiting: bool) {
@@ -160,32 +188,45 @@ impl CatalogSessions {
         self.providers.saying_musicbrainz_waits(work, asking, say).await
     }
 
-    /// The catalogs as this library may ask them right now: those the person
-    /// has switched on, and Discogs as the stored key allows. No client while
-    /// no key is stored or the stored one was rejected. Otherwise the one
-    /// client for the stored key, built the first time it is needed — reading
-    /// the key off the keyring once rather than on every call — and reused
-    /// until the key is set or cleared.
+    /// The catalogs as this library may ask them right now: at the sources the
+    /// person has switched on, in their order, and discogs.com as the stored
+    /// key allows. No client while no key is stored or the stored one was
+    /// rejected. Otherwise the one client for the stored key, built the first
+    /// time it is needed — reading the key off the keyring once rather than on
+    /// every call — and reused until the key is set or cleared.
     pub async fn session(&self) -> Result<CatalogSession, CatalogSessionError> {
+        self.session_for(None).await
+    }
+
+    /// [`Self::session`], for a run at the sources it took.
+    pub async fn session_for(
+        &self,
+        run: Option<&RunSources>,
+    ) -> Result<CatalogSession, CatalogSessionError> {
         // Held while the stored key is read, so a key being set or cleared is
         // seen whole or not at all.
         let mut key = self.discogs.lock().await;
         let preferences = bae_preferences::preferences(&self.store).await?;
-        let asked = bae_preferences::asked_sources(&preferences.metadata_sources());
-        if matches!(preferences.discogs, None | Some(DiscogsValidation::Rejected)) {
-            return Ok(CatalogSession::new(None, asked, self.providers.clone()));
-        }
-        Ok(self.session_with(&mut key, asked)?)
+        let asked = match run {
+            Some(run) => run.asked.clone(),
+            None => preferences.asked_sources(self.build_sources()),
+        };
+        let session = if matches!(preferences.discogs, None | Some(DiscogsValidation::Rejected)) {
+            CatalogSession::with_sources(None, asked, self.providers.clone())
+        } else {
+            self.session_with(&mut key, asked)?
+        };
+        Ok(starting_as(session, run))
     }
 
-    /// A session asking the catalogs of `asked`, Discogs with the client for
+    /// A session asking the sources of `asked`, discogs.com with the client for
     /// the stored key, built the first time it is needed with an observer
-    /// recording what each call proves about that key; one without Discogs
+    /// recording what each call proves about that key; one without discogs.com
     /// while the keyring holds no key.
     fn session_with(
         &self,
         key: &mut DiscogsKey,
-        asked: Vec<LookupCatalog>,
+        asked: AskedSources,
     ) -> Result<CatalogSession, coven::KeyError> {
         if key.client.is_none() {
             // The client reports from its request path; recording the signal
@@ -222,7 +263,7 @@ impl CatalogSessions {
                 .host_secret(DISCOGS_API_KEY)?
                 .map(|stored| Arc::new(self.providers.discogs_client(stored, Some(observer))));
         }
-        Ok(CatalogSession::new(key.client.clone(), asked, self.providers.clone()))
+        Ok(CatalogSession::with_sources(key.client.clone(), asked, self.providers.clone()))
     }
 
     /// Wait until every signal write started so far has ended: what closing
@@ -240,16 +281,32 @@ impl CatalogSessions {
         }
     }
 
-    /// The session a search of `catalog` asks with, holding only what that
-    /// catalog needs: MusicBrainz needs no key, so its session reads neither
-    /// the preferences nor the keyring.
+    /// The session a lookup of `catalog` asks with, holding only what that
+    /// catalog needs: MusicBrainz needs no key, so its session reads no
+    /// keyring.
     pub async fn search_session(
         &self,
         catalog: LookupCatalog,
     ) -> Result<CatalogSession, CatalogSessionError> {
+        self.search_session_for(catalog, None).await
+    }
+
+    /// [`Self::search_session`], for a run at the sources it took.
+    pub async fn search_session_for(
+        &self,
+        catalog: LookupCatalog,
+        run: Option<&RunSources>,
+    ) -> Result<CatalogSession, CatalogSessionError> {
         match catalog {
-            LookupCatalog::MusicBrainz => Ok(self.musicbrainz()),
-            LookupCatalog::Discogs => self.session().await,
+            LookupCatalog::MusicBrainz => {
+                let asked = match run {
+                    Some(run) => run.asked.clone(),
+                    None => self.asked_now().await?,
+                };
+                let session = CatalogSession::with_sources(None, asked, self.providers.clone());
+                Ok(starting_as(session, run))
+            }
+            LookupCatalog::Discogs => self.session_for(run).await,
         }
     }
 
@@ -266,7 +323,8 @@ impl CatalogSessions {
         self.providers.await_work(by, works);
     }
 
-    /// The session that asks MusicBrainz alone, which needs no key.
+    /// The session that asks musicbrainz.org alone, which needs no key: what
+    /// the Cover Art Archive's galleries are fetched through.
     pub fn musicbrainz(&self) -> CatalogSession {
         CatalogSession::new(None, vec![LookupCatalog::MusicBrainz], self.providers.clone())
     }
@@ -312,7 +370,7 @@ impl CatalogSessions {
                 .await??;
             self.preferences
                 .edit(move |prefs| {
-                    prefs.discogs = Some(validation);
+                    prefs.record_discogs_key(validation);
                     Ok(())
                 })
                 .await?;
@@ -382,7 +440,7 @@ impl CatalogSessions {
             if preferences.discogs != Some(DiscogsValidation::Unvalidated) {
                 return Ok(None);
             }
-            let asked = bae_preferences::asked_sources(&preferences.metadata_sources());
+            let asked = preferences.asked_sources(self.build_sources());
             (self.session_with(&mut key, asked)?, key.generation)
         };
         let check = session

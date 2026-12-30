@@ -8,7 +8,7 @@
 use super::*;
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::records::LookupRef;
-use bae_catalogs::remote_image::{RemoteImage, RemoteImageSet};
+use bae_catalogs::remote_image::{CoverEntry, RemoteImage, RemoteImageSet};
 use bae_import_base::candidate_standing::{
     CandidateFiles, IdentificationChange, MetadataAuthor, SaveFailure,
 };
@@ -30,6 +30,9 @@ pub struct PictureCheck {
     pub check_id: String,
     /// Whether the stored answer picked one release.
     pub picked: bool,
+    /// The covers of the release the stored answer picked, in the order a
+    /// fetch tries them; none where it picked none.
+    pub covers: Vec<CoverEntry>,
     pub earlier: EarlierState,
 }
 
@@ -73,7 +76,12 @@ struct StoredEarlier {
 
 #[derive(Serialize, Deserialize)]
 enum StoredEarlierCover {
-    Remote { image: RemoteImageSet, source: Catalog, content_type: String },
+    Remote {
+        image: RemoteImageSet,
+        source: Catalog,
+        content_type: String,
+        fetch_id: Option<String>,
+    },
     Local(String),
     Embedded(String),
 }
@@ -83,15 +91,16 @@ coven::write!(
         content_hash: &'p str,
         check_id: &'p str,
         picked: bool,
+        covers: String,
         earlier: String,
         earlier_cover: Option<&'p [u8]>,
     ),
     r#"
     INSERT INTO import_candidate_picture_check
-        (content_hash, check_id, picked, earlier, earlier_cover)
-    VALUES (:content_hash, :check_id, :picked, :earlier, :earlier_cover)
+        (content_hash, check_id, picked, covers, earlier, earlier_cover)
+    VALUES (:content_hash, :check_id, :picked, :covers, :earlier, :earlier_cover)
     ON CONFLICT (content_hash) DO UPDATE SET
-        check_id = excluded.check_id, picked = excluded.picked
+        check_id = excluded.check_id, picked = excluded.picked, covers = excluded.covers
 "#
 );
 
@@ -144,12 +153,13 @@ coven::read!(
     PictureCheckOf(content_hash: String) {
         check_id: String,
         picked: bool,
+        covers: String,
         earlier: String,
         earlier_cover: Option<Vec<u8>>,
         held_artists: String,
     },
     r#"
-    SELECT owed.check_id, owed.picked, owed.earlier, owed.earlier_cover,
+    SELECT owed.check_id, owed.picked, owed.covers, owed.earlier, owed.earlier_cover,
         (SELECT json_group_array(artist.person_id)
          FROM @bae_records::records::spread_fragments::PersonRow AS artist
          WHERE artist.person_id IN (
@@ -187,7 +197,8 @@ coven::read!(
 );
 
 /// Store `check` as the candidate's. A mark already stored keeps its earlier
-/// state, which `check` must carry as it is, and takes the new name and pick.
+/// state, which `check` must carry as it is, and takes the new name, pick and
+/// covers.
 /// The caller stores the mark before it rewrites the link and provenance the
 /// earlier state is read from, so the releases they name stay stored.
 pub(super) fn store_picture_check_on(
@@ -195,7 +206,9 @@ pub(super) fn store_picture_check_on(
     content_hash: &str,
     check: &PictureCheck,
 ) -> Result<(), DbError> {
-    let PictureCheck { check_id, picked, earlier } = check;
+    let PictureCheck { check_id, picked, covers, earlier } = check;
+    let covers = serde_json::to_string(covers)
+        .map_err(|error| DbError::encode("a picked release's covers", error))?;
     let (cover, bytes) = match &earlier.metadata.cover {
         None => (None, None),
         Some(PreparedCover::Local(file_id)) => {
@@ -204,11 +217,12 @@ pub(super) fn store_picture_check_on(
         Some(PreparedCover::Embedded(hash)) => {
             (Some(StoredEarlierCover::Embedded(hash.clone())), None)
         }
-        Some(PreparedCover::Remote { image, source, fetched }) => (
+        Some(PreparedCover::Remote { image, source, fetched, fetch_id }) => (
             Some(StoredEarlierCover::Remote {
                 image: image.clone(),
                 source: *source,
                 content_type: fetched.content_type.as_str().to_string(),
+                fetch_id: fetch_id.clone(),
             }),
             Some(fetched.bytes.as_slice()),
         ),
@@ -226,6 +240,7 @@ pub(super) fn store_picture_check_on(
         content_hash,
         check_id,
         picked: *picked,
+        covers,
         earlier: stored,
         earlier_cover: bytes,
     })?;
@@ -290,7 +305,7 @@ pub(super) fn load_picture_check_on(
         None => None,
         Some(StoredEarlierCover::Local(file_id)) => Some(PreparedCover::Local(file_id)),
         Some(StoredEarlierCover::Embedded(hash)) => Some(PreparedCover::Embedded(hash)),
-        Some(StoredEarlierCover::Remote { image, source, content_type }) => {
+        Some(StoredEarlierCover::Remote { image, source, content_type, fetch_id }) => {
             let bytes = row.earlier_cover.ok_or_else(|| {
                 DbError::unreadable("the bytes of an earlier catalog cover", &image.url)
             })?;
@@ -299,12 +314,17 @@ pub(super) fn load_picture_check_on(
                 image,
                 source,
                 fetched: RemoteImage { content_type, bytes },
+                fetch_id,
             })
         }
     };
+    let covers = serde_json::from_str(&row.covers).map_err(|error| {
+        DbError::unreadable_json("a picked release's covers", &row.covers, error)
+    })?;
     Ok(Some(PictureCheck {
         check_id: row.check_id,
         picked: row.picked,
+        covers,
         earlier: EarlierState {
             metadata: CandidateMetadataDraft {
                 draft: stored.draft,

@@ -5,6 +5,7 @@
 use super::*;
 use crate::identification::tests::*;
 use crate::tables::{PickCover, PickCoverState};
+use bae_catalogs::test_releases::mb_release_json;
 use bae_identify::{CoverFailure, IdentifyStateView};
 use bae_util::test_channels::HANG_GUARD;
 use std::path::{Path, PathBuf};
@@ -653,4 +654,192 @@ async fn a_library_that_cannot_read_the_covers_left_to_fetch_offers_import() {
         reopened.stop_and_join();
     })
     .await;
+}
+
+/// The front of the matched release, its own cover, which the mirror says
+/// nothing about.
+const OWN_FRONT: &str = "/release/mb-mirrored/front";
+/// The request for the Discogs release the matched release links.
+const DISCOGS_RELEASE: &str = "/releases/5550001";
+/// The picture discogs.com lists for that release, and the mirror doesn't.
+const DISCOGS_FRONT: &str = "/discogs-front.png";
+
+/// A disc-ID candidate with a picture of its own, scanned, in a library that
+/// asks the mirrors first and holds a Discogs key. The mirror's one release
+/// links a Discogs release; the archive answers for the release's own front
+/// with `own`, and discogs.com lists a picture for the Discogs release.
+async fn mirrored_matchable(
+    mirror: &bae_util::test_host::FakeHost,
+    own: u16,
+) -> (Fixture, PathBuf) {
+    let fixture = Fixture::mirrored(mirror).await;
+    fixture.use_discogs().await;
+    fixture.set_identify_automatically(false).await;
+    let dir = fixture.disc_id_candidate("Album");
+    fixture.temp.write(dir.join(FOLDERS_OWN), cover_png());
+    let probed = fixture.probed_total_ms(&dir);
+    let mut release: serde_json::Value =
+        serde_json::from_str(&mb_release_json("mb-mirrored", "rg-mirrored", &[probed, 0]))
+            .expect("release fixture parses");
+    let document = release.as_object_mut().expect("a release document");
+    // A mirror says nothing of what the archive has.
+    document.remove("cover-art-archive");
+    document.insert(
+        "relations".to_string(),
+        serde_json::json!([{ "url": { "resource": "https://www.discogs.com/release/5550001" } }]),
+    );
+    mirror.route("/release/mb-mirrored?", 200, release.to_string());
+    release["media"][0]["discs"] =
+        serde_json::json!([{ "id": crate::identification::tests::FIXTURE_DISC_ID }]);
+    mirror.route("/discid/", 200, serde_json::json!({ "releases": [release] }).to_string());
+    mirror.route("/release-group/rg-mirrored?", 200, r#"{"id":"rg-mirrored","title":"Album"}"#);
+    mirror.route(DISCOGS_RELEASE, 200, r#"{"id":5550001,"title":"Album"}"#);
+    fixture.provider.route(OWN_FRONT, own, cover_png());
+    let front = format!("https://images.example{DISCOGS_FRONT}");
+    fixture.provider.route(
+        DISCOGS_RELEASE,
+        200,
+        serde_json::json!({
+            "id": 5550001,
+            "title": "Album",
+            "images": [{ "type": "primary", "uri": front }],
+        })
+        .to_string(),
+    );
+    fixture.provider.route(DISCOGS_FRONT, 200, cover_png());
+    fixture.scan(1).await;
+    (fixture, dir)
+}
+
+fn is_at(cover: &crate::CoverSelection, address: &str) -> bool {
+    matches!(cover, crate::CoverSelection::Remote(image, _) if image.url.ends_with(address))
+}
+
+/// Neither a run's reads nor its pick ask discogs.com for a picture while a
+/// cover before the Discogs release's gives one.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pick_whose_own_cover_is_there_asks_discogs_com_for_no_picture() {
+    let mirror = bae_util::test_host::FakeHost::start().await;
+    let (fixture, dir) = mirrored_matchable(&mirror, 200).await;
+
+    identify(&fixture, &dir).await;
+
+    assert!(is_at(&draft_cover(&fixture, &dir).await, OWN_FRONT));
+    assert_eq!(mirror.count_containing(DISCOGS_RELEASE), 1);
+    assert_eq!(fixture.provider.count_containing(DISCOGS_RELEASE), 0);
+}
+
+/// Where the release's own cover is not there, the pick asks discogs.com what
+/// the Discogs release read from the mirror lists, and takes that picture.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pick_asks_discogs_com_when_its_covers_come_to_a_discogs_release() {
+    let mirror = bae_util::test_host::FakeHost::start().await;
+    let (fixture, dir) = mirrored_matchable(&mirror, 404).await;
+
+    identify(&fixture, &dir).await;
+
+    assert!(is_at(&draft_cover(&fixture, &dir).await, DISCOGS_FRONT));
+    assert_eq!(fixture.provider.count_containing(DISCOGS_RELEASE), 1);
+    assert_eq!(fixture.provider.count_containing("/release-group/rg-mirrored/front"), 0);
+}
+
+/// A failed request for a list of pictures, where no later cover gives one,
+/// fails the fetch and names Discogs; Retry goes through the covers again and
+/// asks for the list once more.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_failed_list_of_pictures_names_discogs_and_retry_asks_for_it_again() {
+    let mirror = bae_util::test_host::FakeHost::start().await;
+    let (fixture, dir) = mirrored_matchable(&mirror, 404).await;
+    fixture.provider.reroute(DISCOGS_RELEASE, 500, "server error");
+
+    identify(&fixture, &dir).await;
+
+    let failure = cover_failure(&fixture, &dir).await.expect("the pane states the failure");
+    assert!(
+        matches!(
+            failure,
+            CoverFailure::Lookup(bae_catalogs::search::SourceFailure {
+                source: bae_catalogs::catalog::Catalog::Discogs,
+                ..
+            })
+        ),
+        "{failure:?}"
+    );
+
+    let front = format!("https://images.example{DISCOGS_FRONT}");
+    fixture.provider.reroute(
+        DISCOGS_RELEASE,
+        200,
+        serde_json::json!({ "id": 5550001, "images": [{ "type": "primary", "uri": front }],
+            "title": "Album" })
+        .to_string(),
+    );
+    fixture.identification().pane_retry_cover(crate::CandidateKey::folder(&dir)).await.unwrap();
+    drained(&fixture).await;
+
+    assert!(is_at(&draft_cover(&fixture, &dir).await, DISCOGS_FRONT));
+    assert_eq!(cover_failure(&fixture, &dir).await, None);
+}
+
+/// A fetch that resumes when the library opens goes through the stored covers
+/// too.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_fetch_resumed_on_opening_goes_on_to_the_next_cover() {
+    let mirror = bae_util::test_host::FakeHost::start().await;
+    let (fixture, dir) = mirrored_matchable(&mirror, 404).await;
+    fixture.provider.hold(OWN_FRONT);
+    fixture.start_explicit_lookup(&dir);
+    fixture.provider.wait_for_request(OWN_FRONT, 1).await;
+    close_library(&fixture).await;
+    fixture.provider.release();
+
+    let reopened = fixture.parts.start().await.unwrap();
+    let identification = reopened.start_identification_queue();
+    tokio::time::timeout(HANG_GUARD, identification.drained_for_test())
+        .await
+        .expect("the queue has nothing left to do");
+
+    assert!(is_at(&draft_cover(&fixture, &dir).await, DISCOGS_FRONT));
+    bae_util::test_spawn::on_blocking_pool(move || {
+        identification.stop();
+        reopened.stop_and_join();
+    })
+    .await;
+}
+
+/// The picker of a candidate linked to a pressing read from the mirror asks
+/// discogs.com for the pictures of its Discogs release; with discogs.com off
+/// it offers the other pictures, and no error.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_picker_asks_discogs_com_for_a_mirrored_releases_pictures_while_it_is_on() {
+    let mirror = bae_util::test_host::FakeHost::start().await;
+    let (fixture, dir) = mirrored_matchable(&mirror, 200).await;
+    identify(&fixture, &dir).await;
+    let key = crate::CandidateKey::folder(&dir);
+    // The archive lists no index of the release's or the group's pictures.
+    fixture.provider.route("/release/mb-mirrored", 404, "");
+    fixture.provider.route("/release-group/rg-mirrored", 404, "");
+    let offered = || async {
+        let covers = fixture.tables().catalog_covers_of(&key).await.unwrap();
+        covers.iter().filter(|cover| cover.image.url.ends_with(DISCOGS_FRONT)).count()
+    };
+
+    fixture.import.refresh_candidate_covers(&key).await.unwrap();
+    assert_eq!(offered().await, 1);
+
+    bae_preferences::PreferencesRow::new(fixture.db.clone())
+        .set_metadata_source_enabled(
+            bae_catalogs::sources::BuildSources::MirrorsAndOfficial,
+            bae_catalogs::catalog::LookupCatalog::Discogs,
+            bae_catalogs::sources::CatalogService::Official,
+            false,
+        )
+        .await
+        .unwrap();
+    let asked = fixture.provider.count_containing(DISCOGS_RELEASE);
+
+    fixture.import.refresh_candidate_covers(&key).await.unwrap();
+
+    assert_eq!(offered().await, 0);
+    assert_eq!(fixture.provider.count_containing(DISCOGS_RELEASE), asked);
 }

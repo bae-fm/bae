@@ -9,6 +9,7 @@ optimized dev app that a developer installs on their own Mac.
 """
 
 load("@rules_apple//apple:providers.bzl", "AppleBundleInfo")
+load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
 load("//bazel:release.bzl", "EDITION", "KIND", "RELEASE_INPUTS", "RELEASE_OUTPUTS", "release_settings")
 
 _CPUS = "//command_line_option:macos_cpus"
@@ -128,4 +129,31 @@ release's, in a folder named as this target. The bridge's exports depend on its
 features, not on its compiler settings, so a check of them reads these files.""",
     implementation = _release_features_files_impl,
     attrs = dict(_COMMON_ATTRS, src = attr.label(mandatory = True, cfg = _release_features_transition)),
+)
+
+def _release_features_libraries_impl(ctx):
+    libraries = [
+        library.static_library or library.pic_static_library
+        for linker_input in ctx.attr.src[0][CcInfo].linking_context.linker_inputs.to_list()
+        for library in linker_input.libraries
+    ]
+
+    # A folder of the target's name keeps each edition's libraries at paths of
+    # their own, and the number keeps two crates' libraries of one name apart.
+    files = []
+    for number, library in enumerate([library for library in libraries if library]):
+        link = ctx.actions.declare_file("%s/%d_%s" % (ctx.label.name, number, library.basename))
+        ctx.actions.symlink(output = link, target_file = library)
+        files.append(link)
+    return [DefaultInfo(files = depset(files))]
+
+release_features_libraries = rule(
+    doc = """The libraries that an app links to use `src`, its crates' and those
+of every crate below them, built as release_features_files builds them, in a
+folder named as this target. They hold the compiled code of the whole graph.""",
+    implementation = _release_features_libraries_impl,
+    attrs = dict(
+        _COMMON_ATTRS,
+        src = attr.label(mandatory = True, providers = [CcInfo], cfg = _release_features_transition),
+    ),
 )

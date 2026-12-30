@@ -8,7 +8,7 @@ import SwiftUI
 /// decides which: a library with no albums has nothing imported, so it offers
 /// Import Folder — the same folder picker as the menu and the import tab, so
 /// where the person lands afterwards is decided the same way — and Add
-/// Discogs Key while Discogs can't be asked. A library with albums has simply
+/// Discogs Key while Discogs wants a key. A library with albums has simply
 /// credited nobody this mode lists, and importing more is not the answer, so
 /// that is all it says.
 public struct LibraryEmptyState: View {

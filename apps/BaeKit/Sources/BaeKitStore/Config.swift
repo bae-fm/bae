@@ -7,9 +7,11 @@ public struct Config: Equatable {
     public let libraryId: String
     public let libraryPath: String
     public let discogsTokenStatus: BridgeDiscogsTokenStatus
-    /// Whether Discogs can be used as a metadata source. Core decides the policy
-    /// (a stored key that isn't rejected); the UI reads this, not the status.
-    public let discogsUsable: Bool
+    /// Whether Discogs can't be asked for want of a key: discogs.com is
+    /// switched on without a usable one and no other source of Discogs is
+    /// asked. Core decides it; the notice and the Add Discogs key buttons read
+    /// this, not the status.
+    public let discogsKeyNeeded: Bool
     public let pauseBetweenSides: Bool
     /// How this device's playback evens out loudness.
     public let loudness: BridgeLoudness
@@ -34,11 +36,11 @@ public struct Config: Equatable {
     /// Where an import goes, shown and changed in the import pane and
     /// Settings; core reads it as each import starts.
     public let importDestination: BridgeImportDestination
-    /// Which catalogs Find online asks, one entry per catalog in core's order.
-    /// Core folds the person's choice and the catalog's credentials into one
-    /// availability, so the switches on the Find online header and in Settings
-    /// render this rather than re-deriving "on and reachable" from
-    /// `discogsUsable` plus a flag of their own.
+    /// Where each catalog is asked, one entry for each source of each catalog,
+    /// a catalog's sources in the order the library asks them. Core folds the
+    /// person's choice and the source's credentials into one availability, so
+    /// the switches in Settings render this rather than working out "on and
+    /// reachable" themselves.
     public let lookupCatalogs: [BridgeLookupCatalogSetting]
     /// Whether any catalog is asked, core's answer: with none, Find online
     /// has nothing to search and says so.
@@ -76,7 +78,7 @@ public struct Config: Equatable {
         libraryId = bridge.libraryId
         libraryPath = bridge.libraryPath
         discogsTokenStatus = bridge.discogsTokenStatus
-        discogsUsable = bridge.discogsUsable
+        discogsKeyNeeded = bridge.discogsKeyNeeded
         pauseBetweenSides = bridge.pauseBetweenSides
         loudness = bridge.loudness
         sidePauseCountdown = bridge.sidePauseCountdown

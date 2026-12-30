@@ -345,7 +345,9 @@ fn malformed_optional_documents_do_not_block_extraction() {
         assert_eq!(parsed.album_year, Some(1979));
         assert_eq!(parsed.tracks.len(), 2);
         assert_eq!(payloads.extract().unwrap().records().len(), 1);
-        assert!(payloads.extract().unwrap().covers().is_empty());
+        assert!(
+            crate::test_documents::offered_pictures(&payloads.extract().unwrap(), &[]).is_empty()
+        );
         assert_eq!(payloads.extract().unwrap().detail(&[]).title, "Selected Album");
         assert_eq!(payloads.supporting.len(), 1, "only usable documents are admitted");
     }

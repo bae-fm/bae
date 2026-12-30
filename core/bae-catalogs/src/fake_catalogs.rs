@@ -2,9 +2,10 @@
 //! them, seeds the answers it wants given, and opens its library with
 //! providers that ask them.
 
+use crate::catalog::LookupCatalog;
 use crate::discogs::client::{Discogs, DiscogsClient};
 use crate::musicbrainz::{DiscogsPage, MusicBrainz};
-use crate::providers::Providers;
+use crate::providers::{CatalogSession, Providers};
 use crate::wikidata::Wikidata;
 use bae_util::http::Http;
 use std::sync::Arc;
@@ -304,4 +305,10 @@ impl FakeCatalogs {
         self.musicbrainz.seed_discogs_page_lookup(&lookups);
         id
     }
+}
+
+/// A session asking each catalog's own service through `providers`, Discogs
+/// with `discogs`.
+pub fn official_session(providers: &Providers, discogs: Option<DiscogsClient>) -> CatalogSession {
+    CatalogSession::new(discogs.map(Arc::new), LookupCatalog::ALL.to_vec(), providers.clone())
 }

@@ -9,6 +9,9 @@ CREATE TABLE IF NOT EXISTS import_candidate_picture_check (
     check_id      TEXT NOT NULL,
     -- Whether the answer picked one release.
     picked        INTEGER NOT NULL CHECK (picked IN (0, 1)),
+    -- The covers of the picked release in the order a fetch tries them, as a
+    -- JSON array of `CoverEntry`; empty where the answer picked none.
+    covers        TEXT NOT NULL CHECK (json_valid(covers)),
     -- The draft, its author and provenance, the release link and the cover's
     -- name, as one JSON value.
     earlier       TEXT NOT NULL CHECK (json_valid(earlier)),

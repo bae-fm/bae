@@ -216,7 +216,7 @@ async fn rows_are_read_and_picked_in_order(_cx: &mut TestAppContext) {
 fn it_stands_until_put_away(cx: &mut TestAppContext) {
     let no_key = fake_config("library");
     let mut key = fake_config("library");
-    key.discogs_usable = true;
+    key.discogs_key_needed = false;
     let alert = cx.new(AppErrorAlert::new);
     let ui = cx.new(|cx| UiStore::new(alert, cx));
 

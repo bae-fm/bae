@@ -15,7 +15,7 @@ async fn revalidate_errors_when_config_claims_a_key_the_keyring_lacks() {
     test.library
         .preferences()
         .edit(|prefs| {
-            prefs.discogs = Some(DiscogsValidation::Unvalidated);
+            prefs.record_discogs_key(DiscogsValidation::Unvalidated);
             Ok(())
         })
         .await

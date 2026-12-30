@@ -310,9 +310,8 @@ async fn verdict_to_save(
             // stopped short.
             releases.extend(stored);
             // The cover is fetched once the match is stored.
-            let cover =
-                bae_catalogs::source_release::pick_covers(&release, &partners).into_iter().next();
-            Some(crate::tables::VerdictPick { link, metadata, cover })
+            let covers = bae_catalogs::source_release::pick_covers(&release, &partners);
+            Some(crate::tables::VerdictPick { link, metadata, covers })
         }
     };
     Ok(VerdictToSave { verdict, signals, pick, releases })

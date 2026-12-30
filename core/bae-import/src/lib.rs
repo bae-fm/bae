@@ -201,7 +201,7 @@ pub use bae_import_base::candidate_standing::{
     ProvenanceContradiction, SaveFailure, SavingAnswer, ShownIdentifyState, ShownState,
 };
 pub use bae_import_base::catalog_sessions::{
-    CatalogSessionError, CatalogSessions, DiscogsKeyError,
+    CatalogSessionError, CatalogSessions, DiscogsKeyError, RunSources,
 };
 pub use bae_import_base::cover_art::CoverSelection;
 pub use bae_import_base::cover_art::{

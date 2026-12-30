@@ -70,6 +70,14 @@ impl SearchProgress {
     }
 }
 
+/// Whether the disc IDs, the barcodes or the catalog numbers in effect named a
+/// release.
+pub(super) fn identifiers_answered(context: &SignalsContext) -> bool {
+    !context.disc.results().is_empty()
+        || !context.barcode.results.is_empty()
+        || !context.catalog.active_results().is_empty()
+}
+
 /// Ask every provider the candidate's title, unless the identifiers and the
 /// picked numbers already answered or there is no title. The ISRCs are no identifier here: a
 /// recording is on every compilation that reissued it, and MusicBrainz lists
@@ -80,13 +88,10 @@ pub(super) fn start_search_progress(
     context: &SignalsContext,
     effects: &mut Vec<Effect>,
 ) -> SearchProgress {
-    let identifiers_answered = !context.disc.results().is_empty()
-        || !context.barcode.results.is_empty()
-        || !context.catalog.active_results().is_empty();
     let Some(query) = context.search.query.clone() else {
         return SearchProgress::Skipped;
     };
-    if identifiers_answered || context.providers.is_empty() {
+    if identifiers_answered(context) || context.providers.is_empty() {
         return SearchProgress::Skipped;
     }
     SearchProgress::Lookups {

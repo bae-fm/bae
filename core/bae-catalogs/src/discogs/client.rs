@@ -45,19 +45,22 @@ const DISCOGS_REQUEST_INTERVAL: Duration = Duration::from_millis(1200);
 const RETRY: RetryPolicy =
     RetryPolicy::exponential(4, Duration::from_secs(2), Duration::from_secs(20));
 
-/// Where every Discogs request goes.
-const API_BASE_URL: &str = "https://api.discogs.com";
+/// Where Discogs's own API is asked.
+const OFFICIAL_BASE_URL: &str = "https://api.discogs.com";
 
-/// Discogs as bae asks it, whatever key a request carries: the transport
-/// requests go out on, the one rate limit every request waits for, and the
-/// answers already had. The app builds one when it starts; each
-/// [`DiscogsClient`] carries a key and asks through it.
+/// One source of Discogs's API, as bae asks it, whatever key a request
+/// carries: its address, the transport requests go out on, the one rate limit
+/// every request waits for, and the answers already had. The app builds one
+/// for discogs.com and one for our mirror when it starts; each
+/// [`DiscogsClient`] asks through one.
 ///
 /// A release, master or artist document does not vary with the key that asked
 /// for it, so the answers are kept here rather than per client. What a key
 /// itself is worth does, which is why the key check does not read from here.
 pub struct Discogs {
     http: Http,
+    /// The address every request's path follows.
+    base_url: String,
     limiter: RateLimiter,
     /// Every stable answer kept, keyed by the full request URL.
     responses: SessionCache<CachedResponse>,
@@ -70,10 +73,19 @@ pub struct Discogs {
 }
 
 impl Discogs {
+    /// Discogs's own API.
     pub fn new(http: Http, diagnostics: Diagnostics) -> Self {
         let clock = http.clock().clone();
         let limiter = RateLimiter::counted(DISCOGS_REQUEST_INTERVAL, DISCOGS_WINDOW, clock);
-        Self::with_limiter(http, limiter, diagnostics)
+        Self::with_limiter(http, OFFICIAL_BASE_URL.to_string(), limiter, diagnostics)
+    }
+
+    /// Our mirror of Discogs at `address`, which answers Discogs's paths,
+    /// takes no key and has no wait between requests.
+    pub fn mirror(http: Http, address: &str, diagnostics: Diagnostics) -> Self {
+        let clock = http.clock().clone();
+        let limiter = RateLimiter::counted(Duration::ZERO, DISCOGS_WINDOW, clock);
+        Self::with_limiter(http, address.to_string(), limiter, diagnostics)
     }
 
     /// One whose requests are not spaced and whose window holds nothing: a
@@ -82,17 +94,47 @@ impl Discogs {
     pub fn for_test(http: Http) -> Self {
         let clock = http.clock().clone();
         let limiter = RateLimiter::counted(Duration::ZERO, Duration::ZERO, clock);
-        Self::with_limiter(http, limiter, Diagnostics::noop())
+        Self::with_limiter(http, OFFICIAL_BASE_URL.to_string(), limiter, Diagnostics::noop())
     }
 
-    fn with_limiter(http: Http, limiter: RateLimiter, diagnostics: Diagnostics) -> Self {
+    /// [`Self::for_test`] for the mirror at `address`.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn mirror_for_test(http: Http, address: &str) -> Self {
+        let clock = http.clock().clone();
+        let limiter = RateLimiter::counted(Duration::ZERO, Duration::ZERO, clock);
+        Self::with_limiter(http, address.to_string(), limiter, Diagnostics::noop())
+    }
+
+    fn with_limiter(
+        http: Http,
+        base_url: String,
+        limiter: RateLimiter,
+        diagnostics: Diagnostics,
+    ) -> Self {
         Self {
             http,
+            base_url,
             limiter,
             responses: SessionCache::new("Discogs response cache", PROVIDER_RESPONSE_CAPACITY),
             asking: KeyedTurns::new("Discogs requests"),
             diagnostics,
         }
+    }
+
+    fn release_url(&self, id: &str) -> String {
+        format!("{}/releases/{id}", self.base_url)
+    }
+
+    fn master_url(&self, master_id: &str) -> String {
+        format!("{}/masters/{master_id}", self.base_url)
+    }
+
+    fn artist_url(&self, artist_id: &str) -> String {
+        format!("{}/artists/{artist_id}", self.base_url)
+    }
+
+    fn search_url(&self) -> String {
+        format!("{}/database/search", self.base_url)
     }
 
     /// Admit the calls of `works` ahead of every other, and no other work's.
@@ -121,9 +163,9 @@ impl Discogs {
             &self.responses,
             &raw_json,
             &["artists", "extraartists"],
-            artist_url,
+            |artist_id| self.artist_url(artist_id),
         );
-        self.seed_response(&release_url(id), 200, raw_json);
+        self.seed_response(&self.release_url(id), 200, raw_json);
     }
 
     /// Pre-populate a master document, for a synthetic `DiscogsRelease` that
@@ -131,27 +173,27 @@ impl Discogs {
     /// through it.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_master_cache(&self, master_id: &str, raw_json: String) {
-        self.seed_response(&master_url(master_id), 200, raw_json);
+        self.seed_response(&self.master_url(master_id), 200, raw_json);
     }
 
     /// Pre-populate the artist document of `artist_id` with `raw_json`.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_artist_response(&self, artist_id: &str, raw_json: String) {
-        self.seed_response(&artist_url(artist_id), 200, raw_json);
+        self.seed_response(&self.artist_url(artist_id), 200, raw_json);
     }
 
     /// Pre-populate the answer for `artist_id` as an artist Discogs does not
     /// have (404), which the person's sources read as nothing to give.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_artist_absent(&self, artist_id: &str) {
-        self.seed_response(&artist_url(artist_id), 404, String::new());
+        self.seed_response(&self.artist_url(artist_id), 404, String::new());
     }
 
     /// Pre-populate the answer for `artist_id` as a Discogs that is down
     /// (503), which the person's sources read as Discogs out of reach for now.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_artist_down(&self, artist_id: &str) {
-        self.seed_response(&artist_url(artist_id), 503, String::new());
+        self.seed_response(&self.artist_url(artist_id), 503, String::new());
     }
 
     /// Pre-populate an artist document whose image list yields `image_url`.
@@ -159,7 +201,7 @@ impl Discogs {
     /// which the image lookup reads as "no image".
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_artist_image_response(&self, artist_id: &str, image_url: Option<String>) {
-        let url = artist_url(artist_id);
+        let url = self.artist_url(artist_id);
         match image_url {
             Some(uri) => self.seed_response(
                 &url,
@@ -174,18 +216,6 @@ impl Discogs {
             None => self.seed_artist_absent(artist_id),
         }
     }
-}
-
-fn release_url(id: &str) -> String {
-    format!("{API_BASE_URL}/releases/{id}")
-}
-
-fn master_url(master_id: &str) -> String {
-    format!("{API_BASE_URL}/masters/{master_id}")
-}
-
-fn artist_url(artist_id: &str) -> String {
-    format!("{API_BASE_URL}/artists/{artist_id}")
 }
 
 #[derive(Error)]
@@ -399,17 +429,24 @@ pub enum DiscogsKeySignal {
 /// the library manager's Discogs operation session.
 pub type DiscogsValidationObserver = std::sync::Arc<dyn Fn(DiscogsKeySignal) + Send + Sync>;
 
-/// Discogs asked with one key.
+/// One source of Discogs asked with one key, or with none.
 pub struct DiscogsClient {
     discogs: Arc<Discogs>,
-    api_key: String,
+    /// The key each request carries; `None` for our mirror, which takes none
+    /// and is never sent one.
+    api_key: Option<String>,
     observer: Option<DiscogsValidationObserver>,
 }
 impl DiscogsClient {
     /// A client with no validation observer — for validating a candidate key
     /// before it's stored (the save path interprets that result directly).
     pub fn new(discogs: Arc<Discogs>, api_key: String) -> Self {
-        Self::build(discogs, api_key, None)
+        Self::build(discogs, Some(api_key), None)
+    }
+
+    /// A client of our mirror, `discogs`, which sends no key.
+    pub(crate) fn keyless(discogs: Arc<Discogs>) -> Self {
+        Self::build(discogs, None, None)
     }
 
     /// A client that reports each call's outcome to `observer`, so a stored key
@@ -419,12 +456,12 @@ impl DiscogsClient {
         api_key: String,
         observer: DiscogsValidationObserver,
     ) -> Self {
-        Self::build(discogs, api_key, Some(observer))
+        Self::build(discogs, Some(api_key), Some(observer))
     }
 
     fn build(
         discogs: Arc<Discogs>,
-        api_key: String,
+        api_key: Option<String>,
         observer: Option<DiscogsValidationObserver>,
     ) -> Self {
         Self { discogs, api_key, observer }
@@ -476,12 +513,16 @@ impl DiscogsClient {
     }
 
     /// The `Authorization` header's value, which carries the key.
-    fn authorization(&self) -> String {
-        format!("Discogs token={}", self.api_key)
+    fn authorization(&self) -> Option<String> {
+        self.api_key.as_ref().map(|key| format!("Discogs token={key}"))
     }
 
     fn get(&self, url: &str) -> reqwest::RequestBuilder {
-        self.discogs.http.get(url).header("Authorization", self.authorization())
+        let request = self.discogs.http.get(url);
+        match self.authorization() {
+            Some(authorization) => request.header("Authorization", authorization),
+            None => request,
+        }
     }
 
     /// One request, straight to the wire: wait for the rate-limit slot, send,
@@ -568,10 +609,10 @@ impl DiscogsClient {
     pub async fn validate_token(&self, class: CallClass) -> Result<(), DiscogsError> {
         // A key is checked here before it is stored. One that no header can
         // carry, such as one with a line break in it, is no key Discogs knows.
-        if HeaderValue::from_str(&self.authorization()).is_err() {
+        if self.authorization().is_some_and(|value| HeaderValue::from_str(&value).is_err()) {
             return Err(DiscogsError::InvalidApiKey);
         }
-        let url = format!("{API_BASE_URL}/database/search");
+        let url = self.discogs.search_url();
         let query_params = [("per_page", "1")];
 
         self.retried("Discogs token validation", || async {
@@ -597,7 +638,7 @@ impl DiscogsClient {
         class: CallClass,
     ) -> Result<Vec<DiscogsSearchResult>, DiscogsError> {
         use tracing::{debug, warn};
-        let url = format!("{API_BASE_URL}/database/search");
+        let url = self.discogs.search_url();
         let mut query_params: Vec<(&str, &str)> = vec![("type", "release")];
         if let Some(ref text) = params.text {
             query_params.push(("q", text));
@@ -699,7 +740,7 @@ impl DiscogsClient {
         id: &str,
         class: CallClass,
     ) -> Result<(DiscogsRelease, String), DiscogsError> {
-        let url = release_url(id);
+        let url = self.discogs.release_url(id);
         self.retried("Discogs release fetch", || async {
             let raw_json = self.get_cached(self.get(&url), class).await?;
             let release = parse_discogs_release_json(&raw_json)?;
@@ -722,7 +763,7 @@ impl DiscogsClient {
         master_id: &str,
         class: CallClass,
     ) -> Result<(DiscogsMaster, String), DiscogsError> {
-        let url = master_url(master_id);
+        let url = self.discogs.master_url(master_id);
         self.retried("Discogs master fetch", || async {
             let raw_json = self.get_cached(self.get(&url), class).await?;
             let master = parse_discogs_master_json(&raw_json)?;

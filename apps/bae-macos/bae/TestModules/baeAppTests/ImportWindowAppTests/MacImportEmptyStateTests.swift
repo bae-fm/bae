@@ -43,7 +43,7 @@ struct MacImportEmptyStateTests {
     @Test("A usable Discogs takes the key button away")
     func aUsableDiscogsTakesTheKeyButtonAway() async throws {
         var config = BridgeConfig.test()
-        config.discogsUsable = true
+        config.discogsKeyNeeded = false
         try await FakeApp.with(
             handle: ImportListFixture.handle(
                 answers: ImportListFixture.unwatched,

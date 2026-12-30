@@ -122,6 +122,7 @@ async fn a_stale_remote_cover_write_leaves_the_current_selection_and_bytes() {
             bytes: vec![1, 2, 3],
             content_type: bae_util::content_type::ContentType::Jpeg,
         },
+        fetch_id: None,
     };
     crate::ImportTables::new(db.clone())
         .set_prepared_cover(&pane_candidate_key(), &read, &current_cover)
@@ -137,6 +138,7 @@ async fn a_stale_remote_cover_write_leaves_the_current_selection_and_bytes() {
             bytes: vec![4, 5, 6],
             content_type: bae_util::content_type::ContentType::Png,
         },
+        fetch_id: None,
     };
     crate::ImportTables::new(db.clone())
         .set_prepared_cover(&pane_candidate_key(), &read, &stale_cover)

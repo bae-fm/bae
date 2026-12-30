@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::tables::preparations::StoredPreparation;
+use bae_catalogs::rate_limiter::CallClass;
 use bae_store::live_query::LiveValues;
 
 impl ImportServiceHandle {
@@ -168,36 +169,28 @@ impl ImportServiceHandle {
     }
 
     /// The cover a draft read from an external release is written with: the
-    /// first one the release or the partners picked with it offer, with its
-    /// bytes, fetched from the catalog that offers it, told to `steps`.
+    /// first one the release or the partners picked with it offer that gives
+    /// a picture, with its bytes, fetched from the catalog that offers it,
+    /// each told to `steps`.
     ///
-    /// A catalog with nothing at that address leaves the cover `None`, and
-    /// the write keeps the candidate's current cover.
+    /// Where none gives a picture the cover is `None`, and the write keeps
+    /// the candidate's current cover.
     pub(crate) async fn fetch_release_cover(
         &self,
         release: &bae_catalogs::source_release::SourceRelease,
         partners: &[bae_catalogs::source_release::SourceRelease],
         steps: &crate::CatalogApplySteps,
     ) -> Result<Option<crate::cover_art::PreparedCover>, crate::ImportError> {
-        let Some(remote) =
-            bae_catalogs::source_release::pick_covers(release, partners).into_iter().next()
-        else {
-            return Ok(None);
-        };
-        let source = remote.source.catalog();
-        let fetch = async {
-            self.services
-                .remote_images
-                .fetch(&remote.image.url)
-                .await
-                .map_err(crate::ImportError::from)
-        };
-        let step = crate::CatalogApplyStep::FetchingCover(source);
-        let image = self.release_reads.during(steps, step, fetch).await?;
-        Ok(image.map(|fetched| crate::cover_art::PreparedCover::Remote {
+        let covers = bae_catalogs::source_release::pick_covers(release, partners);
+        let picture = self
+            .first_picture(&covers, steps, CallClass::AWAITED)
+            .await
+            .map_err(|failed| failed.error)?;
+        Ok(picture.map(|(remote, fetched)| crate::cover_art::PreparedCover::Remote {
             image: remote.image,
-            source,
+            source: remote.source.catalog(),
             fetched,
+            fetch_id: None,
         }))
     }
 

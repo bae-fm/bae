@@ -13,6 +13,11 @@ use bae_diagnostics::{AnomalyKind, Diagnostics, ErrorFields, TelemetryEvent, Typ
 use coven::ClockRef;
 use coven::IdSourceRef;
 
+/// Where our mirrors of MusicBrainz and Discogs answer. Only a build with
+/// mirrors holds this address.
+#[cfg(feature = "catalog-mirrors")]
+const CATALOG_MIRRORS: &str = "https://mirror.bae.fm";
+
 struct BootstrapTiming {
     started: Instant,
 }
@@ -693,6 +698,9 @@ fn open_library(
     #[cfg(bae_phone)]
     let http = bae_util::http::Http::for_test();
     let providers = bae_catalogs::providers::Providers::new(http.clone(), diagnostics.clone());
+    // The one place that says which sources the build has.
+    #[cfg(feature = "catalog-mirrors")]
+    let providers = providers.with_mirrors(CATALOG_MIRRORS);
 
     // The library's store, opened once; each part of the open library is
     // built from it here, once, and handed to what holds it.

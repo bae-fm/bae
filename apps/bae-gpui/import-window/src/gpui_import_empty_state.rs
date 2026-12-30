@@ -15,7 +15,7 @@ use gpui::{
     div, App, Entity, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window,
 };
 
-/// What to do, Import folder, and Add Discogs key while Discogs can't be asked, in the middle of
+/// What to do, Import folder, and Add Discogs key while Discogs wants a key, in the middle of
 /// the space it fills.
 #[derive(IntoElement)]
 pub struct GpuiImportEmptyState {
@@ -50,7 +50,7 @@ impl RenderOnce for GpuiImportEmptyState {
                     cx,
                 );
         let add_key = AddDiscogsKeyButton { focus: &key_focus }.element(
-            config.read(cx).discogs_usable,
+            config.read(cx).discogs_key_needed,
             theme,
             strings,
             move |window, cx| on_add_discogs_key(window, cx),

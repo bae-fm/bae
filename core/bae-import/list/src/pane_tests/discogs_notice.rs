@@ -138,6 +138,7 @@ async fn a_draft_read_from_tags_has_the_record_s_page_once_its_cover_is_from_dis
                     bytes: vec![1, 2, 3],
                     content_type: bae_util::content_type::ContentType::Jpeg,
                 },
+                fetch_id: None,
             },
         )
         .await

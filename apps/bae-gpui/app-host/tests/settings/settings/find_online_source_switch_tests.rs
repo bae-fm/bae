@@ -22,7 +22,7 @@ async fn the_write_carries_the_value_it_is_set_to(_cx: &mut TestAppContext) {
     settings.interaction(budget, |window| window.click("settings-search-discogs"));
     assert_eq!(
         settings.writes("set_metadata_source_enabled"),
-        ["MusicBrainz, true", "Discogs, false"]
+        ["MusicBrainz, Official, true", "Discogs, Official, false"]
     );
     settings.finish();
 }

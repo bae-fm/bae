@@ -4,6 +4,8 @@
 use crate::catalog::LookupCatalog;
 use crate::payloads::ReleasePayloads;
 use crate::records::{LookupRef, PayloadSource, SourcePayload};
+use crate::remote_image::{CoverEntry, RemoteCover};
+use crate::source_release::SourceRelease;
 use serde_json::json;
 
 /// A Discogs vinyl release, 7811, on master 7822: its own year, label and
@@ -271,5 +273,16 @@ pub fn discogs_documents() -> ReleasePayloads {
         LookupRef::new(LookupCatalog::Discogs, "4242"),
         anchor.to_string(),
         Vec::new(),
+    )
+}
+
+/// The pictures a pick of `primary` and `partners` offers, as far as their
+/// documents list them.
+pub fn offered_pictures(primary: &SourceRelease, partners: &[SourceRelease]) -> Vec<RemoteCover> {
+    crate::remote_image::offered_covers(
+        crate::source_release::pick_covers(primary, partners)
+            .iter()
+            .filter_map(CoverEntry::picture)
+            .cloned(),
     )
 }

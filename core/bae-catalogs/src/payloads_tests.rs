@@ -18,7 +18,8 @@ fn discogs_cover_choices_keep_every_image() {
         }).to_string(),
         vec![],
     );
-    let covers = payloads.extract().expect("cover choices parse").covers();
+    let release = payloads.extract().expect("cover choices parse");
+    let covers = crate::test_documents::offered_pictures(&release, &[]);
     assert_eq!(covers.len(), 2);
     assert_eq!(covers[0].image.url, "https://images.example/front.jpg");
     assert_eq!(covers[1].image.url, "https://images.example/back.jpg");
@@ -69,7 +70,7 @@ fn cover_choices_include_cross_references_and_deduplicate_master_images() {
             SourcePayload::new(PayloadSource::Discogs, "123", discogs),
         ),
     ] {
-        let covers = ReleasePayloads::for_test(
+        let release = ReleasePayloads::for_test(
             LookupRef::new(
                 source,
                 if source == LookupCatalog::Discogs { "123" } else { "mb-release" },
@@ -78,8 +79,8 @@ fn cover_choices_include_cross_references_and_deduplicate_master_images() {
             vec![supporting, master.clone()],
         )
         .extract()
-        .expect("all archived artwork parses")
-        .covers();
+        .expect("all archived artwork parses");
+        let covers = crate::test_documents::offered_pictures(&release, &[]);
         // The archive's front the release document states, Discogs's front,
         // and the master's booklet; the release group's address, which
         // nothing states, is not offered beside them.
@@ -154,14 +155,15 @@ fn a_picks_covers_are_the_images_its_documents_state() {
         illustrated_discogs_release(),
         Vec::new(),
     );
-    let covers = crate::source_release::pick_covers(
+    let covers = crate::test_documents::offered_pictures(
         &primary.extract().expect("the primary extracts"),
         &[partner.extract().expect("the partner extracts")],
     );
     assert_eq!(covers.len(), 1, "{covers:?}");
     assert_eq!(covers[0].image.url, "https://images.example/front.jpg");
     assert_eq!(covers[0].source.catalog(), Catalog::Discogs);
-    let alone = primary.extract().expect("the primary's own artwork parses").covers();
+    let release = primary.extract().expect("the primary's own artwork parses");
+    let alone = crate::test_documents::offered_pictures(&release, &[]);
     assert_eq!(alone.len(), 1, "{alone:?}");
     assert!(
         alone[0].image.url.ends_with("/release-group/mb-group/front"),
@@ -186,7 +188,7 @@ fn a_release_reachable_twice_offers_its_images_once() {
         illustrated_discogs_release(),
         Vec::new(),
     );
-    let covers = crate::source_release::pick_covers(
+    let covers = crate::test_documents::offered_pictures(
         &primary.extract().expect("the primary extracts"),
         &[partner.extract().expect("the partner extracts")],
     );
@@ -543,10 +545,8 @@ async fn a_fetch_follows_the_item_musicbrainz_names() {
     );
     fakes.seed_wikidata_album("Q424242", wikidata_item("Q424242"));
 
-    let payloads = providers
+    let payloads = crate::fake_catalogs::official_session(&providers, None)
         .fetch_payloads(
-            None,
-            &LookupCatalog::ALL,
             &LookupRef::new(LookupCatalog::MusicBrainz, release_id),
             ReadDepth::Complete,
             CallClass::REQUESTED,
@@ -600,10 +600,8 @@ async fn an_item_that_will_not_fetch_leaves_the_other_records_standing() {
         wikidata_linked_release_group(group_id, "Q909090"),
     );
 
-    let payloads = providers
+    let payloads = crate::fake_catalogs::official_session(&providers, None)
         .fetch_payloads(
-            None,
-            &LookupCatalog::ALL,
             &LookupRef::new(LookupCatalog::MusicBrainz, release_id),
             ReadDepth::Complete,
             CallClass::REQUESTED,

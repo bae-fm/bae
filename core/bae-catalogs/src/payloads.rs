@@ -9,12 +9,11 @@
 //! stored: a set lives as long as the fetch that returned it.
 
 use crate::catalog::{parse_catalog_url, Catalog, CatalogPage, LookupCatalog};
-use crate::discogs::client::DiscogsClient;
 use crate::discogs::DiscogsRelease;
-use crate::musicbrainz::MbReleaseResponse;
+use crate::musicbrainz::{DiscogsPage, MbReleaseResponse};
 use crate::rate_limiter::CallClass;
 use crate::records::{LookupRef, MetadataRef, PayloadSource, ReleaseRecord, SourcePayload};
-use crate::remote_image::RemoteCover;
+use crate::remote_image::{CoverEntry, RemoteCover};
 use crate::source_release::{
     ArchiveRelease, CatalogFacts, ReleaseCovers, SourceRelease, UnfetchedDocument,
 };
@@ -100,6 +99,10 @@ pub struct ReleasePayloads {
     supporting: Vec<SourcePayload>,
     /// The documents the walk named and could not get.
     unfetched: Vec<UnfetchedDocument>,
+    /// The Discogs releases and masters among the documents that a source
+    /// with no pictures gave: what they show is not stated, where a document
+    /// of discogs.com that lists no image states there is none.
+    pictures_not_listed: Vec<DiscogsPage>,
 }
 
 impl ReleasePayloads {
@@ -123,7 +126,23 @@ impl ReleasePayloads {
                 })
                 .collect(),
             unfetched: Vec::new(),
+            pictures_not_listed: Vec::new(),
         }
+    }
+
+    /// Record that the Discogs document of `source` under `key` lists no
+    /// pictures because of where it was read.
+    fn pictures_not_listed(&mut self, source: PayloadSource, key: &str) {
+        let page = match source {
+            PayloadSource::Discogs => DiscogsPage::Release(key.to_string()),
+            PayloadSource::DiscogsMaster => DiscogsPage::Master(key.to_string()),
+            PayloadSource::MusicBrainz
+            | PayloadSource::MusicBrainzReleaseGroup
+            | PayloadSource::MusicBrainzDiscogsXref
+            | PayloadSource::MusicBrainzDiscogsMasterXref
+            | PayloadSource::Wikidata => return,
+        };
+        self.pictures_not_listed.push(page);
     }
 
     fn document(&self, source: PayloadSource, key: &str) -> Option<&str> {
@@ -179,24 +198,38 @@ impl ReleasePayloads {
         })
     }
 
+    /// The covers of the Discogs release or master `page`, whose document
+    /// lists `listed`: those, or that its pictures are not stated where the
+    /// document was read from a source with none.
+    fn discogs_entries(&self, page: DiscogsPage, listed: Vec<RemoteCover>) -> Vec<CoverEntry> {
+        if self.pictures_not_listed.contains(&page) {
+            vec![CoverEntry::UnlistedDiscogs(page)]
+        } else {
+            listed.into_iter().map(CoverEntry::Picture).collect()
+        }
+    }
+
     /// The images the release documents in this set publish: the anchor's own
     /// front image, and every image of the release an editor cross-linked to
     /// it. These are this pressing's artwork, whichever catalog printed it.
-    fn release_covers(&self) -> Result<Vec<RemoteCover>, CatalogError> {
+    fn release_covers(&self) -> Result<Vec<CoverEntry>, CatalogError> {
         let mut covers = Vec::new();
+        let musicbrainz_front = |release: &MbReleaseResponse| {
+            crate::remote_image::musicbrainz_release_cover(release).map(CoverEntry::Picture)
+        };
         match self.release.catalog() {
             LookupCatalog::MusicBrainz => {
-                covers.extend(crate::remote_image::musicbrainz_release_cover(
-                    &self.musicbrainz_anchor()?,
-                ));
+                covers.extend(musicbrainz_front(&self.musicbrainz_anchor()?));
                 if let Some(release) = self.discogs_xref()? {
-                    covers.extend(release.covers);
+                    let page = DiscogsPage::Release(release.id.clone());
+                    covers.extend(self.discogs_entries(page, release.covers));
                 }
             }
             LookupCatalog::Discogs => {
-                covers.extend(self.discogs_anchor()?.covers);
+                let page = DiscogsPage::Release(self.release.key().to_string());
+                covers.extend(self.discogs_entries(page, self.discogs_anchor()?.covers));
                 if let Some(release) = self.musicbrainz_xref()? {
-                    covers.extend(crate::remote_image::musicbrainz_release_cover(&release));
+                    covers.extend(musicbrainz_front(&release));
                 }
             }
         }
@@ -210,23 +243,26 @@ impl ReleasePayloads {
     /// An album's image is some release of the album's, which may not be this
     /// one and may not exist at all, so every one of them is offered after
     /// every release image.
-    fn album_covers(&self) -> Result<Vec<RemoteCover>, CatalogError> {
+    fn album_covers(&self) -> Result<Vec<CoverEntry>, CatalogError> {
         let musicbrainz = match self.release.catalog() {
             LookupCatalog::MusicBrainz => Some(self.musicbrainz_anchor()?),
             LookupCatalog::Discogs => self.musicbrainz_xref()?,
         };
-        let mut covers: Vec<RemoteCover> = musicbrainz
+        let mut covers: Vec<CoverEntry> = musicbrainz
             .as_ref()
             .and_then(crate::remote_image::musicbrainz_album_cover)
+            .map(CoverEntry::Picture)
             .into_iter()
             .collect();
         for (catalog, key, json) in self.album_documents()? {
             match catalog {
                 LookupCatalog::Discogs => {
-                    covers.extend(crate::discogs::documents::parse_discogs_master_covers(json)?)
+                    let listed = crate::discogs::documents::parse_discogs_master_covers(json)?;
+                    let page = DiscogsPage::Master(key.to_string());
+                    covers.extend(self.discogs_entries(page, listed));
                 }
                 LookupCatalog::MusicBrainz => {
-                    covers.push(RemoteCover::musicbrainz_release_group(key))
+                    covers.push(CoverEntry::Picture(RemoteCover::musicbrainz_release_group(key)))
                 }
             }
         }
@@ -300,7 +336,7 @@ impl ReleasePayloads {
     }
 }
 
-pub(crate) use traversal::{fetch_documents, read_disc_id_release};
+pub(crate) use traversal::{fetch_documents, read_disc_id_release, ReadOrders};
 
 #[cfg(test)]
 #[path = "payloads_tests.rs"]

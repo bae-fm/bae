@@ -547,6 +547,7 @@ async fn a_stored_catalog_cover_reads_back_as_its_choice() {
                     bytes: vec![1, 2, 3],
                     content_type: bae_util::content_type::ContentType::Jpeg,
                 },
+                fetch_id: None,
             },
         )
         .await

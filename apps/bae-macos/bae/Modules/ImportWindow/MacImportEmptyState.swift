@@ -5,7 +5,7 @@ import MacServices
 import SwiftUI
 
 /// The Import tab with no folder watched: what to do, Import Folder, which opens
-/// the folder picker, and Add Discogs Key while Discogs can't be asked.
+/// the folder picker, and Add Discogs Key while Discogs wants a key.
 struct MacImportEmptyState: View {
     @CountsBody(MacImportEmptyState.self)
     private var countsBody

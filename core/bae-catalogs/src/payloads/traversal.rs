@@ -1,6 +1,8 @@
 use super::*;
-use crate::musicbrainz::DiscogsPage;
+use crate::discogs::client::DiscogsClient;
+use crate::providers::{Providers, SourceOrder};
 use crate::source_release::UnfetchedReason;
+use crate::sources::CatalogService;
 use crate::LookupFailure;
 use bae_diagnostics::UiErrorCategory;
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -166,6 +168,7 @@ impl DocumentTraversal {
             anchor,
             supporting: Vec::new(),
             unfetched: Vec::new(),
+            pictures_not_listed: Vec::new(),
         };
         // The release's own album page is on its own catalog.
         let album_page = match release.catalog() {
@@ -262,7 +265,12 @@ impl DocumentTraversal {
         fetched: Result<Fetched, CatalogError>,
     ) -> Result<(), CatalogError> {
         match fetched {
-            Ok(Fetched::Document(json)) => self.accept(SourcePayload::new(source, key, json)),
+            Ok(Fetched::Document(document)) => {
+                if !document.lists_pictures {
+                    self.payloads.pictures_not_listed(source, &key);
+                }
+                self.accept(SourcePayload::new(source, key, document.json))
+            }
             Ok(Fetched::Absent) => {
                 tracing::debug!(
                     ?source,
@@ -353,7 +361,7 @@ fn page_key(page: DiscogsPage) -> DocumentKey {
 /// What asking for one document came to.
 #[derive(Clone)]
 enum Fetched {
-    Document(String),
+    Document(Document),
     /// The catalog answered that there is none to give.
     Absent,
     /// The document is on a catalog this walk does not ask.
@@ -377,12 +385,24 @@ fn page_failure(error: &CatalogError) -> Option<LookupFailure> {
     }
 }
 
-/// What a walk asks for its documents, holding a client for each catalog it
-/// asks and none for one it does not.
+/// The order a walk asks each catalog's sources in, and none for a catalog it
+/// does not ask.
+pub(crate) struct ReadOrders {
+    /// Where a page is read by its id.
+    pub(crate) musicbrainz: Option<SourceOrder>,
+    /// Where MusicBrainz is asked what links a Discogs page. A source that
+    /// links nothing has answered, so a run's second pass asks the next one
+    /// here.
+    pub(crate) links: Option<SourceOrder>,
+    pub(crate) discogs: Option<SourceOrder>,
+}
+
 struct FetchDocuments<'a> {
-    musicbrainz: Option<&'a crate::musicbrainz::MusicBrainz>,
-    wikidata: &'a crate::wikidata::Wikidata,
+    providers: &'a Providers,
+    /// The client asking discogs.com with the library's key, when there is
+    /// one.
     discogs: Option<&'a DiscogsClient>,
+    orders: ReadOrders,
     class: CallClass,
     /// What another key for a page already asked for comes to. A lookup by
     /// Discogs address leads to a MusicBrainz page the walk may reach by its
@@ -390,41 +410,76 @@ struct FetchDocuments<'a> {
     answers: HashMap<DocumentKey, Fetched>,
 }
 
-impl FetchDocuments<'_> {
+/// A document a source gave, and, for a Discogs one, whether that source
+/// lists its pictures.
+#[derive(Clone)]
+struct Document {
+    json: String,
+    lists_pictures: bool,
+}
+
+impl Document {
+    fn of(json: String) -> Self {
+        Self { json, lists_pictures: true }
+    }
+
+    fn discogs(json: String, answered: CatalogService) -> Self {
+        Self { json, lists_pictures: answered == CatalogService::Official }
+    }
+}
+
+impl<'a> FetchDocuments<'a> {
+    fn new(
+        providers: &'a Providers,
+        discogs: Option<&'a DiscogsClient>,
+        orders: ReadOrders,
+        class: CallClass,
+    ) -> Self {
+        Self { providers, discogs, orders, class, answers: HashMap::new() }
+    }
+
     /// The page of `source` under `id` as its catalog answers it, or `None`
     /// on a catalog this walk does not ask.
-    async fn ask(&self, source: PayloadSource, id: &str) -> Result<Option<String>, CatalogError> {
-        let json = match source {
+    async fn ask(&self, source: PayloadSource, id: &str) -> Result<Option<Document>, CatalogError> {
+        let document = match source {
             PayloadSource::MusicBrainz => {
-                let Some(client) = self.musicbrainz else {
+                let Some(order) = &self.orders.musicbrainz else {
                     return Ok(None);
                 };
-                client.lookup_release_by_id(id, self.class).await?.1
+                Document::of(self.providers.musicbrainz_release(order, id, self.class).await?.1)
             }
             PayloadSource::MusicBrainzReleaseGroup => {
-                let Some(client) = self.musicbrainz else {
+                let Some(order) = &self.orders.musicbrainz else {
                     return Ok(None);
                 };
-                client.fetch_release_group_json(id, self.class).await?
+                let json =
+                    self.providers.musicbrainz_release_group_json(order, id, self.class).await?;
+                Document::of(json)
             }
             PayloadSource::Discogs => {
-                let Some(client) = self.discogs else {
+                let Some(order) = &self.orders.discogs else {
                     return Ok(None);
                 };
-                client.get_release(id, self.class).await?.1
+                let ((_, json), answered) =
+                    self.providers.discogs_release(self.discogs, order, id, self.class).await?;
+                Document::discogs(json, answered)
             }
             PayloadSource::DiscogsMaster => {
-                let Some(client) = self.discogs else {
+                let Some(order) = &self.orders.discogs else {
                     return Ok(None);
                 };
-                client.get_master(id, self.class).await?.1
+                let ((_, json), answered) =
+                    self.providers.discogs_master(self.discogs, order, id, self.class).await?;
+                Document::discogs(json, answered)
             }
             PayloadSource::MusicBrainzDiscogsXref | PayloadSource::MusicBrainzDiscogsMasterXref => {
                 unreachable!("a lookup by Discogs address is asked with the walk's others")
             }
-            PayloadSource::Wikidata => self.wikidata.fetch_entity(id, self.class).await?,
+            PayloadSource::Wikidata => {
+                Document::of(self.providers.fetch_wikidata_entity(id, self.class).await?)
+            }
         };
-        Ok(Some(json))
+        Ok(Some(document))
     }
 
     /// What the walk's one ask of this page comes to: a catalog answering
@@ -436,7 +491,7 @@ impl FetchDocuments<'_> {
             return Ok(answer.clone());
         }
         let fetched = match self.ask(source, id).await {
-            Ok(Some(json)) => Ok(Fetched::Document(json)),
+            Ok(Some(document)) => Ok(Fetched::Document(document)),
             Ok(None) => Ok(Fetched::NotAsked),
             Err(error) if error.is_absent() => Ok(Fetched::Absent),
             Err(error) => Err(error),
@@ -460,10 +515,10 @@ impl FetchDocuments<'_> {
         &mut self,
         pages: &[DiscogsPage],
     ) -> Result<Vec<(DiscogsPage, Result<Fetched, CatalogError>)>, CatalogError> {
-        let Some(musicbrainz) = self.musicbrainz else {
+        let Some(links) = &self.orders.links else {
             return Ok(pages.iter().map(|page| (page.clone(), Ok(Fetched::NotAsked))).collect());
         };
-        let mut linked = musicbrainz.lookup_discogs_pages(pages, self.class).await?;
+        let mut linked = self.providers.musicbrainz_discogs_pages(links, pages, self.class).await?;
         let mut answers = Vec::with_capacity(pages.len());
         for page in pages {
             let fetched = match linked.remove(page).as_deref() {
@@ -491,52 +546,31 @@ impl FetchDocuments<'_> {
     }
 }
 
-impl<'a> FetchDocuments<'a> {
-    /// What a read of a release on `own` asks: its own catalog always, as
-    /// whoever reads a release names its catalog, and another only when
-    /// `asked` names it. Discogs is asked only with a client.
-    fn new(
-        musicbrainz: &'a crate::musicbrainz::MusicBrainz,
-        wikidata: &'a crate::wikidata::Wikidata,
-        discogs: Option<&'a DiscogsClient>,
-        own: LookupCatalog,
-        asked: &[LookupCatalog],
-        class: CallClass,
-    ) -> Self {
-        let asks = |catalog: LookupCatalog| catalog == own || asked.contains(&catalog);
-        Self {
-            musicbrainz: asks(LookupCatalog::MusicBrainz).then_some(musicbrainz),
-            wikidata,
-            discogs: discogs.filter(|_| asks(LookupCatalog::Discogs)),
-            class,
-            answers: HashMap::new(),
-        }
-    }
-}
-
 /// The documents `release` links to, as far as `depth` follows them, asked of
-/// Wikidata, of the release's own catalog, and of each other catalog `asked`
-/// names — Discogs only when a client is given.
+/// `providers` in `orders`, with `discogs` for discogs.com.
 pub(crate) async fn fetch_documents(
-    musicbrainz: &crate::musicbrainz::MusicBrainz,
-    wikidata: &crate::wikidata::Wikidata,
+    providers: &Providers,
     discogs: Option<&DiscogsClient>,
-    asked: &[LookupCatalog],
+    orders: ReadOrders,
     release: &LookupRef,
     depth: ReadDepth,
     class: CallClass,
 ) -> Result<ReleasePayloads, CatalogError> {
-    let mut fetcher =
-        FetchDocuments::new(musicbrainz, wikidata, discogs, release.catalog(), asked, class);
+    let mut fetcher = FetchDocuments::new(providers, discogs, orders, class);
     // The read fails where its release's own page does, a catalog that has no
     // such page included. The walk asks its release's own catalog, so only a
-    // Discogs release with no client to ask leaves it unasked.
+    // Discogs release with no source to ask leaves it unasked.
     let source = PayloadSource::release_of(release.catalog());
     let Some(anchor) = fetcher.ask(source, release.key()).await? else {
         return Err(CatalogError::DiscogsNotConfigured);
     };
-    fetcher.answers.insert((source, release.key().to_string()), Fetched::Document(anchor.clone()));
-    let traversal = DocumentTraversal::new(release, anchor, depth)?;
+    let json = anchor.json.clone();
+    let lists_pictures = anchor.lists_pictures;
+    fetcher.answers.insert((source, release.key().to_string()), Fetched::Document(anchor));
+    let mut traversal = DocumentTraversal::new(release, json, depth)?;
+    if !lists_pictures {
+        traversal.payloads.pictures_not_listed(source, release.key());
+    }
     walk(fetcher, traversal).await
 }
 
@@ -547,10 +581,9 @@ pub(crate) async fn fetch_documents(
 /// lookup's document, so the release's own page is recorded among what the
 /// read stopped short of, and a complete read asks for it.
 pub(crate) async fn read_disc_id_release(
-    musicbrainz: &crate::musicbrainz::MusicBrainz,
-    wikidata: &crate::wikidata::Wikidata,
+    providers: &Providers,
     discogs: Option<&DiscogsClient>,
-    asked: &[LookupCatalog],
+    orders: ReadOrders,
     answered: &DiscIdRelease,
     class: CallClass,
 ) -> Result<ReleasePayloads, CatalogError> {
@@ -562,9 +595,7 @@ pub(crate) async fn read_disc_id_release(
         release.key().to_string(),
         UnfetchedReason::StoppedShort,
     );
-    let fetcher =
-        FetchDocuments::new(musicbrainz, wikidata, discogs, release.catalog(), asked, class);
-    walk(fetcher, traversal).await
+    walk(FetchDocuments::new(providers, discogs, orders, class), traversal).await
 }
 
 /// Ask for every document `traversal` follows, and finish it.

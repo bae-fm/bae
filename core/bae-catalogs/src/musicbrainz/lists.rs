@@ -165,56 +165,59 @@ impl SearchedRecording {
     }
 }
 
-fn release_group_browse_url(artist_id: &str, offset: usize) -> String {
-    ws2(&format!(
-        "release-group?artist={artist_id}&inc=artist-credits&release-group-status=website-default\
-         &limit={LIST_BATCH}&offset={offset}&fmt=json"
-    ))
-}
-
-fn group_releases_url(release_group_id: &str, offset: usize) -> String {
-    ws2(&format!(
-        "release?release-group={release_group_id}&limit={LIST_BATCH}&offset={offset}&fmt=json"
-    ))
-}
-
-fn work_browse_url(artist_id: &str, offset: usize) -> String {
-    ws2(&format!(
-        "work?artist={artist_id}&inc=artist-rels+work-rels&limit={LIST_BATCH}&offset={offset}\
-         &fmt=json"
-    ))
-}
-
-fn listed_release_url(release_id: &str) -> String {
-    ws2(&format!("release/{release_id}?inc=release-groups+artist-credits&fmt=json"))
-}
-
-fn listed_work_url(work_id: &str) -> String {
-    ws2(&format!("work/{work_id}?inc=artist-rels+work-rels&fmt=json"))
-}
-
-fn listed_recording_url(recording_id: &str) -> String {
-    ws2(&format!("recording/{recording_id}?inc=releases+release-groups+artist-credits&fmt=json"))
-}
-
-fn role_url(artist_id: &str) -> String {
-    ws2(&format!(
-        "artist/{artist_id}?inc=release-group-rels+release-rels+recording-rels+artist-credits\
-         &fmt=json"
-    ))
-}
-
-/// The search for the entries whose `field` is one of `ids`.
-fn by_id_url(entity: &str, field: &str, ids: &[String]) -> String {
-    let mut url = reqwest::Url::parse(&ws2(entity)).expect("MusicBrainz base URL is valid");
-    url.query_pairs_mut()
-        .append_pair("query", &format!("{field}:({})", ids.join(" OR ")))
-        .append_pair("limit", &LIST_BATCH.to_string())
-        .append_pair("fmt", "json");
-    url.to_string()
-}
-
 impl MusicBrainz {
+    fn release_group_browse_url(&self, artist_id: &str, offset: usize) -> String {
+        self.ws2(&format!(
+            "release-group?artist={artist_id}&inc=artist-credits&release-group-status=website-default\
+             &limit={LIST_BATCH}&offset={offset}&fmt=json"
+        ))
+    }
+
+    fn group_releases_url(&self, release_group_id: &str, offset: usize) -> String {
+        self.ws2(&format!(
+            "release?release-group={release_group_id}&limit={LIST_BATCH}&offset={offset}&fmt=json"
+        ))
+    }
+
+    fn work_browse_url(&self, artist_id: &str, offset: usize) -> String {
+        self.ws2(&format!(
+            "work?artist={artist_id}&inc=artist-rels+work-rels&limit={LIST_BATCH}&offset={offset}\
+             &fmt=json"
+        ))
+    }
+
+    fn listed_release_url(&self, release_id: &str) -> String {
+        self.ws2(&format!("release/{release_id}?inc=release-groups+artist-credits&fmt=json"))
+    }
+
+    fn listed_work_url(&self, work_id: &str) -> String {
+        self.ws2(&format!("work/{work_id}?inc=artist-rels+work-rels&fmt=json"))
+    }
+
+    fn listed_recording_url(&self, recording_id: &str) -> String {
+        self.ws2(&format!(
+            "recording/{recording_id}?inc=releases+release-groups+artist-credits&fmt=json"
+        ))
+    }
+
+    fn role_url(&self, artist_id: &str) -> String {
+        self.ws2(&format!(
+            "artist/{artist_id}?inc=release-group-rels+release-rels+recording-rels+artist-credits\
+             &fmt=json"
+        ))
+    }
+
+    /// The search for the entries whose `field` is one of `ids`.
+    fn by_id_url(&self, entity: &str, field: &str, ids: &[String]) -> String {
+        let mut url =
+            reqwest::Url::parse(&self.ws2(entity)).expect("MusicBrainz base URL is valid");
+        url.query_pairs_mut()
+            .append_pair("query", &format!("{field}:({})", ids.join(" OR ")))
+            .append_pair("limit", &LIST_BATCH.to_string())
+            .append_pair("fmt", "json");
+        url.to_string()
+    }
+
     /// The document at `url`, parsed. A 404 is MusicBrainz having nothing
     /// under `asked`.
     async fn list_document<T: serde::de::DeserializeOwned>(
@@ -247,7 +250,7 @@ impl MusicBrainz {
         offset: usize,
         class: CallClass,
     ) -> Result<(Vec<MbListedReleaseGroup>, usize), MusicBrainzError> {
-        let url = release_group_browse_url(artist_id, offset);
+        let url = self.release_group_browse_url(artist_id, offset);
         let page: ReleaseGroupPage =
             self.list_document("MusicBrainz release-group browse", url, artist_id, class).await?;
         Ok((page.groups, page.count))
@@ -260,7 +263,7 @@ impl MusicBrainz {
         offset: usize,
         class: CallClass,
     ) -> Result<(Vec<MbListedRelease>, usize), MusicBrainzError> {
-        let url = group_releases_url(release_group_id, offset);
+        let url = self.group_releases_url(release_group_id, offset);
         let page: GroupReleasePage =
             self.list_document("MusicBrainz release browse", url, release_group_id, class).await?;
         Ok((page.releases, page.count))
@@ -274,7 +277,7 @@ impl MusicBrainz {
         offset: usize,
         class: CallClass,
     ) -> Result<(Vec<MbListedWork>, usize), MusicBrainzError> {
-        let url = work_browse_url(artist_id, offset);
+        let url = self.work_browse_url(artist_id, offset);
         let page: WorkPage =
             self.list_document("MusicBrainz work browse", url, artist_id, class).await?;
         Ok((page.works, page.count))
@@ -288,7 +291,7 @@ impl MusicBrainz {
         class: CallClass,
     ) -> Result<Vec<MbRoleRelation>, MusicBrainzError> {
         let document: RoleDocument = self
-            .list_document("MusicBrainz artist roles", role_url(artist_id), artist_id, class)
+            .list_document("MusicBrainz artist roles", self.role_url(artist_id), artist_id, class)
             .await?;
         Ok(document
             .relations
@@ -313,7 +316,7 @@ impl MusicBrainz {
         ids: &[String],
         class: CallClass,
     ) -> Result<Vec<MbListedRelease>, MusicBrainzError> {
-        let url = by_id_url("release", "reid", ids);
+        let url = self.by_id_url("release", "reid", ids);
         let document: ReleaseSearchDocument =
             self.list_document("MusicBrainz release search", url, "the releases", class).await?;
         Ok(document.releases)
@@ -327,7 +330,7 @@ impl MusicBrainz {
         ids: &[String],
         class: CallClass,
     ) -> Result<Vec<(String, Vec<MbListedRelease>)>, MusicBrainzError> {
-        let url = by_id_url("recording", "rid", ids);
+        let url = self.by_id_url("recording", "rid", ids);
         let document: RecordingSearchDocument = self
             .list_document("MusicBrainz recording search", url, "the recordings", class)
             .await?;
@@ -341,7 +344,7 @@ impl MusicBrainz {
         release_id: &str,
         class: CallClass,
     ) -> Result<Option<MbListedRelease>, MusicBrainzError> {
-        let url = listed_release_url(release_id);
+        let url = self.listed_release_url(release_id);
         match self.list_document("MusicBrainz listed release", url, release_id, class).await {
             Ok(release) => Ok(Some(release)),
             Err(MusicBrainzError::NotFound(_)) => Ok(None),
@@ -355,7 +358,7 @@ impl MusicBrainz {
         work_id: &str,
         class: CallClass,
     ) -> Result<MbWork, MusicBrainzError> {
-        let url = listed_work_url(work_id);
+        let url = self.listed_work_url(work_id);
         self.list_document("MusicBrainz listed work", url, work_id, class).await
     }
 
@@ -367,7 +370,7 @@ impl MusicBrainz {
         recording_id: &str,
         class: CallClass,
     ) -> Result<Option<Vec<MbListedRelease>>, MusicBrainzError> {
-        let url = listed_recording_url(recording_id);
+        let url = self.listed_recording_url(recording_id);
         let recording = self
             .list_document::<SearchedRecording>(
                 "MusicBrainz listed recording",
@@ -387,33 +390,33 @@ impl MusicBrainz {
     /// with `raw_json`.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_release_group_page(&self, artist_id: &str, offset: usize, raw_json: String) {
-        self.seed_response(&release_group_browse_url(artist_id, offset), 200, raw_json);
+        self.seed_response(&self.release_group_browse_url(artist_id, offset), 200, raw_json);
     }
 
     /// MusicBrainz answers the works of `artist_id` from `offset` with
     /// `raw_json`.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_work_page(&self, artist_id: &str, offset: usize, raw_json: String) {
-        self.seed_response(&work_browse_url(artist_id, offset), 200, raw_json);
+        self.seed_response(&self.work_browse_url(artist_id, offset), 200, raw_json);
     }
 
     /// MusicBrainz answers the releases of `release_group_id` with `raw_json`.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_group_releases(&self, release_group_id: &str, offset: usize, raw_json: String) {
-        self.seed_response(&group_releases_url(release_group_id, offset), 200, raw_json);
+        self.seed_response(&self.group_releases_url(release_group_id, offset), 200, raw_json);
     }
 
     /// MusicBrainz answers the relationships of `artist_id` with `raw_json`.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_role_relations(&self, artist_id: &str, raw_json: String) {
-        self.seed_response(&role_url(artist_id), 200, raw_json);
+        self.seed_response(&self.role_url(artist_id), 200, raw_json);
     }
 
     /// MusicBrainz answers the lookup of `page` alone with a link from each
     /// of `ids`.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_discogs_page_links(&self, page: &DiscogsPage, ids: &[&str]) {
-        let url = discogs_lookup_url(&asked_pages(std::slice::from_ref(page)));
+        let url = self.discogs_lookup_url(&asked_pages(std::slice::from_ref(page)));
         let relations: Vec<_> = ids.iter().map(|id| page.relation_json(id)).collect();
         let document = serde_json::json!({ "resource": page.resource(), "relations": relations });
         self.seed_response(&url, 200, document.to_string());
@@ -423,25 +426,25 @@ impl MusicBrainz {
     /// `raw_json`.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_listed_release(&self, release_id: &str, raw_json: String) {
-        self.seed_response(&listed_release_url(release_id), 200, raw_json);
+        self.seed_response(&self.listed_release_url(release_id), 200, raw_json);
     }
 
     /// MusicBrainz answers the lookup of the work `work_id` with `raw_json`.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_listed_work(&self, work_id: &str, raw_json: String) {
-        self.seed_response(&listed_work_url(work_id), 200, raw_json);
+        self.seed_response(&self.listed_work_url(work_id), 200, raw_json);
     }
 
     /// MusicBrainz answers the search for the releases `ids` with `raw_json`.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_releases_by_id(&self, ids: &[String], raw_json: String) {
-        self.seed_response(&by_id_url("release", "reid", ids), 200, raw_json);
+        self.seed_response(&self.by_id_url("release", "reid", ids), 200, raw_json);
     }
 
     /// MusicBrainz answers the search for the recordings `ids` with
     /// `raw_json`.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_recordings_by_id(&self, ids: &[String], raw_json: String) {
-        self.seed_response(&by_id_url("recording", "rid", ids), 200, raw_json);
+        self.seed_response(&self.by_id_url("recording", "rid", ids), 200, raw_json);
     }
 }

@@ -103,7 +103,18 @@ async fn every_preference_reads_back_as_set() {
         identification: IdentificationPreferences {
             automatic: false,
             import_when_identified: true,
-            catalogs: LookupCatalogPreferences { musicbrainz: false, discogs: true },
+            catalogs: LookupCatalogPreferences {
+                musicbrainz: CatalogChoices {
+                    mirror: Some(false),
+                    official: Some(true),
+                    first: Some(bae_catalogs::sources::CatalogService::Official),
+                },
+                discogs: CatalogChoices {
+                    mirror: Some(true),
+                    official: Some(true),
+                    first: Some(bae_catalogs::sources::CatalogService::Mirror),
+                },
+            },
         },
         cast_enabled: true,
         cast_transcode_format: CastTranscodeFormat::Wav,
@@ -180,7 +191,11 @@ async fn each_choice_of_each_setting_reads_back() {
         Some(DiscogsValidation::Valid),
         Some(DiscogsValidation::Rejected),
     ] {
-        set(&db, move |prefs| prefs.discogs = discogs).await;
+        set(&db, move |prefs| {
+            prefs.identification.catalogs.discogs.official = Some(true);
+            prefs.discogs = discogs;
+        })
+        .await;
         assert_eq!(preferences(&db).await.unwrap().discogs, discogs);
     }
     for destination in [ImportDestination::ThisDevice, ImportDestination::Cloud] {

@@ -1,11 +1,12 @@
 //! The cover of the pressing identification picked, fetched after the match is
 //! stored, and what its end decides: whether the candidate is imported.
 
+use super::cover_list::CoverListFailure;
 use super::*;
 use crate::cover_art::PreparedCover;
 use crate::pick_cover_fetches::RunningPickCover;
 use crate::tables::{EndedPickCover, PickCoverFetch, PickCoverFetched};
-use bae_local_cache::images::ImageCacheError;
+use bae_catalogs::rate_limiter::CallClass;
 use tokio_util::sync::CancellationToken;
 
 /// The fetch's download, as the report of its panic names it.
@@ -33,9 +34,10 @@ impl ImportServiceHandle {
         };
         let fetched = downloaded.unwrap_or_else(|panicked| {
             let panicked = self.services.diagnostics.panicked(panicked);
-            PickCoverFetched::Failed(
-                crate::ImportError::Internal { detail: panicked.to_string() }.ui_error(),
-            )
+            PickCoverFetched::Failed {
+                error: crate::ImportError::Internal { detail: panicked.to_string() }.ui_error(),
+                catalog: None,
+            }
         });
         let store = bae_util::task_failure::caught(
             STORE_PICK_COVER,
@@ -64,19 +66,19 @@ impl ImportServiceHandle {
     }
 
     async fn download_pick_cover(&self, fetch: &PickCoverFetch) -> PickCoverFetched {
-        let cover = &fetch.pick.cover;
-        match self.services.remote_images.fetch(&cover.image.url).await {
-            Ok(Some(fetched)) => PickCoverFetched::Image(PreparedCover::Remote {
-                image: cover.image.clone(),
+        let steps = crate::CatalogApplySteps::unread();
+        match self.first_picture(&fetch.pick.covers, &steps, CallClass::REQUESTED).await {
+            Ok(Some((cover, fetched))) => PickCoverFetched::Image(PreparedCover::Remote {
+                image: cover.image,
                 source: cover.source.catalog(),
                 fetched,
+                fetch_id: Some(fetch.pick.fetch_id.clone()),
             }),
             Ok(None) => PickCoverFetched::Nothing,
-            Err(error) => {
+            Err(CoverListFailure { catalog, error }) => {
                 // The cache reports its own faults as bugs, but for a failure
                 // of its table.
-                let unreported = matches!(error, ImageCacheError::Store(_));
-                let error = crate::ImportError::from(error);
+                let unreported = matches!(error, crate::ImportError::Database(_));
                 warn!(
                     "identification: could not fetch the cover of {}: {error}",
                     fetch.pick.candidate_key
@@ -84,7 +86,7 @@ impl ImportServiceHandle {
                 if unreported {
                     self.report_cover_failure(fetch, &error);
                 }
-                PickCoverFetched::Failed(error.ui_error())
+                PickCoverFetched::Failed { error: error.ui_error(), catalog: Some(catalog) }
             }
         }
     }
@@ -114,7 +116,8 @@ impl ImportServiceHandle {
             Ok(ended) => Ok(ended),
             Err(error) => {
                 self.report_cover_failure(fetch, &error);
-                self.write_pick_cover_end(fetch, PickCoverFetched::Failed(error.ui_error())).await
+                let failed = PickCoverFetched::Failed { error: error.ui_error(), catalog: None };
+                self.write_pick_cover_end(fetch, failed).await
             }
         }
     }

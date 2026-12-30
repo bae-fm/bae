@@ -6,11 +6,11 @@ use std::{
 
 use bae_gpui_bae_kit::{
     BridgeAlbumPick, BridgeAudioFile, BridgeBarcodeChange, BridgeCandidateEditField,
-    BridgeCatalogApply, BridgeCatalogApplyStep, BridgeCoverSelection, BridgeCreditsEdit,
-    BridgeError, BridgeFolderReleaseDecisionKey, BridgeImportDestination, BridgeLabelChange,
-    BridgeLookupCatalog, BridgeLookupChoiceEdit, BridgePaneOutcome, BridgePressingFactEdit,
-    BridgePressingLink, BridgeSearchQuery, BridgeSheetPlace, BridgeTrackChange,
-    BridgeTrackPersonAssignments,
+    BridgeCatalogApply, BridgeCatalogApplyStep, BridgeCatalogService, BridgeCoverSelection,
+    BridgeCreditsEdit, BridgeError, BridgeFolderReleaseDecisionKey, BridgeImportDestination,
+    BridgeLabelChange, BridgeLookupCatalog, BridgeLookupChoiceEdit, BridgePaneOutcome,
+    BridgePressingFactEdit, BridgePressingLink, BridgeSearchQuery, BridgeSheetPlace,
+    BridgeTrackChange, BridgeTrackPersonAssignments,
 };
 use bae_gpui_bae_kit_services::CatalogApply;
 use bae_gpui_bae_kit_store::PulledValues;
@@ -258,9 +258,10 @@ impl Importer for FakeImporter {
     async fn set_metadata_source_enabled(
         self: Arc<Self>,
         source: BridgeLookupCatalog,
+        service: BridgeCatalogService,
         enabled: bool,
     ) -> Result<(), BridgeError> {
-        self.settings.config.set_metadata_source_enabled(source, enabled).await
+        self.settings.config.set_metadata_source_enabled(source, service, enabled).await
     }
 
     async fn set_import_when_identified(self: Arc<Self>, enabled: bool) -> Result<(), BridgeError> {

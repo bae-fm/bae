@@ -69,13 +69,6 @@ struct ListedResponse {
     thumb: Option<String>,
 }
 
-fn releases_url(artist_id: &str, page: u32) -> String {
-    format!(
-        "{API_BASE_URL}/artists/{artist_id}/releases?sort=year&sort_order=asc&page={page}\
-         &per_page={RELEASES_PAGE}"
-    )
-}
-
 impl DiscogsClient {
     /// Page `page`, counted from 1, of the artist's list, with how many pages
     /// and entries it has.
@@ -85,7 +78,7 @@ impl DiscogsClient {
         page: u32,
         class: CallClass,
     ) -> Result<DiscogsReleasesPage, DiscogsError> {
-        let url = releases_url(artist_id, page);
+        let url = self.discogs.releases_url(artist_id, page);
         let answer = self.retried("Discogs artist releases", || async {
             let body = self.get_unkept(self.get(&url), class).await?;
             let response: ReleasesResponse = serde_json::from_str(&body)?;
@@ -131,10 +124,18 @@ impl DiscogsClient {
 }
 
 impl Discogs {
+    fn releases_url(&self, artist_id: &str, page: u32) -> String {
+        format!(
+            "{}/artists/{artist_id}/releases?sort=year&sort_order=asc&page={page}\
+             &per_page={RELEASES_PAGE}",
+            self.base_url
+        )
+    }
+
     /// Discogs answers page `page` of the releases of `artist_id` with
     /// `raw_json`.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_artist_releases(&self, artist_id: &str, page: u32, raw_json: String) {
-        self.seed_response(&releases_url(artist_id, page), 200, raw_json);
+        self.seed_response(&self.releases_url(artist_id, page), 200, raw_json);
     }
 }

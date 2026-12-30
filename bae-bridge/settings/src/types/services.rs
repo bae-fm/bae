@@ -37,7 +37,16 @@ mirror_enum! {
     variants: { Less, More },
 }
 
-/// Whether Find online asks one catalog, and when it does not, why not. Mirrors
+/// Where a catalog is asked. Mirrors `bae_catalogs::sources::CatalogService`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeCatalogService {
+    /// bae's mirror of the catalog.
+    Mirror,
+    /// The catalog's own service.
+    Official,
+}
+
+/// Whether Find online asks one source, and when it does not, why not. Mirrors
 /// `bae_preferences::SourceAvailability`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeSourceAvailability {
@@ -52,14 +61,16 @@ pub enum BridgeSourceAvailability {
     NotConfigured,
 }
 
-/// One catalog bae asks and whether this library asks it — one switch, as a
-/// surface draws it.
+/// One source of a catalog and whether this library asks it — one switch, as a
+/// surface draws it. The settings list each catalog's sources in the order the
+/// library asks them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeLookupCatalogSetting {
     pub catalog: BridgeLookupCatalog,
+    pub service: BridgeCatalogService,
     pub availability: BridgeSourceAvailability,
     /// Whether this switch can be moved at all. Core's answer: it cannot when
-    /// the catalog is the only one still being asked, which core refuses to
+    /// the source is the only one still being asked, which core refuses to
     /// leave nothing behind. A missing credential never holds a switch. A
     /// surface greys the switch out on this rather than working the case out
     /// for itself, so it is disabled on exactly the writes core would turn

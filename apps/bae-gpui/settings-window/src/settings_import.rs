@@ -5,8 +5,8 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::SourceNamed, strings::Strings, text, theme::GpuiTheme, BridgeConfig,
-    BridgeDiscogsTokenStatus, BridgeImportDestination, BridgeLookupCatalog,
+    bridge_words::SourceNamed, strings::Strings, text, theme::GpuiTheme, BridgeCatalogService,
+    BridgeConfig, BridgeDiscogsTokenStatus, BridgeImportDestination, BridgeLookupCatalog,
     BridgeSourceAvailability, HeldWhileWriting,
 };
 use bae_gpui_bae_kit_services::ConfigStore;
@@ -61,10 +61,15 @@ impl<H: DesktopServices> Clone for ImportPaneCalls<H> {
     }
 }
 
+/// The source of each catalog that its switch turns: the catalog's own service.
+const SWITCHED: BridgeCatalogService = BridgeCatalogService::Official;
+
 /// Whether the switch that searches `catalog` is on, key or no key.
 pub(crate) fn is_searched(config: &BridgeConfig, catalog: BridgeLookupCatalog) -> bool {
     config.lookup_catalogs.iter().any(|setting| {
-        setting.catalog == catalog && setting.availability != BridgeSourceAvailability::Off
+        setting.catalog == catalog
+            && setting.service == SWITCHED
+            && setting.availability != BridgeSourceAvailability::Off
     })
 }
 
@@ -194,7 +199,7 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
             let chosen =
                 pane.update(cx, |pane, cx| pane.choose(Setting::Catalog(discogs), false, cx));
             if chosen.is_err() {
-                let write = importer.clone().set_metadata_source_enabled(discogs, false);
+                let write = importer.clone().set_metadata_source_enabled(discogs, SWITCHED, false);
                 parts.send("Save a catalog's switch", write, cx);
             }
         });
@@ -242,7 +247,7 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
                         },
                     },
                 };
-                let write = importer.set_metadata_source_enabled(catalog, on);
+                let write = importer.set_metadata_source_enabled(catalog, SWITCHED, on);
                 switch.save(self, on, "Save a catalog's switch", write, &parts, cx);
             }
             Setting::ImportWhenIdentified => {
@@ -345,7 +350,7 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
         let control = Control::new("settings-identify", title, &self.focuses.identify);
         let mut rows =
             vec![self.toggle_row(control, Setting::Identify, Some(note), None, theme, cx)];
-        for setting in catalogs {
+        for setting in catalogs.into_iter().filter(|setting| setting.service == SWITCHED) {
             let catalog = setting.catalog;
             let setting_of = Setting::Catalog(catalog);
             let strings = self.parts.strings.read(cx);

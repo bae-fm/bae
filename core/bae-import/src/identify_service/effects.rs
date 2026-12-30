@@ -38,11 +38,24 @@ fn emit_answer(
 async fn lookup_and_resolve(
     disc_id: &str,
     catalogs: &crate::CatalogSessions,
+    run: &crate::RunSources,
     class: CallClass,
 ) -> Result<bae_identify::DiscIdAnswer, Failure> {
+    let session = musicbrainz_session(catalogs, run).await?;
     let (results, documents) =
-        catalogs.musicbrainz().lookup_musicbrainz_discid(disc_id, class).await?.into_iter().unzip();
+        session.lookup_musicbrainz_discid(disc_id, class).await?.into_iter().unzip();
     Ok(bae_identify::DiscIdAnswer { results, documents })
+}
+
+/// The session a run asks MusicBrainz with.
+async fn musicbrainz_session(
+    catalogs: &crate::CatalogSessions,
+    run: &crate::RunSources,
+) -> Result<bae_catalogs::providers::CatalogSession, Failure> {
+    catalogs
+        .search_session_for(LookupCatalog::MusicBrainz, Some(run))
+        .await
+        .map_err(|error| crate::ImportError::from(error).failure("asking MusicBrainz"))
 }
 
 /// Run one effect's work as a task of `tasks` until it ends or the run is
@@ -78,21 +91,24 @@ fn spawn_until_cancelled(
     }
 }
 
+/// Carry out `effect`, asking the catalogs and reading releases at `run`'s
+/// sources, from where its pass starts.
 pub(super) fn dispatch_effect(
     inner: Arc<IdentifyServiceInner>,
+    run: crate::RunSources,
     effect: Effect,
     class: CallClass,
     event_tx: mpsc::UnboundedSender<IdentifyEvent>,
     token: CancellationToken,
 ) {
     let tasks = inner.tasks.clone();
+    let catalogs = inner.catalogs.clone();
     // Where an effect that panics says the run broke.
     let broke_tx = event_tx.clone();
     match effect {
         Effect::LookupDiscid { disc_id } => {
-            let catalogs = inner.catalogs.clone();
             spawn_until_cancelled(&tasks, &token, &broke_tx, async move {
-                let event = match lookup_and_resolve(&disc_id, &catalogs, class).await {
+                let event = match lookup_and_resolve(&disc_id, &catalogs, &run, class).await {
                     Ok(answer) => {
                         IdentifyEvent::DiscidLookupAnswered { disc_id, outcome: Ok(answer) }
                     }
@@ -106,9 +122,12 @@ pub(super) fn dispatch_effect(
         }
 
         Effect::LookupIsrcs { isrcs } => {
-            let catalogs = inner.catalogs.clone();
             spawn_until_cancelled(&tasks, &token, &broke_tx, async move {
-                let lookup = catalogs.musicbrainz().lookup_musicbrainz_isrcs(&isrcs, class).await;
+                let lookup = async {
+                    let session = musicbrainz_session(&catalogs, &run).await?;
+                    session.lookup_musicbrainz_isrcs(&isrcs, class).await
+                }
+                .await;
                 let answer = outcome_of(lookup);
                 emit_answer(&event_tx, answer, |outcome| IdentifyEvent::IsrcLookupAnswered {
                     outcome,
@@ -119,17 +138,17 @@ pub(super) fn dispatch_effect(
         // Each provider is asked on its own task and answers for itself, so
         // one landing never waits on the other.
         Effect::LookupBarcode { source, barcode } => {
-            let catalogs = inner.catalogs.clone();
             spawn_until_cancelled(&tasks, &token, &broke_tx, async move {
                 let query = SearchQuery::Barcode { barcode: barcode.clone() };
                 let lookup = async {
-                    let session = catalogs.search_session(source).await.map_err(|error| {
-                        crate::ImportError::from(error).failure(&format!(
-                            "asking {} a search for {:?}",
-                            source.as_str(),
-                            query
-                        ))
-                    })?;
+                    let session =
+                        catalogs.search_session_for(source, Some(&run)).await.map_err(|error| {
+                            crate::ImportError::from(error).failure(&format!(
+                                "asking {} a search for {:?}",
+                                source.as_str(),
+                                query
+                            ))
+                        })?;
                     bae_catalogs::search::search_source(&session, source, &query, class).await
                 }
                 .await;
@@ -146,20 +165,20 @@ pub(super) fn dispatch_effect(
         // come back with nothing — the same query the Search section's General
         // tab sends.
         Effect::SearchTitle { source, query } => {
-            let catalogs = inner.catalogs.clone();
             spawn_until_cancelled(&tasks, &token, &broke_tx, async move {
                 let search = SearchQuery::General {
                     artist: query.artist.clone(),
                     album: query.album.clone(),
                 };
                 let lookup = async {
-                    let session = catalogs.search_session(source).await.map_err(|error| {
-                        crate::ImportError::from(error).failure(&format!(
-                            "asking {} a search for {:?}",
-                            source.as_str(),
-                            search
-                        ))
-                    })?;
+                    let session =
+                        catalogs.search_session_for(source, Some(&run)).await.map_err(|error| {
+                            crate::ImportError::from(error).failure(&format!(
+                                "asking {} a search for {:?}",
+                                source.as_str(),
+                                search
+                            ))
+                        })?;
                     bae_catalogs::search::search_source(&session, source, &search, class).await
                 }
                 .await;
@@ -181,7 +200,7 @@ pub(super) fn dispatch_effect(
                 let reads = releases.iter().map(|release| async {
                     // A read bae broke on has ended the run, which drops the
                     // others.
-                    read_release(&release_reads, release, class, &event_tx).await.ok_or(())
+                    read_release(&release_reads, release, &run, class, &event_tx).await.ok_or(())
                 });
                 let Ok(stored) = futures_util::future::try_join_all(reads).await else {
                     return;
@@ -205,9 +224,8 @@ pub(super) fn dispatch_effect(
         Effect::ReadInFull { release, audio } => {
             let release_reads = inner.release_reads.clone();
             spawn_until_cancelled(&tasks, &token, &broke_tx, async move {
-                let read = release_reads
-                    .release(&release, bae_catalogs::payloads::ReadDepth::Complete, class)
-                    .await;
+                let depth = bae_catalogs::payloads::ReadDepth::Complete;
+                let read = release_reads.release(&release, depth, class, Some(&run)).await;
                 let outcome = match read {
                     Ok(prepared) => {
                         let musicbrainz_failure = prepared.stored.musicbrainz_failure();
@@ -235,13 +253,12 @@ pub(super) fn dispatch_effect(
         // catalog number is searched on the one catalog.
         Effect::LookupPressing { source, key } => {
             let release_reads = inner.release_reads.clone();
-            let catalogs = inner.catalogs.clone();
             spawn_until_cancelled(&tasks, &token, &broke_tx, async move {
                 let lookup = match &key {
                     PressingKey::Link { release } => {
                         let read = ReleaseToRead::ReleaseLookup(release.clone());
                         let Some(stored) =
-                            read_release(&release_reads, &read, class, &event_tx).await
+                            read_release(&release_reads, &read, &run, class, &event_tx).await
                         else {
                             return;
                         };
@@ -258,8 +275,10 @@ pub(super) fn dispatch_effect(
                     PressingKey::Barcode { barcode } => {
                         let query = SearchQuery::Barcode { barcode: barcode.clone() };
                         async {
-                            let session =
-                                catalogs.search_session(source).await.map_err(|error| {
+                            let session = catalogs
+                                .search_session_for(source, Some(&run))
+                                .await
+                                .map_err(|error| {
                                     crate::ImportError::from(error).failure(&format!(
                                         "asking {} a search for {:?}",
                                         source.as_str(),
@@ -278,8 +297,10 @@ pub(super) fn dispatch_effect(
                             label: Some(label.clone()),
                         };
                         async {
-                            let session =
-                                catalogs.search_session(source).await.map_err(|error| {
+                            let session = catalogs
+                                .search_session_for(source, Some(&run))
+                                .await
+                                .map_err(|error| {
                                     crate::ImportError::from(error).failure(&format!(
                                         "asking {} a search for {:?}",
                                         source.as_str(),
@@ -312,7 +333,6 @@ pub(super) fn dispatch_effect(
         // and never under a label: the catalog searched may spell the label
         // otherwise than the release that carries the number.
         Effect::LookupCatalog { source, catalog, artist } => {
-            let catalogs = inner.catalogs.clone();
             spawn_until_cancelled(&tasks, &token, &broke_tx, async move {
                 let query = CatalogNumberSearch {
                     number: catalog.clone(),
@@ -320,13 +340,14 @@ pub(super) fn dispatch_effect(
                     label: None,
                 };
                 let lookup = async {
-                    let session = catalogs.search_session(source).await.map_err(|error| {
-                        crate::ImportError::from(error).failure(&format!(
-                            "asking {} a search for {:?}",
-                            source.as_str(),
-                            query
-                        ))
-                    })?;
+                    let session =
+                        catalogs.search_session_for(source, Some(&run)).await.map_err(|error| {
+                            crate::ImportError::from(error).failure(&format!(
+                                "asking {} a search for {:?}",
+                                source.as_str(),
+                                query
+                            ))
+                        })?;
                     bae_catalogs::search::search_source(&session, source, &query, class).await
                 }
                 .await;
@@ -353,17 +374,17 @@ fn read_failure(release: &bae_catalogs::records::LookupRef, error: crate::Import
 async fn read_release(
     release_reads: &crate::ReleaseReads,
     read: &ReleaseToRead,
+    run: &crate::RunSources,
     class: CallClass,
     event_tx: &mpsc::UnboundedSender<IdentifyEvent>,
 ) -> Option<Result<bae_catalogs::source_release::PreparedRelease, bae_catalogs::LookupFailure>> {
     let prepared = match read {
         ReleaseToRead::ReleaseLookup(release) => {
-            release_reads
-                .release(release, bae_catalogs::payloads::ReadDepth::Identification, class)
-                .await
+            let depth = bae_catalogs::payloads::ReadDepth::Identification;
+            release_reads.release(release, depth, class, Some(run)).await
         }
         ReleaseToRead::DiscIdAnswer(answered) => {
-            release_reads.disc_id_release(answered, class).await
+            release_reads.disc_id_release(answered, class, Some(run)).await
         }
     };
     let error = match prepared {

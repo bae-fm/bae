@@ -302,7 +302,7 @@ pub fn concluding(
             provenance: Some(release_pick(release_id)),
             cover: None,
         },
-        cover: None,
+        covers: Vec::new(),
     });
     row
 }

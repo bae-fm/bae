@@ -54,7 +54,6 @@ pub(super) async fn setup_inner_over(
     let candidates = CandidateRuntime::for_test_over(db.clone());
     let event_tx = ImportEventBus::new(candidates.clone());
     let handle = IdentifyService::new(
-        db.clone(),
         crate::tables::ImportTables::new(db),
         catalogs,
         release_reads,
@@ -350,7 +349,7 @@ async fn settle_a_run_that_keeps_album_links(inner: &Arc<IdentifyServiceInner>) 
         SignalsContext,
     };
 
-    let tables = crate::tables::ImportTables::new(inner.store.clone());
+    let tables = inner.tables.clone();
     let discogs = bae_catalogs::payloads::ReleasePayloads::for_test(
         LookupRef::new(LookupCatalog::Discogs, "4242"),
         serde_json::json!({
@@ -410,6 +409,7 @@ async fn settle_a_run_that_keeps_album_links(inner: &Arc<IdentifyServiceInner>) 
         key: crate::CandidateKey::test("k"),
         subject: RunSubject::Release,
         class: CallClass::REQUESTED,
+        sources: inner.catalogs.asked_now().await.unwrap(),
         event_tx,
         token: CancellationToken::new(),
     };
@@ -526,7 +526,8 @@ async fn a_run_restarted_over_a_shorter_provider_list_asks_only_what_is_left() {
     fixture
         .parts
         .edit_preferences(|prefs| {
-            prefs.identification.catalogs.set(bae_catalogs::catalog::LookupCatalog::Discogs, false);
+            prefs.identification.catalogs.discogs.official = Some(false);
+            prefs.discogs = None;
         })
         .await;
     fixture.identification().rerun_identify(key.clone());

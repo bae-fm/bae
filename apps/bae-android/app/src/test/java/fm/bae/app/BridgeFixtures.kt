@@ -32,6 +32,7 @@ import uniffi.bae_bridge_search.BridgeSearchSectionCounts
 import uniffi.bae_bridge_settings.BridgeAlbumHeadDetail
 import uniffi.bae_bridge_settings.BridgeCacheLimit
 import uniffi.bae_bridge_settings.BridgeCacheLimitChoice
+import uniffi.bae_bridge_settings.BridgeCatalogService
 import uniffi.bae_bridge_settings.BridgeConfig
 import uniffi.bae_bridge_settings.BridgeDeviceStorage
 import uniffi.bae_bridge_settings.BridgeDiscogsTokenStatus
@@ -449,16 +450,19 @@ object BridgeFixtures {
                 listOf(
                     BridgeLookupCatalogSetting(
                         catalog = BridgeLookupCatalog.MUSIC_BRAINZ,
+                        service = BridgeCatalogService.OFFICIAL,
                         availability = BridgeSourceAvailability.ON,
                         canChange = false,
                     ),
                     BridgeLookupCatalogSetting(
                         catalog = BridgeLookupCatalog.DISCOGS,
+                        service = BridgeCatalogService.OFFICIAL,
                         availability = BridgeSourceAvailability.NOT_CONFIGURED,
                         canChange = false,
                     ),
                 ),
             hasSourceToSearch = true,
+            discogsKeyNeeded = true,
             showRemainingTime = false,
             libraryFullWidth = false,
             albumHeadDetail = BridgeAlbumHeadDetail.LESS,
@@ -473,7 +477,6 @@ object BridgeFixtures {
             castTranscodeFormat = BridgeCastTranscodeFormat.MP3,
             mcp = BridgeMcpConfig(enabled = false, port = 47777u),
             discogsTokenStatus = BridgeDiscogsTokenStatus.NOT_CONFIGURED,
-            discogsUsable = false,
             subsonic =
                 BridgeSubsonicConfig(
                     enabled = false,

@@ -3,6 +3,7 @@
 //! surface offers.
 
 use crate::catalog::Catalog;
+use crate::musicbrainz::DiscogsPage;
 use crate::person_sources::FetchedSource;
 
 /// Where the Cover Art Archive serves images from. Every path under it is fixed
@@ -215,6 +216,94 @@ impl CoverStanding {
             _ => None,
         }
     }
+}
+
+/// One entry of the covers a release offers, or of the covers a pick tries.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum CoverEntry {
+    /// A picture at an address.
+    Picture(RemoteCover),
+    /// The pictures of a Discogs release or master that was read from a
+    /// source with none. They are not stated, which is another thing than a
+    /// document of discogs.com that lists none: discogs.com is asked what it
+    /// lists when they are wanted.
+    UnlistedDiscogs(DiscogsPage),
+}
+
+impl CoverEntry {
+    /// The picture, where the entry is one.
+    pub fn picture(&self) -> Option<&RemoteCover> {
+        match self {
+            Self::Picture(cover) => Some(cover),
+            Self::UnlistedDiscogs(_) => None,
+        }
+    }
+
+    /// The catalog whose picture this is, or would be.
+    pub fn catalog(&self) -> Catalog {
+        match self {
+            Self::Picture(cover) => cover.source.catalog(),
+            Self::UnlistedDiscogs(_) => Catalog::Discogs,
+        }
+    }
+
+    /// Whether this is the front of a MusicBrainz release group: the cover
+    /// the album is represented by, which may not be this pressing's.
+    pub(crate) fn is_release_group_front(&self) -> bool {
+        matches!(
+            self,
+            Self::Picture(RemoteCover { label: CoverLabel::Lead { release_group: true }, .. })
+        )
+    }
+
+    fn is_stated(&self) -> bool {
+        self.picture().is_some_and(|cover| cover.standing == CoverStanding::Stated)
+    }
+}
+
+impl From<RemoteCover> for CoverEntry {
+    fn from(cover: RemoteCover) -> Self {
+        Self::Picture(cover)
+    }
+}
+
+/// Put `entry` among `entries` unless it is there already: a picture by its
+/// address, unlisted pictures by their page. A picture there already is stated
+/// when either of the two stated it.
+pub fn push_unique_entry(entries: &mut Vec<CoverEntry>, entry: CoverEntry) {
+    let there = entries.iter_mut().find(|kept| match (&**kept, &entry) {
+        (CoverEntry::Picture(kept), CoverEntry::Picture(entry)) => {
+            kept.image.url == entry.image.url
+        }
+        (kept, entry) => kept == entry,
+    });
+    match there {
+        Some(CoverEntry::Picture(kept)) if entry.is_stated() => {
+            kept.standing = CoverStanding::Stated;
+        }
+        Some(_) => {}
+        None => entries.push(entry),
+    }
+}
+
+/// Whether any of `entries` is a picture a catalog states is there.
+pub(crate) fn states_a_picture(entries: &[CoverEntry]) -> bool {
+    entries.iter().any(CoverEntry::is_stated)
+}
+
+/// The one picture a card shows of `entries`, which has one address and no
+/// second try: the first a catalog states is there; else the album's, where a
+/// pressing's own cover is not stated; else the first there is.
+pub fn card_cover<'a>(
+    entries: impl Iterator<Item = &'a CoverEntry> + Clone,
+) -> Option<RemoteCover> {
+    entries
+        .clone()
+        .find(|entry| entry.is_stated())
+        .or_else(|| entries.clone().find(|entry| entry.is_release_group_front()))
+        .or_else(|| entries.clone().find(|entry| entry.picture().is_some()))
+        .and_then(CoverEntry::picture)
+        .cloned()
 }
 
 /// The covers to offer from `covers`, in their order: every one a catalog

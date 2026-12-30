@@ -5,7 +5,7 @@ load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:mac.bzl", "mac_sh_test")
 load("//bazel/bridge:features.bzl", "MACOS_BRIDGE_CONFIGS")
 load(":native_libraries.bzl", "native_libraries")
-load(":release.bzl", "release_features_files", "release_info_plist")
+load(":release.bzl", "release_features_files", "release_features_libraries", "release_info_plist")
 load(":swift_bindings.bzl", "macos_swift_bindings")
 
 exports_files([
@@ -134,6 +134,39 @@ mac_sh_test(
         "release_exports_test.py",
         ":bae_bindings",
         ":baeium_bindings",
+    ],
+    tags = ["check", "compiles"],
+)
+
+# The compiled code of each release edition's features, in the configurations
+# that the bindings above come from.
+[
+    release_features_libraries(
+        name = "%s_libraries" % edition,
+        src = "//bazel/bridge:macos_library",
+        edition = edition,
+        tags = ["manual"],
+    )
+    for edition in ["bae", "baeium"]
+]
+
+# baeium has no mirrors, so its code holds no address of the service. The
+# `compiles` tag runs this where release_exports_test runs.
+mac_sh_test(
+    name = "release_mirrors_test",
+    srcs = ["//scripts:run-check.sh"],
+    args = [
+        "python3",
+        "$(rootpath release_mirrors_test.py)",
+        "--bae",
+        "$(locations :bae_libraries)",
+        "--baeium",
+        "$(locations :baeium_libraries)",
+    ],
+    data = [
+        "release_mirrors_test.py",
+        ":bae_libraries",
+        ":baeium_libraries",
     ],
     tags = ["check", "compiles"],
 )

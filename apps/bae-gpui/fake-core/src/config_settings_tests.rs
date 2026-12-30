@@ -96,7 +96,7 @@ fn discogs_save() {
         || settings.config.save_discogs_token("fixture-key".into()),
         |row, result| {
             assert_eq!(result, BridgeDiscogsSaveOutcome::Valid);
-            assert!(row.discogs_usable);
+            assert!(!row.discogs_key_needed);
         },
     );
 }

@@ -247,7 +247,10 @@ fn ambiguous_pressings_contribute_only_a_proven_common_parent() {
                 same.then(|| "https://www.discogs.com/master/101".to_string())
             );
             assert!(discogs.is_none_or(|record| record.release_ref().is_none()));
-            assert_eq!(payloads.extract().unwrap().covers().len(), usize::from(same));
+            assert_eq!(
+                crate::test_documents::offered_pictures(&payloads.extract().unwrap(), &[]).len(),
+                usize::from(same)
+            );
             let parsed = parsed(payloads);
             assert_eq!(crate::release_values::value_labels(&parsed)[1], "1.2.1");
             assert_eq!(parsed.tracks[1].title, "Second Track");
@@ -263,7 +266,9 @@ fn missing_ambiguous_pressing_does_not_prove_a_common_parent() {
     assert_permutation(&payloads, |payloads| {
         assert_eq!(parsed(payloads).album_year, Some(2005));
         assert_eq!(payloads.extract().unwrap().records().len(), 1);
-        assert!(payloads.extract().unwrap().covers().is_empty());
+        assert!(
+            crate::test_documents::offered_pictures(&payloads.extract().unwrap(), &[]).is_empty()
+        );
     });
 }
 
@@ -275,7 +280,9 @@ fn competing_direct_album_links_do_not_choose_by_key_or_order() {
     assert_permutation(&payloads, |payloads| {
         assert_eq!(parsed(payloads).album_year, Some(2005));
         assert_eq!(payloads.extract().unwrap().records().len(), 1);
-        assert!(payloads.extract().unwrap().covers().is_empty());
+        assert!(
+            crate::test_documents::offered_pictures(&payloads.extract().unwrap(), &[]).is_empty()
+        );
     });
 }
 
@@ -357,7 +364,9 @@ fn an_admitted_wikidata_item_cannot_restore_a_conflicting_album() {
             .records()
             .iter()
             .any(|record| record.catalog() == Catalog::Discogs));
-        assert!(payloads.extract().unwrap().covers().is_empty());
+        assert!(
+            crate::test_documents::offered_pictures(&payloads.extract().unwrap(), &[]).is_empty()
+        );
     });
 }
 
@@ -452,7 +461,10 @@ fn a_wikidata_item_is_taken_over_linked_releases_that_disagree() {
                     MetadataRef::new(Catalog::Wikidata, "Q101").unwrap()
                 ]
             );
-            assert_eq!(payloads.extract().unwrap().covers().len(), 1);
+            assert_eq!(
+                crate::test_documents::offered_pictures(&payloads.extract().unwrap(), &[]).len(),
+                1
+            );
         });
     }
 }

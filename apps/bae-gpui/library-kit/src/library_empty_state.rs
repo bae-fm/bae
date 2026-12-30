@@ -18,7 +18,7 @@ type OpenKeySettings = Rc<dyn Fn(&mut Window, &mut App)>;
 
 /// A library browser mode with nothing to show, and why. Core's album count decides which: a
 /// library with no albums has nothing imported, so the view offers Import folder, and Add Discogs
-/// key while Discogs can't be asked. A library with albums has credited nobody that the mode
+/// key while Discogs wants a key. A library with albums has credited nobody that the mode
 /// lists, and the view says only that.
 pub struct LibraryEmptyState {
     mode: LibraryBrowserMode,
@@ -44,9 +44,9 @@ impl LibraryEmptyState {
         cx.observe(&theme, |_, _, cx| cx.notify()).detach();
         let import_actions = cx.new(|cx| {
             cx.observe(&config, |actions: &mut ImportActions, config, cx| {
-                let discogs_usable = config.read(cx).discogs_usable;
-                if actions.discogs_usable != discogs_usable {
-                    actions.discogs_usable = discogs_usable;
+                let discogs_key_needed = config.read(cx).discogs_key_needed;
+                if actions.discogs_key_needed != discogs_key_needed {
+                    actions.discogs_key_needed = discogs_key_needed;
                     cx.notify();
                 }
             })
@@ -55,7 +55,7 @@ impl LibraryEmptyState {
             cx.observe(&theme, |_, _, cx| cx.notify()).detach();
             ImportActions {
                 ui,
-                discogs_usable: config.read(cx).discogs_usable,
+                discogs_key_needed: config.read(cx).discogs_key_needed,
                 strings: strings.clone(),
                 theme: theme.clone(),
                 open_key_settings: Rc::new(open_key_settings),
@@ -74,7 +74,7 @@ struct ImportActions {
     ui: Entity<UiStore>,
     /// Whether Discogs can be asked, as the config says. The buttons keep the value because a view
     /// that reads the config as it draws is drawn again for each setting.
-    discogs_usable: bool,
+    discogs_key_needed: bool,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
     open_key_settings: OpenKeySettings,
@@ -105,7 +105,7 @@ impl Render for ImportActions {
                 );
         let open = self.open_key_settings.clone();
         let add_key = AddDiscogsKeyButton { focus: &self.key_focus }.element(
-            self.discogs_usable,
+            self.discogs_key_needed,
             theme,
             strings,
             move |window, cx| open(window, cx),

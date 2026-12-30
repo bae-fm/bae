@@ -6,7 +6,7 @@ import Testing
 @testable import MacServices
 
 /// Add Discogs Key... on the empty library and the empty Import tab: offered
-/// while core says Discogs can't be used, and landing on the Import pane of
+/// while core says Discogs wants a key, and landing on the Import pane of
 /// Settings, where the key is entered.
 ///
 /// `LibraryEmptyStateTests` and `MacImportEmptyStateTests` check whether each

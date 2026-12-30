@@ -31,6 +31,10 @@ pub(super) fn writes_once(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction).allow_draws(3, "the press and release, then core's answer")
 }
 
+/// Why a switch of discogs.com with no key saved draws once more than another switch.
+pub(super) const KEY_BUTTON_DRAW: &str =
+    "the press and release, core's answer, and the library window's Add Discogs key button";
+
 /// The budget of core's answer to an input, which changes the pane and leaves the pane list
 /// alone. A press moves the keyboard, at which GPUI draws every view of the window.
 fn core_answers(interaction: &'static str) -> WorkBudget {
@@ -154,7 +158,7 @@ async fn disabling_music_brainz_keeps_discogs_enabled(_cx: &mut TestAppContext) 
 
     let budget = writes_once("disabling_music_brainz_keeps_discogs_enabled");
     settings.interaction(budget, |window| window.click("settings-search-musicbrainz"));
-    assert_eq!(settings.writes("set_metadata_source_enabled"), ["MusicBrainz, false"]);
+    assert_eq!(settings.writes("set_metadata_source_enabled"), ["MusicBrainz, Official, false"]);
     assert!(!is_on(&mut settings, "Search MusicBrainz"));
     assert!(is_on(&mut settings, "Search Discogs"));
     assert!(!enabled(&mut settings.window, "Search Discogs"));
@@ -165,9 +169,10 @@ async fn disabling_music_brainz_keeps_discogs_enabled(_cx: &mut TestAppContext) 
 async fn disabling_discogs_without_a_key_keeps_music_brainz_enabled(_cx: &mut TestAppContext) {
     let mut settings = open_import(FakeLibrary::new("library-1")).await;
 
-    let budget = writes_once("disabling_discogs_without_a_key_keeps_music_brainz_enabled");
+    let budget = WorkBudget::discrete("disabling_discogs_without_a_key_keeps_music_brainz_enabled")
+        .allow_draws(4, KEY_BUTTON_DRAW);
     settings.interaction(budget, |window| window.click("settings-search-discogs"));
-    assert_eq!(settings.writes("set_metadata_source_enabled"), ["Discogs, false"]);
+    assert_eq!(settings.writes("set_metadata_source_enabled"), ["Discogs, Official, false"]);
     assert!(!is_on(&mut settings, "Search Discogs"));
     assert!(is_on(&mut settings, "Search MusicBrainz"));
     assert_eq!(settings.window.alert_message(), None);
@@ -214,7 +219,7 @@ async fn turning_off_after_another_window_selects_a_pane(_cx: &mut TestAppContex
 
     let budget = writes_once("turning_off_after_another_window_selects_a_pane");
     settings.interaction(budget, |window| press_words(window, "Turn off"));
-    assert_eq!(settings.writes("set_metadata_source_enabled"), ["Discogs, false"]);
+    assert_eq!(settings.writes("set_metadata_source_enabled"), ["Discogs, Official, false"]);
     settings.read_aloud();
     assert_eq!(settings.window.alert_message(), None);
     settings.show_page("settings-pane-5");
@@ -263,7 +268,7 @@ async fn confirming_discogs_off_clears_the_saved_key(_cx: &mut TestAppContext) {
         "the press and release, core's answer, and the main window behind with Add Discogs key…",
     );
     settings.interaction(budget, |window| press_words(window, "Turn off"));
-    assert_eq!(settings.writes("set_metadata_source_enabled"), ["Discogs, false"]);
+    assert_eq!(settings.writes("set_metadata_source_enabled"), ["Discogs, Official, false"]);
     // The rows that start to show have no key to check.
     assert_eq!(settings.writes("revalidate_discogs_token").len(), checks);
     assert!(!is_on(&mut settings, "Search Discogs"));

@@ -44,6 +44,7 @@ fn remote_cover(url: &str, byte: u8) -> PreparedCover {
         image: bae_catalogs::remote_image::RemoteImageSet::original(url.to_string()),
         source: Catalog::Discogs,
         fetched: image(byte),
+        fetch_id: None,
     }
 }
 
@@ -163,7 +164,7 @@ async fn a_verdict_replaces_a_person_s_pick_and_their_edits() {
                         provenance: Some(release_pick("rel-1")),
                         cover: None,
                     },
-                    cover: None,
+                    covers: Vec::new(),
                 }),
                 releases: Vec::new(),
                 pictures: AnswerPictures::Read,
@@ -206,7 +207,7 @@ async fn a_verdict_after_a_metadata_edit_replaces_it() {
                         provenance: Some(first_pick.clone()),
                         cover: None,
                     },
-                    cover: None,
+                    covers: Vec::new(),
                 }),
                 releases: Vec::new(),
                 pictures: AnswerPictures::Read,
@@ -235,7 +236,7 @@ async fn a_verdict_after_a_metadata_edit_replaces_it() {
                         provenance: Some(release_pick("rel-second")),
                         cover: None,
                     },
-                    cover: None,
+                    covers: Vec::new(),
                 }),
                 releases: Vec::new(),
                 pictures: AnswerPictures::Read,
@@ -590,6 +591,7 @@ async fn metadata_apply_and_clear_preserve_every_physical_decision() {
         ),
         source: Catalog::MusicBrainz,
         fetched: image(1),
+        fetch_id: None,
     };
     PaneControls::of_pane_candidate(&db).choose_cover(&hash, &chosen).await.unwrap();
     let mut blank = bae_import_base::pane::blank_candidate_draft(&pane_candidate()).release_edit();

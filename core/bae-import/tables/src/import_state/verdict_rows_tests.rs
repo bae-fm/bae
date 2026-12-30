@@ -186,6 +186,7 @@ async fn a_transport_failure_round_trips_as_a_failed_verdict() {
         IdentifyState::Idle,
         IdentifyEvent::Started {
             providers: vec![bae_catalogs::catalog::LookupCatalog::MusicBrainz],
+            next_sources: Vec::new(),
             choices: bae_identify::LookupChoices::default(),
             title_search: None,
         },

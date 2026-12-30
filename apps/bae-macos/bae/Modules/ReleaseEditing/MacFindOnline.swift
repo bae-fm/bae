@@ -218,10 +218,10 @@ struct MacFindOnline: View {
         }
     }
 
-    /// Whether the bar shows: while Discogs can't be asked, until the
-    /// person puts it away for the session.
+    /// Whether the bar shows: while Discogs can't be asked for want of a key,
+    /// until the person puts it away for the session.
     static func showsDiscogsBar(_ config: Config, dismissed: Bool) -> Bool {
-        !config.discogsUsable && !dismissed
+        config.discogsKeyNeeded && !dismissed
     }
 
     /// Open Search with the cursor in its first field, seeding Artist from the

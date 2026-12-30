@@ -39,12 +39,19 @@ CREATE TABLE IF NOT EXISTS preferences (
     -- Where an import goes: this device or the cloud.
     import_destination TEXT NOT NULL
         CHECK (import_destination IN ('this_device', 'cloud')),
-    -- Whether a found release is identified on its own, whether what a run
-    -- picks unattended is imported, and which catalogs identification asks.
+    -- Whether a found release is identified on its own, and whether what a
+    -- run picks unattended is imported.
     identify_automatically INTEGER NOT NULL CHECK (identify_automatically IN (0, 1)),
     import_when_identified INTEGER NOT NULL CHECK (import_when_identified IN (0, 1)),
-    ask_musicbrainz        INTEGER NOT NULL CHECK (ask_musicbrainz IN (0, 1)),
-    ask_discogs            INTEGER NOT NULL CHECK (ask_discogs IN (0, 1)),
+    -- Where identification asks each catalog: a switch for our mirror and one
+    -- for the catalog's own service, and which of the two is asked first. NULL
+    -- is a choice the person has not made, where the build's default counts.
+    ask_musicbrainz_mirror   INTEGER CHECK (ask_musicbrainz_mirror IN (0, 1)),
+    ask_musicbrainz_official INTEGER CHECK (ask_musicbrainz_official IN (0, 1)),
+    ask_discogs_mirror       INTEGER CHECK (ask_discogs_mirror IN (0, 1)),
+    ask_discogs_official     INTEGER CHECK (ask_discogs_official IN (0, 1)),
+    musicbrainz_first        TEXT CHECK (musicbrainz_first IN ('mirror', 'official')),
+    discogs_first            TEXT CHECK (discogs_first IN ('mirror', 'official')),
     cast_enabled          INTEGER NOT NULL CHECK (cast_enabled IN (0, 1)),
     cast_transcode_format TEXT NOT NULL CHECK (cast_transcode_format IN ('mp3', 'wav')),
     -- The MCP server; its token is in the keyring.
@@ -74,7 +81,9 @@ CREATE TABLE IF NOT EXISTS preferences (
     CHECK ((folder_pattern_error IS 'forbidden_character')
            = (folder_pattern_character IS NOT NULL)),
     CHECK ((subsonic_network = 'interface') = (subsonic_network_interface IS NOT NULL)),
-    CHECK (subsonic_network_interface IS NULL OR subsonic_network_interface <> '')
+    CHECK (subsonic_network_interface IS NULL OR subsonic_network_interface <> ''),
+    -- A stored key means that discogs.com is switched on.
+    CHECK (discogs_key IS NULL OR ask_discogs_official IS 1)
 ) STRICT;
 
 -- The save presets, in the order the settings list them (§4.6). The settings
@@ -134,9 +143,9 @@ INSERT OR IGNORE INTO preferences (
     max_concurrent_uploads, max_concurrent_downloads, show_remaining_time,
     library_full_width, album_head_detail, ask_before_unpinning, import_destination,
     identify_automatically,
-    import_when_identified, ask_musicbrainz, ask_discogs, cast_enabled,
+    import_when_identified, cast_enabled,
     cast_transcode_format, mcp_enabled, mcp_port, subsonic_enabled, subsonic_port,
     subsonic_username, subsonic_network, subsonic_network_interface)
 VALUES (
-    1, NULL, 'album', 'flac', 1, 1, 1, 1, NULL, 3, 3, 0, 0, 'less', 1, 'cloud', 1, 0, 1, 1, 0, 'mp3', 0,
+    1, NULL, 'album', 'flac', 1, 1, 1, 1, NULL, 3, 3, 0, 0, 'less', 1, 'cloud', 1, 0, 0, 'mp3', 0,
     47777, 0, 4533, '', 'this_machine', NULL);

@@ -188,6 +188,10 @@ required-features = ["test-utils"]
 
 [features]
 default = []
+# Our mirrors of MusicBrainz and Discogs, which the library asks before the
+# official services. Off by default, so the baeium build holds no address of
+# them; the bae build turns it on.
+catalog-mirrors = []
 # On iOS with the multicast entitlement, browse for receivers over multicast.
 multicast = ["bae-cast/multicast"]
 # Enables OAuth cloud providers (Dropbox, OneDrive) through coven. Off

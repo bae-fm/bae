@@ -1,4 +1,7 @@
 use super::*;
+use crate::catalog::LookupCatalog;
+use crate::records::LookupRef;
+use crate::source_release::{pick_covers, SourceRelease};
 
 #[test]
 fn a_picture_address_names_the_service_that_serves_it() {
@@ -80,4 +83,38 @@ fn push_unique_cover_dedupes_by_url() {
 
     assert_eq!(covers.len(), 1);
     assert_eq!(covers[0].image.downscaled[0].url, "https://caa.example/thumb-a.jpg");
+}
+
+/// A cover nothing states keeps its place among the covers a pick tries, and so
+/// does a Discogs release or master whose pictures are not stated: the
+/// pressing's own come first, then the Discogs master's, then the front of the
+/// release group.
+#[test]
+fn what_is_not_stated_keeps_its_place_among_a_picks_covers() {
+    let own: CoverEntry = RemoteCover::musicbrainz_release("release").into();
+    let group: CoverEntry = RemoteCover::musicbrainz_release_group("group").into();
+    let release = CoverEntry::UnlistedDiscogs(DiscogsPage::Release("5".to_string()));
+    let master = CoverEntry::UnlistedDiscogs(DiscogsPage::Master("6".to_string()));
+    let mut primary =
+        SourceRelease::for_test(LookupRef::new(LookupCatalog::MusicBrainz, "release"));
+    primary.covers.release = vec![own.clone()];
+    primary.covers.album = vec![group.clone()];
+    let mut partner = SourceRelease::for_test(LookupRef::new(LookupCatalog::Discogs, "5"));
+    partner.covers.release = vec![release.clone()];
+    partner.covers.album = vec![master.clone()];
+
+    assert_eq!(pick_covers(&primary, &[partner]), [own, release, master, group]);
+}
+
+/// A card shows one picture with no second try, so where the release's own
+/// cover is not stated, it shows the album's.
+#[test]
+fn a_card_shows_the_albums_cover_where_the_releases_own_is_not_stated() {
+    let own: CoverEntry = RemoteCover::musicbrainz_release("release").into();
+    let group: CoverEntry = RemoteCover::musicbrainz_release_group("group").into();
+
+    assert_eq!(
+        card_cover([&own, &group].into_iter()),
+        Some(RemoteCover::musicbrainz_release_group("group"))
+    );
 }

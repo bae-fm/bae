@@ -218,8 +218,8 @@ fn with_covers(
     own: Vec<RemoteCover>,
     album: Vec<RemoteCover>,
 ) -> SourceRelease {
-    release.covers.release = own;
-    release.covers.album = album;
+    release.covers.release = own.into_iter().map(Into::into).collect();
+    release.covers.album = album.into_iter().map(Into::into).collect();
     release
 }
 

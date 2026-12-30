@@ -7,7 +7,7 @@ use bae_gpui_fixtures::settings::import as fixture;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, TestAppContext};
 
-use super::mac_settings_import_tests::{open_import, writes_once};
+use super::mac_settings_import_tests::{open_import, KEY_BUTTON_DRAW};
 
 #[gpui::test]
 async fn the_key_field_takes_the_keyboard(_cx: &mut TestAppContext) {
@@ -30,7 +30,8 @@ async fn the_key_field_follows_the_search_switch(_cx: &mut TestAppContext) {
     settings.read_aloud();
     assert_ne!(settings.window.focused_aria()["label"], "API key");
 
-    let budget = writes_once("the_key_field_follows_the_search_switch");
+    let budget = WorkBudget::discrete("the_key_field_follows_the_search_switch")
+        .allow_draws(4, KEY_BUTTON_DRAW);
     settings.interaction(budget, |window| window.click("settings-search-discogs"));
     assert!(enabled(&mut settings.window, "API key"));
     settings.read_aloud();
@@ -41,7 +42,8 @@ async fn the_key_field_follows_the_search_switch(_cx: &mut TestAppContext) {
     assert_eq!(settings.node("TextInput", "API key")["aria"]["value"], "typed-key");
     assert!(rings_the_key_field(&mut settings));
 
-    let budget = writes_once("the_key_field_follows_the_search_switch");
+    let budget = WorkBudget::discrete("the_key_field_follows_the_search_switch")
+        .allow_draws(4, KEY_BUTTON_DRAW);
     settings.interaction(budget, |window| window.click("settings-search-discogs"));
     assert!(!enabled(&mut settings.window, "API key"));
     assert_ne!(settings.window.focused_aria()["label"], "API key");

@@ -62,14 +62,15 @@
 
         public override func setMetadataSourceEnabled(
             source: BridgeLookupCatalog,
+            service: BridgeCatalogService,
             enabled: Bool
         ) async throws {
             try await line.cancellableWrite(
                 "setMetadataSourceEnabled",
-                "\(source), \(enabled)"
+                "\(source), \(service), \(enabled)"
             ) {
                 try updateConfig {
-                    try setCatalog(source, enabled: enabled, in: &$0)
+                    try setSource(source, service, enabled: enabled, in: &$0)
                 }
             }
         }
@@ -358,14 +359,15 @@
             }
         }
 
-        private func setCatalog(
+        private func setSource(
             _ source: BridgeLookupCatalog,
+            _ service: BridgeCatalogService,
             enabled: Bool,
             in config: inout BridgeConfig
         ) throws {
             guard
                 let index = config.lookupCatalogs.firstIndex(where: {
-                    $0.catalog == source
+                    $0.catalog == source && $0.service == service
                 })
             else {
                 preconditionFailure("the test gave no setting for \(source)")
@@ -376,28 +378,40 @@
                     detail: "\(source) is the only source left to search"
                 )
             }
+            let needsKey = source == .discogs && service == .official
             config.lookupCatalogs[index].availability =
                 enabled
-                ? (source == .discogs && !config.discogsUsable
+                ? (needsKey && !Self.isUsable(config.discogsTokenStatus)
                     ? .notConfigured : .on)
                 : .off
-            if source == .discogs, !enabled {
+            if needsKey, !enabled {
                 #if os(macOS)
                     discogsToken.change { $0 = nil }
                 #endif
                 config.discogsTokenStatus = .notConfigured
-                config.discogsUsable = false
             }
             Self.updateCatalogChoices(&config)
         }
 
+        private static func isUsable(
+            _ status: BridgeDiscogsTokenStatus
+        ) -> Bool {
+            status == .valid || status == .unvalidated
+        }
+
         private static func updateCatalogChoices(_ config: inout BridgeConfig) {
             let asked = config.lookupCatalogs.filter { $0.availability == .on }
-            let last = asked.count == 1 ? asked.first?.catalog : nil
             config.hasSourceToSearch = !asked.isEmpty
+            config.discogsKeyNeeded =
+                !asked.contains { $0.catalog == .discogs }
+                && config.lookupCatalogs.contains {
+                    $0.catalog == .discogs && $0.availability == .notConfigured
+                }
             for index in config.lookupCatalogs.indices {
+                let setting = config.lookupCatalogs[index]
                 config.lookupCatalogs[index].canChange =
-                    config.lookupCatalogs[index].catalog != last
+                    asked.count != 1 || asked.first?.catalog != setting.catalog
+                    || asked.first?.service != setting.service
             }
         }
 
@@ -407,21 +421,18 @@
                 in config: inout BridgeConfig
             ) throws {
                 config.discogsTokenStatus = status
-                config.discogsUsable =
-                    status == .valid || status == .unvalidated
                 guard
                     let index = config.lookupCatalogs.firstIndex(where: {
-                        $0.catalog == .discogs
+                        $0.catalog == .discogs && $0.service == .official
                     })
                 else {
                     throw line.fail(
-                        "The test's preferences have no Discogs catalog."
+                        "The test's preferences have no discogs.com source."
                     )
                 }
-                if config.lookupCatalogs[index].availability != .off {
-                    config.lookupCatalogs[index].availability =
-                        config.discogsUsable ? .on : .notConfigured
-                }
+                // Saving a key switches discogs.com on, as core does.
+                config.lookupCatalogs[index].availability =
+                    Self.isUsable(status) ? .on : .notConfigured
                 Self.updateCatalogChoices(&config)
             }
         #endif
