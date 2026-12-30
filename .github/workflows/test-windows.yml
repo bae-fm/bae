@@ -9,23 +9,37 @@ on:
         description: Commit to build
         type: string
         required: true
+      save:
+        description: "Whether to save Bazel's outputs for the next check"
+        type: boolean
+        default: false
   workflow_dispatch:
 
+# A job reads the outputs that an earlier check saved.
 permissions:
+  actions: read
   contents: read
 
 jobs:
   native:
-    name: Windows ${{ matrix.cpu }}
-    runs-on: ${{ matrix.runner }}
+    name: Windows ${{ matrix.cpu }} ${{ matrix.part }}
+    runs-on: ${{ matrix.cpu == 'x86_64' && 'windows-latest' || 'windows-11-arm' }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - cpu: x86_64
-            runner: windows-latest
-          - cpu: aarch64
-            runner: windows-11-arm
+        cpu: [x86_64, aarch64]
+        # The app, which opens its window, and the tests of each edition.
+        part: [app, bae, baeium]
+    env:
+      # Bazel also registers a host platform without a compiler constraint.
+      # Prefer the MSVC platform for tools that run during the build. fastbuild
+      # overrides shared.bazelrc's dbg: it keeps Cargo's debug profile and
+      # selects /MT to match Rust's static C runtime.
+      BAZEL_FLAGS: >-
+        --compilation_mode=fastbuild
+        --host_platform=//bazel/platforms:windows_${{ matrix.cpu }}
+        --platforms=//bazel/platforms:windows_${{ matrix.cpu }}
+        --extra_execution_platforms=//bazel/platforms:windows_${{ matrix.cpu }}
     steps:
       # Git Bash reads the build scripts with their original LF endings.
       - name: Preserve line endings
@@ -37,42 +51,18 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-bazel
+        with:
+          cache: windows-${{ matrix.cpu }}-${{ matrix.part }}
 
       - uses: actions/setup-python@v7
         with:
           python-version: '3.x'
 
-      - name: Restore Bazel downloads and app build outputs
-        id: cache
-        uses: actions/cache/restore@v5
-        with:
-          path: ${{ runner.temp }}/bazel-cache
-          key: windows-app-${{ matrix.cpu }}-${{ hashFiles('.bazelversion', 'MODULE.bazel.lock', 'Cargo.lock', 'bazel/*-crates/cargo-bazel-lock.json') }}
-
-      - name: Build the app and test the Rust crates for bae and baeium
-        id: native
+      - name: Build the app
+        if: matrix.part == 'app'
         shell: pwsh
-        # Bazel also registers a host platform without a compiler constraint.
-        # Prefer the MSVC platform for tools that run during the build.
         run: |
-          Get-PSDrive -PSProvider FileSystem
-          $platform = '//bazel/platforms:windows_${{ matrix.cpu }}'
-          $flags = @(
-            # Override shared.bazelrc's dbg. fastbuild keeps Cargo's debug
-            # profile and selects /MT to match Rust's static C runtime.
-            '--compilation_mode=fastbuild',
-            "--host_platform=$platform", "--platforms=$platform",
-            "--extra_execution_platforms=$platform",
-            "--repository_cache=$env:RUNNER_TEMP/bazel-cache/repos",
-            # Bazel can prune extracted repositories while GitHub archives
-            # the downloads. Keep that working directory outside the archive.
-            "--repo_contents_cache=$env:RUNNER_TEMP/bazel-contents"
-          )
-          # The runner runs out of space if the disk cache duplicates both
-          # editions' test executables and PDBs. Cache the app build and
-          # let the test commands reuse the output tree within this job.
-          $app = $flags + @(
-            "--disk_cache=$env:RUNNER_TEMP/bazel-cache/disk",
+          $app = $env:BAZEL_FLAGS.Split() + @(
             '--//bazel/config:bridge=windows',
             '--@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates_bridge__gpui_renderer_d3d11@--cfg=bae_windows_launch_test',
             '--@rules_rust//rust/settings:per_crate_rustc_flag=apps/bae-gpui/src/lib.rs@--cfg=bae_windows_launch_test'
@@ -84,49 +74,47 @@ jobs:
           $bin = bae-bazel info @app bazel-bin
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python bazel/windows_test.py ${{ matrix.cpu }} --stage-app $root $bin "$env:RUNNER_TEMP\bae"
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          "staged=true" >> $env:GITHUB_OUTPUT
+          exit $LASTEXITCODE
 
-          # The check tag identifies the Mac's generator and lint checks.
-          # Name the shot harness's manual binary, which runs its selection
-          # tests without the Linux Vulkan launcher and its Linux-only
-          # rendering test.
+      - name: Test the Rust crates
+        if: matrix.part != 'app'
+        shell: pwsh
+        env:
+          BRIDGE: ${{ matrix.part == 'baeium' && 'dev_windows_baeium' || 'dev_windows' }}
+        # The check tag identifies the Mac's generator and lint checks. Name the
+        # shot harness's manual binary, which runs its selection tests without
+        # the Linux Vulkan launcher and its Linux-only rendering test.
+        run: |
           $python = (Get-Command python.exe).Source.Replace('\', '/')
-          $failed = @()
-          foreach ($edition in 'dev_windows', 'dev_windows_baeium') {
-            Get-PSDrive -PSProvider FileSystem
-            Write-Host "Testing $edition on ${{ matrix.cpu }}"
-            # A test copies a library into its temporary folder and syncs
-            # what it writes there. Bazel puts that folder on the system
-            # drive, where the x86_64 runner takes several times as long for
-            # both as on the drive of RUNNER_TEMP, so bazel/windows_test.py
-            # makes RUNNER_TEMP the tests' temporary folder. RUNNER_TEMP is
-            # outside Bazel's tree. Inside that tree, Bazel fails to delete a
-            # file that a test leaves behind with a name that isn't ASCII.
-            $tests = $flags + @("--//bazel/config:bridge=$edition", '--enable_runfiles',
-              "--test_env=BAE_WINDOWS_TEST_TEMP=$env:RUNNER_TEMP")
-            bae-bazel test @tests `
-              --keep_going --build_tests_only --test_summary=detailed `
-              "--run_under=$python bazel/windows_test.py ${{ matrix.cpu }}" `
-              --test_tag_filters=-check //core/... //bae-bridge/... //apps/bae-gpui/... //tools/... `
-              //apps/bae-gpui/shots-harness:unit_tests_binary
-            $status = $LASTEXITCODE
-            # Show the individual Windows cases even when their targets pass.
-            $logs = bae-bazel info @tests bazel-testlogs
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
-            foreach ($target in 'unit_tests', 'services/unit_tests', 'native_crash_tests') {
-              $log = "$logs/apps/bae-gpui/$target/test.log"
-              if (Test-Path $log) { Get-Content $log }
-            }
-            if ($status) { $failed += $edition }
+          # A test copies a library into its temporary folder and syncs what it
+          # writes there. Bazel puts that folder on the system drive, where the
+          # x86_64 runner takes several times as long for both as on the drive of
+          # RUNNER_TEMP, so bazel/windows_test.py makes RUNNER_TEMP the tests'
+          # temporary folder. RUNNER_TEMP is outside Bazel's tree. Inside that
+          # tree, Bazel fails to delete a file that a test leaves behind with a
+          # name that isn't ASCII.
+          $tests = $env:BAZEL_FLAGS.Split() + @("--//bazel/config:bridge=$env:BRIDGE", '--enable_runfiles',
+            "--test_env=BAE_WINDOWS_TEST_TEMP=$env:RUNNER_TEMP")
+          bae-bazel test @tests `
+            --keep_going --build_tests_only --test_summary=detailed `
+            "--run_under=$python bazel/windows_test.py ${{ matrix.cpu }}" `
+            --test_tag_filters=-check //core/... //bae-bridge/... //apps/bae-gpui/... //tools/... `
+            //apps/bae-gpui/shots-harness:unit_tests_binary
+          $status = $LASTEXITCODE
+          # Show the individual Windows cases even when their targets pass.
+          $logs = bae-bazel info @tests bazel-testlogs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($target in 'unit_tests', 'services/unit_tests', 'native_crash_tests') {
+            $log = "$logs/apps/bae-gpui/$target/test.log"
+            if (Test-Path $log) { Get-Content $log }
           }
           Get-PSDrive -PSProvider FileSystem
-          if ($failed.Count) { throw "Windows tests failed for $($failed -join ', ')." }
+          exit $status
 
       # The launch build requests WARP from DXGI. Verify the software
       # flag and the WARP device name on a visible frame before accepting it.
       - name: Open bae on Direct3D 11 WARP and quit
-        if: ${{ !cancelled() && steps.native.outputs.staged == 'true' }}
+        if: matrix.part == 'app'
         shell: python
         run: |
           import os
@@ -145,12 +133,8 @@ jobs:
               raise SystemExit(f"bae did not report a visible WARP window. Output was {result.stdout!r}")
           print(f"bae opened its window with WARP and quit. {result.stdout.strip()}")
 
-      # The app build can succeed even when a test fails. GitHub keeps 10 GB of
-      # caches for the repository, which the jobs of main's check fill, so
-      # another branch's run reads main's cache and saves none.
-      - name: Save Bazel downloads and app build outputs
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.native.outputs.staged == 'true' && steps.cache.outcome == 'success' && steps.cache.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v5
+      - name: Save Bazel's outputs
+        if: ${{ !cancelled() && inputs.save }}
+        uses: ./.github/actions/save-bazel-outputs
         with:
-          path: ${{ runner.temp }}/bazel-cache
-          key: ${{ steps.cache.outputs.cache-primary-key }}
+          cache: windows-${{ matrix.cpu }}-${{ matrix.part }}

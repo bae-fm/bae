@@ -122,6 +122,7 @@ jobs:
     uses: ./.github/workflows/test-windows.yml
     with:
       ref: ${{ github.sha }}
+      save: true
 
   # Each job saves its outputs as an artifact, which the next check of the branch
   # restores. A name that this check did not save keeps the artifact it has.
