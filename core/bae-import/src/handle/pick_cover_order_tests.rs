@@ -716,3 +716,32 @@ async fn an_import_asked_of_one_copy_ends_every_copy_s_identification() {
     drained(&fixture).await;
     assert_eq!(fixture.provider.requests().len(), asked, "neither copy is identified again");
 }
+
+/// A check that lands while a later run of another copy of the files is under
+/// way lets the fetch of the pick's cover start no import.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_check_during_a_later_run_of_another_copy_keeps_the_import_held() {
+    let fixture = Fixture::importing("order-check-during-copy").await;
+    fixture.set_identify_automatically(false).await;
+    let dirs = ["Album", "Copy"].map(|folder| {
+        let dir = fixture.disc_id_candidate(folder);
+        let cover = fixture.temp.write(dir.join(FOLDERS_OWN), cover_png());
+        stamp_fixture_modified_at(&fixture.temp, &cover);
+        dir
+    });
+    fixture.route_disc_id_match(&dirs[0], "mb-cover", "rg-cover", 2);
+    fixture.provider.route(COVER, 200, cover_png());
+    fixture.scan(2).await;
+    fixture.provider.hold_each(&[COVER, "/release?"]);
+    fixture.start_explicit_lookup(&dirs[0]);
+    fixture.provider.wait_for_request(COVER, 1).await;
+    let first = pick_cover(&fixture, &dirs[0]).await.expect("a cover to fetch");
+    search_by_title(&fixture, &dirs[1]).await;
+    fixture.provider.wait_for_request("/release?", 1).await;
+
+    let answer = check_answer(&fixture, &dirs[0], None, first.covers).await;
+    assert!(store_check(&fixture, &dirs[0], &answer).await.is_none(), "no other fetch starts");
+
+    let pick = pick_cover(&fixture, &dirs[0]).await.expect("still to fetch");
+    assert!(!pick.automatic_import);
+}

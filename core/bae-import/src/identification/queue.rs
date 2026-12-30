@@ -132,6 +132,17 @@ impl Job {
             context.import.admit_identification(self.marks(), self.admission()).await,
         );
     }
+
+    /// Keep waiting the members whose marks still wait. A decision that the
+    /// queue has not heard of yet may have ended one, which stays ended.
+    async fn keep_waiting(&self, context: &Context) {
+        record(
+            context,
+            "Keep a job's candidates waiting",
+            None,
+            context.import.requeue_identification(self.keys(), self.admission()).await,
+        );
+    }
 }
 
 /// How the queue holds one key.
@@ -360,7 +371,7 @@ impl Queue {
         } else if run_over {
             // The rest have waited for this answer, so they go to the head.
             let job = self.jobs.remove(index).expect("the located job still exists");
-            job.mark_waiting(context).await;
+            job.keep_waiting(context).await;
             self.jobs.push_front(job);
         }
     }

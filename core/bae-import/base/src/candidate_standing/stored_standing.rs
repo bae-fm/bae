@@ -120,6 +120,10 @@ pub enum IdentificationChange {
     /// The queue admitted the candidate's `files`: it waits for a run, over
     /// whatever its identification was.
     Admit { files: CandidateFiles, admission: Admission },
+    /// The run of the candidate's job ended without answering it: a candidate
+    /// that still waits goes on waiting, under `admission`, and one whose
+    /// identification a decision ended meanwhile stays ended.
+    Requeue { admission: Admission },
     /// The queue let the candidate go before its run started.
     Withdraw,
     /// `run`'s first report: it started from the wait for `files`.
@@ -163,6 +167,15 @@ impl IdentificationChange {
                 files: files.clone(),
                 stage: IdentificationStage::Queued { admission: *admission },
             }),
+            Self::Requeue { admission } => match stored {
+                Some(StoredIdentification { files, stage: IdentificationStage::Queued { .. } }) => {
+                    Some(StoredIdentification {
+                        files: files.clone(),
+                        stage: IdentificationStage::Queued { admission: *admission },
+                    })
+                }
+                _ => unchanged(),
+            },
             Self::Withdraw => match stage {
                 Some(IdentificationStage::Queued { .. }) => None,
                 _ => unchanged(),

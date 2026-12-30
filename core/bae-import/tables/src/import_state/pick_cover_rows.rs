@@ -488,6 +488,41 @@ fn take_pick_picture(
     Ok(true)
 }
 
+/// The keys a scan holds the files `content_hash` at.
+fn scan_keys_of_content_on(
+    sql: &WriteContext<'_>,
+    content_hash: &str,
+) -> Result<Vec<bae_import_base::CandidateKey>, DbError> {
+    let statement = ScanKeysOfContentParams { content_hash: content_hash.to_string() };
+    Ok(statement_rows(sql, &statement)?.into_iter().map(|row| row.candidate_key).collect())
+}
+
+/// Whether one of `keys` is being identified.
+fn identifying_on(
+    sql: &WriteContext<'_>,
+    keys: &[bae_import_base::CandidateKey],
+) -> Result<bool, DbError> {
+    for key in keys {
+        let standing = super::load_standing_on(sql, key)?;
+        if standing.identification.is_some_and(|stored| stored.stage.in_flight()) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// Stop the fetch of the cover of the content `content_hash`'s pick from
+/// starting an import while a copy of its files is being identified.
+pub(super) fn hold_pick_cover_import_while_identifying(
+    sql: &WriteContext<'_>,
+    content_hash: &str,
+) -> Result<(), DbError> {
+    if identifying_on(sql, &scan_keys_of_content_on(sql, content_hash)?)? {
+        hold_pick_cover_import(sql, content_hash)?;
+    }
+    Ok(())
+}
+
 /// Stop the fetch of the cover of the content `content_hash`'s pick from
 /// starting an import, as a later run of identification does: an Import asked
 /// before it is dropped with the automatic one.
@@ -631,25 +666,14 @@ impl ImportTables {
         self.store
             .write(move |sql| {
                 let sql = &sql;
-                let keys: Vec<bae_import_base::CandidateKey> = statement_rows(
-                    sql,
-                    &ScanKeysOfContentParams { content_hash: content_hash.clone() },
-                )?
-                .into_iter()
-                .map(|row| row.candidate_key)
-                .collect();
+                let keys = scan_keys_of_content_on(sql, &content_hash)?;
                 let to_fetch = load_pick_cover_on(sql, &content_hash)?
                     .is_some_and(|pick| matches!(pick.state, PickCoverState::ToFetch { .. }));
                 if !to_fetch {
                     return Ok(None);
                 }
-                if refuse_identifying {
-                    for key in &keys {
-                        let standing = super::load_standing_on(sql, key)?;
-                        if standing.identification.is_some_and(|stored| stored.stage.in_flight()) {
-                            return Err(bae_import_base::ImportError::CandidateBeingIdentified);
-                        }
-                    }
+                if refuse_identifying && identifying_on(sql, &keys)? {
+                    return Err(bae_import_base::ImportError::CandidateBeingIdentified);
                 }
                 if !ask_import_after_pick_cover_on(sql, &content_hash, &candidate_key)? {
                     return Ok(None);

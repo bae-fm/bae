@@ -115,6 +115,22 @@ impl CandidateRuntime {
         Ok(())
     }
 
+    /// Keep waiting, on `admission`, each of `keys` that still waits, in one
+    /// write.
+    pub(crate) async fn requeue(
+        &self,
+        keys: Vec<CandidateKey>,
+        admission: Admission,
+    ) -> Result<(), DbError> {
+        self.change_identifications(
+            keys.into_iter()
+                .map(|key| (key, IdentificationChange::Requeue { admission }))
+                .collect(),
+        )
+        .await?;
+        Ok(())
+    }
+
     /// This key is not waiting any more: nothing came of the admission that
     /// put it there.
     pub(crate) async fn withdraw(&self, key: &CandidateKey) -> Result<(), DbError> {

@@ -613,3 +613,26 @@ async fn an_answer_that_leaves_the_pick_keeps_the_fetch_of_its_cover() {
         assert_eq!(still.fetch_id, was.fetch_id, "owed: {owed}");
     }
 }
+
+/// The queue keeps the rest of a job waiting once its run ends without
+/// answering them. A candidate whose identification an Import ended stays
+/// ended, and the Import stays asked.
+#[tokio::test]
+async fn keeping_a_job_waiting_leaves_a_candidate_that_an_import_ended() {
+    let (db, _tmp, hash) = owing_a_check(Some(offered_at("https://img/own"))).await;
+    let tables = crate::ImportTables::new(db.clone());
+    admit(&tables, &hash).await;
+    let asked =
+        tables.ask_import_after_pick_cover(&hash, &pane_candidate_key(), false).await.unwrap();
+    assert_eq!(asked, Some(vec![pane_candidate_key()]));
+
+    let requeue = bae_import_base::candidate_standing::IdentificationChange::Requeue {
+        admission: bae_import_base::candidate_standing::Admission::Requested,
+    };
+    tables.change_candidate_identifications(vec![(pane_candidate_key(), requeue)]).await.unwrap();
+
+    let standing = tables.load_candidate_standing(&pane_candidate_key()).await.unwrap();
+    assert_eq!(standing.identification, None);
+    let pick = tables.load_pick_cover(&hash).await.unwrap().expect("a cover is to fetch");
+    assert_eq!(pick.state, crate::PickCoverState::ToFetch { import_asked: true });
+}

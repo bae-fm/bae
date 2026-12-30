@@ -217,6 +217,16 @@ impl ImportServiceHandle {
         Ok(self.runtime.admit(candidates, admission).await?)
     }
 
+    /// Those of these candidates that still wait go on waiting, on
+    /// `admission`.
+    pub(crate) async fn requeue_identification(
+        &self,
+        keys: Vec<crate::CandidateKey>,
+        admission: crate::Admission,
+    ) -> Result<(), crate::ImportError> {
+        Ok(self.runtime.requeue(keys, admission).await?)
+    }
+
     /// This key is not waiting any more.
     pub(crate) async fn withdraw_identification(
         &self,

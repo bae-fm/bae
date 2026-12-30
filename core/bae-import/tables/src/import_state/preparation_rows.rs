@@ -707,15 +707,12 @@ impl ImportTables {
                 }
                 match save_preparation_on(&sql, &prep, &expected, &extras)? {
                     CandidateSaved::Landed { .. } => {
-                        // A later run admitted since the check started: the
-                        // fetch starts no import.
-                        let standing = super::load_standing_on(&sql, &candidate_key)?;
-                        if standing.identification.is_some_and(|stored| stored.stage.in_flight()) {
-                            super::pick_cover_rows::hold_pick_cover_import(
-                                &sql,
-                                &prep.content_hash,
-                            )?;
-                        }
+                        // A later run of the files admitted since the check
+                        // started: the fetch starts no import.
+                        super::pick_cover_rows::hold_pick_cover_import_while_identifying(
+                            &sql,
+                            &prep.content_hash,
+                        )?;
                         let cover = stored_fetch_on(&sql, &prep.content_hash, &extras)?;
                         let to_fetch =
                             super::pick_cover_rows::load_pick_cover_on(&sql, &prep.content_hash)?
