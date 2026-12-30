@@ -42,6 +42,8 @@ struct MacCatalogSources: View {
     private var actions = LatestActionSlot<MacSourceActions>()
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         let actions = actions.keep(
             MacSourceActions(
                 turn: { turn.run(catalog, $0, $1) },
@@ -63,7 +65,6 @@ struct MacCatalogSources: View {
         } footer: {
             MacCatalogFooter(catalog: catalog)
         }
-        .countsLayout(countsBody)
     }
 
     /// The catalog's sources, in the stored order.

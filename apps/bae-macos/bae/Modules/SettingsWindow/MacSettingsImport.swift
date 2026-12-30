@@ -256,14 +256,13 @@ private struct MacIdentifyRow: View {
     let set: LatestAction<@MainActor (Bool) -> Void>
 
     var body: some View {
-        // swiftlint:disable:next redundant_discardable_let
-        let _ = countsBody
         SettingToggleRow(
             title: "Identify automatically",
             note: "bae looks up each new album as soon as you add it.",
             isOn: isOn,
             set: { set.run($0) }
         )
+        .countsLayout(countsBody)
     }
 }
 

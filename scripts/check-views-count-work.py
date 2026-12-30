@@ -42,6 +42,10 @@ SOURCES = (APP, IOS, BAEKIT)
 SECTION = "its body is a section, whose header the form or list draws"
 GRID_ROW = "its body is a grid row, which its grid places"
 OWN_ROW = "its body is a row that places itself in the settings box"
+JOINED_ROWS = (
+    "its body is a settings row and the row that joins it, whose join the box "
+    "reads"
+)
 MENU_ITEMS = "its body is the items of a menu, which UIKit builds and SwiftUI never lays out"
 MOVING_ROW = (
     "its body is a row of a list whose rows move, which the list reads one "
@@ -201,6 +205,21 @@ BODY_ONLY = {
     f"{APP}SettingsWindow/LoudnessSection.swift:LoudnessSection": SECTION,
     f"{APP}SettingsWindow/MacSettingsPlayback.swift:CastReceiversSection": SECTION,
     f"{APP}SettingsWindow/SettingToggleRow.swift:SettingToggleRow": OWN_ROW,
+    f"{APP}SettingsWindow/MacCatalogSources.swift:MacCatalogSources": SECTION,
+    f"{APP}SettingsWindow/MacCatalogSources.swift:MacSourceRows": OWN_ROW,
+    f"{APP}SettingsWindow/MacCatalogSources.swift:MacCatalogFooter": (
+        ONE_COUNTED_VIEW
+    ),
+    f"{APP}SettingsWindow/MacCatalogSources.swift:MacSourceRow": OWN_ROW,
+    f"{APP}SettingsWindow/MacGripRow.swift:MacGripRow": OWN_ROW,
+    f"{APP}SettingsWindow/MacSettingsImport.swift:MacImportSources": SECTION,
+    f"{APP}SettingsWindow/MacSettingsImport.swift:MacCatalogSections": SECTION,
+    f"{APP}SettingsWindow/MacSettingsImport.swift:MacImportWhenIdentifiedSection": (
+        SECTION
+    ),
+    f"{APP}SettingsWindow/MacSettingsImport.swift:MacImportWhenIdentifiedRows": (
+        JOINED_ROWS
+    ),
     f"{APP}WelcomeScreen/BootstrapCodeView.swift:AttemptDetailsSection": SECTION,
 }
 

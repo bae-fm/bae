@@ -48,7 +48,8 @@ extension ShotScene {
             canChange: canChange,
             set: { _ in },
             move: { _ in },
-            drag: { NSItemProvider() }
-        ) {}
+            drag: { NSItemProvider() },
+            below: {}
+        )
     }
 }

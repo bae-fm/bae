@@ -24,16 +24,16 @@ extension WorkBudgets {
         of: .settings(.refuseSettingsSourceOrder),
         [
             (
-                "The rows take their new places, then go back as core refuses the write.",
+                "The rows take their new places, then go back as core refuses the write, and the form runs each of its four boxes for both moves.",
                 [
-                    "MacBoxRows": [.body: 6],
+                    "MacBoxRows": [.body: 8],
                     "MacCatalogSources": [.body: 2],
                     "MacGripRow": [.body: 4],
                     "MacSection": [.body: 2],
                     "MacSourceDropRow": [.body: 4],
                     "MacSourceRow": [.body: 4],
                     "MacSourceRows": [.body: 2],
-                    "SettingsFormSection": [.body: 6],
+                    "SettingsFormSection": [.body: 8],
                 ]
             )
         ]

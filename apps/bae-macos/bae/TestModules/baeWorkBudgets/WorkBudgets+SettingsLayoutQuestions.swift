@@ -64,14 +64,14 @@ extension WorkBudgets {
         .settings(.copySettingsSubsonicAddress): 0,
         // The two rows take each other's places, and their switches and grips
         // lay out with them.
-        .settings(.dragSettingsSource): 72,
-        .settings(.pressSettingsSourceArrowKey): 72,
-        .settings(.moveSettingsSourceByAction): 72,
+        .settings(.dragSettingsSource): 62,
+        .settings(.pressSettingsSourceArrowKey): 62,
+        .settings(.moveSettingsSourceByAction): 62,
         // The rows move twice: to their new places and back.
-        .settings(.refuseSettingsSourceOrder): 144,
+        .settings(.refuseSettingsSourceOrder): 124,
         .settings(.pressLastSettingsSource): 0,
         // The key's field leaves the box, which lays out again.
-        .settings(.turnOffSettingsSource): 19,
+        .settings(.turnOffSettingsSource): 13,
         // The key's field comes into the box, which lays out again.
         .settings(.turnOnSettingsSource): 49,
         .settings(.openSettingsSourceLink): 0,

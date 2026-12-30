@@ -1,6 +1,5 @@
 import BaeKit
 import BaeKitViews
-import MacComponents
 import SwiftUI
 
 /// A settings row the person drags by its grip to another place in its box, or
