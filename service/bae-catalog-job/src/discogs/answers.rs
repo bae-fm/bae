@@ -22,7 +22,8 @@ struct Artist<'a> {
 
 #[derive(Serialize)]
 struct Label<'a> {
-    id: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    id: Option<u32>,
     name: &'a str,
     catno: &'a str,
 }
@@ -138,7 +139,9 @@ fn artists(elements: &[Element]) -> Result<Vec<Artist<'_>>, BuildError> {
         .iter()
         .map(|artist| {
             Ok(Artist {
-                id: number(artist.text_of("id"), "an artist's id")?,
+                // A credit with no artist page, which the dump gives no id
+                // and Discogs answers as 0.
+                id: stated(artist.text_of("id"), "an artist's id")?.unwrap_or(0),
                 name: artist.text_of("name"),
                 anv: artist.text_of("anv"),
                 join: artist.text_of("join"),
@@ -246,7 +249,7 @@ pub(super) fn release(element: &Element) -> Result<Release, BuildError> {
         .iter()
         .map(|label| {
             Ok(Label {
-                id: number(label.attribute("id"), "a label's id")?,
+                id: stated(label.attribute("id"), "a label's id")?,
                 name: label.attribute("name"),
                 catno: label.attribute("catno"),
             })
