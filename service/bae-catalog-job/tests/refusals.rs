@@ -71,6 +71,8 @@ refuses! {
     a_search_by_year_is_refused: "/database/search?type=release&year=1999&q=a",
     a_search_of_artists_is_refused: "/database/search?type=artist&q=a",
     a_search_that_names_no_field_is_refused: "/database/search?type=release",
+    a_search_of_blank_fields_alone_is_refused:
+        "/ws/2/release?fmt=json&query=label%3A%22%22%20AND%20barcode%3A",
     a_parameter_the_service_lacks_is_refused: "/releases/1?curr_abbr=USD",
 }
 

@@ -131,6 +131,15 @@ async fn a_request_reads_the_pointer_from_the_primary_and_the_data_from_the_near
 }
 
 #[tokio::test]
+async fn a_copy_that_was_removed_builds_nothing() {
+    let mut test = Test::start().await;
+    test.publish_musicbrainz(&edition("First")).await;
+    test.config.copies.pop();
+
+    assert_eq!(test.update(CatalogName::MusicBrainz).await.unwrap(), Outcome::UpToDate);
+}
+
+#[tokio::test]
 async fn a_copy_that_was_added_is_read_once_the_next_run_has_filled_it() {
     let mut test = Test::start().await;
     let added = test.config.copies.pop().unwrap();

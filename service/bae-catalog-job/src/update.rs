@@ -307,7 +307,8 @@ impl Job<'_> {
         if let Some(current) = self.current().await? {
             // A copy the version lacks, as one the service was just given,
             // is filled by building the dump again.
-            if current.version.starts_with(&built_from) && current.copies == self.copy_names() {
+            let filled = self.config.copies.iter().all(|copy| current.copies.contains(&copy.name));
+            if current.version.starts_with(&built_from) && filled {
                 files::remove(&self.work)?;
                 return Ok(Outcome::UpToDate);
             }

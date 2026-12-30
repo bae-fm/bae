@@ -335,7 +335,8 @@ impl Fields {
     /// A release search's query as bae's client writes it:
     /// `artist:(+"a" +"b") AND release:(+"c") AND label:"d" AND catno:"e" AND
     /// barcode:1`. The barcode is written last and as the person typed it, so
-    /// the rest of the query is its text.
+    /// the rest of the query is its text. A field with no value counts as not
+    /// given.
     fn parse(query: &str) -> Result<Self, Failure> {
         let mut fields = Self::default();
         let mut rest = query.trim();
@@ -345,12 +346,13 @@ impl Fields {
             })?;
             let (repeated, after) = match name {
                 "artist" | "release" => {
-                    let (words, after) = required_words(value)?;
+                    let (mut words, after) = required_words(value)?;
+                    words.retain(|word| !word.trim().is_empty());
                     let field = match name {
                         "artist" => &mut fields.artist,
                         _ => &mut fields.release,
                     };
-                    (field.replace(words).is_some(), after)
+                    (given(field, words, |words| words.is_empty()), after)
                 }
                 "label" | "catno" => {
                     let (phrase, after) = quoted(value)?;
@@ -358,13 +360,11 @@ impl Fields {
                         "label" => &mut fields.label,
                         _ => &mut fields.catalog_number,
                     };
-                    (field.replace(phrase).is_some(), after)
-                }
-                "barcode" if !value.is_empty() => {
-                    (fields.barcode.replace(value.to_string()).is_some(), "")
+                    (given(field, phrase, |phrase| phrase.trim().is_empty()), after)
                 }
                 "barcode" => {
-                    return Err(Failure::unsupported("Send the barcode after its colon."));
+                    let text = value.to_string();
+                    (given(&mut fields.barcode, text, |text| text.trim().is_empty()), "")
                 }
                 _ => {
                     return Err(Failure::unsupported(format!(
@@ -376,6 +376,9 @@ impl Fields {
                 return Err(Failure::unsupported(format!("Name the search field {name} once.")));
             }
             if after.is_empty() {
+                if fields == Self::default() {
+                    return Err(Failure::unsupported("Name a search field."));
+                }
                 return Ok(fields);
             }
             rest = after
@@ -383,6 +386,12 @@ impl Fields {
                 .ok_or_else(|| Failure::unsupported("Join clauses with AND."))?;
         }
     }
+}
+
+/// Keep `value` as a field's, unless it is blank, and say whether the field was
+/// given before.
+fn given<T>(field: &mut Option<T>, value: T, blank: impl Fn(&T) -> bool) -> bool {
+    !blank(&value) && field.replace(value).is_some()
 }
 
 /// A quoted phrase at the start of `text`, unescaped, and what follows it.

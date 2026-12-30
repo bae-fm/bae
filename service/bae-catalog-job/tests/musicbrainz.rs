@@ -201,6 +201,20 @@ finds!(a_search_finds_nothing_by_a_barcode_no_release_has, barcode: "5", []);
 finds!(a_search_finds_by_a_barcode_typed_with_a_space, barcode: "123456 789012", ["Album Title"]);
 finds!(a_search_finds_nothing_by_a_barcode_that_is_no_code, barcode: "a:b", []);
 
+/// `release:(+"Album") AND label:"" AND catno:" " AND barcode:`, a title beside
+/// three fields with no value.
+#[tokio::test]
+async fn a_search_field_with_no_value_counts_as_not_given() {
+    let test = published().await;
+    let query = "release%3A%28%2B%22Another%22%29%20AND%20label%3A%22%22\
+                 %20AND%20catno%3A%22%20%22%20AND%20barcode%3A";
+
+    let (status, _, body) = test.ask(&format!("/ws/2/release?fmt=json&query={query}")).await;
+
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["releases"][0]["title"], "Another Album");
+}
+
 #[tokio::test]
 async fn a_search_in_traditional_characters_finds_simplified_ones() {
     let test = published().await;
