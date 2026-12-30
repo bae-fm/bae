@@ -77,18 +77,15 @@ impl Library {
         Self { services, import, identification, db, provider, root, temp_folder: temp }
     }
 
-    /// A candidate folder of two FLACs and one image, so identification runs
-    /// through the artwork's barcode.
-    fn barcode_candidate(&self, folder: &str) -> PathBuf {
-        let dir = self.root.join(folder);
+    /// The candidate folder `Album <index>`: two FLACs and a playlist that no
+    /// other folder's equals, so identification searches for it by its name.
+    fn numbered_candidate(&self, index: usize) -> PathBuf {
+        let dir = self.root.join(format!("Album {index}"));
         for name in ["01 Test Track 1.flac", "02 Test Track 2.flac"] {
             self.temp_folder
                 .copy_fixture(bae_import::test_fixtures::flac_dir().join(name), dir.join(name));
         }
-        // The image holds its folder's name, which the analyzer reads.
-        let folder_name = dir.file_name().and_then(|name| name.to_str()).expect("a named folder");
-        self.temp_folder
-            .write(dir.join("cover.jpg"), bae_import::test_fixtures::image_named(folder_name));
+        self.temp_folder.write(dir.join(format!("playlist-{index}.m3u")), format!("{index}"));
         dir
     }
 
@@ -165,6 +162,12 @@ impl Library {
     }
 }
 
+/// What the search for the folder of [`Library::numbered_candidate`] at
+/// `index` has in its address and no other folder's search has.
+fn name_search(index: usize) -> String {
+    format!("%22Album%22+%2B%22{index}%22")
+}
+
 /// Return once a candidate's live runtime values show it waiting for a slot.
 async fn until_shown_queued(
     runtime: bae_store::live_query::LiveValues<bae_import::CandidateRuntimeView>,
@@ -177,21 +180,14 @@ async fn until_shown_queued(
 #[tokio::test(flavor = "multi_thread")]
 async fn cancelling_from_the_pane_takes_a_waiting_candidate_off_the_queue() {
     let library = Library::open().await;
-    library
-        .import
-        .register_artwork_analyzer(Arc::new(bae_import::test_fixtures::PerFolderBarcodeAnalyzer));
     // Folders over the cap, each asking the provider a distinct question,
     // with the lookups held so the cap's worth run and the rest wait.
-    let mut dirs = Vec::new();
-    for index in 0..MAX_IN_FLIGHT + 1 {
-        let dir = library.barcode_candidate(&format!("Album {index}"));
-        library.temp_folder.write(dir.join(format!("playlist-{index}.m3u")), format!("{index}"));
-        dirs.push(dir);
-    }
+    let dirs: Vec<PathBuf> =
+        (0..MAX_IN_FLIGHT + 1).map(|index| library.numbered_candidate(index)).collect();
     library.provider.route("/release?", 200, "{}");
     library.provider.hold("/release?");
     library.scan(MAX_IN_FLIGHT + 1).await;
-    library.provider.wait_for_request("query=barcode", MAX_IN_FLIGHT).await;
+    library.provider.wait_for_request("query=release", MAX_IN_FLIGHT).await;
     let waiting = library.until_one_queued(&dirs).await;
     let key = CandidateKey::folder(&waiting);
 
@@ -223,9 +219,10 @@ async fn cancelling_from_the_pane_takes_a_waiting_candidate_off_the_queue() {
             dir.display()
         );
     }
+    let cancelled = dirs.iter().position(|dir| *dir == waiting).expect("one of the folders");
     assert_eq!(
-        library.provider.count_containing("query=barcode"),
-        MAX_IN_FLIGHT,
+        library.provider.count_containing(&name_search(cancelled)),
+        0,
         "the cancelled candidate was never looked up: {:?}",
         library.provider.requests()
     );
@@ -237,28 +234,19 @@ async fn cancelling_from_the_pane_takes_a_waiting_candidate_off_the_queue() {
 #[tokio::test(flavor = "multi_thread")]
 async fn the_candidate_the_pane_shows_runs_ahead_of_waiting_requests() {
     let library = Library::open().await;
-    library
-        .import
-        .register_artwork_analyzer(Arc::new(bae_import::test_fixtures::PerFolderBarcodeAnalyzer));
     library.services.library.preferences().set_identify_automatically(false).await.unwrap();
     let keys: Vec<CandidateKey> = (0..MAX_IN_FLIGHT + 2)
-        .map(|index| {
-            let dir = library.barcode_candidate(&format!("Album {index}"));
-            library
-                .temp_folder
-                .write(dir.join(format!("playlist-{index}.m3u")), format!("{index}"));
-            CandidateKey::folder(&dir)
-        })
+        .map(|index| CandidateKey::folder(&library.numbered_candidate(index)))
         .collect();
     library.provider.route("/release?", 200, "{}");
-    library.provider.hold("query=barcode");
+    library.provider.hold("/release?");
     library.scan(MAX_IN_FLIGHT + 2).await;
     // Asked for in order: the cap's worth run, and the last two wait, the
     // second behind the first.
     for key in &keys {
         library.services.library.identification().rerun_identify(key.clone());
     }
-    library.provider.wait_for_request("query=barcode", MAX_IN_FLIGHT).await;
+    library.provider.wait_for_request("query=release", MAX_IN_FLIGHT).await;
     let (first_waiting, shown) = (&keys[MAX_IN_FLIGHT], &keys[MAX_IN_FLIGHT + 1]);
     library.until_queued(first_waiting).await;
     library.until_queued(shown).await;
@@ -279,9 +267,7 @@ async fn the_candidate_the_pane_shows_runs_ahead_of_waiting_requests() {
         .expect("the queue takes what the pane shows");
 
     library.provider.let_one_through();
-    let shown_barcode =
-        bae_types::barcode::with_check_digit(&format!("01234567{:04}", MAX_IN_FLIGHT + 1));
-    library.provider.wait_for_request(&shown_barcode, 1).await;
+    library.provider.wait_for_request(&name_search(MAX_IN_FLIGHT + 1), 1).await;
     assert!(library.is_queued(first_waiting).await, "the request ahead of it keeps waiting");
 
     pane.cancel().await;
