@@ -432,10 +432,11 @@ struct StoredPictureJson {
     data: String,
 }
 
-/// One track as a stored reading holds it, with the pictures its tags embed.
-#[derive(Debug, Clone)]
-pub(super) struct StoredSong {
-    pub(super) fact: FileTagFact,
+/// The tracks a row was asked for, as a stored reading holds them.
+pub(super) struct AskedSongs {
+    /// Each track's tags, by the version of the file they were read from.
+    pub(super) songs: Vec<(FileVersion, FileTagFact)>,
+    /// The distinct pictures the tracks' tags embed.
     pub(super) pictures: Vec<EmbeddedPictureFact>,
 }
 
@@ -447,21 +448,20 @@ struct FoundSongJson {
     modified_at_ns: i64,
 }
 
-/// The tracks of a candidate's reading that `row` was asked for, by the
-/// version of the file each was read from, each with the pictures its tags
-/// embed. `row` holds the bytes of those pictures and of no other track's, so
-/// its other tracks are left to the row that was asked for them.
+/// The tracks of a candidate's reading that `row` was asked for. `row` holds
+/// the bytes of the pictures they embed and of no other track's, so its other
+/// tracks are left to the row that was asked for them.
 /// `candidate_path` names the candidate that asked, in an error.
 pub(super) fn stored_songs(
     candidate_path: &CandidateKey,
     row: TagSnapshot,
-) -> Result<Vec<(FileVersion, StoredSong)>, DbError> {
+) -> Result<AskedSongs, DbError> {
     let what = || format!("the songs asked of a tag snapshot for {candidate_path}");
     let found = row.snapshot_found.ok_or_else(|| DbError::unreadable(what(), "none"))?;
     let found: Vec<FoundSongJson> = serde_json::from_str(&found)
         .map_err(|error| DbError::unreadable_json(what(), &found, error))?;
     let pictures = stored_pictures_of(candidate_path, &row.tag_pictures)?;
-    file_tags_of(candidate_path, &row.file_tags.tag_files)?
+    let songs = file_tags_of(candidate_path, &row.file_tags.tag_files)?
         .into_iter()
         .filter(|(_, fact)| {
             found.iter().any(|song| {
@@ -476,23 +476,10 @@ pub(super) fn stored_songs(
                 size: fact.observation.size,
                 modified_at_ns: fact.observation.modified_at_ns,
             };
-            let pictures = fact
-                .pictures
-                .iter()
-                .map(|place| {
-                    pictures.iter().find(|picture| picture.hash == place.hash).cloned().ok_or_else(
-                        || {
-                            DbError::unreadable(
-                                format!("a picture of {candidate_path}'s tag snapshot"),
-                                &place.hash,
-                            )
-                        },
-                    )
-                })
-                .collect::<Result<_, _>>()?;
-            Ok((version, StoredSong { fact, pictures }))
+            (version, fact)
         })
-        .collect()
+        .collect();
+    Ok(AskedSongs { songs, pictures })
 }
 
 /// The file-tag reading that `row` stores for the candidate at

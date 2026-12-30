@@ -512,11 +512,12 @@ impl FileReads {
             let (tags, pictures) = match (known, stored_fact) {
                 (Some((tags, Some(pictures))), _) => (Some(tags), Some(pictures)),
                 (Some((tags, None)), Some((stored, fact))) => {
-                    (Some(tags), Some(stored_pictures(stored, fact, &mut distinct)?))
+                    (Some(tags), Some(stored_pictures(stored, fact, file, &mut distinct)?))
                 }
-                (None, Some((stored, fact))) => {
-                    (Some(fact.tags.clone()), Some(stored_pictures(stored, fact, &mut distinct)?))
-                }
+                (None, Some((stored, fact))) => (
+                    Some(fact.tags.clone()),
+                    Some(stored_pictures(stored, fact, file, &mut distinct)?),
+                ),
                 (Some((tags, None)), None) => (Some(tags), None),
                 (None, None) => (None, None),
             };
@@ -645,20 +646,23 @@ impl FileReads {
     }
 }
 
-/// The pictures `stored` says its file `fact` embeds, their bytes added to
-/// `distinct`.
+/// The pictures `stored` says `file` embeds, by its reading `fact` of it, their
+/// bytes added to `distinct`.
 fn stored_pictures(
     stored: &FileTagSnapshot,
     fact: &FileTagFact,
+    file: &ScannedFile,
     distinct: &mut DistinctPictures,
 ) -> Result<Vec<FilePictureFact>, ImportError> {
     for place in &fact.pictures {
-        let picture = stored.picture(&place.hash).ok_or_else(|| ImportError::Internal {
-            detail: format!(
-                "a stored tag reading's file {} embeds picture {}, which the reading does not \
-                 hold",
-                fact.observation.relative_path, place.hash
-            ),
+        let picture = stored.picture(&place.hash).ok_or_else(|| {
+            bae_store::DbError::unreadable(
+                format!(
+                    "the picture list of the stored tag reading of {}",
+                    file.version.path.display()
+                ),
+                &place.hash,
+            )
         })?;
         distinct.add(picture);
     }

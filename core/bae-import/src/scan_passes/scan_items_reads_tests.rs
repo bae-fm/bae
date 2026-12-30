@@ -160,6 +160,33 @@ async fn an_unchanged_release_is_not_seeded_and_its_picture_is_not_loaded() {
     assert_eq!(picture_bytes(&readings), PICTURE_BYTES, "the moved entry's picture is loaded");
 }
 
+/// A stored track that names a picture the store has lost is damage, so the
+/// pass that seeds its release fails as a row it can't read.
+#[tokio::test]
+async fn a_stored_track_whose_picture_is_gone_fails_its_releases_seed() {
+    let test = setup_import_service().await;
+    let (root, scan) = scanned_pictured_root(&test, 1).await;
+    let services = &scan.services.services;
+    let tables = &services.tables;
+    let items = tables.load_folder_scan_items(&root).await.unwrap();
+    crate::tables::ImportTables::lose_embedded_pictures_for_test(test.temp.path()).await;
+    let (_, _, stored) = tables.load_known_of_root(&root).await.unwrap();
+    let inputs = bae_import_base::left_out::unreported_inputs();
+    let (_, reads) = file_reads(stored, inputs, services).await.unwrap();
+
+    let moved = HashSet::from([items[0].key()]);
+    let Err(error) =
+        scan_item_seeds(tables, &services.diagnostics, &items, Arc::new(reads), &moved).await
+    else {
+        panic!("a release is seeded without the picture its track embeds");
+    };
+
+    assert!(
+        matches!(error, crate::ImportError::Database(bae_store::DbError::Unreadable { .. })),
+        "{error:?}"
+    );
+}
+
 /// A release whose every track changed is read from disk, so the picture its
 /// stored reading holds is not loaded; a release whose one track changed still
 /// takes the stored picture another track embeds. The stored result has the

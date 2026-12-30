@@ -621,7 +621,7 @@ fn read_songs(
                 .collect(),
         })
         .collect();
-    let mut held: HashMap<usize, HashMap<FileVersion, _>> = HashMap::new();
+    let mut held: HashMap<usize, (HashMap<FileVersion, _>, DistinctPictures)> = HashMap::new();
     if !elements.is_empty() {
         let request = StoredSongsParams {
             wanted: serde_json::to_string(&elements)
@@ -635,23 +635,24 @@ fn read_songs(
                 .ok()
                 .and_then(|at| by_place.get(&at))
                 .expect("each row is of a candidate the statement asked after");
-            held.entry(asked.at).or_default().extend(stored_songs(&asked.candidate.key, tags)?);
+            let stored = stored_songs(&asked.candidate.key, tags)?;
+            let (songs, pictures) = held.entry(asked.at).or_default();
+            songs.extend(stored.songs);
+            for picture in &stored.pictures {
+                pictures.add(picture);
+            }
         }
     }
     Ok(asked
         .iter()
         .map(|asked| {
-            let songs = held.remove(&asked.at).unwrap_or_default();
+            let (songs, pictures) = held.remove(&asked.at).unwrap_or_default();
             let mut files = Vec::new();
-            let mut pictures = DistinctPictures::default();
             for (observation, version) in &asked.candidate.songs {
                 let Some(song) = songs.get(version) else {
                     continue;
                 };
-                for picture in &song.pictures {
-                    pictures.add(picture);
-                }
-                let mut fact = song.fact.clone();
+                let mut fact = song.clone();
                 fact.observation = observation.clone();
                 files.push(fact);
             }

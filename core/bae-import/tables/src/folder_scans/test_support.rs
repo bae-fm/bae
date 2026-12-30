@@ -127,6 +127,21 @@ impl ImportTables {
         .await;
     }
 
+    /// Plant damage for a test: the library under `directory` loses the bytes
+    /// of each picture its stored tag readings embed, and their tracks still
+    /// name them.
+    pub async fn lose_embedded_pictures_for_test(directory: &Path) {
+        let directory = directory.to_path_buf();
+        bae_util::test_spawn::on_blocking_pool(move || {
+            bae_store::test_fixtures::planted_damage::plant_in_library_file(
+                &directory,
+                "scan_candidate_embedded_picture",
+                "PRAGMA foreign_keys = OFF; DELETE FROM scan_candidate_embedded_picture;",
+            )
+        })
+        .await;
+    }
+
     /// Plant damage for a test: every scan that would open a watched folder's
     /// first generation, in the library under `directory`, fails as a
     /// statement nothing should refuse.
