@@ -1,10 +1,8 @@
 //! Each MusicBrainz request bae makes, asked with bae's client.
 
-mod common;
-
+use crate::common::{mbid, Kind, MusicBrainzData, Objects, Test};
 use bae_catalogs::musicbrainz::{DiscogsPage, ReleaseSearchParams};
 use bae_catalogs::rate_limiter::CallClass;
-use common::{mbid, Kind, MusicBrainzData, Objects, Test};
 use tokio::sync::OnceCell;
 
 const DISC_ID: &str = "abcdefghijklmnopqrstuvwxy12-";

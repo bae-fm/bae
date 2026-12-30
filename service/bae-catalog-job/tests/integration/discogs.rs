@@ -1,10 +1,8 @@
 //! Each Discogs request bae makes, asked with bae's client.
 
-mod common;
-
+use crate::common::{Objects, Test};
 use bae_catalogs::discogs::client::{DiscogsError, DiscogsSearchParams};
 use bae_catalogs::rate_limiter::CallClass;
-use common::{Objects, Test};
 use tokio::sync::OnceCell;
 
 const MASTERS: &str = r#"<master id="10"><main_release>1</main_release><artists><artist><id>1</id><name>Various</name></artist></artists><year>1999</year><title>Compilation Title</title></master>

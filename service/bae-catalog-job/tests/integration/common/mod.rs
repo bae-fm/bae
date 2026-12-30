@@ -3,8 +3,6 @@
 //! The job downloads, builds, uploads and switches versions as it does against
 //! the real ones, and bae's own clients ask the service.
 
-#![expect(dead_code, reason = "each test file uses the parts it needs")]
-
 mod dumps;
 
 pub(crate) use dumps::*;

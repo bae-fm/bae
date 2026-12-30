@@ -98,10 +98,7 @@ RUST_TARGETS = {
     "service/bae-catalog-job": {
         "service/bae-catalog-job/src/lib.rs": False,
         "service/bae-catalog-job/src/main.rs": False,
-        "service/bae-catalog-job/tests/discogs.rs": True,
-        "service/bae-catalog-job/tests/musicbrainz.rs": True,
-        "service/bae-catalog-job/tests/refusals.rs": True,
-        "service/bae-catalog-job/tests/update.rs": True,
+        "service/bae-catalog-job/tests/integration/main.rs": True,
     },
     "service/bae-catalog-service": {
         "service/bae-catalog-service/src/lib.rs": False,

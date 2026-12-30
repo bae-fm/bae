@@ -1,9 +1,7 @@
 //! An update of one catalog while requests run, and an update that fails.
 
-mod common;
-
+use crate::common::{mbid, Kind, MusicBrainzData, Objects, PointerFault, Test, COPY, PRIMARY};
 use bae_catalog_job::{CatalogName, Outcome, UpdateError, GRACE};
-use common::{mbid, Kind, MusicBrainzData, Objects, PointerFault, Test, COPY, PRIMARY};
 use coven::Clock as _;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -119,7 +117,7 @@ async fn the_dump_the_service_is_on_is_not_built_again() {
 
 /// The buckets a request from near the European copy reads, the first read being
 /// the pointer's.
-async fn buckets_read_from_europe(objects: &common::Objects) -> Vec<String> {
+async fn buckets_read_from_europe(objects: &crate::common::Objects) -> Vec<String> {
     let test = Test::over(objects).await;
     *test.cloud.near.lock().unwrap() = Some("weur");
     assert_eq!(title_and_artist(&test).await, both("First"));

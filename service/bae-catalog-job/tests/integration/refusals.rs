@@ -1,14 +1,12 @@
 //! What the service refuses: what it doesn't have, what it doesn't support,
 //! what it fails at, and requests over the limit.
 
-mod common;
-
+use crate::common::{mbid, Kind, MusicBrainzData, Objects, Test};
 use bae_catalog_job::CatalogName;
 use bae_catalogs::discogs::client::Discogs;
 use bae_catalogs::discogs::client::DiscogsClient;
 use bae_catalogs::musicbrainz::{MusicBrainz, MusicBrainzError};
 use bae_catalogs::rate_limiter::CallClass;
-use common::{mbid, Kind, MusicBrainzData, Objects, Test};
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::OnceCell;
@@ -81,11 +79,11 @@ refuses! {
 async fn a_missing_file_fails(catalog: &str, path: &str) {
     let test = published().await;
     let documents = test
-        .keys(common::PRIMARY, &format!("v1/{catalog}/"))
+        .keys(crate::common::PRIMARY, &format!("v1/{catalog}/"))
         .into_iter()
         .find(|key| key.ends_with("/documents.0"))
         .expect("a documents file");
-    test.cloud.objects.lock().unwrap().remove(&(common::PRIMARY.to_string(), documents));
+    test.cloud.objects.lock().unwrap().remove(&(crate::common::PRIMARY.to_string(), documents));
 
     let (status, headers, _) = test.ask(path).await;
 
@@ -108,11 +106,11 @@ async fn a_missing_discogs_file_is_a_failure_and_never_an_absence() {
 async fn a_failure_keeps_none_of_the_words_a_request_asked() {
     let test = published().await;
     let keys = test
-        .keys(common::PRIMARY, "v1/musicbrainz/")
+        .keys(crate::common::PRIMARY, "v1/musicbrainz/")
         .into_iter()
         .find(|key| key.ends_with("/keys.0"))
         .expect("a keys file");
-    test.cloud.objects.lock().unwrap().remove(&(common::PRIMARY.to_string(), keys));
+    test.cloud.objects.lock().unwrap().remove(&(crate::common::PRIMARY.to_string(), keys));
 
     let (status, _, _) =
         test.ask("/ws/2/release?fmt=json&query=release%3A%28%2B%22zyxword%22%29").await;

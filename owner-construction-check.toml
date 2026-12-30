@@ -2847,7 +2847,7 @@ gates = [
 ]
 
 [[capabilities.allowed]]
-path = "service/bae-catalog-job/tests/common/mod.rs"
+path = "service/bae-catalog-job/tests/integration/common/mod.rs"
 item = "serve"
 gate = "SQL text call"
 count = 1
