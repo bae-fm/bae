@@ -7,10 +7,12 @@ package(default_visibility = ["//visibility:public"])
 check_srcs()
 
 # The catalog service's WebAssembly module, which its Worker's JavaScript
-# (bae-catalog-worker/worker.js) runs.
+# (bae-catalog-worker/worker.js) runs. `manual` keeps CI's `//...` from building
+# the optimized module, as the apps' local releases are kept from it.
 worker_module(
     name = "module",
     library = "//service/bae-catalog-worker:bae_catalog_worker_shared",
+    tags = ["manual"],
 )
 
 # The update job as the release installs it. `manual` keeps CI's `//...` from

@@ -37,7 +37,3 @@ why = "Xcode's Swift Testing modules compile for the deployment target of the co
 [[deliberate]]
 settings = ["//bazel/rust:rust_exec", "extra_execution_platforms"]
 why = "The programs that a person or an agent runs on this Mac, such as the formatter, build with the Mac's tools, and the rest of the build runs its tools on Linux first."
-
-[[deliberate]]
-settings = ["@@rules_rust+//rust/settings:lto"]
-why = "The catalog service's Worker ships as WebAssembly, built as each of bae's releases is, with fat LTO over the whole graph. CI builds it, so that a change that breaks the WebAssembly build fails there and not at a release."
