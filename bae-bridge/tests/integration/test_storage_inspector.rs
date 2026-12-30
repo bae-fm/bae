@@ -140,10 +140,10 @@ async fn the_inspector_never_reads_a_pin_out_of_the_queue_before_its_files_are_k
     }
 }
 
-/// A release's file says whether this device keeps it whole, and while the
-/// release waits in the download queue the inspector shows each file's pin
-/// and counts them; once the download has kept every file it leaves the
-/// queue, and the inspector shows no pin but each file kept.
+/// While a release waits in the download queue to pin, the inspector shows
+/// each file's download and counts them. Once the download has kept every
+/// file, the inspector shows no download, and the library says that this
+/// device keeps each file.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_inspector_shows_each_files_pin_while_the_release_pins() {
     let (library, release_id, _folder) = library_with_uploaded_release().await;
