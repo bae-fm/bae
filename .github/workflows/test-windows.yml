@@ -35,11 +35,17 @@ jobs:
       # Prefer the MSVC platform for tools that run during the build. fastbuild
       # overrides shared.bazelrc's dbg: it keeps Cargo's debug profile and
       # selects /MT to match Rust's static C runtime.
+      #
+      # Microsoft's linker takes 19 minutes to drop the unused functions of an
+      # unoptimized bae for ARM64. LLVM's linker, which GitHub's image has, does
+      # the same in under a minute. The x86_64 jobs and the releases link with
+      # Microsoft's.
       BAZEL_FLAGS: >-
         --compilation_mode=fastbuild
         --host_platform=//bazel/platforms:windows_${{ matrix.cpu }}
         --platforms=//bazel/platforms:windows_${{ matrix.cpu }}
         --extra_execution_platforms=//bazel/platforms:windows_${{ matrix.cpu }}
+        ${{ matrix.cpu == 'aarch64' && '--@rules_rust//rust/settings:extra_rustc_flag=-Clinker=C:/PROGRA~1/LLVM/bin/lld-link.exe' || '' }}
     steps:
       # Git Bash reads the build scripts with their original LF endings.
       - name: Preserve line endings
@@ -62,7 +68,7 @@ jobs:
         if: matrix.part == 'app'
         shell: pwsh
         run: |
-          $app = $env:BAZEL_FLAGS.Split() + @(
+          $app = (-split $env:BAZEL_FLAGS) + @(
             '--//bazel/config:bridge=windows',
             '--@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates_bridge__gpui_renderer_d3d11@--cfg=bae_windows_launch_test',
             '--@rules_rust//rust/settings:per_crate_rustc_flag=apps/bae-gpui/src/lib.rs@--cfg=bae_windows_launch_test'
@@ -93,7 +99,7 @@ jobs:
           # temporary folder. RUNNER_TEMP is outside Bazel's tree. Inside that
           # tree, Bazel fails to delete a file that a test leaves behind with a
           # name that isn't ASCII.
-          $tests = $env:BAZEL_FLAGS.Split() + @("--//bazel/config:bridge=$env:BRIDGE", '--enable_runfiles',
+          $tests = (-split $env:BAZEL_FLAGS) + @("--//bazel/config:bridge=$env:BRIDGE", '--enable_runfiles',
             "--test_env=BAE_WINDOWS_TEST_TEMP=$env:RUNNER_TEMP")
           bae-bazel test @tests `
             --keep_going --build_tests_only --test_summary=detailed `
