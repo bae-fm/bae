@@ -86,7 +86,12 @@ function bucket(env, name) {
 
 async function perform(env, read) {
   if (read.kind === "limit") {
-    const { success } = await env.LIMIT.limit({ key: `${read.catalog}:${read.address}` });
+    // The failure is kept, and Cloudflare's text of it could quote the key,
+    // which has the caller's address.
+    const key = `${read.catalog}:${read.address}`;
+    const { success } = await env.LIMIT.limit({ key }).catch(() => {
+      throw new Error("counting the request failed");
+    });
     return new Uint8Array([success ? 1 : 0]);
   }
   const range = read.range && { offset: read.range[0], length: read.range[1] };

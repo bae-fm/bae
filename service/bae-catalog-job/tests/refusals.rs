@@ -101,6 +101,26 @@ async fn a_missing_discogs_file_is_a_failure_and_never_an_absence() {
     a_missing_file_fails("discogs", "/releases/1").await;
 }
 
+/// The text kept of a failure names no part of the request that met it.
+#[tokio::test]
+async fn a_failure_keeps_none_of_the_words_a_request_asked() {
+    let test = published().await;
+    let keys = test
+        .keys(common::PRIMARY, "v1/musicbrainz/")
+        .into_iter()
+        .find(|key| key.ends_with("/keys.0"))
+        .expect("a keys file");
+    test.cloud.objects.lock().unwrap().remove(&(common::PRIMARY.to_string(), keys));
+
+    let (status, _, _) =
+        test.ask("/ws/2/release?fmt=json&query=release%3A%28%2B%22zyxword%22%29").await;
+
+    assert_eq!(status, 500);
+    let faults = test.cloud.faults.lock().unwrap().join("\n");
+    assert!(faults.contains("keys.0"), "{faults}");
+    assert!(!faults.contains("zyxword"), "{faults}");
+}
+
 #[tokio::test]
 async fn musicbrainz_waits_as_told_over_the_limit_and_gets_its_answer() {
     let test = published().await;

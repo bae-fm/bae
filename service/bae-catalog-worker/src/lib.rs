@@ -297,3 +297,7 @@ pub extern "C" fn bae_fulfill(request: u32, read: u32, succeeded: u32, now_ms: f
         waker.wake();
     }
 }
+
+#[cfg(test)]
+#[path = "lib_tests.rs"]
+mod tests;

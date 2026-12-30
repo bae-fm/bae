@@ -62,6 +62,8 @@ pub(crate) struct Cloud {
     pub(crate) removals_fail: AtomicBool,
     /// How many of each catalog's next requests are over the limit.
     pub(crate) over_limit: Mutex<HashMap<CatalogName, u32>>,
+    /// What the Worker would keep of each failure of the service.
+    pub(crate) faults: Mutex<Vec<String>>,
     /// The copy that is near the requests.
     pub(crate) near: Mutex<Option<&'static str>>,
     /// The bucket each read of a stored object was from.
@@ -124,6 +126,7 @@ async fn serve(
     };
     let host = Served { cloud: &cloud };
     let answer = cloud.service.handle(&host, request).await;
+    cloud.faults.lock().unwrap().extend(answer.fault);
     let mut response = (StatusCode::from_u16(answer.status).unwrap(), answer.body).into_response();
     response.headers_mut().insert("content-type", "application/json".parse().unwrap());
     for (name, value) in answer.headers {
@@ -246,6 +249,7 @@ impl Test {
             pointer_unreadable: AtomicBool::new(false),
             removals_fail: AtomicBool::new(false),
             over_limit: Mutex::default(),
+            faults: Mutex::default(),
             near: Mutex::default(),
             read_from: Mutex::default(),
         });
