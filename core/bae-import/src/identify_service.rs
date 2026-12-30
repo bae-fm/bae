@@ -9,7 +9,7 @@ use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::rate_limiter::CallClass;
 use bae_catalogs::servers::AskedServers;
 use bae_catalogs::InternalFailure;
-use bae_identify::signals::ArtworkScan;
+use bae_identify::signals::{ArtworkScan, SettledSignals, Signals};
 use bae_identify::state::{step, Effect, IdentifyEvent, IdentifyState, TitleSearch};
 use bae_identify::LookupChoices;
 use bae_store::DbError;
@@ -30,6 +30,74 @@ use effects::dispatch_effect;
 fn emit_step(tx: &mpsc::UnboundedSender<IdentifyEvent>, event: IdentifyEvent) {
     if let Err(err) = tx.send(event) {
         warn!("identify step channel closed; dropped {:?}", err.0);
+    }
+}
+
+/// What an identify run says after a step it takes.
+#[derive(Debug, Clone)]
+pub enum RunReport {
+    /// The run has no answer: it is still going, or it ended without one
+    /// (`IdentifyState::Idle`).
+    Unanswered(IdentifyState),
+    /// The run's answer.
+    Answered(RunAnswer),
+}
+
+/// A run's answer: its terminal state with the signals the run read, which
+/// the write of the answer stores beside it. They are the newest the
+/// extraction gave the run, shared by each reader of the event.
+#[derive(Debug, Clone)]
+pub enum RunAnswer {
+    /// The run concluded about the folder: it found releases, found none, had
+    /// nothing to look up, or a lookup failed. A run concludes only once the
+    /// extraction settled.
+    Concluded { state: IdentifyState, signals: Arc<SettledSignals> },
+    /// bae's own failure ended the run (`IdentifyState::Error`), which may be
+    /// before the extraction settled, and then it has no signals.
+    Broke { state: IdentifyState, signals: Option<Arc<SettledSignals>> },
+}
+
+impl RunReport {
+    pub fn state(&self) -> &IdentifyState {
+        match self {
+            Self::Unanswered(state) => state,
+            Self::Answered(answer) => answer.state(),
+        }
+    }
+
+    /// What a run that stands at `state`, its extraction having last given it
+    /// `signals`, says of itself.
+    fn of(state: IdentifyState, signals: Option<Signals>) -> Self {
+        let signals = || signals.and_then(SettledSignals::of).map(Arc::new);
+        match state {
+            IdentifyState::Idle | IdentifyState::Triangulating { .. } => Self::Unanswered(state),
+            IdentifyState::Error { .. } => {
+                Self::Answered(RunAnswer::Broke { signals: signals(), state })
+            }
+            IdentifyState::Found { .. }
+            | IdentifyState::NotFoundAnywhere { .. }
+            | IdentifyState::ManualOnly { .. }
+            | IdentifyState::Failed { .. } => Self::Answered(RunAnswer::Concluded {
+                signals: signals().expect("a run concludes only from settled signals"),
+                state,
+            }),
+        }
+    }
+}
+
+impl RunAnswer {
+    pub fn state(&self) -> &IdentifyState {
+        match self {
+            Self::Concluded { state, .. } | Self::Broke { state, .. } => state,
+        }
+    }
+
+    /// The state and the signals the write of the answer takes.
+    pub fn into_parts(self) -> (IdentifyState, Option<Arc<SettledSignals>>) {
+        match self {
+            Self::Concluded { state, signals } => (state, Some(signals)),
+            Self::Broke { state, signals } => (state, signals),
+        }
     }
 }
 
@@ -79,7 +147,7 @@ impl IdentifyServiceInner {
         self.event_tx.send(ImportEvent::IdentifyStateChanged {
             candidate_key: key,
             run,
-            state: IdentifyState::Idle,
+            report: RunReport::Unanswered(IdentifyState::Idle),
         });
     }
 }
@@ -302,6 +370,8 @@ async fn run_driver(
     let (class, work) = class.in_work(|| inner.catalogs.new_work());
     let driver = Driver { inner, run, key, subject, class, servers, event_tx, token };
     let mut standing = RunStanding::NotStarted;
+    // The newest signals the extraction gave the run, which its answer carries.
+    let mut signals: Option<Signals> = None;
     let mut waiting_on_musicbrainz = false;
 
     let mut state = IdentifyState::Idle;
@@ -365,14 +435,15 @@ async fn run_driver(
         let before = state.clone();
         state = match bae_util::task_failure::caught(
             "take an identify step",
-            driver.advance(state, event, &mut standing),
+            driver.advance(state, event, &mut standing, &mut signals),
         )
         .await
         {
             Ok(state) => state,
             Err(failed) => {
                 let failure = driver.inner.diagnostics.panicked(failed).into();
-                driver.advance(before, IdentifyEvent::Broke { failure }, &mut standing).await
+                let broke = IdentifyEvent::Broke { failure };
+                driver.advance(before, broke, &mut standing, &mut signals).await
             }
         };
 
@@ -430,19 +501,22 @@ impl Driver {
     /// it leaves the run standing, send the state, and dispatch the effects
     /// it asked for. A terminal state's effects go out as well: what a run
     /// keeps beyond itself is asked for in the step that ends it, and written
-    /// before that state is published.
+    /// before that state is published. `signals` are the newest the
+    /// extraction gave the run, which a snapshot's `event` replaces and the
+    /// run's answer takes.
     async fn advance(
         &self,
         state: IdentifyState,
         event: IdentifyEvent,
         standing: &mut RunStanding,
+        signals: &mut Option<Signals>,
     ) -> IdentifyState {
         // A snapshot's signals are stored with the state the run reached
         // from them.
-        let signals = match &event {
-            IdentifyEvent::SignalsUpdated { signals, .. } => Some(signals.clone()),
-            _ => None,
-        };
+        let read_signals = matches!(event, IdentifyEvent::SignalsUpdated { .. });
+        if let IdentifyEvent::SignalsUpdated { signals: read, .. } = &event {
+            *signals = Some(read.clone());
+        }
         let before = state.clone();
         let (mut state, mut effects) = step(state, event);
         // What the run read of albums is kept before its answer is published,
@@ -450,14 +524,20 @@ impl Driver {
         if let Err(failure) = self.keep_album_links(&mut effects).await {
             (state, effects) = step(before, IdentifyEvent::Broke { failure });
         }
-        self.record(&state, signals.as_ref(), standing).await;
+        let published = signals.as_ref().filter(|_| read_signals);
+        // A run that cannot say where it stands breaks in the step that
+        // found so.
+        if let Err(failure) = self.record(&state, published, standing).await {
+            (state, effects) = step(state, IdentifyEvent::Broke { failure });
+        }
 
         // Every state `step` returns is sent, including one identical to the
         // last (a stale response the reducer's `for_barcode` guard dropped).
+        let read = if state.is_terminal() { signals.take() } else { None };
         self.inner.event_tx.send(ImportEvent::IdentifyStateChanged {
             candidate_key: self.key.clone(),
             run: self.run,
-            state: state.clone(),
+            report: RunReport::of(state.clone(), read),
         });
 
         for effect in effects {
@@ -501,12 +581,16 @@ impl Driver {
     /// answer moves it to being written, and `Idle` ends it. A folder
     /// candidate's state is stored only while the table names the run, and
     /// goes in the write that moves the standing off it.
+    ///
+    /// Fails when the run cannot say where it stands: the write that starts
+    /// it did not land. Every other failed write is reported here and changes
+    /// nothing about the run.
     async fn record(
         &self,
         state: &IdentifyState,
-        signals: Option<&bae_identify::signals::Signals>,
+        signals: Option<&Signals>,
         standing: &mut RunStanding,
-    ) {
+    ) -> Result<(), InternalFailure> {
         let candidates = &self.inner.candidates;
         let (key, run) = (&self.key, self.run);
         let files = match &self.subject {
@@ -521,7 +605,7 @@ impl Driver {
                         &error,
                     );
                 }
-                return;
+                return Ok(());
             }
             RunSubject::Check => {
                 // No caller waits on the driver to hear it: a bug.
@@ -533,7 +617,7 @@ impl Driver {
                         &error,
                     );
                 }
-                return;
+                return Ok(());
             }
         };
         match (*standing, state) {
@@ -570,15 +654,10 @@ impl Driver {
                             &error,
                         );
                         *standing = RunStanding::Unheld;
-                        emit_step(
-                            &self.event_tx,
-                            IdentifyEvent::Broke {
-                                failure: InternalFailure::logged(
-                                    &format!("recording that {key}'s run started"),
-                                    error,
-                                ),
-                            },
-                        );
+                        return Err(InternalFailure::logged(
+                            &format!("recording that {key}'s run started"),
+                            error,
+                        ));
                     }
                 }
             }
@@ -590,7 +669,7 @@ impl Driver {
                             "identify: {key}'s run {run:?} published after it lost its standing"
                         );
                         *standing = RunStanding::Unheld;
-                        return;
+                        return Ok(());
                     }
                     // No caller waits on the driver to hear it: a bug. The
                     // table still names the run, so its answer, below, still
@@ -605,6 +684,7 @@ impl Driver {
                 }
             }
         }
+        Ok(())
     }
 
     /// Store whether MusicBrainz keeps the run waiting. A failed write breaks

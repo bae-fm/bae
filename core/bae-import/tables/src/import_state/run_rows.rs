@@ -15,12 +15,11 @@
 //! of a key with no identification standing is a release's.
 //!
 //! Beside it, `import_candidate_run` has each run of a folder candidate that
-//! started and whether its answer is refused, which a combine or a separation
-//! sets for the candidates it replaces, and an Import asked over a later run
-//! for its candidate.
+//! started and whether its answer is refused, which a decision about the
+//! candidate sets (see [`IdentificationChange::Ended`]).
 //! Its tables are `run_rows.sql`, which every device's library holds.
 
-use super::signal_rows::{store_signals, StoredPaneSignals, StoredSignals};
+use super::signal_rows::store_run_signals;
 use super::standing_rows::change_identification_on;
 use super::verdict_rows::{outcome_of, store_outcome};
 use super::verdict_rows::{Outcome, Owner};
@@ -116,22 +115,6 @@ coven::read!(
         keys: (SELECT * FROM keys)) AS cards
         ON cards.cards_key = runtime.runtime_key AND cards.owner_kind = 'run'
     ORDER BY runtime.runtime_key, cards.drawn_place
-"#
-);
-
-coven::read!(
-    RunSignals(key: bae_import_base::CandidateKey, run: i64),
-    r#"
-    WITH owners AS (
-        SELECT NULL AS content_hash, run.identify_run AS identify_run
-        FROM import_identify_run AS run
-        WHERE run.candidate_key = :key AND run.identify_run = :run
-    )
-    SELECT signals.*, lines.*
-    FROM @crate::import_state::state_fragments::Signals(
-        owner: (SELECT * FROM owners)) AS signals
-    LEFT JOIN @crate::import_state::state_fragments::SignalTextPool(
-        owner: (SELECT * FROM owners)) AS lines ON lines.owner_row = signals.owner_row
 "#
 );
 
@@ -264,7 +247,7 @@ coven::write!(
 );
 
 /// Delete the record of `run`, inside the write that stores its answer: a
-/// combine or a separation made after it ends no run and refuses nothing.
+/// decision made after it ends no run and refuses nothing.
 pub(super) fn forget_run_on(sql: &WriteContext<'_>, run: IdentifyRunId) -> Result<(), DbError> {
     let run = to_i64(run.number(), "an identify run")?;
     sql.run(&DeleteCandidateRunParams { run })?;
@@ -272,8 +255,7 @@ pub(super) fn forget_run_on(sql: &WriteContext<'_>, run: IdentifyRunId) -> Resul
 }
 
 /// Refuse the answer of every run of `key` that has started, inside the write
-/// of a combine or a separation that replaces the candidate, or of a person's
-/// Import that waits for its pick's cover.
+/// of a decision that ends the candidate's identification.
 pub(super) fn refuse_runs_of_on(sql: &WriteContext<'_>, key: &CandidateKey) -> Result<(), DbError> {
     sql.run(&RefuseCandidateRunsParams { key })?;
     Ok(())
@@ -342,7 +324,7 @@ fn store_run_on(
     // Store the signals first, because the outcome write checks its rows
     // against their text.
     if let Some(signals) = signals {
-        store_signals(sql, owner, signals)?;
+        store_run_signals(sql, run, signals)?;
     }
     store_outcome(sql, owner, Outcome::of(outcome), false)?;
     crate::source_releases::store_named_releases_on(sql, releases)?;
@@ -447,37 +429,6 @@ impl ImportTables {
     /// Whether the answer of `run` is refused; see [`run_refused_on`].
     pub async fn run_answer_refused(&self, run: IdentifyRunId) -> Result<bool, DbError> {
         self.store.read(move |sql| run_refused_on(&sql, run)).await
-    }
-
-    /// The signals `run` of `key` last read, as its rows hold them; `None`
-    /// once the run's rows are gone or before extraction reported to it.
-    pub async fn load_candidate_run_signals(
-        &self,
-        key: &CandidateKey,
-        run: IdentifyRunId,
-    ) -> Result<Option<Signals>, DbError> {
-        let key = key.clone();
-        let run = to_i64(run.number(), "an identify run")?;
-        self.store
-            .read(move |sql| {
-                let request = RunSignalsParams { key, run };
-                let row = statement_optional(&sql, &request)?;
-                row.map(|row| {
-                    let lines = row.lines.map(|lines| lines.signals_text_pool);
-                    StoredPaneSignals::of(Some(&row.signals))
-                        .map(|pane| {
-                            StoredSignals::of(
-                                pane,
-                                super::required(lines, "the signals' text lines")?,
-                            )
-                            .signals()
-                        })
-                        .transpose()
-                })
-                .transpose()
-                .map(Option::flatten)
-            })
-            .await
     }
 
     /// What is in flight for `key`, live: a value as each write of its

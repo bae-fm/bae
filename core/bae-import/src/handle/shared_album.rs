@@ -67,7 +67,7 @@ impl ImportServiceHandle {
         }
         // The candidate's own text, which names the year of its pressing.
         let text =
-            bae_identify::CandidateText::of_stored(current.signals.as_ref(), &lookup_choices);
+            bae_identify::CandidateText::of_stored(current.signals.as_deref(), &lookup_choices);
         let shared = shared.ok_or_else(|| crate::ImportError::Internal {
             detail: format!("{candidate_key}'s lookup did not find several pressings of one album"),
         })?;

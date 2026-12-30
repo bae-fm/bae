@@ -308,7 +308,7 @@ impl ImportServiceHandle {
             .chain(prepared_partners.iter().map(bae_catalogs::search::MetadataResult::of_release))
             .collect();
         let text =
-            bae_identify::CandidateText::of_stored(current.signals.as_ref(), &lookup_choices);
+            bae_identify::CandidateText::of_stored(current.signals.as_deref(), &lookup_choices);
         let metadata = self
             .unless_stopped(self.external_candidate_metadata(
                 release,

@@ -121,9 +121,9 @@ async fn await_state<T>(
 ) -> Option<T> {
     tokio::time::timeout(HANG_GUARD, async {
         while let Some(event) = events.recv().await {
-            if let ImportEvent::IdentifyStateChanged { candidate_key, state, .. } = event {
+            if let ImportEvent::IdentifyStateChanged { candidate_key, report, .. } = event {
                 if candidate_key == crate::CandidateKey::test("k") {
-                    if let Some(found) = wanted(&state) {
+                    if let Some(found) = wanted(report.state()) {
                         return Some(found);
                     }
                 }
@@ -140,10 +140,10 @@ async fn await_state<T>(
 fn reported_states(events: &mut crate::ImportEvents) -> Vec<IdentifyState> {
     std::iter::from_fn(|| events.try_recv().ok())
         .filter_map(|event| match event {
-            ImportEvent::IdentifyStateChanged { candidate_key, state, .. }
+            ImportEvent::IdentifyStateChanged { candidate_key, report, .. }
                 if candidate_key == crate::CandidateKey::test("k") =>
             {
-                Some(state)
+                Some(report.state().clone())
             }
             _ => None,
         })
@@ -462,6 +462,8 @@ async fn settle_a_run_that_keeps_album_links(inner: &Arc<IdentifyServiceInner>) 
                 }],
             },
             &mut RunStanding::NotStarted,
+            // The signals a run holds by the step that reads its releases.
+            &mut Some(absent_signals()),
         )
         .await
 }

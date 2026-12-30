@@ -8,7 +8,9 @@ use crate::extraction::{ArtworkAnalysis, ArtworkAnalyzer, ArtworkUnreadable};
 use crate::tables::{DbCandidateIdentifyResult, DbImportCandidateState};
 use bae_catalogs::search::MetadataResult;
 use bae_catalogs::test_releases::mb_release_json;
-use bae_identify::signals::{BarcodeSignal, DiscIdSignal, PaneSignals, Signals, TextSignal};
+use bae_identify::signals::{
+    BarcodeSignal, DiscIdSignal, PaneSignals, SettledSignals, Signals, TextSignal,
+};
 use bae_identify::FolderCheck;
 use bae_store::Store;
 use bae_util::test_channels::HANG_GUARD;
@@ -54,9 +56,19 @@ pub(crate) fn stamp_fixture_modified_at(folder: &TestFolder, path: &Path) {
         .unwrap();
 }
 
+/// `signals`, none of them still scanning, as a verdict's write takes them.
+pub(crate) fn settled(signals: Signals) -> SettledSignals {
+    SettledSignals::of(signals).expect("no signal is still scanning")
+}
+
+/// The answer of a run that concluded in `state` from [`settled_signals`].
+pub(crate) fn concluded(state: IdentifyState) -> RunAnswer {
+    RunAnswer::Concluded { state, signals: Arc::new(settled_signals()) }
+}
+
 /// Settled signals that found nothing.
-pub(crate) fn settled_signals() -> Signals {
-    Signals {
+pub(crate) fn settled_signals() -> SettledSignals {
+    settled(Signals {
         pane: PaneSignals {
             origin: bae_catalogs::AudioOrigin::default(),
             disc_id: DiscIdSignal::Absent,
@@ -66,7 +78,7 @@ pub(crate) fn settled_signals() -> Signals {
             track_titles: Vec::new(),
         },
         text_pool: Vec::new(),
-    }
+    })
 }
 
 /// The candidate audio: two real FLACs, so the fast pass has durations to
@@ -807,8 +819,8 @@ pub(crate) async fn await_run_state(
     tokio::time::timeout(HANG_GUARD, async {
         loop {
             match events.recv().await.expect("the import event bus stays open") {
-                ImportEvent::IdentifyStateChanged { candidate_key, run, state, .. }
-                    if candidate_key == key.clone() && accept(run, &state) =>
+                ImportEvent::IdentifyStateChanged { candidate_key, run, report }
+                    if candidate_key == key.clone() && accept(run, report.state()) =>
                 {
                     return run
                 }

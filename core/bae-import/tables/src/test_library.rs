@@ -308,20 +308,23 @@ pub async fn store_verdict(db: &Store, candidate: &FolderCandidate, verdict: Ter
                 file_edit_revision: 0,
                 candidate_key: candidate.key(),
                 verdict,
-                signals: bae_identify::signals::Signals {
-                    pane: bae_identify::signals::PaneSignals {
-                        origin: bae_catalogs::AudioOrigin::default(),
-                        disc_id: bae_identify::signals::DiscIdSignal::Absent,
-                        barcode: bae_identify::signals::BarcodeSignal::Absent,
-                        text: bae_identify::signals::TextSignal::Settled {
-                            catalogs: Vec::new(),
-                            free_text: Vec::new(),
+                signals: bae_identify::signals::SettledSignals::of(
+                    bae_identify::signals::Signals {
+                        pane: bae_identify::signals::PaneSignals {
+                            origin: bae_catalogs::AudioOrigin::default(),
+                            disc_id: bae_identify::signals::DiscIdSignal::Absent,
+                            barcode: bae_identify::signals::BarcodeSignal::Absent,
+                            text: bae_identify::signals::TextSignal::Settled {
+                                catalogs: Vec::new(),
+                                free_text: Vec::new(),
+                            },
+                            isrcs: Vec::new(),
+                            track_titles: Vec::new()
                         },
-                        isrcs: Vec::new(),
-                        track_titles: Vec::new()
-                    },
-                    text_pool: Vec::new()
-                },
+                        text_pool: Vec::new()
+                    }
+                )
+                .expect("no signal is still scanning"),
                 pick: None,
                 releases: Vec::new(),
                 pictures: AnswerPictures::Read,

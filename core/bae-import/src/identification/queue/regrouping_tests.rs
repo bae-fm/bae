@@ -292,7 +292,7 @@ fn an_ended_runs_settle_fails_nothing(way: Way, decision: Decision) {
             &fixture.context(),
             &candidate,
             run,
-            found_nothing(),
+            concluded(found_nothing()),
             &CancellationToken::new(),
         ));
     });
@@ -723,14 +723,10 @@ async fn a_combine_after_the_answer_is_stored_leaves_the_settle() {
 
     let (run, state) = (fixture.import.new_identification_run(), found_nothing());
     fixture.import.hold_answer_for_test(&keys[0], run, &state).await;
-    let signals = crate::tables::test_fixtures::extracted_signals();
-    let published =
-        context.tables.publish_candidate_run(&keys[0], run, &state, Some(&signals)).await;
-    assert!(published.unwrap(), "the run's signals are stored");
     let abandon = CancellationToken::new();
     queue.jobs[0].state =
         JobState::Settling { representative: keys[0].clone(), run, abandon: abandon.clone() };
-    let settled = settle_answer(&context, &representative, run, state, &abandon).await;
+    let settled = settle_answer(&context, &representative, run, concluded(state), &abandon).await;
     assert!(matches!(settled, Settled::Stored { .. }), "{settled:?}");
     fixture.import.combine_candidates(keys.to_vec()).await.unwrap();
 

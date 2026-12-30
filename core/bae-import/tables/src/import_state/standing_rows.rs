@@ -495,11 +495,9 @@ pub fn change_identification_on(
         super::pick_cover_rows::hold_pick_cover_import(sql, &files.content_hash)?;
     }
     // A decision that ends the candidate's identification ends the check its
-    // answer is owed too.
-    if let IdentificationChange::Ended | IdentificationChange::Regrouped = change {
+    // answer is owed too, and refuses the answer of each run that started.
+    if let IdentificationChange::Ended = change {
         super::picture_check_rows::delete_picture_check_of_candidate_on(sql, candidate_key)?;
-    }
-    if let IdentificationChange::Regrouped = change {
         super::run_rows::refuse_runs_of_on(sql, candidate_key)?;
     }
     let mut standing = load_standing_on(sql, candidate_key)?;

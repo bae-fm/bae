@@ -24,8 +24,8 @@ use crate::IdentifyRunId;
 use crate::{CandidateRuntime, CandidateWork, ImportEvent, ImportEventBus};
 use bae_catalogs::{AudioOrigin, InternalFailure};
 use bae_identify::signals::{
-    ArtworkScan, AudioFacts, BarcodeSignal, DiscIdSignal, PaneSignals, Signals, SourcedValue,
-    TextSignal,
+    ArtworkScan, AudioFacts, BarcodeSignal, DiscIdSignal, PaneSignals, SettledSignals, Signals,
+    SourcedValue, TextSignal,
 };
 use bae_util::session_cache::SessionCache;
 use pictures::{awaited_reader, out_of_reach, CheckReading, PictureClues};
@@ -588,7 +588,7 @@ async fn stored_clues(
         true,
         match stored {
             Some(crate::tables::CandidatePreparationRead::Stored(stored)) => {
-                stored.preparation.signals
+                stored.preparation.signals.map(SettledSignals::into_signals)
             }
             Some(crate::tables::CandidatePreparationRead::Imported { .. }) | None => None,
         },

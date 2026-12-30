@@ -430,8 +430,8 @@ async fn fail(
     );
 }
 
-/// One state of the run of a check; a run that no check on the queue names is
-/// nothing to this.
+/// One report of the run of a check; a run that no check on the queue names
+/// is nothing to this.
 pub(super) fn advance(
     context: &Context,
     queue: &mut Queue,
@@ -439,7 +439,7 @@ pub(super) fn advance(
     checking: &mut JoinSet<(IdentifyRunId, CheckSettled)>,
     key: &crate::CandidateKey,
     run: IdentifyRunId,
-    state: IdentifyState,
+    report: RunReport,
 ) {
     let Some(check) = queue.checks.checks.iter_mut().find(|check| {
         matches!(check.state, CheckState::Running { run: running, .. } if running == run)
@@ -447,13 +447,14 @@ pub(super) fn advance(
     }) else {
         return;
     };
-    if matches!(state, IdentifyState::Idle) {
-        check.state = CheckState::Unreached;
-        return;
-    }
-    if !state.is_terminal() {
-        return;
-    }
+    let answer = match report {
+        RunReport::Unanswered(IdentifyState::Idle) => {
+            check.state = CheckState::Unreached;
+            return;
+        }
+        RunReport::Unanswered(_) => return,
+        RunReport::Answered(answer) => answer,
+    };
     let CheckState::Running { check_id, .. } =
         std::mem::replace(&mut check.state, CheckState::Waiting)
     else {
@@ -471,7 +472,7 @@ pub(super) fn advance(
         reason = "the settle catches its own panic, and the queue joins every settle in its set and tells of a failed join"
     )]
     checking.spawn(async move {
-        let settled = settle_check(&context, &candidate, run, check_id, state, &abandon).await;
+        let settled = settle_check(&context, &candidate, run, check_id, answer, &abandon).await;
         (run, settled)
     });
 }

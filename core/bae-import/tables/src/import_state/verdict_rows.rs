@@ -800,7 +800,7 @@ pub struct NewImportCandidateVerdict {
     /// barcodes, the classified text, and what every audio unit plays for.
     /// Stored beside the verdict so the pane and the queue read them back
     /// instead of extracting them again.
-    pub signals: bae_identify::signals::Signals,
+    pub signals: bae_identify::signals::SettledSignals,
     /// The release this verdict picked unattended and the draft read from
     /// it, or `None` where it picked none. Only a run that settled on one
     /// release picks one, and the pick replaces whatever link and draft

@@ -259,7 +259,7 @@ async fn a_verdict_stored_for_another_folder_leaves_the_pane_s_read_unmarked() {
     };
     let mut row = new_candidate_row(&other.files.content_hash(), &other.path, &verdict);
     row.candidate_key = other.key();
-    row.signals = bae_identify::signals::Signals {
+    let signals = bae_identify::signals::Signals {
         pane: bae_identify::signals::PaneSignals {
             origin: bae_catalogs::AudioOrigin::default(),
             disc_id: bae_identify::signals::DiscIdSignal::Computed {
@@ -281,12 +281,13 @@ async fn a_verdict_stored_for_another_folder_leaves_the_pane_s_read_unmarked() {
             isrcs: vec!["USAAA0000001".to_string()],
             track_titles: vec!["Track One".to_string()],
         },
-        text_pool: Vec::new(),
+        text_pool: vec![bae_identify::signals::TextLine {
+            text: "Label One Records".to_string(),
+            origin: bae_identify::signals::TextOrigin::Artwork,
+        }],
     };
-    row.signals.text_pool = vec![bae_identify::signals::TextLine {
-        text: "Label One Records".to_string(),
-        origin: bae_identify::signals::TextOrigin::Artwork,
-    }];
+    row.signals =
+        bae_identify::signals::SettledSignals::of(signals).expect("no signal is still scanning");
     assert!(tables.store_verdict(&row, &coven::UuidIds).await.unwrap());
     assert!(
         !live.is_marked_for_rerun(),

@@ -118,14 +118,14 @@ impl Fixture {
                     verdict,
                     // A disc ID naming its log, for the evidence chip.
                     signals: {
-                        let mut signals = settled_signals();
+                        let mut signals = settled_signals().into_signals();
                         signals.disc_id = DiscIdSignal::Computed {
                             discs: vec![bae_identify::signals::ComputedDiscId {
                                 disc_id: SEEDED_DISC_ID.to_string(),
                                 source_file: Some(SEEDED_DISC_ID_FILE.to_string()),
                             }],
                         };
-                        signals
+                        settled(signals)
                     },
                     pick: matches!(settled_draft, SettledDraft::Picked).then(|| {
                         let record = bae_catalogs::records::LookupRef::new(

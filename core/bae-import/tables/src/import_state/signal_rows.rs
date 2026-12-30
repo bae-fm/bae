@@ -1,8 +1,9 @@
 //! A candidate's settled signals, as one header row plus its list values and
 //! text lines; or the signals a run in flight last read, under the run. How
-//! bae broke reading a signal is one column, its error chain. A still-scanning
-//! signal reaching a candidate's rows is a defect, and the write refuses it.
-//! Its tables are `signal_rows.sql`, which every device's library holds.
+//! bae broke reading a signal is one column, its error chain. A candidate's
+//! rows are written from [`SettledSignals`] alone, so they hold no pass still
+//! scanning. Its tables are `signal_rows.sql`, which every device's library
+//! holds.
 
 use super::verdict_rows::Owner;
 use super::*;
@@ -10,8 +11,8 @@ use bae_catalogs::{
     AudioOrigin, AudioSource, CdProof, DownloadProof, InternalFailure, StoreMarker,
 };
 use bae_identify::signals::{
-    BarcodeSignal, ComputedDiscId, DiscIdSignal, PaneSignals, Signals, SourcedValue, TextLine,
-    TextSignal,
+    BarcodeSignal, ComputedDiscId, DiscIdSignal, PaneSignals, SettledSignals, Signals,
+    SourcedValue, TextLine, TextSignal,
 };
 use bae_store::WriteStatements as _;
 
@@ -170,17 +171,33 @@ pub(super) fn delete_signals(sql: &WriteContext<'_>, content_hash: &str) -> Resu
     Ok(())
 }
 
+/// The signals the verdict of the candidate `content_hash` was reached on,
+/// over whatever signals it held.
+pub(super) fn store_candidate_signals(
+    sql: &WriteContext<'_>,
+    content_hash: &str,
+    signals: &SettledSignals,
+) -> Result<(), DbError> {
+    store_signals(sql, Owner::Candidate(content_hash), signals)
+}
+
+/// The signals `run` last read, its passes possibly still scanning, over
+/// whatever signals it held.
+pub(super) fn store_run_signals(
+    sql: &WriteContext<'_>,
+    run: i64,
+    signals: &Signals,
+) -> Result<(), DbError> {
+    store_signals(sql, Owner::Run(run), signals)
+}
+
 /// The signals as one header row and its list values, over whatever signals
-/// `owner` held: the header in place, its values anew. Only a run in flight
-/// stores a pass still scanning.
-pub(super) fn store_signals(
+/// `owner` held: the header in place, its values anew.
+fn store_signals(
     sql: &WriteContext<'_>,
     owner: Owner<'_>,
     signals: &Signals,
 ) -> Result<(), DbError> {
-    // A verdict is written once extraction stopped scanning.
-    let scanning_refused = || -> ! { panic!("signals of {owner} still scanning at verdict write") };
-    let running = matches!(owner, Owner::Run(_));
     let (disc_id_state, discs, disc_id_failure) = match &signals.disc_id {
         DiscIdSignal::Computed { discs } => ("computed", discs.as_slice(), None),
         DiscIdSignal::Absent => ("absent", [].as_slice(), None),
@@ -204,14 +221,12 @@ pub(super) fn store_signals(
         BarcodeSignal::Settled { .. } => ("settled", None),
         BarcodeSignal::Absent => ("absent", None),
         BarcodeSignal::Failed { failure, .. } => ("failed", Some(failure)),
-        BarcodeSignal::Scanning { .. } if running => ("scanning", None),
-        BarcodeSignal::Scanning { .. } => scanning_refused(),
+        BarcodeSignal::Scanning { .. } => ("scanning", None),
     };
     let (text_state, text_failure) = match &signals.text {
         TextSignal::Settled { .. } => ("settled", None),
         TextSignal::Failed { failure, .. } => ("failed", Some(failure)),
-        TextSignal::Scanning { .. } if running => ("scanning", None),
-        TextSignal::Scanning { .. } => scanning_refused(),
+        TextSignal::Scanning { .. } => ("scanning", None),
     };
     let detail = |failure: Option<&InternalFailure>| failure.map(|failure| failure.detail.clone());
 
@@ -505,6 +520,28 @@ impl StoredSignals {
         let Self { pane, text_pool } = self;
         let text_pool = text_pool_of(&text_pool)?;
         Ok(Signals { pane: pane.signals()?, text_pool })
+    }
+}
+
+#[cfg(any(test, feature = "test-utils"))]
+impl ImportTables {
+    /// Plant damage for a test: every write, in the library under
+    /// `directory`, of settled signals that a run publishes fails, as a full
+    /// disk fails it. A run's other writes, and the write of an answer, go
+    /// through.
+    pub async fn fail_settled_run_signal_writes_for_test(directory: &std::path::Path) {
+        let directory = directory.to_path_buf();
+        bae_util::test_spawn::on_blocking_pool(move || {
+            bae_store::test_fixtures::planted_damage::plant_in_library_file(
+                &directory,
+                "import_candidate_signals",
+                "CREATE TRIGGER fail_settled_run_signal_write \
+                 BEFORE INSERT ON import_candidate_signals \
+                 WHEN NEW.identify_run IS NOT NULL AND NEW.text_state = 'settled' \
+                 BEGIN SELECT RAISE(ABORT, 'the disk is full'); END;",
+            )
+        })
+        .await;
     }
 }
 

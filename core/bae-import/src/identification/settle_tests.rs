@@ -702,20 +702,7 @@ async fn a_cancelled_candidate_writes_no_row() {
             &candidate,
             &verdict,
             AnswerPictures::Read,
-            bae_identify::signals::Signals {
-                pane: bae_identify::signals::PaneSignals {
-                    origin: bae_catalogs::AudioOrigin::default(),
-                    disc_id: bae_identify::signals::DiscIdSignal::Absent,
-                    barcode: bae_identify::signals::BarcodeSignal::Absent,
-                    text: bae_identify::signals::TextSignal::Settled {
-                        catalogs: Vec::new(),
-                        free_text: Vec::new(),
-                    },
-                    isrcs: Vec::new(),
-                    track_titles: Vec::new()
-                },
-                text_pool: Vec::new()
-            },
+            settled_signals(),
             None,
             Vec::new(),
         )
@@ -760,9 +747,9 @@ async fn a_stored_verdict_carries_its_durations_and_signals() {
     );
 }
 
-/// A terminal state without its settled signals cannot be committed, and the
-/// settle reports that failure instead of pretending the candidate remains
-/// queued for another run.
+/// An answer that bae's own failure ended before the extraction settled has no
+/// signals, so it cannot be committed, and the settle reports that failure
+/// instead of pretending the candidate remains queued for another run.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_verdict_with_no_signals_reports_a_finalization_failure() {
     let fixture = Fixture::new("verdict-without-signals").await;
@@ -773,12 +760,18 @@ async fn a_verdict_with_no_signals_reports_a_finalization_failure() {
         &fixture.context(),
         &candidate,
         IdentifyRunId::for_test(1),
-        TerminalVerdict::NotFoundAnywhere { ledger: None }.standing_for_tests(),
+        RunAnswer::Broke {
+            state: TerminalVerdict::Error {
+                failure: bae_catalogs::InternalFailure { detail: "bae broke".to_string() },
+            }
+            .standing_for_tests(),
+            signals: None,
+        },
         &CancellationToken::new(),
     )
     .await;
 
-    assert!(matches!(settled, Settled::NoWrite(NoWrite::Missing { .. })));
+    assert!(matches!(settled, Settled::NoWrite(NoWrite::Unwritable { .. })), "{settled:?}");
     assert!(fixture.stored().await.is_empty());
 }
 

@@ -71,7 +71,7 @@ async fn a_pick_ends_only_the_picked_candidates_run() {
             event,
             ImportEvent::IdentifyStateChanged {
                 candidate_key,
-                state: IdentifyState::Idle,
+                report: crate::RunReport::Unanswered(IdentifyState::Idle),
                 ..
             } if candidate_key == other_key
         )
@@ -329,10 +329,10 @@ async fn changing_the_choices_supersedes_the_run_and_frees_its_slot() {
     let runs: Vec<(IdentifyRunId, IdentifyState)> = drain_events(&mut events)
         .into_iter()
         .filter_map(|event| match event {
-            ImportEvent::IdentifyStateChanged { candidate_key, run, state, .. }
+            ImportEvent::IdentifyStateChanged { candidate_key, run, report }
                 if candidate_key == key =>
             {
-                Some((run, state))
+                Some((run, report.state().clone()))
             }
             _ => None,
         })

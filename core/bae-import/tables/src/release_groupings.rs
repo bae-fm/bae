@@ -867,7 +867,7 @@ impl ImportTables {
                     super::import_state::change_identification_on(
                         sql,
                         &member.key(),
-                        &bae_import_base::candidate_standing::IdentificationChange::Regrouped,
+                        &bae_import_base::candidate_standing::IdentificationChange::Ended,
                     )?;
                     super::import_state::delete_pick_cover_of_candidate(sql, &member.key())?;
                 }
@@ -919,7 +919,7 @@ impl ImportTables {
                 super::import_state::change_identification_on(
                     sql,
                     &key,
-                    &bae_import_base::candidate_standing::IdentificationChange::Regrouped,
+                    &bae_import_base::candidate_standing::IdentificationChange::Ended,
                 )?;
                 let removed = sql.run(&DeletePickedGroupingParams { key: &key })?;
                 if removed == 0 {

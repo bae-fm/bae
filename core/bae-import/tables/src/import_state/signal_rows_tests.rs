@@ -2,7 +2,6 @@
 
 use crate::import_state::tests::*;
 use crate::tests::*;
-use crate::{AnswerPictures, NewImportCandidateVerdict};
 use bae_catalogs::InternalFailure;
 use bae_identify::signals::{
     BarcodeSignal, DiscIdSignal, PaneSignals, Signals, SourcedValue, TextSignal,
@@ -131,7 +130,7 @@ async fn every_settled_signal_shape_round_trips() {
             text_pool: Vec::new(),
         };
 
-        assert!(store_verdict_with_signals(&db, &hash, signals.clone()).await, "{what}");
+        assert!(store_verdict_with_signals(&db, &hash, settled(signals.clone())).await, "{what}");
 
         let stored = tables
             .load_import_candidate_state(&hash)
@@ -141,61 +140,6 @@ async fn every_settled_signal_shape_round_trips() {
             .signals
             .unwrap_or_else(|| panic!("{what}: the signals read back"));
         assert_eq!(stored, Signals { text_pool: Vec::new(), ..signals }, "{what}");
-    }
-}
-
-/// A verdict is written once extraction stopped scanning, so one whose
-/// signals still scan is a bug of bae's own: its write fails with the bug the
-/// store reports.
-#[tokio::test]
-async fn a_verdict_with_a_scanning_signal_is_a_bug() {
-    for scanning in [
-        Signals {
-            pane: PaneSignals {
-                origin: bae_catalogs::AudioOrigin::default(),
-                disc_id: DiscIdSignal::Absent,
-                barcode: BarcodeSignal::Scanning { codes: Vec::new() },
-                text: TextSignal::Settled { catalogs: Vec::new(), free_text: Vec::new() },
-                isrcs: Vec::new(),
-                track_titles: Vec::new(),
-            },
-            text_pool: Vec::new(),
-        },
-        Signals {
-            pane: PaneSignals {
-                origin: bae_catalogs::AudioOrigin::default(),
-                disc_id: DiscIdSignal::Absent,
-                barcode: BarcodeSignal::Absent,
-                text: TextSignal::Scanning { catalogs: Vec::new(), free_text: Vec::new() },
-                isrcs: Vec::new(),
-                track_titles: Vec::new(),
-            },
-            text_pool: Vec::new(),
-        },
-    ] {
-        let (db, _tmp, heard) =
-            bae_store::test_fixtures::temp_db_hearing_bugs(crate::TEST_SCHEMA).await;
-        let candidate = pane_candidate();
-        let hash = store_candidate_state(&db, &candidate, &pane_candidate_path()).await;
-
-        let failed = crate::ImportTables::new(db.clone())
-            .store_verdict(
-                &NewImportCandidateVerdict {
-                    content_hash: hash.to_string(),
-                    file_edit_revision: 0,
-                    candidate_key: pane_candidate_key(),
-                    verdict: sample_verdict(),
-                    signals: scanning,
-                    pick: None,
-                    releases: Vec::new(),
-                    pictures: AnswerPictures::Read,
-                },
-                &coven::UuidIds,
-            )
-            .await
-            .expect_err("a scanning signal is not storable");
-        let bug = crate::tests::the_reported_bug(&heard, &failed);
-        assert!(bug.contains("still scanning"), "{bug}");
     }
 }
 
@@ -219,7 +163,7 @@ async fn the_candidate_s_text_round_trips_line_by_line() {
         },
     ];
     let mut row = new_candidate_row(&hash, &host_root("/music/Some Album"), &sample_verdict());
-    row.signals.text_pool = pool.clone();
+    row.signals = with_text_pool(row.signals, pool.clone());
     store_candidate_state(&db, &candidate, &row.candidate_key.test_folder()).await;
 
     crate::ImportTables::new(db.clone()).store_verdict(&row, &coven::UuidIds).await.unwrap();

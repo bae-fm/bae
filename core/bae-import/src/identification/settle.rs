@@ -2,6 +2,7 @@
 //! pressing it matched, the draft they project into, and the write.
 
 use super::*;
+use bae_identify::signals::SettledSignals;
 
 /// What became of one run's answer.
 #[derive(Debug)]
@@ -25,9 +26,9 @@ pub(super) enum Settled {
     Refused,
     /// The write ran and did not land.
     WriteFailed { error: String },
-    /// The run's answer is refused, as after a combine or a separation
-    /// replaced its release, or a person's Import: nothing of it is stored,
-    /// and whatever stopped the settle is no failure.
+    /// The run's answer is refused, as after a decision of the person's ended
+    /// its release's identification: nothing of it is stored, and whatever
+    /// stopped the settle is no failure.
     RunEnded,
     /// No write was asked for.
     NoWrite(NoWrite),
@@ -38,8 +39,7 @@ pub(super) enum Settled {
 pub(super) enum NoWrite {
     /// The answer was given up.
     Abandoned,
-    /// What the row is made from, the run's signals or the folder's draft, is
-    /// not stored.
+    /// What the row is made from, the folder's draft, is not stored.
     Missing { error: String },
     /// The answer could not be turned into a row.
     Unwritable { error: String },
@@ -136,11 +136,11 @@ pub(super) async fn settle_answer(
     context: &Context,
     candidate: &FolderCandidate,
     run: IdentifyRunId,
-    state: IdentifyState,
+    answer: RunAnswer,
     token: &CancellationToken,
 ) -> Settled {
     let representative_key = candidate.key();
-    let settled = settle_verdict(context, candidate, run, state, token).await;
+    let settled = settle_verdict(context, candidate, run, answer, token).await;
     match &settled {
         // A stored answer was not refused: its write checks.
         Settled::Stored { .. } | Settled::RunEnded => settled,
@@ -183,9 +183,9 @@ pub(super) async fn settle_answer(
 }
 
 /// [`Settled::RunEnded`] in place of `settled`, whose answer is refused: a
-/// combine or a separation replaced the run's release, or a person asked to
-/// import it, so whatever stopped the settle is no failure and logs no error. What it was is logged all the
-/// same, an error of the store's or of bae's own as a warning.
+/// decision of the person's ended the run, so whatever stopped the settle is
+/// no failure and logs no error. What it was is logged all the same, an error
+/// of the store's or of bae's own as a warning.
 pub(super) fn run_ended(key: &crate::CandidateKey, settled: Settled) -> Settled {
     match settled {
         Settled::WriteFailed { error } | Settled::NoWrite(NoWrite::Unwritable { error }) => {
@@ -218,20 +218,23 @@ async fn unless_run_ended(
     }
 }
 
-/// Turn one candidate's terminal state into a write, or say why none ran.
+/// Turn one candidate's answer into a write, or say why none ran.
 async fn settle_verdict(
     context: &Context,
     candidate: &FolderCandidate,
     run: IdentifyRunId,
-    state: IdentifyState,
+    answer: RunAnswer,
     token: &CancellationToken,
 ) -> Settled {
-    let pictures =
-        if state.pictures_unread() { AnswerPictures::Unread } else { AnswerPictures::Read };
+    let pictures = if answer.state().pictures_unread() {
+        AnswerPictures::Unread
+    } else {
+        AnswerPictures::Read
+    };
     // What comes before the write reads the store and writes nothing. A
     // cancel ends the settle there, as `save` ends one that reaches its write
     // cancelled.
-    let read = token.run_until_cancelled(verdict_to_save(context, candidate, run, state)).await;
+    let read = token.run_until_cancelled(verdict_to_save(context, candidate, answer)).await;
     let VerdictToSave { verdict, signals, pick, releases } = match read {
         None => return Settled::NoWrite(NoWrite::Abandoned),
         Some(Err(reason)) => return Settled::NoWrite(reason),
@@ -248,12 +251,12 @@ pub(super) async fn settle_check(
     candidate: &FolderCandidate,
     run: IdentifyRunId,
     check_id: String,
-    state: IdentifyState,
+    answer: RunAnswer,
     token: &CancellationToken,
 ) -> CheckSettled {
     let settled = bae_util::task_failure::caught(
         SETTLE_CHECK,
-        save_check(context, candidate, run, check_id, state, token),
+        save_check(context, candidate, check_id, answer, token),
     )
     .await
     .unwrap_or_else(|failed| {
@@ -274,18 +277,17 @@ pub(super) async fn settle_check(
 async fn save_check(
     context: &Context,
     candidate: &FolderCandidate,
-    run: IdentifyRunId,
     check_id: String,
-    state: IdentifyState,
+    answer: RunAnswer,
     token: &CancellationToken,
 ) -> CheckSettled {
     // bae broke, so there is no answer: the stored one stays, still to check.
-    if let IdentifyState::Error { failure, .. } = &state {
+    if let IdentifyState::Error { failure, .. } = answer.state() {
         return CheckSettled::Failed(crate::SaveFailure::NotWritten {
             error: failure.detail.clone(),
         });
     }
-    let read = token.run_until_cancelled(verdict_to_save(context, candidate, run, state)).await;
+    let read = token.run_until_cancelled(verdict_to_save(context, candidate, answer)).await;
     let VerdictToSave { verdict, signals, pick, releases } = match read {
         None | Some(Err(NoWrite::Abandoned)) => return CheckSettled::Abandoned,
         Some(Err(NoWrite::Missing { error } | NoWrite::Unwritable { error })) => {
@@ -324,19 +326,19 @@ async fn save_check(
 /// A terminal verdict with what its write stores beside it.
 struct VerdictToSave {
     verdict: TerminalVerdict,
-    signals: bae_identify::signals::Signals,
+    signals: SettledSignals,
     pick: Option<crate::tables::VerdictPick>,
     releases: Vec<bae_catalogs::source_release::SourceRelease>,
 }
 
-/// Read what the write of one candidate's terminal state stores, or say why
-/// no write runs.
+/// Read what the write of one candidate's answer stores, or say why no write
+/// runs.
 async fn verdict_to_save(
     context: &Context,
     candidate: &FolderCandidate,
-    run: IdentifyRunId,
-    state: IdentifyState,
+    answer: RunAnswer,
 ) -> Result<VerdictToSave, NoWrite> {
+    let (state, signals) = answer.into_parts();
     let audio = state.read_audio();
     // The text the run judged its rows against, which the verdict does not
     // keep: what the pick's year falls back on.
@@ -346,16 +348,14 @@ async fn verdict_to_save(
     let verdict =
         TerminalVerdict::try_from(state).expect("the queue settles only terminal identify states");
 
-    // This run's own signals, not another run's of the same candidate.
-    let signals = match context.import.candidate_run_signals(&candidate.key(), run).await {
-        Ok(Some(signals)) => signals,
-        Ok(None) => {
-            return Err(NoWrite::Missing {
-                error: format!("{} reached a verdict with no settled signals", candidate.key()),
-            })
-        }
-        Err(error) => return Err(NoWrite::Unwritable { error: error.to_string() }),
+    // Only an answer that bae's own failure ended before the extraction
+    // settled has none.
+    let Some(signals) = signals else {
+        return Err(NoWrite::Unwritable {
+            error: format!("{} reached a verdict with no settled signals", candidate.key()),
+        });
     };
+    let signals = Arc::unwrap_or_clone(signals);
     let settled_lead = settle_lead(context, &verdict, &releases, &text).await?;
 
     let pick = match settled_lead {
@@ -455,7 +455,7 @@ pub(super) async fn save(
     candidate: &FolderCandidate,
     verdict: &TerminalVerdict,
     pictures: AnswerPictures,
-    signals: bae_identify::signals::Signals,
+    signals: SettledSignals,
     pick: Option<crate::tables::VerdictPick>,
     releases: Vec<bae_catalogs::source_release::SourceRelease>,
 ) -> Settled {
@@ -489,8 +489,8 @@ pub(super) async fn save(
         Ok(crate::VerdictWrite::Refused) => {
             info!(
                 "identification: refused the verdict for {candidate_key}: it can no longer be \
-                 answered, its files are not the ones the run read, or a combine, a \
-                 separation or an Import ended the run"
+                 answered, its files are not the ones the run read, or a decision about it \
+                 ended the run"
             );
             Settled::Refused
         }

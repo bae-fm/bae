@@ -300,12 +300,13 @@ impl Queue {
         self.leave_job(context, index, key, lost_its_run).await;
     }
 
-    /// A combine or a separation replaced the release at `key` while the
-    /// answer of its run is settled: the queue gives the settle up, so the
-    /// rest of its job does not wait for an answer the write refuses, and a
-    /// release that comes back does not join a job that is over. A release
-    /// gone for another reason keeps its settle, and so does one whose answer
-    /// the write stored before the decision, which then refused nothing.
+    /// The release at `key` left the scan while the answer of its run is
+    /// settled. Where a decision refused that answer, as a combine or a
+    /// separation does, the queue gives the settle up, so the rest of its job
+    /// does not wait for an answer the write refuses, and a release that comes
+    /// back does not join a job that is over. A release gone for another
+    /// reason keeps its settle, and so does one whose answer the write stored
+    /// before the decision, which then refused nothing.
     async fn give_up_settle(&mut self, context: &Context, key: &crate::CandidateKey) {
         let settling = self.jobs.iter().enumerate().find_map(|(index, job)| match &job.state {
             JobState::Settling { representative, run, abandon } if representative == key => {
@@ -884,6 +885,10 @@ async fn fill_slots(context: &Context, queue: &mut Queue) {
 #[cfg(test)]
 #[path = "queue_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "queue/answer_tests.rs"]
+mod answer_tests;
 
 #[cfg(test)]
 #[path = "queue_cancel_tests.rs"]

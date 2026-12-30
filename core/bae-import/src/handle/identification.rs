@@ -296,24 +296,14 @@ impl ImportServiceHandle {
         Ok(())
     }
 
-    /// Whether the answer of `run` is refused: a combine or a separation
-    /// replaced its release, or the run started for a release that no longer
-    /// waited for it.
+    /// Whether the answer of `run` is refused: a decision ended its release's
+    /// identification, or the run started for a release that no longer waited
+    /// for it.
     pub(crate) async fn identification_answer_refused(
         &self,
         run: crate::IdentifyRunId,
     ) -> Result<bool, crate::ImportError> {
         Ok(self.services.tables.run_answer_refused(run).await?)
-    }
-
-    /// The signals `run` was judged against, as its rows hold them — what a
-    /// settle of that run's answer stores beside its verdict.
-    pub(crate) async fn candidate_run_signals(
-        &self,
-        candidate_key: &crate::CandidateKey,
-        run: crate::IdentifyRunId,
-    ) -> Result<Option<bae_identify::signals::Signals>, bae_store::DbError> {
-        self.services.tables.load_candidate_run_signals(candidate_key, run).await
     }
 }
 

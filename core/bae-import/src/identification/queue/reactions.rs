@@ -87,11 +87,19 @@ async fn handle_event(
     event: ImportEvent,
 ) {
     match event {
-        ImportEvent::IdentifyStateChanged { candidate_key, run, state, .. } => {
+        ImportEvent::IdentifyStateChanged { candidate_key, run, report } => {
             if queue.running_job(&candidate_key, run).is_some() {
-                advance(context, queue, settle_token, settling, &candidate_key, run, state).await;
+                advance(context, queue, settle_token, settling, &candidate_key, run, report).await;
             } else {
-                checks::advance(context, queue, settle_token, checking, &candidate_key, run, state);
+                checks::advance(
+                    context,
+                    queue,
+                    settle_token,
+                    checking,
+                    &candidate_key,
+                    run,
+                    report,
+                );
             }
         }
         ImportEvent::Scan(ScanEvent::FolderCandidate { candidate, .. }) => {
@@ -151,7 +159,7 @@ fn import_takes_candidate(progress: &ImportProgress) -> bool {
     }
 }
 
-/// One state of the run answering a job.
+/// One report of the run answering a job.
 async fn advance(
     context: &Context,
     queue: &mut Queue,
@@ -159,19 +167,21 @@ async fn advance(
     settling: &mut JoinSet<(AnsweredRun, Settled)>,
     key: &crate::CandidateKey,
     run: IdentifyRunId,
-    state: IdentifyState,
+    report: RunReport,
 ) {
     let index = queue.running_job(key, run).expect("the caller found the job running");
-    // Something outside the queue ended the run, which ends this candidate's
-    // identification; the rest of its job waits for a run of its own.
-    if matches!(state, IdentifyState::Idle) {
-        queue.withdraw(context, key).await;
-        checks::join(context, queue, key).await;
-        return;
-    }
-    if !state.is_terminal() {
-        return;
-    }
+    let answer = match report {
+        // Something outside the queue ended the run, which ends this
+        // candidate's identification; the rest of its job waits for a run of
+        // its own.
+        RunReport::Unanswered(IdentifyState::Idle) => {
+            queue.withdraw(context, key).await;
+            checks::join(context, queue, key).await;
+            return;
+        }
+        RunReport::Unanswered(_) => return,
+        RunReport::Answered(answer) => answer,
+    };
     let job = &mut queue.jobs[index];
     let identity = job.identity.clone();
     let candidate = job
@@ -193,7 +203,7 @@ async fn advance(
     settling.spawn(async move {
         let settled = settled_or_failed(
             &context,
-            settle_answer(&context, &candidate, run, state, &settle_token),
+            settle_answer(&context, &candidate, run, answer, &settle_token),
         )
         .await;
         (AnsweredRun { identity, representative_key: candidate.key(), run }, settled)

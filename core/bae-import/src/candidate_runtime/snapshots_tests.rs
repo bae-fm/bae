@@ -340,20 +340,23 @@ async fn the_shown_identify_state_is_the_run_s_while_one_runs_else_the_verdict_s
                 file_edit_revision: files.file_edit_revision,
                 candidate_key: key.clone(),
                 verdict: bae_identify::TerminalVerdict::ManualOnly { track_count: 9, ledger: None },
-                signals: bae_identify::signals::Signals {
-                    pane: bae_identify::signals::PaneSignals {
-                        origin: bae_catalogs::AudioOrigin::default(),
-                        disc_id: bae_identify::signals::DiscIdSignal::Absent,
-                        barcode: bae_identify::signals::BarcodeSignal::Absent,
-                        text: bae_identify::signals::TextSignal::Settled {
-                            catalogs: Vec::new(),
-                            free_text: Vec::new(),
+                signals: bae_identify::signals::SettledSignals::of(
+                    bae_identify::signals::Signals {
+                        pane: bae_identify::signals::PaneSignals {
+                            origin: bae_catalogs::AudioOrigin::default(),
+                            disc_id: bae_identify::signals::DiscIdSignal::Absent,
+                            barcode: bae_identify::signals::BarcodeSignal::Absent,
+                            text: bae_identify::signals::TextSignal::Settled {
+                                catalogs: Vec::new(),
+                                free_text: Vec::new(),
+                            },
+                            isrcs: Vec::new(),
+                            track_titles: Vec::new()
                         },
-                        isrcs: Vec::new(),
-                        track_titles: Vec::new()
-                    },
-                    text_pool: Vec::new()
-                },
+                        text_pool: Vec::new()
+                    }
+                )
+                .expect("no signal is still scanning"),
                 pick: None,
                 releases: Vec::new(),
                 pictures: crate::tables::AnswerPictures::Read,

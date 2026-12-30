@@ -679,7 +679,6 @@ impl ImportTables {
                     return Ok(None);
                 }
                 for key in &keys {
-                    super::run_rows::refuse_runs_of_on(sql, key)?;
                     super::change_identification_on(sql, key, &IdentificationChange::Ended)?;
                 }
                 Ok(Some(keys))

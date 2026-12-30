@@ -4,8 +4,8 @@
 use crate::lookups;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_identify::signals::{
-    BarcodeSignal, ComputedDiscId, DiscIdSignal, Signals, SourcedValue, TextLine, TextOrigin,
-    TextSignal,
+    BarcodeSignal, ComputedDiscId, DiscIdSignal, SettledSignals, SourcedValue, TextLine,
+    TextOrigin, TextSignal,
 };
 use bae_identify::{IdentifyState, TerminalVerdict};
 use bae_import::test_searches::typed_query;
@@ -64,8 +64,8 @@ async fn ran(library: &import::Library, artist: usize) {
 }
 
 /// What bae reads off a folder's files.
-fn signals() -> Signals {
-    let mut signals = extracted_signals();
+fn signals() -> SettledSignals {
+    let mut signals = extracted_signals().into_signals();
     let disc =
         |id: &str| ComputedDiscId { disc_id: id.into(), source_file: Some("rip.log".into()) };
     signals.pane.disc_id = DiscIdSignal::Computed { discs: vec![disc("disc-1"), disc("disc-2")] };
@@ -78,7 +78,7 @@ fn signals() -> Signals {
     signals.pane.isrcs = vec!["USAAA0000001".into()];
     let line = TextLine { text: "Album Title".into(), origin: TextOrigin::Artwork };
     signals.text_pool = vec![line];
-    signals
+    SettledSignals::of(signals).expect("no signal is still scanning")
 }
 
 /// The verdict of a run that found a release which states its barcode, its cover

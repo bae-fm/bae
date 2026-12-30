@@ -252,7 +252,7 @@ pub use handle::ImportCandidateSnapshot;
 pub(crate) use handle::{external_metadata_with_cover, CheckWrite, VerdictWrite};
 pub use handle::{GroupedSearchResults, ImportServiceHandle, ImportStart};
 pub use identification::IdentificationHandle;
-pub use identify_service::IdentifyService;
+pub use identify_service::{IdentifyService, RunAnswer, RunReport};
 #[cfg(any(test, feature = "test-utils"))]
 pub use list::{FollowedImportList, ImportListRead, ImportQueueSummary};
 pub use list::{

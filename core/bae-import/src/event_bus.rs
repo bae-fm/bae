@@ -29,7 +29,7 @@ pub enum ImportEvent {
         /// a consumer waiting on a later run of the candidate matches on this,
         /// not the key.
         run: crate::IdentifyRunId,
-        state: bae_identify::IdentifyState,
+        report: crate::RunReport,
     },
     /// Full snapshot of a candidate's extracted signals (disc ID, barcodes,
     /// classified text), sent on every change of the extraction, including an

@@ -51,7 +51,7 @@ use crate::extraction::ExtractionSource;
 use crate::tables::{AnswerPictures, NewImportCandidateVerdict};
 use crate::IdentifyRunId;
 use crate::{Admission, CandidateFiles};
-use crate::{ImportEvent, ImportServiceHandle, ScanEvent};
+use crate::{ImportEvent, ImportServiceHandle, RunAnswer, RunReport, ScanEvent};
 use bae_catalogs::rate_limiter::{CallClass, CallPriority, CallWork};
 use bae_identify::LookupChoices;
 use bae_identify::{IdentifyState, TerminalVerdict, TitleSearch};

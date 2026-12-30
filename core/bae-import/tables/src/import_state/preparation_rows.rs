@@ -12,6 +12,7 @@ use super::shared_album_rows::SharedAlbumOfParams;
 use super::*;
 use crate::preparations::{CandidatePreparation, StoredPreparation};
 use crate::release_groupings::{load_candidate_entry_on, require_editable_files_on};
+use bae_identify::signals::SettledSignals;
 use bae_import_base::cover_art::PreparedCover;
 use bae_import_base::folder_scanner::CategorizedFiles;
 use bae_import_base::folder_scanner::FolderCandidate;
@@ -259,6 +260,12 @@ fn preparation_of(row: Preparation) -> Result<CandidatePreparationRead, DbError>
             &state.content_hash,
         )
     })?;
+    let signals = match state.signals {
+        None => None,
+        Some(signals) => Some(SettledSignals::of(signals).ok_or_else(|| {
+            DbError::unreadable("a candidate's signals still scanning", &state.content_hash)
+        })?),
+    };
     Ok(CandidatePreparationRead::Stored(Box::new(StoredPreparation {
         preparation: CandidatePreparation {
             content_hash: state.content_hash,
@@ -273,7 +280,7 @@ fn preparation_of(row: Preparation) -> Result<CandidatePreparationRead, DbError>
             },
             link: state.release_link,
             identification: state.identify,
-            signals: state.signals,
+            signals,
         },
         lookup_choices: state.lookup_choices,
         album_pick: super::album_pick_rows::album_pick_of(pick),
@@ -398,9 +405,7 @@ pub(super) fn save_preparation_on(
     // against their text.
     if stored.signals != prep.signals {
         match &prep.signals {
-            Some(signals) => {
-                store_signals(sql, super::verdict_rows::Owner::Candidate(content_hash), signals)?;
-            }
+            Some(signals) => store_candidate_signals(sql, content_hash, signals)?,
             // The values hang off the header, so this clears them too.
             None => delete_signals(sql, content_hash)?,
         }

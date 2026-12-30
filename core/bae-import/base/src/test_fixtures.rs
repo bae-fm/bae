@@ -241,8 +241,8 @@ pub fn published(state: bae_identify::IdentifyState) -> bae_identify::PublishedR
 }
 
 #[cfg(any(test, feature = "test-utils"))]
-pub fn extracted_signals() -> bae_identify::signals::Signals {
-    bae_identify::signals::Signals {
+pub fn extracted_signals() -> bae_identify::signals::SettledSignals {
+    bae_identify::signals::SettledSignals::of(bae_identify::signals::Signals {
         pane: bae_identify::signals::PaneSignals {
             origin: bae_catalogs::AudioOrigin::default(),
             disc_id: bae_identify::signals::DiscIdSignal::Absent,
@@ -255,7 +255,8 @@ pub fn extracted_signals() -> bae_identify::signals::Signals {
             track_titles: Vec::new(),
         },
         text_pool: Vec::new(),
-    }
+    })
+    .expect("no signal is still scanning")
 }
 
 /// Sessions over a library opened on `schema`, for a test that

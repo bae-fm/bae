@@ -6,7 +6,9 @@ use crate::{AnswerPictures, NewImportCandidateVerdict};
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::credits::ArtistCredit;
 use bae_catalogs::search::MetadataResult;
-use bae_identify::signals::{BarcodeSignal, DiscIdSignal, PaneSignals, Signals, TextSignal};
+use bae_identify::signals::{
+    BarcodeSignal, DiscIdSignal, PaneSignals, SettledSignals, Signals, TextSignal,
+};
 use bae_identify::{
     DiscIdStepView, Findings, IdentifyRunView, LookupView, NarrowedOut, TerminalVerdict,
 };
@@ -271,9 +273,23 @@ pub fn sample_findings() -> Findings {
     }
 }
 
+/// `signals`, none of them still scanning, as a verdict's write takes them.
+pub(crate) fn settled(signals: Signals) -> SettledSignals {
+    SettledSignals::of(signals).expect("no signal is still scanning")
+}
+
+/// `signals` with `text_pool` as the candidate's text.
+#[cfg(test)]
+pub(crate) fn with_text_pool(
+    signals: SettledSignals,
+    text_pool: Vec<bae_identify::signals::TextLine>,
+) -> SettledSignals {
+    settled(Signals { text_pool, ..signals.into_signals() })
+}
+
 /// Settled signals with nothing found.
-pub fn sample_signals() -> bae_identify::signals::Signals {
-    bae_identify::signals::Signals {
+pub fn sample_signals() -> SettledSignals {
+    settled(bae_identify::signals::Signals {
         pane: bae_identify::signals::PaneSignals {
             origin: bae_catalogs::AudioOrigin::default(),
             disc_id: bae_identify::signals::DiscIdSignal::Absent,
@@ -286,7 +302,7 @@ pub fn sample_signals() -> bae_identify::signals::Signals {
             track_titles: Vec::new(),
         },
         text_pool: Vec::new(),
-    }
+    })
 }
 
 /// The row with a draft picking `release_id`, as a run that settled on it
@@ -362,8 +378,8 @@ pub fn pane_candidate_key() -> bae_import_base::CandidateKey {
     bae_import_base::CandidateKey::folder(&pane_candidate_path())
 }
 
-pub(crate) fn settled_signals() -> Signals {
-    Signals {
+pub(crate) fn settled_signals() -> SettledSignals {
+    settled(Signals {
         pane: PaneSignals {
             origin: bae_catalogs::AudioOrigin::default(),
             disc_id: DiscIdSignal::Absent,
@@ -373,11 +389,11 @@ pub(crate) fn settled_signals() -> Signals {
             track_titles: Vec::new(),
         },
         text_pool: Vec::new(),
-    }
+    })
 }
 
 /// Store a verdict for `hash` carrying `signals`, and say whether it landed.
-pub async fn store_verdict_with_signals(db: &Store, hash: &str, signals: Signals) -> bool {
+pub async fn store_verdict_with_signals(db: &Store, hash: &str, signals: SettledSignals) -> bool {
     crate::ImportTables::new(db.clone())
         .store_verdict(
             &NewImportCandidateVerdict {

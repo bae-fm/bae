@@ -52,6 +52,35 @@ pub struct PaneSignals {
     pub track_titles: Vec<String>,
 }
 
+/// [`Signals`] once the extraction stopped scanning: the barcode and the text
+/// signals are each settled, failed or absent. A write of a verdict stores
+/// these.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SettledSignals(Signals);
+
+impl SettledSignals {
+    /// `signals` as settled ones; `None` while the barcode or the text signal
+    /// is still scanning.
+    pub fn of(signals: Signals) -> Option<Self> {
+        let scanning = matches!(signals.barcode, BarcodeSignal::Scanning { .. })
+            || matches!(signals.text, TextSignal::Scanning { .. });
+        (!scanning).then_some(Self(signals))
+    }
+
+    /// The signals, to build on as ones that a later pass may scan again.
+    pub fn into_signals(self) -> Signals {
+        self.0
+    }
+}
+
+impl std::ops::Deref for SettledSignals {
+    type Target = Signals;
+
+    fn deref(&self) -> &Signals {
+        &self.0
+    }
+}
+
 impl std::ops::Deref for Signals {
     type Target = PaneSignals;
 
@@ -79,3 +108,7 @@ impl Signals {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "signals_tests.rs"]
+mod tests;

@@ -292,7 +292,7 @@ impl ImportTables {
                         crate::import_state::change_identification_on(
                             sql,
                             key,
-                            &bae_import_base::candidate_standing::IdentificationChange::Regrouped,
+                            &bae_import_base::candidate_standing::IdentificationChange::Ended,
                         )?;
                     }
                 }

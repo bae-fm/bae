@@ -594,9 +594,10 @@ async fn a_run_replaced_while_its_pick_is_stored_keeps_its_cover_to_fetch() {
     );
 }
 
-/// A run whose start could not be written leaves its release waiting, and its
-/// settle, which finds no signals, ends that wait with the failure, so the
-/// release says why and offers Retry.
+/// A run whose start could not be written breaks before its extraction gave it
+/// signals. It leaves its release waiting, and its answer, which has no
+/// signals, ends that wait with the failure, so the release says why and offers
+/// Retry.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_run_whose_start_was_not_written_fails_its_release_s_wait() {
     let fixture = Fixture::new("start-not-written").await;

@@ -10,7 +10,7 @@
 //! names what it replaces with `CoverAsRead` instead.
 
 use crate::{DbCandidateIdentifyResult, PickCover, PickCoverState};
-use bae_identify::signals::Signals;
+use bae_identify::signals::SettledSignals;
 use bae_import_base::candidate_standing::MetadataAuthor;
 use bae_import_base::cover_art::{CoverSelection, PreparedCover};
 use bae_import_base::folder_scanner::CandidateFileEdits;
@@ -173,7 +173,7 @@ pub struct CandidatePreparation {
     pub identification: Option<DbCandidateIdentifyResult>,
     /// The signals identification settled on, or `None` when nothing has
     /// extracted them.
-    pub signals: Option<Signals>,
+    pub signals: Option<SettledSignals>,
 }
 
 impl CandidatePreparation {

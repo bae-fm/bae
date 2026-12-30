@@ -186,23 +186,26 @@ async fn scanned_with_a_ruled_out_verdict(
                 file_edit_revision: 0,
                 candidate_key: candidate.key(),
                 verdict: stored.clone(),
-                signals: bae_identify::signals::Signals {
-                    pane: bae_identify::signals::PaneSignals {
-                        origin: bae_catalogs::AudioOrigin {
-                            source: None,
-                            not_cd_rate: Some(96_000)
+                signals: bae_identify::signals::SettledSignals::of(
+                    bae_identify::signals::Signals {
+                        pane: bae_identify::signals::PaneSignals {
+                            origin: bae_catalogs::AudioOrigin {
+                                source: None,
+                                not_cd_rate: Some(96_000)
+                            },
+                            disc_id: bae_identify::signals::DiscIdSignal::Absent,
+                            barcode: bae_identify::signals::BarcodeSignal::Absent,
+                            text: bae_identify::signals::TextSignal::Settled {
+                                catalogs: Vec::new(),
+                                free_text: Vec::new(),
+                            },
+                            isrcs: Vec::new(),
+                            track_titles: Vec::new()
                         },
-                        disc_id: bae_identify::signals::DiscIdSignal::Absent,
-                        barcode: bae_identify::signals::BarcodeSignal::Absent,
-                        text: bae_identify::signals::TextSignal::Settled {
-                            catalogs: Vec::new(),
-                            free_text: Vec::new(),
-                        },
-                        isrcs: Vec::new(),
-                        track_titles: Vec::new()
-                    },
-                    text_pool: Vec::new()
-                },
+                        text_pool: Vec::new()
+                    }
+                )
+                .expect("no signal is still scanning"),
                 pick: None,
                 releases: Vec::new(),
                 pictures: AnswerPictures::Read,
@@ -276,43 +279,46 @@ async fn the_detail_reads_only_the_evidence_that_names_a_file() {
                 file_edit_revision: 0,
                 candidate_key: candidate.key(),
                 verdict: verdict("mb-verdict", None),
-                signals: bae_identify::signals::Signals {
-                    pane: bae_identify::signals::PaneSignals {
-                        origin: bae_catalogs::AudioOrigin::default(),
-                        disc_id: DiscIdSignal::Computed {
-                            discs: vec![
-                                ComputedDiscId {
-                                    disc_id: "no-file".to_string(),
-                                    source_file: None
-                                },
-                                ComputedDiscId {
-                                    disc_id: "from-log".to_string(),
-                                    source_file: Some("Disc 1/Album.log".to_string()),
-                                },
-                            ],
+                signals: bae_identify::signals::SettledSignals::of(
+                    bae_identify::signals::Signals {
+                        pane: bae_identify::signals::PaneSignals {
+                            origin: bae_catalogs::AudioOrigin::default(),
+                            disc_id: DiscIdSignal::Computed {
+                                discs: vec![
+                                    ComputedDiscId {
+                                        disc_id: "no-file".to_string(),
+                                        source_file: None
+                                    },
+                                    ComputedDiscId {
+                                        disc_id: "from-log".to_string(),
+                                        source_file: Some("Disc 1/Album.log".to_string()),
+                                    },
+                                ],
+                            },
+                            barcode: BarcodeSignal::Settled {
+                                codes: vec![
+                                    SourcedValue::in_file(
+                                        "5099969394522".to_string(),
+                                        "Back.jpg".to_string()
+                                    ),
+                                    SourcedValue::new("0602527336459".to_string()),
+                                    SourcedValue::in_file(
+                                        "5099969394539".to_string(),
+                                        "Inlay.jpg".to_string()
+                                    ),
+                                ],
+                            },
+                            text: bae_identify::signals::TextSignal::Settled {
+                                catalogs: Vec::new(),
+                                free_text: Vec::new(),
+                            },
+                            isrcs: Vec::new(),
+                            track_titles: Vec::new()
                         },
-                        barcode: BarcodeSignal::Settled {
-                            codes: vec![
-                                SourcedValue::in_file(
-                                    "5099969394522".to_string(),
-                                    "Back.jpg".to_string()
-                                ),
-                                SourcedValue::new("0602527336459".to_string()),
-                                SourcedValue::in_file(
-                                    "5099969394539".to_string(),
-                                    "Inlay.jpg".to_string()
-                                ),
-                            ],
-                        },
-                        text: bae_identify::signals::TextSignal::Settled {
-                            catalogs: Vec::new(),
-                            free_text: Vec::new(),
-                        },
-                        isrcs: Vec::new(),
-                        track_titles: Vec::new()
-                    },
-                    text_pool: Vec::new()
-                },
+                        text_pool: Vec::new()
+                    }
+                )
+                .expect("no signal is still scanning"),
                 pick: None,
                 releases: Vec::new(),
                 pictures: AnswerPictures::Read,
@@ -792,16 +798,18 @@ async fn the_pane_s_read_holds_no_text_of_its_candidate_s_signals() {
     let hash = candidate.files.content_hash();
     let mut row = new_candidate_row(&hash, &candidate.path, &verdict("shown-release", None));
     row.candidate_key = candidate.key();
-    row.signals = bae_import_tables::import_state::tests::sample_signals();
-    row.signals.origin.not_cd_rate = Some(96_000);
-    row.signals.text = bae_identify::signals::TextSignal::Settled {
+    let mut signals = sample_signals().into_signals();
+    signals.origin.not_cd_rate = Some(96_000);
+    signals.text = bae_identify::signals::TextSignal::Settled {
         catalogs: vec!["CAT-1".to_string()],
         free_text: Vec::new(),
     };
-    row.signals.text_pool = vec![bae_identify::signals::TextLine {
+    signals.text_pool = vec![bae_identify::signals::TextLine {
         text: "Label One Records".to_string(),
         origin: bae_identify::signals::TextOrigin::Artwork,
     }];
+    row.signals =
+        bae_identify::signals::SettledSignals::of(signals).expect("no signal is still scanning");
     assert!(tables.store_verdict(&row, &coven::UuidIds).await.unwrap());
     let mut live = import_list.follow_pane_head(Some(key));
     let detail =

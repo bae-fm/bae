@@ -97,7 +97,7 @@ pub use rows::stored_verdict_view;
 pub use rows::DbImportCandidateState;
 pub(super) use seed_rows::{ensure_candidate_state, forget_at_or_below, restart_state_on};
 pub use signal_rows::file_evidence_of_json;
-use signal_rows::{delete_signals, store_signals};
+use signal_rows::{delete_signals, store_candidate_signals};
 #[cfg(any(test, feature = "test-utils"))]
 pub use standing_rows::plant_facts_on;
 #[cfg(any(test, feature = "test-utils"))]

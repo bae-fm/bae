@@ -68,20 +68,23 @@ async fn pure_reads_use_the_read_connection() {
                     &std::path::Path::new(root).join("Album")
                 ),
                 verdict: bae_identify::TerminalVerdict::NotFoundAnywhere { ledger: None },
-                signals: bae_identify::signals::Signals {
-                    pane: bae_identify::signals::PaneSignals {
-                        origin: bae_catalogs::AudioOrigin::default(),
-                        disc_id: bae_identify::signals::DiscIdSignal::Absent,
-                        barcode: bae_identify::signals::BarcodeSignal::Absent,
-                        text: bae_identify::signals::TextSignal::Settled {
-                            catalogs: Vec::new(),
-                            free_text: Vec::new(),
+                signals: bae_identify::signals::SettledSignals::of(
+                    bae_identify::signals::Signals {
+                        pane: bae_identify::signals::PaneSignals {
+                            origin: bae_catalogs::AudioOrigin::default(),
+                            disc_id: bae_identify::signals::DiscIdSignal::Absent,
+                            barcode: bae_identify::signals::BarcodeSignal::Absent,
+                            text: bae_identify::signals::TextSignal::Settled {
+                                catalogs: Vec::new(),
+                                free_text: Vec::new(),
+                            },
+                            isrcs: Vec::new(),
+                            track_titles: Vec::new()
                         },
-                        isrcs: Vec::new(),
-                        track_titles: Vec::new()
-                    },
-                    text_pool: Vec::new()
-                },
+                        text_pool: Vec::new()
+                    }
+                )
+                .expect("no signal is still scanning"),
                 pick: Some(bae_import::tables::VerdictPick {
                     link: bae_identify::PressingLink {
                         record: bae_catalogs::records::LookupRef::new(

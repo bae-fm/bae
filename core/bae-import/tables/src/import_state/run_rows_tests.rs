@@ -3,11 +3,13 @@
 
 use super::support::*;
 use super::*;
+use crate::import_state::signal_rows::StoredPaneSignals;
 use crate::import_state::tests::{pane_candidate_key, stored_pane_candidate};
 use crate::test_fixtures::{
     extracted_signals, manual_only, published, run, signals_context, triangulating,
 };
 use bae_catalogs::catalog::LookupCatalog;
+use bae_identify::signals::PaneSignals;
 use bae_import_base::candidate_standing::IdentificationStage;
 use bae_import_base::Admission;
 use std::collections::BTreeMap;
@@ -24,6 +26,14 @@ pub(crate) async fn stored_runs(
         .run
         .into_iter()
         .collect()
+}
+
+/// The signals of the run that `key` shows, as the pane's read has them;
+/// `None` when it shows none or the run read none.
+async fn shown_signals(tables: &ImportTables, key: &CandidateKey) -> Option<PaneSignals> {
+    let rows = tables.store.read_rows(RuntimeOfParams { key: key.clone() }).await.unwrap();
+    let state = rows.first()?.runtime.state.as_ref()?;
+    StoredPaneSignals::of(state.signals.as_ref()).map(|signals| signals.signals().unwrap())
 }
 
 /// A folder candidate's run has its row only while the standing names it:
@@ -186,10 +196,7 @@ async fn a_run_in_flight_reads_back_as_it_published() {
     assert_eq!(stored.keys().collect::<Vec<_>>(), [&run(1)]);
     let published = &stored[&run(1)];
     assert_eq!(published.outcome, outcome);
-    assert_eq!(
-        tables.load_candidate_run_signals(release, run(1)).await.unwrap(),
-        Some(signals.clone())
-    );
+    assert_eq!(shown_signals(&tables, release).await, Some(signals.pane.clone()));
     let bae_import_base::CandidateRuntimeView {
         identify_state: bae_import_base::ShownIdentifyState::State(shown),
         ..
@@ -226,33 +233,28 @@ async fn a_run_in_flight_reads_back_as_it_published() {
         )])
     );
     assert_eq!(
-        tables.load_candidate_run_signals(release, run(1)).await.unwrap(),
-        Some(signals.clone()),
+        shown_signals(&tables, release).await,
+        Some(signals.pane.clone()),
         "the run keeps the signals it read"
     );
 }
 
-/// A folder candidate's run holds the signals it last read, and its settle
-/// reads that run's own: another run of the key reads none, and once the
-/// standing moves off the run its signals are gone with it.
+/// A folder candidate's run holds the signals it last read, and once the
+/// standing moves off the run they are gone with it.
 #[tokio::test]
-async fn a_run_s_signals_are_its_own_and_go_with_it() {
+async fn a_run_s_signals_go_with_it() {
     let (tables, key, files, _tmp) = scanned().await;
     let key = &key;
     admit(&tables, key, &files, Admission::Automatic).await;
     report(&tables, key, &files, run(1), triangulating()).await;
-    assert_eq!(tables.load_candidate_run_signals(key, run(1)).await.unwrap(), None);
+    assert_eq!(shown_signals(&tables, key).await, None);
 
     let scanning = scanning_signals();
     assert!(tables
         .publish_candidate_run(key, run(1), &triangulating(), Some(&scanning))
         .await
         .unwrap());
-    assert_eq!(
-        tables.load_candidate_run_signals(key, run(1)).await.unwrap(),
-        Some(scanning.clone())
-    );
-    assert_eq!(tables.load_candidate_run_signals(key, run(2)).await.unwrap(), None);
+    assert_eq!(shown_signals(&tables, key).await, Some(scanning.pane));
 
     let settled = extracted_signals();
     assert!(tables
@@ -262,13 +264,13 @@ async fn a_run_s_signals_are_its_own_and_go_with_it() {
     change(&tables, key, IdentificationChange::RunAnswered { run: run(1), reads_pick: false })
         .await;
     assert_eq!(
-        tables.load_candidate_run_signals(key, run(1)).await.unwrap(),
-        Some(settled.clone()),
-        "the answer being written reads the signals it was judged against"
+        shown_signals(&tables, key).await,
+        Some(settled.pane.clone()),
+        "the answer being written still shows the signals it was judged against"
     );
 
     admit(&tables, key, &files, Admission::Requested).await;
-    assert_eq!(tables.load_candidate_run_signals(key, run(1)).await.unwrap(), None);
+    assert_eq!(shown_signals(&tables, key).await, None);
 }
 
 /// Every row a run owns goes with the run: its verdict-shaped rows, its
@@ -464,8 +466,8 @@ async fn a_run_s_wait_on_musicbrainz_ends_in_the_write_of_its_answer() {
 }
 
 /// A failure is recorded for a job's candidates in one write: for none of them
-/// where a combine or a separation refused the run, and for none that a
-/// decision left no identification.
+/// where a decision refused the run, and for none that a decision left no
+/// identification.
 #[tokio::test]
 async fn a_job_s_failure_is_recorded_whole_or_not_at_all() {
     let (tables, key, files, _tmp) = scanned().await;
@@ -484,7 +486,7 @@ async fn a_job_s_failure_is_recorded_whole_or_not_at_all() {
     admit(&tables, &key, &files, Admission::Automatic).await;
     report(&tables, &key, &files, run(1), triangulating()).await;
 
-    change(&tables, &key, IdentificationChange::Regrouped).await;
+    change(&tables, &key, IdentificationChange::Ended).await;
     let failed = failure.clone();
     let written = tables.record_job_failure(run(1), members.clone(), failed).await;
     assert!(!written.unwrap(), "the run's answer is refused");
