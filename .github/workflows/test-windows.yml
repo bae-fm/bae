@@ -24,6 +24,9 @@ jobs:
   native:
     name: Windows ${{ matrix.cpu }} ${{ matrix.part }}
     runs-on: ${{ matrix.cpu == 'x86_64' && 'windows-latest' || 'windows-11-arm' }}
+    # The slowest job took 88 minutes with no saved outputs. A step that hangs
+    # would hold the next check for the six hours that GitHub gives a job.
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
