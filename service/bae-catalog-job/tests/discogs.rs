@@ -4,7 +4,8 @@ mod common;
 
 use bae_catalogs::discogs::client::{DiscogsError, DiscogsSearchParams};
 use bae_catalogs::rate_limiter::CallClass;
-use common::Test;
+use common::{Objects, Test};
+use tokio::sync::OnceCell;
 
 const MASTERS: &str = r#"<master id="10"><main_release>1</main_release><artists><artist><id>1</id><name>Various</name></artist></artists><year>1999</year><title>Compilation Title</title></master>
 <master id="11"><main_release>9</main_release><artists><artist><id>2</id><name>Artist Alpha</name></artist></artists><year>0</year><title>Unreleased Title</title></master>"#;
@@ -13,10 +14,16 @@ const RELEASES: &str = r#"<release id="1" status="Accepted"><artists><artist><id
 Second line.</notes><master_id is_main_release="true">10</master_id><tracklist><track><position>1</position><title>First Song</title><duration>3:00</duration><artists><artist><id>3</id><name>Track Artist Delta</name></artist></artists></track><track><position></position><title>Part Two</title></track><track><position>2</position><title>Second Song</title></track></tracklist><identifiers><identifier type="Barcode" value="0 12345 67890 5"/><identifier type="Matrix / Runout" value="XYZ"/></identifiers><companies><company><id>7</id><name>Pressing Plant</name></company></companies></release>
 <release id="2" status="Accepted"><artists><artist><id>2</id><name>Artist Alpha (3)</name><anv>A. Alpha</anv><join>&amp;</join></artist><artist><id>4</id><name>Artist Beta</name></artist></artists><title>Single Title</title><labels><label name="Other" catno="none" id="6"/></labels><released>?</released><tracklist><track><position>A</position><title>Side</title></track></tracklist></release>"#;
 
+/// The data, published once for this file's tests.
+static PUBLISHED: OnceCell<Objects> = OnceCell::const_new();
+
 async fn published() -> Test {
-    let test = Test::start().await;
-    test.publish_discogs(MASTERS, RELEASES).await;
-    test
+    let objects = PUBLISHED.get_or_init(|| async {
+        let test = Test::start().await;
+        test.publish_discogs(MASTERS, RELEASES).await;
+        test.objects()
+    });
+    Test::over(objects.await).await
 }
 
 #[tokio::test]
@@ -64,32 +71,27 @@ async fn found(test: &Test, params: DiscogsSearchParams) -> Vec<u64> {
         .collect()
 }
 
-#[tokio::test]
-async fn a_search_finds_a_compilation_by_an_artist_on_one_of_its_tracks() {
-    let test = published().await;
-    let params = DiscogsSearchParams {
-        text: Some("track artist delta".to_string()),
-        ..DiscogsSearchParams::default()
+/// A test that a search by one field finds the release `$id`.
+macro_rules! finds {
+    ($test:ident, $field:ident: $value:expr, $id:expr) => {
+        #[tokio::test]
+        async fn $test() {
+            let params = DiscogsSearchParams {
+                $field: Some($value.to_string()),
+                ..DiscogsSearchParams::default()
+            };
+            assert_eq!(found(&published().await, params).await, [$id]);
+        }
     };
-    assert_eq!(found(&test, params).await, [1]);
 }
 
-#[tokio::test]
-async fn a_search_finds_by_each_field_bae_asks() {
-    let test = published().await;
-    let text = |value: &str| Some(value.to_string());
-    for params in [
-        DiscogsSearchParams { release_title: text("friends"), ..Default::default() },
-        DiscogsSearchParams { label: text("pressing plant"), ..Default::default() },
-        DiscogsSearchParams { label: text("Label Records"), ..Default::default() },
-        DiscogsSearchParams { catno: text("LR001"), ..Default::default() },
-        DiscogsSearchParams { barcode: text("012345678905"), ..Default::default() },
-    ] {
-        assert_eq!(found(&test, params.clone()).await, [1], "{params:?}");
-    }
-    let by_name = DiscogsSearchParams { text: text("a alpha"), ..Default::default() };
-    assert_eq!(found(&test, by_name).await, [2]);
-}
+finds!(a_search_finds_a_compilation_by_an_artist_on_one_of_its_tracks, text: "track artist delta", 1);
+finds!(a_search_finds_by_a_printed_artist_name, text: "a alpha", 2);
+finds!(a_search_finds_by_title, release_title: "friends", 1);
+finds!(a_search_finds_by_company_name, label: "pressing plant", 1);
+finds!(a_search_finds_by_label, label: "Label Records", 1);
+finds!(a_search_finds_by_catalog_number, catno: "LR001", 1);
+finds!(a_search_finds_by_barcode, barcode: "012345678905", 1);
 
 #[tokio::test]
 async fn a_result_states_what_the_dump_says_of_the_release() {

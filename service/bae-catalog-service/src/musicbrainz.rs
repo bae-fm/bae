@@ -54,10 +54,6 @@ pub(crate) struct Fields {
     barcode: Option<String>,
 }
 
-fn unsupported(why: impl Into<String>) -> Failure {
-    Failure::Unsupported(why.into())
-}
-
 /// The include values of a lookup, each one the service supports for it.
 fn includes<'a>(params: &'a Params, supported: &[&str]) -> Result<Vec<&'a str>, Failure> {
     let asked: Vec<&str> = params
@@ -65,7 +61,9 @@ fn includes<'a>(params: &'a Params, supported: &[&str]) -> Result<Vec<&'a str>, 
         .map(|value| value.split([' ', '+']).filter(|part| !part.is_empty()).collect())
         .unwrap_or_default();
     match asked.iter().find(|part| !supported.contains(part)) {
-        Some(part) => Err(unsupported(format!("inc={part} isn't supported here"))),
+        Some(part) => {
+            Err(Failure::unsupported(format!("The service doesn't support inc={part} here.")))
+        }
         None => Ok(asked),
     }
 }
@@ -74,17 +72,19 @@ fn lookup_params(query: &str, allowed: &[&str], repeated: &[&str]) -> Result<Par
     let params = Params::parse(query, allowed, repeated)?;
     match params.get("fmt") {
         None | Some("json") => Ok(params),
-        Some(_) => Err(unsupported("only JSON is answered")),
+        Some(_) => Err(Failure::unsupported("The service answers in JSON only: send fmt=json.")),
     }
 }
 
 fn mbid(id: &str) -> Result<[u8; 16], Failure> {
-    format::mbid_bytes(id).ok_or_else(|| unsupported("the id is no MBID"))
+    format::mbid_bytes(id).ok_or_else(|| Failure::unsupported("Send an MBID as the id."))
 }
 
 impl Question {
     pub(crate) fn parse(path: &str, query: &str) -> Result<Self, Failure> {
-        let path = path.strip_prefix("/ws/2/").ok_or_else(|| unsupported("unknown path"))?;
+        let path = path
+            .strip_prefix("/ws/2/")
+            .ok_or_else(|| Failure::unsupported("The service doesn't answer this path."))?;
         match path.split_once('/') {
             Some(("release", id)) => {
                 let params = lookup_params(query, &["inc", "fmt"], &[])?;
@@ -103,7 +103,7 @@ impl Question {
                     && id.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b));
                 match disc_id {
                     true => Ok(Self::Disc(id.to_string())),
-                    false => Err(unsupported("the id is no Disc ID")),
+                    false => Err(Failure::unsupported("Send a Disc ID as the id.")),
                 }
             }
             None if path == "url" => {
@@ -112,13 +112,14 @@ impl Question {
                 let asked = params
                     .all("resource")
                     .map(|address| {
-                        let page = DiscogsPage::parse(address)
-                            .ok_or_else(|| unsupported("only Discogs pages are looked up"))?;
+                        let page = DiscogsPage::parse(address).ok_or_else(|| {
+                            Failure::unsupported("The service looks up Discogs pages only.")
+                        })?;
                         Ok((address.to_string(), page))
                     })
                     .collect::<Result<Vec<_>, Failure>>()?;
                 if asked.is_empty() || asked.len() > MOST {
-                    return Err(unsupported("a URL lookup names 1 to 100 addresses"));
+                    return Err(Failure::unsupported("Name 1 to 100 addresses in a URL lookup."));
                 }
                 Ok(Self::Pages {
                     asked,
@@ -128,7 +129,9 @@ impl Question {
             }
             None if path == "release" => {
                 let params = lookup_params(query, &["query", "limit", "fmt"], &[])?;
-                let text = params.get("query").ok_or_else(|| unsupported("no query"))?;
+                let text = params.get("query").ok_or_else(|| {
+                    Failure::unsupported("Send the search in the query parameter.")
+                })?;
                 Ok(Self::Releases {
                     fields: Fields::parse(text)?,
                     limit: params.number("limit", SEARCH_PAGE, 1..=MOST)?,
@@ -136,14 +139,16 @@ impl Question {
             }
             None if path == "recording" => {
                 let params = lookup_params(query, &["query", "limit", "offset", "fmt"], &[])?;
-                let text = params.get("query").ok_or_else(|| unsupported("no query"))?;
+                let text = params.get("query").ok_or_else(|| {
+                    Failure::unsupported("Send the search in the query parameter.")
+                })?;
                 Ok(Self::Recordings {
                     isrcs: isrcs(text)?,
                     limit: params.number("limit", SEARCH_PAGE, 1..=MOST)?,
                     offset: params.number("offset", 0, 0..=usize::MAX)?,
                 })
             }
-            _ => Err(unsupported("unknown path")),
+            _ => Err(Failure::unsupported("The service doesn't answer this path.")),
         }
     }
 
@@ -212,15 +217,15 @@ async fn pages<H: Host>(
             DiscogsPage::Release(_) => (releases, "release"),
             DiscogsPage::Master(_) => (groups, "release_group"),
         };
-        let chunks = linked.chunks_exact(16);
-        if !chunks.remainder().is_empty() {
+        let (ids, rest) = linked.as_chunks::<16>();
+        if !rest.is_empty() {
             return Err(Damaged("a link's ids end early".into()).into());
         }
-        let relations: Vec<Value> = chunks
+        let relations: Vec<Value> = ids
+            .iter()
             .filter(|_| included)
-            .map(|bytes| {
-                let id: [u8; 16] = bytes.try_into().expect("a chunk of 16 bytes");
-                let id = format::mbid_text(&id);
+            .map(|id| {
+                let id = format::mbid_text(id);
                 json!({ "type": "discogs", "target-type": target, target: { "id": id } })
             })
             .collect();
@@ -313,14 +318,14 @@ fn isrcs(query: &str) -> Result<Vec<String>, Failure> {
     let codes = query
         .strip_prefix("isrc:(")
         .and_then(|rest| rest.strip_suffix(')'))
-        .ok_or_else(|| unsupported("a recording is searched by isrc:(...)"))?;
+        .ok_or_else(|| Failure::unsupported("Search a recording with isrc:(...)."))?;
     codes
         .split(" OR ")
         .map(|code| {
             let code = code.trim();
             match !code.is_empty() && code.bytes().all(|byte| byte.is_ascii_alphanumeric()) {
                 true => Ok(code.to_ascii_uppercase()),
-                false => Err(unsupported("an ISRC is letters and digits")),
+                false => Err(Failure::unsupported("Write each ISRC with letters and digits only.")),
             }
         })
         .collect()
@@ -334,8 +339,9 @@ impl Fields {
         let mut fields = Self::default();
         let mut rest = query.trim();
         loop {
-            let (name, value) =
-                rest.split_once(':').ok_or_else(|| unsupported("a clause names no field"))?;
+            let (name, value) = rest.split_once(':').ok_or_else(|| {
+                Failure::unsupported("Start each clause with a field and a colon.")
+            })?;
             let (repeated, after) = match name {
                 "artist" | "release" => {
                     let (words, after) = required_words(value)?;
@@ -359,28 +365,34 @@ impl Fields {
                     let plain = !barcode.is_empty()
                         && !barcode.contains([':', '"', '(', ')', '*', '?', '~']);
                     if !plain {
-                        return Err(unsupported("a barcode is one bare value"));
+                        return Err(Failure::unsupported(
+                            "Send the barcode as one value, with no quotes or operators.",
+                        ));
                     }
                     (fields.barcode.replace(barcode.to_string()).is_some(), after)
                 }
-                _ => return Err(unsupported(format!("the search field {name} isn't supported"))),
+                _ => {
+                    return Err(Failure::unsupported(format!(
+                        "The service doesn't support the search field {name}."
+                    )))
+                }
             };
             if repeated {
-                return Err(unsupported(format!("the search field {name} is repeated")));
+                return Err(Failure::unsupported(format!("Name the search field {name} once.")));
             }
             if after.is_empty() {
                 return Ok(fields);
             }
             rest = after
                 .strip_prefix(" AND ")
-                .ok_or_else(|| unsupported("clauses are joined by AND"))?;
+                .ok_or_else(|| Failure::unsupported("Join clauses with AND."))?;
         }
     }
 }
 
 /// A quoted phrase at the start of `text`, unescaped, and what follows it.
 fn quoted(text: &str) -> Result<(String, &str), Failure> {
-    let open = text.strip_prefix('"').ok_or_else(|| unsupported("a value is quoted"))?;
+    let open = text.strip_prefix('"').ok_or_else(|| Failure::unsupported("Quote the value."))?;
     let mut phrase = String::new();
     let mut chars = open.char_indices();
     while let Some((at, c)) = chars.next() {
@@ -390,20 +402,26 @@ fn quoted(text: &str) -> Result<(String, &str), Failure> {
             c => phrase.push(c),
         }
     }
-    Err(unsupported("a quoted value has no end"))
+    Err(Failure::unsupported("End the quoted value with a quotation mark."))
 }
 
 /// The words of `(+"a" +"b")` at the start of `text`, and what follows.
 fn required_words(text: &str) -> Result<(Vec<String>, &str), Failure> {
-    let mut rest = text.strip_prefix('(').ok_or_else(|| unsupported("words are in ()"))?;
+    let mut rest = text
+        .strip_prefix('(')
+        .ok_or_else(|| Failure::unsupported("Put the words in parentheses."))?;
     let mut words = Vec::new();
     loop {
-        rest = rest.strip_prefix('+').ok_or_else(|| unsupported("each word is required"))?;
+        rest = rest
+            .strip_prefix('+')
+            .ok_or_else(|| Failure::unsupported("Put + before each word."))?;
         let (word, after) = quoted(rest)?;
         words.push(word);
         if let Some(after) = after.strip_prefix(')') {
             return Ok((words, after));
         }
-        rest = after.strip_prefix(' ').ok_or_else(|| unsupported("words are apart by spaces"))?;
+        rest = after
+            .strip_prefix(' ')
+            .ok_or_else(|| Failure::unsupported("Separate the words with spaces."))?;
     }
 }

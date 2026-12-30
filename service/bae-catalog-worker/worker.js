@@ -3,8 +3,9 @@
 // This file reads the storage buckets, counts requests against the limit and
 // answers.
 //
-// The service keeps no record of who asked for what: it logs only what failed
-// in the service itself.
+// The service keeps no record of who asked for what: of a failure of its own it
+// keeps the failure's text alone. Cloudflare's logs of a Worker record each
+// request's address and headers, so they are off (wrangler.json).
 import module from "./bae_catalog_worker.wasm";
 
 // The module's instance, which keeps each catalog's indexes and the blocks read
@@ -19,6 +20,25 @@ function instance() {
   return current;
 }
 
+// Make no further request use this instance, and fail the ones it has.
+function drop(used) {
+  used.trapped = true;
+  if (current === used) {
+    current = null;
+  }
+}
+
+// Where the module panicked, or nothing when the trap left no such text.
+function panicked(used) {
+  try {
+    const at = used.exports.bae_panic();
+    const length = used.exports.bae_output_length();
+    return decoder.decode(new Uint8Array(used.exports.memory.buffer, at, length));
+  } catch {
+    return "";
+  }
+}
+
 // Call into the module, and drop an instance that traps.
 function call(used, name, ...args) {
   if (used.trapped) {
@@ -27,11 +47,8 @@ function call(used, name, ...args) {
   try {
     return used.exports[name](...args);
   } catch (error) {
-    used.trapped = true;
-    if (current === used) {
-      current = null;
-    }
-    throw error;
+    drop(used);
+    throw new Error(`${error} ${panicked(used)}`);
   }
 }
 
@@ -124,6 +141,8 @@ async function answer(env, request) {
       );
     }
     if (reading.size === 0) {
+      // The request stays in the module's memory, which goes with the instance.
+      drop(used);
       throw new Error("the module waits and wants no read");
     }
     const done = await Promise.race(reading.values());
@@ -135,23 +154,37 @@ async function answer(env, request) {
 
 const JSON_TYPE = { "content-type": "application/json; charset=utf-8" };
 
-export default {
-  async fetch(request, env) {
-    try {
-      const { response, body } = await answer(env, request);
-      if (response.fault !== null) {
-        console.error(response.fault);
-      }
-      return new Response(body, {
-        status: response.status,
-        headers: { ...JSON_TYPE, ...Object.fromEntries(response.headers) },
-      });
-    } catch (error) {
-      // A failure of the service is a 5xx with no rate zone, which bae reads as
-      // a server that fails.
-      console.error(String(error));
-      const failed = { error: "The service failed to answer.", message: "The service failed to answer." };
-      return new Response(JSON.stringify(failed), { status: 500, headers: JSON_TYPE });
+// Keep what failed in the service.
+function keep(env, fault) {
+  console.error(fault);
+  env.FAULTS.writeDataPoint({ blobs: [fault] });
+}
+
+async function respond(env, request) {
+  try {
+    const { response, body } = await answer(env, request);
+    if (response.fault !== null) {
+      keep(env, response.fault);
     }
+    return new Response(body, {
+      status: response.status,
+      headers: { ...JSON_TYPE, ...Object.fromEntries(response.headers) },
+    });
+  } catch (error) {
+    // A failure of the service is a 5xx with no rate zone, which bae reads as
+    // a server that fails.
+    keep(env, String(error));
+    const failed = { error: "The service failed to answer.", message: "The service failed to answer." };
+    return new Response(JSON.stringify(failed), { status: 500, headers: JSON_TYPE });
+  }
+}
+
+export default {
+  fetch(request, env, ctx) {
+    const response = respond(env, request);
+    // Cloudflare stops a request's work when its client leaves, which would
+    // leave the request in the module's memory: the work runs to its end.
+    ctx.waitUntil(response);
+    return response;
   },
 };

@@ -15,7 +15,6 @@ pub use bae_catalog_service::CatalogName;
 pub use dumps::Sources;
 pub use update::{update, Config, CopyOfData, Outcome, GRACE};
 
-use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use write::Version;
 
@@ -56,15 +55,6 @@ async fn run(command: &[String]) -> Result<String, UpdateError> {
         return Err(failed(format!("it ended with {}: {}", output.status, errors.trim())));
     }
     String::from_utf8(output.stdout).map_err(|error| failed(error.to_string()))
-}
-
-/// The bytes of a checksum as text.
-fn hex(bytes: &[u8]) -> String {
-    let mut text = String::with_capacity(bytes.len() * 2);
-    for byte in bytes {
-        write!(text, "{byte:02x}").expect("writing to a string succeeds");
-    }
-    text
 }
 
 /// Why a version couldn't be built.

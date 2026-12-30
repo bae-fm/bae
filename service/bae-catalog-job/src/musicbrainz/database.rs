@@ -3,10 +3,10 @@
 
 use super::rows::{rows, ById, Grouped, Strings, Text};
 use crate::BuildError;
+use bae_util::name_key::NameKeys;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-use unicode_normalization::char::is_combining_mark;
-use unicode_normalization::UnicodeNormalization;
+use std::sync::Arc;
 
 #[derive(Clone, Copy)]
 pub(super) struct Release {
@@ -181,30 +181,16 @@ impl<T: Send> Default for Grouped<T> {
     }
 }
 
-/// A key that orders names much as MusicBrainz's collation does: spaces,
-/// punctuation, numbers by their value, then letters, with case and accents
-/// counting last.
-pub(super) fn name_key(name: &str) -> (Vec<u32>, String) {
-    let mut key = Vec::new();
-    let mut letters =
-        name.nfkd().filter(|c| !is_combining_mark(*c)).flat_map(char::to_lowercase).peekable();
-    while let Some(c) = letters.next() {
-        if c.is_whitespace() {
-            key.push(0);
-        } else if let Some(mut number) = c.to_digit(10) {
-            while let Some(digit) = letters.peek().and_then(|c| c.to_digit(10)) {
-                number = number.saturating_mul(10).saturating_add(digit);
-                letters.next();
-            }
-            key.push(0x10000);
-            key.push(number);
-        } else if c.is_alphabetic() {
-            key.push(0x20000 + u32::from(c));
-        } else {
-            key.push(u32::from(c) & 0xffff);
-        }
-    }
-    (key, name.to_string())
+/// MusicBrainz's collation: ICU's root order, lowercase before uppercase and
+/// numbers by their value.
+fn collation() -> Arc<NameKeys> {
+    NameKeys::for_language("und-u-kf-lower-kn").expect("the collation's tag is valid")
+}
+
+/// A key that orders names as MusicBrainz does: by its collation, and names the
+/// collation holds equal by their bytes.
+fn name_key(collation: &NameKeys, name: &str) -> (Vec<u8>, String) {
+    (collation.key(name), name.to_string())
 }
 
 /// Each id's place in the order of its key; ids with equal keys share a place.
@@ -271,6 +257,9 @@ impl Database {
             self.groups.put(row.number(0)?, group);
             Ok(())
         })?;
+        for (_, release) in self.releases.iter() {
+            self.groups.named(release.group, "release group")?;
+        }
         self.load_events(tables)?;
 
         rows(tables, "label", |row| {
@@ -291,11 +280,13 @@ impl Database {
             Ok(())
         })?;
         // By catalog number and then the label's name, those lacking one last.
-        let (strings, labels) = (&self.strings, &self.labels);
+        let (strings, labels, collation) = (&self.strings, &self.labels, collation());
         self.labels_of_release = Grouped::new(of_release, |held| {
             let number = strings.get(held.catalog_number);
-            let name =
-                held.label.and_then(|id| labels.get(id)).map(|l| name_key(strings.get(l.name)));
+            let name = held
+                .label
+                .and_then(|id| labels.get(id))
+                .map(|l| name_key(&collation, strings.get(l.name)));
             (number.is_empty(), number.to_string(), name.is_none(), name)
         });
 
@@ -317,10 +308,12 @@ impl Database {
     fn load_events(&mut self, tables: &Path) -> Result<(), BuildError> {
         self.countries = Self::names(tables, "iso_3166_1")?;
         let areas = Self::names(tables, "area")?;
-        let area_key = |area: Option<u32>| area.and_then(|id| areas.get(id)).map(|n| name_key(n));
+        let collation = collation();
+        let area_key = |area: Option<u32>| {
+            area.and_then(|id| areas.get(id)).map(|name| name_key(&collation, name))
+        };
         let date = |row: &super::rows::Row, at: usize| -> Result<Option<Date>, BuildError> {
-            Ok(row
-                .optional(at)?
+            row.optional(at)?
                 .map(|year| (year, row.optional(at + 1), row.optional(at + 2)))
                 .map(|(year, month, day)| {
                     Ok::<_, BuildError>(Date {
@@ -329,7 +322,7 @@ impl Database {
                         day: day?.unwrap_or(UNKNOWN),
                     })
                 })
-                .transpose()?)
+                .transpose()
         };
         // The earliest date first, then the area's name; a dated event before
         // an undated one.
@@ -483,12 +476,11 @@ impl Database {
         })?;
         self.work_types = Self::names(tables, "work_type")?;
 
-        let strings = &self.strings;
-        let artist_places = places(
-            self.artists.iter().map(|(id, a)| (name_key(strings.get(a.sort_name)), id)).collect(),
-        );
-        let work_places =
-            places(self.works.iter().map(|(id, w)| (name_key(strings.get(w.name)), id)).collect());
+        let (strings, collation) = (&self.strings, collation());
+        let key = |text: Text| name_key(&collation, strings.get(text));
+        let artist_places =
+            places(self.artists.iter().map(|(id, a)| (key(a.sort_name), id)).collect());
+        let work_places = places(self.works.iter().map(|(id, w)| (key(w.name), id)).collect());
         let order = |targets: &ById<u32>, relation: &Relation| {
             (
                 link_places.get(relation.link).copied(),

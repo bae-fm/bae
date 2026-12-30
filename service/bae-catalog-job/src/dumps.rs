@@ -1,10 +1,11 @@
 //! Finds each catalog's newest dump and downloads it, checking its checksums.
 
-use crate::{files, hex, CatalogName, UpdateError};
+use crate::{files, CatalogName, UpdateError};
 use reqwest::Client;
 use sha2::{Digest, Sha256};
 use std::io::Write as _;
 use std::path::Path;
+use std::time::SystemTime;
 
 /// Where the dumps are published.
 pub struct Sources {
@@ -40,7 +41,7 @@ fn failed(what: impl std::fmt::Display) -> UpdateError {
 }
 
 /// Whether `id` can name a version: letters, digits and dashes.
-pub(crate) fn names_a_version(id: &str) -> bool {
+fn names_a_version(id: &str) -> bool {
     !id.is_empty() && id.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
 }
 
@@ -113,11 +114,12 @@ pub(crate) async fn newest(
     http: &Client,
     sources: &Sources,
     catalog: CatalogName,
+    now: SystemTime,
 ) -> Result<Dump, UpdateError> {
     match catalog {
         CatalogName::MusicBrainz => musicbrainz(http, &sources.musicbrainz).await,
         CatalogName::Discogs => {
-            let year = time::OffsetDateTime::now_utc().year();
+            let year = time::OffsetDateTime::from(now).year();
             discogs(http, &sources.discogs, year).await
         }
     }
@@ -144,7 +146,7 @@ impl Dump {
                 digest.update(&chunk);
                 out.write_all(&chunk).map_err(crate::BuildError::Write)?;
             }
-            let digest = hex(&digest.finalize());
+            let digest = hex::encode(digest.finalize());
             if digest != file.sha256 {
                 return Err(failed(format!(
                     "{} is {digest}, and its checksum is {}",

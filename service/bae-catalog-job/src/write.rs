@@ -4,7 +4,7 @@
 use crate::{files, BuildError};
 use bae_catalog_service::format::{
     self, Chunk, DocumentIndex, FieldStats, File, KeyIndex, Kind, Manifest, Posting, WordList,
-    CHUNK_POSTINGS, DOCUMENT_BLOCK, FORMAT, KEY_BLOCK, LONG_LIST,
+    CHUNK_POSTINGS, DOCUMENT_BLOCK, KEY_BLOCK, LONG_LIST,
 };
 use rayon::prelude::*;
 use std::collections::{BTreeMap, HashMap};
@@ -127,7 +127,7 @@ impl Version {
         self.files.insert(File::Keys.name().to_string(), writer.keys.written);
         self.files.insert(File::Lists.name().to_string(), writer.lists.written);
         self.put_index(File::Keys, &KeyIndex::encode(&writer.index))?;
-        let manifest = Manifest { format: FORMAT, piece: self.piece, files: self.files, fields };
+        let manifest = Manifest { piece: self.piece, files: self.files, fields };
         let manifest = serde_json::to_vec(&manifest).map_err(BuildError::Json)?;
         files::write(&self.directory.join("manifest.json"), &manifest)
     }
@@ -222,12 +222,14 @@ impl Words {
     }
 }
 
+/// A key and one of the fixed-size parts of its value.
+type Part = (Box<[u8]>, Box<[u8]>);
+
 /// The keys of one kind, as they are gathered.
 enum Entries {
     /// A key and one of the numbers its value holds.
     Numbers(Vec<(Box<[u8]>, u32)>),
-    /// A key and one of the fixed-size parts of its value.
-    Values(Vec<(Box<[u8]>, Box<[u8]>)>),
+    Values(Vec<Part>),
     Words(Words),
 }
 
@@ -327,11 +329,7 @@ impl KeyWriter {
         Ok(())
     }
 
-    fn values(
-        &mut self,
-        kind: Kind,
-        mut entries: Vec<(Box<[u8]>, Box<[u8]>)>,
-    ) -> Result<(), BuildError> {
+    fn values(&mut self, kind: Kind, mut entries: Vec<Part>) -> Result<(), BuildError> {
         entries.par_sort_unstable();
         entries.dedup();
         for group in entries.chunk_by(|a, b| a.0 == b.0) {

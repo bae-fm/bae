@@ -1415,6 +1415,7 @@ dependencies = [
  "coven",
  "flate2",
  "futures-util",
+ "hex",
  "md-5 0.10.6",
  "memchr",
  "quick-xml 0.43.0",
@@ -1424,13 +1425,11 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "tar",
- "tempfile",
  "thiserror 2.0.21",
  "time",
  "tokio",
  "tracing",
  "tracing-subscriber",
- "unicode-normalization",
  "zstd",
 ]
 

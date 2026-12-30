@@ -13,10 +13,12 @@ worker_module(
     library = "//service/bae-catalog-worker:bae_catalog_worker_shared",
 )
 
-# The update job as the release installs it.
+# The update job as the release installs it. `manual` keeps CI's `//...` from
+# building the optimized job, as the apps' local releases are kept from it.
 local_program(
     name = "job",
     program = "//service/bae-catalog-job:catalog-job",
+    tags = ["manual"],
 )
 
 # Releases the catalog service from the source it is run from: deploys the
@@ -43,4 +45,5 @@ mac_app_sh_binary(
         "//service/bae-catalog-worker:worker.js",
         "//service/bae-catalog-worker:wrangler.json",
     ],
+    tags = ["manual"],
 )

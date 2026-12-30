@@ -78,8 +78,8 @@ _mac_app_sh_binary = rule(
     parent = sh_binary,
 )
 
-def mac_app_sh_binary(name, **kwargs):
-    _mac_app_sh_binary(name = name, tags = ["person-app"], **kwargs)
+def mac_app_sh_binary(name, tags = [], **kwargs):
+    _mac_app_sh_binary(name = name, tags = ["person-app"] + tags, **kwargs)
 
 # The test program of a rust_test.
 def _program(target):

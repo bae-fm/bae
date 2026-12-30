@@ -986,6 +986,19 @@ task_types = [
     # A picture's original, opened for one cut of its tiles or one read to
     # its end, with the place of a budget it holds while it is open.
     "bae_pictures::origin::HeldOrigin",
+    # One request's reads of a version of the catalog service's data.
+    "bae_catalog_service::catalog::Reader",
+    # One request that the catalog service's Worker module answers, its reads of
+    # storage and each read's wait.
+    "bae_catalog_worker::Running",
+    "bae_catalog_worker::WorkerHost",
+    "bae_catalog_worker::Answer",
+    # What one update of the catalog service's data builds: the text of one dump
+    # file as it is decompressed, Cloudflare's storage as the update calls it,
+    # and the update itself.
+    "bae_catalog_job::decompress::Decompressed",
+    "bae_catalog_job::storage::Buckets",
+    "bae_catalog_job::update::Job",
     # A client asking Discogs with the library's stored key, for one call.
     "bae_catalogs::discogs::client::DiscogsClient",
     # The guard that cancels one call the app may stop when the call's future
@@ -2445,9 +2458,14 @@ task_types = [
 # process reads the one value.
 "core/bae-app-base/src/schema.rs" = ["SCHEMA"]
 
+# What the catalog service keeps between requests, and the requests being
+# answered, which the Worker's process shares.
+"service/bae-catalog-worker/src/lib.rs" = ["SERVICE", "RUNNING"]
+
 # An owner's constructor, clone or inner struct builds the owner, and the
 # parts it holds that nothing else shares; a static holds what the process
 # shares. Each row is the owner's own construction.
+"service/bae-catalog-service/src/serve.rs" = ["Service::new"]
 "bae-bridge/src/app_services.rs" = ["AppServices::new"]
 "bae-bridge/albums/src/app_services.rs" = ["AlbumsServices::new"]
 "bae-bridge/import/src/app_services.rs" = [

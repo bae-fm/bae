@@ -2,10 +2,11 @@
 
 mod common;
 
-use bae_catalog_job::{CatalogName, Outcome, GRACE};
-use common::{mbid, Kind, MusicBrainzData, Test, COPY, PRIMARY};
+use bae_catalog_job::{CatalogName, Outcome, UpdateError, GRACE};
+use common::{mbid, Kind, MusicBrainzData, PointerFault, Test, COPY, PRIMARY};
+use coven::Clock as _;
 use std::sync::atomic::Ordering;
-use std::sync::Mutex;
+use std::time::Duration;
 
 const RELEASE: &str = r#"<release id="1"><artists><artist><id>1</id><name>Artist</name></artist></artists><title>Discogs Title</title><released>2000</released></release>"#;
 
@@ -34,36 +35,59 @@ fn pointer(test: &Test, catalog: &str) -> Vec<u8> {
     test.cloud.objects.lock().unwrap()[&key].clone()
 }
 
-#[tokio::test]
-async fn an_update_switches_a_running_worker_to_a_whole_new_version() {
+fn keys_of_both_copies(test: &Test) -> Vec<String> {
+    test.keys(PRIMARY, "").into_iter().chain(test.keys(COPY, "")).collect()
+}
+
+/// A service on the version `First`, and a newer dump `Second` published.
+async fn with_a_newer_dump() -> Test {
     let test = Test::start().await;
     test.publish_musicbrainz(&edition("First")).await;
+    test.musicbrainz_dump("20260201-000000", &edition("Second"));
+    test
+}
+
+/// What a job killed while it uploaded leaves.
+fn leave_an_upload(test: &Test) {
+    let left = (COPY.to_string(), "v1/musicbrainz/20251231-at-1/documents.0".to_string());
+    test.cloud.objects.lock().unwrap().insert(left, b"part".to_vec());
+}
+
+#[expect(clippy::disallowed_methods, reason = "the job's work folder, which no library holds")]
+fn exists(path: &std::path::Path) -> bool {
+    path.exists()
+}
+
+fn both(value: &str) -> (String, String) {
+    (value.to_string(), value.to_string())
+}
+
+#[tokio::test]
+async fn an_update_switches_a_running_worker_to_a_whole_new_version() {
+    let test = with_a_newer_dump().await;
     test.publish_discogs("", RELEASE).await;
     // The Worker has read the first version's pointer and indexes.
-    assert_eq!(title_and_artist(&test).await, ("First".into(), "First".into()));
+    assert_eq!(title_and_artist(&test).await, both("First"));
     let discogs = pointer(&test, "discogs");
 
-    let second = test.dump_folder("20260201-000000");
-    edition("Second").write(&second);
-    let while_waiting = Mutex::new(Vec::new());
     // The job waits before it removes the version it switched from. A request
     // during the wait is answered from the version its pointer named.
-    let outcome = test
-        .update_waiting(CatalogName::MusicBrainz, &second, |time| {
-            let (test, seen) = (&test, &while_waiting);
-            async move {
-                assert!(time <= GRACE);
-                seen.lock().unwrap().push(title_and_artist(test).await);
-                // The Worker's pointer is old after the wait.
-                test.cloud.now_ms.fetch_add(time.as_millis() as u64, Ordering::SeqCst);
-            }
-        })
-        .await
-        .unwrap();
+    test.job_clock.hold_waits();
+    let begun = test.cloud.time.sleeps_begun();
+    let update = test.update(CatalogName::MusicBrainz);
+    tokio::pin!(update);
+    let (_, end) = tokio::select! {
+        waiting = test.cloud.time.sleep_begun_after(begun) => waiting,
+        outcome = &mut update => panic!("the update ended without a wait: {outcome:?}"),
+    };
+    assert_eq!(title_and_artist(&test).await, both("First"));
+    // The Worker's pointer is old after the wait.
+    test.cloud.time.advance(end - test.cloud.time.elapsed());
+    let outcome = update.await.unwrap();
 
     assert!(matches!(outcome, Outcome::Switched(version) if version.starts_with("20260201")));
-    assert_eq!(*while_waiting.lock().unwrap(), [("First".to_string(), "First".to_string())]);
-    assert_eq!(title_and_artist(&test).await, ("Second".into(), "Second".into()));
+    assert_eq!(test.job_clock.waited(), [GRACE]);
+    assert_eq!(title_and_artist(&test).await, both("Second"));
     assert_eq!(pointer(&test, "discogs"), discogs);
     let (status, _, _) = test.ask("/releases/1").await;
     assert_eq!(status, 200);
@@ -76,39 +100,148 @@ async fn an_update_switches_a_running_worker_to_a_whole_new_version() {
 }
 
 #[tokio::test]
-async fn a_failed_update_leaves_the_service_as_it_was_and_is_reported_once() {
-    let mut test = Test::start().await;
+async fn the_dump_the_service_is_on_is_not_built_again() {
+    let test = Test::start().await;
     test.publish_musicbrainz(&edition("First")).await;
-    let before: Vec<String> =
-        test.keys(PRIMARY, "").into_iter().chain(test.keys(COPY, "")).collect();
+    let before = test.objects();
+
+    assert_eq!(test.update(CatalogName::MusicBrainz).await.unwrap(), Outcome::UpToDate);
+    assert_eq!(test.objects(), before);
+}
+
+#[tokio::test]
+async fn each_failed_update_leaves_the_service_as_it_was_and_is_reported() {
+    let mut test = with_a_newer_dump().await;
+    let before = keys_of_both_copies(&test);
     // The new version lacks a release the job looks up.
     test.config.known.insert("musicbrainz".to_string(), vec![mbid(Kind::Release, 2)]);
-    let second = test.dump_folder("20260201-000000");
-    edition("Second").write(&second);
 
     for _ in 0..2 {
-        assert!(test.update(CatalogName::MusicBrainz, &second).await.is_err());
+        assert!(test.update(CatalogName::MusicBrainz).await.is_err());
     }
 
-    let after: Vec<String> =
-        test.keys(PRIMARY, "").into_iter().chain(test.keys(COPY, "")).collect();
-    assert_eq!(after, before);
-    assert_eq!(title_and_artist(&test).await, ("First".into(), "First".into()));
-    assert_eq!(test.reports().matches("--title").count(), 1, "{}", test.reports());
-    assert!(!test.config.work.join("musicbrainz").exists());
+    assert_eq!(keys_of_both_copies(&test), before);
+    assert_eq!(title_and_artist(&test).await, both("First"));
+    let reports = test.reports();
+    assert_eq!(reports.matches("--title").count(), 2, "{reports}");
+    assert!(reports.contains("MusicBrainz data failed. The service stays on"), "{reports}");
+    assert!(!exists(&test.config.work.join("musicbrainz")));
+}
+
+#[tokio::test]
+async fn a_download_that_differs_from_its_checksum_fails_the_update() {
+    let test = with_a_newer_dump().await;
+    let before = keys_of_both_copies(&test);
+    test.damage_dump("musicbrainz/20260201-000000/mbdump.tar.bz2");
+
+    let failed = test.update(CatalogName::MusicBrainz).await;
+
+    assert!(matches!(failed, Err(UpdateError::Download(_))), "{failed:?}");
+    assert_eq!(keys_of_both_copies(&test), before);
+}
+
+#[tokio::test]
+async fn a_pointer_that_was_stored_although_its_write_failed_is_a_switch() {
+    let test = with_a_newer_dump().await;
+    *test.cloud.pointer_fault.lock().unwrap() = Some(PointerFault::AnswerLost);
+
+    let outcome = test.update(CatalogName::MusicBrainz).await.unwrap();
+
+    assert!(matches!(outcome, Outcome::Switched(_)));
+    assert_eq!(title_and_artist(&test).await, both("Second"));
+    assert_eq!(test.reports(), "");
+}
+
+#[tokio::test]
+async fn a_pointer_that_was_not_stored_leaves_the_version_before() {
+    let test = with_a_newer_dump().await;
+    let before = keys_of_both_copies(&test);
+    *test.cloud.pointer_fault.lock().unwrap() = Some(PointerFault::NotStored);
+
+    assert!(test.update(CatalogName::MusicBrainz).await.is_err());
+
+    assert_eq!(keys_of_both_copies(&test), before);
+    assert_eq!(title_and_artist(&test).await, both("First"));
+}
+
+#[tokio::test]
+async fn the_upload_stays_when_the_pointer_cannot_be_read_after_its_write_failed() {
+    let test = with_a_newer_dump().await;
+    *test.cloud.pointer_fault.lock().unwrap() = Some(PointerFault::AnswerLostThenUnreadable);
+
+    assert!(test.update(CatalogName::MusicBrainz).await.is_err());
+
+    assert_eq!(title_and_artist(&test).await, both("Second"));
+    let reports = test.reports();
+    assert!(reports.contains("couldn't read which version"), "{reports}");
+}
+
+#[tokio::test]
+async fn a_failure_after_the_switch_is_reported_as_one() {
+    let test = with_a_newer_dump().await;
+    test.cloud.removals_fail.store(true, Ordering::SeqCst);
+
+    assert!(test.update(CatalogName::MusicBrainz).await.is_err());
+
+    assert_eq!(title_and_artist(&test).await, both("Second"));
+    let reports = test.reports();
+    assert!(reports.contains("The service is on the new version"), "{reports}");
 }
 
 #[tokio::test]
 async fn a_run_after_one_that_was_killed_removes_what_it_left() {
-    let test = Test::start().await;
-    test.publish_musicbrainz(&edition("First")).await;
-    // What a job killed while it uploaded leaves.
-    let left = (COPY.to_string(), "v1/musicbrainz/20251231-at-1/documents.0".to_string());
-    test.cloud.objects.lock().unwrap().insert(left, b"part".to_vec());
+    let test = with_a_newer_dump().await;
+    leave_an_upload(&test);
 
-    let second = test.dump_folder("20260201-000000");
-    edition("Second").write(&second);
-    test.update(CatalogName::MusicBrainz, &second).await.unwrap();
+    test.update(CatalogName::MusicBrainz).await.unwrap();
 
     assert_eq!(test.keys(COPY, "v1/musicbrainz/20251231"), Vec::<String>::new());
+}
+
+#[tokio::test]
+async fn a_removal_waits_out_the_rest_of_the_time_since_the_switch() {
+    let test = Test::start().await;
+    test.publish_musicbrainz(&edition("First")).await;
+    leave_an_upload(&test);
+    test.cloud.time.advance(Duration::from_secs(30));
+
+    test.update(CatalogName::MusicBrainz).await.unwrap();
+
+    assert_eq!(test.job_clock.waited(), [GRACE - Duration::from_secs(30)]);
+}
+
+#[tokio::test]
+async fn a_removal_long_after_the_switch_does_not_wait() {
+    let test = Test::start().await;
+    test.publish_musicbrainz(&edition("First")).await;
+    leave_an_upload(&test);
+    test.cloud.time.advance(GRACE);
+
+    test.update(CatalogName::MusicBrainz).await.unwrap();
+
+    assert_eq!(test.job_clock.waited(), Vec::<Duration>::new());
+    assert_eq!(test.keys(COPY, "v1/musicbrainz/20251231"), Vec::<String>::new());
+}
+
+#[tokio::test]
+async fn another_formats_objects_stay_until_the_current_format_is_published() {
+    let mut test = Test::start().await;
+    let other = [
+        (PRIMARY.to_string(), "v0/musicbrainz/current".to_string()),
+        (COPY.to_string(), "v0/musicbrainz/1/documents.0".to_string()),
+    ];
+    let discogs = (PRIMARY.to_string(), "v0/discogs/current".to_string());
+    for key in other.iter().chain([&discogs]) {
+        test.cloud.objects.lock().unwrap().insert(key.clone(), b"old".to_vec());
+    }
+    test.musicbrainz_dump("20260101-000000", &edition("First"));
+    let known = test.config.known.insert("musicbrainz".to_string(), vec![mbid(Kind::Release, 2)]);
+    assert!(test.update(CatalogName::MusicBrainz).await.is_err());
+    assert!(other.iter().all(|key| test.objects().contains_key(key)));
+
+    test.config.known.insert("musicbrainz".to_string(), known.unwrap());
+    test.update(CatalogName::MusicBrainz).await.unwrap();
+
+    assert!(other.iter().all(|key| !test.objects().contains_key(key)));
+    assert!(test.objects().contains_key(&discogs));
 }

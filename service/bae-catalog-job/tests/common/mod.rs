@@ -1,7 +1,7 @@
 //! A made-up Cloudflare for the job's tests: buckets behind the calls the job
-//! makes, and the service answering from them. The job builds, uploads and
-//! switches versions as it does against Cloudflare, and bae's own clients ask
-//! the service.
+//! makes, and the service answering from them. It publishes made-up dumps too.
+//! The job downloads, builds, uploads and switches versions as it does against
+//! the real ones, and bae's own clients ask the service.
 
 #![expect(dead_code, reason = "each test file uses the parts it needs")]
 
@@ -20,23 +20,46 @@ use bae_catalog_service::serve::{Bucket, Host, Read, ReadError, Request, Service
 use bae_catalogs::discogs::client::{Discogs, DiscogsClient};
 use bae_catalogs::musicbrainz::MusicBrainz;
 use bae_util::http::Http;
+use bae_util::test_files::TestFolder;
+use coven::Clock as _;
 use serde_json::json;
+use sha2::{Digest as _, Sha256};
 use std::collections::{BTreeMap, HashMap};
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, UNIX_EPOCH};
 
 /// The buckets of the two copies.
 pub(crate) const PRIMARY: &str = "data";
 pub(crate) const COPY: &str = "data-weur";
 
-#[derive(Default)]
+/// The buckets' objects, by bucket and key.
+pub(crate) type Objects = BTreeMap<(String, String), Vec<u8>>;
+
+/// How the next write of a catalog's pointer fails.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PointerFault {
+    /// The pointer is stored, and the answer says it failed.
+    AnswerLost,
+    /// The pointer is stored, the answer says it failed, and each later read of
+    /// a pointer through the API fails.
+    AnswerLostThenUnreadable,
+    /// The pointer isn't stored.
+    NotStored,
+}
+
 pub(crate) struct Cloud {
-    pub(crate) objects: Mutex<BTreeMap<(String, String), Vec<u8>>>,
+    pub(crate) objects: Mutex<Objects>,
+    /// What the catalogs publish, by path.
+    dumps: Mutex<BTreeMap<String, Vec<u8>>>,
     /// The Worker: what it keeps lasts from request to request.
     pub(crate) service: Service,
-    pub(crate) now_ms: AtomicU64,
+    /// The time the job and the Worker read.
+    pub(crate) time: Arc<coven::FixedClock>,
+    pub(crate) pointer_fault: Mutex<Option<PointerFault>>,
+    pointer_unreadable: AtomicBool,
+    /// Whether each removal of an object fails.
+    pub(crate) removals_fail: AtomicBool,
     /// How many of each catalog's next requests are over the limit.
     pub(crate) over_limit: Mutex<HashMap<CatalogName, u32>>,
     /// The bucket each request's data was read from.
@@ -80,7 +103,7 @@ impl Host for Served<'_> {
     }
 
     fn now_ms(&self) -> u64 {
-        self.cloud.now_ms.load(Ordering::SeqCst)
+        self.cloud.time.now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64
     }
 }
 
@@ -135,20 +158,34 @@ async fn object(
     UrlPath((_, bucket, key)): UrlPath<(String, String, String)>,
     body: Bytes,
 ) -> Response {
+    let pointer = key.ends_with("/current");
     let mut objects = cloud.objects.lock().unwrap();
     let at = (bucket, key);
     let ok = |result| axum::Json(json!({ "success": true, "result": result })).into_response();
+    let failed = || {
+        (StatusCode::INTERNAL_SERVER_ERROR, axum::Json(json!({ "success": false }))).into_response()
+    };
     match method {
         Method::PUT => {
-            let digest = <md5::Md5 as md5::Digest>::digest(&body);
-            let etag: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
-            objects.insert(at, body.to_vec());
-            ok(json!({ "etag": etag }))
+            let etag = hex::encode(<md5::Md5 as md5::Digest>::digest(&body));
+            let fault = pointer.then(|| cloud.pointer_fault.lock().unwrap().take()).flatten();
+            if fault != Some(PointerFault::NotStored) {
+                objects.insert(at, body.to_vec());
+            }
+            if fault == Some(PointerFault::AnswerLostThenUnreadable) {
+                cloud.pointer_unreadable.store(true, Ordering::SeqCst);
+            }
+            match fault {
+                Some(_) => failed(),
+                None => ok(json!({ "etag": etag })),
+            }
         }
+        Method::GET if pointer && cloud.pointer_unreadable.load(Ordering::SeqCst) => failed(),
         Method::GET => match objects.get(&at) {
             Some(bytes) => bytes.clone().into_response(),
             None => StatusCode::NOT_FOUND.into_response(),
         },
+        Method::DELETE if cloud.removals_fail.load(Ordering::SeqCst) => failed(),
         Method::DELETE => {
             objects.remove(&at);
             ok(json!({}))
@@ -157,21 +194,65 @@ async fn object(
     }
 }
 
+/// A file of MusicBrainz's full exports.
+async fn musicbrainz_file(
+    State(cloud): State<Arc<Cloud>>,
+    UrlPath(path): UrlPath<String>,
+) -> Response {
+    match cloud.dumps.lock().unwrap().get(&format!("musicbrainz/{path}")) {
+        Some(bytes) => bytes.clone().into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+/// Discogs' listing of a year's files, or one of the files.
+async fn discogs_files(
+    State(cloud): State<Arc<Cloud>>,
+    Query(query): Query<HashMap<String, String>>,
+) -> Response {
+    let dumps = cloud.dumps.lock().unwrap();
+    if let Some(prefix) = query.get("prefix") {
+        let prefix = format!("discogs/{prefix}");
+        let names: Vec<&str> = dumps.keys().filter_map(|path| path.strip_prefix(&prefix)).collect();
+        return names.join("\n").into_response();
+    }
+    match dumps.get(&format!("discogs/{}", query["download"])) {
+        Some(bytes) => bytes.clone().into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
 /// A made-up Cloudflare that is listening, and the job's settings for it.
 pub(crate) struct Test {
     pub(crate) cloud: Arc<Cloud>,
     pub(crate) origin: String,
-    pub(crate) folder: tempfile::TempDir,
+    pub(crate) folder: TestFolder,
     pub(crate) config: Config,
+    /// The job's clock over the cloud's time, which records each wait and
+    /// passes it unless the test holds it.
+    pub(crate) job_clock: Arc<coven::PollingClock>,
 }
 
 impl Test {
     pub(crate) async fn start() -> Self {
-        let cloud = Arc::new(Cloud::default());
+        let now = UNIX_EPOCH + Duration::from_secs(1_782_000_000);
+        let cloud = Arc::new(Cloud {
+            objects: Mutex::default(),
+            dumps: Mutex::default(),
+            service: Service::new(),
+            time: Arc::new(coven::FixedClock::new(now)),
+            pointer_fault: Mutex::default(),
+            pointer_unreadable: AtomicBool::new(false),
+            removals_fail: AtomicBool::new(false),
+            over_limit: Mutex::default(),
+            read_from: Mutex::default(),
+        });
         let api = "/api/accounts/{account}/r2/buckets/{bucket}/objects";
         let router = Router::new()
             .route(api, get(list))
             .route(&format!("{api}/{{*key}}"), axum::routing::any(object))
+            .route("/dumps/musicbrainz/{*path}", get(musicbrainz_file))
+            .route("/dumps/discogs/", get(discogs_files))
             .fallback(serve)
             .with_state(Arc::clone(&cloud));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -179,9 +260,10 @@ impl Test {
         bae_util::test_spawn::task(async move {
             axum::serve(listener, router).await.unwrap();
         });
-        let folder = tempfile::tempdir().unwrap();
-        let report =
-            format!("printf '%s\\n' \"$@\" >> '{}'", folder.path().join("reports").display());
+        let folder = TestFolder::new();
+        // The reports are appended to a file that starts empty.
+        let reports = folder.write("reports", "");
+        let report = format!("printf '%s\\n' \"$@\" >> '{}'", reports.display());
         let config = Config {
             api: format!("{origin}/api"),
             account: "an-account".to_string(),
@@ -198,52 +280,72 @@ impl Test {
                 ("discogs".to_string(), vec!["1".to_string()]),
             ]),
         };
-        Self { cloud, origin, folder, config }
+        let job_clock = Arc::new(coven::PollingClock::new(Arc::clone(&cloud.time)));
+        Self { cloud, origin, folder, config, job_clock }
     }
 
-    /// Update `catalog` from the dump in `dump`, with `wait` doing each wait.
-    pub(crate) async fn update_waiting<Wait, Waited>(
-        &self,
-        catalog: CatalogName,
-        dump: &Path,
-        wait: Wait,
-    ) -> Result<Outcome, UpdateError>
-    where
-        Wait: Fn(Duration) -> Waited,
-        Waited: std::future::Future<Output = ()>,
-    {
-        let sources = Sources::published();
-        bae_catalog_job::update(catalog, &self.config, &sources, Some(dump), wait).await
+    /// A made-up Cloudflare whose buckets start with `objects`.
+    pub(crate) async fn over(objects: &Objects) -> Self {
+        let test = Self::start().await;
+        *test.cloud.objects.lock().unwrap() = objects.clone();
+        test
     }
 
-    /// Update `catalog` from the dump in `dump`, with no time passing.
-    pub(crate) async fn update(
-        &self,
-        catalog: CatalogName,
-        dump: &Path,
-    ) -> Result<Outcome, UpdateError> {
-        self.update_waiting(catalog, dump, |_| std::future::ready(())).await
+    pub(crate) fn objects(&self) -> Objects {
+        self.cloud.objects.lock().unwrap().clone()
     }
 
-    /// A folder for a dump named `name`.
-    pub(crate) fn dump_folder(&self, name: &str) -> PathBuf {
-        let folder = self.folder.path().join(name);
-        std::fs::create_dir_all(&folder).unwrap();
-        folder
+    /// Publish `data` as MusicBrainz's dump `id`, which is then its newest.
+    pub(crate) fn musicbrainz_dump(&self, id: &str, data: &MusicBrainzData) {
+        let archive = data.archive();
+        let sums = format!("{} *mbdump.tar.bz2\n", hex::encode(Sha256::digest(&archive)));
+        let mut dumps = self.cloud.dumps.lock().unwrap();
+        dumps.insert("musicbrainz/LATEST".to_string(), format!("{id}\n").into_bytes());
+        dumps.insert(format!("musicbrainz/{id}/SHA256SUMS"), sums.into_bytes());
+        dumps.insert(format!("musicbrainz/{id}/mbdump.tar.bz2"), archive);
     }
 
-    /// Publish `releases` as MusicBrainz's data.
+    /// Publish `masters` and `releases` as Discogs' dump `id`, which starts
+    /// with its year.
+    pub(crate) fn discogs_dump(&self, id: &str, masters: &str, releases: &str) {
+        let folder = format!("discogs/data/{}", &id[..4]);
+        let mut dumps = self.cloud.dumps.lock().unwrap();
+        let mut sums = String::new();
+        for (kind, elements) in [("masters", masters), ("releases", releases)] {
+            let name = format!("discogs_{id}_{kind}.xml.gz");
+            let file = discogs_file(kind, elements);
+            sums += &format!("{} *{name}\n", hex::encode(Sha256::digest(&file)));
+            dumps.insert(format!("{folder}/{name}"), file);
+        }
+        dumps.insert(format!("{folder}/discogs_{id}_CHECKSUM.txt"), sums.into_bytes());
+    }
+
+    /// Change the bytes of a published file, so that it differs from its
+    /// checksum.
+    pub(crate) fn damage_dump(&self, path: &str) {
+        self.cloud.dumps.lock().unwrap().get_mut(path).expect("a published file").push(0);
+    }
+
+    /// Update `catalog` from the newest published dump.
+    pub(crate) async fn update(&self, catalog: CatalogName) -> Result<Outcome, UpdateError> {
+        let sources = Sources {
+            musicbrainz: format!("{}/dumps/musicbrainz", self.origin),
+            discogs: format!("{}/dumps/discogs", self.origin),
+        };
+        bae_catalog_job::update(catalog, &self.config, &sources, self.job_clock.clone()).await
+    }
+
+    /// Publish `releases` as MusicBrainz's data, and update the service to it.
     pub(crate) async fn publish_musicbrainz(&self, releases: &MusicBrainzData) {
-        let folder = self.dump_folder("20260101-000000");
-        releases.write(&folder);
-        self.update(CatalogName::MusicBrainz, &folder).await.unwrap();
+        self.musicbrainz_dump("20260101-000000", releases);
+        self.update(CatalogName::MusicBrainz).await.unwrap();
     }
 
-    /// Publish `releases` and `masters` as Discogs' data.
+    /// Publish `releases` and `masters` as Discogs' data, and update the
+    /// service to it.
     pub(crate) async fn publish_discogs(&self, masters: &str, releases: &str) {
-        let folder = self.dump_folder("20260101");
-        write_discogs(&folder, masters, releases);
-        self.update(CatalogName::Discogs, &folder).await.unwrap();
+        self.discogs_dump("20260101", masters, releases);
+        self.update(CatalogName::Discogs).await.unwrap();
     }
 
     /// The clients' transport to the service, and the clock their waits pass
@@ -278,7 +380,7 @@ impl Test {
     }
 
     pub(crate) fn reports(&self) -> String {
-        std::fs::read_to_string(self.folder.path().join("reports")).unwrap_or_default()
+        self.folder.read_text("reports")
     }
 
     /// The keys a bucket has that start with `prefix`.

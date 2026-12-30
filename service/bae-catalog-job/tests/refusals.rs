@@ -8,9 +8,10 @@ use bae_catalogs::discogs::client::Discogs;
 use bae_catalogs::discogs::client::DiscogsClient;
 use bae_catalogs::musicbrainz::{MusicBrainz, MusicBrainzError};
 use bae_catalogs::rate_limiter::CallClass;
-use common::{mbid, Kind, MusicBrainzData, Test};
+use common::{mbid, Kind, MusicBrainzData, Objects, Test};
 use std::sync::Arc;
 use std::time::Duration;
+use tokio::sync::OnceCell;
 
 const RELEASE: &str = r#"<release id="1"><artists><artist><id>1</id><name>Artist</name></artist></artists><title>Title</title><released>2000</released></release>"#;
 
@@ -22,11 +23,17 @@ fn one_release() -> MusicBrainzData {
     data
 }
 
+/// The data, published once for this file's tests.
+static PUBLISHED: OnceCell<Objects> = OnceCell::const_new();
+
 async fn published() -> Test {
-    let test = Test::start().await;
-    test.publish_musicbrainz(&one_release()).await;
-    test.publish_discogs("", RELEASE).await;
-    test
+    let objects = PUBLISHED.get_or_init(|| async {
+        let test = Test::start().await;
+        test.publish_musicbrainz(&one_release()).await;
+        test.publish_discogs("", RELEASE).await;
+        test.objects()
+    });
+    Test::over(objects.await).await
 }
 
 #[tokio::test]
@@ -39,50 +46,59 @@ async fn what_the_data_lacks_is_not_found() {
     assert!(matches!(missing, Err(MusicBrainzError::NotFound(_))), "{missing:?}");
 }
 
-#[tokio::test]
-async fn what_the_service_does_not_support_is_a_bad_request() {
+/// A test for each request the service doesn't support: it gets a 400.
+macro_rules! refuses {
+    ($($test:ident: $path:expr,)*) => {$(
+        #[tokio::test]
+        async fn $test() {
+            let (status, _, body) = published().await.ask($path).await;
+            assert_eq!(status, 400, "{body}");
+        }
+    )*};
+}
+
+refuses! {
+    a_page_of_an_artist_is_refused: "/ws/2/artist/00000003-0000-4000-8000-000000000001",
+    a_search_field_the_service_lacks_is_refused: "/ws/2/release?query=date%3A1999",
+    clauses_joined_by_or_are_refused: "/ws/2/release?query=label%3A%22a%22%20OR%20label%3A%22b%22",
+    a_browse_is_refused: "/ws/2/release?barcode=1",
+    a_recording_search_but_by_isrc_is_refused: "/ws/2/recording?query=artist%3Aa",
+    an_include_the_service_lacks_is_refused:
+        "/ws/2/release/00000001-0000-4000-8000-000000000001?inc=ratings",
+    xml_is_refused: "/ws/2/release/00000001-0000-4000-8000-000000000001?fmt=xml",
+    a_page_outside_discogs_is_refused: "/ws/2/url?resource=https%3A%2F%2Fexample.com%2F",
+    a_discogs_path_the_service_lacks_is_refused: "/artists/1",
+    a_search_by_year_is_refused: "/database/search?type=release&year=1999&q=a",
+    a_search_of_artists_is_refused: "/database/search?type=artist&q=a",
+    a_search_that_names_no_field_is_refused: "/database/search?type=release",
+    a_parameter_the_service_lacks_is_refused: "/releases/1?curr_abbr=USD",
+}
+
+/// Remove the first piece of `catalog`'s documents, and ask `path`, which reads
+/// it.
+async fn a_missing_file_fails(catalog: &str, path: &str) {
     let test = published().await;
-    let release = mbid(Kind::Release, 1);
-    for path in [
-        "/ws/2/artist/00000003-0000-4000-8000-000000000001".to_string(),
-        "/ws/2/release?query=date%3A1999".to_string(),
-        "/ws/2/release?query=label%3A%22a%22%20OR%20label%3A%22b%22".to_string(),
-        "/ws/2/release?barcode=1".to_string(),
-        "/ws/2/recording?query=artist%3Aa".to_string(),
-        format!("/ws/2/release/{release}?inc=ratings"),
-        format!("/ws/2/release/{release}?fmt=xml"),
-        "/ws/2/url?resource=https%3A%2F%2Fexample.com%2F".to_string(),
-        "/artists/1".to_string(),
-        "/database/search?type=release&year=1999&q=a".to_string(),
-        "/database/search?type=artist&q=a".to_string(),
-        "/database/search?type=release".to_string(),
-        "/releases/1?curr_abbr=USD".to_string(),
-    ] {
-        let (status, _, body) = test.ask(&path).await;
-        assert_eq!(status, 400, "{path}: {body}");
-    }
+    let documents = test
+        .keys(common::PRIMARY, &format!("v1/{catalog}/"))
+        .into_iter()
+        .find(|key| key.ends_with("/documents.0"))
+        .expect("a documents file");
+    test.cloud.objects.lock().unwrap().remove(&(common::PRIMARY.to_string(), documents));
+
+    let (status, headers, _) = test.ask(path).await;
+
+    assert_eq!(status, 500);
+    assert!(headers.get("x-ratelimit-zone").is_none());
 }
 
 #[tokio::test]
-async fn a_missing_file_is_a_failure_and_never_an_absence() {
-    let test = published().await;
-    for prefix in ["v1/musicbrainz/", "v1/discogs/"] {
-        let documents: Vec<String> = test
-            .keys(common::PRIMARY, prefix)
-            .into_iter()
-            .filter(|key| key.ends_with("/documents.0"))
-            .collect();
-        test.cloud
-            .objects
-            .lock()
-            .unwrap()
-            .remove(&(common::PRIMARY.to_string(), documents[0].clone()));
-    }
-    for path in [format!("/ws/2/release/{}", mbid(Kind::Release, 1)), "/releases/1".to_string()] {
-        let (status, headers, _) = test.ask(&path).await;
-        assert_eq!(status, 500, "{path}");
-        assert!(headers.get("x-ratelimit-zone").is_none(), "{path}");
-    }
+async fn a_missing_musicbrainz_file_is_a_failure_and_never_an_absence() {
+    a_missing_file_fails("musicbrainz", "/ws/2/release/00000001-0000-4000-8000-000000000001").await;
+}
+
+#[tokio::test]
+async fn a_missing_discogs_file_is_a_failure_and_never_an_absence() {
+    a_missing_file_fails("discogs", "/releases/1").await;
 }
 
 #[tokio::test]

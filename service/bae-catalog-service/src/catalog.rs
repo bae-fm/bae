@@ -1,16 +1,14 @@
-//! One version of a catalog as requests read it: its indexes, the blocks read
-//! lately, and how its keys, documents and lists are read. All of it belongs to
-//! the version, and goes when the version's last request ends.
+//! One version of a catalog as requests read it: its indexes, and how its keys,
+//! documents and lists are read. The blocks read lately are kept by the service,
+//! for each version it has open.
 
-use crate::format::{
-    self, Chunk, Damaged, DocumentIndex, File, KeyIndex, Manifest, WordList, FORMAT,
-};
-use crate::serve::{Bucket, Failure, Host, Read};
+use crate::format::{self, Chunk, Damaged, DocumentIndex, File, KeyIndex, Manifest, WordList};
+use crate::serve::{Bucket, Failure, Host, Read, Service};
 use crate::CatalogName;
 use futures_util::future::try_join_all;
 use std::collections::HashMap;
 use std::io::Read as _;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::Arc;
 
 /// Two blocks this close are read in one request, the bytes between them
 /// with them: a request to storage costs more time than the bytes.
@@ -20,7 +18,7 @@ const GAP: u64 = 64 * 1024;
 const KEPT_BYTES: usize = 12 * 1024 * 1024;
 
 pub(crate) struct Catalog {
-    pub(crate) name: CatalogName,
+    name: CatalogName,
     bucket: Bucket,
     version: String,
     prefix: String,
@@ -29,45 +27,62 @@ pub(crate) struct Catalog {
     entries: DocumentIndex,
     recordings: Option<DocumentIndex>,
     keys: KeyIndex,
-    blocks: Mutex<Blocks>,
 }
 
-/// The unpacked blocks read lately, the least lately used dropped first.
+/// Where a block is: its file, and the offset of its packed bytes in the file.
+type BlockAt = (File, u64);
+
+/// A block, and when it was last read.
+struct KeptBlock {
+    bytes: Arc<[u8]>,
+    used: u64,
+}
+
+/// The unpacked blocks of one version read lately, the least lately used
+/// dropped first.
 #[derive(Default)]
-struct Blocks {
-    kept: HashMap<(File, u64), (Arc<[u8]>, u64)>,
+pub(crate) struct Blocks {
+    kept: HashMap<BlockAt, KeptBlock>,
     bytes: usize,
     used: u64,
 }
 
 impl Blocks {
-    fn get(&mut self, key: (File, u64)) -> Option<Arc<[u8]>> {
+    pub(crate) fn get(&mut self, at: (File, u64)) -> Option<Arc<[u8]>> {
         self.used += 1;
-        let (block, used) = self.kept.get_mut(&key)?;
-        *used = self.used;
-        Some(Arc::clone(block))
+        let block = self.kept.get_mut(&at)?;
+        block.used = self.used;
+        Some(Arc::clone(&block.bytes))
     }
 
-    fn put(&mut self, key: (File, u64), block: Arc<[u8]>) {
+    pub(crate) fn put(&mut self, at: (File, u64), bytes: Arc<[u8]>) {
         self.used += 1;
-        self.bytes += block.len();
-        if let Some((old, _)) = self.kept.insert(key, (block, self.used)) {
-            self.bytes -= old.len();
+        self.bytes += bytes.len();
+        if let Some(old) = self.kept.insert(at, KeptBlock { bytes, used: self.used }) {
+            self.bytes -= old.bytes.len();
         }
         if self.bytes <= KEPT_BYTES {
             return;
         }
-        let mut by_use: Vec<_> = self.kept.iter().map(|(key, (_, used))| (*used, *key)).collect();
+        let mut by_use: Vec<_> = self.kept.iter().map(|(at, block)| (block.used, *at)).collect();
         by_use.sort_unstable_by_key(|(used, _)| *used);
-        for (_, key) in by_use {
+        for (_, at) in by_use {
             if self.bytes <= KEPT_BYTES / 4 * 3 {
                 break;
             }
-            if let Some((block, _)) = self.kept.remove(&key) {
-                self.bytes -= block.len();
+            if let Some(block) = self.kept.remove(&at) {
+                self.bytes -= block.bytes.len();
             }
         }
     }
+}
+
+/// Blocks that are read together: the bytes from `start` to `end` of a file, and
+/// the offset and length of each block in them.
+struct Run {
+    start: u64,
+    end: u64,
+    blocks: Vec<(u64, u32)>,
 }
 
 fn unpack(bytes: &[u8]) -> Result<Vec<u8>, Damaged> {
@@ -93,12 +108,6 @@ impl Catalog {
         let manifest = whole(host, &bucket, format::manifest_key(&prefix)).await?;
         let manifest: Manifest = serde_json::from_slice(&manifest)
             .map_err(|error| Failure::Fault(format!("the manifest doesn't parse: {error}")))?;
-        if manifest.format != FORMAT {
-            return Err(Failure::Fault(format!(
-                "version {version} has format {}, and the service reads {FORMAT}",
-                manifest.format
-            )));
-        }
         let index = |file: File| {
             let key = format::index_key(&prefix, file);
             let bucket = &bucket;
@@ -126,7 +135,6 @@ impl Catalog {
             version,
             prefix,
             manifest,
-            blocks: Mutex::default(),
         })
     }
 
@@ -134,22 +142,25 @@ impl Catalog {
         self.name == name && self.bucket == *bucket && self.version == version
     }
 
-    pub(crate) fn reader<'a, H: Host>(&'a self, host: &'a H) -> Reader<'a, H> {
-        Reader { catalog: self, host }
-    }
-
-    fn blocks(&self) -> MutexGuard<'_, Blocks> {
-        self.blocks.lock().expect("the block cache's lock is poisoned")
+    /// Whether `other` is the same version of the same catalog, read from the
+    /// same copy.
+    pub(crate) fn same_version(&self, other: &Catalog) -> bool {
+        other.is(self.name, &self.bucket, &self.version)
     }
 }
 
 /// One request's reads of a version.
 pub(crate) struct Reader<'a, H> {
+    service: &'a Service,
     catalog: &'a Catalog,
     host: &'a H,
 }
 
-impl<H: Host> Reader<'_, H> {
+impl<'a, H: Host> Reader<'a, H> {
+    pub(crate) fn new(service: &'a Service, catalog: &'a Catalog, host: &'a H) -> Self {
+        Self { service, catalog, host }
+    }
+
     pub(crate) fn manifest(&self) -> &Manifest {
         &self.catalog.manifest
     }
@@ -190,31 +201,28 @@ impl<H: Host> Reader<'_, H> {
     async fn blocks(&self, file: File, wanted: &[(u64, u32)]) -> Result<Vec<Arc<[u8]>>, Failure> {
         let mut found: HashMap<u64, Arc<[u8]>> = HashMap::new();
         let mut missing: Vec<(u64, u32)> = Vec::new();
-        {
-            let mut blocks = self.catalog.blocks();
-            for &(offset, length) in wanted {
-                match blocks.get((file, offset)) {
-                    Some(block) => {
-                        found.insert(offset, block);
-                    }
-                    None => missing.push((offset, length)),
+        for &(offset, length) in wanted {
+            match self.service.kept_block(self.catalog, (file, offset)) {
+                Some(block) => {
+                    found.insert(offset, block);
                 }
+                None => missing.push((offset, length)),
             }
         }
         missing.sort_unstable();
         missing.dedup();
-        let mut spans: Vec<(u64, u64, Vec<(u64, u32)>)> = Vec::new();
+        let mut runs: Vec<Run> = Vec::new();
         for (offset, length) in missing {
             let end = offset + u64::from(length);
-            match spans.last_mut() {
-                Some((_, span_end, blocks)) if offset <= *span_end + GAP => {
-                    *span_end = end.max(*span_end);
-                    blocks.push((offset, length));
+            match runs.last_mut() {
+                Some(run) if offset <= run.end + GAP => {
+                    run.end = end.max(run.end);
+                    run.blocks.push((offset, length));
                 }
-                _ => spans.push((offset, end, vec![(offset, length)])),
+                _ => runs.push(Run { start: offset, end, blocks: vec![(offset, length)] }),
             }
         }
-        let read = try_join_all(spans.into_iter().map(|(start, end, blocks)| async move {
+        let read = try_join_all(runs.into_iter().map(|Run { start, end, blocks }| async move {
             let bytes = self.span(file, start, end - start).await?;
             let mut unpacked = Vec::with_capacity(blocks.len());
             for (offset, length) in blocks {
@@ -225,9 +233,8 @@ impl<H: Host> Reader<'_, H> {
             Ok::<_, Failure>(unpacked)
         }))
         .await?;
-        let mut blocks = self.catalog.blocks();
         for (offset, block) in read.into_iter().flatten() {
-            blocks.put((file, offset), Arc::clone(&block));
+            self.service.keep_block(self.catalog, (file, offset), Arc::clone(&block));
             found.insert(offset, block);
         }
         Ok(wanted.iter().map(|(offset, _)| Arc::clone(&found[offset])).collect())

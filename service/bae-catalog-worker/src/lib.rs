@@ -18,26 +18,30 @@ use bae_catalog_service::serve::{Bucket, Host, Read, ReadError, Request, Respons
 use bae_catalog_service::CatalogName;
 use serde::{Deserialize, Serialize};
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, Once};
 use std::task::{Context, Poll, Waker};
 
 /// What the service keeps between requests.
-static SERVICE: LazyLock<Service> = LazyLock::new(Service::default);
+static SERVICE: Service = Service::new();
+
+/// The requests being answered, by their numbers.
+static RUNNING: Mutex<BTreeMap<u32, Running>> = Mutex::new(BTreeMap::new());
 
 thread_local! {
     static INPUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     static OUTPUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
-    static RUNNING: RefCell<HashMap<u32, Running>> = RefCell::new(HashMap::new());
     static STARTED: Cell<u32> = const { Cell::new(0) };
+    /// Where the module panicked, which the JavaScript reads after the trap.
+    static PANICKED: RefCell<String> = const { RefCell::new(String::new()) };
 }
 
 /// One request being answered.
 struct Running {
     exchange: Arc<Mutex<Exchange>>,
-    answer: Pin<Box<dyn Future<Output = Response>>>,
+    answer: Pin<Box<dyn Future<Output = Response> + Send>>,
 }
 
 /// What passes between one request's future and the JavaScript.
@@ -76,6 +80,11 @@ enum What {
 fn lock(exchange: &Mutex<Exchange>) -> MutexGuard<'_, Exchange> {
     // The module has one thread, and nothing panics while it holds the lock.
     exchange.lock().expect("the exchange's lock is poisoned")
+}
+
+fn running() -> MutexGuard<'static, BTreeMap<u32, Running>> {
+    // The module has one thread, and a panic ends the instance with its lock.
+    RUNNING.lock().expect("the running requests' lock is poisoned")
 }
 
 struct WorkerHost(Arc<Mutex<Exchange>>);
@@ -179,10 +188,32 @@ fn output(step: &Step, body: &[u8]) -> *const u8 {
     })
 }
 
+/// Keep where a panic was, and not its message, which may quote a request.
+fn keep_panics() {
+    static HOOKED: Once = Once::new();
+    HOOKED.call_once(|| {
+        std::panic::set_hook(Box::new(|panic| {
+            let at = panic.location().map(ToString::to_string).unwrap_or_default();
+            PANICKED.set(format!("the module panicked at {at}"));
+        }));
+    });
+}
+
+/// Where the module panicked, as the output; empty when a trap was no panic.
+#[no_mangle]
+pub extern "C" fn bae_panic() -> *const u8 {
+    let panicked = PANICKED.with_borrow(|panicked| panicked.clone().into_bytes());
+    OUTPUT.with_borrow_mut(|out| {
+        *out = panicked;
+        out.as_ptr()
+    })
+}
+
 /// Room for `length` bytes of input, which the JavaScript writes before its
 /// next call.
 #[no_mangle]
 pub extern "C" fn bae_input(length: usize) -> *mut u8 {
+    keep_panics();
     INPUT.with_borrow_mut(|input| {
         input.clear();
         input.resize(length, 0);
@@ -215,7 +246,7 @@ pub extern "C" fn bae_start() -> u32 {
     });
     let request = STARTED.get().wrapping_add(1);
     STARTED.set(request);
-    RUNNING.with_borrow_mut(|running| running.insert(request, Running { exchange, answer }));
+    running().insert(request, Running { exchange, answer });
     request
 }
 
@@ -223,21 +254,20 @@ pub extern "C" fn bae_start() -> u32 {
 /// give the output that says which.
 #[no_mangle]
 pub extern "C" fn bae_step(request: u32) -> *const u8 {
-    RUNNING.with_borrow_mut(|running| {
-        let state = running.get_mut(&request).expect("the request is running");
-        let mut context = Context::from_waker(Waker::noop());
-        match state.answer.as_mut().poll(&mut context) {
-            Poll::Ready(response) => {
-                running.remove(&request);
-                let Response { status, headers, body, fault } = response;
-                output(&Step::Response(Head { status, headers, fault }), &body)
-            }
-            Poll::Pending => {
-                let wanted = std::mem::take(&mut lock(&state.exchange).wanted);
-                output(&Step::Reads(wanted), &[])
-            }
+    let mut running = running();
+    let state = running.get_mut(&request).expect("the request is running");
+    let mut context = Context::from_waker(Waker::noop());
+    match state.answer.as_mut().poll(&mut context) {
+        Poll::Ready(response) => {
+            running.remove(&request);
+            let Response { status, headers, body, fault } = response;
+            output(&Step::Response(Head { status, headers, fault }), &body)
         }
-    })
+        Poll::Pending => {
+            let wanted = std::mem::take(&mut lock(&state.exchange).wanted);
+            output(&Step::Reads(wanted), &[])
+        }
+    }
 }
 
 /// The length of the last output.
@@ -255,15 +285,14 @@ pub extern "C" fn bae_fulfill(request: u32, read: u32, succeeded: u32, now_ms: f
         0 => Err(ReadError(String::from_utf8_lossy(&bytes).into_owned())),
         _ => Ok(bytes),
     };
-    RUNNING.with_borrow(|running| {
-        let state = running.get(&request).expect("the request is running");
-        let mut exchange = lock(&state.exchange);
-        exchange.now_ms = now_ms as u64;
-        let slot = exchange.reads.get_mut(&read).expect("the read is wanted");
-        slot.result = Some(result);
-        if let Some(waker) = slot.waker.take() {
-            drop(exchange);
-            waker.wake();
-        }
-    });
+    let running = running();
+    let state = running.get(&request).expect("the request is running");
+    let mut exchange = lock(&state.exchange);
+    exchange.now_ms = now_ms as u64;
+    let slot = exchange.reads.get_mut(&read).expect("the read is wanted");
+    slot.result = Some(result);
+    if let Some(waker) = slot.waker.take() {
+        drop(exchange);
+        waker.wake();
+    }
 }

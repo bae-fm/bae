@@ -13,6 +13,7 @@ import argparse
 import json
 import os
 import plistlib
+import re
 import resource
 import shutil
 import subprocess
@@ -105,6 +106,16 @@ def copies(settings):
     return named
 
 
+def refuse_during_an_update(domain, log):
+    """End the release while the job runs: replacing its schedule would end the
+    update under way."""
+    printed = subprocess.run(
+        ["launchctl", "print", f"{domain}/{AGENT}"], capture_output=True, text=True
+    )
+    if re.search(r"^\s*state = running$", printed.stdout, re.MULTILINE):
+        raise SystemExit(f"The update job is running. Release after it ends: {log}")
+
+
 def main():
     parser = argparse.ArgumentParser()
     for argument in ("--module", "--job", "--worker", "--settings"):
@@ -117,6 +128,9 @@ def main():
     resource.setrlimit(resource.RLIMIT_AS, (most, most))
 
     home = Path.home()
+    log = str(home / "Library/Logs/bae-catalog-job.log")
+    domain = f"gui/{os.getuid()}"
+    refuse_during_an_update(domain, log)
     support = home / "Library/Application Support/bae-catalog-service"
     support.mkdir(parents=True, exist_ok=True)
     node = program("node")
@@ -137,8 +151,9 @@ def main():
         region = None if copy["name"] == "primary" else copy["name"]
         cloudflare.create_bucket(copy["bucket"], region)
 
-    # The Worker is deployed before the job runs, so that it reads whatever
-    # format of files the job publishes.
+    # The Worker is deployed before the job runs, which looks releases up through
+    # it. After a change of the files' format the service therefore fails each
+    # catalog's requests until the job has switched that catalog.
     with tempfile.TemporaryDirectory() as staged:
         for source, name in (
             (arguments.module, "bae_catalog_worker.wasm"),
@@ -183,7 +198,6 @@ def main():
     # One catalog after the other, as each build takes much of the memory. Each
     # run's time and peak memory go to the log.
     run = '/usr/bin/time -l "$0" musicbrainz "$1"; /usr/bin/time -l "$0" discogs "$1"'
-    log = str(home / "Library/Logs/bae-catalog-job.log")
     path = [str(Path(node).parent), str(Path(builds_next).parent), "/usr/bin", "/bin"]
     agents = home / "Library/LaunchAgents"
     agents.mkdir(parents=True, exist_ok=True)
@@ -203,7 +217,6 @@ def main():
             }
         ),
     )
-    domain = f"gui/{os.getuid()}"
     loaded = subprocess.run(
         ["launchctl", "print", f"{domain}/{AGENT}"], capture_output=True
     )

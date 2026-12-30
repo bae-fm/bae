@@ -1,11 +1,12 @@
 //! The job that updates one catalog of the catalog service:
-//! `catalog-job <musicbrainz|discogs> <settings file> [dump directory]`.
+//! `catalog-job <musicbrainz|discogs> <settings file>`.
 
 use bae_catalog_job::{CatalogName, Config, Outcome, Sources};
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::sync::Arc;
 
-const USAGE: &str = "usage: catalog-job <musicbrainz|discogs> <settings file> [dump directory]";
+const USAGE: &str = "usage: catalog-job <musicbrainz|discogs> <settings file>";
 
 #[tokio::main]
 async fn main() -> ExitCode {
@@ -13,7 +14,6 @@ async fn main() -> ExitCode {
     let mut arguments = std::env::args().skip(1);
     let catalog = arguments.next().as_deref().and_then(CatalogName::parse);
     let settings = arguments.next().map(PathBuf::from);
-    let local = arguments.next().map(PathBuf::from);
     let (Some(catalog), Some(settings), None) = (catalog, settings, arguments.next()) else {
         tracing::error!("{USAGE}");
         return ExitCode::from(2);
@@ -26,16 +26,17 @@ async fn main() -> ExitCode {
         }
     };
     let sources = Sources::published();
-    let updated =
-        bae_catalog_job::update(catalog, &config, &sources, local.as_deref(), tokio::time::sleep);
-    match updated.await {
+    let clock = Arc::new(coven::SystemClock);
+    match bae_catalog_job::update(catalog, &config, &sources, clock).await {
         Ok(Outcome::UpToDate) => {
             tracing::info!(catalog = catalog.as_str(), "the service has the newest dump");
             ExitCode::SUCCESS
         }
         Ok(Outcome::Switched(_)) => ExitCode::SUCCESS,
-        // The update logs and reports its own failure.
-        Err(_) => ExitCode::FAILURE,
+        Err(error) => {
+            tracing::error!(catalog = catalog.as_str(), "the update failed: {error}");
+            ExitCode::FAILURE
+        }
     }
 }
 

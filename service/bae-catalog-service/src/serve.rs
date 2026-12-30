@@ -1,8 +1,8 @@
 //! Answering a request: which catalog it is for, the limit on requests, what it
 //! asks, and the version of the data that answers it.
 
-use crate::catalog::Catalog;
-use crate::format::{self, Current, Damaged};
+use crate::catalog::{Blocks, Catalog, Reader};
+use crate::format::{self, Current, Damaged, File};
 use crate::{discogs, musicbrainz, CatalogName};
 use std::future::Future;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -102,6 +102,12 @@ pub(crate) enum Failure {
     Fault(String),
 }
 
+impl Failure {
+    pub(crate) fn unsupported(why: impl Into<String>) -> Self {
+        Self::Unsupported(why.into())
+    }
+}
+
 impl From<ReadError> for Failure {
     fn from(error: ReadError) -> Self {
         Failure::Fault(error.to_string())
@@ -123,10 +129,11 @@ impl Params {
         let mut params: Vec<(String, String)> = Vec::new();
         for (name, value) in form_urlencoded::parse(query.as_bytes()) {
             if !allowed.contains(&name.as_ref()) {
-                return Err(Failure::Unsupported(format!("the parameter {name} isn't supported")));
+                let why = format!("The service doesn't support the parameter {name}.");
+                return Err(Failure::unsupported(why));
             }
             if !repeated.contains(&name.as_ref()) && params.iter().any(|(had, _)| *had == name) {
-                return Err(Failure::Unsupported(format!("the parameter {name} is repeated")));
+                return Err(Failure::unsupported(format!("Send the parameter {name} once.")));
             }
             params.push((name.into_owned(), value.into_owned()));
         }
@@ -150,8 +157,8 @@ impl Params {
     ) -> Result<usize, Failure> {
         let Some(value) = self.get(name) else { return Ok(default) };
         value.parse().ok().filter(|number| range.contains(number)).ok_or_else(|| {
-            Failure::Unsupported(format!(
-                "{name} is a number from {} to {}",
+            Failure::unsupported(format!(
+                "Send {name} as a number from {} to {}.",
                 range.start(),
                 range.end()
             ))
@@ -176,17 +183,22 @@ pub(crate) fn array(before: &str, documents: &[Vec<u8>], after: &str) -> Vec<u8>
 }
 
 /// The service: what it keeps between requests.
-#[derive(Default)]
 pub struct Service {
     state: Mutex<State>,
 }
 
-#[derive(Default)]
 struct State {
     pointers: [Option<Pointer>; 2],
-    /// The catalogs opened, newest last. A request keeps its own reference, so
+    /// The versions opened, newest last. A request keeps its own reference, so
     /// one dropped here still answers the requests reading it.
-    opened: Vec<Arc<Catalog>>,
+    opened: Vec<Opened>,
+}
+
+/// A version the service has open, and the blocks of it read lately, which go
+/// with it.
+struct Opened {
+    catalog: Arc<Catalog>,
+    blocks: Blocks,
 }
 
 struct Pointer {
@@ -206,6 +218,11 @@ fn index(catalog: CatalogName) -> usize {
 }
 
 impl Service {
+    /// A service that has read nothing yet.
+    pub const fn new() -> Self {
+        Self { state: Mutex::new(State { pointers: [None, None], opened: Vec::new() }) }
+    }
+
     fn state(&self) -> MutexGuard<'_, State> {
         // Nothing panics while the lock is held: it guards lookups and pushes.
         self.state.lock().expect("the service's state lock is poisoned")
@@ -233,7 +250,7 @@ impl Service {
             return Ok(Response {
                 status: 405,
                 headers: vec![("allow", "GET".to_string())],
-                body: br#"{"error":"Only GET is answered."}"#.to_vec(),
+                body: br#"{"error":"The service answers GET requests only."}"#.to_vec(),
                 fault: None,
             });
         }
@@ -246,12 +263,12 @@ impl Service {
             CatalogName::MusicBrainz => {
                 let question = musicbrainz::Question::parse(request.path, request.query)?;
                 let open = self.open(host, catalog, request.check).await?;
-                question.answer(&open.reader(host)).await?
+                question.answer(&Reader::new(self, &open, host)).await?
             }
             CatalogName::Discogs => {
                 let question = discogs::Question::parse(request.path, request.query)?;
                 let open = self.open(host, catalog, request.check).await?;
-                question.answer(&open.reader(host)).await?
+                question.answer(&Reader::new(self, &open, host)).await?
             }
         };
         Ok(Response { status: 200, headers: Vec::new(), body, fault: None })
@@ -274,27 +291,51 @@ impl Service {
                     .split_once('/')
                     .filter(|(copy, version)| named(copy) && named(version))
                     .ok_or_else(|| {
-                        Failure::Unsupported("the check header names no copy and version".into())
+                        Failure::unsupported("Name a copy and a version in the check header.")
                     })?;
                 (Bucket::Named(copy.to_string()), version.to_string())
             }
             None => (Bucket::Near, self.current_version(host, catalog).await?),
         };
-        let found =
-            self.state().opened.iter().find(|open| open.is(catalog, &bucket, &version)).cloned();
+        let found = self
+            .state()
+            .opened
+            .iter()
+            .find(|opened| opened.catalog.is(catalog, &bucket, &version))
+            .map(|opened| Arc::clone(&opened.catalog));
         if let Some(open) = found {
             return Ok(open);
         }
         // Two requests of a new isolate may both open it, and both read the
         // same few megabytes: an isolate's requests can't await each other's
-        // reads.
+        // reads. One of the two is kept.
         let open = Arc::new(Catalog::open(host, catalog, bucket, version).await?);
         let mut state = self.state();
-        state.opened.push(Arc::clone(&open));
+        if let Some(first) = state.opened.iter().find(|opened| opened.catalog.same_version(&open)) {
+            return Ok(Arc::clone(&first.catalog));
+        }
+        state.opened.push(Opened { catalog: Arc::clone(&open), blocks: Blocks::default() });
         if state.opened.len() > KEPT_OPEN {
             state.opened.remove(0);
         }
         Ok(open)
+    }
+
+    /// The block at `at` of `catalog`, when the service has it.
+    pub(crate) fn kept_block(&self, catalog: &Catalog, at: (File, u64)) -> Option<Arc<[u8]>> {
+        let mut state = self.state();
+        let opened = state.opened.iter_mut().find(|opened| opened.catalog.same_version(catalog))?;
+        opened.blocks.get(at)
+    }
+
+    /// Keep a block of `catalog` for later requests, when the service still has
+    /// the version open.
+    pub(crate) fn keep_block(&self, catalog: &Catalog, at: (File, u64), block: Arc<[u8]>) {
+        let mut state = self.state();
+        let opened = state.opened.iter_mut().find(|opened| opened.catalog.same_version(catalog));
+        if let Some(opened) = opened {
+            opened.blocks.put(at, block);
+        }
     }
 
     async fn current_version<H: Host>(

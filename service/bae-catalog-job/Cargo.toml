@@ -18,6 +18,9 @@ path = "src/main.rs"
 bae-catalog-service = { workspace = true }
 # How Discogs writes a name.
 bae-types = { workspace = true }
+# The collation MusicBrainz orders its relations by name with.
+bae-util = { workspace = true }
+hex = { workspace = true }
 bzip2 = { workspace = true }
 tar = { workspace = true }
 flate2 = { workspace = true }
@@ -25,8 +28,6 @@ quick-xml = { workspace = true }
 zstd = { workspace = true }
 memchr = { workspace = true }
 rayon = { workspace = true }
-# MusicBrainz orders its relations by name, without accents.
-unicode-normalization = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 # The dumps' checksums are SHA-256; R2 states each object's MD5.
@@ -51,7 +52,6 @@ bae-util = { workspace = true, features = ["test-utils"] }
 # The clock bae's clients wait on, which the tests read.
 coven = { workspace = true, features = ["test-utils"] }
 axum = { workspace = true, features = ["http1", "tokio", "query"] }
-tempfile = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "net", "test-util"] }
 
 [lints]

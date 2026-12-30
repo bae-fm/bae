@@ -2,7 +2,6 @@
 
 use std::fmt::Write as _;
 use std::io::Write as _;
-use std::path::Path;
 
 /// What kind of thing a made-up MusicBrainz id names.
 #[derive(Clone, Copy)]
@@ -157,10 +156,9 @@ impl MusicBrainzData {
         self.row("release_status", &[(0, "1"), (1, "Official")]);
     }
 
-    /// Write the database as a dump into `folder`.
-    pub(crate) fn write(&self, folder: &Path) {
-        let file = std::fs::File::create(folder.join("mbdump.tar.bz2")).unwrap();
-        let encoder = bzip2::write::BzEncoder::new(file, bzip2::Compression::fast());
+    /// The database as a dump's `mbdump.tar.bz2`.
+    pub(crate) fn archive(&self) -> Vec<u8> {
+        let encoder = bzip2::write::BzEncoder::new(Vec::new(), bzip2::Compression::fast());
         let mut tar = tar::Builder::new(encoder);
         for table in TABLES {
             let mut content = String::new();
@@ -173,22 +171,14 @@ impl MusicBrainzData {
             header.set_cksum();
             tar.append_data(&mut header, format!("mbdump/{table}"), content.as_bytes()).unwrap();
         }
-        tar.into_inner().unwrap().finish().unwrap();
+        tar.into_inner().unwrap().finish().unwrap()
     }
 }
 
-fn gzip(path: &Path, content: &str) {
-    let file = std::fs::File::create(path).unwrap();
-    let mut encoder = flate2::write::GzEncoder::new(file, flate2::Compression::fast());
-    encoder.write_all(content.as_bytes()).unwrap();
-    encoder.finish().unwrap();
-}
-
-/// Write `<master>` and `<release>` elements as Discogs' dump into `folder`.
-pub(crate) fn write_discogs(folder: &Path, masters: &str, releases: &str) {
-    gzip(&folder.join("discogs_x_masters.xml.gz"), &format!("<masters>\n{masters}\n</masters>\n"));
-    gzip(
-        &folder.join("discogs_x_releases.xml.gz"),
-        &format!("<releases>\n{releases}\n</releases>\n"),
-    );
+/// `<master>` or `<release>` elements as a file of Discogs' dump, whose root is
+/// `root`.
+pub(crate) fn discogs_file(root: &str, elements: &str) -> Vec<u8> {
+    let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+    write!(encoder, "<{root}>\n{elements}\n</{root}>\n").unwrap();
+    encoder.finish().unwrap()
 }

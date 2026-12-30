@@ -4,7 +4,8 @@ mod common;
 
 use bae_catalogs::musicbrainz::{DiscogsPage, ReleaseSearchParams};
 use bae_catalogs::rate_limiter::CallClass;
-use common::{mbid, Kind, MusicBrainzData, Test};
+use common::{mbid, Kind, MusicBrainzData, Objects, Test};
+use tokio::sync::OnceCell;
 
 const DISC_ID: &str = "abcdefghijklmnopqrstuvwxy12-";
 
@@ -45,10 +46,16 @@ fn data() -> MusicBrainzData {
     data
 }
 
+/// The data, published once for this file's tests.
+static PUBLISHED: OnceCell<Objects> = OnceCell::const_new();
+
 async fn published() -> Test {
-    let test = Test::start().await;
-    test.publish_musicbrainz(&data()).await;
-    test
+    let objects = PUBLISHED.get_or_init(|| async {
+        let test = Test::start().await;
+        test.publish_musicbrainz(&data()).await;
+        test.objects()
+    });
+    Test::over(objects.await).await
 }
 
 #[tokio::test]
@@ -140,22 +147,29 @@ async fn found(test: &Test, params: ReleaseSearchParams) -> Vec<String> {
         .collect()
 }
 
-#[tokio::test]
-async fn a_search_finds_by_each_field_bae_asks() {
-    let test = published().await;
-    let text = |value: &str| Some(value.to_string());
-    let all = ReleaseSearchParams {
-        artist: text("alpha Artist"),
-        album: text("album TITLE"),
-        label: text("Label Records"),
-        catalog_number: text("cat 1"),
-        barcode: text("123456789012"),
-        year: None,
+/// A test that a search by one field finds the releases titled `$titles`.
+macro_rules! finds {
+    ($test:ident, $field:ident: $value:expr, $titles:expr) => {
+        #[tokio::test]
+        async fn $test() {
+            let params = ReleaseSearchParams {
+                $field: Some($value.to_string()),
+                ..ReleaseSearchParams::default()
+            };
+            let mut titles = found(&published().await, params).await;
+            titles.sort();
+            let expected: &[&str] = &$titles;
+            assert_eq!(titles, expected);
+        }
     };
-    assert_eq!(found(&test, all).await, ["Album Title"]);
-    let other = ReleaseSearchParams { barcode: text("5"), ..ReleaseSearchParams::default() };
-    assert_eq!(found(&test, other).await, Vec::<String>::new());
 }
+
+finds!(a_search_finds_by_artist, artist: "alpha Artist", ["Album Title"]);
+finds!(a_search_finds_by_title, album: "album TITLE", ["Album Title"]);
+finds!(a_search_finds_by_label, label: "Label Records", ["Album Title", "Another Album"]);
+finds!(a_search_finds_by_catalog_number, catalog_number: "cat 1", ["Album Title"]);
+finds!(a_search_finds_by_barcode, barcode: "123456789012", ["Album Title"]);
+finds!(a_search_finds_nothing_by_a_barcode_no_release_has, barcode: "5", []);
 
 #[tokio::test]
 async fn a_search_in_traditional_characters_finds_simplified_ones() {

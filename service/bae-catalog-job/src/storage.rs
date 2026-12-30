@@ -1,10 +1,11 @@
 //! The buckets the service reads, through Cloudflare's API.
 
 use crate::UpdateError;
+use coven::ClockRef;
 use reqwest::{Client, Method, StatusCode, Url};
 use serde::Deserialize;
 use std::sync::{Mutex, MutexGuard};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// How long a token the command gave is used before the command is asked
 /// again, which gives a new one where the last one ran out.
@@ -16,7 +17,10 @@ pub(crate) struct Buckets {
     api: Url,
     account: String,
     token_command: Vec<String>,
-    token: Mutex<Option<(String, Instant)>>,
+    /// Tells how old the kept token is.
+    clock: ClockRef,
+    /// The token, and when the command gave it.
+    token: Mutex<Option<(String, Duration)>>,
 }
 
 /// An object as a listing states it.
@@ -55,17 +59,23 @@ fn failed(what: impl std::fmt::Display) -> UpdateError {
 }
 
 impl Buckets {
-    pub(crate) fn new(http: Client, api: Url, account: String, token_command: Vec<String>) -> Self {
-        Self { http, api, account, token_command, token: Mutex::default() }
+    pub(crate) fn new(
+        http: Client,
+        api: Url,
+        account: String,
+        token_command: Vec<String>,
+        clock: ClockRef,
+    ) -> Self {
+        Self { http, api, account, token_command, clock, token: Mutex::default() }
     }
 
-    fn kept(&self) -> MutexGuard<'_, Option<(String, Instant)>> {
+    fn kept(&self) -> MutexGuard<'_, Option<(String, Duration)>> {
         self.token.lock().expect("the token's lock is poisoned")
     }
 
     async fn token(&self) -> Result<String, UpdateError> {
         if let Some((token, at)) = &*self.kept() {
-            if at.elapsed() < TOKEN_KEPT {
+            if self.clock.elapsed() - *at < TOKEN_KEPT {
                 return Ok(token.clone());
             }
         }
@@ -76,7 +86,7 @@ impl Buckets {
             .rfind(|line| !line.is_empty())
             .ok_or_else(|| failed("the token command printed no token"))?
             .to_string();
-        *self.kept() = Some((token.clone(), Instant::now()));
+        *self.kept() = Some((token.clone(), self.clock.elapsed()));
         Ok(token)
     }
 
@@ -160,7 +170,7 @@ impl Buckets {
         key: &str,
         bytes: Vec<u8>,
     ) -> Result<(), UpdateError> {
-        let digest = crate::hex(&<md5::Md5 as md5::Digest>::digest(&bytes));
+        let digest = hex::encode(<md5::Md5 as md5::Digest>::digest(&bytes));
         let url = self.objects(bucket, Some(key))?;
         let response = self.call(Method::PUT, url, Some(bytes)).await?;
         let status = response.status();

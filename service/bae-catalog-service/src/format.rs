@@ -18,8 +18,11 @@
 //! Each index is one zstd frame. The catalog's `current` object names the
 //! version that requests read.
 //!
-//! A change of this format changes [`FORMAT`], which is part of each key, so
-//! the job builds the new format beside the objects a deployed service reads.
+//! A change of this format changes [`FORMAT`], which is part of each key. The
+//! release deploys the Worker that reads the new format before the job has
+//! published it, so the service fails each catalog's requests from the release
+//! until the job has switched that catalog. The job then removes the objects of
+//! the other formats.
 
 use crate::CatalogName;
 use serde::{Deserialize, Serialize};
@@ -100,7 +103,6 @@ pub struct FieldStats {
 /// them.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Manifest {
-    pub format: u32,
     /// The size of each piece of a file, the last one excepted.
     pub piece: u64,
     /// Each file the version has, and its length in bytes.
@@ -125,6 +127,17 @@ pub fn current_key(catalog: CatalogName) -> String {
 /// The start of the keys of a catalog's versions and pointer.
 pub fn catalog_prefix(catalog: CatalogName) -> String {
     format!("v{FORMAT}/{}/", catalog.as_str())
+}
+
+/// The start of the keys of every format's objects.
+pub const EVERY_FORMAT: &str = "v";
+
+/// The format that the object at `key` was written in, when the object is one
+/// of `catalog`'s.
+pub fn format_of(catalog: CatalogName, key: &str) -> Option<u32> {
+    let (format, rest) = key.strip_prefix(EVERY_FORMAT)?.split_once('/')?;
+    rest.strip_prefix(catalog.as_str())?.strip_prefix('/')?;
+    format.parse().ok()
 }
 
 /// The start of the keys of one version's objects.

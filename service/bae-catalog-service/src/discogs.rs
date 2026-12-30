@@ -18,10 +18,6 @@ pub(crate) enum Question {
     Search { asked: Search, page: usize, per_page: usize },
 }
 
-fn unsupported(why: impl Into<String>) -> Failure {
-    Failure::Unsupported(why.into())
-}
-
 impl Question {
     pub(crate) fn parse(path: &str, query: &str) -> Result<Self, Failure> {
         let number = |id: &str| {
@@ -29,9 +25,9 @@ impl Question {
                 .all(|byte| byte.is_ascii_digit())
                 .then(|| id.parse::<u32>().ok())
                 .flatten()
-                .ok_or_else(|| unsupported("an id is a number"))
+                .ok_or_else(|| Failure::unsupported("Send a number as the id."))
         };
-        match path.split_once('/').and_then(|(root, rest)| Some((root, rest.split_once('/')))) {
+        match path.split_once('/').map(|(root, rest)| (root, rest.split_once('/'))) {
             Some(("", Some(("releases", id)))) => {
                 Params::parse(query, &[], &[])?;
                 Ok(Self::Release(number(id)?))
@@ -41,7 +37,7 @@ impl Question {
                 Ok(Self::Master(number(id)?))
             }
             Some(("", Some(("database", "search")))) => Self::parse_search(query),
-            _ => Err(unsupported("unknown path")),
+            _ => Err(Failure::unsupported("The service doesn't answer this path.")),
         }
     }
 
@@ -52,7 +48,9 @@ impl Question {
             &[],
         )?;
         if params.get("type") != Some("release") {
-            return Err(unsupported("releases alone are searched: type=release"));
+            return Err(Failure::unsupported(
+                "The service searches releases only: send type=release.",
+            ));
         }
         // Discogs ignores a field with no value.
         let field = |name| params.get(name).map(str::trim).filter(|value| !value.is_empty());
@@ -73,7 +71,7 @@ impl Question {
             asked.add_barcode(barcode);
         }
         if asked.words.is_empty() && asked.exact.is_empty() {
-            return Err(unsupported("a search names a field"));
+            return Err(Failure::unsupported("Name a search field."));
         }
         Ok(Self::Search {
             asked,

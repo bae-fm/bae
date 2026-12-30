@@ -11392,9 +11392,9 @@ requests:
   label, catalog number and barcode.
 
 People's pages and artists' lists come from the official services. A search by
-words finds a Discogs release by the artists of its tracks too, so a
-compilation is found by an artist on one of them. A search matches traditional
-and simplified Chinese characters to each other.
+words also reads the artists of a Discogs release's tracks, so it finds a
+compilation by an artist on one track. A search matches traditional and
+simplified Chinese characters to each other.
 
 **What the answers lack.** An answer has no release notes of MusicBrainz's (its
 annotations, which are licensed for non-commercial use), says nothing of a
@@ -11415,8 +11415,9 @@ address, each catalog by itself, and admits 1,000 in 10 seconds. Over the
 limit, a MusicBrainz request gets a 503 with `X-RateLimit-Zone: per-ip` and
 `Retry-After: 10`, and a Discogs request a 429 with `Retry-After: 10`.
 
-**No record.** The service keeps no record of who asked for what. The service
-logs its own failures, without the address or the request.
+**No record.** The service keeps no record of who asked for what, and leaves
+Cloudflare's logs of the Worker off. Of each failure of its own it keeps the
+failure's text, without the address or the request.
 
 **Updates.** A job updates MusicBrainz's data from each new full export, twice a
 week, and Discogs' from each monthly dump. The job checks the dump's checksums,
@@ -11425,9 +11426,12 @@ them as a new version, looks up known releases in the version through the
 service, and then switches the service to the version with one write. Each
 catalog switches on its own. A request reads one version from its start to its
 end. A failed update leaves the service on the version it has, removes what the
-job uploaded and its local files, and adds an issue that says what failed. An
-update after one that was stopped removes what that one left. The job removes a
-version once no request can read it.
+job uploaded and its local files, and adds an issue that says what failed. When
+the write that switches fails, the job reads which version the service is on
+before it removes an upload. When something stops the job during an update, the
+next update removes what that one left. The job removes a version once no
+request can read it, and the files of an older format once it has published the
+current one.
 
 ## 11. Crates and conventions
 
@@ -13238,9 +13242,11 @@ On Linux that includes libfuse, which the AppImage runtime contains.
 
 The catalog service (§10) has a release of its own, which a person runs from the
 source it releases: the release deploys the service's Worker and installs the
-update job on one Mac, with a schedule that runs the job every day. A change to
-the format of the service's files releases the Worker before the job publishes
-files of the new format.
+update job on one Mac, with a schedule that runs the job every day. A release
+during an update stops with an error. A change to the format of the service's
+files releases the Worker before the job publishes files of the new format, so
+the service fails a catalog's requests from the release until the job has
+switched that catalog.
 
 ### 11.11 GitHub's check of main
 

@@ -10,17 +10,17 @@
 use crate::dumps::{self, Sources};
 use crate::storage::Buckets;
 use crate::{files, BuildError, CatalogName, UpdateError};
-use bae_catalog_service::format::{self, Current, File, PIECE};
+use bae_catalog_service::format::{self, Current, File, FORMAT, PIECE};
 use bae_catalog_service::serve::{CHECK_HEADER, POINTER_KEPT_MS};
-use coven::{FileLock, LockMode};
+use bae_util::error_text::CauseChain;
+use coven::{ClockRef, FileLock, LockMode};
 use futures_util::FutureExt;
 use reqwest::{Client, Url};
 use serde::Deserialize;
 use std::collections::HashMap;
-use std::future::Future;
 use std::panic::AssertUnwindSafe;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, UNIX_EPOCH};
 
 /// The job's settings, which its install writes.
 #[derive(Debug, Deserialize)]
@@ -68,41 +68,58 @@ pub enum Outcome {
     Switched(String),
 }
 
+/// How far an update got, which says what its failure leaves.
+enum Stage {
+    /// The job has uploaded nothing.
+    Before,
+    /// This version is uploading or uploaded, and no pointer names it.
+    Uploading(String),
+    /// The pointer's write failed and the pointer can't be read, so it may
+    /// name the upload or the version before.
+    Unknown,
+    /// The pointer names the new version.
+    Switched,
+}
+
 /// What the job does the update with.
-struct Job<'a, Wait> {
+struct Job<'a> {
     catalog: CatalogName,
     config: &'a Config,
     sources: &'a Sources,
+    /// Tells the time, and waits out what the job waits for.
+    clock: ClockRef,
     http: Client,
     buckets: Buckets,
     /// The catalog's folder of the work directory.
     work: PathBuf,
-    /// Waits for the time it is given.
-    wait: Wait,
 }
 
-fn now() -> Result<u64, UpdateError> {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|since| since.as_secs())
-        .map_err(|error| UpdateError::Settings(format!("the clock is before 1970: {error}")))
-}
-
-/// Update `catalog` from the dump in `local`, or from the newest one that
-/// `sources` publishes. A failure is reported once, until an update succeeds.
-/// `wait` waits for the time it is given, which the job does before it removes
-/// a version that requests may still read.
-pub async fn update<Wait, Waited>(
+/// Update `catalog` from the newest dump that `sources` publishes. A failure
+/// opens an issue.
+pub async fn update(
     catalog: CatalogName,
     config: &Config,
     sources: &Sources,
-    local: Option<&Path>,
-    wait: Wait,
-) -> Result<Outcome, UpdateError>
-where
-    Wait: Fn(Duration) -> Waited,
-    Waited: Future<Output = ()>,
-{
+    clock: ClockRef,
+) -> Result<Outcome, UpdateError> {
+    let mut stage = Stage::Before;
+    let outcome = attempt(catalog, config, sources, clock, &mut stage).await;
+    if let Err(failure) = &outcome {
+        if let Err(error) = report(catalog, config, failure, &stage).await {
+            tracing::error!(catalog = catalog.as_str(), "opening the issue failed: {error}");
+        }
+    }
+    outcome
+}
+
+/// The update, and after a failure the removal of what it left.
+async fn attempt(
+    catalog: CatalogName,
+    config: &Config,
+    sources: &Sources,
+    clock: ClockRef,
+    stage: &mut Stage,
+) -> Result<Outcome, UpdateError> {
     files::create_directory(&config.work)?;
     // One update at a time: each removes what no pointer names, which another
     // one's upload is until it switches.
@@ -114,14 +131,18 @@ where
         .connect_timeout(Duration::from_secs(30))
         .read_timeout(Duration::from_secs(300))
         .build()
-        .map_err(|error| UpdateError::Settings(error.to_string()))?;
-    let buckets =
-        Buckets::new(http.clone(), api, config.account.clone(), config.token_command.clone());
+        .map_err(|error| UpdateError::Settings(CauseChain(&error).to_string()))?;
+    let buckets = Buckets::new(
+        http.clone(),
+        api,
+        config.account.clone(),
+        config.token_command.clone(),
+        clock.clone(),
+    );
     let work = config.work.join(catalog.as_str());
-    let job = Job { catalog, config, sources, http, buckets, work, wait };
+    let job = Job { catalog, config, sources, clock, http, buckets, work };
 
-    let mut uploading = None;
-    let outcome = AssertUnwindSafe(job.run(local, &mut uploading)).catch_unwind().await;
+    let outcome = AssertUnwindSafe(job.run(stage)).catch_unwind().await;
     let outcome = match outcome {
         Ok(outcome) => outcome,
         Err(panic) => Err(UpdateError::Panicked(
@@ -133,31 +154,19 @@ where
                 .to_string(),
         )),
     };
-    let reported = config.work.join(format!("reported-{}", catalog.as_str()));
-    match outcome {
-        Ok(outcome) => {
-            files::remove(&reported)?;
-            Ok(outcome)
+    if outcome.is_err() {
+        // Each is tried whatever the other does, and what fails is logged:
+        // the next run removes what this one couldn't.
+        if let Stage::Uploading(version) = stage {
+            if let Err(error) = job.remove_version(version).await {
+                tracing::error!("removing the uploaded version failed: {error}");
+            }
         }
-        Err(failure) => {
-            tracing::error!(catalog = catalog.as_str(), "the update failed: {failure}");
-            // Each is tried whatever the other does, and what fails is said:
-            // the next run removes what this one couldn't.
-            if let Some(version) = uploading {
-                if let Err(error) = job.remove_version(&version).await {
-                    tracing::error!("removing the uploaded version failed: {error}");
-                }
-            }
-            if let Err(error) = files::remove(&job.work) {
-                tracing::error!("removing the local files failed: {error}");
-            }
-            if files::length(&reported)?.is_none() {
-                job.report(&failure).await?;
-                files::write(&reported, failure.to_string().as_bytes())?;
-            }
-            Err(failure)
+        if let Err(error) = files::remove(&job.work) {
+            tracing::error!("removing the local files failed: {error}");
         }
     }
+    outcome
 }
 
 /// Hold the file at `path` locked, failing when another update holds it.
@@ -166,11 +175,48 @@ fn lock(path: &Path) -> Result<FileLock, UpdateError> {
         .map_err(|error| UpdateError::Settings(format!("another update is running: {error}")))
 }
 
-impl<Wait, Waited> Job<'_, Wait>
-where
-    Wait: Fn(Duration) -> Waited,
-    Waited: Future<Output = ()>,
-{
+/// Open an issue that says what failed and what the failure left.
+async fn report(
+    catalog: CatalogName,
+    config: &Config,
+    failure: &UpdateError,
+    stage: &Stage,
+) -> Result<(), UpdateError> {
+    let name = match catalog {
+        CatalogName::MusicBrainz => "MusicBrainz",
+        CatalogName::Discogs => "Discogs",
+    };
+    let left = match stage {
+        Stage::Before | Stage::Uploading(_) => "The service stays on the version it has.",
+        Stage::Unknown => {
+            "The job couldn't read which version the service is on after it wrote the pointer, \
+             so it left the upload, and the next run removes the version the pointer doesn't name."
+        }
+        Stage::Switched => {
+            "The service is on the new version, and the job failed after the switch, while it \
+             removed what it no longer needs."
+        }
+    };
+    let mut command = config.report_command.clone();
+    command.push("--title".to_string());
+    command.push(format!("Bug: the catalog service's {name} update fails"));
+    command.push(format!(
+        "The job that updates the catalog service's {name} data failed. {left} What failed: \
+         {failure}. The job runs again on its next schedule."
+    ));
+    crate::run(&command).await.map(drop)
+}
+
+impl Job<'_> {
+    /// Seconds since 1970.
+    fn now(&self) -> Result<u64, UpdateError> {
+        self.clock
+            .now()
+            .duration_since(UNIX_EPOCH)
+            .map(|since| since.as_secs())
+            .map_err(|error| UpdateError::Settings(format!("the clock is before 1970: {error}")))
+    }
+
     fn primary(&self) -> Result<&CopyOfData, UpdateError> {
         self.config
             .copies
@@ -191,18 +237,25 @@ where
     }
 
     /// Remove every object of the catalog that the pointer doesn't name, once
-    /// no request can still read one.
+    /// no request can still read one. Another format's objects stay until the
+    /// current format has a pointer.
     async fn remove_old(&self) -> Result<(), UpdateError> {
         let current = self.current().await?;
         let pointer = format::current_key(self.catalog);
         let kept =
             current.as_ref().map(|current| format::version_prefix(self.catalog, &current.version));
-        let prefix = format::catalog_prefix(self.catalog);
         let mut old = Vec::new();
         for copy in &self.config.copies {
-            for object in self.buckets.list(&copy.bucket, &prefix).await? {
-                let named = object.key == pointer
-                    || kept.as_ref().is_some_and(|kept| object.key.starts_with(kept));
+            for object in self.buckets.list(&copy.bucket, format::EVERY_FORMAT).await? {
+                let named = match format::format_of(self.catalog, &object.key) {
+                    // Another catalog's.
+                    None => true,
+                    Some(FORMAT) => {
+                        object.key == pointer
+                            || kept.as_ref().is_some_and(|kept| object.key.starts_with(kept))
+                    }
+                    Some(_) => current.is_none(),
+                };
                 if !named {
                     old.push((copy.bucket.as_str(), object.key));
                 }
@@ -214,9 +267,9 @@ where
         if let Some(current) = current {
             // The time is what is waited for: a request on the version before
             // may run until then.
-            let left = (current.switched + GRACE.as_secs()).saturating_sub(now()?);
+            let left = (current.switched + GRACE.as_secs()).saturating_sub(self.now()?);
             if left > 0 {
-                (self.wait)(Duration::from_secs(left)).await;
+                self.clock.wait_out(Duration::from_secs(left)).await;
             }
         }
         for (bucket, key) in old {
@@ -235,77 +288,67 @@ where
         Ok(())
     }
 
-    /// The update. `uploading` names the version from when its upload starts
-    /// until the pointer names it.
-    async fn run(
-        &self,
-        local: Option<&Path>,
-        uploading: &mut Option<String>,
-    ) -> Result<Outcome, UpdateError> {
+    /// The update, which records in `stage` how far it got.
+    async fn run(&self, stage: &mut Stage) -> Result<Outcome, UpdateError> {
         // What a run that was killed left.
         files::remove(&self.work)?;
         files::create_directory(&self.work)?;
         self.remove_old().await?;
 
-        let dump = match local {
-            Some(directory) => {
-                let id = directory
-                    .file_name()
-                    .and_then(|name| name.to_str())
-                    .filter(|name| dumps::names_a_version(name))
-                    .ok_or_else(|| {
-                        UpdateError::Settings("a dump's folder is named as the dump".to_string())
-                    })?;
-                (id.to_string(), None)
-            }
-            None => {
-                let dump = dumps::newest(&self.http, self.sources, self.catalog).await?;
-                (dump.id.clone(), Some(dump))
-            }
-        };
-        let (id, published) = dump;
+        let dump = dumps::newest(&self.http, self.sources, self.catalog, self.clock.now()).await?;
         // A version is named by its dump and when it was built, so that a
         // dump built again is a version of its own.
-        let built_from = format!("{id}-at-");
-        if local.is_none() {
-            if let Some(current) = self.current().await? {
-                if current.version.starts_with(&built_from) {
-                    files::remove(&self.work)?;
-                    return Ok(Outcome::UpToDate);
-                }
+        let built_from = format!("{}-at-", dump.id);
+        if let Some(current) = self.current().await? {
+            if current.version.starts_with(&built_from) {
+                files::remove(&self.work)?;
+                return Ok(Outcome::UpToDate);
             }
         }
-        let directory = match (local, published) {
-            (Some(directory), _) => directory.to_path_buf(),
-            (None, published) => {
-                let directory = self.work.join("dump");
-                if let Some(dump) = published {
-                    dump.download(&self.http, &directory).await?;
-                }
-                directory
-            }
-        };
+        let directory = self.work.join("dump");
+        dump.download(&self.http, &directory).await?;
 
-        let version = format!("{built_from}{}", now()?);
+        let version = format!("{built_from}{}", self.now()?);
         let out = self.work.join("version");
         tracing::info!(catalog = self.catalog.as_str(), version, "building");
         crate::build(self.catalog, &directory, &self.work.join("build"), &out, PIECE)?;
 
-        *uploading = Some(version.clone());
+        *stage = Stage::Uploading(version.clone());
         self.upload(&version, &out).await?;
         for copy in &self.config.copies {
             self.look_up(&copy.name, &version).await?;
         }
-        let current = Current { version: version.clone(), switched: now()? };
-        let pointer = serde_json::to_vec(&current).map_err(BuildError::Json)?;
-        let key = format::current_key(self.catalog);
-        self.buckets.put(&self.primary()?.bucket, &key, pointer).await?;
-        *uploading = None;
+        self.switch(&version, stage).await?;
         tracing::info!(catalog = self.catalog.as_str(), version, "switched");
 
         files::remove(&self.work)?;
         self.remove_old().await?;
         Ok(Outcome::Switched(version))
+    }
+
+    /// Write the pointer that names `version`. A failed write may have stored
+    /// it all the same, as one whose answer is lost does, so the pointer then
+    /// says which version the service is on.
+    async fn switch(&self, version: &str, stage: &mut Stage) -> Result<(), UpdateError> {
+        let current = Current { version: version.to_string(), switched: self.now()? };
+        let pointer = serde_json::to_vec(&current).map_err(BuildError::Json)?;
+        let key = format::current_key(self.catalog);
+        let written = self.buckets.put(&self.primary()?.bucket, &key, pointer).await;
+        if let Err(failure) = written {
+            match self.current().await {
+                Ok(Some(current)) if current.version == version => tracing::warn!(
+                    "the pointer's write failed, and the pointer names the new version: {failure}"
+                ),
+                Ok(_) => return Err(failure),
+                Err(error) => {
+                    tracing::error!("reading the pointer after its write failed: {error}");
+                    *stage = Stage::Unknown;
+                    return Err(failure);
+                }
+            }
+        }
+        *stage = Stage::Switched;
+        Ok(())
     }
 
     async fn upload(&self, version: &str, built: &Path) -> Result<(), UpdateError> {
@@ -350,9 +393,12 @@ where
                 .header(CHECK_HEADER, format!("{copy}/{version}"))
                 .send()
                 .await
-                .map_err(|error| failed(format!("looking up {id} in {copy}: {error}")))?;
+                .map_err(|error| {
+                    failed(format!("looking up {id} in {copy}: {}", CauseChain(&error)))
+                })?;
             let status = response.status();
             let answer: serde_json::Value = response.json().await.map_err(|error| {
+                let error = CauseChain(&error);
                 failed(format!("looking up {id} in {copy} answered {status}: {error}"))
             })?;
             let found = match &answer["id"] {
@@ -367,19 +413,6 @@ where
             }
         }
         Ok(())
-    }
-
-    async fn report(&self, failure: &UpdateError) -> Result<(), UpdateError> {
-        let catalog = self.catalog.as_str();
-        let mut command = self.config.report_command.clone();
-        command.push("--title".to_string());
-        command.push(format!("Bug: the catalog service's update of {catalog} fails"));
-        command.push(format!(
-            "The job that updates the catalog service's {catalog} data failed, and the service \
-             stays on the version it has. What failed: {failure}. The job runs again on its next \
-             schedule, and reports no failure again until one of its updates succeeds."
-        ));
-        crate::run(&command).await.map(drop)
     }
 }
 

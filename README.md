@@ -30,9 +30,9 @@ device in the household.
 
 bae syncs through [coven](https://github.com/bae-fm/coven), using storage you
 already have: a Dropbox or OneDrive folder, iCloud on Apple devices, or an
-S3-compatible bucket. bae runs no server. Everything is encrypted on the device
-before it reaches storage and kept under random names, so the provider sees no
-album, artist or file names.
+S3-compatible bucket. No bae server has your library or syncs it. Everything is
+encrypted on the device before it reaches storage and kept under random names,
+so the provider sees no album, artist or file names.
 
 ## Platforms
 
