@@ -20,7 +20,7 @@ impl crate::extraction::ArtworkAnalyzer for PerFolderBarcodeAnalyzer {
         image: &[u8],
     ) -> Result<crate::extraction::ArtworkAnalysis, crate::extraction::ArtworkUnreadable> {
         Ok(crate::extraction::ArtworkAnalysis {
-            barcodes: vec![folder_barcode(&image_name(image))],
+            barcodes: vec![folder_barcode(image_name(image))],
             text_lines: Vec::new(),
         })
     }

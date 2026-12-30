@@ -170,12 +170,13 @@ fn title_failures(
         .iter()
         .filter(|lookup| !picked(&lookup.value) && !led.prints(&lookup.value))
         .flat_map(|lookup| {
-            lookup.searches.iter().flat_map(|search| &search.providers).filter_map(|provider| {
-                matches!(provider.state, LookupState::Failed { .. }).then(|| TitleFailure::Number {
+            let providers = lookup.searches.iter().flat_map(|search| &search.providers);
+            providers.filter(|provider| matches!(provider.state, LookupState::Failed { .. })).map(
+                |provider| TitleFailure::Number {
                     source: provider.source,
                     number: lookup.value.clone(),
-                })
-            })
+                },
+            )
         });
     reads.chain(full_reads).chain(pressings).chain(numbers).collect()
 }
