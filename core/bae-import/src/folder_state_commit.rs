@@ -40,12 +40,12 @@ pub(crate) struct FolderStateCommit {
     waiting: Arc<Waiting>,
 }
 
-/// How many callers are waiting for the lock, for a test to wait on.
+/// How many callers are queued for the lock, for a test to wait on.
 #[cfg(test)]
 #[derive(Default)]
 struct Waiting {
     count: std::sync::atomic::AtomicUsize,
-    changed: tokio::sync::Notify,
+    arrived: tokio::sync::Notify,
 }
 
 impl FolderStateCommit {
@@ -61,11 +61,10 @@ impl FolderStateCommit {
     /// in the log lines its release writes.
     pub(crate) async fn lock(&self, operation: &'static str) -> FolderStateCommitGuard {
         let asked = Instant::now();
+        let ask = self.lock.clone().lock_owned();
         #[cfg(test)]
-        self.waiting.arrive();
-        let guard = self.lock.clone().lock_owned().await;
-        #[cfg(test)]
-        self.waiting.leave();
+        let ask = self.waiting.count_while_queued(ask);
+        let guard = ask.await;
         let acquired = Instant::now();
         FolderStateCommitGuard { _guard: guard, operation, waited: acquired - asked, acquired }
     }
@@ -73,29 +72,58 @@ impl FolderStateCommit {
 
 #[cfg(test)]
 impl Waiting {
-    fn arrive(&self) {
-        self.count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        self.changed.notify_waiters();
+    /// Drive `ask`, a caller's ask for the lock, and count the caller from
+    /// the poll that queued it until it gets the lock or is dropped.
+    async fn count_while_queued<F: std::future::Future>(&self, ask: F) -> F::Output {
+        let mut ask = std::pin::pin!(ask);
+        // tokio's mutex queues a caller at a poll with cooperative budget
+        // left. Without the budget limit, pending means queued.
+        let first_poll = tokio::task::unconstrained(std::future::poll_fn(|cx| {
+            std::task::Poll::Ready(ask.as_mut().poll(cx))
+        }))
+        .await;
+        match first_poll {
+            std::task::Poll::Ready(output) => output,
+            std::task::Poll::Pending => {
+                let _queued = Queued::count(self);
+                ask.await
+            }
+        }
     }
+}
 
-    fn leave(&self) {
-        self.count.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
-        self.changed.notify_waiters();
+/// One queued caller in the count, until this is dropped.
+#[cfg(test)]
+struct Queued<'a>(&'a Waiting);
+
+#[cfg(test)]
+impl<'a> Queued<'a> {
+    fn count(waiting: &'a Waiting) -> Self {
+        waiting.count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        waiting.arrived.notify_waiters();
+        Self(waiting)
+    }
+}
+
+#[cfg(test)]
+impl Drop for Queued<'_> {
+    fn drop(&mut self) {
+        self.0.count.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
     }
 }
 
 #[cfg(test)]
 impl FolderStateCommit {
-    /// Wait until `count` callers are waiting for the lock.
+    /// Wait until `count` callers are queued for the lock.
     pub(crate) async fn waiting_reaches(&self, count: usize) {
         loop {
-            let changed = self.waiting.changed.notified();
-            tokio::pin!(changed);
-            changed.as_mut().enable();
+            let arrived = self.waiting.arrived.notified();
+            tokio::pin!(arrived);
+            arrived.as_mut().enable();
             if self.waiting.count.load(std::sync::atomic::Ordering::SeqCst) >= count {
                 return;
             }
-            changed.await;
+            arrived.await;
         }
     }
 }
