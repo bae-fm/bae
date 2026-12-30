@@ -1532,9 +1532,10 @@ task_types = [
     # One running pin of a release, and the progress it reports.
     "bae_transfers::queued_releases::RunningOp",
     "bae_transfers::transfers::pin_transfer::TransferProgressFeed",
-    # One scan pass's file reads, and what one finished removal leaves to
-    # announce.
+    # One scan pass's file reads with what its wait for room needs, and what one
+    # finished removal leaves to announce.
     "bae_import_base::folder_scanner::file_reads::FileReads",
+    "bae_import_base::folder_scanner::file_reads::Waiting",
     "bae_import::watching::active_roots::RemovalOutcome",
     # One encode, and one track's sink and stream with their shared state and
     # ready signal.
