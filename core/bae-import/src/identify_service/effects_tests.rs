@@ -131,10 +131,7 @@ async fn a_pressing_lookup_by_catalog_number_names_the_label_and_the_artist() {
 #[tokio::test(flavor = "multi_thread")]
 async fn the_pressing_whose_tracklist_fits_the_folder_is_offered() {
     let fixture = Fixture::new("fitting-pressing").await;
-    fixture.import.register_artwork_analyzer(Arc::new(BarcodeAnalyzer {
-        barcode: PAIRED_BARCODE.to_string(),
-    }));
-    let dir = fixture.barcode_candidate("From Barcode");
+    let dir = fixture.barcode_candidate("From Barcode", PAIRED_BARCODE);
     let probed = fixture.probed_total_ms(&dir);
     fixture.provider.route(
         "/release/mb-long?",
@@ -190,10 +187,7 @@ async fn the_pressing_whose_tracklist_fits_the_folder_is_offered() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_combined_folder_settles_on_the_release_that_holds_all_its_tracks() {
     let fixture = Fixture::new("combined-folder").await;
-    fixture.import.register_artwork_analyzer(Arc::new(BarcodeAnalyzer {
-        barcode: PAIRED_BARCODE.to_string(),
-    }));
-    let dir = fixture.barcode_candidate("Artist - Album One [CAT-100]");
+    let dir = fixture.barcode_candidate("Artist - Album One [CAT-100]", PAIRED_BARCODE);
     for at in 3..=20 {
         copy_fixture(
             &fixture.temp,
@@ -318,10 +312,7 @@ async fn a_combined_folder_settles_on_the_release_that_holds_all_its_tracks() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_sole_release_that_does_not_fit_the_folder_is_not_found() {
     let fixture = Fixture::new("unfit-sole").await;
-    fixture.import.register_artwork_analyzer(Arc::new(BarcodeAnalyzer {
-        barcode: PAIRED_BARCODE.to_string(),
-    }));
-    let dir = fixture.barcode_candidate("From Barcode");
+    let dir = fixture.barcode_candidate("From Barcode", PAIRED_BARCODE);
     let probed = fixture.probed_total_ms(&dir);
     fixture.provider.route(
         "/release/mb-long?",
@@ -355,10 +346,7 @@ async fn a_sole_release_that_does_not_fit_the_folder_is_not_found() {
 #[tokio::test(flavor = "multi_thread")]
 async fn two_distinct_pressings_are_read_in_full_and_do_not_settle() {
     let fixture = Fixture::new("two-pressings").await;
-    fixture.import.register_artwork_analyzer(Arc::new(BarcodeAnalyzer {
-        barcode: PAIRED_BARCODE.to_string(),
-    }));
-    let dir = fixture.barcode_candidate("From Barcode");
+    let dir = fixture.barcode_candidate("From Barcode", PAIRED_BARCODE);
     let probed = fixture.probed_total_ms(&dir);
     for id in ["mb-two-1", "mb-two-2"] {
         fixture.provider.route(
@@ -439,10 +427,7 @@ async fn two_distinct_pressings_are_read_in_full_and_do_not_settle() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_row_whose_document_cannot_be_read_keeps_its_search_facts() {
     let fixture = Fixture::new("unread-pressing").await;
-    fixture.import.register_artwork_analyzer(Arc::new(BarcodeAnalyzer {
-        barcode: PAIRED_BARCODE.to_string(),
-    }));
-    let dir = fixture.barcode_candidate("From Barcode");
+    let dir = fixture.barcode_candidate("From Barcode", PAIRED_BARCODE);
     let probed = fixture.probed_total_ms(&dir);
     fixture.provider.route(
         "/release/mb-read?",
@@ -540,10 +525,7 @@ async fn a_run_reads_the_releases_its_disc_id_returned_from_that_answer() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_release_only_a_barcode_found_is_read_with_a_release_lookup() {
     let fixture = Fixture::new("barcode-read").await;
-    fixture.import.register_artwork_analyzer(Arc::new(BarcodeAnalyzer {
-        barcode: PAIRED_BARCODE.to_string(),
-    }));
-    let dir = fixture.barcode_candidate("Album");
+    let dir = fixture.barcode_candidate("Album", PAIRED_BARCODE);
     let probed = fixture.probed_total_ms(&dir);
     for release_id in ["mb-barcode-de", "mb-barcode-gb"] {
         fixture.provider.route(
@@ -786,10 +768,7 @@ async fn a_cancelled_run_stops_each_release_read() {
 async fn a_discogs_only_row_asks_musicbrainz_by_its_address_once() {
     let fixture = Fixture::new("address-lookup").await;
     fixture.use_discogs().await;
-    fixture.import.register_artwork_analyzer(Arc::new(BarcodeAnalyzer {
-        barcode: PAIRED_BARCODE.to_string(),
-    }));
-    let dir = fixture.barcode_candidate("Album");
+    let dir = fixture.barcode_candidate("Album", PAIRED_BARCODE);
     let probed = fixture.probed_total_ms(&dir);
     let discogs_release = serde_json::json!({
         "id": 70000401, "title": "Album", "year": 1996,

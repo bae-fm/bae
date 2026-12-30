@@ -115,8 +115,7 @@ impl ImportTables {
     /// none goes back to it, with the pictures or without them: the draft and
     /// link of a release the folder no longer matches are not what an Import
     /// takes. bae's own failure is no answer about the folder, so it leaves
-    /// the owed check, its earlier state and whether the pictures are read as
-    /// they are.
+    /// the owed check and its earlier state as they are.
     async fn verdict_save(
         &self,
         verdict: &NewImportCandidateVerdict,
@@ -295,6 +294,7 @@ impl ImportTables {
             releases: verdict.releases.clone(),
             pick_cover,
             picture_check: change.map(|change| PictureCheckWrite { against: owed_by, change }),
+            signals_without_pictures: unread || verdict.signals.failure().is_some(),
             ..CandidateSaveExtras::default()
         };
         Ok(Some((prep, expected, extras)))
@@ -666,6 +666,7 @@ impl ImportTables {
             releases,
             pick_cover: Some(PickCoverChange::End),
             picture_check: None,
+            signals_without_pictures: false,
         };
         match self.save_candidate_preparation(prep, expected, extras).await? {
             CandidateSaved::Landed { .. } => Ok(revision),

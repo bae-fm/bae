@@ -567,7 +567,7 @@ async fn removing_the_identified_copy_during_the_download_ends_the_fetch() {
 #[tokio::test(flavor = "multi_thread")]
 async fn combining_the_release_during_the_download_ends_the_fetch() {
     let fixture = Fixture::importing("cover-combined").await;
-    let other = fixture.barcode_candidate("Other");
+    let other = fixture.pictured_candidate("Other");
     fixture.set_identify_automatically(false).await;
     let dir = fixture.disc_id_candidate("Album");
     fixture.temp.write(dir.join(FOLDERS_OWN), cover_png());

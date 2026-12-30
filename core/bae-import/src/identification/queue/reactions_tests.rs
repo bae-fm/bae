@@ -4,32 +4,18 @@
 //! release goes on it.
 
 use super::*;
-use crate::extraction::{ArtworkAnalysis, ArtworkAnalyzer, ArtworkUnreadable};
 use crate::identification::tests::*;
 use bae_catalogs::test_releases::{mb_release_json, mb_search_json};
 use bae_util::test_channels::HANG_GUARD;
 use std::sync::Arc;
-
-/// An analyzer held at each image behind a [`bae_import_base::test_fixtures::gate::Gate`].
-struct GatedAnalyzer(bae_import_base::test_fixtures::gate::Held);
-
-impl ArtworkAnalyzer for GatedAnalyzer {
-    fn analyze(&self, _image: &[u8]) -> Result<ArtworkAnalysis, ArtworkUnreadable> {
-        self.0.pass();
-        Ok(ArtworkAnalysis::empty())
-    }
-}
 
 /// A pick names one candidate, so it ends one candidate's run. The pass keeps
 /// answering everything else it had going.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_pick_ends_only_the_picked_candidates_run() {
     let fixture = Fixture::new("pick-ends-one-run").await;
-    fixture.import.register_artwork_analyzer(Arc::new(BarcodeAnalyzer {
-        barcode: "0123456789012".to_string(),
-    }));
     let picked = fixture.disc_id_candidate("Picked");
-    let other = fixture.barcode_candidate("Other");
+    let other = fixture.barcode_candidate("Other", PAIRED_BARCODE);
     let probed = fixture.probed_total_ms(&other);
     fixture.provider.route("/discid/", 200, "{}");
     fixture.provider.route("/release?", 200, mb_search_json("mb-other-1", "rg-other-1"));
@@ -410,23 +396,21 @@ async fn an_import_start_takes_a_queued_candidate_out_of_work_and_progress() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_candidate_removed_mid_flight_does_not_wedge_the_queue() {
     let fixture = Fixture::new("removed-mid-flight").await;
-    let (gate, held, entered) = bae_import_base::test_fixtures::gate::closed();
-    fixture.import.register_artwork_analyzer(Arc::new(GatedAnalyzer(held)));
-    let dir = fixture.barcode_candidate("Vanishing");
+    let dir = fixture.disc_id_candidate("Vanishing");
     let hash = fixture.content_hash(&dir);
+    fixture.provider.route("/discid/", 200, "{}");
+    fixture.provider.hold("/discid/");
     fixture.scan(1).await;
 
-    // Start the pass and hold extraction inside OCR, so the candidate is
-    // genuinely mid-flight when the folder goes.
+    // Start the pass and hold its lookup, so the candidate is genuinely
+    // mid-flight when the folder goes.
     let pass = fixture.drain_automatic_task();
-    bae_util::test_spawn::on_blocking_pool(move || entered.recv_timeout(HANG_GUARD))
-        .await
-        .expect("extraction reaches the artwork");
+    fixture.provider.wait_for_request("/discid/", 1).await;
     fixture.temp.remove(&dir);
     // What the folder watcher does when a candidate's directory goes: read
     // the root again, which removes the candidate that is no longer there.
     fixture.rescan(&fixture.import, 0).await;
-    gate.open();
+    fixture.provider.release();
 
     tokio::time::timeout(HANG_GUARD, pass)
         .await

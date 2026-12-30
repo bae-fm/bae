@@ -170,9 +170,10 @@ coven::write!(
 );
 
 coven::write!(
-    MarkPicturesRead(content_hash: &'p str),
+    MarkPicturesRead(content_hash: &'p str, pictures_read: bool),
     r#"
-    UPDATE import_candidate_state SET pictures_read = 1 WHERE content_hash = :content_hash
+    UPDATE import_candidate_state SET pictures_read = :pictures_read
+    WHERE content_hash = :content_hash AND pictures_read <> :pictures_read
 "#
 );
 
@@ -336,12 +337,14 @@ pub(crate) fn delete_picture_check_of_candidate_on(
     Ok(())
 }
 
-/// Record that the candidate has been answered with its pictures read.
+/// Record whether the candidate's stored signals include what its pictures
+/// say, inside the write that stores or clears them.
 pub(super) fn mark_pictures_read_on(
     sql: &WriteContext<'_>,
     content_hash: &str,
+    pictures_read: bool,
 ) -> Result<(), DbError> {
-    sql.run(&MarkPicturesReadParams { content_hash })?;
+    sql.run(&MarkPicturesReadParams { content_hash, pictures_read })?;
     Ok(())
 }
 
@@ -491,16 +494,25 @@ impl ImportTables {
             .await
     }
 
-    /// Record that the candidate `content_hash` has been answered with its
-    /// pictures read, as a test starts from.
+    /// Store `signals` for the candidate `content_hash` as ones that include
+    /// what its pictures say, with no answer, as a test starts from.
     #[cfg(any(test, feature = "test-utils"))]
-    pub async fn plant_pictures_read(&self, content_hash: &str) -> Result<(), DbError> {
+    pub async fn plant_picture_clues(
+        &self,
+        content_hash: &str,
+        signals: bae_identify::signals::SettledSignals,
+    ) -> Result<(), DbError> {
         let content_hash = content_hash.to_string();
-        self.store.call(move |sql| mark_pictures_read_on(sql, &content_hash)).await
+        self.store
+            .call(move |sql| {
+                super::signal_rows::store_candidate_signals(sql, &content_hash, &signals)?;
+                mark_pictures_read_on(sql, &content_hash, true)
+            })
+            .await
     }
 
-    /// Whether the candidate `content_hash` has been answered with its
-    /// pictures read.
+    /// Whether the stored signals of the candidate `content_hash` include what
+    /// its pictures say.
     pub async fn pictures_read(&self, content_hash: &str) -> Result<bool, DbError> {
         let request = PicturesReadOfParams { content_hash: content_hash.to_string() };
         self.store

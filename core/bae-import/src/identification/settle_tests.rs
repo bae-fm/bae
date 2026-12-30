@@ -125,11 +125,8 @@ async fn a_settled_run_with_no_artwork_keeps_the_folders_own_cover() {
 #[tokio::test(flavor = "multi_thread")]
 async fn an_unattended_pick_asks_the_catalogs_nothing_after_its_verdict() {
     let fixture = Fixture::new("settle-no-rereads").await;
-    fixture.import.register_artwork_analyzer(Arc::new(BarcodeAnalyzer {
-        barcode: "0123456789012".to_string(),
-    }));
     let disc_dir = fixture.disc_id_candidate("From Disc Id");
-    let barcode_dir = fixture.barcode_candidate("From Barcode");
+    let barcode_dir = fixture.barcode_candidate("From Barcode", PAIRED_BARCODE);
     let probed = fixture.probed_total_ms(&disc_dir);
     for (id, group) in [("mb-disc-1", "rg-disc-1"), ("mb-barcode-1", "rg-barcode-1")] {
         fixture.provider.route(
@@ -176,10 +173,7 @@ async fn an_unattended_pick_asks_the_catalogs_nothing_after_its_verdict() {
 #[tokio::test(flavor = "multi_thread")]
 async fn an_unreadable_lead_is_stored_unsettled_without_partial_documents() {
     let fixture = Fixture::new("settle-ordering").await;
-    fixture.import.register_artwork_analyzer(Arc::new(BarcodeAnalyzer {
-        barcode: "0123456789012".to_string(),
-    }));
-    let dir = fixture.barcode_candidate("Album");
+    let dir = fixture.barcode_candidate("Album", PAIRED_BARCODE);
     // The barcode search answers; the release document does not.
     fixture.provider.route("/release?", 200, mb_search_json("mb-order-1", "rg-order-1"));
     fixture.provider.route("/release/mb-order-1?", 400, "{}");
@@ -218,10 +212,7 @@ async fn an_unreadable_lead_is_stored_unsettled_without_partial_documents() {
 async fn matches_that_pair_into_one_pressing_settle_as_one_pick() {
     let fixture = Fixture::new("paired-settle").await;
     fixture.use_discogs().await;
-    fixture.import.register_artwork_analyzer(Arc::new(BarcodeAnalyzer {
-        barcode: PAIRED_BARCODE.to_string(),
-    }));
-    let dir = fixture.barcode_candidate("From Barcode");
+    let dir = fixture.barcode_candidate("From Barcode", PAIRED_BARCODE);
     let probed = fixture.probed_total_ms(&dir);
     fixture.provider.route(
         "/release?",
@@ -387,14 +378,11 @@ async fn a_disc_id_lead_settles_with_the_discogs_record_of_its_pressing() {
 async fn the_record_the_folder_agrees_with_settles_as_the_lead() {
     let fixture = Fixture::new("evidence-lead").await;
     fixture.use_discogs().await;
-    fixture.import.register_artwork_analyzer(Arc::new(BarcodeAnalyzer {
-        barcode: PAIRED_BARCODE.to_string(),
-    }));
     // The folder writes the album's year and, later, its pressing's, which
     // the Discogs record states and the MusicBrainz search hit does not. A
     // lone year would name no pressing: no record states the album's first
     // year, and a lone year is as often the album's.
-    let dir = fixture.barcode_candidate("From Barcode 1971 (1996 Reissue)");
+    let dir = fixture.barcode_candidate("From Barcode 1971 (1996 Reissue)", PAIRED_BARCODE);
     fixture.provider.route(
         "/release?",
         200,
@@ -599,10 +587,7 @@ async fn a_release_the_folder_rules_out_is_neither_applied_nor_imported() {
 #[tokio::test(flavor = "multi_thread")]
 async fn explicit_lookup_settles_its_lead_before_storing_the_verdict() {
     let fixture = Fixture::new("interactive-settles").await;
-    fixture.import.register_artwork_analyzer(Arc::new(BarcodeAnalyzer {
-        barcode: "0123456789012".to_string(),
-    }));
-    let dir = fixture.barcode_candidate("From Barcode");
+    let dir = fixture.barcode_candidate("From Barcode", PAIRED_BARCODE);
     let probed = fixture.probed_total_ms(&dir);
     fixture.provider.route(
         "/release?",

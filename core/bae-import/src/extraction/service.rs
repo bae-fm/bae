@@ -2,12 +2,12 @@
 //! streams whole [`Signals`] snapshots to the run it feeds (through an
 //! [`ExtractionWatch`]) and to the import event bus.
 //!
-//! Everything that needs no OCR is read first. A run that answers a folder
-//! whose pictures bae has not read ends there and says they are unread, so that
-//! a match shows without waiting for them; the check of that answer reads them.
-//! Where pictures are read, they are read several at a time and taken in their
-//! order, a snapshot per image, and the barcode and text signals settle at the
-//! end.
+//! Everything that needs no OCR is read first. A run of a folder with pictures,
+//! whose clues bae has neither stored nor read this session, ends there and says
+//! they are unread, so that a match shows without waiting for them; the check of
+//! that answer reads them. Where pictures are read, they are read several at a
+//! time and taken in their order, a snapshot per image, and the barcode and text
+//! signals settle at the end.
 //!
 //! An extraction that cannot gather its inputs, or that panics, sends one
 //! snapshot that fails every signal, so its run ends as bae's own error
@@ -218,8 +218,9 @@ impl ExtractionService {
     /// Start extraction for candidate `key` from `source`, feeding `run`, and
     /// return the watch the run reads its snapshots off. Replaces any
     /// extraction in flight for the key. `pictures` says what a candidate's
-    /// extraction does with pictures bae has not read; a library release's
-    /// always reads them. Extraction itself calls no provider.
+    /// extraction does with pictures whose clues it has neither stored nor read
+    /// this session; a library release's always reads them. Extraction itself
+    /// calls no provider.
     pub fn start(
         &self,
         run: IdentifyRunId,
@@ -412,8 +413,8 @@ async fn extract(
                     return;
                 }
             };
-            let (pictures_read, stored) = match stored_clues(inner, &content_hash).await {
-                Ok(read) => read,
+            let stored = match stored_clues(inner, &content_hash).await {
+                Ok(stored) => stored,
                 Err(failure) => {
                     emit_aborted_signals(
                         inner,
@@ -426,7 +427,7 @@ async fn extract(
             };
             let clues = stored
                 .filter(|_| !fast.artwork.is_empty())
-                .and_then(|stored| PictureClues::of_stored(stored, &fast.artwork));
+                .map(|stored| PictureClues::of_stored(stored, &fast.artwork));
             let check = handed_out.map(|handed_out| CheckReading::new(handed_out, folders));
             let mut pool = Pool::default();
             for line in fast.lines {
@@ -440,9 +441,7 @@ async fn extract(
                 clues.add_to(&mut barcodes, &mut pool);
                 fast.artwork.len() as u32
             });
-            // Pictures that bae has read once, and whose reading it no longer
-            // has, are read again before the run answers.
-            let defer = check.is_none() && !pictures_read && !fast.artwork.is_empty();
+            let defer = check.is_none() && stored_pictures.is_none() && !fast.artwork.is_empty();
             let artwork = if let Some(total) = stored_pictures {
                 Artwork::Stored { total }
             } else if defer {
@@ -569,30 +568,26 @@ async fn extract(
     }
 }
 
-/// Whether the candidate has been answered with its pictures read, and, where
-/// it has, the clues stored with that answer.
+/// The candidate's stored clues, where they include what its pictures say.
 async fn stored_clues(
     inner: &ExtractionServiceInner,
     content_hash: &str,
-) -> Result<(bool, Option<Signals>), InternalFailure> {
+) -> Result<Option<Signals>, InternalFailure> {
     const READING: &str = "reading a folder's stored clues";
     let failed = |error: bae_store::DbError| {
         inner.diagnostics.report_failure("read a folder's stored clues", &error);
         InternalFailure::logged(READING, error)
     };
     if !inner.tables.pictures_read(content_hash).await.map_err(failed)? {
-        return Ok((false, None));
+        return Ok(None);
     }
     let stored = inner.tables.load_candidate_preparation(content_hash).await.map_err(failed)?;
-    Ok((
-        true,
-        match stored {
-            Some(crate::tables::CandidatePreparationRead::Stored(stored)) => {
-                stored.preparation.signals.map(SettledSignals::into_signals)
-            }
-            Some(crate::tables::CandidatePreparationRead::Imported { .. }) | None => None,
-        },
-    ))
+    Ok(match stored {
+        Some(crate::tables::CandidatePreparationRead::Stored(stored)) => {
+            stored.preparation.signals.map(SettledSignals::into_signals)
+        }
+        Some(crate::tables::CandidatePreparationRead::Imported { .. }) | None => None,
+    })
 }
 
 /// The tags the scan stored for each of `candidate`'s audio files, in their

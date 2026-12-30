@@ -4,5 +4,5 @@
 //! register.
 
 mod analyzer;
-pub use analyzer::PerFolderBarcodeAnalyzer;
+pub use analyzer::{folder_barcode, PerFolderBarcodeAnalyzer};
 pub use bae_import_tables::test_fixtures::*;

@@ -366,10 +366,7 @@ async fn a_settled_pick_that_asks_something_opens_the_pane_on_find_online() {
 #[tokio::test(flavor = "multi_thread")]
 async fn an_import_started_while_a_verdict_is_in_flight_stores_nothing() {
     let fixture = Fixture::new("import-mid-write").await;
-    fixture.import.register_artwork_analyzer(Arc::new(BarcodeAnalyzer {
-        barcode: "0123456789012".to_string(),
-    }));
-    let dir = fixture.barcode_candidate("From Barcode");
+    let dir = fixture.barcode_candidate("From Barcode", PAIRED_BARCODE);
     let hash = fixture.content_hash(&dir);
     fixture.provider.route("/release?", 200, mb_search_json("mb-mid-write", "rg-mid-write"));
     fixture.provider.route(

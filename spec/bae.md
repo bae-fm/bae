@@ -4078,10 +4078,10 @@ check, and a check's write lands only while bae owes the check. bae doesn't
 import a candidate automatically when a decision ended its check. A new run (a changed clue or typed
 search words, Retry, Identify) replaces the check; it too builds on what the
 candidate had before the first pick, and one that ends storing no answer leaves
-the check owed. A later run of a candidate whose pictures bae has read takes
-what they said from the stored answer, and its answer is final. Where the stored
-answer lacks them, the run owes a check again. Where bae has read them and holds
-neither a reading nor the stored clues, the run reads them before it answers.
+the check owed. A later run takes what the pictures said from the reading of the
+same files that bae has kept since it opened, or else from the stored clues where
+they include it, and its answer is final. A run that has neither answers without
+the pictures and owes a check, also when bae has read them before.
 
 A check that can't finish:
 
@@ -13861,7 +13861,7 @@ Keyed by the candidate's content hash.
 
 | Table | Holds |
 |---|---|
-| `import_candidate_state`, `import_candidate_folder` | the candidate, its revisions, whether identification has answered it with its pictures read, and where it was found, with an index on the candidates a file decision was made for, and one on the folders they were found in |
+| `import_candidate_state`, `import_candidate_folder` | the candidate, its revisions, whether its stored clues include what its pictures say, and where it was found, with an index on the candidates a file decision was made for, and one on the folders they were found in |
 | `import_candidate_edit`, `import_candidate_edit_label`, `import_candidate_edit_barcode`, `import_candidate_album_person_assignment`, `import_candidate_track`, `import_candidate_track_person_assignment` | the draft's editable fields, its label and barcode rows, each with its id, as typed (a label row with the catalog ids its applied release gave it), each track's place and listed length (§3.6). Each draft row also holds whether the draft is blank and whether it would import. Every state of a folder this device did not import holds a draft row: the scan writes the blank one, and the write that deletes this device's release of the folder writes it again, from the folder's stored audio units; an imported one holds no draft, which the import deleted with its source, cover and link (§3.7) |
 | `import_candidate_medium` | the draft's mediums |
 | `import_candidate_track_role`, `import_candidate_release_role`, `import_candidate_work`, `import_candidate_work_credit`, `import_candidate_work_part`, `import_candidate_track_work` | the draft's roles and works, as values, each credit with its role, qualifiers and the name its catalog printed |

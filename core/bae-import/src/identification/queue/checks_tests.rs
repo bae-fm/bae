@@ -18,6 +18,8 @@ use std::sync::Arc;
 mod covers;
 #[path = "checks_lookups_tests.rs"]
 mod lookups;
+#[path = "checks_reading_tests.rs"]
+mod readings;
 
 /// The barcode the pictures print.
 const CODE: &str = PAIRED_BARCODE;

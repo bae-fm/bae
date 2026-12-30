@@ -927,7 +927,7 @@ async fn automatic_lookup_off_runs_none_of_the_identification_pipeline() {
     fixture
         .import
         .register_artwork_analyzer(Arc::new(CountingAnalyzer { calls: Arc::clone(&calls) }));
-    let dir = fixture.barcode_candidate("Candidate");
+    let dir = fixture.pictured_candidate("Candidate");
     fixture.set_identify_automatically(false).await;
     fixture.scan(1).await;
 

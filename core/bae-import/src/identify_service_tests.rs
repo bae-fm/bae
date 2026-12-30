@@ -527,10 +527,7 @@ async fn a_run_that_cannot_keep_what_it_read_ends_as_broken() {
 async fn a_run_restarted_over_a_shorter_provider_list_asks_only_what_is_left() {
     let fixture = Fixture::new("restart-drops-a-catalog").await;
     fixture.use_discogs().await;
-    fixture.import.register_artwork_analyzer(Arc::new(BarcodeAnalyzer {
-        barcode: PAIRED_BARCODE.to_string(),
-    }));
-    let dir = fixture.barcode_candidate("From Barcode");
+    let dir = fixture.barcode_candidate("From Barcode", PAIRED_BARCODE);
     let key = crate::CandidateKey::folder(&dir);
     let probed = fixture.probed_total_ms(&dir);
     fixture.provider.route(

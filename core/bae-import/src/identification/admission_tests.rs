@@ -102,12 +102,9 @@ async fn a_skipped_candidate_is_not_identified() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_release_no_identifier_names_is_found_by_its_title() {
     let fixture = Fixture::new("found-by-title").await;
-    fixture.import.register_artwork_analyzer(Arc::new(BarcodeAnalyzer {
-        barcode: "0123456789012".to_string(),
-    }));
     // The folder name is what the pre-filled draft calls the release, and so
     // what the title search asks about.
-    let dir = fixture.barcode_candidate("Album Title");
+    let dir = fixture.barcode_candidate("Album Title", PAIRED_BARCODE);
     let probed = fixture.probed_total_ms(&dir);
     fixture.provider.route("query=barcode%3A", 200, r#"{"releases":[]}"#);
     fixture.provider.route("query=release%3A", 200, mb_search_json("mb-by-title", "rg-by-title"));

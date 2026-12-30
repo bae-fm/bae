@@ -6,13 +6,14 @@ use crate::extraction::analyzer::ArtworkAnalyzer;
 use crate::extraction::candidate_text::{Source, SourcedLine};
 use crate::extraction::fast_pass::ArtworkImage;
 use crate::extraction::pool::Pool;
-use bae_identify::signals::{BarcodeSignal, Signals, SourcedValue, TextOrigin, TextSignal};
+use bae_identify::signals::{Signals, SourcedValue, TextOrigin};
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
 
-/// What an extraction does with a folder's pictures that bae has not read.
+/// What an extraction does with a folder's pictures whose clues bae has neither
+/// stored nor read this session.
 pub enum Pictures {
     /// The run answers the folder without them, and says they are unread.
     Defer,
@@ -81,19 +82,13 @@ pub(super) struct PictureClues {
 }
 
 impl PictureClues {
-    /// Out of `stored`, the folder's pictures being `images`; `None` when
-    /// reading what they say failed.
-    pub(super) fn of_stored(stored: Signals, images: &[ArtworkImage]) -> Option<Self> {
-        let failed = matches!(stored.pane.barcode, BarcodeSignal::Failed { .. })
-            || matches!(stored.pane.text, TextSignal::Failed { .. });
-        if failed {
-            return None;
-        }
+    /// Out of `stored`, the folder's pictures being `images`.
+    pub(super) fn of_stored(stored: Signals, images: &[ArtworkImage]) -> Self {
         let read_off_a_picture = |barcode: &SourcedValue| {
             let origin = barcode.origin_path.as_deref();
             origin.is_some_and(|origin| images.iter().any(|image| image.file_id() == Some(origin)))
         };
-        Some(Self {
+        Self {
             barcodes: stored
                 .pane
                 .barcode
@@ -108,7 +103,7 @@ impl PictureClues {
                 .filter(|line| line.origin == TextOrigin::Artwork)
                 .map(|line| line.text)
                 .collect(),
-        })
+        }
     }
 
     /// Add what the pictures say to what this pass has gathered, where reading

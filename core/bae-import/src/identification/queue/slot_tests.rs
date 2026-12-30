@@ -4,17 +4,17 @@
 use super::*;
 use crate::identification::musicbrainz_wait_tests::await_row;
 use crate::identification::tests::*;
-use crate::test_fixtures::PerFolderBarcodeAnalyzer;
+use crate::test_fixtures::folder_barcode;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 /// `count` folders named `Album {index}`, each with a barcode of its own, and
 /// none identified until a person asks.
 async fn folders(fixture: &Fixture, count: usize) -> Vec<PathBuf> {
-    fixture.import.register_artwork_analyzer(Arc::new(PerFolderBarcodeAnalyzer));
     let dirs: Vec<PathBuf> = (0..count)
         .map(|index| {
-            let dir = fixture.barcode_candidate(&format!("Album {index}"));
+            let name = format!("Album {index}");
+            let dir = fixture.barcode_candidate(&name, &folder_barcode(&name));
             fixture.temp.write(dir.join(format!("notes-{index}.txt")), format!("{index}"));
             dir
         })

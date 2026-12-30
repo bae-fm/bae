@@ -98,7 +98,7 @@ impl IdentifyState {
         }
     }
 
-    /// Whether the folder has pictures this run has not read: its clues lack
+    /// Whether the folder has pictures this run left unread: its clues lack
     /// them, and its answer is to be checked against them.
     pub fn pictures_unread(&self) -> bool {
         self.context().is_some_and(|context| context.artwork == ArtworkScan::Unread)

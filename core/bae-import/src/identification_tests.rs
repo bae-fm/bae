@@ -125,9 +125,9 @@ pub(crate) struct Fixture {
     /// The queue, started the first time a test reaches for it, so a test can
     /// set a candidate up before a found release's run reads it.
     pub(crate) identification: OnceLock<IdentificationHandle>,
-    /// The barcode candidates, which [`Self::scan`] stores as ones whose
-    /// pictures bae has read, so that their runs read them before they answer.
-    read_before: std::sync::Mutex<Vec<PathBuf>>,
+    /// The barcode candidates and their pictures' barcodes, whose clues
+    /// [`Self::scan`] stores.
+    picture_clues: std::sync::Mutex<Vec<(PathBuf, String)>>,
     /// Every bug the import service reported.
     pub(crate) bugs: Arc<bae_diagnostics::RecordingBugReporter>,
     pub(crate) root: PathBuf,
@@ -290,7 +290,7 @@ impl Fixture {
             mirrored: mirror.is_some(),
             context,
             identification: OnceLock::new(),
-            read_before: std::sync::Mutex::new(Vec::new()),
+            picture_clues: std::sync::Mutex::new(Vec::new()),
             bugs,
             root,
             temp,
@@ -391,12 +391,13 @@ impl Fixture {
         dir
     }
 
-    /// [`Self::pictured_candidate`] as one bae has read the pictures of before,
-    /// once [`Self::scan`] stored it: identification runs through the artwork
-    /// barcode in its first run, as a test about a run's lookups needs.
-    pub(crate) fn barcode_candidate(&self, folder: &str) -> PathBuf {
+    /// [`Self::pictured_candidate`] as one whose stored clues, once
+    /// [`Self::scan`] stored it, have `barcode` off its picture: its first run
+    /// asks about it, as a test about a run's lookups needs.
+    pub(crate) fn barcode_candidate(&self, folder: &str, barcode: &str) -> PathBuf {
         let dir = self.pictured_candidate(folder);
-        self.read_before.lock().expect("read-before lock poisoned").push(dir.clone());
+        let mut picture_clues = self.picture_clues.lock().expect("picture clues lock poisoned");
+        picture_clues.push((dir.clone(), barcode.to_string()));
         dir
     }
 
@@ -444,10 +445,16 @@ impl Fixture {
         let root = self.root.to_path_buf();
         self.import.add_watched_folder(root).await.unwrap();
         self.rescan(&self.import, expected).await;
-        let read_before =
-            std::mem::take(&mut *self.read_before.lock().expect("read-before lock poisoned"));
-        for dir in read_before {
-            self.tables().plant_pictures_read(&self.content_hash(&dir)).await.unwrap();
+        let picture_clues =
+            std::mem::take(&mut *self.picture_clues.lock().expect("picture clues lock poisoned"));
+        for (dir, barcode) in picture_clues {
+            let mut signals = settled_signals().into_signals();
+            let origin_path = Some("cover.jpg".to_string());
+            signals.pane.barcode = BarcodeSignal::Settled {
+                codes: vec![bae_identify::signals::SourcedValue { value: barcode, origin_path }],
+            };
+            let hash = self.content_hash(&dir);
+            self.tables().plant_picture_clues(&hash, settled(signals)).await.unwrap();
         }
     }
 

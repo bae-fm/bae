@@ -12,8 +12,9 @@ CREATE TABLE IF NOT EXISTS import_candidate_state (
     -- Advances with every file decision, so a verdict based on older files is
     -- refused.
     edit_revision     INTEGER NOT NULL DEFAULT 0 CHECK (edit_revision >= 0),
-    -- Whether identification has answered the folder with its pictures read,
-    -- so that its stored clues include what they say.
+    -- Whether the stored signals include what the folder's pictures say. The
+    -- write of an answer that had what they say sets it. A write that stores
+    -- signals without it, or clears the signals, clears it.
     pictures_read     INTEGER NOT NULL DEFAULT 0 CHECK (pictures_read IN (0, 1))
 ) STRICT;
 

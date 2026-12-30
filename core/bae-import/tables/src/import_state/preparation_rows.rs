@@ -61,6 +61,9 @@ pub struct CandidateSaveExtras {
     /// What a verdict's save does with the check the candidate is owed. A
     /// person's save says nothing here: it ends an owed check.
     pub picture_check: Option<PictureCheckWrite>,
+    /// The signals this save stores say nothing of the folder's pictures: they
+    /// were reached without them, or bae failed reading.
+    pub signals_without_pictures: bool,
 }
 
 /// What a verdict's save does with the check the candidate is owed.
@@ -411,6 +414,10 @@ pub(super) fn save_preparation_on(
             None => delete_signals(sql, content_hash)?,
         }
     }
+    // The mark says whether the stored signals include what the pictures say.
+    if prep.signals.is_none() || extras.signals_without_pictures {
+        super::picture_check_rows::mark_pictures_read_on(sql, content_hash, false)?;
+    }
     if stored.identification != prep.identification {
         match &prep.identification {
             Some(identification) => store_verdict(sql, content_hash, identification)?,
@@ -508,7 +515,7 @@ pub(super) fn save_preparation_on(
     match extras.picture_check.as_ref().map(|check| &check.change) {
         Some(PictureCheckChange::Answered) => {
             super::picture_check_rows::delete_picture_check_on(sql, content_hash)?;
-            super::picture_check_rows::mark_pictures_read_on(sql, content_hash)?;
+            super::picture_check_rows::mark_pictures_read_on(sql, content_hash, true)?;
         }
         Some(PictureCheckChange::Owe(_)) => {}
         // A person's write is their decision about the candidate.

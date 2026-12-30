@@ -166,10 +166,7 @@ async fn an_automatic_run_that_settles_auto_importable_with_the_setting_off_impo
 async fn an_automatic_run_that_settles_needing_you_imports_nothing() {
     let fixture = Fixture::new("auto-import-needs-you").await;
     fixture.set_import_when_identified(true).await;
-    fixture.import.register_artwork_analyzer(Arc::new(BarcodeAnalyzer {
-        barcode: PAIRED_BARCODE.to_string(),
-    }));
-    let dir = fixture.barcode_candidate("Album");
+    let dir = fixture.barcode_candidate("Album", PAIRED_BARCODE);
     let key = crate::CandidateKey::folder(&dir);
     fixture.provider.route(
         "/release?",

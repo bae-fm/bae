@@ -5,7 +5,7 @@
 
 use super::*;
 use crate::identification::tests::*;
-use crate::test_fixtures::PerFolderBarcodeAnalyzer;
+use crate::test_fixtures::folder_barcode;
 use bae_catalogs::test_releases::{mb_release_json, mb_search_json};
 use bae_util::test_channels::HANG_GUARD;
 use std::path::PathBuf;
@@ -22,10 +22,10 @@ pub(super) async fn assert_not_identifying(fixture: &Fixture, key: &crate::Candi
 /// Folders over the cap, each asking the provider a distinct question, with
 /// the lookups held so the cap's worth run and the rest wait.
 pub(super) async fn flooded_queue(fixture: &Fixture) -> Vec<PathBuf> {
-    fixture.import.register_artwork_analyzer(Arc::new(PerFolderBarcodeAnalyzer));
     let mut dirs = Vec::new();
     for index in 0..MAX_IN_FLIGHT + 1 {
-        let dir = fixture.barcode_candidate(&format!("Album {index}"));
+        let name = format!("Album {index}");
+        let dir = fixture.barcode_candidate(&name, &folder_barcode(&name));
         fixture.temp.write(dir.join(format!("playlist-{index}.m3u")), format!("{index}"));
         dirs.push(dir);
     }
@@ -117,10 +117,10 @@ async fn a_shared_identify_job_runs_one_member_and_leaves_the_rest_queued() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_typed_search_is_not_delayed_by_automatic_identification() {
     let fixture = Fixture::new("interactive-not-delayed").await;
-    fixture.import.register_artwork_analyzer(Arc::new(PerFolderBarcodeAnalyzer));
     let mut dirs = Vec::new();
     for i in 0..8 {
-        let dir = fixture.barcode_candidate(&format!("Album {i}"));
+        let name = format!("Album {i}");
+        let dir = fixture.barcode_candidate(&name, &folder_barcode(&name));
         fixture.temp.write(dir.join(format!("playlist-{i}.m3u")), format!("candidate {i}"));
         dirs.push(dir);
     }
@@ -208,10 +208,10 @@ async fn a_typed_search_is_not_delayed_by_automatic_identification() {
 #[tokio::test(flavor = "multi_thread")]
 async fn an_open_candidate_runs_first_and_its_lookups_go_ahead() {
     let fixture = Fixture::new("open-candidate-first").await;
-    fixture.import.register_artwork_analyzer(Arc::new(PerFolderBarcodeAnalyzer));
     let keys: Vec<crate::CandidateKey> = (0..MAX_IN_FLIGHT + 2)
         .map(|index| {
-            let dir = fixture.barcode_candidate(&format!("Album {index}"));
+            let name = format!("Album {index}");
+            let dir = fixture.barcode_candidate(&name, &folder_barcode(&name));
             fixture.temp.write(dir.join(format!("notes-{index}.txt")), format!("{index}"));
             crate::CandidateKey::folder(&dir)
         })
@@ -668,13 +668,13 @@ async fn an_admitted_candidate_opens_on_find_online() {
 async fn a_settle_reading_its_pick_holds_no_slot() {
     let fixture = Fixture::new("settle-holds-no-slot").await;
     fixture.set_identify_automatically(false).await;
-    fixture.import.register_artwork_analyzer(Arc::new(PerFolderBarcodeAnalyzer));
     let settling = fixture.disc_id_candidate("Album 0");
     let settling_key = crate::CandidateKey::folder(&settling);
     fixture.route_disc_id_match(&settling, "mb-slot", "rg-slot", 2);
     let mut running = Vec::new();
     for index in 1..=MAX_IN_FLIGHT {
-        let dir = fixture.barcode_candidate(&format!("Album {index}"));
+        let name = format!("Album {index}");
+        let dir = fixture.barcode_candidate(&name, &folder_barcode(&name));
         fixture.temp.write(dir.join(format!("playlist-{index}.m3u")), format!("{index}"));
         running.push(dir);
     }
@@ -727,10 +727,10 @@ async fn a_settle_reading_its_pick_holds_no_slot() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_batch_identify_shows_a_row_waiting_for_a_slot_queued_then_running() {
     let fixture = Fixture::new("batch-identify-rows").await;
-    fixture.import.register_artwork_analyzer(Arc::new(PerFolderBarcodeAnalyzer));
     let dirs: Vec<PathBuf> = (0..MAX_IN_FLIGHT + 1)
         .map(|index| {
-            let dir = fixture.barcode_candidate(&format!("Album {index}"));
+            let name = format!("Album {index}");
+            let dir = fixture.barcode_candidate(&name, &folder_barcode(&name));
             fixture.temp.write(dir.join(format!("notes-{index}.txt")), format!("{index}"));
             dir
         })

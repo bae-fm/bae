@@ -5,7 +5,7 @@
 use super::*;
 use crate::identification::tests::*;
 use crate::tables::{AnswerPictures, NewImportCandidateVerdict};
-use crate::test_fixtures::PerFolderBarcodeAnalyzer;
+use crate::test_fixtures::folder_barcode;
 use bae_catalogs::test_releases::mb_release_json;
 use bae_util::test_channels::HANG_GUARD;
 use std::sync::Arc;
@@ -284,10 +284,10 @@ async fn a_rerun_with_no_driver_runs_identification_again() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_request_on_a_waiting_candidate_takes_the_next_slot() {
     let fixture = Fixture::new("request-upgrades-waiting").await;
-    fixture.import.register_artwork_analyzer(Arc::new(PerFolderBarcodeAnalyzer));
     let mut dirs = Vec::new();
     for index in 0..MAX_IN_FLIGHT + 1 {
-        let dir = fixture.barcode_candidate(&format!("Album {index}"));
+        let name = format!("Album {index}");
+        let dir = fixture.barcode_candidate(&name, &folder_barcode(&name));
         fixture.temp.write(dir.join(format!("playlist-{index}.m3u")), format!("{index}"));
         dirs.push(dir);
     }
