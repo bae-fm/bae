@@ -7,19 +7,44 @@ import XCTest
 /// a scroll while the finger moves it and while it coasts after. No code of
 /// the app runs such a scroll, so there is none a test could call instead.
 ///
+/// The finger moves at a set speed: each step comes `stepDuration` after the
+/// one before on the finger's own clock, whatever time has passed. UIKit takes
+/// a finger's speed from its places and times, so with the real time a machine
+/// that is slow between steps makes a slow finger, and a flick starts no coast.
+///
 /// UIKit has no public way to make a touch, so this sets the touch's place and
 /// phase through `UITouch`'s private setters and puts it in the application's
 /// own touch event, with the IOKit event that UIKit reads a touch's time from.
 @MainActor
 final class HostedFinger {
+    /// The time from one step of the finger to the next on the finger's clock.
+    private static let stepDuration: TimeInterval = 1.0 / 60
+    /// The length of one tick of `mach_absolute_time`.
+    private static let tickDuration: TimeInterval = {
+        var timebase = mach_timebase_info_data_t()
+        mach_timebase_info(&timebase)
+        return TimeInterval(timebase.numer) / TimeInterval(timebase.denom) / 1e9
+    }()
+    private static let stepTicks = UInt64((stepDuration / tickDuration).rounded())
+
     private let window: UIWindow
     private let touch = UITouch()
     private var at: CGPoint
+    /// The time of the latest step on the finger's clock, in the ticks of
+    /// `mach_absolute_time`, which its IOKit events take. The touch takes the
+    /// same instant in seconds, since UIKit may read either.
+    private var ticks: UInt64
 
     /// Puts the finger down on `window` at `point`.
     init(down point: CGPoint, in window: UIWindow) throws {
         self.window = window
         at = point
+        // One step before the real time, so that on a machine that draws 60
+        // frames a second no touch has a time ahead of the real clock. On a
+        // slow machine the times are older than the frames that deliver them.
+        // UIKit accepts such a touch: it takes the speed from the touch's
+        // times, and the coast starts at the lift's frame.
+        ticks = mach_absolute_time() - Self.stepTicks
         let view = try XCTUnwrap(window.hitTest(point, with: nil), "no view is at \(point)")
         touch.setValue(window, forKey: "window")
         touch.setValue(view, forKey: "view")
@@ -31,13 +56,19 @@ final class HostedFinger {
     /// Moves the finger `points` up the window in one step, in the display
     /// frame that follows.
     func moveUp(_ points: CGFloat) async throws {
-        await DisplayFrames.wait()
         at.y -= points
-        try send(.moved)
+        try await step(.moved)
     }
 
-    func lift() throws {
-        try send(.ended)
+    /// Lifts the finger off the window, in the display frame that follows.
+    func lift() async throws {
+        try await step(.ended)
+    }
+
+    private func step(_ phase: UITouch.Phase) async throws {
+        await DisplayFrames.wait()
+        ticks += Self.stepTicks
+        try send(phase)
     }
 
     private func send(_ phase: UITouch.Phase) throws {
@@ -50,7 +81,7 @@ final class HostedFinger {
             phase == .began
         )
         touch.setValue(phase.rawValue, forKey: "phase")
-        touch.setValue(ProcessInfo.processInfo.systemUptime, forKey: "timestamp")
+        touch.setValue(TimeInterval(ticks) * Self.tickDuration, forKey: "timestamp")
 
         let app = UIApplication.shared
         let event = try XCTUnwrap(
@@ -58,7 +89,7 @@ final class HostedFinger {
             "UIKit gives no touch event"
         )
         _ = event.perform(NSSelectorFromString("_clearTouches"))
-        let hand = try TouchEvents.hand(at: at, phase: phase)
+        let hand = try TouchEvents.hand(at: at, phase: phase, time: ticks)
         _ = touch.perform(NSSelectorFromString("_setHidEvent:"), with: hand)
         _ = event.perform(NSSelectorFromString("_setHIDEvent:"), with: hand)
         typealias AddTouch = @convention(c) (NSObject, Selector, UITouch, Bool) -> Void
@@ -101,12 +132,13 @@ private enum TouchEvents {
     private static let handTransducer: UInt32 = 3
     private static let isDisplayIntegrated: UInt32 = 0xB0019
 
-    static func hand(at point: CGPoint, phase: UITouch.Phase) throws -> AnyObject {
-        let now = mach_absolute_time()
+    static func hand(at point: CGPoint, phase: UITouch.Phase, time: UInt64) throws
+        -> AnyObject
+    {
         let touching = phase != .ended
         let hand = try function("IOHIDEventCreateDigitizerEvent", as: MakeHand.self)(
             nil,
-            now,
+            time,
             handTransducer,
             0,
             0,
@@ -128,7 +160,7 @@ private enum TouchEvents {
             as: MakeFinger.self
         )(
             nil,
-            now,
+            time,
             1,
             2,
             change,

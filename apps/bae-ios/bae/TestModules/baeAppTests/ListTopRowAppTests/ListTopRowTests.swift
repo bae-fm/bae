@@ -480,7 +480,7 @@ extension ListTopRowTests {
         try rerunListReads(of: library)
         try await whileAnswersArrive(on: library.line, drag)
         for _ in 0..<8 { try await drag() }
-        try finger.lift()
+        try await finger.lift()
     }
 
     /// Lets go of a drag of the composers and has `count` more arrive above
@@ -496,7 +496,7 @@ extension ListTopRowTests {
         try await screen.scroll(1000)
         let finger = try fingerDown(on: screen)
         for _ in 0..<12 { try await finger.moveUp(21) }
-        try finger.lift()
+        try await finger.lift()
         let scroll = try screen.scrollViewUnderMiddle()
         XCTAssertTrue(scroll.isDecelerating)
 
@@ -512,11 +512,12 @@ extension ListTopRowTests {
         names.change { $0 = Self.numbered("Added", count) + $0 }
         try rerunListReads(of: library)
         try await whileAnswersArrive(on: library.line, coast)
-        for _ in 0..<8 { try await coast() }
 
+        // The coast runs on real time, so it has to last the few frames until
+        // the answers are in.
         XCTAssertTrue(scroll.isDecelerating)
         let before = scroll.contentOffset.y
-        await DisplayFrames.wait(2)
+        await DisplayFrames.wait()
         XCTAssertGreaterThan(scroll.contentOffset.y, before)
     }
 }

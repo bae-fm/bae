@@ -191,7 +191,7 @@ final class QueueTopRowTests: HostedTestCase {
             try await finger.moveUp(Self.step)
             rows = try assertMoved("Track ", on: player.screen, from: rows, Self.isOneStep)
         }
-        try finger.lift()
+        try await finger.lift()
     }
 
     func testATrackThatArrivesDuringACoastEndsItWithTheRowsInPlace() async throws {
@@ -199,13 +199,20 @@ final class QueueTopRowTests: HostedTestCase {
         let scroll = try player.screen.scrollViewUnderMiddle()
         let finger = try fingerDown(on: player.screen)
         for _ in 0..<12 { try await finger.moveUp(3 * Self.step) }
-        try finger.lift()
-        XCTAssertTrue(scroll.isDecelerating)
+        // The coast runs on real time, so the track's rows wait in the fake and
+        // go to the app in the first turn after the lift. The coast still has to
+        // last the few frames until the app has taken them.
+        let line = player.library.line
+        line.hold(read: "UpcomingViewSubscription")
+        addTrackAbove(player)
+        try await finger.lift()
 
         // The coast moves the rows up. Rows that lost their place would go down
         // by the added row's height.
         var rows = rowTops("Track ", on: player.screen)
-        try await whileATrackArrivesAbove(player) {
+        XCTAssertTrue(scroll.isDecelerating, "the coast ended before the track came")
+        XCTAssertTrue(line.handOn(read: "UpcomingViewSubscription"))
+        try await whileAnswersArrive(on: line) {
             await DisplayFrames.wait()
             rows = try assertMoved("Track ", on: player.screen, from: rows) { $0 <= 0 }
         }
@@ -235,12 +242,16 @@ final class QueueTopRowTests: HostedTestCase {
         _ player: PlayerFixture,
         _ frame: () async throws -> Void
     ) async throws {
-        let line = player.library.line
+        addTrackAbove(player)
+        try await whileAnswersArrive(on: player.library.line, frame)
+    }
+
+    /// Has the fake owe the queue a track above the rows on screen.
+    private func addTrackAbove(_ player: PlayerFixture) {
         let playback = player.library.handle.fakePlayback
         let more = Self.entries("Added", 1) + Self.tracks
         playback.oweUpcomingWindow(0..<60, of: more, topRowMovedBy: 1)
         playback.oweUpcomingCount(more.count)
-        try await whileAnswersArrive(on: line, frame)
     }
 
     /// Drops the row of the track `name` on the row of the track `target`,
