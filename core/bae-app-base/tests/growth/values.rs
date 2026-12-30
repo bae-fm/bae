@@ -130,6 +130,9 @@ impl GrownLibrary {
                 text(self.folders.library.files(&other_folder(FAILED_IMPORT)).content_hash)
             }
             // The folder whose pick's cover is still to fetch.
+            ("StandingKeysOfFiles", "content_hash") => {
+                text(self.folders.library.files(&other_folder(IDENTIFYING)).content_hash)
+            }
             ("PickCoverOf", "content_hash") => {
                 text(self.folders.library.files(&other_folder(LOOKED_UP)).content_hash)
             }
@@ -278,8 +281,7 @@ impl GrownLibrary {
             ("SearchRunMatches", "run") => Value::Integer(self.folders.search),
             ("SearchFirstListing", "release_id") => text(FOUND),
             // The run that identifies a folder.
-            ("RunSignals", "key") => Value::Blob(key(IDENTIFYING)),
-            ("RunSignals" | "RunSignalsId", "run") => Value::Integer(run(0).cast_signed()),
+            ("RunSignalsId", "run") => Value::Integer(run(0).cast_signed()),
             // A part of the named person's data that a download gave.
             ("DownloadGavePart", "field") => text("picture"),
             ("DownloadGavePart", "key") => text(""),

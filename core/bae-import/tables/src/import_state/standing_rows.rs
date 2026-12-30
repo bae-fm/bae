@@ -512,6 +512,35 @@ pub fn change_identification_on(
     Ok(moved)
 }
 
+coven::read!(
+    StandingKeysOfFiles(content_hash: &'p str) { candidate_key: CandidateKey },
+    r#"
+    SELECT candidate_key FROM import_candidate_standing WHERE content_hash = :content_hash
+"#
+);
+
+/// End the identification of each candidate that has the files
+/// `content_hash`, and refuse the answer of each run of them, inside the write
+/// of a person's decision at `candidate_key` about what those files are: the
+/// draft and link that the write stores are stored for the files.
+pub(super) fn end_identification_of_files_on(
+    sql: &WriteContext<'_>,
+    candidate_key: &CandidateKey,
+    content_hash: &str,
+) -> Result<(), DbError> {
+    super::run_rows::refuse_runs_of_files_on(sql, content_hash)?;
+    let identified = bae_store::statement_rows(sql, &StandingKeysOfFilesParams { content_hash })?;
+    // The candidate the decision is made at, whether or not a standing names
+    // these files for it.
+    change_identification_on(sql, candidate_key, &IdentificationChange::Ended)?;
+    for row in identified {
+        if row.candidate_key != *candidate_key {
+            change_identification_on(sql, &row.candidate_key, &IdentificationChange::Ended)?;
+        }
+    }
+    Ok(())
+}
+
 /// Claim `candidate_key` for `import_id`, queued. `false`, changing nothing,
 /// when an import already owns it: one import of a candidate at a time.
 fn claim_import_on(

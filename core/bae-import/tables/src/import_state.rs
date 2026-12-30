@@ -120,6 +120,7 @@ use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::records::LookupRef;
 use bae_import_base::CandidateKey;
 use rows::load_states_rows_on;
+use standing_rows::end_identification_of_files_on;
 use std::str::FromStr;
 use verdict_rows::{delete_verdict, store_verdict};
 

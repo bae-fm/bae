@@ -58,7 +58,8 @@ pub enum RunAnswer {
 }
 
 impl RunReport {
-    pub fn state(&self) -> &IdentifyState {
+    #[cfg(test)]
+    pub(crate) fn state(&self) -> &IdentifyState {
         match self {
             Self::Unanswered(state) => state,
             Self::Answered(answer) => answer.state(),
@@ -490,9 +491,10 @@ enum RunStanding {
     NotStarted,
     /// The table holds this run.
     Held,
-    /// The table holds another identification of the candidate — the run was
-    /// cancelled before it started, or the candidate was admitted again — so
-    /// what the run reports is no standing's.
+    /// The table holds another identification of the candidate, or none — the
+    /// run was cancelled before it started, the candidate was admitted again,
+    /// or a decision ended its wait — so what the run reports is no
+    /// standing's.
     Unheld,
 }
 
@@ -525,10 +527,20 @@ impl Driver {
             (state, effects) = step(before, IdentifyEvent::Broke { failure });
         }
         let published = signals.as_ref().filter(|_| read_signals);
-        // A run that cannot say where it stands breaks in the step that
-        // found so.
-        if let Err(failure) = self.record(&state, published, standing).await {
-            (state, effects) = step(state, IdentifyEvent::Broke { failure });
+        let starting = *standing == RunStanding::NotStarted;
+        match self.record(&state, published, standing).await {
+            Ok(()) => {
+                // The answer of a run that starts from no wait is refused, so
+                // the run is cancelled in this step and asks no source.
+                if starting && *standing == RunStanding::Unheld {
+                    (state, effects) = step(state, IdentifyEvent::Cancelled);
+                }
+            }
+            // A run that cannot say where it stands breaks in the step that
+            // found so.
+            Err(failure) => {
+                (state, effects) = step(state, IdentifyEvent::Broke { failure });
+            }
         }
 
         // Every state `step` returns is sent, including one identical to the

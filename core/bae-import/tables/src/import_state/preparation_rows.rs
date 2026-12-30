@@ -44,9 +44,10 @@ pub struct CandidateSaveExtras {
     /// the saved file decisions. Their scan rows are rewritten to this shape
     /// and stamped with the saved file revision.
     pub reshaped_files: Option<Vec<(bae_import_base::CandidateKey, CategorizedFiles)>>,
-    /// The save is a person's decision about what the candidate is, which
-    /// ends its identification in the same write: no read sees the decision
-    /// beside the identification it answers.
+    /// The save is a person's decision about what the candidate's files are,
+    /// which ends the identification of each candidate that has them in the
+    /// same write: no read sees the decision beside an identification it
+    /// answers.
     pub ends_identification: bool,
     /// The catalog releases the save's rows may name, as they were read:
     /// each one a row names once the save's rows are written is stored in
@@ -517,11 +518,7 @@ pub(super) fn save_preparation_on(
         None => {}
     }
     if extras.ends_identification {
-        super::change_identification_on(
-            sql,
-            &prep.candidate_key,
-            &bae_import_base::candidate_standing::IdentificationChange::Ended,
-        )?;
+        super::end_identification_of_files_on(sql, &prep.candidate_key, &prep.content_hash)?;
     }
     Ok(CandidateSaved::Landed { reshaped, ended_fetch })
 }

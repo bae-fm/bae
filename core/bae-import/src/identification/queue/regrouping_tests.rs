@@ -102,7 +102,7 @@ async fn drain(fixture: &Fixture) {
 }
 
 /// Wait until `count` callers wait for the commit lock.
-async fn commit_waiters(fixture: &Fixture, count: usize) {
+pub(super) async fn commit_waiters(fixture: &Fixture, count: usize) {
     tokio::time::timeout(HANG_GUARD, fixture.import.folder_state_commit().waiting_reaches(count))
         .await
         .unwrap_or_else(|_| panic!("{count} callers wait for the commit lock"));
@@ -264,8 +264,8 @@ fn found_nothing() -> IdentifyState {
     TerminalVerdict::NotFoundAnywhere { ledger: None }.standing_for_tests()
 }
 
-/// A settle that has not read its signals when the decision ends its run
-/// stores nothing, fails nothing and logs no error.
+/// A settle that starts after the decision ended its run stores nothing,
+/// fails nothing and logs no error.
 fn an_ended_runs_settle_fails_nothing(way: Way, decision: Decision) {
     let runtime =
         tokio::runtime::Builder::new_multi_thread().enable_all().build().expect("the test runtime");

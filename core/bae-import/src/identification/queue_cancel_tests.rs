@@ -218,6 +218,13 @@ async fn a_run_the_queue_did_not_start_ends_through_the_same_cancel() {
         .await
         .unwrap()
         .expect("the scanned candidate is answerable");
+    // The run starts from a wait that the queue does not know of.
+    let files = crate::CandidateFiles::of(&candidate);
+    fixture
+        .import
+        .admit_identification(vec![(key.clone(), files)], crate::Admission::Requested)
+        .await
+        .unwrap();
     let run = fixture.import.new_identification_run();
     assert!(fixture
         .import

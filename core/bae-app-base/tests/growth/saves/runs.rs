@@ -29,6 +29,7 @@ pub(crate) async fn save(library: &import::Library, artist: usize) {
     ran(library, artist).await;
     answered(library, folder).await;
     decided(library).await;
+    decided_while_identified(library, artist).await;
     covered(library).await;
     checked(library, artist).await;
     searched(library).await;
@@ -150,6 +151,20 @@ async fn decided(library: &import::Library) {
     answered(library, folder).await;
     let edits = bae_import::folder_scanner::CandidateFileEdits::default();
     library.write(library.files_decided(&library.candidate(folder), edits)).await;
+}
+
+/// The person taking a folder's own file tags while bae identifies it, which
+/// ends the identification of each folder with its files and refuses their
+/// runs.
+async fn decided_while_identified(library: &import::Library, artist: usize) {
+    let folder = "Identified";
+    library.write(library.scan(folder)).await;
+    library.write(library.identifying(folder, "queued")).await;
+    let (key, files) = (library.key(folder), library.files(folder));
+    let run = IdentifyRunId::of_number(3_000_000 + artist as u64);
+    let tables = library.tables();
+    tables.start_candidate_run(&key, &files, run, &triangulating(), || false).await.unwrap();
+    import::read_embedded_cover(&library.db, &library.candidate(folder), 1).await;
 }
 
 /// The cover of a folder's pick: the person asks to import the folder once the

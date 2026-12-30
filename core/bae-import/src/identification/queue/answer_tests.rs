@@ -1,7 +1,9 @@
 //! What a run's answer stores: the signals its run read, whether or not an
 //! earlier write of the run's progress succeeded, and nothing where a person's
-//! decision ended the run before its settle.
+//! decision ended the run before its settle, at its folder or at another with
+//! the same files.
 
+use super::regrouping_tests::commit_waiters;
 use super::*;
 use crate::identification::settle::settle_answer;
 use crate::identification::tests::*;
@@ -251,8 +253,110 @@ fn a_skip_undone_beats_the_held_answer() {
     a_decision_beats_the_held_answer(Decision::SkipAndUnskip);
 }
 
-/// A queue whose one job settles `answer`, held before its settle, with what
-/// gives that settle up.
+/// Which of two folders with the same files a person picks a release for. The
+/// run that answers for both is of the one asked for last.
+#[derive(Clone, Copy, Debug)]
+enum PickedCopy {
+    Run,
+    Other,
+}
+
+/// Where the run of the two folders stands when the person picks.
+#[derive(Clone, Copy, Debug)]
+enum PickedWhile {
+    LookingUp,
+    Writing,
+}
+
+/// A pick for one of two folders with the same files stands: the run that
+/// answers for both stores nothing over it, and the other folder starts no run
+/// that asks a source.
+async fn a_pick_for_a_copy_stands(picked: PickedCopy, at: PickedWhile) {
+    let fixture = Fixture::new("copy-pick").await;
+    fixture.set_identify_automatically(false).await;
+    let other = fixture.disc_id_candidate("Album");
+    let run_of = fixture.disc_id_candidate("Album copy");
+    fixture.route_disc_id_match(&other, ANSWERED, "rg-held", 2);
+    let lengths = [fixture.probed_total_ms(&other), 0];
+    fixture.provider.route(
+        &format!("/release/{CHOSEN}?"),
+        200,
+        mb_release_json(CHOSEN, "rg-chosen", &lengths),
+    );
+    fixture.scan(2).await;
+    assert_eq!(fixture.content_hash(&other), fixture.content_hash(&run_of));
+    let keys = [&other, &run_of].map(|dir| crate::CandidateKey::folder(dir));
+
+    fixture.provider.hold_each(&["/discid/"]);
+    // The second request cancels the first folder's run, so each of the two
+    // runs has asked by the time the person picks.
+    for (asked, (dir, key)) in [&other, &run_of].into_iter().zip(&keys).enumerate() {
+        fixture.start_explicit_lookup(dir);
+        fixture.await_identification_status(key, crate::IdentificationStatus::Running).await;
+        fixture.provider.wait_for_request("/discid/", asked + 1).await;
+    }
+    let commit = match at {
+        PickedWhile::LookingUp => None,
+        PickedWhile::Writing => {
+            Some(fixture.import.folder_state_commit().lock("hold the run's write").await)
+        }
+    };
+    let import = fixture.import.clone();
+    let key = match picked {
+        PickedCopy::Run => keys[1].clone(),
+        PickedCopy::Other => keys[0].clone(),
+    };
+    let deciding = bae_util::test_spawn::task(async move {
+        let record = bae_catalogs::records::LookupRef::new(
+            bae_catalogs::catalog::LookupCatalog::MusicBrainz,
+            CHOSEN,
+        );
+        let link = bae_identify::PressingLink { record, partners: Vec::new() };
+        import.select_candidate_release(key, link, crate::CatalogApplySteps::unread()).await
+    });
+    if let Some(commit) = commit {
+        commit_waiters(&fixture, 1).await;
+        fixture.provider.release();
+        commit_waiters(&fixture, 2).await;
+        drop(commit);
+    }
+    tokio::time::timeout(HANG_GUARD, deciding)
+        .await
+        .expect("the pick returns")
+        .expect("the pick does not panic")
+        .expect("bae stores the pick");
+    fixture.provider.release();
+    drain(&fixture).await;
+
+    let row = fixture.stored_for(&other).await.expect("the folders' row");
+    let Some(crate::ReleaseLink::Pressing(link)) = &row.release_link else {
+        panic!("the folders are linked to the release picked: {:?}", row.release_link);
+    };
+    assert_eq!(link.record.key(), CHOSEN);
+    for key in &keys {
+        assert_eq!(fixture.identification_status(key).await, None, "{key}");
+    }
+    assert_eq!(fixture.provider.count_containing("/discid/"), 2);
+}
+
+macro_rules! a_pick_for_a_copy_stands {
+    ($($test:ident: $picked:ident, $at:ident;)*) => {$(
+        #[tokio::test(flavor = "multi_thread")]
+        async fn $test() {
+            a_pick_for_a_copy_stands(PickedCopy::$picked, PickedWhile::$at).await;
+        }
+    )*};
+}
+
+a_pick_for_a_copy_stands! {
+    a_pick_for_the_folder_of_the_run_stands_during_its_lookup: Run, LookingUp;
+    a_pick_for_the_folder_of_the_run_stands_during_its_write: Run, Writing;
+    a_pick_for_a_copy_of_the_run_s_folder_stands_during_its_lookup: Other, LookingUp;
+    a_pick_for_a_copy_of_the_run_s_folder_stands_during_its_write: Other, Writing;
+}
+
+/// A queue whose one job is settling the answer of `run`, held before its
+/// settle, with the token that gives that settle up.
 fn settling(
     context: &Context,
     candidate: &FolderCandidate,
@@ -297,7 +401,7 @@ async fn a_cancel_before_the_write_stores_nothing_and_fails_nothing() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn identifying_again_before_the_write_stores_the_match_with_no_cover_to_fetch() {
+async fn identifying_again_before_the_write_stores_the_match_and_its_cover_to_fetch() {
     let fixture = Fixture::new("again-held-answer").await;
     fixture.set_identify_automatically(false).await;
     let dir = fixture.disc_id_candidate("Album");
@@ -310,7 +414,7 @@ async fn identifying_again_before_the_write_stores_the_match_with_no_cover_to_fe
     queue.place(&context, vec![candidate.clone()], Admission::Requested).await;
     let settled = settle_answer(&context, &candidate, run, answer, &abandon).await;
 
-    assert!(matches!(settled, Settled::Stored { cover: None, .. }), "{settled:?}");
+    assert!(matches!(settled, Settled::Stored { cover: Some(_), .. }), "{settled:?}");
     let row = fixture.stored_for(&dir).await.expect("the candidate's row");
     assert!(
         matches!(row.release_link, Some(crate::ReleaseLink::Pressing(_))),
@@ -318,5 +422,6 @@ async fn identifying_again_before_the_write_stores_the_match_with_no_cover_to_fe
         row.release_link
     );
     let hash = fixture.content_hash(&dir);
-    assert_eq!(fixture.tables().load_pick_cover(&hash).await.unwrap(), None);
+    let pick = fixture.tables().load_pick_cover(&hash).await.unwrap().expect("a cover to fetch");
+    assert!(!pick.automatic_import, "the later run holds the import");
 }

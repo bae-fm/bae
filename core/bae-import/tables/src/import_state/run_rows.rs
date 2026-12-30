@@ -219,16 +219,26 @@ pub fn delete_every_run_on(sql: &WriteContext<'_>) -> Result<(), DbError> {
 }
 
 coven::write!(
-    InsertCandidateRun(run: i64, key: &'p bae_import_base::CandidateKey, refused: bool),
+    InsertCandidateRun(
+        run: i64,
+        key: &'p bae_import_base::CandidateKey,
+        content_hash: &'p str,
+        refused: bool,
+    ),
     r#"
-    INSERT INTO import_candidate_run (identify_run, candidate_key, refused)
-    VALUES (:run, :key, :refused)
+    INSERT INTO import_candidate_run (identify_run, candidate_key, content_hash, refused)
+    VALUES (:run, :key, :content_hash, :refused)
 "#
 );
 
 coven::write!(
     RefuseCandidateRuns(key: &'p bae_import_base::CandidateKey),
     r#"UPDATE import_candidate_run SET refused = 1 WHERE candidate_key = :key"#
+);
+
+coven::write!(
+    RefuseRunsOfFiles(content_hash: &'p str),
+    r#"UPDATE import_candidate_run SET refused = 1 WHERE content_hash = :content_hash"#
 );
 
 coven::read!(
@@ -258,6 +268,16 @@ pub(super) fn forget_run_on(sql: &WriteContext<'_>, run: IdentifyRunId) -> Resul
 /// of a decision that ends the candidate's identification.
 pub(super) fn refuse_runs_of_on(sql: &WriteContext<'_>, key: &CandidateKey) -> Result<(), DbError> {
     sql.run(&RefuseCandidateRunsParams { key })?;
+    Ok(())
+}
+
+/// Refuse the answer of every run of the files `content_hash` that has
+/// started, whichever candidate it is of.
+pub(super) fn refuse_runs_of_files_on(
+    sql: &WriteContext<'_>,
+    content_hash: &str,
+) -> Result<(), DbError> {
+    sql.run(&RefuseRunsOfFilesParams { content_hash })?;
     Ok(())
 }
 
@@ -465,6 +485,7 @@ impl ImportTables {
         let outcome = RunOutcome::of(state);
         let releases = state.read_releases();
         let key = key.clone();
+        let content_hash = files.content_hash.clone();
         let change = IdentificationChange::RunStarted { files: files.clone(), run };
         self.store
             .call(move |sql| {
@@ -478,6 +499,7 @@ impl ImportTables {
                 sql.run(&InsertCandidateRunParams {
                     run: to_i64(run.number(), "an identify run")?,
                     key: &key,
+                    content_hash: &content_hash,
                     refused: !held,
                 })?;
                 publish_candidate_run_on(sql, &key, run, &outcome, &releases, None)?;
