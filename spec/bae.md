@@ -3834,6 +3834,11 @@ everything it asked has answered.
 | catalog numbers | both: a number the person picked as it stands; one a found release carries as it stands on MusicBrainz, under the offered releases' artists on Discogs |
 | album and artist title | both, only when no Disc ID, barcode or catalog number returned anything and the draft has a title; ISRC matches don't count, since a recording is on every compilation that reissued it |
 
+A search of MusicBrainz by artist and title, a run's and a typed one, requires
+each word of the two but the stop words, such as "the" and "and", and the
+words without a letter or a digit, such as "&" and "/". The words may match in
+any order. A name with no other word keeps its words.
+
 **The sources.** bae asks each catalog at two sources: bae's mirror of the
 catalog (§10) and the catalog's own service, musicbrainz.org or discogs.com.
 Each source has a switch, and the person chooses which of a catalog's two

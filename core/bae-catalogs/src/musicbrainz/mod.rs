@@ -275,8 +275,10 @@ enum QueryValueFormat {
     /// title's or an artist's words in another order than the folder does —
     /// "Album 1999" for "1999 Album", "Artist, The" for "The Artist". A word
     /// is what whitespace separates, kept whole, since MusicBrainz reads
-    /// "1990-2000" as one word. Stop words are not asked for, unless they are
-    /// all the value has.
+    /// "1990-2000" as one word. Neither stop words nor words without a letter
+    /// or a digit are asked for, unless the value has no other word:
+    /// MusicBrainz's search requires a sign it is asked for, so asking for
+    /// "&" leaves out a credit that joins two names with a comma.
     EveryWord,
 }
 
@@ -291,6 +293,7 @@ impl QueryValueFormat {
                     .iter()
                     .copied()
                     .filter(|word| !bae_types::text_match::is_stop_word(word))
+                    .filter(|word| word.chars().any(char::is_alphanumeric))
                     .collect();
                 let asked = if asked.is_empty() { words } else { asked };
                 let required: Vec<String> =

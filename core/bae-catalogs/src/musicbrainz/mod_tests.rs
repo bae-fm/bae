@@ -101,6 +101,34 @@ fn stop_words_are_not_asked_for() {
     assert_eq!(params.build_query(), r#"artist:(+"The" +"The")"#);
 }
 
+/// The query of a search by the artist `credit` alone.
+fn artist_query(credit: &str) -> String {
+    ReleaseSearchParams { artist: Some(credit.to_string()), ..Default::default() }.build_query()
+}
+
+/// The query of two names, whatever joins them in a credit.
+const BOTH_NAMES: &str = r#"artist:(+"Name" +"Other")"#;
+
+#[test]
+fn an_ampersand_between_names_is_not_asked_for() {
+    assert_eq!(artist_query("Name & Other"), BOTH_NAMES);
+}
+
+#[test]
+fn the_word_and_between_names_is_not_asked_for() {
+    assert_eq!(artist_query("Name and Other"), BOTH_NAMES);
+}
+
+#[test]
+fn a_plus_between_names_is_not_asked_for() {
+    assert_eq!(artist_query("Name + Other"), BOTH_NAMES);
+}
+
+#[test]
+fn a_name_that_is_a_sign_alone_keeps_it() {
+    assert_eq!(artist_query("&"), r#"artist:(+"&")"#);
+}
+
 /// A hyphenated word is one word to MusicBrainz: "1990-2000" is asked for
 /// whole, not as 1990 and 2000.
 #[test]
