@@ -46,6 +46,9 @@ pub(crate) enum PointerFault {
     AnswerLostThenUnreadable,
     /// The pointer isn't stored.
     NotStored,
+    /// The first write isn't stored and fails after a long time, and the next
+    /// one succeeds.
+    SlowOnce,
 }
 
 pub(crate) struct Cloud {
@@ -60,6 +63,8 @@ pub(crate) struct Cloud {
     pointer_unreadable: AtomicBool,
     /// How many of the next calls about objects Cloudflare is too busy for.
     pub(crate) busy_calls: Mutex<u32>,
+    /// How many of the next removals are made and then answered as failed.
+    pub(crate) removal_answers_lost: Mutex<u32>,
     /// Whether each removal of an object fails.
     pub(crate) removals_fail: AtomicBool,
     /// How many of each catalog's next requests are over the limit.
@@ -184,6 +189,11 @@ async fn object(
             // The fault is there for each write of a pointer, as the job makes a
             // failed one again.
             let fault = pointer.then(|| *cloud.pointer_fault.lock().unwrap()).flatten();
+            if fault == Some(PointerFault::SlowOnce) {
+                *cloud.pointer_fault.lock().unwrap() = None;
+                cloud.time.advance(Duration::from_secs(300));
+                return failed();
+            }
             if fault != Some(PointerFault::NotStored) {
                 objects.insert(at, body.to_vec());
             }
@@ -202,7 +212,14 @@ async fn object(
         },
         Method::DELETE if cloud.removals_fail.load(Ordering::SeqCst) => failed(),
         Method::DELETE => {
-            objects.remove(&at);
+            if objects.remove(&at).is_none() {
+                return StatusCode::NOT_FOUND.into_response();
+            }
+            let mut lost = cloud.removal_answers_lost.lock().unwrap();
+            if *lost > 0 {
+                *lost -= 1;
+                return failed();
+            }
             ok(json!({}))
         }
         _ => StatusCode::METHOD_NOT_ALLOWED.into_response(),
@@ -259,6 +276,7 @@ impl Test {
             pointer_fault: Mutex::default(),
             pointer_unreadable: AtomicBool::new(false),
             busy_calls: Mutex::default(),
+            removal_answers_lost: Mutex::default(),
             removals_fail: AtomicBool::new(false),
             over_limit: Mutex::default(),
             faults: Mutex::default(),

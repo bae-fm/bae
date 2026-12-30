@@ -187,6 +187,39 @@ async fn a_storage_call_that_fails_in_passing_is_made_again() {
     assert_eq!(test.reports(), "");
 }
 
+/// A write made again may switch long after the first try began, and a Worker
+/// may have read the pointer just before.
+#[tokio::test]
+async fn the_wait_after_a_switch_counts_from_when_the_write_succeeded() {
+    let test = with_a_newer_dump().await;
+    *test.cloud.pointer_fault.lock().unwrap() = Some(PointerFault::SlowOnce);
+
+    test.update(CatalogName::MusicBrainz).await.unwrap();
+
+    assert_eq!(test.job_clock.waited().last(), Some(&GRACE));
+}
+
+#[tokio::test]
+async fn a_removal_whose_answer_was_lost_is_done() {
+    let test = with_a_newer_dump().await;
+    *test.cloud.removal_answers_lost.lock().unwrap() = 1;
+
+    test.update(CatalogName::MusicBrainz).await.unwrap();
+
+    assert_eq!(test.reports(), "");
+}
+
+#[tokio::test]
+async fn a_look_up_over_the_limit_is_made_again() {
+    let test = with_a_newer_dump().await;
+    test.cloud.over_limit.lock().unwrap().insert(CatalogName::MusicBrainz, 1);
+
+    test.update(CatalogName::MusicBrainz).await.unwrap();
+
+    assert_eq!(test.job_clock.waited()[0], Duration::from_secs(10));
+    assert_eq!(title_and_artist(&test).await, both("Second"));
+}
+
 #[tokio::test]
 async fn a_download_that_differs_from_its_checksum_fails_the_update() {
     let test = with_a_newer_dump().await;

@@ -17,8 +17,8 @@ const TOKEN_KEPT: Duration = Duration::from_secs(300);
 
 /// Each call to storage is safe to make again: it reads, or writes or removes
 /// what its key names. One that broke off, or that Cloudflare had no room for,
-/// is made again before the update fails.
-const RETRY: RetryPolicy =
+/// is made again before the update fails, as a look-up through the service is.
+pub(crate) const RETRY: RetryPolicy =
     RetryPolicy::exponential(5, Duration::from_secs(2), Duration::from_secs(30));
 
 pub(crate) struct Buckets {
@@ -217,10 +217,11 @@ impl Buckets {
         }
     }
 
-    /// Remove the object, which a listing just named.
+    /// Remove the object, which is done when there is none: a removal made
+    /// again after its answer was lost finds nothing.
     pub(crate) async fn delete(&self, bucket: &str, key: &str) -> Result<(), UpdateError> {
         match self.call(Method::DELETE, self.objects(bucket, Some(key))?, None).await? {
-            (status, _) if status.is_success() => Ok(()),
+            (status, _) if status.is_success() || status == StatusCode::NOT_FOUND => Ok(()),
             (status, _) => Err(failed(format!("removing {bucket}/{key} answered {status}"))),
         }
     }

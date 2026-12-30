@@ -8,11 +8,12 @@
 //! the next run removes.
 
 use crate::dumps::{self, Sources};
-use crate::storage::Buckets;
+use crate::storage::{Buckets, RETRY};
 use crate::{files, BuildError, CatalogName, UpdateError};
 use bae_catalog_service::format::{self, Current, File, FORMAT, PIECE};
 use bae_catalog_service::serve::{CHECK_HEADER, POINTER_KEPT_MS};
 use bae_util::error_text::CauseChain;
+use bae_util::retry::{is_transient_status, retry_classified, ClassifiedAttempt, Repeat};
 use coven::{ClockRef, FileLock, LockMode};
 use futures_util::FutureExt;
 use reqwest::{Client, Url};
@@ -244,7 +245,9 @@ impl Job<'_> {
     /// Remove every object of the catalog that the pointer doesn't name, once
     /// no request can still read one. Another format's objects stay until the
     /// current format has a pointer.
-    async fn remove_old(&self) -> Result<(), UpdateError> {
+    /// The time since the switch is counted from `switched`, or else from the
+    /// time the pointer states.
+    async fn remove_old(&self, switched: Option<u64>) -> Result<(), UpdateError> {
         let current = self.current().await?;
         let pointer = format::current_key(self.catalog);
         let kept =
@@ -272,7 +275,8 @@ impl Job<'_> {
         if let Some(current) = current {
             // The time is what is waited for: a request on the version before
             // may run until then.
-            let left = (current.switched + GRACE.as_secs()).saturating_sub(self.now()?);
+            let since = switched.unwrap_or(current.switched);
+            let left = (since + GRACE.as_secs()).saturating_sub(self.now()?);
             if left > 0 {
                 self.clock.wait_out(Duration::from_secs(left)).await;
             }
@@ -298,7 +302,7 @@ impl Job<'_> {
         // What a run that was killed left.
         files::remove(&self.work)?;
         files::create_directory(&self.work)?;
-        self.remove_old().await?;
+        self.remove_old(None).await?;
 
         let dump = dumps::newest(&self.http, self.sources, self.catalog, self.clock.now()).await?;
         // A version is named by its dump and when it was built, so that a
@@ -326,18 +330,19 @@ impl Job<'_> {
         for copy in &self.config.copies {
             self.look_up(&copy.name, &version).await?;
         }
-        self.switch(&version, stage).await?;
+        let switched = self.switch(&version, stage).await?;
         tracing::info!(catalog = self.catalog.as_str(), version, "switched");
 
         files::remove(&self.work)?;
-        self.remove_old().await?;
+        self.remove_old(Some(switched)).await?;
         Ok(Outcome::Switched(version))
     }
 
     /// Write the pointer that names `version`. A failed write may have stored
     /// it all the same, as one whose answer is lost does, so the pointer then
-    /// says which version the service is on.
-    async fn switch(&self, version: &str, stage: &mut Stage) -> Result<(), UpdateError> {
+    /// says which version the service is on. Gives when the job knew the switch
+    /// had happened, which a write made again may be long after it began.
+    async fn switch(&self, version: &str, stage: &mut Stage) -> Result<u64, UpdateError> {
         let current = Current {
             version: version.to_string(),
             copies: self.copy_names(),
@@ -360,7 +365,7 @@ impl Job<'_> {
             }
         }
         *stage = Stage::Switched;
-        Ok(())
+        self.now()
     }
 
     async fn upload(&self, version: &str, built: &Path) -> Result<(), UpdateError> {
@@ -399,20 +404,15 @@ impl Job<'_> {
                 CatalogName::MusicBrainz => format!("{service}/ws/2/release/{id}?fmt=json"),
                 CatalogName::Discogs => format!("{service}/releases/{id}"),
             };
-            let response = self
-                .http
-                .get(&address)
-                .header(CHECK_HEADER, format!("{copy}/{version}"))
-                .send()
-                .await
-                .map_err(|error| {
-                    failed(format!("looking up {id} in {copy}: {}", CauseChain(&error)))
-                })?;
-            let status = response.status();
-            let answer: serde_json::Value = response.json().await.map_err(|error| {
-                let error = CauseChain(&error);
-                failed(format!("looking up {id} in {copy} answered {status}: {error}"))
-            })?;
+            let what = format!("looking up {id} in {copy}");
+            let (status, body) = retry_classified(self.clock.as_ref(), RETRY, &what, || {
+                let request = self.http.get(&address);
+                let request = request.header(CHECK_HEADER, format!("{copy}/{version}"));
+                self.attempt_look_up(&what, request)
+            })
+            .await?;
+            let answer: serde_json::Value = serde_json::from_slice(&body)
+                .map_err(|error| failed(format!("{what} answered {status}: {error}")))?;
             let found = match &answer["id"] {
                 serde_json::Value::String(found) => found == id,
                 serde_json::Value::Number(found) => found.to_string() == *id,
@@ -425,6 +425,33 @@ impl Job<'_> {
             }
         }
         Ok(())
+    }
+
+    /// One try of a look-up: its answer, or a failure that passes and is worth
+    /// another try.
+    async fn attempt_look_up(
+        &self,
+        what: &str,
+        request: reqwest::RequestBuilder,
+    ) -> ClassifiedAttempt<(reqwest::StatusCode, Vec<u8>), UpdateError> {
+        let broke_off = |error: reqwest::Error| {
+            let failure = UpdateError::Check(format!("{what}: {}", CauseChain(&error)));
+            ClassifiedAttempt::Failed(failure, Repeat::AfterBackoff)
+        };
+        let response = match request.send().await {
+            Ok(response) => response,
+            Err(error) => return broke_off(error),
+        };
+        let status = response.status();
+        if is_transient_status(status) {
+            let told = bae_util::http::told_wait(response.headers(), self.clock.now());
+            let failure = UpdateError::Check(format!("{what} answered {status}"));
+            return ClassifiedAttempt::Failed(failure, Repeat::transient(told));
+        }
+        match response.bytes().await {
+            Ok(body) => ClassifiedAttempt::Done((status, body.to_vec())),
+            Err(error) => broke_off(error),
+        }
     }
 }
 
