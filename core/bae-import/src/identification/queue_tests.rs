@@ -9,7 +9,6 @@ use crate::test_fixtures::folder_barcode;
 use bae_catalogs::test_releases::{mb_release_json, mb_search_json};
 use bae_util::test_channels::HANG_GUARD;
 use std::path::PathBuf;
-use std::sync::Arc;
 
 /// Nothing is identifying `key`: its queue mark, its run and its answer are
 /// all gone. A cancel's reply comes after it clears them, so a test reads

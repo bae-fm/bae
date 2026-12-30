@@ -12,7 +12,6 @@ use bae_identify::signals::DiscIdSignal;
 use bae_identify::TerminalVerdict;
 use bae_util::test_channels::HANG_GUARD;
 use std::path::Path;
-use std::sync::Arc;
 
 impl Fixture {
     /// Store the verdict a settled lead produces, without running the pipeline.

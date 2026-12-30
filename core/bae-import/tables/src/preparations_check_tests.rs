@@ -215,36 +215,47 @@ async fn bae_s_own_failure_leaves_the_owed_check() {
     );
 }
 
-/// Signals that have nothing of what the pictures say leave them to read: those
-/// of bae's own failure reached without them, and those that bae failed to
-/// read.
+/// The pane candidate with picture clues stored, then bae's own failure with
+/// `signals`, reached as `pictures` says: whether its signals still have what
+/// the pictures say.
+async fn pictures_read_after_a_failure(
+    signals: bae_identify::signals::SettledSignals,
+    pictures: AnswerPictures,
+) -> bool {
+    let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
+    let (_, hash) = stored_pane_candidate(&db).await;
+    let tables = crate::ImportTables::new(db.clone());
+    tables.plant_picture_clues(&hash, settled_signals()).await.unwrap();
+
+    let failure = bae_catalogs::InternalFailure { detail: "the disk is full".to_string() };
+    let broke = NewImportCandidateVerdict {
+        verdict: TerminalVerdict::Error { failure },
+        signals,
+        pick: None,
+        ..picking_rel_1(&hash, None, pictures)
+    };
+    assert!(tables.store_verdict(&broke, &coven::UuidIds).await.unwrap());
+    tables.pictures_read(&hash).await.unwrap()
+}
+
+/// bae's own failure reached without the pictures stores signals that have
+/// nothing of what they say, so the next check reads them.
 #[tokio::test]
-async fn signals_without_the_pictures_leave_them_to_read() {
+async fn a_failure_reached_without_the_pictures_leaves_them_to_read() {
+    let unread = AnswerPictures::Unread(Box::default());
+    assert!(!pictures_read_after_a_failure(settled_signals(), unread).await);
+}
+
+/// Signals that bae failed to read have nothing of what the pictures say.
+#[tokio::test]
+async fn signals_bae_failed_to_read_leave_the_pictures_to_read() {
     use bae_identify::signals::{BarcodeSignal, SettledSignals};
 
     let failure = bae_catalogs::InternalFailure { detail: "the disk is full".to_string() };
-    let mut failed = settled_signals().into_signals();
-    failed.pane.barcode = BarcodeSignal::Failed { failure: failure.clone() };
-    let failed = SettledSignals::of(failed).expect("no signal is still scanning");
-    for (pictures, signals) in [
-        (AnswerPictures::Unread(Box::default()), settled_signals()),
-        (AnswerPictures::Read, failed),
-    ] {
-        let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
-        let (_, hash) = stored_pane_candidate(&db).await;
-        let tables = crate::ImportTables::new(db.clone());
-        tables.plant_picture_clues(&hash, settled_signals()).await.unwrap();
-
-        let broke = NewImportCandidateVerdict {
-            verdict: TerminalVerdict::Error { failure: failure.clone() },
-            signals,
-            pick: None,
-            ..picking_rel_1(&hash, None, pictures.clone())
-        };
-        assert!(tables.store_verdict(&broke, &coven::UuidIds).await.unwrap());
-
-        assert!(!tables.pictures_read(&hash).await.unwrap(), "{pictures:?}");
-    }
+    let mut signals = settled_signals().into_signals();
+    signals.pane.barcode = BarcodeSignal::Failed { failure };
+    let signals = SettledSignals::of(signals).expect("no signal is still scanning");
+    assert!(!pictures_read_after_a_failure(signals, AnswerPictures::Read).await);
 }
 
 /// A check's failure shows only while the check is owed: an edit that ended it

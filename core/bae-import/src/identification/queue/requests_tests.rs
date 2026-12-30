@@ -8,7 +8,6 @@ use crate::tables::{AnswerPictures, NewImportCandidateVerdict};
 use crate::test_fixtures::folder_barcode;
 use bae_catalogs::test_releases::mb_release_json;
 use bae_util::test_channels::HANG_GUARD;
-use std::sync::Arc;
 
 /// The failing response is a 400 rather than a 5xx so the client's own retry
 /// policy stays out of it; what is under test is what identification does with

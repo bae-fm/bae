@@ -6,7 +6,6 @@ use crate::identification::musicbrainz_wait_tests::await_row;
 use crate::identification::tests::*;
 use crate::test_fixtures::folder_barcode;
 use std::path::PathBuf;
-use std::sync::Arc;
 
 /// `count` folders named `Album {index}`, each with a barcode of its own, and
 /// none identified until a person asks.

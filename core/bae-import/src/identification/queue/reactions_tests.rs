@@ -7,7 +7,6 @@ use super::*;
 use crate::identification::tests::*;
 use bae_catalogs::test_releases::{mb_release_json, mb_search_json};
 use bae_util::test_channels::HANG_GUARD;
-use std::sync::Arc;
 
 /// A pick names one candidate, so it ends one candidate's run. The pass keeps
 /// answering everything else it had going.

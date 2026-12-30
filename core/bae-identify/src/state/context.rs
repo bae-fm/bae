@@ -236,8 +236,8 @@ pub struct CatalogEvidence {
 impl CatalogEvidence {
     /// Take the offered numbers from a new snapshot, dropping a picked number
     /// the list no longer offers — but only once the list is final: not while
-    /// text is being read, nor while there are pictures bae has not read, which
-    /// may offer it.
+    /// text is being read, nor while the run has left the folder's pictures
+    /// unread, which may offer it.
     fn refresh_input(&mut self, text: &TextSignal, artwork: &ArtworkScan) {
         self.numbers = text.catalogs().to_vec();
         if matches!(text, TextSignal::Scanning { .. }) || *artwork == ArtworkScan::Unread {

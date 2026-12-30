@@ -7,7 +7,6 @@ use crate::identification::tests::*;
 use bae_catalogs::test_releases::{mb_barcode_search_json, mb_release_json};
 use bae_util::test_channels::HANG_GUARD;
 use std::path::PathBuf;
-use std::sync::Arc;
 
 /// Which command asks for an import.
 #[derive(Clone, Copy)]

@@ -29,8 +29,9 @@ impl ArtworkScan {
 pub enum ArtworkScan {
     /// Nothing to read: no images.
     Absent,
-    /// There are images and bae has not read them: the signals beside this
-    /// are the ones that need no picture.
+    /// There are images and the run left them unread, having neither their
+    /// stored clues nor a reading of them: the signals beside this are the
+    /// ones that need no picture.
     Unread,
     /// Reading the `position`th of `total`. `current` is the image's
     /// candidate-relative path, and `None` for a library release's image.
