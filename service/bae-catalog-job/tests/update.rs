@@ -3,10 +3,11 @@
 mod common;
 
 use bae_catalog_job::{CatalogName, Outcome, UpdateError, GRACE};
-use common::{mbid, Kind, MusicBrainzData, PointerFault, Test, COPY, PRIMARY};
+use common::{mbid, Kind, MusicBrainzData, Objects, PointerFault, Test, COPY, PRIMARY};
 use coven::Clock as _;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
+use tokio::sync::OnceCell;
 
 const RELEASE: &str = r#"<release id="1"><artists><artist><id>1</id><name>Artist</name></artist></artists><title>Discogs Title</title><released>2000</released></release>"#;
 
@@ -39,10 +40,17 @@ fn keys_of_both_copies(test: &Test) -> Vec<String> {
     test.keys(PRIMARY, "").into_iter().chain(test.keys(COPY, "")).collect()
 }
 
+/// The version `First`, published once for this file's tests.
+static FIRST: OnceCell<Objects> = OnceCell::const_new();
+
 /// A service on the version `First`, and a newer dump `Second` published.
 async fn with_a_newer_dump() -> Test {
-    let test = Test::start().await;
-    test.publish_musicbrainz(&edition("First")).await;
+    let objects = FIRST.get_or_init(|| async {
+        let test = Test::start().await;
+        test.publish_musicbrainz(&edition("First")).await;
+        test.objects()
+    });
+    let test = Test::over(objects.await).await;
     test.musicbrainz_dump("20260201-000000", &edition("Second"));
     test
 }

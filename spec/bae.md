@@ -11444,8 +11444,9 @@ version through the service, and then switches the service to the version with
 one write. A run builds the newest dump again when the pointer doesn't name each
 copy, and otherwise only when a newer dump is published. Each catalog switches on
 its own. A request reads one version from its start to its
-end. A call to storage, or a look-up of a known release, that breaks off or gets
-a 429 or a 5xx is made again before the update fails. A failed update leaves the service on the
+end. When a call to storage or a look-up of a known release breaks off, or gets
+a 429 or a 5xx, the job makes it again, up to five times in all, before the
+update fails. A failed update leaves the service on the
 version it has, removes what the
 job uploaded and its local files, and adds an issue that says what failed. When
 the write that switches fails, the job reads which version the service is on

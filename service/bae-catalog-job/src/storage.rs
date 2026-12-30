@@ -2,12 +2,14 @@
 
 use crate::UpdateError;
 use bae_util::error_text::CauseChain;
+use bae_util::http::told_wait;
 use bae_util::retry::{
     is_transient_status, retry_classified, ClassifiedAttempt, Repeat, RetryPolicy,
 };
-use coven::ClockRef;
-use reqwest::{Client, Method, StatusCode, Url};
+use coven::{Clock, ClockRef};
+use reqwest::{Client, Method, RequestBuilder, StatusCode, Url};
 use serde::Deserialize;
+use std::future::Future;
 use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
 
@@ -15,11 +17,54 @@ use std::time::Duration;
 /// again, which gives a new one where the last one ran out.
 const TOKEN_KEPT: Duration = Duration::from_secs(300);
 
-/// Each call to storage is safe to make again: it reads, or writes or removes
-/// what its key names. One that broke off, or that Cloudflare had no room for,
-/// is made again before the update fails, as a look-up through the service is.
-pub(crate) const RETRY: RetryPolicy =
+/// Each request the job sends to storage or to the service is safe to send
+/// again: it reads, or writes or removes what a key names. One that broke off,
+/// or that Cloudflare had no room for, is sent again before the update fails.
+const RETRY: RetryPolicy =
     RetryPolicy::exponential(5, Duration::from_secs(2), Duration::from_secs(30));
+
+/// Send what `request` builds, again while it fails in passing, and give the
+/// status and whole answer. A wait the answer asks for is kept. `failed` makes
+/// the error from what went wrong.
+pub(crate) async fn send_repeating<F, Built>(
+    clock: &dyn Clock,
+    label: &str,
+    failed: fn(String) -> UpdateError,
+    request: F,
+) -> Result<(StatusCode, Vec<u8>), UpdateError>
+where
+    F: Fn() -> Built,
+    Built: Future<Output = Result<RequestBuilder, UpdateError>>,
+{
+    retry_classified(clock, RETRY, label, || {
+        let built = request();
+        async move {
+            let request = match built.await {
+                Ok(request) => request,
+                Err(error) => return ClassifiedAttempt::Failed(error, Repeat::Never),
+            };
+            let answer = async {
+                let response = request.send().await?;
+                let status = response.status();
+                let told = told_wait(response.headers(), clock.now());
+                Ok::<_, reqwest::Error>((status, told, response.bytes().await?.to_vec()))
+            };
+            match answer.await {
+                Ok((status, told, body)) if is_transient_status(status) => {
+                    let body = String::from_utf8_lossy(&body);
+                    let failure = failed(format!("{label} answered {status}: {body}"));
+                    ClassifiedAttempt::Failed(failure, Repeat::transient(told))
+                }
+                Ok((status, _, body)) => ClassifiedAttempt::Done((status, body)),
+                Err(error) => ClassifiedAttempt::Failed(
+                    failed(format!("{label}: {}", CauseChain(&error))),
+                    Repeat::AfterBackoff,
+                ),
+            }
+        }
+    })
+    .await
+}
 
 pub(crate) struct Buckets {
     http: Client,
@@ -113,40 +158,23 @@ impl Buckets {
         Url::parse(&url).map_err(failed)
     }
 
-    /// Cloudflare's status and whole answer to one call, made again while it
-    /// fails in passing.
+    /// Cloudflare's status and whole answer to one call.
     async fn call(
         &self,
         method: Method,
         url: Url,
         body: Option<&[u8]>,
     ) -> Result<(StatusCode, Vec<u8>), UpdateError> {
-        let token = self.token().await?;
         let label = format!("{method} {}", url.path());
-        retry_classified(self.clock.as_ref(), RETRY, &label, || {
-            let mut request = self.http.request(method.clone(), url.clone()).bearer_auth(&token);
-            if let Some(body) = body {
-                request = request.body(body.to_vec());
-            }
-            let label = &label;
-            async move {
-                let answer = async {
-                    let response = request.send().await?;
-                    let status = response.status();
-                    Ok::<_, reqwest::Error>((status, response.bytes().await?.to_vec()))
-                };
-                match answer.await {
-                    Ok((status, _)) if is_transient_status(status) => ClassifiedAttempt::Failed(
-                        failed(format!("{label} answered {status}")),
-                        Repeat::AfterBackoff,
-                    ),
-                    Ok(answer) => ClassifiedAttempt::Done(answer),
-                    Err(error) => ClassifiedAttempt::Failed(
-                        failed(format!("{label}: {}", CauseChain(&error))),
-                        Repeat::AfterBackoff,
-                    ),
-                }
-            }
+        send_repeating(self.clock.as_ref(), &label, UpdateError::Storage, || async {
+            // Asked for each try, as one may start long after the last and the
+            // token have run out.
+            let token = self.token().await?;
+            let request = self.http.request(method.clone(), url.clone()).bearer_auth(token);
+            Ok(match body {
+                Some(body) => request.body(body.to_vec()),
+                None => request,
+            })
         })
         .await
     }

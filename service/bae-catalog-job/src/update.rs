@@ -8,12 +8,11 @@
 //! the next run removes.
 
 use crate::dumps::{self, Sources};
-use crate::storage::{Buckets, RETRY};
+use crate::storage::{send_repeating, Buckets};
 use crate::{files, BuildError, CatalogName, UpdateError};
 use bae_catalog_service::format::{self, Current, File, FORMAT, PIECE};
 use bae_catalog_service::serve::{CHECK_HEADER, POINTER_KEPT_MS};
 use bae_util::error_text::CauseChain;
-use bae_util::retry::{is_transient_status, retry_classified, ClassifiedAttempt, Repeat};
 use coven::{ClockRef, FileLock, LockMode};
 use futures_util::FutureExt;
 use reqwest::{Client, Url};
@@ -405,12 +404,12 @@ impl Job<'_> {
                 CatalogName::Discogs => format!("{service}/releases/{id}"),
             };
             let what = format!("looking up {id} in {copy}");
-            let (status, body) = retry_classified(self.clock.as_ref(), RETRY, &what, || {
-                let request = self.http.get(&address);
-                let request = request.header(CHECK_HEADER, format!("{copy}/{version}"));
-                self.attempt_look_up(&what, request)
-            })
-            .await?;
+            let (status, body) =
+                send_repeating(self.clock.as_ref(), &what, UpdateError::Check, || async {
+                    let request = self.http.get(&address);
+                    Ok(request.header(CHECK_HEADER, format!("{copy}/{version}")))
+                })
+                .await?;
             let answer: serde_json::Value = serde_json::from_slice(&body)
                 .map_err(|error| failed(format!("{what} answered {status}: {error}")))?;
             let found = match &answer["id"] {
@@ -425,33 +424,6 @@ impl Job<'_> {
             }
         }
         Ok(())
-    }
-
-    /// One try of a look-up: its answer, or a failure that passes and is worth
-    /// another try.
-    async fn attempt_look_up(
-        &self,
-        what: &str,
-        request: reqwest::RequestBuilder,
-    ) -> ClassifiedAttempt<(reqwest::StatusCode, Vec<u8>), UpdateError> {
-        let broke_off = |error: reqwest::Error| {
-            let failure = UpdateError::Check(format!("{what}: {}", CauseChain(&error)));
-            ClassifiedAttempt::Failed(failure, Repeat::AfterBackoff)
-        };
-        let response = match request.send().await {
-            Ok(response) => response,
-            Err(error) => return broke_off(error),
-        };
-        let status = response.status();
-        if is_transient_status(status) {
-            let told = bae_util::http::told_wait(response.headers(), self.clock.now());
-            let failure = UpdateError::Check(format!("{what} answered {status}"));
-            return ClassifiedAttempt::Failed(failure, Repeat::transient(told));
-        }
-        match response.bytes().await {
-            Ok(body) => ClassifiedAttempt::Done((status, body.to_vec())),
-            Err(error) => broke_off(error),
-        }
     }
 }
 
