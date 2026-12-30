@@ -223,9 +223,10 @@ impl ImportServiceHandle {
                         )
                         .await
                 }
-                (ReleaseRecord::Pressing { release, .. }, LookupCatalog::Discogs) => {
+                (ReleaseRecord::Pressing { release, album }, LookupCatalog::Discogs) => {
                     let session = self.services.catalogs.session().await?;
-                    session.release_covers(release.key(), CallClass::AWAITED).await
+                    let album = album.as_ref().map(bae_catalogs::records::MetadataRef::key);
+                    session.release_covers(release.key(), album, CallClass::AWAITED).await
                 }
                 (ReleaseRecord::Album { album }, LookupCatalog::MusicBrainz) => {
                     self.services

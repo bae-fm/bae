@@ -29,7 +29,7 @@ use crate::wikidata::Wikidata;
 use crate::CatalogError;
 use bae_diagnostics::Diagnostics;
 use bae_util::http::Http;
-use tracing::warn;
+use tracing::{debug, warn};
 
 mod asking;
 
@@ -610,33 +610,56 @@ impl CatalogSession {
 
     /// The pictures discogs.com lists for the release or master `page`: what
     /// is asked of it where a document was read from our mirror, which has
-    /// none. [`CatalogError::DiscogsNotConfigured`] without a key to ask it
-    /// with.
+    /// none. A page discogs.com has deleted or merged since the mirror read it
+    /// lists none. [`CatalogError::DiscogsNotConfigured`] without a key to ask
+    /// it with.
     pub async fn discogs_pictures(
         &self,
         page: &DiscogsPage,
         class: CallClass,
     ) -> Result<Vec<RemoteCover>, CatalogError> {
         let client = self.client.as_ref().ok_or(CatalogError::DiscogsNotConfigured)?;
-        Ok(match page {
-            DiscogsPage::Release(id) => client.get_release(id, class).await?.0.covers,
-            DiscogsPage::Master(id) => client.get_master(id, class).await?.0.covers,
-        })
+        let listed = match page {
+            DiscogsPage::Release(id) => {
+                client.get_release(id, class).await.map(|(release, _)| release.covers)
+            }
+            DiscogsPage::Master(id) => {
+                client.get_master(id, class).await.map(|(master, _)| master.covers)
+            }
+        };
+        match listed.map_err(CatalogError::from) {
+            Err(error) if error.is_absent() => {
+                debug!("discogs.com has no page {page:?}, so it lists no picture");
+                Ok(Vec::new())
+            }
+            listed => listed,
+        }
     }
 
+    /// The pictures discogs.com lists for the release `release_id`, then for
+    /// its master. A release discogs.com no longer has names no master, so
+    /// the master asked for is then `stored_master`, the one the library's
+    /// record of the release names.
     pub async fn release_covers(
         &self,
         release_id: &str,
+        stored_master: Option<&str>,
         class: CallClass,
-    ) -> Result<Vec<crate::remote_image::RemoteCover>, CatalogError> {
+    ) -> Result<Vec<RemoteCover>, CatalogError> {
         let Some(client) = self.client.as_ref() else {
             return Err(CatalogError::DiscogsNotConfigured);
         };
-        let (release, _) = client.get_release(release_id, class).await?;
-        let mut covers = release.covers;
-        if let Some(master_id) = release.master_id {
-            let (_, json) = client.get_master(&master_id, class).await?;
-            for cover in crate::discogs::documents::parse_discogs_master_covers(&json)? {
+        let release = client.get_release(release_id, class).await.map_err(CatalogError::from);
+        let (mut covers, master_id) = match release {
+            Ok((release, _)) => (release.covers, release.master_id),
+            Err(error) if error.is_absent() => {
+                debug!("discogs.com has no release {release_id}, so it lists no picture");
+                (Vec::new(), stored_master.map(str::to_string))
+            }
+            Err(error) => return Err(error),
+        };
+        if let Some(master_id) = master_id {
+            for cover in self.discogs_pictures(&DiscogsPage::Master(master_id), class).await? {
                 crate::remote_image::push_unique_cover(&mut covers, cover);
             }
         }

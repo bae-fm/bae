@@ -12,6 +12,7 @@ use bae_catalogs::test_releases::seed_mb_release_with_front;
 use bae_catalogs::test_releases::seed_two_track_discogs_release;
 use bae_types::picture_slot::{PictureFit, PictureSlot};
 use bae_util::test_files::TestFolder;
+use bae_util::test_host::FakeHost;
 
 /// The fixture candidate, picked as `release_id`, whose release the Cover
 /// Art Archive states a front image for. The archive holds no image there,
@@ -311,6 +312,142 @@ async fn cover_gallery_without_a_discogs_key_offers_the_other_catalogs_pictures(
     shut_down(handle).await;
     let urls: Vec<_> = offered.unwrap().unwrap().into_iter().map(|cover| cover.image.url).collect();
     assert_eq!(urls, [picture]);
+}
+
+/// The test transport whose discogs.com and Cover Art Archive are `host`.
+fn catalogs_at(host: &FakeHost) -> bae_util::http::Http {
+    bae_util::http::Http::for_test()
+        .serve("api.discogs.com", host.base_url())
+        .serve("coverartarchive.org", host.base_url())
+}
+
+/// The picker of a candidate linked to an album whose Discogs master
+/// discogs.com no longer has offers the other catalog's pictures, and no
+/// error.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_picker_of_a_master_discogs_com_no_longer_has_offers_the_other_pictures() {
+    use bae_catalogs::catalog::Catalog;
+    use bae_catalogs::records::MetadataRef;
+    let host = FakeHost::start().await;
+    let http = catalogs_at(&host);
+    let (handle, _tmp, key, hash) =
+        pane_fixture_with(FakeCatalogs::over(http.clone()).providers(), http).await;
+    handle
+        .services
+        .catalogs
+        .store_discogs_key("test-discogs-token", bae_preferences::DiscogsValidation::Valid)
+        .await
+        .unwrap();
+    let picture = "https://images.example/front.png";
+    let index = serde_json::json!({ "images": [{ "image": picture, "thumbnails": {},
+        "types": ["Front"], "comment": "", "front": true }] });
+    host.route("/release-group/mb-group", 200, index.to_string());
+    host.route("/masters/909", 404, "not found");
+    let album = [(Catalog::MusicBrainz, "mb-group"), (Catalog::Discogs, "909")]
+        .map(|(catalog, key)| MetadataRef::new(catalog, key).unwrap());
+    let link = crate::ReleaseLink::Album(bae_identify::AlbumLink::new(album).expect("one album"));
+    handle.services.tables.replace_link(&hash, Some(&link), &[]).await.unwrap();
+
+    handle.refresh_candidate_covers(&key).await.unwrap();
+
+    let offered = offered(&handle, &key).await;
+    shut_down(handle).await;
+    assert_eq!(offered, [picture]);
+    assert_eq!(host.count_containing("/masters/909"), 1);
+}
+
+/// The picture of the Discogs release, and that of its master.
+const RELEASE_PICTURE: &str = "https://images.example/release.png";
+const MASTER_PICTURE: &str = "https://images.example/master.png";
+
+/// A library release whose record names the Discogs release 22 and its master
+/// 11, in a library that holds a Discogs key. discogs.com, at `host`, answers
+/// for the release with `release` and for the master with `master`, each with
+/// its one picture.
+async fn discogs_library_release(
+    host: &FakeHost,
+    release: u16,
+    master: u16,
+) -> (ImportServiceHandle, TestFolder, bae_store::Store, String) {
+    let images = |uri: &str| serde_json::json!([{ "type": "primary", "uri": uri }]);
+    let document = serde_json::json!({ "id": 22, "title": "Album Title", "master_id": 11,
+        "images": images(RELEASE_PICTURE) });
+    host.route("/releases/22", release, document.to_string());
+    let document = serde_json::json!({ "id": 11, "title": "Album Title",
+        "images": images(MASTER_PICTURE) });
+    host.route("/masters/11", master, document.to_string());
+    let http = catalogs_at(host);
+    let (parts, records, tmp) =
+        setup_test_import_with(FakeCatalogs::over(http.clone()).providers(), http).await;
+    let artist = make_person("Artist Name", None, None);
+    bae_records::test_fixtures::test_records(&records).insert_person(&artist).await.unwrap();
+    let (_album, stored) = insert_library_release(&records, &artist.id, "Album Title").await;
+    let record =
+        bae_catalogs::records::MetadataRef::new(bae_catalogs::catalog::Catalog::Discogs, "22")
+            .unwrap();
+    bae_records::test_fixtures::test_records(&records)
+        .insert_release_records(
+            &stored.id,
+            &[bae_catalogs::records::ReleaseRecord::stored(&record, Some("11".to_string()))],
+        )
+        .await
+        .unwrap();
+    let handle = parts.start().await.unwrap();
+    handle
+        .services
+        .catalogs
+        .store_discogs_key("test-discogs-token", bae_preferences::DiscogsValidation::Valid)
+        .await
+        .unwrap();
+    (handle, tmp, records, stored.id)
+}
+
+/// The addresses of the pictures the catalogs offer the library release.
+async fn offered_to_release(handle: &ImportServiceHandle, release_id: &str) -> Vec<String> {
+    let covers = handle.release_covers(release_id).await.unwrap().expect("the release is linked");
+    covers.into_iter().map(|cover| cover.image.url).collect()
+}
+
+/// A master discogs.com no longer has leaves the release's own pictures.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_master_discogs_com_no_longer_has_keeps_the_releases_pictures() {
+    let host = FakeHost::start().await;
+    let (handle, _tmp, _records, release_id) = discogs_library_release(&host, 200, 404).await;
+
+    handle.refresh_release_covers(&release_id).await.unwrap();
+
+    let offered = offered_to_release(&handle, &release_id).await;
+    shut_down(handle).await;
+    assert_eq!(offered, [RELEASE_PICTURE]);
+}
+
+/// A release discogs.com no longer has names no master, so the master of the
+/// library's record is asked for its pictures.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_release_discogs_com_no_longer_has_offers_the_recorded_masters_pictures() {
+    let host = FakeHost::start().await;
+    let (handle, _tmp, _records, release_id) = discogs_library_release(&host, 404, 200).await;
+
+    handle.refresh_release_covers(&release_id).await.unwrap();
+
+    let offered = offered_to_release(&handle, &release_id).await;
+    shut_down(handle).await;
+    assert_eq!(offered, [MASTER_PICTURE]);
+}
+
+/// Another failure of a page's request is the lookup's, which stores nothing.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_failed_request_for_a_masters_pictures_fails_the_lookup() {
+    let host = FakeHost::start().await;
+    let (handle, _tmp, records, release_id) = discogs_library_release(&host, 200, 500).await;
+
+    let refreshed = handle.refresh_release_covers(&release_id).await;
+
+    let fetched =
+        bae_records::test_fixtures::test_cover_lists(&records).fetched(&release_id).await.unwrap();
+    shut_down(handle).await;
+    assert!(matches!(refreshed, Err(crate::ImportError::Catalog(_))), "{refreshed:?}");
+    assert_eq!(fetched, None);
 }
 
 #[tokio::test(flavor = "multi_thread")]

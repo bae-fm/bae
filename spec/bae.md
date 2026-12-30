@@ -4986,7 +4986,10 @@ asks discogs.com for the pictures of each claimed Discogs release and master
 read from a mirror, when it opens. With discogs.com off, the picker offers the
 other pictures and shows no error. With it on and no working key, and no other
 picture to offer, the picker says that Discogs needs a key in Import settings.
-A request that fails is the picker's failure.
+A 404 from discogs.com for the pictures of a release or master means that the
+page lists none, as after discogs.com deletes or merges a page that the mirror
+still has: the picker offers the other pictures. A request that fails another
+way is the picker's failure.
 
 **The cover a pick fetches.** A person's pick and a run's pick try the same
 covers in order until one gives a picture, and that picture is the draft's
@@ -5000,9 +5003,13 @@ comes to it, and not before, bae asks discogs.com for what it lists, also when
 discogs.com is the second source. A run's reads ask discogs.com for no
 picture. bae goes on to the next cover when there is no picture at an address,
 when discogs.com can't be asked, and when its request for a list of pictures
-fails. A download that fails another way ends the fetch as failed, and so does
-a list's failed request when no later cover gave a picture; the failure names
-the catalog of the cover it failed at. A card's picture has one address and no
+fails. A 404 for the pictures of a release or master is not a failed request:
+it means that the page lists none, so bae goes on, and when no later cover
+gives a picture the pick keeps the cover it has, the folder's own or none. A
+request for a list that fails another way stays a failure. A download that
+fails another way ends the fetch as failed, and so does a list's failed request
+when no later cover gave a picture; the failure names the catalog of the cover
+it failed at. A card's picture has one address and no
 second try: where the release's own cover is not stated, it shows the album's. The
 apps name each image in the viewer's language, from its parts: what it shows
 (front, back, booklet and the archive's other types, or *Other* when the archive
@@ -5098,7 +5105,11 @@ Cover Art Archive goes by its own name there, not by MusicBrainz's. A release's 
 catalog pictures does not ask discogs.com while it is off, or has no working key,
 and offers the other catalogs' pictures. When discogs.com is on and they offer
 none, the reason says that Discogs needs a key in Import settings; with
-discogs.com off it shows no reason. A scrolled list keeps the picture at its top in place
+discogs.com off it shows no reason. A 404 from discogs.com for the pictures of
+a release or master means that this page alone lists none: after a master's 404
+the lookup keeps the release's pictures, and after a release's 404 it asks for
+the pictures of the master that the release's record names. Other failures stay
+failures of the lookup. A scrolled list keeps the picture at its top in place
 when the window's width or a picture's arrival regroups the rows. On a desktop
 the sheet asks for the pictures in view and in the row above and below, and for
 the others as the person scrolls to them.
