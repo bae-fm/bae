@@ -38,17 +38,29 @@ fn keys_of_both_copies(test: &Test) -> Vec<String> {
     test.keys(PRIMARY, "").into_iter().chain(test.keys(COPY, "")).collect()
 }
 
-/// The version `First`, published once for this file's tests.
-static FIRST: OnceCell<Objects> = OnceCell::const_new();
+/// The buckets of a service on the version `First`, published once for this
+/// file's tests.
+async fn first_version() -> &'static Objects {
+    static FIRST: OnceCell<Objects> = OnceCell::const_new();
+    FIRST
+        .get_or_init(|| async {
+            let test = Test::start().await;
+            test.publish_musicbrainz(&edition("First")).await;
+            test.objects()
+        })
+        .await
+}
+
+/// A service on the version `First`, whose dump is still the newest.
+async fn on_the_first_version() -> Test {
+    let test = Test::over(first_version().await).await;
+    test.musicbrainz_dump("20260101-000000", &edition("First"));
+    test
+}
 
 /// A service on the version `First`, and a newer dump `Second` published.
 async fn with_a_newer_dump() -> Test {
-    let objects = FIRST.get_or_init(|| async {
-        let test = Test::start().await;
-        test.publish_musicbrainz(&edition("First")).await;
-        test.objects()
-    });
-    let test = Test::over(objects.await).await;
+    let test = on_the_first_version().await;
     test.musicbrainz_dump("20260201-000000", &edition("Second"));
     test
 }
@@ -107,8 +119,7 @@ async fn an_update_switches_a_running_worker_to_a_whole_new_version() {
 
 #[tokio::test]
 async fn the_dump_the_service_is_on_is_not_built_again() {
-    let test = Test::start().await;
-    test.publish_musicbrainz(&edition("First")).await;
+    let test = on_the_first_version().await;
     let before = test.objects();
 
     assert_eq!(test.update(CatalogName::MusicBrainz).await.unwrap(), Outcome::UpToDate);
@@ -117,7 +128,7 @@ async fn the_dump_the_service_is_on_is_not_built_again() {
 
 /// The buckets a request from near the European copy reads, the first read being
 /// the pointer's.
-async fn buckets_read_from_europe(objects: &crate::common::Objects) -> Vec<String> {
+async fn buckets_read_from_europe(objects: &Objects) -> Vec<String> {
     let test = Test::over(objects).await;
     *test.cloud.near.lock().unwrap() = Some("weur");
     assert_eq!(title_and_artist(&test).await, both("First"));
@@ -127,10 +138,7 @@ async fn buckets_read_from_europe(objects: &crate::common::Objects) -> Vec<Strin
 
 #[tokio::test]
 async fn a_request_reads_the_pointer_from_the_primary_and_the_data_from_the_near_copy() {
-    let published = Test::start().await;
-    published.publish_musicbrainz(&edition("First")).await;
-
-    let read_from = buckets_read_from_europe(&published.objects()).await;
+    let read_from = buckets_read_from_europe(first_version().await).await;
 
     assert_eq!(read_from[0], PRIMARY);
     assert!(read_from[1..].iter().all(|bucket| bucket == COPY), "{read_from:?}");
@@ -138,8 +146,7 @@ async fn a_request_reads_the_pointer_from_the_primary_and_the_data_from_the_near
 
 #[tokio::test]
 async fn a_copy_that_was_removed_builds_nothing() {
-    let mut test = Test::start().await;
-    test.publish_musicbrainz(&edition("First")).await;
+    let mut test = on_the_first_version().await;
     test.config.copies.pop();
 
     assert_eq!(test.update(CatalogName::MusicBrainz).await.unwrap(), Outcome::UpToDate);
@@ -298,8 +305,7 @@ async fn a_run_after_one_that_was_killed_removes_what_it_left() {
 
 #[tokio::test]
 async fn a_removal_waits_out_the_rest_of_the_time_since_the_switch() {
-    let test = Test::start().await;
-    test.publish_musicbrainz(&edition("First")).await;
+    let test = on_the_first_version().await;
     leave_an_upload(&test);
     test.cloud.time.advance(Duration::from_secs(30));
 
@@ -310,8 +316,7 @@ async fn a_removal_waits_out_the_rest_of_the_time_since_the_switch() {
 
 #[tokio::test]
 async fn a_removal_long_after_the_switch_does_not_wait() {
-    let test = Test::start().await;
-    test.publish_musicbrainz(&edition("First")).await;
+    let test = on_the_first_version().await;
     leave_an_upload(&test);
     test.cloud.time.advance(GRACE);
 
