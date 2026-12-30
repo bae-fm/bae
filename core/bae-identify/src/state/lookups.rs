@@ -10,17 +10,19 @@
 use super::pressings::{FullRead, FullReadState, PressingAnswer, PressingKey, PressingState};
 use super::progress::{DiscLookup, ProviderLookup, ValueLookup};
 use super::{
-    BarcodeProgress, CatalogLookup, CatalogProgress, DiscIdAnswer, DiscidProgress, Effect,
-    IdentifyEvent, IsrcProgress, LookupOutcome, LookupResults, LookupState, PressingLookup,
+    combined, BarcodeProgress, CatalogLookup, CatalogProgress, DiscIdAnswer, DiscidProgress,
+    Effect, IdentifyEvent, IsrcProgress, LookupOutcome, LookupResults, LookupState, PressingLookup,
     SearchProgress, SignalsContext, TitleSearch,
 };
 use crate::LookupChoices;
 use bae_catalogs::catalog::LookupCatalog;
-use bae_catalogs::records::LookupRef;
+use bae_catalogs::records::{LookupRef, MetadataRef};
+use bae_catalogs::search::MetadataResult;
 use bae_catalogs::servers::AskedServers;
 use bae_catalogs::LookupFailure;
 use bae_types::barcode::same_product;
-use bae_types::text_match::{same_person_name, squash};
+use bae_types::pressing::ReleaseLabel;
+use bae_types::text_match::squash;
 use serde::{Deserialize, Serialize};
 
 /// A run's lookups with their answers, the releases it read, and what it asked
@@ -39,6 +41,8 @@ pub struct RunLookups {
     pressings: Vec<PressingLookup>,
     full_reads: Vec<FullRead>,
     reads: Vec<ReleaseAsked>,
+    /// The failures among these that go where a check drops the title search.
+    title_failures: Vec<TitleFailure>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -58,6 +62,100 @@ struct TitleAsked {
 struct ReleaseAsked {
     release: LookupRef,
     failure: Option<LookupFailure>,
+}
+
+/// A failure of what only the releases that the title search found led to.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+enum TitleFailure {
+    Read(LookupRef),
+    ReadInFull(LookupRef),
+    Pressing { source: LookupCatalog, key: PressingKey },
+    Number { source: LookupCatalog, number: String },
+}
+
+/// The failures of a run with a title search that only the releases that
+/// search found led to. The run searched by title because the identifiers
+/// found nothing, so what else led to a release is the audio's codes: a row
+/// with a release they found. A row's barcode search is the barcode's own,
+/// which stays whatever led to it, and so do the searches of the numbers the
+/// person picked.
+fn title_failures(
+    context: &SignalsContext,
+    isrc: &IsrcProgress,
+    catalog: &CatalogProgress,
+) -> Vec<TitleFailure> {
+    let findings = combined(context);
+    let by_codes = isrc.results();
+    let listed = [
+        (&findings.matches, &findings.pressings),
+        (&findings.narrowed_out.matches, &findings.narrowed_out.pressings),
+    ];
+    // The records of the rows the audio's codes found a record of.
+    let led: Vec<&MetadataResult> = listed
+        .iter()
+        .flat_map(|(records, rows)| {
+            let coded: Vec<u32> = records
+                .iter()
+                .zip(rows.iter())
+                .filter(|(record, _)| {
+                    by_codes.iter().any(|coded| coded.release() == record.release())
+                })
+                .map(|(_, row)| *row)
+                .collect();
+            records
+                .iter()
+                .zip(rows.iter())
+                .filter(move |(_, row)| coded.contains(row))
+                .map(|(record, _)| record)
+        })
+        .collect();
+    let is_led = |release: &LookupRef| led.iter().any(|record| record.release() == *release);
+    let is_linked = |release: &LookupRef| {
+        let links = led.iter().flat_map(|record| &record.links);
+        links.filter_map(MetadataRef::lookup).any(|link| link == *release)
+    };
+    let prints = |number: &str| {
+        let number = squash(number);
+        led.iter()
+            .flat_map(|record| &record.labels)
+            .filter_map(ReleaseLabel::catalog_number)
+            .any(|printed| squash(printed) == number)
+    };
+
+    let reads = context.documents.read().iter().filter_map(|reading| {
+        let failed = reading.document.is_err() && !is_led(&reading.release);
+        failed.then(|| TitleFailure::Read(reading.release.clone()))
+    });
+    let full_reads = context.full_reads.iter().filter_map(|read| {
+        let failed = matches!(read.state, FullReadState::Failed(_)) && !is_led(&read.release);
+        failed.then(|| TitleFailure::ReadInFull(read.release.clone()))
+    });
+    let pressings = context.pressings.iter().filter_map(|lookup| {
+        let led_elsewhere = match &lookup.key {
+            PressingKey::Link { release } => is_linked(release),
+            PressingKey::Barcode { .. } => true,
+            PressingKey::CatalogNumber { number, .. } => prints(number),
+        };
+        let failed = matches!(lookup.state, PressingState::Failed(_)) && !led_elsewhere;
+        failed.then(|| TitleFailure::Pressing { source: lookup.source, key: lookup.key.clone() })
+    });
+    let numbers = catalog
+        .lookups()
+        .iter()
+        .filter(|lookup| {
+            let picked = context.catalog.chosen.iter();
+            !picked.map(|chosen| squash(chosen)).any(|chosen| chosen == squash(&lookup.value))
+                && !prints(&lookup.value)
+        })
+        .flat_map(|lookup| {
+            lookup.searches.iter().flat_map(|search| &search.providers).filter_map(|provider| {
+                matches!(provider.state, LookupState::Failed { .. }).then(|| TitleFailure::Number {
+                    source: provider.source,
+                    number: lookup.value.clone(),
+                })
+            })
+        });
+    reads.chain(full_reads).chain(pressings).chain(numbers).collect()
 }
 
 /// The answer of a lookup that has one.
@@ -103,7 +201,12 @@ impl RunLookups {
             }
             _ => None,
         };
+        let title_failures = match title_search {
+            Some(_) => title_failures(context, isrc, catalog),
+            None => Vec::new(),
+        };
         Self {
+            title_failures,
             servers: context.servers,
             choices: context.choices.clone(),
             disc_ids: discid.lookups().to_vec(),
@@ -123,6 +226,44 @@ impl RunLookups {
                 })
                 .collect(),
         }
+    }
+
+    /// Lookups of a run that read `releases` and got each.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn that_read(releases: Vec<LookupRef>) -> Self {
+        let reads =
+            releases.into_iter().map(|release| ReleaseAsked { release, failure: None }).collect();
+        Self { reads, ..Self::default() }
+    }
+
+    /// What a check that drops the title search is answered from: these
+    /// lookups without the failures that go with that search, which it asks
+    /// again where something else leads to them.
+    pub fn without_title_search(&self) -> Self {
+        let mut kept = self.clone();
+        for failure in &self.title_failures {
+            match failure {
+                TitleFailure::Read(release) => kept.reads.retain(|read| read.release != *release),
+                TitleFailure::ReadInFull(release) => {
+                    kept.full_reads.retain(|read| read.release != *release)
+                }
+                TitleFailure::Pressing { source, key } => {
+                    kept.pressings.retain(|lookup| lookup.source != *source || lookup.key != *key)
+                }
+                TitleFailure::Number { source, number } => kept
+                    .catalogs
+                    .iter_mut()
+                    .filter(|lookup| lookup.value == *number)
+                    .flat_map(|lookup| &mut lookup.searches)
+                    .for_each(|search| {
+                        search.providers.retain(|provider| {
+                            provider.source != *source
+                                || !matches!(provider.state, LookupState::Failed { .. })
+                        })
+                    }),
+            }
+        }
+        kept
     }
 
     /// Whether a run of `servers` by `choices` asks what this one asked.
@@ -194,25 +335,38 @@ impl RunLookups {
                     outcome: answered_by(&asked.providers, *source)?,
                 })
             }
-            Effect::LookupPressing { source, key } => {
-                let asked = self
-                    .pressings
-                    .iter()
-                    .find(|lookup| lookup.source == *source && lookup.key.asks_what(key))?;
-                let outcome = match &asked.state {
-                    PressingState::LookingUp => return None,
-                    PressingState::Answered(answer) => Ok(answer.clone()),
-                    PressingState::Failed(failure) => Err(failure.clone()),
-                };
-                Some(IdentifyEvent::PressingLookupAnswered {
-                    source: *source,
-                    key: key.clone(),
-                    outcome,
-                })
-            }
+            Effect::LookupPressing { source, key } => Some(IdentifyEvent::PressingLookupAnswered {
+                source: *source,
+                key: key.clone(),
+                outcome: self.pressing(*source, key)?,
+            }),
             Effect::ReadReleases { .. }
             | Effect::ReadInFull { .. }
             | Effect::KeepAlbumLinks { .. } => None,
+        }
+    }
+
+    /// What `source` answered about an offered row's `key`: asked for a row,
+    /// or, for a catalog number, searched as a number in effect.
+    fn pressing(
+        &self,
+        source: LookupCatalog,
+        key: &PressingKey,
+    ) -> Option<Result<PressingAnswer, LookupFailure>> {
+        let for_a_row = self
+            .pressings
+            .iter()
+            .find(|lookup| lookup.source == source && lookup.key.asks_what(key));
+        match (for_a_row, key) {
+            (Some(lookup), _) => match &lookup.state {
+                PressingState::LookingUp => None,
+                PressingState::Answered(answer) => Some(Ok(answer.clone())),
+                PressingState::Failed(failure) => Some(Err(failure.clone())),
+            },
+            (None, PressingKey::CatalogNumber { number, artist, .. }) => self
+                .catalog(source, number, artist.as_deref())
+                .map(|outcome| outcome.map(PressingAnswer::Releases)),
+            (None, PressingKey::Link { .. } | PressingKey::Barcode { .. }) => None,
         }
     }
 
@@ -243,8 +397,7 @@ impl RunLookups {
         })
     }
 
-    /// What `source` answered the search of `number` under `artist`: under
-    /// that artist, or under none, which returns every artist's releases.
+    /// What `source` answered a search of `number` that covers `artist`.
     fn catalog(
         &self,
         source: LookupCatalog,
@@ -252,24 +405,12 @@ impl RunLookups {
         artist: Option<&str>,
     ) -> Option<LookupOutcome> {
         let number = squash(number);
-        let searches = || {
-            self.catalogs
-                .iter()
-                .filter(|lookup| squash(&lookup.value) == number)
-                .flat_map(|lookup| &lookup.searches)
-        };
-        let named = |searched: &Option<String>| match (searched, artist) {
-            (Some(searched), Some(artist)) => same_person_name(searched, artist),
-            (searched, artist) => searched.is_none() && artist.is_none(),
-        };
-        searches()
-            .filter(|search| named(&search.artist))
+        self.catalogs
+            .iter()
+            .filter(|lookup| squash(&lookup.value) == number)
+            .flat_map(|lookup| &lookup.searches)
+            .filter(|search| search.covers(artist))
             .find_map(|search| answered_by(&search.providers, source))
-            .or_else(|| {
-                searches()
-                    .filter(|search| search.covers(artist))
-                    .find_map(|search| answered_by(&search.providers, source))
-            })
     }
 }
 

@@ -4008,27 +4008,31 @@ stores that it owes a check, what the answer's run asked and got, and what the
 candidate had before the answer's pick: its draft, who wrote it, what it was
 read from, its link and its cover. The candidate then waits in the pictures'
 queue. When bae has read its pictures, it identifies the candidate again from
-every clue, and asks no catalog what the answer's run asked. Each lookup that
-run made is answered from what bae stored, with the releases it found or the
-failure it ended in, also after bae starts again, and each release that run read
-is read from storage. The check looks up what the pictures add: each barcode, at
-each catalog it asks, and each catalog number that a found release carries. It
-doesn't send a catalog a barcode that the run already searched it for as the
-barcode of an offered row's pressing. It reads the releases this brings up, also
-one that the answer set aside unread and that the pictures' text now offers, and
-makes each lookup and read in full that an offered row calls for and that the
-run didn't make. It makes no title search: where the run made one, the check
-takes its words and its answers. Where the pictures add nothing to look up, the
-check asks nothing. It then decides by the rules of this section from all of it,
-so a picture's barcode that finds releases drops the title search's results. A
-lookup or a release read that failed in the answer's run stays failed, and
-*Retry* asks it again. When the servers picked or the lookup choices differ from
-those of the answer's run, the check runs from the start. The check takes the
-draft it builds on and the cover from what the candidate had before the pick.
-When no single match is left, the draft, its author, its link and its cover go
-back to what they were, in the check and in a later run's answer while bae still
-owes the check. When the pick from before the answer was still getting its
-cover, bae goes on getting it: a fetch of it that still runs goes on, and a
+every clue. bae answers each lookup that the answer's run made from what it
+stored, with the releases the lookup found or the failure it ended in, also
+after bae starts again, and bae reads from storage each release that the run
+read. The check looks up what the pictures add: each barcode, at each catalog it
+asks, and each catalog number that a found release carries. The answer or the
+failure of a pressing's barcode search counts as the lookup of a picture's same
+barcode at that catalog, so the check doesn't send the barcode there again. The
+check reads the releases that these lookups find, also one that the answer set
+aside unread and that the pictures' text now offers, and makes each lookup and
+read in full that an offered row calls for and that the run didn't make. The
+check makes no title search: where the run made one, the check takes its words
+and its answers. Where the pictures add nothing to look up and no offered row
+calls for anything that the run didn't ask, the check asks nothing. The check
+then decides by the rules of this section from all of it, so a picture's barcode
+that finds releases drops the title search's results and failures, with the
+lookups that only its releases led to and the catalog numbers that only they
+confirmed. The check asks again what failed of those where something else leads
+to it. Any other lookup or release read that failed in the answer's run stays
+failed, and *Retry* asks it again. When the servers picked or the lookup choices
+differ from those of the answer's run, the check runs from the start. The check
+takes the draft it builds on and the cover from what the candidate had before
+the pick. When no single match is left, the draft, its author, its link and its
+cover go back to what they were, in the check and in a later run's answer while
+bae still owes the check. When the pick from before the answer was still getting
+its cover, bae goes on getting it: a fetch of it that still runs goes on, and a
 picture that it has brought since stays on the draft. When another pick replaced
 that fetch and the draft has none of its pictures, bae fetches its covers again,
 and that fetch starts no import. A fetch that had failed stays failed, with its

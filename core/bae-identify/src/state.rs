@@ -116,6 +116,11 @@ impl IdentifyState {
         self.context().map(|context| context.text.clone()).unwrap_or_default()
     }
 
+    /// Whether this run has decided to make no title search.
+    pub fn skips_title_search(&self) -> bool {
+        matches!(self, Self::Triangulating { search: SearchProgress::Skipped, .. })
+    }
+
     /// What this run asked and got, empty until it settles.
     pub fn run_lookups(&self) -> RunLookups {
         self.context().map(|context| context.lookups.clone()).unwrap_or_default()

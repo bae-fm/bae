@@ -207,13 +207,23 @@ pub(super) fn dispatch_effect(
         // limit, and answer in the order the effect names them.
         Effect::ReadReleases { releases, audio } => {
             let release_reads = inner.release_reads.clone();
+            let diagnostics = inner.diagnostics.clone();
             spawn_until_cancelled(&tasks, &token, &broke_tx, async move {
                 let reads = releases.iter().map(|release| async {
                     // A read bae broke on has ended the run, which drops the
                     // others.
-                    read_release(&release_reads, asked.as_deref(), release, &run, class, &event_tx)
-                        .await
-                        .ok_or(())
+                    let asked = asked.as_deref();
+                    read_release(
+                        &release_reads,
+                        &diagnostics,
+                        asked,
+                        release,
+                        &run,
+                        class,
+                        &event_tx,
+                    )
+                    .await
+                    .ok_or(())
                 });
                 let Ok(stored) = futures_util::future::try_join_all(reads).await else {
                     return;
@@ -236,6 +246,7 @@ pub(super) fn dispatch_effect(
         // asked which release links it.
         Effect::ReadInFull { release, audio } => {
             let release_reads = inner.release_reads.clone();
+            let diagnostics = inner.diagnostics.clone();
             let earlier = asked.as_ref().and_then(|asked| asked.read_in_full(&release)).cloned();
             spawn_until_cancelled(&tasks, &token, &broke_tx, async move {
                 let full = |prepared, musicbrainz_failure| {
@@ -249,9 +260,9 @@ pub(super) fn dispatch_effect(
                         Err(failed.failure)
                     }
                     Some(earlier @ (FullReadState::Read | FullReadState::Failed(_))) => {
-                        let Some(stored) =
-                            stored_release(&release_reads, &release, &event_tx).await
-                        else {
+                        let stored =
+                            stored_release(&release_reads, &diagnostics, &release, &event_tx);
+                        let Some(stored) = stored.await else {
                             return;
                         };
                         let musicbrainz_failure = match earlier {
@@ -287,22 +298,46 @@ pub(super) fn dispatch_effect(
         // catalog number is searched on the one catalog.
         Effect::LookupPressing { source, key } => {
             let release_reads = inner.release_reads.clone();
+            let diagnostics = inner.diagnostics.clone();
             spawn_until_cancelled(&tasks, &token, &broke_tx, async move {
                 let lookup = match &key {
                     PressingKey::Link { release } => {
-                        let depth = bae_catalogs::payloads::ReadDepth::Identification;
-                        match release_reads.release(release, depth, class, Some(&run)).await {
-                            // Read, not held: the documents read for the
-                            // rows the run offers hold what it stores.
-                            Ok(stored) => Ok(PressingAnswer::Releases(vec![
+                        // Read, not held: the documents read for the rows the
+                        // run offers hold what it stores.
+                        let found = |stored: bae_catalogs::source_release::PreparedRelease| {
+                            PressingAnswer::Releases(vec![
                                 bae_catalogs::search::MetadataResult::of_release(&stored.release),
-                            ])),
-                            // The catalog has no page for the release the
-                            // link names, which is its answer.
-                            Err(crate::ImportError::Catalog(error)) if error.is_absent() => {
-                                Ok(PressingAnswer::NoPage)
+                            ])
+                        };
+                        match asked.as_deref().and_then(|asked| asked.read_of(release)) {
+                            Some(Ok(())) => {
+                                let stored = stored_release(
+                                    &release_reads,
+                                    &diagnostics,
+                                    release,
+                                    &event_tx,
+                                );
+                                let Some(stored) = stored.await else {
+                                    return;
+                                };
+                                Ok(found(stored))
                             }
-                            Err(error) => Err(read_failure(release, error)),
+                            Some(Err(failure)) => Err(Failure::Lookup(failure)),
+                            None => {
+                                let depth = bae_catalogs::payloads::ReadDepth::Identification;
+                                match release_reads.release(release, depth, class, Some(&run)).await
+                                {
+                                    Ok(stored) => Ok(found(stored)),
+                                    // The catalog has no page for the release
+                                    // the link names, which is its answer.
+                                    Err(crate::ImportError::Catalog(error))
+                                        if error.is_absent() =>
+                                    {
+                                        Ok(PressingAnswer::NoPage)
+                                    }
+                                    Err(error) => Err(read_failure(release, error)),
+                                }
+                            }
                         }
                     }
                     PressingKey::Barcode { barcode } => {
@@ -404,24 +439,32 @@ fn read_failure(release: &LookupRef, error: crate::ImportError) -> Failure {
 }
 
 /// `release` as stored, which the run this one checks read, and whose lookups
-/// keep it stored. `None` when bae broke reading it: the run has then been
-/// told, and ends.
+/// keep it stored. `None` when it can't be read from storage, which is a bug:
+/// it is reported, and the run has been told, and ends.
 async fn stored_release(
     release_reads: &crate::ReleaseReads,
+    diagnostics: &bae_diagnostics::Diagnostics,
     release: &LookupRef,
     event_tx: &mpsc::UnboundedSender<IdentifyEvent>,
 ) -> Option<bae_catalogs::source_release::PreparedRelease> {
     let error = match release_reads.stored(release).await {
         Ok(Some(stored)) => return Some(stored),
-        Ok(None) => "it is not stored".to_string(),
-        Err(error) => error.to_string(),
+        Ok(None) => crate::ImportError::from(DbError::unreadable(
+            "a release that a check's lookups keep stored",
+            "not stored",
+        )),
+        Err(error) => error,
     };
-    let what = format!(
-        "reading {} release {}, which the first answer's run read",
-        release.catalog().as_str(),
-        release.key()
-    );
-    emit_step(event_tx, IdentifyEvent::Broke { failure: InternalFailure::logged(&what, error) });
+    let what = "read a release that a check's lookups keep stored";
+    diagnostics.report_failure(what, &error);
+    let failure = InternalFailure {
+        detail: format!(
+            "{what}: {} release {}: {error}",
+            release.catalog().as_str(),
+            release.key()
+        ),
+    };
+    emit_step(event_tx, IdentifyEvent::Broke { failure });
     None
 }
 
@@ -431,6 +474,7 @@ async fn stored_release(
 /// reading it: the run has then been told, and ends.
 async fn read_release(
     release_reads: &crate::ReleaseReads,
+    diagnostics: &bae_diagnostics::Diagnostics,
     asked: Option<&RunLookups>,
     read: &ReleaseToRead,
     run: &AskedServers,
@@ -439,7 +483,8 @@ async fn read_release(
 ) -> Option<Result<bae_catalogs::source_release::PreparedRelease, bae_catalogs::LookupFailure>> {
     match asked.and_then(|asked| asked.read_of(read.release())) {
         Some(Ok(())) => {
-            return stored_release(release_reads, read.release(), event_tx).await.map(Ok)
+            let stored = stored_release(release_reads, diagnostics, read.release(), event_tx);
+            return stored.await.map(Ok);
         }
         Some(Err(failure)) => return Some(Err(failure)),
         None => {}

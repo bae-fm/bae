@@ -136,6 +136,33 @@ async fn owing_a_check(
     (db, tmp, hash)
 }
 
+/// A later answer that owes the check again keeps the releases its run read,
+/// and no longer those that only the replaced answer's run read.
+#[tokio::test]
+async fn an_answer_that_replaces_the_owed_one_keeps_its_own_releases() {
+    let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
+    for release in ["rel-1", "rel-2", "rel-3"] {
+        fetched(&db, release).await;
+    }
+    let (_, hash) = stored_pane_candidate(&db).await;
+    let tables = crate::ImportTables::new(db.clone());
+    let read = |release: &str| {
+        bae_catalogs::records::LookupRef::new(
+            bae_catalogs::catalog::LookupCatalog::MusicBrainz,
+            release,
+        )
+    };
+
+    for release in ["rel-2", "rel-3"] {
+        let asked = bae_identify::RunLookups::that_read(vec![read(release)]);
+        let row = picking_rel_1(&hash, None, AnswerPictures::Unread(Box::new(asked)));
+        assert!(tables.store_verdict(&row, &coven::UuidIds).await.unwrap());
+    }
+
+    assert!(tables.source_release(&read("rel-2")).await.unwrap().is_none());
+    assert!(tables.source_release(&read("rel-3")).await.unwrap().is_some());
+}
+
 /// A later answer reached without the pictures that picks nothing goes back to
 /// the earlier state, so that no Import takes the release that the folder no
 /// longer matches. The check stays owed over that state.

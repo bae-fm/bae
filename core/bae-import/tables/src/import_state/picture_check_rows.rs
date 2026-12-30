@@ -131,6 +131,18 @@ coven::write!(
 "#
 );
 
+// Drop the candidate's check releases that are not among `kept`, a JSON array
+// of catalog and release id pairs.
+coven::write!(
+    DeleteOtherCheckReleases(content_hash: &'p str, kept: String),
+    r#"
+    DELETE FROM import_candidate_check_release
+    WHERE content_hash = :content_hash AND (source, release_id) NOT IN (
+        SELECT json_extract(kept.value, '$[0]'), json_extract(kept.value, '$[1]')
+        FROM json_each(:kept) AS kept)
+"#
+);
+
 coven::write!(
     MarkCoverFetchEnded(content_hash: &'p str),
     r#"
@@ -225,7 +237,8 @@ coven::read!(
 );
 
 /// Store `check` as the candidate's. A mark already stored keeps its earlier
-/// state, which `check` must carry as it is, and takes the new name and pick.
+/// state, which `check` must carry as it is, and takes the new name, pick and
+/// lookups, with the releases those lookups read in place of its own.
 /// The caller stores the mark before it rewrites the link and provenance the
 /// earlier state is read from, so the releases they name stay stored.
 pub(super) fn store_picture_check_on(
@@ -278,13 +291,18 @@ pub(super) fn store_picture_check_on(
         earlier: stored,
         earlier_cover: bytes,
     })?;
-    for release in earlier.releases().into_iter().chain(asked.releases_read()) {
-        sql.run(&InsertCheckReleaseParams {
-            content_hash,
-            source: release.catalog().as_str(),
-            release_id: release.key(),
-        })?;
+    let kept: Vec<(&str, &str)> = earlier
+        .releases()
+        .into_iter()
+        .chain(asked.releases_read())
+        .map(|release| (release.catalog().as_str(), release.key()))
+        .collect();
+    for &(source, release_id) in &kept {
+        sql.run(&InsertCheckReleaseParams { content_hash, source, release_id })?;
     }
+    let kept = serde_json::to_string(&kept)
+        .map_err(|error| DbError::encode("the releases a check keeps", error))?;
+    sql.run(&DeleteOtherCheckReleasesParams { content_hash, kept })?;
     Ok(())
 }
 

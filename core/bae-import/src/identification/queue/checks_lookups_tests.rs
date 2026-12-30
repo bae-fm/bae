@@ -281,6 +281,77 @@ async fn a_barcode_that_finds_the_release_drops_a_failed_title_search() {
     assert_eq!(picked(&fixture, &dir).await.as_deref(), Some("mb-barcode"));
 }
 
+/// The title search's release failed to read in the first answer. The
+/// picture's barcode finds the same release, and the title search's failure
+/// goes with its results: the check reads the release again and picks it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_read_that_failed_for_the_title_search_is_asked_for_a_barcode_s_release() {
+    let fixture = Fixture::new("check-failed-read").await;
+    let dir = fixture.pictured_candidate("Held Album");
+    fixture.provider.route("/release/mb-title?", 500, "");
+    let found = mb_barcode_search_json_placed(&[("mb-title", "rg-title", CODE, "")]);
+    fixture.provider.route(&musicbrainz_barcode(CODE), 200, found);
+    route_catalogs(&fixture, &dir, &[]);
+    fixture.scan(1).await;
+    first_answer(&fixture, &dir).await;
+    assert_eq!(picked(&fixture, &dir).await, None);
+
+    let release = release_with(&fixture, &dir, "mb-title", serde_json::json!({}));
+    fixture.provider.reroute("/release/mb-title?", 200, release);
+    let sent = run_check(&fixture, &[CODE], &[]).await;
+
+    assert_eq!(containing(&sent, "/release/mb-title?"), 1, "{sent:?}");
+    assert_eq!(title_searches(&sent), (0, 0), "{sent:?}");
+    assert_eq!(picked(&fixture, &dir).await.as_deref(), Some("mb-title"));
+}
+
+/// The title search finds a MusicBrainz release and the Discogs release it
+/// links, whose master page fails. The picture's barcode finds the MusicBrainz
+/// release alone, so its row is looked up at Discogs by the link: the check
+/// reads the Discogs release from storage.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_linked_release_that_the_first_answer_read_is_not_asked_for_again() {
+    let mut fixture = Fixture::new("check-linked-read").await;
+    fixture.use_discogs().await;
+    let dir = fixture.pictured_candidate("Held Album");
+    let found = mb_barcode_search_json_placed(&[("mb-linking", "rg-title", CODE, "")]);
+    fixture.provider.route(&musicbrainz_barcode(CODE), 200, found);
+    fixture.provider.route(&discogs_barcode(CODE), 200, NOTHING);
+    let dated = serde_json::json!({ "date": "1996" });
+    fixture.provider.route("/release?", 200, search_finding(&[("mb-linking", dated)]));
+    let links = serde_json::json!({ "date": "1996", "relations": [
+        { "url": { "resource": "https://www.discogs.com/release/70000401" } }
+    ] });
+    let release = release_with(&fixture, &dir, "mb-linking", links);
+    fixture.provider.route("/release/mb-linking?", 200, release);
+    fixture.provider.route("/release-group/rg-title?", 200, r#"{"id":"rg-title"}"#);
+    let hit = serde_json::json!({ "results": [
+        { "id": 70000401, "type": "release", "title": "Artist - Album", "year": "1996" }
+    ] });
+    fixture.provider.route("/database/search", 200, hit.to_string());
+    let mut linked: serde_json::Value =
+        serde_json::from_str(&two_track_discogs_release("70000401")).unwrap();
+    linked["master_id"] = serde_json::json!(909);
+    fixture.provider.route("/releases/70000401", 200, linked.to_string());
+    fixture.provider.route("/masters/909", 500, "");
+    fixture.scan(1).await;
+    first_answer(&fixture, &dir).await;
+    let first = catalog_requests(&fixture);
+    assert!(containing(&first, "/release/mb-linking?") > 0, "{first:?}");
+    assert!(containing(&first, "/releases/70000401") > 0, "{first:?}");
+    assert!(containing(&first, "/masters/909") > 0, "{first:?}");
+    let link = fixture.stored_for(&dir).await.unwrap().release_link;
+    assert!(link.is_some());
+
+    fixture.reopen().await;
+    let sent = run_check(&fixture, &[CODE], &[]).await;
+
+    assert_eq!(sent.len(), 2, "{sent:?}");
+    assert_eq!(containing(&sent, "/releases/70000401"), 0, "{sent:?}");
+    assert_eq!(containing(&sent, "/masters/909"), 0, "{sent:?}");
+    assert_eq!(fixture.stored_for(&dir).await.unwrap().release_link, link);
+}
+
 /// Pictures that add no barcode and no catalog number cause no request.
 #[tokio::test(flavor = "multi_thread")]
 async fn pictures_that_add_nothing_send_no_request() {

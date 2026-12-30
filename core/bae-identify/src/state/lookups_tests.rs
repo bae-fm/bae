@@ -76,3 +76,68 @@ fn a_run_of_other_servers_or_choices_asked_otherwise() {
     let left_out = LookupChoices { disc_id_excluded: true, ..LookupChoices::default() };
     assert!(!lookups.asked_the_same(AskedServers::official(&[MB]), &left_out));
 }
+
+#[test]
+fn a_rows_number_is_answered_by_the_search_of_it_as_a_number_in_effect() {
+    let lookups = RunLookups {
+        catalogs: vec![CatalogLookup {
+            value: "MR-2002".to_string(),
+            searches: vec![searched(None, MB)],
+        }],
+        ..RunLookups::default()
+    };
+    let row = |source| Effect::LookupPressing {
+        source,
+        key: PressingKey::CatalogNumber {
+            number: "MR 2002".to_string(),
+            label: "Label Name".to_string(),
+            artist: None,
+        },
+    };
+
+    let Some(IdentifyEvent::PressingLookupAnswered { outcome, .. }) = lookups.answer(&row(MB))
+    else {
+        panic!("the number's search answers the row");
+    };
+    assert_eq!(outcome, Ok(PressingAnswer::Releases(vec![])));
+    assert!(lookups.answer(&row(DG)).is_none());
+}
+
+#[test]
+fn dropping_the_title_search_drops_the_failures_that_go_with_it() {
+    let release = LookupRef::new(MB, "mb-title");
+    let number = "MR-2002".to_string();
+    let failed = |source| ProviderLookup {
+        source,
+        state: LookupState::Failed { failure: LookupFailure::Network },
+    };
+    let row_barcode = PressingLookup {
+        source: DG,
+        key: PressingKey::Barcode { barcode: "036000291452".to_string() },
+        state: PressingState::Failed(LookupFailure::Network),
+    };
+    let lookups = RunLookups {
+        reads: vec![ReleaseAsked {
+            release: release.clone(),
+            failure: Some(LookupFailure::Network),
+        }],
+        catalogs: vec![CatalogLookup {
+            value: number.clone(),
+            searches: vec![CatalogSearch { artist: None, providers: vec![failed(MB)] }],
+        }],
+        pressings: vec![row_barcode.clone()],
+        title_failures: vec![
+            TitleFailure::Read(release.clone()),
+            TitleFailure::Number { source: MB, number: number.clone() },
+        ],
+        ..RunLookups::default()
+    };
+    assert_eq!(lookups.read_of(&release), Some(Err(LookupFailure::Network)));
+    assert!(lookups.answer(&catalog_effect(MB, &number, None)).is_some());
+
+    let kept = lookups.without_title_search();
+
+    assert_eq!(kept.read_of(&release), None);
+    assert!(kept.answer(&catalog_effect(MB, &number, None)).is_none());
+    assert_eq!(kept.pressings, [row_barcode]);
+}

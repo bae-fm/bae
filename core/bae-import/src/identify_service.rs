@@ -569,13 +569,21 @@ impl Driver {
             report: RunReport::of(state.clone(), read),
         });
 
+        // A check that makes no title search asks again what went with the
+        // first answer's.
+        let asked = match &self.asked {
+            Some(asked) if state.skips_title_search() => {
+                Some(Arc::new(asked.without_title_search()))
+            }
+            asked => asked.clone(),
+        };
         for effect in effects {
             dispatch_effect(
                 self.inner.clone(),
                 self.servers,
                 effect,
                 self.class,
-                self.asked.clone(),
+                asked.clone(),
                 self.event_tx.clone(),
                 self.token.clone(),
             );
