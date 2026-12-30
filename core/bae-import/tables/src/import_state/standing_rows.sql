@@ -43,6 +43,10 @@ CREATE TABLE IF NOT EXISTS import_candidate_standing (
     CHECK ((import_step IS NOT NULL) = (import_id IS NOT NULL))
 ) STRICT;
 
+-- The candidates an import runs for, which a header of the list asks for.
+CREATE INDEX IF NOT EXISTS idx_import_candidate_standing_importing
+    ON import_candidate_standing (candidate_key) WHERE import_step IS NOT NULL;
+
 -- The rows an import holds, which the count of imports in flight reads.
 CREATE INDEX IF NOT EXISTS idx_import_candidate_standing_import
     ON import_candidate_standing (import_step) WHERE import_step IS NOT NULL;

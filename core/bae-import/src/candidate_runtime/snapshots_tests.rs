@@ -194,7 +194,16 @@ async fn a_key_s_runtime_query_shows_queued_then_running_from_the_table() {
     let queued = runtime_until(&mut query, Option::is_some).await.unwrap();
     assert_eq!(queued.identification, Some(IdentificationRuntime::Queued(Admission::Requested)));
 
-    assert!(runtime.run_started(key, &files, run(1), &triangulating()).await.unwrap());
+    assert!(runtime
+        .run_started(
+            key,
+            &files,
+            run(1),
+            &triangulating(),
+            &tokio_util::sync::CancellationToken::new()
+        )
+        .await
+        .unwrap());
     let running = runtime_until(&mut query, |value| {
         matches!(
             value.as_ref().and_then(|runtime| runtime.identification.as_ref()),
@@ -371,7 +380,16 @@ async fn the_shown_identify_state_is_the_run_s_while_one_runs_else_the_verdict_s
     runtime.admit(vec![(key.clone(), files.clone())], Admission::Requested).await.unwrap();
     view_until(&mut query, |view| view.identify_state == ShownIdentifyState::Queued).await;
 
-    assert!(runtime.run_started(key, &files, run(1), &triangulating()).await.unwrap());
+    assert!(runtime
+        .run_started(
+            key,
+            &files,
+            run(1),
+            &triangulating(),
+            &tokio_util::sync::CancellationToken::new()
+        )
+        .await
+        .unwrap());
     view_until(&mut query, |view| {
         matches!(&view.identify_state, ShownIdentifyState::State(state)
             if matches!(state.view, bae_identify::IdentifyStateView::Triangulating { .. }))

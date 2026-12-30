@@ -25,6 +25,10 @@ pub(super) enum Settled {
     Refused,
     /// The write ran and did not land.
     WriteFailed { error: String },
+    /// The run's answer is refused, as after a combine or a separation
+    /// replaced its release: nothing of it is stored, and whatever stopped the
+    /// settle is no failure.
+    RunEnded,
     /// No write was asked for.
     NoWrite(NoWrite),
 }
@@ -34,11 +38,34 @@ pub(super) enum Settled {
 pub(super) enum NoWrite {
     /// The answer was given up.
     Abandoned,
+    /// What the row is made from, the run's signals or the folder's draft, is
+    /// not stored.
+    Missing { error: String },
     /// The answer could not be turned into a row.
     Unwritable { error: String },
     /// The release the verdict picks could not be read into the folder's
     /// draft, which another run would fail the same way.
     Inapplicable { error: String },
+}
+
+impl Settled {
+    /// The failure that the identification of the answer's job stands on,
+    /// where the answer did not land.
+    pub(super) fn save_failure(&self) -> Option<crate::SaveFailure> {
+        match self {
+            Self::WriteFailed { error }
+            | Self::NoWrite(NoWrite::Missing { error } | NoWrite::Unwritable { error }) => {
+                Some(crate::SaveFailure::NotWritten { error: error.clone() })
+            }
+            Self::NoWrite(NoWrite::Inapplicable { error }) => {
+                Some(crate::SaveFailure::Inapplicable { error: error.clone() })
+            }
+            Self::Stored { .. }
+            | Self::Refused
+            | Self::RunEnded
+            | Self::NoWrite(NoWrite::Abandoned) => None,
+        }
+    }
 }
 
 /// What became of the answer of a check against a folder's pictures.
@@ -114,43 +141,81 @@ pub(super) async fn settle_answer(
 ) -> Settled {
     let representative_key = candidate.key();
     let settled = settle_verdict(context, candidate, run, state, token).await;
-    let files = CandidateFiles::of(candidate);
-    let ended = match &settled {
+    match &settled {
+        // A stored answer was not refused: its write checks.
+        Settled::Stored { .. } | Settled::RunEnded => settled,
         // A write that ran ended its own pending save.
-        Settled::Stored { .. } | Settled::Refused | Settled::WriteFailed { .. } => Ok(()),
+        Settled::Refused | Settled::WriteFailed { .. } => {
+            unless_run_ended(context, &representative_key, run, settled).await
+        }
         Settled::NoWrite(NoWrite::Abandoned) => {
-            context.import.end_identification_answer(&representative_key, run).await
+            super::queue::record(
+                context,
+                "End the identification of an answer that was given up",
+                Some(&representative_key),
+                context.import.end_identification_answer(&representative_key, run).await,
+            );
+            unless_run_ended(context, &representative_key, run, settled).await
         }
-        Settled::NoWrite(NoWrite::Unwritable { error }) => {
-            context
-                .import
-                .fail_identification(
-                    &representative_key,
-                    run,
-                    &files,
-                    crate::SaveFailure::NotWritten { error: error.clone() },
-                )
-                .await
+        Settled::NoWrite(
+            NoWrite::Missing { .. } | NoWrite::Unwritable { .. } | NoWrite::Inapplicable { .. },
+        ) => {
+            let files = CandidateFiles::of(candidate);
+            let failure = settled.save_failure().expect("no row was made of the answer");
+            // The write of the failure is what finds the run ended.
+            let written =
+                context.import.fail_identification(&representative_key, run, &files, failure).await;
+            match written {
+                Ok(true) => settled,
+                Ok(false) => run_ended(&representative_key, settled),
+                Err(error) => {
+                    super::queue::record(
+                        context,
+                        "Record that a representative candidate's answer could not be written",
+                        Some(&representative_key),
+                        Err(error),
+                    );
+                    settled
+                }
+            }
         }
-        Settled::NoWrite(NoWrite::Inapplicable { error }) => {
-            context
-                .import
-                .fail_identification(
-                    &representative_key,
-                    run,
-                    &files,
-                    crate::SaveFailure::Inapplicable { error: error.clone() },
-                )
-                .await
+    }
+}
+
+/// [`Settled::RunEnded`] in place of `settled`, whose answer is refused: a
+/// combine or a separation replaced the run's release, so whatever stopped the
+/// settle is no failure and logs no error. What it was is logged all the
+/// same, an error of the store's or of bae's own as a warning.
+pub(super) fn run_ended(key: &crate::CandidateKey, settled: Settled) -> Settled {
+    match settled {
+        Settled::WriteFailed { error } | Settled::NoWrite(NoWrite::Unwritable { error }) => {
+            warn!("identification: {key}'s run ended; its answer could not be written: {error}")
         }
-    };
-    super::queue::record(
-        context,
-        "End a representative candidate's identification after a failed verdict write",
-        Some(&representative_key),
-        ended,
-    );
-    settled
+        settled => info!("identification: {key}'s run ended, so nothing is stored: {settled:?}"),
+    }
+    Settled::RunEnded
+}
+
+/// `settled`, or [`run_ended`] when the answer of `run` is refused.
+async fn unless_run_ended(
+    context: &Context,
+    key: &crate::CandidateKey,
+    run: IdentifyRunId,
+    settled: Settled,
+) -> Settled {
+    match context.import.identification_answer_refused(run).await {
+        Ok(true) => run_ended(key, settled),
+        Ok(false) => settled,
+        Err(error) => {
+            super::queue::record(
+                context,
+                "Read whether an identification run's answer is refused",
+                Some(key),
+                Err(error),
+            );
+            settled
+        }
+    }
 }
 
 /// Turn one candidate's terminal state into a write, or say why none ran.
@@ -223,7 +288,7 @@ async fn save_check(
     let read = token.run_until_cancelled(verdict_to_save(context, candidate, run, state)).await;
     let VerdictToSave { verdict, signals, pick, releases } = match read {
         None | Some(Err(NoWrite::Abandoned)) => return CheckSettled::Abandoned,
-        Some(Err(NoWrite::Unwritable { error })) => {
+        Some(Err(NoWrite::Missing { error } | NoWrite::Unwritable { error })) => {
             return CheckSettled::Failed(crate::SaveFailure::NotWritten { error })
         }
         Some(Err(NoWrite::Inapplicable { error })) => {
@@ -285,7 +350,7 @@ async fn verdict_to_save(
     let signals = match context.import.candidate_run_signals(&candidate.key(), run).await {
         Ok(Some(signals)) => signals,
         Ok(None) => {
-            return Err(NoWrite::Unwritable {
+            return Err(NoWrite::Missing {
                 error: format!("{} reached a verdict with no settled signals", candidate.key()),
             })
         }
@@ -334,7 +399,7 @@ async fn lead_metadata(
     {
         Ok(Some(current)) => current,
         Ok(None) => {
-            return Err(NoWrite::Unwritable {
+            return Err(NoWrite::Missing {
                 error: format!("{} has no stored draft", candidate.key()),
             })
         }
@@ -424,7 +489,8 @@ pub(super) async fn save(
         Ok(crate::VerdictWrite::Refused) => {
             info!(
                 "identification: refused the verdict for {candidate_key}: it can no longer be \
-                 answered, or its files are not the ones the run read"
+                 answered, its files are not the ones the run read, or a combine or a \
+                 separation ended the run"
             );
             Settled::Refused
         }

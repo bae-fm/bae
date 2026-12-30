@@ -551,39 +551,41 @@ impl Driver {
                     );
                 }
             }
-            (RunStanding::NotStarted, _) => match candidates
-                .run_started(key, files, run, state)
-                .await
-            {
-                Ok(true) => {
-                    *standing = RunStanding::Held;
-                    if state.is_terminal() {
-                        self.record_answer(state, standing).await;
+            (RunStanding::NotStarted, _) => {
+                match candidates.run_started(key, files, run, state, &self.token).await {
+                    Ok(true) => {
+                        *standing = RunStanding::Held;
+                        if state.is_terminal() {
+                            self.record_answer(state, standing).await;
+                        }
+                    }
+                    Ok(false) => {
+                        debug!(
+                        "identify: {key} is not waiting for run {run:?}, or the run is cancelled; \
+                         it holds no standing"
+                    );
+                        *standing = RunStanding::Unheld;
+                    }
+                    // The run cannot say where it stands, so it breaks: its
+                    // answer says why, and the bug is reported.
+                    Err(error) => {
+                        self.report_run_failure(
+                            "Record that a candidate identification run started",
+                            &error,
+                        );
+                        *standing = RunStanding::Unheld;
+                        emit_step(
+                            &self.event_tx,
+                            IdentifyEvent::Broke {
+                                failure: InternalFailure::logged(
+                                    &format!("recording that {key}'s run started"),
+                                    error,
+                                ),
+                            },
+                        );
                     }
                 }
-                Ok(false) => {
-                    debug!("identify: {key} is not waiting for run {run:?}; it holds no standing");
-                    *standing = RunStanding::Unheld;
-                }
-                // The run cannot say where it stands, so it breaks: its
-                // answer says why, and the bug is reported.
-                Err(error) => {
-                    self.report_run_failure(
-                        "Record that a candidate identification run started",
-                        &error,
-                    );
-                    *standing = RunStanding::Unheld;
-                    emit_step(
-                        &self.event_tx,
-                        IdentifyEvent::Broke {
-                            failure: InternalFailure::logged(
-                                &format!("recording that {key}'s run started"),
-                                error,
-                            ),
-                        },
-                    );
-                }
-            },
+            }
             (RunStanding::Held, _) => {
                 match self.inner.tables.publish_candidate_run(key, run, state, signals).await {
                     Ok(true) => {}

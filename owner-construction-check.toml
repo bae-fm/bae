@@ -3376,6 +3376,7 @@ tables = [
     "import_identification_count",
     "import_identify_run",
     "import_identify_run_musicbrainz_wait",
+    "import_candidate_run",
     "import_candidate_search",
     "import_candidate_search_source",
     "import_candidate_search_pick",

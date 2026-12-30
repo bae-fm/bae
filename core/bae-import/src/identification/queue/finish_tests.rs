@@ -546,3 +546,36 @@ async fn a_run_replaced_while_its_pick_is_stored_leaves_no_cover_to_fetch() {
     drop(between);
     fixture.finish_reading().await;
 }
+
+/// A run whose start could not be written leaves its release waiting, and its
+/// settle, which finds no signals, ends that wait with the failure, so the
+/// release says why and offers Retry.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_whose_start_was_not_written_fails_its_release_s_wait() {
+    let fixture = Fixture::new("start-not-written").await;
+    fixture.set_identify_automatically(false).await;
+    let dir = fixture.disc_id_candidate("Album");
+    let key = crate::CandidateKey::folder(&dir);
+    fixture.route_disc_id_match(&dir, "mb-1", "rg-1", 2);
+    fixture.scan(1).await;
+    crate::tables::ImportTables::fail_standing_writes_storing_for_test(
+        fixture.temp.path(),
+        crate::tables::import_state::StandingColumn::Identification,
+        "running",
+    )
+    .await;
+
+    fixture.start_explicit_lookup(&dir);
+    tokio::time::timeout(HANG_GUARD, fixture.identification().commands_taken_for_test())
+        .await
+        .expect("the queue takes the request");
+    tokio::time::timeout(HANG_GUARD, fixture.identification().drained_for_test())
+        .await
+        .expect("the queue drains");
+
+    let status = fixture.identification_status(&key).await;
+    assert!(
+        matches!(status, Some(crate::IdentificationStatus::FinalizationFailed { .. })),
+        "{status:?}"
+    );
+}

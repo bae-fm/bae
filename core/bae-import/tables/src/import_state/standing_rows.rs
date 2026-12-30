@@ -495,8 +495,11 @@ pub fn change_identification_on(
     }
     // A decision that ends the candidate's identification ends the check its
     // answer is owed too.
-    if let IdentificationChange::Ended = change {
+    if let IdentificationChange::Ended | IdentificationChange::Regrouped = change {
         super::picture_check_rows::delete_picture_check_of_candidate_on(sql, candidate_key)?;
+    }
+    if let IdentificationChange::Regrouped = change {
+        super::run_rows::refuse_runs_of_on(sql, candidate_key)?;
     }
     let mut standing = load_standing_on(sql, candidate_key)?;
     let before = standing.identification.take();
@@ -620,6 +623,57 @@ impl ImportTables {
                         Ok((key, moved))
                     })
                     .collect()
+            })
+            .await
+    }
+
+    /// Record that the answer of `run` did not land for `key`, with
+    /// `failure`. A candidate waiting for a later run keeps its wait. Returns
+    /// `false`, having changed nothing, when the run's answer is refused.
+    pub async fn record_answer_failure(
+        &self,
+        run: IdentifyRunId,
+        key: CandidateKey,
+        files: CandidateFiles,
+        failure: SaveFailure,
+    ) -> Result<bool, DbError> {
+        self.store
+            .call(move |sql| {
+                if super::run_rows::run_refused_on(sql, run)? {
+                    return Ok(false);
+                }
+                let failed = IdentificationChange::AnswerFailed { files, run, failure };
+                change_identification_on(sql, &key, &failed)?;
+                Ok(true)
+            })
+            .await
+    }
+
+    /// [`Self::record_answer_failure`] for the `members` of the job that
+    /// `run` answers, in one write. A member's wait is the job's own, which
+    /// ends here. A member that a decision left no identification has none to
+    /// fail.
+    pub async fn record_job_failure(
+        &self,
+        run: IdentifyRunId,
+        members: Vec<(CandidateKey, CandidateFiles)>,
+        failure: SaveFailure,
+    ) -> Result<bool, DbError> {
+        self.store
+            .call(move |sql| {
+                if super::run_rows::run_refused_on(sql, run)? {
+                    return Ok(false);
+                }
+                for (key, files) in members {
+                    if load_standing_on(sql, &key)?.identification.is_none() {
+                        continue;
+                    }
+                    change_identification_on(sql, &key, &IdentificationChange::Withdraw)?;
+                    let failure = failure.clone();
+                    let failed = IdentificationChange::AnswerFailed { files, run, failure };
+                    change_identification_on(sql, &key, &failed)?;
+                }
+                Ok(true)
             })
             .await
     }

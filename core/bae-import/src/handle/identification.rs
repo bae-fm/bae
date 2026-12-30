@@ -232,8 +232,20 @@ impl ImportServiceHandle {
         run: crate::IdentifyRunId,
         files: &crate::CandidateFiles,
         failure: crate::SaveFailure,
-    ) -> Result<(), crate::ImportError> {
+    ) -> Result<bool, crate::ImportError> {
         Ok(self.runtime.fail_identification(candidate_key, run, files, failure).await?)
+    }
+
+    /// [`Self::fail_identification`] for the `members` of the job that
+    /// `representative`'s run answers.
+    pub(crate) async fn fail_identification_job(
+        &self,
+        run: crate::IdentifyRunId,
+        representative: &crate::CandidateKey,
+        members: Vec<(crate::CandidateKey, crate::CandidateFiles)>,
+        failure: crate::SaveFailure,
+    ) -> Result<bool, crate::ImportError> {
+        Ok(self.runtime.fail_identification_job(run, representative, members, failure).await?)
     }
 
     /// No run of `files` could start for `candidate_key`: the standing says
@@ -272,6 +284,16 @@ impl ImportServiceHandle {
             info!("identification: {candidate_key}'s answer was given up; the Import asked of it is dropped");
         }
         Ok(())
+    }
+
+    /// Whether the answer of `run` is refused: a combine or a separation
+    /// replaced its release, or the run started for a release that no longer
+    /// waited for it.
+    pub(crate) async fn identification_answer_refused(
+        &self,
+        run: crate::IdentifyRunId,
+    ) -> Result<bool, crate::ImportError> {
+        Ok(self.services.tables.run_answer_refused(run).await?)
     }
 
     /// The signals `run` was judged against, as its rows hold them — what a

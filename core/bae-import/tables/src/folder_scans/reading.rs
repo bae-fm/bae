@@ -192,6 +192,11 @@ impl ImportTables {
                         &key.watched_folder_path,
                         &key.relative_folder,
                     );
+                    crate::release_groupings::require_no_import_at_or_below(
+                        sql,
+                        &watched_folder_path,
+                        &decided,
+                    )?;
                     crate::release_groupings::end_picture_checks_at_or_below(
                         sql,
                         &watched_folder_path,
@@ -272,6 +277,25 @@ impl ImportTables {
                 }
                 let regrouped =
                     crate::release_groupings::rebuild_groupings(sql, &pruned, &pruned_sidecars)?;
+                // The person's decision takes the releases that this reading
+                // replaces or no longer yields, so no answer of a run of one
+                // is stored.
+                if let FolderReadAgain::Decided(..) = &because {
+                    let replaced = writes.iter().flat_map(|(_, write)| {
+                        let rebuilt = write.regrouped().into_iter();
+                        write
+                            .superseded_keys()
+                            .iter()
+                            .chain(rebuilt.flat_map(|changes| &changes.removed))
+                    });
+                    for key in replaced.chain(&pruned).chain(&regrouped.removed) {
+                        crate::import_state::change_identification_on(
+                            sql,
+                            key,
+                            &bae_import_base::candidate_standing::IdentificationChange::Regrouped,
+                        )?;
+                    }
+                }
                 Ok(FolderReadingWrite { writes, pruned, regrouped })
             })
             .await

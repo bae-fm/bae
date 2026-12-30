@@ -14,8 +14,9 @@ use bae_import::folder_scan_status::{UnwatchedCause, WatchRefusal};
 use bae_import::folder_scanner::{
     CandidateFileEdits, FileRole, ScanItem, SheetPlace, UserSheetBinding,
 };
-use bae_import::{FolderCandidate, ImportPicture};
+use bae_import::{FolderCandidate, IdentifyRunId, ImportPicture};
 use bae_import_tables::import_state::tests::{metadata_draft, PaneControls};
+use bae_import_tables::test_fixtures::triangulating;
 use bae_import_tables::test_library as import;
 use bae_import_tables::{
     FolderEntryToWrite, FolderReadAgain, FolderReadingCommit, ScanItemSeed, ScanItemToWrite,
@@ -50,14 +51,18 @@ async fn sheets(library: &import::Library) -> FolderCandidate {
     candidate
 }
 
-/// The person combining the folder `sheeted` with another, separating them and
-/// combining them again. A scan then finds another file in one, and later no
+/// The person combining the folder `sheeted` with another, which bae is
+/// identifying, separating them and combining them again. A scan then finds another file in one, and later no
 /// longer finds it.
 async fn combined(library: &import::Library, sheeted: &FolderCandidate) {
     let mut disc = library.candidate("Disc");
     library.write(library.scan("Disc")).await;
     let grouping = bae_import::CandidateKey::grouping("sheeted and disc");
     let tables = library.tables();
+    library.write(library.identifying("Disc", "queued")).await;
+    let run = IdentifyRunId::of_number(2_000_000);
+    let files = library.files("Disc");
+    tables.start_candidate_run(&disc.key(), &files, run, &triangulating(), || false).await.unwrap();
     let mut members = Vec::new();
     for key in [sheeted.key(), disc.key()] {
         let Some(ScanItem::Valid(member)) = tables.load_folder_scan_item(&key).await.unwrap()

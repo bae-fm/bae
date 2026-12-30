@@ -2915,6 +2915,14 @@ pane lists those folders. A combined release's pane offers Keep as Separate
 Releases, which separates it at once, with no confirmation, and selects the
 releases it returns.
 
+bae offers combining releases, and keeping a release as separate releases,
+while it identifies them. Either one ends the identification of each release
+that it replaces, whether the release waits for a run, its run is going, its
+answer is being written or the release that the answer picks is being read.
+bae stores nothing of an ended run's answer (§3.7), and identifies the releases
+that the person's choice makes or returns as it identifies other new releases.
+bae refuses both while it imports one of the releases.
+
 When the person changes how a folder reads, bae reads the folder again from what
 the last scan stored, by the rules a scan follows. bae lists no folder on disk
 and opens no file whose reading a scan stored. For each release it stores, bae
@@ -3254,11 +3262,12 @@ every group is one change, and it holds for the groups Found gains later: once
 the person folds every group, Found shows each new group folded too, until the
 person opens that group. Another sort order, and folding or opening groups,
 keep the release on top where it is; when a fold hides that release, the list
-keeps its position. A header offers to read its
-folder as one release (§3.1) when a stored reading of the folder keeps its
-releases apart, or, with nothing stored, when the folder is the nearest one
-above some release that holds two releases or more, counting the releases of
-every tab. While a person scrolls through a group, the list keeps showing
+keeps its position. A header offers to read its folder as one release (§3.1)
+when a stored reading of the folder keeps its releases apart, or, with nothing
+stored, when the folder is the nearest one above some release that holds two
+releases or more, counting the releases of every tab. It makes no such offer
+while bae imports a release at or below its folder, or a combined release that
+takes one in. While a person scrolls through a group, the list keeps showing
 that group's header until its last row leaves view. The list shows no
 persisting header while the first visible release belongs to no group. On
 Windows and Linux a press on that header folds its group, and a screen reader
@@ -5159,7 +5168,10 @@ skip and a removal end the fetch, and take a failed fetch's line and *Retry*
 with them. An edit of the draft's fields or tracks does neither. When the
 person identifies the folder again while bae is still storing a run's pick,
 bae records no cover to fetch for that pick. When the person cancels then, bae
-stores the match and fetches its cover, and imports nothing. bae fetches a
+stores the match and fetches its cover, and imports nothing. When the person
+combines the release, or keeps it as separate releases, while bae identifies it
+(§3.1), bae stores nothing of that run's answer and fetches no cover, also when
+the release comes back before the answer is ready. bae fetches a
 cover the person picks when they save it. An import starts only once the fetch
 has ended, so the import never asks a catalog for the cover. A cover is a
 catalog's image, or one of the folder's images in a format bae can store, or
@@ -13847,6 +13859,7 @@ Beside them, keyed by the candidate's key as the import list names it:
 | `import_identification_count` | one row while `import_identification_batch` holds any: how many candidates that table holds and how many of them have ended. The count the list's chrome draws reads this row, so it reads one row however many folders the batch holds. Triggers on `import_identification_batch` keep the row in the write that changes a batch row |
 | `import_identify_run` | each identify run in flight, the key it identifies and whether it is the check of an answer, which has no standing and which only the typed search reads. How the run stands is stored in the shape of the verdict it may end on (A.6), owned by the run instead of by a candidate's files: a verdict row, `running` while its lookups are out, with the ledger as it stands (clues still being read or scanned, cells queued or looking up, a title search waiting) and the releases its answers so far combine to as match rows, then the answer it reached while that is written; beside them the signals it last read, scans still going included, and how its rows stand against the text of those signals. A folder candidate's run has its rows only while its standing names the run, so no candidate shows a run its standing does not name, or a standing whose run published nothing. A library release's re-identify run, which has no standing, keeps its rows until it ends or the release's sheet closes. The pane and the release editor's search show the queue's wait or the run's state while identification does something for the key (for a re-identify session, its latest run in flight, else its latest answer), else the state of the candidate's stored verdict, else Idle, and show a verdict the same way in both. Every row a run owns goes with its row here, and the table is emptied as the library opens |
 | `import_identify_run_musicbrainz_wait` | the identify runs that MusicBrainz keeps waiting by turning everyone away (§3.5). A run has its row only while one of its lookups waits, and the write that stores the run's answer deletes it |
+| `import_candidate_run` | each run of a folder's identification that started since the library opened, the candidate it is of, and whether bae refuses its answer: a combine or a separation replaced the candidate (§3.1), or the run started when it was cancelled or its candidate no longer waited for it. A row outlives the run's standing, so the write of an answer and the write of a failure both read it. The write that stores the run's answer deletes it, and the table is emptied as the library opens |
 | `import_candidate_search`, `import_candidate_search_source`, `import_candidate_search_pick`, `import_candidate_search_pick_album` | a person's typed search for a candidate (§3.5): the query as columns by mode (artist and album, catalog number, or barcode), and each catalog's part of it in the catalogs' order: not asked (switched off, or needing a credential the library lacks), searching, answered with the releases it returned (match rows the search owns, A.6), or failed (the catalog's failure with its HTTP status, or the error chain of bae breaking). A searching MusicBrainz part also says while MusicBrainz keeps it waiting by turning everyone away (§3.5), which the write of its answer and switching MusicBrainz off end. Each answer, pick and switch lays the whole list of the search's releases out again in its own write, and stores each release's pressing row, its card and its place among its row's records, the text of each card and what each row lists (A.6), and that write also stores what the grouping rules decide for each card: its place among the cards (the card with the best row first), its sections (one for each album where it holds two albums of one catalog), the place of each row in its section (by the year its lead record states), its cover and the catalogs it names. The search stands searching while a part is, else failed when a part failed, else no matches when a part answered and no part returned a release, else found. bae writes each catalog's answer in a write of its own, and only to a part still searching, of the search bae asked it for: a new search for the key replaces the row on a run number never used again and cancels the replaced search's lookups, so bae writes nothing for an answer to the replaced search, a second answer, or one for a part switched off. Retry puts only the failed parts back to searching, on the same run. Switching a catalog off closes its part of every search and deletes what it returned. A pick of a MusicBrainz release on the list stores what its documents state its album is on the other catalog, and the write lays the list out with every pick together: each MusicBrainz row holds the album bae works out for its group from every pick and the list; a release the list does not hold, a partner the pick claims included, is none of the search's. A folder candidate's search is of the files it names and goes in the scan write that leaves the candidate with other files or none; a library release's names none. Every row a search owns goes with its row, and the table is emptied as the library opens |
 
 Beside the drafts, keyed by a credit's folded name and catalog ids:

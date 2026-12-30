@@ -120,6 +120,41 @@ async fn a_header_offers_to_combine_as_its_readings_and_rows_change() {
     assert_eq!(offers().await, singles(false), "Singles is read as one");
 }
 
+/// A header offers no reading of its folder as one release while bae imports
+/// a release below it, which that decision refuses.
+#[tokio::test]
+async fn a_header_offers_no_combine_while_a_release_below_it_imports() {
+    let lib = Library::over(crate::TEST_SCHEMA).await;
+    let offers = || async { combinable(&lib.shown(view(TriageTab::Pending)).await) };
+    lib.run(lib.scan("Box/Disc 1") + lib.scan("Box/Disc 2") + lib.kept_apart("Box")).await;
+    lib.run(lib.importing("Box/Disc 2", "reading_files")).await;
+    assert_eq!(offers().await, [("Box".to_string(), false)]);
+    lib.run(lib.reopened()).await;
+    assert_eq!(offers().await, [("Box".to_string(), true)]);
+}
+
+/// A combination listed elsewhere that takes in a release from below the
+/// folder holds the header's offer back too while bae imports it.
+#[tokio::test]
+async fn a_header_offers_no_combine_while_a_combination_taking_from_it_imports() {
+    let lib = Library::over(crate::TEST_SCHEMA).await;
+    let offers = || async { combinable(&lib.shown(view(TriageTab::Pending)).await) };
+    lib.run(
+        lib.scan("Box/Disc 1")
+            + lib.scan("Box/Disc 2")
+            + lib.scan("Elsewhere")
+            + lib.kept_apart("Box"),
+    )
+    .await;
+    let grouping = bae_import_base::CandidateKey::grouping("box and elsewhere");
+    let members = vec![lib.candidate("Box/Disc 1"), lib.candidate("Elsewhere")];
+    let tables = lib.tables();
+    tables.combine_releases(grouping.clone(), members).await.unwrap();
+    assert_eq!(offers().await, [("Box".to_string(), true)]);
+    tables.claim_candidate_import(&grouping, "import", None).await.unwrap();
+    assert_eq!(offers().await, [("Box".to_string(), false)]);
+}
+
 /// A candidate the user picked a release for reads as identified in the
 /// records its stored release describes — not in whatever the verdict named.
 #[tokio::test]

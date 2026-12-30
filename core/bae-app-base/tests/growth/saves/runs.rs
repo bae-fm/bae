@@ -42,8 +42,9 @@ async fn ran(library: &import::Library, artist: usize) {
     let tables = library.tables();
     let folder = "Running";
     let run = IdentifyRunId::of_number(1_000_000 + artist as u64);
-    library.write(library.scan(folder) + library.identifying_in(run, folder, "running")).await;
-    let key = library.key(folder);
+    library.write(library.scan(folder) + library.identifying(folder, "queued")).await;
+    let (key, files) = (library.key(folder), library.files(folder));
+    tables.start_candidate_run(&key, &files, run, &triangulating(), || false).await.unwrap();
     assert!(tables.publish_candidate_run(&key, run, &triangulating(), None).await.unwrap());
     let release = CandidateKey::reidentify("release");
     let runs = [1, 2, 3].map(|next| IdentifyRunId::of_number(run.number() + next));
@@ -101,9 +102,27 @@ fn described() -> TerminalVerdict {
     verdict
 }
 
-/// The folder's identification answering, each time otherwise.
+/// The folder's identification answering, each time otherwise: the first
+/// answer a run's.
 async fn answered(library: &import::Library, folder: &str) {
     let candidate = library.candidate(folder);
+    let run = IdentifyRunId::of_number(2_500_000);
+    library.write(library.identifying(folder, "queued")).await;
+    let (key, files) = (candidate.key(), library.files(folder));
+    let tables = library.tables();
+    tables.start_candidate_run(&key, &files, run, &triangulating(), || false).await.unwrap();
+    let row = NewImportCandidateVerdict {
+        content_hash: candidate.files.content_hash(),
+        file_edit_revision: 0,
+        candidate_key: candidate.key(),
+        verdict: every_cell_verdict(),
+        signals: signals(),
+        pick: None,
+        releases: Vec::new(),
+        pictures: AnswerPictures::Read,
+    };
+    let landed = tables.store_run_verdict(&row, &key, run, &coven::UuidIds).await.unwrap();
+    assert!(landed.is_some(), "the run's answer lands");
     for (verdict, signals) in [
         (every_cell_verdict(), signals()),
         (described(), extracted_signals()),

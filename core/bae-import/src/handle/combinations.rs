@@ -4,7 +4,6 @@
 
 use super::*;
 use crate::folder_scanner::{FolderReleaseDecision, FolderReleaseDecisionKey, ScanItem};
-use crate::tables::require_combination_idle;
 use crate::{CandidateKey, ImportError};
 
 impl ImportServiceHandle {
@@ -28,7 +27,8 @@ impl ImportServiceHandle {
     /// Read the releases at `keys` as one, in key order and named after the
     /// first, and return the new release's key. When they are every release
     /// below one folder, that folder is read as one release, so a release
-    /// appearing there later joins it.
+    /// appearing there later joins it. Ends the identification of each
+    /// release taken, and is refused while an import owns one.
     pub async fn combine_candidates(
         &self,
         keys: Vec<CandidateKey>,
@@ -45,9 +45,7 @@ impl ImportServiceHandle {
         keys.dedup();
         let mut members = Vec::with_capacity(keys.len());
         for key in &keys {
-            let entry = self.editable_candidate(key).await?;
-            require_combination_idle(key, &entry.runtime)?;
-            members.push(entry.candidate);
+            members.push(self.editable_candidate(key).await?.candidate);
         }
         // A picked release is rebuilt from its members, not from disk, so it
         // cannot itself be picked.
@@ -139,7 +137,8 @@ impl ImportServiceHandle {
     }
 
     /// Read the release at `key` as the releases it is made of, and answer
-    /// with their keys in path order.
+    /// with their keys in path order. Ends the release's identification, and
+    /// is refused while an import owns it.
     pub async fn separate_candidate(
         &self,
         key: &CandidateKey,
@@ -153,9 +152,6 @@ impl ImportServiceHandle {
         &self,
         key: &CandidateKey,
     ) -> Result<Vec<CandidateKey>, ImportError> {
-        if let Some(entry) = self.services.tables.load_candidate_entry(key).await? {
-            require_combination_idle(key, &entry.runtime)?;
-        }
         match self.services.tables.load_grouping(key).await? {
             Some(crate::tables::GroupingFacts::Anchored { folder, .. }) => {
                 self.set_folder_release_decision(

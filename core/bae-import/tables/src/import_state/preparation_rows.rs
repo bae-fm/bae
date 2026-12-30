@@ -613,7 +613,8 @@ impl ImportTables {
     /// `candidate_key` in the same transaction, so no read sees the verdict
     /// beside the run still going, or the run ended without its verdict.
     /// Nothing lands unless that transaction reads the candidate as one
-    /// identification may still answer, with the files the verdict answers.
+    /// identification may still answer, with the files the verdict answers,
+    /// and the run's answer as one that is not refused.
     pub async fn save_run_verdict(
         &self,
         prep: CandidatePreparation,
@@ -624,11 +625,14 @@ impl ImportTables {
     ) -> Result<RunVerdictSaved, bae_import_base::ImportError> {
         self.store
             .write(move |sql| {
-                if !answers_on(&sql, &candidate_key, &prep)? {
+                if super::run_rows::run_refused_on(&sql, run)?
+                    || !answers_on(&sql, &candidate_key, &prep)?
+                {
                     return Ok(RunVerdictSaved::Superseded);
                 }
                 match save_preparation_on(&sql, &prep, &expected, &extras)? {
                     CandidateSaved::Landed { .. } => {
+                        super::run_rows::forget_run_on(&sql, run)?;
                         let ended = super::change_identification_on(
                             &sql,
                             &candidate_key,

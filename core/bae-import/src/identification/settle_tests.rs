@@ -778,7 +778,7 @@ async fn a_verdict_with_no_signals_reports_a_finalization_failure() {
     )
     .await;
 
-    assert!(matches!(settled, Settled::NoWrite(NoWrite::Unwritable { .. })));
+    assert!(matches!(settled, Settled::NoWrite(NoWrite::Missing { .. })));
     assert!(fixture.stored().await.is_empty());
 }
 

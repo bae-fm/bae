@@ -242,7 +242,7 @@ fn several_identifying(
     use BridgeCandidateAction as Action;
     let offers = fixture::selection_offers(&[
         (Action::Import, 3),
-        (Action::Combine, 0),
+        (Action::Combine, 5),
         (Action::Identify, 3),
         (Action::CancelIdentification, 2),
         (Action::ResetToFileMetadata, 3),

@@ -338,6 +338,45 @@ async fn a_cancel_mid_run_reports_idle_and_deregisters() {
     assert!(handle.running_keys().is_empty());
 }
 
+/// A run cancelled before it reports its start takes no wait: what waits at
+/// its key then was asked for after it.
+#[tokio::test]
+async fn a_run_cancelled_before_it_starts_leaves_the_key_waiting() {
+    let (inner, _tmp) = setup_inner().await;
+    let handle = IdentifyService { inner: inner.clone() };
+    let key = crate::CandidateKey::test("k");
+    let files = bae_import_base::CandidateFiles {
+        content_hash: "content".to_string(),
+        file_edit_revision: 0,
+    };
+    let admission = bae_import_base::Admission::Automatic;
+    inner.candidates.admit(vec![(key.clone(), files.clone())], admission).await.unwrap();
+
+    let (_snapshots, watch) = tokio::sync::watch::channel(None);
+    assert!(handle
+        .start(
+            handle.new_run(),
+            key.clone(),
+            RunSubject::Candidate(files),
+            CallClass::REQUESTED,
+            LookupChoices::default(),
+            None,
+            crate::extraction::ExtractionWatch::of_test_channel(watch),
+        )
+        .await
+        .unwrap());
+    // This test's runtime runs one task at a time, so the driver has not run
+    // yet: the cancel comes ahead of its start.
+    handle.cancel(&key);
+    drivers_ended(&inner).await;
+
+    let standing = inner.tables.load_candidate_standing(&key).await.unwrap();
+    assert_eq!(
+        standing.identification.map(|identification| identification.stage),
+        Some(bae_import_base::candidate_standing::IdentificationStage::Queued { admission })
+    );
+}
+
 /// The state of a run whose last step settles it and asks to keep that
 /// Discogs album 909 and the MusicBrainz group `mb-group` are one album.
 async fn settle_a_run_that_keeps_album_links(inner: &Arc<IdentifyServiceInner>) -> IdentifyState {

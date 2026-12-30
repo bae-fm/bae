@@ -8,6 +8,7 @@ use crate::test_fixtures::{
     extracted_signals, manual_only, published, run, signals_context, triangulating,
 };
 use bae_catalogs::catalog::LookupCatalog;
+use bae_import_base::candidate_standing::IdentificationStage;
 use bae_import_base::Admission;
 use std::collections::BTreeMap;
 
@@ -74,7 +75,7 @@ async fn a_folder_candidate_s_run_publishing_idle_is_a_bug() {
 
         let failed = match starting {
             true => tables
-                .start_candidate_run(&key, &files, run(2), &IdentifyState::Idle)
+                .start_candidate_run(&key, &files, run(2), &IdentifyState::Idle, || false)
                 .await
                 .map(|_| ()),
             false => tables
@@ -460,4 +461,42 @@ async fn a_run_s_wait_on_musicbrainz_ends_in_the_write_of_its_answer() {
 
     tables.publish_release_run(release, run(1), &manual_only(), None).await.unwrap();
     assert!(!busy(tables.clone()).await);
+}
+
+/// A failure is recorded for a job's candidates in one write: for none of them
+/// where a combine or a separation refused the run, and for none that a
+/// decision left no identification.
+#[tokio::test]
+async fn a_job_s_failure_is_recorded_whole_or_not_at_all() {
+    let (tables, key, files, _tmp) = scanned().await;
+    let (copy, gone) = (CandidateKey::test("copy"), CandidateKey::test("gone"));
+    let members: Vec<_> = [&key, &copy, &gone].map(|m| (m.clone(), files.clone())).into();
+    let failure = bae_import_base::SaveFailure::NotWritten { error: "disk is full".to_string() };
+    let stage = |key: CandidateKey| {
+        let tables = tables.clone();
+        async move {
+            let standing = tables.load_candidate_standing(&key).await.unwrap();
+            standing.identification.map(|identification| identification.stage)
+        }
+    };
+    let queued = IdentificationStage::Queued { admission: Admission::Automatic };
+    admit(&tables, &copy, &files, Admission::Automatic).await;
+    admit(&tables, &key, &files, Admission::Automatic).await;
+    report(&tables, &key, &files, run(1), triangulating()).await;
+
+    change(&tables, &key, IdentificationChange::Regrouped).await;
+    let failed = failure.clone();
+    let written = tables.record_job_failure(run(1), members.clone(), failed).await;
+    assert!(!written.unwrap(), "the run's answer is refused");
+    assert_eq!(stage(copy.clone()).await, Some(queued));
+    assert_eq!(stage(key.clone()).await, None);
+
+    admit(&tables, &key, &files, Admission::Automatic).await;
+    report(&tables, &key, &files, run(2), triangulating()).await;
+    let written = tables.record_job_failure(run(2), members, failure.clone()).await;
+    assert!(written.unwrap());
+    let failed = Some(IdentificationStage::Failed { failure });
+    assert_eq!(stage(key.clone()).await, failed);
+    assert_eq!(stage(copy).await, failed);
+    assert_eq!(stage(gone).await, None);
 }

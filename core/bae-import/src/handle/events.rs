@@ -51,6 +51,13 @@ impl ImportServiceHandle {
         self.services.event_tx.release_send();
     }
 
+    /// The bus the service's events go out on, for a test that holds one back
+    /// between the write it announces and its delivery.
+    #[cfg(test)]
+    pub(crate) fn event_bus(&self) -> &crate::ImportEventBus {
+        &self.services.event_tx
+    }
+
     #[cfg(any(test, feature = "test-utils"))]
     pub fn emit_event_for_test(&self, event: ImportEvent) {
         self.services.event_tx.send(event);

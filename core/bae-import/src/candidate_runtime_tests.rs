@@ -97,7 +97,10 @@ pub(super) async fn report(
     run: crate::IdentifyRunId,
     state: bae_identify::IdentifyState,
 ) {
-    assert!(runtime.run_started(key, files, run, &state).await.unwrap());
+    assert!(runtime
+        .run_started(key, files, run, &state, &tokio_util::sync::CancellationToken::new())
+        .await
+        .unwrap());
     if state.is_terminal() {
         assert!(runtime.run_answered(key, run, state.picks_unattended()).await.unwrap());
     }

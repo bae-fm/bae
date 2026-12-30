@@ -144,6 +144,10 @@ pub enum IdentificationChange {
     /// The candidate's identification ends whatever it was: a person decided
     /// what the candidate is, or an import took it.
     Ended,
+    /// [`Self::Ended`] by a combine or a separation, which replaces the
+    /// candidate with the combined release or with what it was made of: no
+    /// answer of a run started for it is stored, also once it is back.
+    Regrouped,
     /// The scan now holds the candidate with `files`, or not at all with
     /// `None`: an identification of other files ends.
     ScanHolds { files: Option<CandidateFiles> },
@@ -255,7 +259,7 @@ impl IdentificationChange {
                 Some(stage) if stage.run().is_some() => None,
                 _ => unchanged(),
             },
-            Self::Ended => None,
+            Self::Ended | Self::Regrouped => None,
             Self::ScanHolds { files } => match stored {
                 Some(stored) if Some(&stored.files) == files.as_ref() => unchanged(),
                 _ => None,

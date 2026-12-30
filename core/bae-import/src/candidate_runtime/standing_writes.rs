@@ -18,6 +18,7 @@ use crate::IdentifyRunId;
 use crate::ImportStep;
 use crate::{Admission, CandidateFiles, SaveFailure};
 use bae_store::DbError;
+use tokio_util::sync::CancellationToken;
 
 /// What a run identifies: a folder candidate's files, whose standing the
 /// table holds, a library release, which has none, or a folder candidate's
@@ -123,18 +124,24 @@ impl CandidateRuntime {
 
     /// `run` started from the wait for `files`, having published `state`
     /// first, which is stored in the same write; `false` when the key is not
-    /// waiting for it any more, and the run's reports are no standing's.
+    /// waiting for it any more or the run is `cancelled`, and the run's
+    /// reports are no standing's.
     pub(crate) async fn run_started(
         &self,
         key: &CandidateKey,
         files: &CandidateFiles,
         run: IdentifyRunId,
         state: &bae_identify::IdentifyState,
+        cancelled: &CancellationToken,
     ) -> Result<bool, DbError> {
-        let moved = self.tables.start_candidate_run(key, files, run, state).await?;
+        let token = cancelled.clone();
+        let held = self
+            .tables
+            .start_candidate_run(key, files, run, state, move || token.is_cancelled())
+            .await?;
         #[cfg(any(test, feature = "test-utils"))]
         self.tell_every_change(std::iter::once(key)).await;
-        Ok(moved.after.is_some_and(|after| after.stage == IdentificationStage::Running { run }))
+        Ok(held)
     }
 
     /// `run` reached its answer, which is now being written; `false` when
@@ -195,22 +202,41 @@ impl CandidateRuntime {
         Ok((ended, admitted))
     }
 
-    /// `run`'s answer for `files` could not be written; the standing says why.
-    /// bae's own failure, so it is logged as one.
+    /// `run`'s answer for `files` could not be written; `false`, recording
+    /// nothing, when the answer is refused.
     pub(crate) async fn fail_identification(
         &self,
         key: &CandidateKey,
         run: IdentifyRunId,
         files: &CandidateFiles,
         failure: SaveFailure,
-    ) -> Result<(), DbError> {
-        tracing::error!("identification: {key}'s answer did not land: {}", failure.error());
-        self.change_identification(
-            key,
-            IdentificationChange::AnswerFailed { files: files.clone(), run, failure },
-        )
-        .await?;
-        Ok(())
+    ) -> Result<bool, DbError> {
+        let error = failure.error().to_string();
+        let written =
+            self.tables.record_answer_failure(run, key.clone(), files.clone(), failure).await;
+        log_failed_answer(key, &error, &written);
+        #[cfg(any(test, feature = "test-utils"))]
+        self.tell_every_change(std::iter::once(key)).await;
+        written
+    }
+
+    /// [`Self::fail_identification`] for the `members` of the job that
+    /// `representative`'s run answers.
+    pub(crate) async fn fail_identification_job(
+        &self,
+        run: IdentifyRunId,
+        representative: &CandidateKey,
+        members: Vec<(CandidateKey, CandidateFiles)>,
+        failure: SaveFailure,
+    ) -> Result<bool, DbError> {
+        let error = failure.error().to_string();
+        #[cfg(any(test, feature = "test-utils"))]
+        let keys: Vec<CandidateKey> = members.iter().map(|(key, _)| key.clone()).collect();
+        let written = self.tables.record_job_failure(run, members, failure).await;
+        log_failed_answer(representative, &error, &written);
+        #[cfg(any(test, feature = "test-utils"))]
+        self.tell_every_change(keys.iter()).await;
+        written
     }
 
     /// No run of `files` could start, because what it starts from could not
@@ -336,6 +362,14 @@ impl CandidateRuntime {
         key: &CandidateKey,
     ) -> Result<TriageRuntimeFacts, DbError> {
         Ok(self.tables.load_candidate_standing(key).await?.facts())
+    }
+}
+
+/// An answer that did not land is bae's own failure, so it is logged as one,
+/// unless the write of the failure found the answer refused.
+fn log_failed_answer(key: &CandidateKey, error: &str, written: &Result<bool, DbError>) {
+    if !matches!(written, Ok(false)) {
+        tracing::error!("identification: {key}'s answer did not land: {error}");
     }
 }
 

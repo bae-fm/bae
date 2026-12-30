@@ -60,9 +60,7 @@ pub use release_edit::{
     ReleaseEditSeedRefusal, ReleaseSaveInputs,
 };
 pub use release_groupings::{entry::CandidateStanding, GroupingChanges};
-pub use release_groupings::{
-    require_combination_idle, CandidateEntry, GroupingFacts, ScannedEntry,
-};
+pub use release_groupings::{CandidateEntry, GroupingFacts, ScannedEntry};
 pub use watched_folders::WatchedFoldersRemoved;
 
 include!(concat!(env!("OUT_DIR"), "/schema.rs"));

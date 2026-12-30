@@ -161,6 +161,7 @@ pub(super) async fn start_run(
             &crate::CandidateFiles::of(&candidate),
             run,
             &crate::candidate_runtime::tests::triangulating(),
+            &tokio_util::sync::CancellationToken::new(),
         )
         .await
         .unwrap());

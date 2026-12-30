@@ -204,6 +204,7 @@ async fn a_draft_cannot_be_replaced_while_identification_is_running() {
                 .actions(&lib, &identifying(status))
                 .await,
             vec![
+                CandidateAction::Combine,
                 CandidateAction::CancelIdentification,
                 CandidateAction::Skip,
                 CandidateAction::RevealFolder
@@ -228,6 +229,7 @@ async fn a_pick_being_read_offers_import_until_it_is_asked() {
             .await,
             vec![
                 CandidateAction::Import,
+                CandidateAction::Combine,
                 CandidateAction::CancelIdentification,
                 CandidateAction::Skip,
                 CandidateAction::RevealFolder
@@ -241,6 +243,7 @@ async fn a_pick_being_read_offers_import_until_it_is_asked() {
             )
             .await,
             vec![
+                CandidateAction::Combine,
                 CandidateAction::CancelIdentification,
                 CandidateAction::Skip,
                 CandidateAction::RevealFolder
@@ -251,8 +254,8 @@ async fn a_pick_being_read_offers_import_until_it_is_asked() {
 }
 
 /// A candidate nobody has answered yet is Pending, and a run in flight for
-/// it leaves only cancelling the run and the skip — the run is about to
-/// write the answer every other command would overwrite.
+/// it leaves only cancelling the run, the skip and the combine, which end the
+/// run — it is about to write the answer every other command would overwrite.
 #[tokio::test]
 async fn active_identification_cannot_be_overwritten_by_a_bulk_action() {
     let lib = Library::new().await;
@@ -264,6 +267,7 @@ async fn active_identification_cannot_be_overwritten_by_a_bulk_action() {
         assert_eq!(
             placed(TriagePlacement::Pending, None).actions(&lib, &identifying(status)).await,
             vec![
+                CandidateAction::Combine,
                 CandidateAction::CancelIdentification,
                 CandidateAction::Skip,
                 CandidateAction::RevealFolder
@@ -272,12 +276,12 @@ async fn active_identification_cannot_be_overwritten_by_a_bulk_action() {
     }
 }
 
-/// How a candidate's folders are read is offered only while nothing is
-/// running for it and it is not imported: a grouping separates — even one
-/// that cannot be worked on, which separating fixes — and anything else
-/// that can be acted on combines.
+/// How a candidate's folders are read is offered while no import runs for it
+/// and it is not imported, whatever its identification stands at: a grouping
+/// separates — even one that cannot be worked on, which separating fixes —
+/// and anything else that can be acted on combines.
 #[tokio::test]
-async fn a_candidate_offers_separating_or_combining_while_it_is_settled_nowhere() {
+async fn a_candidate_offers_separating_or_combining_unless_it_is_importing_or_imported() {
     let lib = Library::new().await;
     let rest = TriageRuntimeFacts::default();
     let grouped = PlacementRow::of(true, &TriagePlacement::Pending, true, None, true);
@@ -299,6 +303,37 @@ async fn a_candidate_offers_separating_or_combining_while_it_is_settled_nowhere(
         )),
     };
     assert!(!grouped.actions(&lib, &importing).await.contains(&CandidateAction::Separate));
+    assert!(!lone.actions(&lib, &importing).await.contains(&CandidateAction::Combine));
+}
+
+/// A release that is being identified offers both too, since either command
+/// ends the identification.
+async fn an_identifying_candidate_offers_separating_or_combining(status: IdentificationStatus) {
+    let lib = Library::new().await;
+    let grouped = PlacementRow::of(true, &TriagePlacement::Pending, true, None, true);
+    let lone = placed(TriagePlacement::Pending, Some("answered"));
+    let identifying = identifying(status);
+    assert!(grouped.actions(&lib, &identifying).await.contains(&CandidateAction::Separate));
+    assert!(lone.actions(&lib, &identifying).await.contains(&CandidateAction::Combine));
+}
+
+macro_rules! an_identifying_candidate_offers_separating_or_combining {
+    ($($test:ident: $status:expr;)*) => {$(
+        #[tokio::test]
+        async fn $test() {
+            an_identifying_candidate_offers_separating_or_combining($status).await;
+        }
+    )*};
+}
+
+an_identifying_candidate_offers_separating_or_combining! {
+    a_queued_candidate_offers_separating_or_combining: IdentificationStatus::Queued;
+    a_running_candidate_offers_separating_or_combining: IdentificationStatus::Running;
+    a_finalizing_candidate_offers_separating_or_combining: IdentificationStatus::Finalizing;
+    a_candidate_reading_its_pick_offers_separating_or_combining:
+        IdentificationStatus::ReadingPick { import_asked: false };
+    a_candidate_asked_to_import_offers_separating_or_combining:
+        IdentificationStatus::ReadingPick { import_asked: true };
 }
 
 /// A candidate is offered identifying only while no lookup is stored for

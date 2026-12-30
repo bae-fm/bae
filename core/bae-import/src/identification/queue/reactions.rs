@@ -106,8 +106,10 @@ async fn handle_event(
         ImportEvent::Scan(ScanEvent::CandidateSkipChanged { candidate_key, skipped: true }) => {
             decided(context, queue, &candidate_key).await;
         }
-        // Gone: a run left going would never finish.
+        // Gone: a run left going would never finish, and a combine or a
+        // separation ends an answer being settled too.
         ImportEvent::Scan(ScanEvent::CandidateRemoved { candidate_key }) => {
+            queue.give_up_settle(context, &candidate_key).await;
             decided(context, queue, &candidate_key).await;
         }
         // A scan that finds a folder as it was announces only that it ended,

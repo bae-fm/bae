@@ -45,7 +45,7 @@ pub async fn report(
     run: IdentifyRunId,
     state: IdentifyState,
 ) {
-    tables.start_candidate_run(key, files, run, &state).await.unwrap();
+    tables.start_candidate_run(key, files, run, &state, || false).await.unwrap();
     if state.is_terminal() {
         let reads_pick = state.picks_unattended();
         change(tables, key, IdentificationChange::RunAnswered { run, reads_pick }).await;

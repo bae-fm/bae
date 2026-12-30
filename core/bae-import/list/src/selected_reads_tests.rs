@@ -256,6 +256,8 @@ async fn combine_counts_the_selection_while_every_row_can_join() {
         |count, enabled| Some(SelectionOffer::new(CandidateAction::Combine, count, enabled));
     assert_eq!(offer(&lib, &list, &selected, CandidateAction::Combine).await, combine(2, true));
     lib.run(lib.identifying("A", "running")).await;
+    assert_eq!(offer(&lib, &list, &selected, CandidateAction::Combine).await, combine(2, true));
+    lib.run(lib.importing("B", "reading_files")).await;
     assert_eq!(offer(&lib, &list, &selected, CandidateAction::Combine).await, combine(0, false));
 }
 

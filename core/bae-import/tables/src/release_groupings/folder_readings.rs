@@ -191,6 +191,32 @@ pub(crate) fn validate_decision_key_ownership(
     Ok(())
 }
 
+/// Refuse the person's decision about how `folder` under the watched folder
+/// `watched_folder_path` reads, inside its write, while an import owns a
+/// release read from it or from a folder below it, or a combination that takes
+/// one in.
+pub(crate) fn require_no_import_at_or_below(
+    sql: &WriteContext<'_>,
+    watched_folder_path: &Path,
+    folder: &Path,
+) -> Result<(), bae_import_base::ImportError> {
+    let (below_first, below_past) = bae_import_base::watched_path::paths_below(folder);
+    let releases = ScannedReleasesAtOrBelowParams {
+        root: coven::path_bytes(watched_folder_path),
+        folder: coven::path_bytes(folder),
+        below_first: below_first.clone(),
+        below_past: below_past.clone(),
+    };
+    let groupings =
+        GroupingsAtOrBelowParams { root: coven::path_bytes(folder), below_first, below_past };
+    let releases = bae_store::statement_rows(sql, &releases)?.into_iter().map(|row| row.path);
+    let groupings = bae_store::statement_rows(sql, &groupings)?.into_iter().map(|row| row.key);
+    for key in releases.chain(groupings) {
+        require_no_import(&crate::import_state::load_standing_on(sql, &key)?.facts())?;
+    }
+    Ok(())
+}
+
 /// End the checks owed to the releases read from `folder` or a folder below it
 /// under the watched folder `watched_folder_path`, inside the write of the
 /// person's decision about how that folder reads.

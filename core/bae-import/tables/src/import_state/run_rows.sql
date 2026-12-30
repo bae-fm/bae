@@ -28,6 +28,21 @@ CREATE TABLE IF NOT EXISTS import_identify_run_musicbrainz_wait (
     FOREIGN KEY (identify_run) REFERENCES import_identify_run (identify_run) ON DELETE CASCADE
 ) STRICT;
 
+-- Each run of a folder candidate's identification that started, and whether
+-- its answer is refused: a combine or a separation replaced the candidate, or
+-- the run started when it was cancelled or its candidate no longer waited for
+-- it. The row outlives the run's standing and its published rows, so the write
+-- of an answer and of a failure read it however late they come. The write that
+-- stores the run's answer deletes it, and the table is emptied as the library
+-- opens.
+CREATE TABLE IF NOT EXISTS import_candidate_run (
+    identify_run  INTEGER PRIMARY KEY CHECK (identify_run >= 0),
+    candidate_key BLOB NOT NULL,
+    refused       INTEGER NOT NULL CHECK (refused IN (0, 1))
+) STRICT;
+
+CREATE INDEX IF NOT EXISTS idx_import_candidate_run_key ON import_candidate_run (candidate_key);
+
 CREATE TRIGGER IF NOT EXISTS import_identify_run_on_standing_moved
 AFTER UPDATE OF identify_run ON import_candidate_standing
 WHEN OLD.identify_run IS NOT NEW.identify_run

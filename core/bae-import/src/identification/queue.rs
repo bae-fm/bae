@@ -296,25 +296,68 @@ impl Queue {
         let Some(index) = self.index_of_key(key) else {
             return;
         };
-        let job = &mut self.jobs[index];
-        let position = job
-            .members
-            .iter()
-            .position(|member| member.candidate.key() == *key)
-            .expect("the located job holds the key");
-        job.members.remove(position);
         // A settling job keeps its answer: the write ends itself either way.
         let lost_its_run = matches!(
-            &job.state,
+            &self.jobs[index].state,
             JobState::Running { representative, .. } if representative == key
         );
         if lost_its_run {
-            job.state = JobState::Waiting;
             cancel(context, key).await;
+        }
+        self.leave_job(context, index, key, lost_its_run).await;
+    }
+
+    /// A combine or a separation replaced the release at `key` while the
+    /// answer of its run is settled: the queue gives the settle up, so the
+    /// rest of its job does not wait for an answer the write refuses, and a
+    /// release that comes back does not join a job that is over. A release
+    /// gone for another reason keeps its settle, and so does one whose answer
+    /// the write stored before the decision, which then refused nothing.
+    async fn give_up_settle(&mut self, context: &Context, key: &crate::CandidateKey) {
+        let settling = self.jobs.iter().enumerate().find_map(|(index, job)| match &job.state {
+            JobState::Settling { representative, run, abandon } if representative == key => {
+                Some((index, *run, abandon.clone()))
+            }
+            _ => None,
+        });
+        let Some((index, run, abandon)) = settling else {
+            return;
+        };
+        match context.import.identification_answer_refused(run).await {
+            Ok(true) => {}
+            Ok(false) => return,
+            Err(error) => {
+                record(
+                    context,
+                    "Read whether an identification run's answer is refused",
+                    Some(key),
+                    Err(error),
+                );
+                return;
+            }
+        }
+        abandon.cancel();
+        self.leave_job(context, index, key, true).await;
+    }
+
+    /// Remove `key` from the job at `index`, if it is a member. `run_over`
+    /// says that the job's run was `key`'s and will not answer for it, so the
+    /// rest wait for a run of their own.
+    async fn leave_job(
+        &mut self,
+        context: &Context,
+        index: usize,
+        key: &crate::CandidateKey,
+        run_over: bool,
+    ) {
+        let job = &mut self.jobs[index];
+        job.members.retain(|member| member.candidate.key() != *key);
+        if run_over {
+            job.state = JobState::Waiting;
         }
         if job.members.is_empty() {
             self.jobs.remove(index);
-        } else if lost_its_run {
+        } else if run_over {
             // The rest have waited for this answer, so they go to the head.
             let job = self.jobs.remove(index).expect("the located job still exists");
             job.mark_waiting(context).await;
@@ -824,3 +867,7 @@ mod cancel_tests;
 #[cfg(test)]
 #[path = "queue/pass_tests.rs"]
 mod pass_tests;
+
+#[cfg(test)]
+#[path = "queue/regrouping_tests.rs"]
+mod regrouping_tests;

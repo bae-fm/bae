@@ -111,7 +111,9 @@ impl ImportServiceHandle {
                         )
                         .await;
                     Err(match recorded {
-                        Ok(()) => error,
+                        // A refused run records no failure; the settle still
+                        // hears the write's error.
+                        Ok(_) => error,
                         Err(recording) => crate::ImportError::Internal {
                             detail: format!(
                             "{error}; recording that it was not written failed too: {recording}"

@@ -18,10 +18,12 @@
 // again after a finished answer would fail the same way, so bae does not
 // offer it, and the list shows a stored lookup unchanged, so only a release
 // with no stored lookup offers Identify. Regrouping comes before any of that:
-// a release that is imported, or has work running for it, offers neither
-// Separate nor Combine; any other release offers Separate when a grouping
-// reads it, even one that cannot be worked on as it stands, and Combine when
-// the person can act on it. Every release offers to reveal its folders.
+// a release that is imported, or has an import running for it, offers neither
+// Separate nor Combine; any other release, one being identified included,
+// since either command ends its identification, offers Separate when a
+// grouping reads it, even one that cannot be worked on as it stands, and
+// Combine when the person can act on it. Every release offers to reveal its
+// folders.
 coven::fragment!(
     ListedActions on import_list_placement { actions: String },
     r#"
@@ -64,13 +66,10 @@ coven::fragment!(
             'pending' AND NOT COALESCE(st.identification IN ('queued', 'running',
             'finalizing', 'reading_pick'), 0)), 0),
         'can_Combine', COALESCE((@parent.item = 'candidate' AND NOT (@parent.tab =
-            'done' OR st.import_step IS NOT NULL OR COALESCE(st.identification IN
-            ('queued', 'running', 'finalizing', 'reading_pick'), 0)) AND NOT
-            @parent.separable AND @parent.actionable), 0),
+            'done' OR st.import_step IS NOT NULL) AND NOT @parent.separable AND
+            @parent.actionable), 0),
         'can_Separate', COALESCE((@parent.item = 'candidate' AND NOT (@parent.tab =
-            'done' OR st.import_step IS NOT NULL OR COALESCE(st.identification IN
-            ('queued', 'running', 'finalizing', 'reading_pick'), 0)) AND
-            @parent.separable), 0),
+            'done' OR st.import_step IS NOT NULL) AND @parent.separable), 0),
         'can_Skip', COALESCE((@parent.item = 'candidate' AND @parent.actionable AND NOT
             (st.import_step IS NOT NULL) AND @parent.tab = 'pending' AND NOT
             @parent.import_failed), 0),
@@ -269,7 +268,10 @@ coven::fragment!(
 // its group's for a member, and JSON null for a release in no group. Its count is the group's
 // members that the filter entry keeps, read from the group counts kept beside
 // the placement, so a header walks none of its members; while the list
-// searches, it counts the matching releases instead.
+// searches, it counts the matching releases instead. It offers to read its
+// folder as one release as its placement row says, and not while an import
+// runs for a release at or below the folder, or for a combination that takes
+// one in, which that decision refuses.
 coven::fragment!(
     ListedHeader(
         filter: Option<String>, filter_text: Option<String>, folds_only: bool, folded: String
@@ -292,7 +294,30 @@ coven::fragment!(
                       filter: :filter, filter_text: :filter_text) AS matching
                   WHERE matching.kept_root = header.watched_folder_path
                     AND matching.kept_group = header.key) END,
-        'combinable', header.combinable)) AS listed_header
+        'combinable', header.combinable AND NOT EXISTS (
+            SELECT 1
+            FROM @bae_import_tables::import_state::listed_fragments::ListedStanding AS busy
+            JOIN import_list_placement AS importing
+                ON importing.watched_folder_path = header.watched_folder_path
+               AND importing.item = 'candidate' AND importing.key = busy.standing_candidate
+            WHERE busy.import_step IS NOT NULL
+              AND (importing.folder = header.key
+                   OR (importing.folder > CAST(header.key || X'2F' AS BLOB)
+                       AND importing.folder < CAST(header.key || X'30' AS BLOB))))
+            AND NOT EXISTS (
+            SELECT 1
+            FROM @bae_import_tables::import_state::listed_fragments::ListedStanding AS busy
+            JOIN @bae_import_tables::release_groupings::HeldGroupingMembers AS taken
+                ON taken.grouping_key = busy.standing_candidate
+            WHERE busy.import_step IS NOT NULL
+              AND (taken.member_folder
+                       = bae_folder_below(header.watched_folder_path, header.key)
+                   OR (taken.member_folder > CAST(
+                           bae_folder_below(header.watched_folder_path, header.key)
+                           || X'2F' AS BLOB)
+                       AND taken.member_folder < CAST(
+                           bae_folder_below(header.watched_folder_path, header.key)
+                           || X'30' AS BLOB)))))) AS listed_header
     FROM (SELECT 1) AS one
     LEFT JOIN import_list_placement AS header
         ON header.watched_folder_path = @parent.watched_folder_path

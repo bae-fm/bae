@@ -13,7 +13,11 @@
 //! stored answer against its pictures (`picture_check`) has no standing
 //! either, and no screen shows it as the candidate's run. So every other run
 //! of a key with no identification standing is a release's.
-//! Its table is `run_rows.sql`, which every device's library holds.
+//!
+//! Beside it, `import_candidate_run` has each run of a folder candidate that
+//! started and whether its answer is refused, which a combine or a separation
+//! sets for the candidates it replaces.
+//! Its tables are `run_rows.sql`, which every device's library holds.
 
 use super::signal_rows::{store_signals, StoredPaneSignals, StoredSignals};
 use super::standing_rows::change_identification_on;
@@ -24,7 +28,7 @@ use bae_catalogs::source_release::SourceRelease;
 use bae_identify::signals::Signals;
 use bae_identify::{IdentifyState, PublishedRun, RunOutcome, VerdictCards};
 use bae_import_base::candidate_standing::{
-    IdentificationChange, IdentificationMove, StoredRuntime,
+    IdentificationChange, IdentificationMove, IdentificationStage, StoredRuntime,
 };
 use bae_import_base::CandidateFiles;
 use bae_import_base::IdentifyRunId;
@@ -215,11 +219,72 @@ coven::write!(
 "#
 );
 
-/// Delete every run's published state: nothing a run published outlives
-/// the process that ran it.
+coven::write!(
+    DeleteEveryCandidateRun,
+    r#"
+    DELETE FROM import_candidate_run
+"#
+);
+
+/// Delete every run's published state, and the record of each candidate's run
+/// that started: nothing of a run outlives the process that ran it.
 pub fn delete_every_run_on(sql: &WriteContext<'_>) -> Result<(), DbError> {
     sql.run(&DeleteEveryRunParams {})?;
+    sql.run(&DeleteEveryCandidateRunParams {})?;
     Ok(())
+}
+
+coven::write!(
+    InsertCandidateRun(run: i64, key: &'p bae_import_base::CandidateKey, refused: bool),
+    r#"
+    INSERT INTO import_candidate_run (identify_run, candidate_key, refused)
+    VALUES (:run, :key, :refused)
+"#
+);
+
+coven::write!(
+    RefuseCandidateRuns(key: &'p bae_import_base::CandidateKey),
+    r#"UPDATE import_candidate_run SET refused = 1 WHERE candidate_key = :key"#
+);
+
+coven::read!(
+    CandidateRunRefused(run: i64) { refused: bool },
+    r#"
+    SELECT EXISTS (
+        SELECT 1 FROM import_candidate_run AS run
+        WHERE run.identify_run = :run AND run.refused = 1
+    ) AS refused
+"#
+);
+
+coven::write!(
+    DeleteCandidateRun(run: i64),
+    r#"DELETE FROM import_candidate_run WHERE identify_run = :run"#
+);
+
+/// Delete the record of `run`, inside the write that stores its answer: a
+/// combine or a separation made after it ends no run and refuses nothing.
+pub(super) fn forget_run_on(sql: &WriteContext<'_>, run: IdentifyRunId) -> Result<(), DbError> {
+    let run = to_i64(run.number(), "an identify run")?;
+    sql.run(&DeleteCandidateRunParams { run })?;
+    Ok(())
+}
+
+/// Refuse the answer of every run of `key` that has started, inside the write
+/// of a combine or a separation that replaces the candidate.
+pub(super) fn refuse_runs_of_on(sql: &WriteContext<'_>, key: &CandidateKey) -> Result<(), DbError> {
+    sql.run(&RefuseCandidateRunsParams { key })?;
+    Ok(())
+}
+
+/// Whether the answer of `run` is refused. A run of no candidate, and one
+/// that has reported nothing, has none refused.
+pub(super) fn run_refused_on(
+    sql: &impl bae_store::ReadStatements,
+    run: IdentifyRunId,
+) -> Result<bool, DbError> {
+    let run = to_i64(run.number(), "an identify run")?;
+    Ok(bae_store::statement_row(sql, &CandidateRunRefusedParams { run })?.refused)
 }
 
 coven::write!(
@@ -377,6 +442,11 @@ impl ImportTables {
         runtimes_of(rows.into_iter().map(|row| (row.runtime, row.cards)).collect())
     }
 
+    /// Whether the answer of `run` is refused; see [`run_refused_on`].
+    pub async fn run_answer_refused(&self, run: IdentifyRunId) -> Result<bool, DbError> {
+        self.store.read(move |sql| run_refused_on(&sql, run)).await
+    }
+
     /// The signals `run` of `key` last read, as its rows hold them; `None`
     /// once the run's rows are gone or before extraction reported to it.
     pub async fn load_candidate_run_signals(
@@ -424,15 +494,21 @@ impl ImportTables {
     }
 
     /// Start `run` from `key`'s wait for `files`, with `state` as the first
-    /// thing it published and the releases it read, in one write: the run is
-    /// stored only if the standing moves to it.
+    /// thing it published and the releases it read, in one write: what it
+    /// published is stored only if the standing moves to it, and a run the
+    /// standing does not move to has its answer refused. A run that
+    /// `cancelled` says is cancelled moves nothing: what waits at `key` was
+    /// asked for after the cancel. The write asks, so no wait is admitted
+    /// between the question and the move. Returns whether the standing moved
+    /// to the run.
     pub async fn start_candidate_run(
         &self,
         key: &CandidateKey,
         files: &CandidateFiles,
         run: IdentifyRunId,
         state: &IdentifyState,
-    ) -> Result<IdentificationMove, DbError> {
+        cancelled: impl FnOnce() -> bool + Send + 'static,
+    ) -> Result<bool, DbError> {
         let outcome = RunOutcome::of(state);
         let releases = state.read_releases();
         let key = key.clone();
@@ -440,9 +516,19 @@ impl ImportTables {
         self.store
             .call(move |sql| {
                 let outcome = published_outcome(&key, run, outcome);
-                let moved = change_identification_on(sql, &key, &change)?;
+                let held = match cancelled() {
+                    true => false,
+                    false => change_identification_on(sql, &key, &change)?
+                        .after
+                        .is_some_and(|after| after.stage == IdentificationStage::Running { run }),
+                };
+                sql.run(&InsertCandidateRunParams {
+                    run: to_i64(run.number(), "an identify run")?,
+                    key: &key,
+                    refused: !held,
+                })?;
                 publish_candidate_run_on(sql, &key, run, &outcome, &releases, None)?;
-                Ok(moved)
+                Ok(held)
             })
             .await
     }

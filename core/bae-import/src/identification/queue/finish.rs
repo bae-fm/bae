@@ -44,6 +44,38 @@ pub(super) async fn finish(
         }
         return;
     };
+    // A combine or a separation replaced the run's release before the queue
+    // heard so: the release leaves the job, and the rest wait for a run of
+    // their own.
+    if matches!(settled, Settled::RunEnded) {
+        queue.leave_job(context, index, &answered.representative_key, true).await;
+        return;
+    }
+    // An answer that did not land fails the identification of the whole job,
+    // in one write, before the job is let go: where that write finds the run
+    // ended, the rest of the job still waits.
+    if let Some(failure) = settled.save_failure() {
+        let representative = &answered.representative_key;
+        let members = queue.jobs[index].marks();
+        let written = context
+            .import
+            .fail_identification_job(answered.run, representative, members, failure)
+            .await;
+        match written {
+            Ok(true) => {}
+            Ok(false) => {
+                run_ended(representative, settled);
+                queue.leave_job(context, index, representative, true).await;
+                return;
+            }
+            Err(error) => super::record(
+                context,
+                "Record that a job's answer could not be written",
+                Some(representative),
+                Err(error),
+            ),
+        }
+    }
     let job = queue.jobs.remove(index).expect("the located job exists");
     let marks = job.marks();
     for (key, _) in &marks {
@@ -70,6 +102,7 @@ pub(super) async fn finish(
                 );
             }
         }
+        Settled::RunEnded => unreachable!("an ended run's release left its job above"),
         // Nothing was stored, and nothing runs again on its own.
         Settled::Refused | Settled::NoWrite(NoWrite::Abandoned) => {
             info!(
@@ -77,42 +110,11 @@ pub(super) async fn finish(
                 answered.representative_key
             );
         }
-        Settled::WriteFailed { error } | Settled::NoWrite(NoWrite::Unwritable { error }) => {
-            for (key, files) in &marks {
-                super::record(
-                    context,
-                    "Record that a candidate's answer could not be written",
-                    Some(key),
-                    context
-                        .import
-                        .fail_identification(
-                            key,
-                            answered.run,
-                            files,
-                            crate::SaveFailure::NotWritten { error: error.clone() },
-                        )
-                        .await,
-                );
-            }
-        }
-        Settled::NoWrite(NoWrite::Inapplicable { error }) => {
-            for (key, files) in &marks {
-                super::record(
-                    context,
-                    "Record that a candidate's answer could not be read into its draft",
-                    Some(key),
-                    context
-                        .import
-                        .fail_identification(
-                            key,
-                            answered.run,
-                            files,
-                            crate::SaveFailure::Inapplicable { error: error.clone() },
-                        )
-                        .await,
-                );
-            }
-        }
+        // Recorded above.
+        Settled::WriteFailed { .. }
+        | Settled::NoWrite(
+            NoWrite::Missing { .. } | NoWrite::Unwritable { .. } | NoWrite::Inapplicable { .. },
+        ) => {}
     }
     if let Some(cover) = cover {
         fetch_cover(context, fetch_token, fetching, cover);

@@ -21,8 +21,8 @@ use bae_import_base::folder_scanner::{
 use bae_import_base::grouping::{CombineRefusal, GroupingBlock, SeparationRefusal};
 use bae_import_base::CandidateKey;
 use bae_store::WriteStatements;
-pub(crate) use folder_readings::end_picture_checks_at_or_below;
 pub use folder_readings::folder_release_decisions;
+pub(crate) use folder_readings::{end_picture_checks_at_or_below, require_no_import_at_or_below};
 pub(super) use folder_readings::{store_folder_reading, validate_decision_key_ownership};
 use member_songs::member_songs;
 use std::path::{Path, PathBuf};
@@ -135,6 +135,15 @@ coven::read!(
     r#"
     SELECT (SELECT COUNT(*) FROM release_grouping AS grouping) AS groupings,
         (SELECT COUNT(*) FROM release_grouping_member AS member) AS members
+"#
+);
+
+// Each release a grouping takes in, with the folder it is read from.
+coven::fragment!(
+    HeldGroupingMembers { grouping_key: sql, member_folder: sql },
+    r#"
+    SELECT member.grouping_key, member.member_folder
+    FROM release_grouping_member AS member
 "#
 );
 
@@ -632,8 +641,8 @@ fn decision_of(combined: bool) -> FolderReleaseDecision {
 
 /// Refuse to take `member`, as the caller read it, into a new grouping,
 /// read inside the write that takes it: the scan must still store it as read,
-/// no grouping may hold it, it may not be in the library, and nothing may be
-/// importing or identifying it.
+/// no grouping may hold it, it may not be in the library, and no import may
+/// own it.
 pub fn require_combinable_on(
     sql: &WriteContext<'_>,
     member: &FolderCandidate,
@@ -645,28 +654,16 @@ pub fn require_combinable_on(
     if !entry.listed() || entry.imported.is_some() {
         return Err(CombineRefusal::MemberTaken(member.name.clone()).into());
     }
-    require_combination_idle(&key, &entry.runtime)
+    require_no_import(&entry.runtime)
 }
 
-/// Refuse to combine or separate the release at `key` while an import owns it
-/// or it is waiting for or running an identification, as `runtime` says.
-pub fn require_combination_idle(
-    key: &CandidateKey,
+/// Refuse to combine or separate a release while an import owns it, as
+/// `runtime`, read inside the write that does it, says.
+fn require_no_import(
     runtime: &bae_import_base::TriageRuntimeFacts,
 ) -> Result<(), bae_import_base::ImportError> {
     if runtime.importing() {
         return Err(bae_import_base::ImportError::CandidateImportInProgress);
-    }
-    if matches!(
-        runtime.identification,
-        Some(
-            bae_import_base::IdentificationStatus::Queued
-                | bae_import_base::IdentificationStatus::Running
-        )
-    ) {
-        return Err(bae_import_base::ImportError::Internal {
-            detail: format!("identification is still running for {key}"),
-        });
     }
     Ok(())
 }
@@ -870,7 +867,7 @@ impl ImportTables {
                     super::import_state::change_identification_on(
                         sql,
                         &member.key(),
-                        &bae_import_base::candidate_standing::IdentificationChange::Ended,
+                        &bae_import_base::candidate_standing::IdentificationChange::Regrouped,
                     )?;
                     super::import_state::delete_pick_cover_of_candidate(sql, &member.key())?;
                 }
@@ -905,10 +902,7 @@ impl ImportTables {
         self.store
             .write(move |sql| {
                 let sql = &sql;
-                require_combination_idle(
-                    &key,
-                    &crate::import_state::load_standing_on(sql, &key)?.facts(),
-                )?;
+                require_no_import(&crate::import_state::load_standing_on(sql, &key)?.facts())?;
                 let members: Vec<CandidateKey> =
                     bae_store::statement_rows(sql, &GroupingMembersParams { key: key.clone() })?
                         .into_iter()
@@ -919,15 +913,20 @@ impl ImportTables {
                         .and_then(|seat| seat.parent_folder)
                         .map(path_column::decode)
                         .transpose()?;
-                // Separating the release is a decision about it, which ends the
-                // check its answer is owed while the scan still lists it.
-                super::import_state::delete_picture_check_of_candidate_on(sql, &key)?;
+                // Separating the release is a decision about it, which ends its
+                // identification and the check its answer is owed while the
+                // scan still lists it.
+                super::import_state::change_identification_on(
+                    sql,
+                    &key,
+                    &bae_import_base::candidate_standing::IdentificationChange::Regrouped,
+                )?;
                 let removed = sql.run(&DeletePickedGroupingParams { key: &key })?;
                 if removed == 0 {
                     return Err(SeparationRefusal::NotPicked(key).into());
                 }
                 // The release the grouping read leaves the scan with it, and its
-                // identification with it.
+                // typed search with it.
                 super::import_state::end_file_work_unless_of_on(sql, &key, None)?;
                 let mut returned = Vec::with_capacity(members.len());
                 for member in members {
