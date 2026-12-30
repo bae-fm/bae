@@ -11391,10 +11391,13 @@ requests:
 - Discogs: a release, a master, and the release search by words (`q`), title,
   label, catalog number and barcode.
 
-People's pages and artists' lists come from the official services. A search by
-words also reads the artists of a Discogs release's tracks, so it finds a
-compilation by an artist on one track. A search matches traditional and
-simplified Chinese characters to each other.
+People's pages and artists' lists come from the official services. The old id of
+a MusicBrainz release or release group that was merged into another answers
+with the one it became. A search by words also reads the artists of a Discogs
+release's tracks, so it finds a compilation by an artist on one track. A search
+matches traditional and simplified Chinese characters to each other. A search
+field with no value counts as not given, and a barcode typed as something that
+is no code finds no release.
 
 **What the answers lack.** An answer has no release notes of MusicBrainz's (its
 annotations, which are licensed for non-commercial use), says nothing of a
@@ -11404,6 +11407,10 @@ have them. An answer also lacks the fields that bae doesn't read, such as the
 ids of types, release events, the language and script of a release, its data
 quality and ASIN, the ids of media and tracks, when a relationship began and
 ended, and a search's scores.
+
+Discogs' dump doesn't state the kind of a track row, so the service derives it:
+a row with tracks in it is an index, a row with no position among rows that have
+positions is a heading, and any other row is a track.
 
 **Refusals.** What the data doesn't have gets the catalog's 404. A failure of
 the service is a 500, never a 404 or an empty list, and names no rate limit

@@ -43,6 +43,11 @@ fn data() -> MusicBrainzData {
     data.row("url", &[(0, "2"), (2, "https://www.discogs.com/master/600")]);
     data.row("l_release_url", &[(1, "4"), (2, "1"), (3, "1")]);
     data.row("l_release_group_url", &[(1, "4"), (2, "1"), (3, "2")]);
+    // A release and a group that were merged into the first ones.
+    let merged_release = mbid(Kind::Release, 90);
+    data.row("release_gid_redirect", &[(0, &merged_release), (1, "1")]);
+    let merged_group = mbid(Kind::Group, 90);
+    data.row("release_group_gid_redirect", &[(0, &merged_group), (1, "1")]);
     data
 }
 
@@ -103,6 +108,29 @@ async fn a_release_group_lookup_answers_its_links() {
         bae_catalogs::musicbrainz::relation_urls(&group.relations).collect::<Vec<_>>(),
         ["https://www.discogs.com/master/600"]
     );
+}
+
+#[tokio::test]
+async fn a_merged_releases_old_id_answers_the_release_it_became() {
+    let test = published().await;
+    let (release, _) = test
+        .musicbrainz()
+        .lookup_release_by_id(&mbid(Kind::Release, 90), CallClass::REQUESTED)
+        .await
+        .unwrap();
+    assert_eq!(release.id, mbid(Kind::Release, 1));
+}
+
+#[tokio::test]
+async fn a_merged_groups_old_id_answers_the_group_it_became() {
+    let test = published().await;
+    let json = test
+        .musicbrainz()
+        .fetch_release_group_json(&mbid(Kind::Group, 90), CallClass::REQUESTED)
+        .await
+        .unwrap();
+    let group = bae_catalogs::musicbrainz::parse_release_group(&json).unwrap();
+    assert_eq!(group.id, mbid(Kind::Group, 1));
 }
 
 #[tokio::test]
@@ -170,6 +198,8 @@ finds!(a_search_finds_by_label, label: "Label Records", ["Album Title", "Another
 finds!(a_search_finds_by_catalog_number, catalog_number: "cat 1", ["Album Title"]);
 finds!(a_search_finds_by_barcode, barcode: "123456789012", ["Album Title"]);
 finds!(a_search_finds_nothing_by_a_barcode_no_release_has, barcode: "5", []);
+finds!(a_search_finds_by_a_barcode_typed_with_a_space, barcode: "123456 789012", ["Album Title"]);
+finds!(a_search_finds_nothing_by_a_barcode_that_is_no_code, barcode: "a:b", []);
 
 #[tokio::test]
 async fn a_search_in_traditional_characters_finds_simplified_ones() {

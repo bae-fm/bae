@@ -334,7 +334,8 @@ fn isrcs(query: &str) -> Result<Vec<String>, Failure> {
 impl Fields {
     /// A release search's query as bae's client writes it:
     /// `artist:(+"a" +"b") AND release:(+"c") AND label:"d" AND catno:"e" AND
-    /// barcode:1`.
+    /// barcode:1`. The barcode is written last and as the person typed it, so
+    /// the rest of the query is its text.
     fn parse(query: &str) -> Result<Self, Failure> {
         let mut fields = Self::default();
         let mut rest = query.trim();
@@ -359,17 +360,11 @@ impl Fields {
                     };
                     (field.replace(phrase).is_some(), after)
                 }
+                "barcode" if !value.is_empty() => {
+                    (fields.barcode.replace(value.to_string()).is_some(), "")
+                }
                 "barcode" => {
-                    let end = value.find(" AND ").unwrap_or(value.len());
-                    let (barcode, after) = value.split_at(end);
-                    let plain = !barcode.is_empty()
-                        && !barcode.contains([':', '"', '(', ')', '*', '?', '~']);
-                    if !plain {
-                        return Err(Failure::unsupported(
-                            "Send the barcode as one value, with no quotes or operators.",
-                        ));
-                    }
-                    (fields.barcode.replace(barcode.to_string()).is_some(), after)
+                    return Err(Failure::unsupported("Send the barcode after its colon."));
                 }
                 _ => {
                     return Err(Failure::unsupported(format!(
