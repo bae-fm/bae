@@ -609,17 +609,16 @@ impl CatalogSession {
             .await
     }
 
-    /// The client the covers of releases are asked of discogs.com with: none
-    /// where discogs.com is not the server picked, and
-    /// [`CatalogError::DiscogsNotConfigured`] where it is and there is no key
-    /// to ask it with.
-    fn pictures_client(&self) -> Result<Option<&DiscogsClient>, CatalogError> {
+    /// Whether the covers of releases are asked of discogs.com, which they are
+    /// where it is the server picked. [`CatalogError::DiscogsNotConfigured`]
+    /// where discogs.com wants a key and there is none to ask it with.
+    fn asks_discogs_com_for_pictures(&self) -> Result<bool, CatalogError> {
         if self.asked.of(LookupCatalog::Discogs) == Some(CatalogServer::Official) {
-            Ok(self.client.as_deref())
+            Ok(true)
         } else if self.discogs_wants_key {
             Err(CatalogError::DiscogsNotConfigured)
         } else {
-            Ok(None)
+            Ok(false)
         }
     }
 
@@ -634,7 +633,7 @@ impl CatalogSession {
         page: &DiscogsPage,
         class: CallClass,
     ) -> Result<Vec<RemoteCover>, CatalogError> {
-        let Some(client) = self.pictures_client()? else {
+        let (true, Some(client)) = (self.asks_discogs_com_for_pictures()?, &self.client) else {
             return Ok(Vec::new());
         };
         let listed = match page {
@@ -665,7 +664,7 @@ impl CatalogSession {
         stored_master: Option<&str>,
         class: CallClass,
     ) -> Result<Vec<RemoteCover>, CatalogError> {
-        let Some(client) = self.pictures_client()? else {
+        let (true, Some(client)) = (self.asks_discogs_com_for_pictures()?, &self.client) else {
             return Ok(Vec::new());
         };
         let release = client.get_release(release_id, class).await.map_err(CatalogError::from);
