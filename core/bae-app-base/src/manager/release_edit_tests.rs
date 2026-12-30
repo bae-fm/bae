@@ -158,10 +158,10 @@ pub(super) fn make_mb_release_for_re_identify(
                 .collect(),
         }],
         relations: vec![],
-        cover_art_archive: bae_catalogs::musicbrainz::MbCoverArtArchive {
+        cover_art_archive: Some(bae_catalogs::musicbrainz::MbCoverArtArchive {
             front: false,
             darkened: false,
-        },
+        }),
     }
 }
 

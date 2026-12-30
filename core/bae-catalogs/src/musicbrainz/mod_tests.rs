@@ -168,23 +168,15 @@ fn test_deserialize_mb_release_response() {
     assert_eq!(response.label_info.len(), 1);
     assert_eq!(response.label_info[0].catalog_number.as_deref(), Some("3822202"));
     assert_eq!(response.relations.len(), 1);
-    assert!(response.has_front_cover());
+    let cover = crate::remote_image::musicbrainz_release_cover(&response).unwrap();
+    assert_eq!(cover.standing, crate::remote_image::CoverStanding::Stated);
 }
 
 #[test]
 fn test_deserialize_mb_release_response_minimal() {
-    // Minimal response: every field the type requires, every optional array
-    // absent. The `cover-art-archive` block is required because every endpoint
-    // this type is parsed from — the release lookup and the disc-ID lookup —
-    // returns it.
-    let json = r#"{
-        "id": "abc-123",
-        "title": "Minimal Release",
-        "cover-art-archive": {
-            "count": 0, "artwork": false, "front": false, "back": false,
-            "darkened": false
-        }
-    }"#;
+    // Minimal response: every field the type requires, every optional one
+    // absent.
+    let json = r#"{ "id": "abc-123", "title": "Minimal Release" }"#;
 
     let response: MbReleaseResponse = serde_json::from_str(json).unwrap();
     assert_eq!(response.id, "abc-123");
@@ -193,7 +185,29 @@ fn test_deserialize_mb_release_response_minimal() {
     assert!(response.artist_credit.is_empty());
     assert!(response.media.is_empty());
     assert!(response.relations.is_empty());
-    assert!(!response.has_front_cover());
+    assert!(response.cover_art_archive.is_none());
+}
+
+/// A document that states nothing of its artwork says nothing of whether it
+/// has a cover: the archive's address is offered unstated.
+#[test]
+fn a_release_without_the_cover_block_offers_an_unstated_cover() {
+    let json = r#"{ "id": "abc-123", "title": "Album Title" }"#;
+    let response: MbReleaseResponse = serde_json::from_str(json).unwrap();
+    let cover = crate::remote_image::musicbrainz_release_cover(&response).unwrap();
+    assert_eq!(cover.standing, crate::remote_image::CoverStanding::Unstated);
+}
+
+/// A release that the block says has no front image has no cover.
+#[test]
+fn a_release_the_archive_has_no_front_of_offers_no_cover() {
+    let json = r#"{
+        "id": "abc-123",
+        "title": "Album Title",
+        "cover-art-archive": { "front": false, "darkened": false }
+    }"#;
+    let response: MbReleaseResponse = serde_json::from_str(json).unwrap();
+    assert!(crate::remote_image::musicbrainz_release_cover(&response).is_none());
 }
 
 /// A takedown darkens the whole release's art: the archive serves nothing for
@@ -210,7 +224,6 @@ fn a_darkened_release_serves_no_front_cover() {
     }"#;
 
     let response: MbReleaseResponse = serde_json::from_str(json).unwrap();
-    assert!(!response.has_front_cover());
     assert!(crate::remote_image::musicbrainz_release_cover(&response).is_none());
 }
 
@@ -241,7 +254,10 @@ fn mb_release(release_id: &str, release_group_id: Option<&str>) -> MbReleaseResp
         label_info: vec![],
         media: vec![],
         relations: vec![],
-        cover_art_archive: crate::musicbrainz::MbCoverArtArchive { front: false, darkened: false },
+        cover_art_archive: Some(crate::musicbrainz::MbCoverArtArchive {
+            front: false,
+            darkened: false,
+        }),
     }
 }
 

@@ -66,7 +66,10 @@ fn response_with_media(media: Vec<MbMedium>) -> MbReleaseResponse {
         label_info: vec![],
         media,
         relations: vec![],
-        cover_art_archive: crate::musicbrainz::MbCoverArtArchive { front: true, darkened: false },
+        cover_art_archive: Some(crate::musicbrainz::MbCoverArtArchive {
+            front: true,
+            darkened: false,
+        }),
     }
 }
 

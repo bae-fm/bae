@@ -71,7 +71,10 @@ pub fn mb_release(
         label_info: vec![],
         media: vec![mb_medium(vec![mb_track(1, "Track One")])],
         relations: vec![],
-        cover_art_archive: crate::musicbrainz::MbCoverArtArchive { front: false, darkened: false },
+        cover_art_archive: Some(crate::musicbrainz::MbCoverArtArchive {
+            front: false,
+            darkened: false,
+        }),
     }
 }
 
@@ -283,7 +286,10 @@ pub fn mb_vinyl_release(release_id: &str) -> crate::musicbrainz::MbReleaseRespon
             ],
         }],
         relations: vec![],
-        cover_art_archive: crate::musicbrainz::MbCoverArtArchive { front: false, darkened: false },
+        cover_art_archive: Some(crate::musicbrainz::MbCoverArtArchive {
+            front: false,
+            darkened: false,
+        }),
     }
 }
 
@@ -538,7 +544,7 @@ fn seed_labelled_mb_release(
             }),
             catalog_number: Some(catalog_number.to_string()),
         }],
-        cover_art_archive: crate::musicbrainz::MbCoverArtArchive { front, darkened: false },
+        cover_art_archive: Some(crate::musicbrainz::MbCoverArtArchive { front, darkened: false }),
         ..two_track_mb_release(release_id, "")
     };
     let raw_json = serde_json::to_string(&response).expect("the test response serializes");

@@ -173,10 +173,11 @@ pub struct MbDisc {
     pub id: String,
 }
 
-/// What a release document says the Cover Art Archive holds for it. Every
-/// endpoint that returns a whole release — the release lookup, the disc-ID
-/// lookup, the release browse — carries this block, so it is the release's own
-/// statement about its artwork and needs no separate call to the archive.
+/// What a release document says the Cover Art Archive holds for it: the
+/// release's own statement about its artwork, which needs no call to the
+/// archive. MusicBrainz's endpoints that return a whole release carry this
+/// block. bae's catalog service gives none, since the block isn't public
+/// domain.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct MbCoverArtArchive {
     /// The archive holds an image marked as this release's front cover.
@@ -225,16 +226,9 @@ pub struct MbReleaseResponse {
     pub media: Vec<MbMedium>,
     #[serde(default)]
     pub relations: Vec<MbRelation>,
+    /// `None` where the answer states nothing of the release's artwork.
     #[serde(rename = "cover-art-archive")]
-    pub cover_art_archive: MbCoverArtArchive,
-}
-
-impl MbReleaseResponse {
-    /// Whether the Cover Art Archive serves a front image for this release: one
-    /// is registered and the archive has not darkened the release's art.
-    pub fn has_front_cover(&self) -> bool {
-        self.cover_art_archive.front && !self.cover_art_archive.darkened
-    }
+    pub cover_art_archive: Option<MbCoverArtArchive>,
 }
 
 /// Response from the disc ID lookup endpoint: each release's whole document,

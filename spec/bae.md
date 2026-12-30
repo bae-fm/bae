@@ -14209,7 +14209,10 @@ claimed by several, or a download into that folder is still running.
 **Catalogs.** MusicBrainz and Discogs answer lookups. AllMusic, Apple Music,
 Bandcamp, Deezer, Genius, Musik-Sammler, Rate Your Music, Spotify and Wikidata
 are reached by the links those two state, and appear as records (§2.5).
-MusicBrainz covers come from the Cover Art Archive.
+MusicBrainz covers come from the Cover Art Archive. A release's answer from
+MusicBrainz states whether the archive serves the release's front. A search
+result, a release group and a release's answer without that statement leave the
+cover not stated.
 
 **Pressing facts.** Each is a closed list keyed as stored:
 

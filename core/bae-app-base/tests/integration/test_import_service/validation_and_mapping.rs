@@ -77,10 +77,10 @@ fn seed_two_credit_mb_release(f: &ImportFixture, mb_release_id: &str, mb_group_i
     let response = MbReleaseResponse {
         date: Some("1999".to_string()),
         artist_credit: vec![credit("mb-artist-a", "Artist A"), credit("mb-artist-b", "Artist B")],
-        cover_art_archive: bae_catalogs::musicbrainz::MbCoverArtArchive {
+        cover_art_archive: Some(bae_catalogs::musicbrainz::MbCoverArtArchive {
             front: true,
             darkened: false,
-        },
+        }),
         ..bae_catalogs::test_releases::mb_release(mb_release_id, mb_group_id, "Split Album")
     };
     let mb_release_id = f.fakes.seed_musicbrainz_response(response, mb_group_id);
@@ -186,10 +186,10 @@ fn seed_mb_release_with_media(
             }),
         }],
         media,
-        cover_art_archive: bae_catalogs::musicbrainz::MbCoverArtArchive {
+        cover_art_archive: Some(bae_catalogs::musicbrainz::MbCoverArtArchive {
             front: true,
             darkened: false,
-        },
+        }),
         ..bae_catalogs::test_releases::mb_release(mb_release_id, mb_group_id, "Album Title")
     };
     let mb_release_id = f.fakes.seed_musicbrainz_response(response, mb_group_id);
@@ -533,10 +533,10 @@ fn seed_mb_release_with_front_cover(
             recording: None,
             ..bae_catalogs::test_releases::mb_track(1, "Track")
         }])],
-        cover_art_archive: bae_catalogs::musicbrainz::MbCoverArtArchive {
+        cover_art_archive: Some(bae_catalogs::musicbrainz::MbCoverArtArchive {
             front: true,
             darkened: false,
-        },
+        }),
         ..bae_catalogs::test_releases::mb_release(mb_release_id, mb_group_id, title)
     };
     f.fakes.seed_musicbrainz_response(response, mb_group_id)

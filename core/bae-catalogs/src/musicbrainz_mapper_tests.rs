@@ -70,7 +70,10 @@ pub(super) fn make_response(media: Vec<MbMedium>) -> MbReleaseResponse {
         label_info: vec![],
         media,
         relations: vec![],
-        cover_art_archive: crate::musicbrainz::MbCoverArtArchive { front: false, darkened: false },
+        cover_art_archive: Some(crate::musicbrainz::MbCoverArtArchive {
+            front: false,
+            darkened: false,
+        }),
     }
 }
 

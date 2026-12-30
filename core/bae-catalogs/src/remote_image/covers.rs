@@ -42,7 +42,8 @@ fn is_discogs_host(host: &str) -> bool {
 /// Cover Art Archive the address is derived from the entity id, so it exists
 /// before anything is known: a MusicBrainz release document's own
 /// `cover-art-archive` block states whether the archive serves its front, and
-/// nothing states it for a search result or a release group.
+/// nothing states it for a search result, a release group or a release
+/// document without that block.
 ///
 /// A record's cover is one of three things, read off
 /// `MetadataResult::cover_art`: a stated cover (the record has one), an
@@ -372,16 +373,20 @@ impl RemoteCover {
 /// nothing is an image that is not there, not a copy missing beside it.
 const ARCHIVE_COPY_EDGES: [u32; 3] = [250, 500, 1200];
 
-/// This pressing's own front image, offered only when the release document
-/// says the archive serves one — that block is the release's own statement,
-/// so nothing has to be asked.
+/// This pressing's own front image, as the release document's
+/// `cover-art-archive` block states it: stated where the archive serves one (an
+/// image is registered and the release's art isn't darkened), and `None` where
+/// it serves none. A document without the block states nothing, so the
+/// archive's address is offered unstated, as a search result's is.
 pub fn musicbrainz_release_cover(
     response: &crate::musicbrainz::MbReleaseResponse,
 ) -> Option<RemoteCover> {
-    response.has_front_cover().then(|| RemoteCover {
-        standing: CoverStanding::Stated,
-        ..RemoteCover::musicbrainz_release(&response.id)
-    })
+    let address = RemoteCover::musicbrainz_release(&response.id);
+    match &response.cover_art_archive {
+        Some(block) => (block.front && !block.darkened)
+            .then_some(RemoteCover { standing: CoverStanding::Stated, ..address }),
+        None => Some(address),
+    }
 }
 
 /// The album this release belongs to, as the archive addresses it.
