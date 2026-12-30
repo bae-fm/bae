@@ -14,6 +14,82 @@ struct MacSettingsImport: View {
     @CountsBody(MacSettingsImport.self)
     private var countsBody
 
+    @Environment(Importer.self)
+    private var importer
+    @Environment(UiStore.self)
+    private var uiStore
+    @Environment(\.commandCount)
+    private var commandCount
+
+    /// Set while the person is asked to confirm turning discogs.com off, which
+    /// clears its saved key: whether a mirror of Discogs is beside it.
+    @State
+    private var asksBesideAMirror: Bool?
+    /// Keeps its identity, so that the sources are left as they are while the
+    /// question shows.
+    @State
+    private var ask = LatestActionSlot<@MainActor (Bool) -> Void>()
+
+    // The pane reads nothing of the config, and its views hand their boxes
+    // values that compare, so that a setting that arrives runs the views that
+    // read it and leaves a box that draws nothing new as it is.
+    var body: some View {
+        SettingsPane(.import) {
+            Form {
+                MacImportSources(
+                    askToTurnDiscogsOff: ask.keep { asksBesideAMirror = $0 }
+                )
+                MacImportWhenIdentifiedSection()
+            }
+            .formStyle(.settings)
+        }
+        .macAlert(isPresented: asks) {
+            TurnOffDiscogsConfirmation.alert(
+                besideAMirror: asksBesideAMirror == true
+            ) {
+                turnDiscogsOff()
+            }
+        }
+        .countsLayout(countsBody)
+    }
+
+    private var asks: Binding<Bool> {
+        Binding(
+            get: { asksBesideAMirror != nil },
+            set: { if !$0 { asksBesideAMirror = nil } }
+        )
+    }
+
+    private func turnDiscogsOff() {
+        writeSetting(counting: commandCount, showingErrorsIn: uiStore) {
+            try await importer.setMetadataSourceEnabled(
+                .discogs,
+                .official,
+                false
+            )
+        }
+    }
+}
+
+/// Runs a setting's write, counted with the window's commands; a failure shows
+/// in the window.
+@MainActor
+private func writeSetting(
+    counting commandCount: UnansweredCount?,
+    showingErrorsIn uiStore: UiStore,
+    _ write: @escaping @MainActor () async throws -> Void
+) {
+    UnansweredCommand.task(counting: commandCount) {
+        do { try await write() }
+        catch { uiStore.showError(error) }
+    }
+}
+
+/// Identify automatically and the sources bae looks albums up in.
+private struct MacImportSources: View {
+    @CountsBody(MacImportSources.self)
+    private var countsBody
+
     @Environment(ConfigStore.self)
     private var configStore
     @Environment(Importer.self)
@@ -23,61 +99,32 @@ struct MacSettingsImport: View {
     @Environment(\.commandCount)
     private var commandCount
 
-    /// Set while the person is asked to confirm turning discogs.com off, which
-    /// clears its saved key.
+    /// Asks before discogs.com is turned off, told whether a mirror of
+    /// Discogs is beside it.
+    let askToTurnDiscogsOff: LatestAction<@MainActor (Bool) -> Void>
+
+    /// The rows' actions keep their identity, so that a box whose values stay
+    /// as they were is left as it is.
     @State
-    private var confirmsTurningDiscogsOff = false
+    private var identifying = LatestActionSlot<@MainActor (Bool) -> Void>()
+    @State
+    private var turning = LatestActionSlot<MacCatalogSources.Turn>()
 
     var body: some View {
-        SettingsPane(.import) {
-            Form {
-                if configStore.config.hasMirrors {
-                    sourceLists
-                }
-                else {
-                    catalogSwitches
-                }
-
-                MacSection {
-                    SettingToggleRow(
-                        title: "Import automatically when identified",
-                        note:
-                            "bae adds the album to your library once it is sure of the match.",
-                        isOn: configStore.config.importWhenIdentified,
-                        set: setImportWhenIdentified
-                    )
-                    if configStore.syncs {
-                        MacRow("Import to") {
-                            MacImportDestination(
-                                destination: configStore.config
-                                    .importDestination,
-                                select: setImportDestination
-                            )
-                            .stoppingAlignmentQuestions()
-                        }
-                        .nested()
-                        .disabled(!configStore.config.importWhenIdentified)
-                    }
-                }
-            }
-            .formStyle(.settings)
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        if configStore.config.hasMirrors {
+            sourceLists
         }
-        .macAlert(isPresented: $confirmsTurningDiscogsOff) {
-            TurnOffDiscogsConfirmation.alert(
-                besideAMirror: configStore.config.hasMirrors
-            ) {
-                setSource(.discogs, .official, enabled: false)
-            }
+        else {
+            catalogSwitches
         }
-        .countsLayout(countsBody)
     }
 
     private var identifyRow: some View {
-        SettingToggleRow(
-            title: "Identify automatically",
-            note: "bae looks up each new album as soon as you add it.",
+        MacIdentifyRow(
             isOn: configStore.config.identifyAutomatically,
-            set: setIdentifyAutomatically
+            set: identifying.keep(setIdentifyAutomatically)
         )
     }
 
@@ -91,14 +138,10 @@ struct MacSettingsImport: View {
                 "In each list below, bae asks the top one first, and the next if that finds nothing."
             )
         }
-        ForEach(configStore.config.lookupCatalogs, id: \.catalog) { list in
-            MacCatalogSources(
-                catalog: list.catalog,
-                sources: list.sources,
-                keySaved: configStore.config.discogsTokenStatus == .valid,
-                turn: turn
-            )
-        }
+        MacCatalogSections(
+            catalogs: configStore.config.lookupCatalogs.map(\.catalog),
+            turn: turning.keep(turn)
+        )
     }
 
     /// Identify automatically and each catalog's switch in one box, with
@@ -161,46 +204,152 @@ struct MacSettingsImport: View {
             !enabled && catalog == .discogs && source.service == .official
             && configStore.config.discogsTokenStatus != .notConfigured
         if clearsKey {
-            confirmsTurningDiscogsOff = true
+            askToTurnDiscogsOff.run(configStore.config.hasMirrors)
         }
         else {
-            setSource(catalog, source.service, enabled: enabled)
-        }
-    }
-
-    private func setSource(
-        _ catalog: BridgeLookupCatalog,
-        _ service: BridgeCatalogService,
-        enabled: Bool
-    ) {
-        write {
-            try await importer.setMetadataSourceEnabled(
-                catalog,
-                service,
-                enabled
-            )
-        }
-    }
-
-    private func setImportDestination(
-        _ destination: BridgeImportDestination
-    ) {
-        write { try await importer.setImportDestination(destination) }
-    }
-
-    private func setImportWhenIdentified(_ enabled: Bool) {
-        write { try await importer.setImportWhenIdentified(enabled) }
-    }
-
-    private func write(_ write: @escaping @MainActor () async throws -> Void) {
-        UnansweredCommand.task(counting: commandCount) {
-            do { try await write() }
-            catch { uiStore.showError(error) }
+            write {
+                try await importer.setMetadataSourceEnabled(
+                    catalog,
+                    source.service,
+                    enabled
+                )
+            }
         }
     }
 
     private func setIdentifyAutomatically(_ enabled: Bool) {
         write { try await importer.setIdentifyAutomatically(enabled) }
+    }
+
+    private func write(_ write: @escaping @MainActor () async throws -> Void) {
+        writeSetting(
+            counting: commandCount,
+            showingErrorsIn: uiStore,
+            write
+        )
+    }
+}
+
+/// A section for each catalog's sources.
+private struct MacCatalogSections: View {
+    @CountsBody(MacCatalogSections.self)
+    private var countsBody
+
+    let catalogs: [BridgeLookupCatalog]
+    let turn: LatestAction<MacCatalogSources.Turn>
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        ForEach(catalogs, id: \.self) { catalog in
+            MacCatalogSources(catalog: catalog, turn: turn)
+        }
+    }
+}
+
+/// The Identify automatically switch.
+private struct MacIdentifyRow: View {
+    @CountsBody(MacIdentifyRow.self)
+    private var countsBody
+
+    let isOn: Bool
+    let set: LatestAction<@MainActor (Bool) -> Void>
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        SettingToggleRow(
+            title: "Identify automatically",
+            note: "bae looks up each new album as soon as you add it.",
+            isOn: isOn,
+            set: { set.run($0) }
+        )
+    }
+}
+
+/// Import automatically when identified, and where those imports go.
+private struct MacImportWhenIdentifiedSection: View {
+    @CountsBody(MacImportWhenIdentifiedSection.self)
+    private var countsBody
+
+    @Environment(ConfigStore.self)
+    private var configStore
+    @Environment(Importer.self)
+    private var importer
+    @Environment(UiStore.self)
+    private var uiStore
+    @Environment(\.commandCount)
+    private var commandCount
+
+    @State
+    private var turning = LatestActionSlot<@MainActor (Bool) -> Void>()
+    @State
+    private var selecting =
+        LatestActionSlot<@MainActor (BridgeImportDestination) -> Void>()
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        MacSection {
+            MacImportWhenIdentifiedRows(
+                isOn: configStore.config.importWhenIdentified,
+                destination: configStore.syncs
+                    ? configStore.config.importDestination : nil,
+                set: turning.keep { enabled in
+                    write {
+                        try await importer.setImportWhenIdentified(enabled)
+                    }
+                },
+                select: selecting.keep { destination in
+                    write {
+                        try await importer.setImportDestination(destination)
+                    }
+                }
+            )
+        }
+    }
+
+    private func write(_ write: @escaping @MainActor () async throws -> Void) {
+        writeSetting(
+            counting: commandCount,
+            showingErrorsIn: uiStore,
+            write
+        )
+    }
+}
+
+/// The rows of the section, which take values that compare.
+private struct MacImportWhenIdentifiedRows: View {
+    @CountsBody(MacImportWhenIdentifiedRows.self)
+    private var countsBody
+
+    let isOn: Bool
+    /// Where imports go, which a library that syncs chooses.
+    let destination: BridgeImportDestination?
+    let set: LatestAction<@MainActor (Bool) -> Void>
+    let select: LatestAction<@MainActor (BridgeImportDestination) -> Void>
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        SettingToggleRow(
+            title: "Import automatically when identified",
+            note:
+                "bae adds the album to your library once it is sure of the match.",
+            isOn: isOn,
+            set: { set.run($0) }
+        )
+        if let destination {
+            MacRow("Import to") {
+                MacImportDestination(
+                    destination: destination,
+                    select: { select.run($0) }
+                )
+                .stoppingAlignmentQuestions()
+            }
+            .nested()
+            .disabled(!isOn)
+        }
     }
 }
 

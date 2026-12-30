@@ -14,9 +14,15 @@ import UniformTypeIdentifiers
 /// under the box. The person's new order shows while its write runs; a write
 /// that fails puts the rows back.
 struct MacCatalogSources: View {
+    /// Takes the value the person turns a source's switch to.
+    typealias Turn =
+        @MainActor (BridgeLookupCatalog, BridgeCatalogSource, Bool) -> Void
+
     @CountsBody(MacCatalogSources.self)
     private var countsBody
 
+    @Environment(ConfigStore.self)
+    private var configStore
     @Environment(Importer.self)
     private var importer
     @Environment(UiStore.self)
@@ -25,13 +31,7 @@ struct MacCatalogSources: View {
     private var commandCount
 
     let catalog: BridgeLookupCatalog
-    /// The catalog's sources, in the stored order.
-    let sources: [BridgeCatalogSource]
-    /// Whether discogs.com has a key that works, which its note says.
-    let keySaved: Bool
-    /// Takes the value the person turns a source's switch to.
-    let turn:
-        @MainActor (BridgeLookupCatalog, BridgeCatalogSource, Bool) -> Void
+    let turn: LatestAction<Turn>
 
     /// The source the person moved first, while its write runs.
     @State
@@ -44,7 +44,7 @@ struct MacCatalogSources: View {
     var body: some View {
         let actions = actions.keep(
             MacSourceActions(
-                turn: { turn(catalog, $0, $1) },
+                turn: { turn.run(catalog, $0, $1) },
                 move: move,
                 swap: swap
             )
@@ -64,6 +64,23 @@ struct MacCatalogSources: View {
             MacCatalogFooter(catalog: catalog)
         }
         .countsLayout(countsBody)
+    }
+
+    /// The catalog's sources, in the stored order.
+    private var sources: [BridgeCatalogSource] {
+        guard
+            let list = configStore.config.lookupCatalogs.first(where: {
+                $0.catalog == catalog
+            })
+        else {
+            preconditionFailure("the config lists each catalog")
+        }
+        return list.sources
+    }
+
+    /// Whether discogs.com has a key that works, which its note says.
+    private var keySaved: Bool {
+        configStore.config.discogsTokenStatus == .valid
     }
 
     /// The sources as drawn.
