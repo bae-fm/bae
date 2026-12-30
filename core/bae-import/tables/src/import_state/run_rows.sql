@@ -46,6 +46,8 @@ CREATE TABLE IF NOT EXISTS import_candidate_run (
 
 CREATE INDEX IF NOT EXISTS idx_import_candidate_run_key ON import_candidate_run (candidate_key);
 
+CREATE INDEX IF NOT EXISTS idx_import_candidate_run_files ON import_candidate_run (content_hash);
+
 CREATE TRIGGER IF NOT EXISTS import_identify_run_on_standing_moved
 AFTER UPDATE OF identify_run ON import_candidate_standing
 WHEN OLD.identify_run IS NOT NEW.identify_run

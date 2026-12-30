@@ -126,13 +126,13 @@ impl GrownLibrary {
             ) => text(LACKED_ALBUM),
             ("LackedWorkWritersOf" | "LackedWorkPartsOf", "work") => text(LACKED_WORK),
             ("CandidateStanding", "candidate_key") => Value::Blob(key(IDENTIFYING)),
+            ("StandingKeysOfFiles", "content_hash") => {
+                text(self.folders.library.files(&other_folder(IDENTIFYING)).content_hash)
+            }
             ("StoredFailure", "content_hash") => {
                 text(self.folders.library.files(&other_folder(FAILED_IMPORT)).content_hash)
             }
             // The folder whose pick's cover is still to fetch.
-            ("StandingKeysOfFiles", "content_hash") => {
-                text(self.folders.library.files(&other_folder(IDENTIFYING)).content_hash)
-            }
             ("PickCoverOf", "content_hash") => {
                 text(self.folders.library.files(&other_folder(LOOKED_UP)).content_hash)
             }
