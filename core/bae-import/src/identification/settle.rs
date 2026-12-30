@@ -432,13 +432,7 @@ async fn lead_metadata(
                 pressing_year,
             )
         })
-        .map_err(|error| {
-            tracing::error!(
-                "identification: {} matched a release its draft cannot be read from: {error}",
-                candidate.key()
-            );
-            NoWrite::Inapplicable { error: error.to_string() }
-        })?;
+        .map_err(|error| NoWrite::Inapplicable { error: error.to_string() })?;
     Ok(crate::external_metadata_with_cover(source_draft, release, None))
 }
 

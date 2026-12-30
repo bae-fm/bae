@@ -775,6 +775,43 @@ async fn a_verdict_with_no_signals_reports_a_finalization_failure() {
     assert!(fixture.stored().await.is_empty());
 }
 
+/// A picked release that cannot be read onto the audio makes the answer
+/// inapplicable, and reading it logs no error: the write that records the
+/// failure logs it, unless a decision ended the run.
+#[test]
+fn reading_a_pick_that_does_not_fit_the_audio_logs_no_error() {
+    let runtime =
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().expect("the test runtime");
+    let (fixture, candidate, release) = runtime.block_on(async {
+        let fixture = Fixture::new("pick-does-not-fit").await;
+        let dir = fixture.disc_id_candidate("Album");
+        fixture.route_disc_id_match(&dir, "mb-two", "rg-two", 2);
+        fixture.scan(1).await;
+        fixture.drain_automatic().await;
+        let key = crate::CandidateKey::folder(&dir);
+        let candidate =
+            fixture.import.answerable_candidate(&key).await.unwrap().expect("answerable");
+        let release = fixture.stored_release("mb-two").await.expect("the release is stored");
+        (fixture, candidate, release)
+    });
+    // Three tracks of audio, for a release that lists two.
+    let audio = bae_catalogs::reading::ReadAudio::of_lengths(&[1_000, 1_000, 1_000]);
+
+    let mut read = None;
+    let logged = bae_util::test_logs::capture_logs_at(tracing::Level::ERROR, || {
+        read = Some(runtime.block_on(lead_metadata(
+            &fixture.context(),
+            &candidate,
+            &audio,
+            &release,
+            None,
+        )));
+    });
+
+    assert!(matches!(read, Some(Err(NoWrite::Inapplicable { .. }))), "{read:?}");
+    assert_eq!(logged, "");
+}
+
 /// A settle that panics fails its job's identification as a write that did
 /// not land does, with the panic's message, so the job ends rather than
 /// staying "being written".
