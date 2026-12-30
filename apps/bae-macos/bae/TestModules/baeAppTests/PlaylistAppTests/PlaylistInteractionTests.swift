@@ -752,7 +752,7 @@ extension PlaylistInteractionTests {
         }
     }
 
-    @Test("A create that fails after Cancel shows why in an alert")
+    @Test("A create that fails after Cancel says why in an alert, not a sheet")
     func aFailedCreateAfterCancelShowsAnAlert() async throws {
         let playlists = FakePlaylistState.household()
         let refusal = BridgeError.Diagnostic(
@@ -770,13 +770,27 @@ extension PlaylistInteractionTests {
                     in: run
                 )
                 let cancel = try run.listedControl(named: "Cancel", in: sheet)
-                // The person presses Cancel before the app has core's answer.
+                let uiStore = run.target.uiStore
+                let picked = try #require(uiStore.newPlaylistSheet).picked
+                // Core refuses the create. Before the app has that answer,
+                // the person presses Cancel and another New playlist sheet
+                // opens.
                 try #require(
                     line.handOnHeld(call: "createPlaylistOfPicked")
                 )
                 try run.press(cancel)
-                try await run.settled("the alert to take the sheet's place") {
-                    run.window.attachedSheet.map { $0 !== sheet } ?? false
+                uiStore.presentNewPlaylist(.init(picked: picked))
+                try await run.settled("the app to take the refusal") {
+                    uiStore.lastError != nil
+                }
+                #expect(uiStore.lastError == DisplayError(refusal))
+                #expect(uiStore.newPlaylistSheet != nil)
+                #expect(uiStore.newPlaylistSheet?.error == nil)
+                uiStore.newPlaylistSheet = nil
+                try await run.settled("the alert to show") {
+                    run.questionPanel.map {
+                        (try? run.button("OK", of: $0)) != nil
+                    } ?? false
                 }
                 try await run.closeAlert(
                     saying: try #require(DisplayError(refusal)).line

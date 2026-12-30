@@ -41,6 +41,10 @@ struct DiscogsKeySection: View {
     /// The re-check of the stored key, which closing the pane ends.
     @State
     private var recheck = CancellableTaskSlot()
+    /// How many re-checks have started, so that a re-check knows that a newer
+    /// one replaced it.
+    @State
+    private var rechecks = 0
     @State
     private var presence = ScreenPresence()
     /// Whether Discogs turned down the key last saved. A rejected key is not
@@ -165,6 +169,8 @@ struct DiscogsKeySection: View {
     private func revalidate() {
         let discogs = discogs
         runs += 1
+        rechecks += 1
+        let number = rechecks
         recheck.replace(counting: commandCount) {
             defer { runs -= 1 }
             do {
@@ -178,9 +184,8 @@ struct DiscogsKeySection: View {
                     "Re-checking the key failed",
                     error
                 )
-                // A newer re-check says how it ends, and a closed pane shows
-                // nothing.
-                guard !Task.isCancelled else { return }
+                // A newer re-check says how it ends.
+                guard number == rechecks else { return }
                 saveError = failure?
                     .rewording { line in
                         String(

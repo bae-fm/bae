@@ -59,6 +59,10 @@ public final class CoverGalleryState {
     /// gallery is open, and ends the read.
     private var reading: Reading?
     private let refreshTask = CancellableTaskSlot()
+    /// How many lookups have started, so that a lookup knows that a newer one
+    /// replaced it.
+    @ObservationIgnored
+    private var lookups = 0
 
     private struct Reading {
         let show: () -> Void
@@ -184,6 +188,8 @@ public final class CoverGalleryState {
     }
 
     private func refresh() async {
+        lookups += 1
+        let lookup = lookups
         isRefreshing = true
         failure = nil
         do {
@@ -195,9 +201,9 @@ public final class CoverGalleryState {
         catch is CancellationError { return }
         catch {
             logger.failure("the cover gallery's lookup failed", error)
-            // A newer lookup says how it ends, and a closed gallery says
-            // nothing.
-            guard !Task.isCancelled else { return }
+            // A newer lookup says how it ends. A closed gallery's lookup
+            // still says so.
+            guard lookup == lookups else { return }
             failure = Self.lookupFailure(error)
             if let failure { onFailure?(failure) }
         }
