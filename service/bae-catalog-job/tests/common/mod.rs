@@ -62,20 +62,20 @@ pub(crate) struct Cloud {
     pub(crate) removals_fail: AtomicBool,
     /// How many of each catalog's next requests are over the limit.
     pub(crate) over_limit: Mutex<HashMap<CatalogName, u32>>,
-    /// The bucket each request's data was read from.
+    /// The copy that is near the requests.
+    pub(crate) near: Mutex<Option<&'static str>>,
+    /// The bucket each read of a stored object was from.
     pub(crate) read_from: Mutex<Vec<String>>,
 }
 
 struct Served<'a> {
     cloud: &'a Cloud,
-    near: &'static str,
 }
 
 impl Host for Served<'_> {
     async fn read(&self, read: Read) -> Result<Vec<u8>, ReadError> {
         let bucket = match &read.bucket {
             Bucket::Primary => PRIMARY,
-            Bucket::Near => self.near,
             Bucket::Named(name) if name == "primary" => PRIMARY,
             Bucket::Named(name) if name == "weur" => COPY,
             Bucket::Named(name) => return Err(ReadError(format!("no copy named {name}"))),
@@ -119,9 +119,10 @@ async fn serve(
         path: uri.path(),
         query: uri.query().unwrap_or(""),
         address: "192.0.2.1",
+        near: *cloud.near.lock().unwrap(),
         check: check.as_deref(),
     };
-    let host = Served { cloud: &cloud, near: PRIMARY };
+    let host = Served { cloud: &cloud };
     let answer = cloud.service.handle(&host, request).await;
     let mut response = (StatusCode::from_u16(answer.status).unwrap(), answer.body).into_response();
     response.headers_mut().insert("content-type", "application/json".parse().unwrap());
@@ -245,6 +246,7 @@ impl Test {
             pointer_unreadable: AtomicBool::new(false),
             removals_fail: AtomicBool::new(false),
             over_limit: Mutex::default(),
+            near: Mutex::default(),
             read_from: Mutex::default(),
         });
         let api = "/api/accounts/{account}/r2/buckets/{bucket}/objects";

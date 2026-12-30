@@ -16,18 +16,16 @@ pub const POINTER_KEPT_MS: u64 = 60_000;
 /// counts over.
 pub const RETRY_AFTER_SECONDS: u64 = 10;
 
-/// The header the update job names a copy and a version in, `near/1234`, to
+/// The header the update job names a copy and a version in, `weur/1234`, to
 /// look releases up in a version before requests read it.
 pub const CHECK_HEADER: &str = "x-bae-mirror-check";
 
 /// Which bucket an object is read from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Bucket {
-    /// The bucket of the catalogs' pointers: one, whichever copy is near.
+    /// The bucket of the catalogs' pointers, which has a copy of the data too.
     Primary,
-    /// The copy of the data nearest the request.
-    Near,
-    /// The copy of the data the job names to check it.
+    /// The copy of the data of this name.
     Named(String),
 }
 
@@ -73,6 +71,9 @@ pub struct Request<'a> {
     /// The internet address it came from, which the limit counts by and
     /// nothing keeps.
     pub address: &'a str,
+    /// The name of the copy of the data near where the request came from, when
+    /// that part of the world has one.
+    pub near: Option<&'a str>,
     /// The [`CHECK_HEADER`] header.
     pub check: Option<&'a str>,
 }
@@ -202,7 +203,7 @@ struct Opened {
 }
 
 struct Pointer {
-    version: String,
+    current: Current,
     read_at_ms: u64,
 }
 
@@ -262,12 +263,12 @@ impl Service {
         let body = match catalog {
             CatalogName::MusicBrainz => {
                 let question = musicbrainz::Question::parse(request.path, request.query)?;
-                let open = self.open(host, catalog, request.check).await?;
+                let open = self.open(host, catalog, request).await?;
                 question.answer(&Reader::new(self, &open, host)).await?
             }
             CatalogName::Discogs => {
                 let question = discogs::Question::parse(request.path, request.query)?;
-                let open = self.open(host, catalog, request.check).await?;
+                let open = self.open(host, catalog, request).await?;
                 question.answer(&Reader::new(self, &open, host)).await?
             }
         };
@@ -279,9 +280,9 @@ impl Service {
         &self,
         host: &H,
         catalog: CatalogName,
-        check: Option<&str>,
+        request: &Request<'_>,
     ) -> Result<Arc<Catalog>, Failure> {
-        let (bucket, version) = match check {
+        let (bucket, version) = match request.check {
             Some(check) => {
                 let named = |part: &str| {
                     !part.is_empty()
@@ -295,7 +296,14 @@ impl Service {
                     })?;
                 (Bucket::Named(copy.to_string()), version.to_string())
             }
-            None => (Bucket::Near, self.current_version(host, catalog).await?),
+            None => {
+                let current = self.current(host, catalog).await?;
+                // The near copy is read once the pointer says it has the
+                // version, which a copy the job has not filled yet doesn't.
+                let near = request.near.filter(|near| current.copies.iter().any(|has| has == near));
+                let bucket = near.map_or(Bucket::Primary, |near| Bucket::Named(near.to_string()));
+                (bucket, current.version)
+            }
         };
         let found = self
             .state()
@@ -338,15 +346,12 @@ impl Service {
         }
     }
 
-    async fn current_version<H: Host>(
-        &self,
-        host: &H,
-        catalog: CatalogName,
-    ) -> Result<String, Failure> {
+    /// The catalog's pointer.
+    async fn current<H: Host>(&self, host: &H, catalog: CatalogName) -> Result<Current, Failure> {
         let now = host.now_ms();
         if let Some(pointer) = &self.state().pointers[index(catalog)] {
             if now.saturating_sub(pointer.read_at_ms) < POINTER_KEPT_MS {
-                return Ok(pointer.version.clone());
+                return Ok(pointer.current.clone());
             }
         }
         let read = Read { bucket: Bucket::Primary, key: format::current_key(catalog), range: None };
@@ -354,8 +359,8 @@ impl Service {
         let current: Current = serde_json::from_slice(&bytes)
             .map_err(|error| Failure::Fault(format!("the pointer doesn't parse: {error}")))?;
         self.state().pointers[index(catalog)] =
-            Some(Pointer { version: current.version.clone(), read_at_ms: now });
-        Ok(current.version)
+            Some(Pointer { current: current.clone(), read_at_ms: now });
+        Ok(current)
     }
 }
 

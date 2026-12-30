@@ -72,32 +72,25 @@ function step(used, id) {
   };
 }
 
-// The bucket each continent's requests read the data from, where there is a
-// copy there.
-const NEAR = { EU: "DATA_WEUR", AF: "DATA_WEUR", AS: "DATA_APAC", OC: "DATA_APAC" };
+// The copy of the data near each continent's requests, where one is nearer than
+// the primary bucket.
+const NEAR = { EU: "weur", AF: "weur", AS: "apac", OC: "apac" };
 
-function bucket(env, request, name) {
-  if (name === "primary") {
-    return env.DATA;
-  }
-  if (name === "near") {
-    return env[NEAR[request.cf?.continent]] ?? env.DATA;
-  }
-  const copy = name.slice("copy:".length);
-  const bound = copy === "primary" ? env.DATA : env[`DATA_${copy.toUpperCase()}`];
+function bucket(env, name) {
+  const bound = name === "primary" ? env.DATA : env[`DATA_${name.toUpperCase()}`];
   if (bound === undefined) {
-    throw new Error(`there is no copy named ${copy}`);
+    throw new Error(`there is no copy named ${name}`);
   }
   return bound;
 }
 
-async function perform(env, request, read) {
+async function perform(env, read) {
   if (read.kind === "limit") {
     const { success } = await env.LIMIT.limit({ key: `${read.catalog}:${read.address}` });
     return new Uint8Array([success ? 1 : 0]);
   }
   const range = read.range && { offset: read.range[0], length: read.range[1] };
-  const object = await bucket(env, request, read.bucket).get(read.key, range ? { range } : {});
+  const object = await bucket(env, read.bucket).get(read.key, range ? { range } : {});
   if (object === null) {
     throw new Error(`the object ${read.key} is missing`);
   }
@@ -119,6 +112,7 @@ async function answer(env, request) {
         path: url.pathname,
         query: url.search.slice(1),
         address,
+        near: NEAR[request.cf?.continent] ?? null,
         check: request.headers.get("x-bae-mirror-check"),
         now_ms: Date.now(),
       }),
@@ -134,7 +128,7 @@ async function answer(env, request) {
     for (const read of reads) {
       reading.set(
         read.id,
-        perform(env, request, read).then(
+        perform(env, read).then(
           (bytes) => ({ id: read.id, succeeded: 1, bytes }),
           (error) => ({ id: read.id, succeeded: 0, bytes: encoder.encode(String(error)) }),
         ),

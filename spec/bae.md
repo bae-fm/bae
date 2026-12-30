@@ -11419,12 +11419,21 @@ limit, a MusicBrainz request gets a 503 with `X-RateLimit-Zone: per-ip` and
 Cloudflare's logs of the Worker off. Of each failure of its own it keeps the
 failure's text, without the address or the request.
 
+**Copies.** The data is in eastern North America, with each catalog's pointer to
+its current version, and a copy is in western Europe and one in Asia. A request
+from Europe or Africa reads the European copy, one from Asia or Oceania the
+Asian copy, and any other the first. A catalog's pointer names the copies that
+have its version, and a request reads the data in North America while the
+pointer doesn't name the request's copy.
+
 **Updates.** A job updates MusicBrainz's data from each new full export, twice a
 week, and Discogs' from each monthly dump. The job checks the dump's checksums,
 builds the files, fails when one has an annotation or a list of covers, uploads
-them as a new version, looks up known releases in the version through the
-service, and then switches the service to the version with one write. Each
-catalog switches on its own. A request reads one version from its start to its
+them to each copy as a new version, looks up known releases in each copy of the
+version through the service, and then switches the service to the version with
+one write. A run builds the newest dump again when the pointer doesn't name each
+copy, and otherwise only when a newer dump is published. Each catalog switches on
+its own. A request reads one version from its start to its
 end. A failed update leaves the service on the version it has, removes what the
 job uploaded and its local files, and adds an issue that says what failed. When
 the write that switches fails, the job reads which version the service is on

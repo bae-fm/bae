@@ -109,6 +109,44 @@ async fn the_dump_the_service_is_on_is_not_built_again() {
     assert_eq!(test.objects(), before);
 }
 
+/// The buckets a request from near the European copy reads, the first read being
+/// the pointer's.
+async fn buckets_read_from_europe(objects: &common::Objects) -> Vec<String> {
+    let test = Test::over(objects).await;
+    *test.cloud.near.lock().unwrap() = Some("weur");
+    assert_eq!(title_and_artist(&test).await, both("First"));
+    let read_from = test.cloud.read_from.lock().unwrap().clone();
+    read_from
+}
+
+#[tokio::test]
+async fn a_request_reads_the_pointer_from_the_primary_and_the_data_from_the_near_copy() {
+    let published = Test::start().await;
+    published.publish_musicbrainz(&edition("First")).await;
+
+    let read_from = buckets_read_from_europe(&published.objects()).await;
+
+    assert_eq!(read_from[0], PRIMARY);
+    assert!(read_from[1..].iter().all(|bucket| bucket == COPY), "{read_from:?}");
+}
+
+#[tokio::test]
+async fn a_copy_that_was_added_is_read_once_the_next_run_has_filled_it() {
+    let mut test = Test::start().await;
+    let added = test.config.copies.pop().unwrap();
+    test.publish_musicbrainz(&edition("First")).await;
+    test.config.copies.push(added);
+    let read_from = buckets_read_from_europe(&test.objects()).await;
+    assert!(read_from.iter().all(|bucket| bucket == PRIMARY), "{read_from:?}");
+
+    test.cloud.time.advance(Duration::from_secs(1));
+    let outcome = test.update(CatalogName::MusicBrainz).await.unwrap();
+
+    assert!(matches!(outcome, Outcome::Switched(_)));
+    let read_from = buckets_read_from_europe(&test.objects()).await;
+    assert!(read_from[1..].iter().all(|bucket| bucket == COPY), "{read_from:?}");
+}
+
 #[tokio::test]
 async fn each_failed_update_leaves_the_service_as_it_was_and_is_reported() {
     let mut test = with_a_newer_dump().await;

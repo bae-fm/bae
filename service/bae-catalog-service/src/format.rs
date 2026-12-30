@@ -115,6 +115,8 @@ pub struct Manifest {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Current {
     pub version: String,
+    /// The names of the copies of the data that have the version.
+    pub copies: Vec<String>,
     /// When the job switched to the version, in seconds since 1970.
     pub switched: u64,
 }

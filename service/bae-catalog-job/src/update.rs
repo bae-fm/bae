@@ -224,6 +224,11 @@ impl Job<'_> {
             .ok_or_else(|| UpdateError::Settings("the settings name no copy".to_string()))
     }
 
+    /// The names of the copies each version is uploaded to.
+    fn copy_names(&self) -> Vec<String> {
+        self.config.copies.iter().map(|copy| copy.name.clone()).collect()
+    }
+
     async fn current(&self) -> Result<Option<Current>, UpdateError> {
         let key = format::current_key(self.catalog);
         let bytes = self.buckets.get(&self.primary()?.bucket, &key).await?;
@@ -300,7 +305,9 @@ impl Job<'_> {
         // dump built again is a version of its own.
         let built_from = format!("{}-at-", dump.id);
         if let Some(current) = self.current().await? {
-            if current.version.starts_with(&built_from) {
+            // A copy the version lacks, as one the service was just given,
+            // is filled by building the dump again.
+            if current.version.starts_with(&built_from) && current.copies == self.copy_names() {
                 files::remove(&self.work)?;
                 return Ok(Outcome::UpToDate);
             }
@@ -330,7 +337,11 @@ impl Job<'_> {
     /// it all the same, as one whose answer is lost does, so the pointer then
     /// says which version the service is on.
     async fn switch(&self, version: &str, stage: &mut Stage) -> Result<(), UpdateError> {
-        let current = Current { version: version.to_string(), switched: self.now()? };
+        let current = Current {
+            version: version.to_string(),
+            copies: self.copy_names(),
+            switched: self.now()?,
+        };
         let pointer = serde_json::to_vec(&current).map_err(BuildError::Json)?;
         let key = format::current_key(self.catalog);
         let written = self.buckets.put(&self.primary()?.bucket, &key, pointer).await;

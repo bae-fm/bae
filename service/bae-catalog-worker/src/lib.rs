@@ -129,8 +129,7 @@ impl Host for WorkerHost {
     fn read(&self, read: Read) -> impl Future<Output = Result<Vec<u8>, ReadError>> + Send {
         let bucket = match read.bucket {
             Bucket::Primary => "primary".to_string(),
-            Bucket::Near => "near".to_string(),
-            Bucket::Named(copy) => format!("copy:{copy}"),
+            Bucket::Named(copy) => copy,
         };
         self.ask(What::Object { bucket, key: read.key, range: read.range })
     }
@@ -157,6 +156,7 @@ struct Asked {
     path: String,
     query: String,
     address: String,
+    near: Option<String>,
     check: Option<String>,
     now_ms: u64,
 }
@@ -240,6 +240,7 @@ pub extern "C" fn bae_start() -> u32 {
             path: &asked.path,
             query: &asked.query,
             address: &asked.address,
+            near: asked.near.as_deref(),
             check: asked.check.as_deref(),
         };
         SERVICE.handle(&host, request).await

@@ -7,7 +7,11 @@
   "routes": [{ "pattern": "mirror.bae.fm", "custom_domain": true }],
   "limits": { "cpu_ms": 2000 },
   "observability": { "enabled": false },
-  "r2_buckets": [{ "binding": "DATA", "bucket_name": "bae-mirror" }],
+  "r2_buckets": [
+    { "binding": "DATA", "bucket_name": "bae-mirror" },
+    { "binding": "DATA_WEUR", "bucket_name": "bae-mirror-weur" },
+    { "binding": "DATA_APAC", "bucket_name": "bae-mirror-apac" }
+  ],
   "analytics_engine_datasets": [{ "binding": "FAULTS", "dataset": "bae_mirror_faults" }],
   "ratelimits": [
     { "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 1000, "period": 10 } }
