@@ -2836,6 +2836,16 @@ reason = "The Mac's queue is two tables, and the Windows and Linux app shows one
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeTests/PlaybackPanesTests/UiStoreTests.swift::aFailedCreateLetsTheNextStart",
+    "apps/bae-macos/bae/TestModules/baeTests/PlaybackPanesTests/UiStoreTests.swift::aFailedSaveLetsTheNextStart",
+    "apps/bae-macos/bae/TestModules/baeTests/PlaybackPanesTests/UiStoreTests.swift::aGoneSheetStartsNoWrite",
+    "apps/bae-macos/bae/TestModules/baeTests/PlaybackPanesTests/UiStoreTests.swift::oneCreateRunsAtATime",
+    "apps/bae-macos/bae/TestModules/baeTests/PlaybackPanesTests/UiStoreTests.swift::oneSaveRunsAtATime",
+]
+reason = "On Windows and Linux the view of a playlist sheet keeps whether its write runs and why it failed, and `UiStore` keeps the request that opens the sheet."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeTests/SettingsWindowTests/AlbumDetailWriteTests.swift::cancelledWriteIsABug",
 ]
 reason = "Swift code throws errors of its own and cancels a task by throwing, and a dropped GPUI task ends with no error."

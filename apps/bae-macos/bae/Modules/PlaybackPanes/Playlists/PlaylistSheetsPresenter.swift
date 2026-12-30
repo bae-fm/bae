@@ -4,9 +4,6 @@ import BaeKitServices
 import BaeKitStore
 import MacServices
 import SwiftUI
-import os.log
-
-private let logger = Logger.bae("PlaylistSheets")
 
 extension View {
     /// Show the New playlist and Edit playlist sheets over this view while
@@ -33,10 +30,6 @@ private struct PlaylistSheetsPresenter: ViewModifier {
     /// The creation Create started, which Cancel and Escape stop.
     @State
     private var creating = CancellableTaskSlot()
-    /// How many times Create was pressed in each New playlist sheet, so that
-    /// a creation knows that a newer one from its sheet replaced it.
-    @State
-    private var presses: [NewPlaylistSheetState.ID: Int] = [:]
 
     func body(content: Content) -> some View {
         content
@@ -49,9 +42,9 @@ private struct PlaylistSheetsPresenter: ViewModifier {
                 )
             ) { sheet in
                 MacPlaylistsNewPlaylist(
-                    // While the sheet closes, it shows the error it had before
+                    // While the sheet closes, it shows what it had before
                     // `newPlaylistSheet` became nil.
-                    error: (uiStore.newPlaylistSheet ?? sheet).error,
+                    write: (uiStore.newPlaylistSheet ?? sheet).write,
                     onCancel: { cancelNewPlaylist() },
                     onCreate: { create(sheet, name: $0, sharing: $1) }
                 )
@@ -63,7 +56,7 @@ private struct PlaylistSheetsPresenter: ViewModifier {
                 )
             ) { sheet in
                 MacPlaylistsEdit(
-                    // While the sheet closes, it shows the error it had before
+                    // While the sheet closes, it shows what it had before
                     // `editPlaylistSheet` became nil.
                     state: uiStore.editPlaylistSheet ?? sheet,
                     onCancel: { uiStore.editPlaylistSheet = nil },
@@ -90,8 +83,9 @@ private struct PlaylistSheetsPresenter: ViewModifier {
         let library = library
         let uiStore = uiStore
         let picked = sheet.picked
-        presses[sheet.id, default: 0] += 1
-        let press = presses[sheet.id]
+        guard
+            uiStore.startPlaylistWrite(of: sheet.id, in: \.newPlaylistSheet)
+        else { return }
         creating.replace(counting: library.unanswered) {
             do {
                 let playlistId = try await library.playlistWrites
@@ -108,11 +102,6 @@ private struct PlaylistSheetsPresenter: ViewModifier {
                 uiStore.newPlaylistSheet = nil
             }
             catch {
-                // A newer Create from this sheet says how the creation ends.
-                guard presses[sheet.id] == press else {
-                    logger.failure("A replaced playlist creation failed", error)
-                    return
-                }
                 uiStore.showNewPlaylistFailure(error, of: sheet.id)
             }
         }
@@ -127,6 +116,9 @@ private struct PlaylistSheetsPresenter: ViewModifier {
     ) {
         let library = library
         let uiStore = uiStore
+        guard
+            uiStore.startPlaylistWrite(of: sheet.id, in: \.editPlaylistSheet)
+        else { return }
         UnansweredCommand.task(counting: commandCount) {
             do {
                 try await library.playlistWrites.edit(

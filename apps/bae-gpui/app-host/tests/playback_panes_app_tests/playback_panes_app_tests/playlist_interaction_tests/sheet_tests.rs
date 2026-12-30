@@ -2,6 +2,38 @@
 
 use super::*;
 
+/// The list with *New playlist* open and `Evening` typed as its name.
+async fn naming(change: impl FnOnce(&mut FakeLibrary)) -> Stage {
+    let mut stage = Stage::list_over(change).await;
+    stage.click(WorkBudget::discrete("New playlist…"), "new-playlist");
+    stage.type_words("Evening");
+    stage
+}
+
+/// The page of the person's own playlist, with its *Edit playlist* sheet open and a new name
+/// typed.
+async fn renaming(change: impl FnOnce(&mut FakeLibrary)) -> Stage {
+    let mut stage = Stage::page_over(OWN, change).await;
+    stage.click(WorkBudget::discrete("Playlist options"), "playlist-options");
+    stage.click(playlist_edit("Edit playlist…"), "menu-line-1");
+    stage.type_words("Renamed");
+    stage
+}
+
+/// Whether the open sheet's button `name` is on.
+fn is_on(stage: &mut Stage, name: &str) -> bool {
+    let painted = stage.window.input.painted_semantics();
+    let button = painted.iter().find(|(semantics, _)| {
+        semantics.role == Role::Button && semantics.label.as_deref() == Some(name)
+    });
+    button.unwrap_or_else(|| panic!("{name} is drawn")).0.enabled
+}
+
+/// Whether the open sheet shows a failed write, which offers its details.
+fn says_why(stage: &mut Stage) -> bool {
+    stage.words().iter().any(|words| words == "Details")
+}
+
 #[gpui::test]
 async fn a_blank_name_creates_nothing(_cx: &mut TestAppContext) {
     let mut stage = Stage::list().await;
@@ -91,5 +123,81 @@ async fn escape_closes_the_sheet_a_menu_opened_while_save_runs(_cx: &mut TestApp
     assert_eq!(stage.calls("edit").len(), 1);
     stage.window.app.host.line.release("edit");
     stage.settle();
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_second_create_while_the_first_runs_writes_nothing(_cx: &mut TestAppContext) {
+    let mut stage = naming(|_| {}).await;
+    let line = stage.window.app.host.line.clone();
+    line.hold("create_of_picked");
+    stage.confirm(playlist_command("Create"));
+    stage.window.input("Press Enter", |window| window.visual.simulate_keystrokes("enter"));
+    stage.click(WorkBudget::discrete("Create"), "playlist-sheet-confirm");
+    assert_eq!(stage.calls("create_of_picked").len(), 1);
+    assert!(!is_on(&mut stage, "Create"));
+    assert!(is_on(&mut stage, "Cancel"));
+    line.release("create_of_picked");
+    stage.settle();
+    assert!(!stage.shows("sheet"), "{:?}", stage.words());
+    assert_eq!(stage.calls("create_of_picked").len(), 1);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn create_comes_back_after_a_failure_and_clears_the_error(_cx: &mut TestAppContext) {
+    let mut stage = naming(|library| library.playlist_create = Some(Err(busy()))).await;
+    stage.confirm(playlist_command("Create"));
+    assert!(says_why(&mut stage), "{:?}", stage.words());
+    assert!(is_on(&mut stage, "Create"));
+
+    let line = stage.window.app.host.line.clone();
+    line.hold("create_of_picked");
+    stage.confirm(playlist_command("Create"));
+    assert_eq!(stage.calls("create_of_picked").len(), 2);
+    assert!(!says_why(&mut stage), "{:?}", stage.words());
+    assert!(!is_on(&mut stage, "Create"));
+    line.release("create_of_picked");
+    stage.settle();
+    assert!(says_why(&mut stage), "{:?}", stage.words());
+    assert!(is_on(&mut stage, "Create"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_second_save_while_the_first_runs_writes_nothing(_cx: &mut TestAppContext) {
+    let mut stage = renaming(|_| {}).await;
+    let line = stage.window.app.host.line.clone();
+    line.hold("edit");
+    stage.confirm(playlist_command("Save"));
+    stage.window.input("Press Enter", |window| window.visual.simulate_keystrokes("enter"));
+    stage.click(WorkBudget::discrete("Save"), "playlist-sheet-confirm");
+    assert_eq!(stage.calls("edit").len(), 1);
+    assert!(!is_on(&mut stage, "Save"));
+    assert!(is_on(&mut stage, "Cancel"));
+    line.release("edit");
+    stage.settle();
+    assert!(!stage.shows("sheet"), "{:?}", stage.words());
+    assert_eq!(stage.calls("edit").len(), 1);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn save_comes_back_after_a_failure_and_clears_the_error(_cx: &mut TestAppContext) {
+    let mut stage = renaming(|library| library.playlist_write = Some(Err(busy()))).await;
+    stage.confirm(playlist_command("Save"));
+    assert!(says_why(&mut stage), "{:?}", stage.words());
+    assert!(is_on(&mut stage, "Save"));
+
+    let line = stage.window.app.host.line.clone();
+    line.hold("edit");
+    stage.confirm(playlist_command("Save"));
+    assert_eq!(stage.calls("edit").len(), 2);
+    assert!(!says_why(&mut stage), "{:?}", stage.words());
+    assert!(!is_on(&mut stage, "Save"));
+    line.release("edit");
+    stage.settle();
+    assert!(says_why(&mut stage), "{:?}", stage.words());
+    assert!(is_on(&mut stage, "Save"));
     stage.finish();
 }

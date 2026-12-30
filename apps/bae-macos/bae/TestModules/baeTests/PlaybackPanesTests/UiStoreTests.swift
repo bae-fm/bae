@@ -308,6 +308,114 @@ struct UiStoreNewPlaylistSheetTests {
             store.newPlaylistSheet?.picked.trackIds == ["track-a", "track-b"]
         )
     }
+
+    private static func openedSheet(
+        in store: UiStore
+    ) -> NewPlaylistSheetState {
+        let sheet = NewPlaylistSheetState(
+            picked: DraggedTracks(list: .release, trackIds: [])
+        )
+        store.presentNewPlaylist(sheet)
+        return sheet
+    }
+
+    @Test("a create starts no second one while it runs")
+    func oneCreateRunsAtATime() {
+        let store = UiStore()
+        let sheet = Self.openedSheet(in: store)
+
+        #expect(store.startPlaylistWrite(of: sheet.id, in: \.newPlaylistSheet))
+        #expect(!store.startPlaylistWrite(of: sheet.id, in: \.newPlaylistSheet))
+        #expect(store.newPlaylistSheet?.write.isRunning == true)
+    }
+
+    @Test("a failed create lets the next one start, which drops its error")
+    @MainActor
+    func aFailedCreateLetsTheNextStart() {
+        let store = UiStore()
+        let sheet = Self.openedSheet(in: store)
+        #expect(store.startPlaylistWrite(of: sheet.id, in: \.newPlaylistSheet))
+
+        store.showNewPlaylistFailure(CocoaError(.fileNoSuchFile), of: sheet.id)
+        #expect(store.newPlaylistSheet?.write.isRunning == false)
+        #expect(store.newPlaylistSheet?.write.error != nil)
+
+        #expect(store.startPlaylistWrite(of: sheet.id, in: \.newPlaylistSheet))
+        #expect(store.newPlaylistSheet?.write.error == nil)
+    }
+
+    @Test("a sheet that is gone starts no create")
+    func aGoneSheetStartsNoWrite() {
+        let store = UiStore()
+        let gone = Self.openedSheet(in: store)
+        store.newPlaylistSheet = nil
+        #expect(!store.startPlaylistWrite(of: gone.id, in: \.newPlaylistSheet))
+
+        _ = Self.openedSheet(in: store)
+        #expect(!store.startPlaylistWrite(of: gone.id, in: \.newPlaylistSheet))
+        #expect(store.newPlaylistSheet?.write.isRunning == false)
+    }
+}
+
+@Suite("UiStore edit playlist sheet")
+struct UiStoreEditPlaylistSheetTests {
+    private static func openedSheet(
+        in store: UiStore
+    ) -> EditPlaylistSheetState {
+        let sheet = EditPlaylistSheetState(
+            BridgePlaylistSummary(
+                card: BridgePlaylistCard(
+                    id: "playlist-a",
+                    name: "Playlist Name",
+                    sharing: .private,
+                    trackCount: BridgeCountLabel(
+                        key: "core.library.track_count",
+                        count: 0
+                    ),
+                    cover: .single(cover: nil)
+                ),
+                owner: BridgeMemberRef(
+                    member: "member-a",
+                    name: "Person Name",
+                    initials: "PN",
+                    avatarVersion: nil
+                ),
+                yours: true,
+                headerSharing: .private,
+                totalDuration: nil
+            )
+        )
+        store.openPlaylist("playlist-a")
+        store.presentEditPlaylist(sheet)
+        return sheet
+    }
+
+    @Test("a save starts no second one while it runs")
+    func oneSaveRunsAtATime() {
+        let store = UiStore()
+        let sheet = Self.openedSheet(in: store)
+
+        #expect(store.startPlaylistWrite(of: sheet.id, in: \.editPlaylistSheet))
+        #expect(
+            !store.startPlaylistWrite(of: sheet.id, in: \.editPlaylistSheet)
+        )
+        #expect(store.editPlaylistSheet?.write.isRunning == true)
+    }
+
+    @Test("a failed save lets the next one start, which drops its error")
+    @MainActor
+    func aFailedSaveLetsTheNextStart() {
+        let store = UiStore()
+        let sheet = Self.openedSheet(in: store)
+        #expect(store.startPlaylistWrite(of: sheet.id, in: \.editPlaylistSheet))
+
+        store.showEditPlaylistFailure(CocoaError(.fileNoSuchFile), of: sheet.id)
+        #expect(store.editPlaylistSheet?.write.isRunning == false)
+        #expect(store.editPlaylistSheet?.write.error != nil)
+
+        #expect(store.startPlaylistWrite(of: sheet.id, in: \.editPlaylistSheet))
+        #expect(store.editPlaylistSheet?.write.error == nil)
+    }
 }
 
 @Suite("UiStore side pane")

@@ -308,7 +308,13 @@ impl Stage {
 
     /// The same window with the page of the playlist whose row is `row` open.
     pub(super) async fn page(row: &'static str) -> Self {
-        let mut stage = Self::list().await;
+        Self::page_over(row, |_| {}).await
+    }
+
+    /// The page of the playlist whose row is `row`, over the household's library as `change`
+    /// leaves it.
+    async fn page_over(row: &'static str, change: impl FnOnce(&mut FakeLibrary)) -> Self {
+        let mut stage = Self::list_over(change).await;
         stage.click(playlist_open("Open a playlist"), row);
         stage
     }

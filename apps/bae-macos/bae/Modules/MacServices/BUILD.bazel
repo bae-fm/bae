@@ -69,6 +69,7 @@ bae_swift_library(
         "Outputs.swift",
         "Picked.swift",
         "PickedTracks.swift",
+        "PlaylistSheetWrite.swift",
         "PresentedLightbox.swift",
         "Pressing.swift",
         "PreviewData.swift",

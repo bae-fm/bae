@@ -220,6 +220,25 @@ public class UiStore: @unchecked Sendable {
         editPlaylistSheet = sheet
     }
 
+    /// Start the write of the playlist sheet `sheetId`, which is at `sheet`,
+    /// and drop the error of its last one. `false` when that sheet is gone or
+    /// its write runs already, and the caller then starts none.
+    public func startPlaylistWrite<Sheet: PlaylistSheet>(
+        of sheetId: UUID,
+        in sheet: ReferenceWritableKeyPath<UiStore, Sheet?>
+    ) -> Bool {
+        guard let state = self[keyPath: sheet], state.id == sheetId,
+            !state.write.isRunning
+        else {
+            logger.debug(
+                "Playlist sheet \(sheetId) is gone or writes; starting no write"
+            )
+            return false
+        }
+        self[keyPath: sheet]?.write = .writing
+        return true
+    }
+
     /// Show `error`, why the creation from the New playlist sheet `sheetId`
     /// failed, in that sheet while it is up, and in an alert once it is gone.
     @MainActor
@@ -254,7 +273,7 @@ public class UiStore: @unchecked Sendable {
         in sheet: ReferenceWritableKeyPath<UiStore, Sheet?>
     ) {
         if self[keyPath: sheet]?.id == sheetId {
-            self[keyPath: sheet]?.error = DisplayError(error)
+            self[keyPath: sheet]?.write = .editing(error: DisplayError(error))
         }
         else {
             showError(error)
@@ -459,9 +478,9 @@ public class UiStore: @unchecked Sendable {
 
 // MARK: - Playlist sheets
 
-/// A playlist sheet's state, which says why the sheet's write failed.
-private protocol PlaylistSheet: Identifiable where ID == UUID {
-    var error: DisplayError? { get set }
+/// A playlist sheet's state, which says where the sheet's write is.
+public protocol PlaylistSheet: Identifiable where ID == UUID {
+    var write: PlaylistSheetWrite { get set }
 }
 
 extension NewPlaylistSheetState: PlaylistSheet {}

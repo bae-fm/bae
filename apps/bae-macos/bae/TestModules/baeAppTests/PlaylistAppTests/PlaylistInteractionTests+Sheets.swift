@@ -4,6 +4,7 @@ import FakeCore
 import Testing
 
 @testable import MacServices
+@testable import ShotsHarness
 @testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -136,7 +137,7 @@ extension PlaylistInteractionTests {
                 }
                 #expect(uiStore.lastError == DisplayError(refusal))
                 #expect(uiStore.newPlaylistSheet != nil)
-                #expect(uiStore.newPlaylistSheet?.error == nil)
+                #expect(uiStore.newPlaylistSheet?.write.error == nil)
                 uiStore.newPlaylistSheet = nil
                 try await run.settled("the alert to show") {
                     run.questionPanel.map {
@@ -166,6 +167,143 @@ extension PlaylistInteractionTests {
                 try await run.settled()
             }
         }
+    }
+
+    @Test("A second Create while the first runs writes nothing")
+    func aSecondCreateWhileTheFirstRunsWritesNothing() async throws {
+        try await Fixture.openPlaylists { run, line in
+            try await run.withKeyFocus {
+                let sheet = try await Self.holdCreate(
+                    "Evening",
+                    on: line,
+                    in: run
+                )
+                try await run.settled()
+                try run.press(try Self.button("Create", in: sheet))
+                try HostedInput.queuedPress(.return, in: sheet)
+                try await run.settled()
+                #expect(run.calls("createPlaylistOfPicked").count == 1)
+                #expect(try !Self.button("Create", in: sheet).node.enabled)
+                #expect(try Self.button("Cancel", in: sheet).node.enabled)
+                #expect(line.handOnHeld(call: "createPlaylistOfPicked"))
+                try await run.settled("the sheet to close") {
+                    run.window.attachedSheet == nil
+                }
+                #expect(run.calls("createPlaylistOfPicked").count == 1)
+            }
+        }
+    }
+
+    @Test("Create comes back after a failure, and the next press clears it")
+    func createComesBackAfterAFailureAndClearsTheError() async throws {
+        let playlists = FakePlaylistState.household()
+        let refusal = BridgeError.Diagnostic(
+            category: .config,
+            detail: "Test refusal"
+        )
+        playlists.refuse(.create, with: refusal)
+        try await Fixture.openPlaylists(playlists) { run, line in
+            try await run.withKeyFocus {
+                let sheet = try await Self.nameNewPlaylist("Evening", in: run)
+                let reason = try #require(DisplayError(refusal)).line
+                let saysWhy: @MainActor @Sendable () throws -> Bool = {
+                    try run.layerWords(in: sheet)
+                        .contains { $0.contains(reason) }
+                }
+                try run.press(
+                    try await run.layerControl(named: "Create", "Create")
+                )
+                try await run.settled("the sheet to say why", saysWhy)
+                #expect(try Self.button("Create", in: sheet).node.enabled)
+
+                line.hold(call: "createPlaylistOfPicked")
+                try run.press(try Self.button("Create", in: sheet))
+                try await run.settled("core to receive the second create") {
+                    run.calls("createPlaylistOfPicked").count == 2
+                }
+                try await run.settled("the sheet to drop the error") {
+                    try !saysWhy()
+                }
+                #expect(try !Self.button("Create", in: sheet).node.enabled)
+                #expect(line.handOnHeld(call: "createPlaylistOfPicked"))
+                try await run.settled("the sheet to say why again", saysWhy)
+                #expect(try Self.button("Create", in: sheet).node.enabled)
+            }
+        }
+    }
+
+    @Test("A second Save while the first runs writes nothing")
+    func aSecondSaveWhileTheFirstRunsWritesNothing() async throws {
+        try await Fixture.openPlaylistPage { run, line in
+            try await run.withKeyFocus {
+                let sheet = try await Self.openEditor(in: run)
+                try await Self.holdSave(on: line, in: run)
+                try await run.settled()
+                try run.press(try Self.button("Save", in: sheet))
+                try HostedInput.queuedPress(.return, in: sheet)
+                try await run.settled()
+                #expect(run.calls("editPlaylist").count == 1)
+                #expect(try !Self.button("Save", in: sheet).node.enabled)
+                #expect(try Self.button("Cancel", in: sheet).node.enabled)
+                #expect(line.handOnHeld(call: "editPlaylist"))
+                try await run.settled("the sheet to close") {
+                    run.window.attachedSheet == nil
+                }
+                #expect(run.calls("editPlaylist").count == 1)
+            }
+        }
+    }
+
+    @Test("Save comes back after a failure, and the next press clears it")
+    func saveComesBackAfterAFailureAndClearsTheError() async throws {
+        let playlists = FakePlaylistState.household()
+        let refusal = BridgeError.Diagnostic(
+            category: .config,
+            detail: "Test refusal"
+        )
+        playlists.refuse(.edit, with: refusal)
+        try await Fixture.openPlaylistPage(of: playlists) { run, line in
+            try await run.withKeyFocus {
+                let sheet = try await Self.openEditor(in: run)
+                let reason = try #require(DisplayError(refusal)).line
+                let saysWhy: @MainActor @Sendable () throws -> Bool = {
+                    try run.layerWords(in: sheet)
+                        .contains { $0.contains(reason) }
+                }
+                try run.press(
+                    try await run.layerControl(named: "Save", "Save")
+                )
+                try await run.settled("the sheet to say why", saysWhy)
+                #expect(try Self.button("Save", in: sheet).node.enabled)
+
+                line.hold(call: "editPlaylist")
+                try run.press(try Self.button("Save", in: sheet))
+                try await run.settled("core to receive the second edit") {
+                    run.calls("editPlaylist").count == 2
+                }
+                try await run.settled("the sheet to drop the error") {
+                    try !saysWhy()
+                }
+                #expect(try !Self.button("Save", in: sheet).node.enabled)
+                #expect(line.handOnHeld(call: "editPlaylist"))
+                try await run.settled("the sheet to say why again", saysWhy)
+                #expect(try Self.button("Save", in: sheet).node.enabled)
+            }
+        }
+    }
+
+    /// The button of `sheet` named `name`, whether it is on or off.
+    private static func button(_ name: String, in sheet: NSWindow) throws
+        -> LayerControl
+    {
+        let node = try #require(
+            try AccessibilityTree.layerNodes(in: sheet)
+                .first {
+                    $0.role == GridWindow.Role.button.rawValue
+                        && $0.names.contains(name)
+                }
+        )
+        return LayerControl(window: sheet, node: node)
     }
 
     /// Opens New playlist… over the list, types `name` in its field, and

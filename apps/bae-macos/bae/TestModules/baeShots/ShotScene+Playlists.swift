@@ -135,7 +135,7 @@ extension ShotScene {
                     MacPlaylistsNewPlaylist(
                         name: "Sunday morning",
                         sharing: sharing,
-                        error: nil,
+                        write: .editing(error: nil),
                         onCancel: {},
                         onCreate: { _, _ in }
                     ),

@@ -1,16 +1,17 @@
 import BaeKit
 import BaeKitViews
 import MacComponents
+import MacServices
 import SwiftUI
 
 /// Modal for making a playlist. It holds the name typed and who sees the
 /// playlist, Only me at first; the caller makes the playlist from them and
-/// passes the error from a failed create.
+/// passes where that create is.
 struct MacPlaylistsNewPlaylist: View {
     @CountsBody(MacPlaylistsNewPlaylist.self)
     private var countsBody
 
-    let error: DisplayError?
+    let write: PlaylistSheetWrite
     let onCancel: () -> Void
     let onCreate: (_ name: String, _ sharing: BridgeSharing) -> Void
 
@@ -22,13 +23,13 @@ struct MacPlaylistsNewPlaylist: View {
     init(
         name: String = "",
         sharing: BridgeSharing = .private,
-        error: DisplayError?,
+        write: PlaylistSheetWrite,
         onCancel: @escaping () -> Void,
         onCreate: @escaping (_ name: String, _ sharing: BridgeSharing) -> Void
     ) {
         _name = State(initialValue: name)
         _sharing = State(initialValue: sharing)
-        self.error = error
+        self.write = write
         self.onCancel = onCancel
         self.onCreate = onCreate
     }
@@ -40,7 +41,7 @@ struct MacPlaylistsNewPlaylist: View {
                 spacing: ThemeSpace.related + ThemeSpace.line
             ) {
                 PlaylistFields(name: $name, sharing: $sharing)
-                if let error {
+                if let error = write.error {
                     MacNotice(error: error)
                 }
             }
@@ -50,7 +51,9 @@ struct MacPlaylistsNewPlaylist: View {
                     .keyboardShortcut(.cancelAction)
                 MacButton("Create", kind: .primary) { onCreate(name, sharing) }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(enteredNameIsBlank(text: name))
+                    .disabled(
+                        write.isRunning || enteredNameIsBlank(text: name)
+                    )
             }
         }
         .countsLayout(countsBody)

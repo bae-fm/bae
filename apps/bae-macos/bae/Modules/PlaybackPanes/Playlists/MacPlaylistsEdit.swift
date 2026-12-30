@@ -6,7 +6,7 @@ import SwiftUI
 
 /// A sheet that changes a playlist's name and who sees it. It holds the
 /// name and sharing as the person changes them; the caller saves them and
-/// passes the error from a failed save in `state`.
+/// passes where that save is in `state`.
 struct MacPlaylistsEdit: View {
     @CountsBody(MacPlaylistsEdit.self)
     private var countsBody
@@ -39,7 +39,7 @@ struct MacPlaylistsEdit: View {
                 spacing: ThemeSpace.related + ThemeSpace.line
             ) {
                 PlaylistFields(name: $name, sharing: $sharing)
-                if let error = state.error {
+                if let error = state.write.error {
                     MacNotice(error: error)
                 }
             }
@@ -49,7 +49,10 @@ struct MacPlaylistsEdit: View {
                     .keyboardShortcut(.cancelAction)
                 MacButton("Save", kind: .primary) { onSave(name, sharing) }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(enteredNameIsBlank(text: name))
+                    .disabled(
+                        state.write.isRunning
+                            || enteredNameIsBlank(text: name)
+                    )
             }
         }
         .countsLayout(countsBody)
