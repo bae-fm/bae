@@ -17,6 +17,10 @@ CREATE TABLE IF NOT EXISTS import_candidate_pick_cover (
     -- once the fetch ends, and whether the person retried a failed fetch.
     import_asked  INTEGER CHECK (import_asked IN (0, 1)),
     retried       INTEGER CHECK (retried IN (0, 1)),
+    -- Whether the answer that picked the pressing is still to be checked
+    -- against the folder's pictures, which the fetch starts no automatic
+    -- import after. A decision that ends the check leaves it set.
+    unchecked     INTEGER NOT NULL CHECK (unchecked IN (0, 1)),
     -- How the fetch failed: the error chain and its category.
     error         TEXT,
     category      TEXT,

@@ -258,6 +258,7 @@ async fn store_settled_text(handle: &ImportServiceHandle, hash: &str, printed: &
                 },
                 pick: None,
                 releases: Vec::new(),
+                pictures: crate::tables::AnswerPictures::Read,
             },
             &coven::UuidIds,
         )

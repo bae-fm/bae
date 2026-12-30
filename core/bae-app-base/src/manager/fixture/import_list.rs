@@ -251,6 +251,7 @@ impl LibraryManager {
                     },
                     pick: None,
                     releases: Vec::new(),
+                    pictures: bae_import::tables::AnswerPictures::Read,
                 },
                 self.ids.as_ref(),
             )

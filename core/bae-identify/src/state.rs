@@ -97,6 +97,12 @@ impl IdentifyState {
         }
     }
 
+    /// Whether the folder has pictures this run has not read: its clues lack
+    /// them, and its answer is to be checked against them.
+    pub fn pictures_unread(&self) -> bool {
+        self.context().is_some_and(|context| context.artwork == ArtworkScan::Unread)
+    }
+
     /// The audio this state read its offered releases against; `None` for
     /// `Idle` and before the audio is measured.
     pub fn read_audio(&self) -> Option<bae_catalogs::reading::ReadAudio> {

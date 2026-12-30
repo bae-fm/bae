@@ -10,7 +10,7 @@ use bae_diagnostics::kind_only_error;
 /// draft read from nowhere — typed in, or cleared — and it is still theirs.
 /// Which author a draft can have depends on where it was read from; see
 /// [`MetadataAuthor::check_provenance`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum MetadataAuthor {
     /// The blank draft discovery creates when it has no tags to read.
     Nobody,

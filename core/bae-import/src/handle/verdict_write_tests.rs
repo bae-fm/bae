@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::identification::tests::*;
-use crate::tables::NewImportCandidateVerdict;
+use crate::tables::{AnswerPictures, NewImportCandidateVerdict};
 use crate::IdentifyRunId;
 use bae_catalogs::search::{MetadataResult, SourceTracks};
 use bae_catalogs::test_releases::{mb_release_json, mb_search_json};
@@ -148,6 +148,7 @@ impl Fixture {
                         }
                     }),
                     releases: Vec::new(),
+                    pictures: AnswerPictures::Read,
                 },
             )
             .await
@@ -199,6 +200,7 @@ async fn a_verdict_is_refused_for_a_claimed_candidate() {
         signals: settled_signals(),
         pick: None,
         releases: Vec::new(),
+        pictures: AnswerPictures::Read,
     };
 
     assert!(
@@ -252,6 +254,7 @@ async fn a_verdict_write_ends_its_own_save_when_its_caller_is_torn_down() {
         signals: settled_signals(),
         pick: None,
         releases: Vec::new(),
+        pictures: AnswerPictures::Read,
     };
 
     // The run's terminal state is what puts the key on a pending save.

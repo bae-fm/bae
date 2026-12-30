@@ -832,6 +832,7 @@ pub(super) async fn store_not_found(handle: &ImportServiceHandle, hash: &str) {
                 },
                 pick: None,
                 releases: Vec::new(),
+                pictures: crate::tables::AnswerPictures::Read,
             },
             &coven::UuidIds,
         )
@@ -955,6 +956,7 @@ pub(super) async fn store_two_pressings_read_as(
                 },
                 pick: None,
                 releases,
+                pictures: crate::tables::AnswerPictures::Read,
             },
             &coven::UuidIds,
         )

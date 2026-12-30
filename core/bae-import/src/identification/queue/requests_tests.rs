@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::identification::tests::*;
-use crate::tables::NewImportCandidateVerdict;
+use crate::tables::{AnswerPictures, NewImportCandidateVerdict};
 use crate::test_fixtures::PerFolderBarcodeAnalyzer;
 use bae_catalogs::test_releases::mb_release_json;
 use bae_util::test_channels::HANG_GUARD;
@@ -172,6 +172,7 @@ async fn explicit_lookup_for_an_answered_candidate_runs_it_again() {
                 signals: settled_signals(),
                 pick: None,
                 releases: Vec::new(),
+                pictures: AnswerPictures::Read,
             },
         )
         .await

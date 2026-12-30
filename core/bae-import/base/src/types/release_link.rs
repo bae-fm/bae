@@ -8,7 +8,7 @@
 /// folder's own draft over the lookup, unlinking — so editing, clearing, or
 /// re-reading the draft leaves it standing. Importing takes the draft's
 /// values and this link's catalog identities.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ReleaseLink {
     Pressing(bae_identify::PressingLink),
     Album(bae_identify::AlbumLink),

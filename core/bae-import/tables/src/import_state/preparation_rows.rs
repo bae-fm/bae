@@ -56,6 +56,26 @@ pub struct CandidateSaveExtras {
     /// that says nothing leaves it as it is, so that it cannot store again
     /// one that a decision deleted since the save's load.
     pub pick_cover: Option<PickCoverChange>,
+    /// What a verdict's save does with the check the candidate is owed. A
+    /// person's save says nothing here: it ends an owed check.
+    pub picture_check: Option<PictureCheckWrite>,
+}
+
+/// What a verdict's save does with the check the candidate is owed.
+#[derive(Debug, Clone)]
+pub struct PictureCheckWrite {
+    /// The name of the mark the save was prepared against, or `None` for none.
+    /// The save is superseded when the stored one differs.
+    pub against: Option<String>,
+    pub change: PictureCheckChange,
+}
+
+#[derive(Debug, Clone)]
+pub enum PictureCheckChange {
+    /// The answer was reached without the folder's pictures.
+    Owe(super::PictureCheck),
+    /// The answer is of the pictures too: no check is owed.
+    Answered,
 }
 
 /// What a save that decides about the cover of identification's pick does
@@ -66,6 +86,9 @@ pub enum PickCoverChange {
     End,
     /// The save stores an identification's pick, whose cover is to fetch.
     Fetch(crate::PickCover),
+    /// The save's check picked the cover already recorded, fetched or not:
+    /// the record stays, and its fetch may start an automatic import.
+    Checked,
 }
 
 /// What a run's verdict save did.
@@ -305,6 +328,12 @@ pub(super) fn save_preparation_on(
         .as_ref()
         .map(|key| require_editable_files_on(sql, key, content_hash, expected.edit_revision))
         .transpose()?;
+    if let Some(check) = &extras.picture_check {
+        let owed = super::picture_check_rows::load_picture_check_on(sql, content_hash)?;
+        if owed.map(|owed| owed.check_id) != check.against {
+            return Ok(CandidateSaved::Superseded);
+        }
+    }
     // Before any write, so a refused cover leaves everything as it was.
     if let Some(cover) = &prep.metadata.cover {
         let in_saved_snapshot = match (cover, &extras.file_tag_snapshot) {
@@ -373,11 +402,20 @@ pub(super) fn save_preparation_on(
             None => delete_verdict(sql, content_hash)?,
         }
     }
+    // The earlier state keeps the releases the stored link and provenance
+    // name, so it is stored before either is rewritten.
+    if let Some(PictureCheckChange::Owe(owed)) = extras.picture_check.as_ref().map(|c| &c.change) {
+        super::picture_check_rows::store_picture_check_on(sql, content_hash, owed)?;
+    }
     if stored.link != prep.link {
         super::release_link_rows::store_release_link(sql, content_hash, prep.link.as_ref())?;
     }
     let ended_fetch = match &extras.pick_cover {
         None => None,
+        Some(PickCoverChange::Checked) => {
+            super::pick_cover_rows::mark_pick_cover_checked(sql, content_hash)?;
+            None
+        }
         Some(PickCoverChange::End) => super::pick_cover_rows::end_pick_cover_on(sql, content_hash)?,
         Some(PickCoverChange::Fetch(pick)) => {
             super::pick_cover_rows::store_pick_cover(sql, content_hash, pick)?;
@@ -449,6 +487,18 @@ pub(super) fn save_preparation_on(
     // write stored above.
     if stored.link != prep.link {
         super::claim_rows::store_claims_on(sql, content_hash)?;
+    }
+    match extras.picture_check.as_ref().map(|check| &check.change) {
+        Some(PictureCheckChange::Answered) => {
+            super::picture_check_rows::delete_picture_check_on(sql, content_hash)?;
+            super::picture_check_rows::mark_pictures_read_on(sql, content_hash)?;
+        }
+        Some(PictureCheckChange::Owe(_)) => {}
+        // A person's write is their decision about the candidate.
+        None if expected.editing.is_some() => {
+            super::picture_check_rows::delete_picture_check_on(sql, content_hash)?;
+        }
+        None => {}
     }
     if extras.ends_identification {
         super::change_identification_on(
@@ -588,10 +638,18 @@ impl ImportTables {
                                 super::pick_cover_rows::delete_pick_cover(&sql, &prep.content_hash)?;
                                 None
                             }
-                            Some(PickCoverChange::End) | None => None,
+                            Some(PickCoverChange::End | PickCoverChange::Checked) | None => None,
                         };
-                        // An Import asked while the pick was read waits on
-                        // for the cover, when one is to fetch.
+                        // An Import asked while the pick was read is the
+                        // person's decision, which does not wait for the
+                        // pictures.
+                        if ended.ended_with_import_asked() {
+                            super::picture_check_rows::delete_picture_check_on(
+                                &sql,
+                                &prep.content_hash,
+                            )?;
+                        }
+                        // It waits on for the cover, when one is to fetch.
                         if ended.ended_with_import_asked() && cover.is_some() {
                             super::pick_cover_rows::ask_import_after_pick_cover_on(
                                 &sql,

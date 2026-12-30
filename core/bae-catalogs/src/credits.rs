@@ -72,7 +72,7 @@ impl SourceCredit {
 
 /// One artist a source credits in a role: who, which catalog said so, and
 /// what the artist did.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CreditedRole {
     pub artist: ArtistCredit,
     pub source: Catalog,

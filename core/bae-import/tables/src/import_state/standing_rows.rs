@@ -493,6 +493,11 @@ pub fn change_identification_on(
     if let IdentificationChange::Admit { files, .. } = change {
         super::pick_cover_rows::delete_pick_cover(sql, &files.content_hash)?;
     }
+    // A decision that ends the candidate's identification ends the check its
+    // answer is owed too.
+    if let IdentificationChange::Ended = change {
+        super::picture_check_rows::delete_picture_check_of_candidate_on(sql, candidate_key)?;
+    }
     let mut standing = load_standing_on(sql, candidate_key)?;
     let before = standing.identification.take();
     let after = change.applied(before.as_ref());

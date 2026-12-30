@@ -11,7 +11,10 @@ CREATE TABLE IF NOT EXISTS import_candidate_state (
     metadata_revision INTEGER NOT NULL DEFAULT 0 CHECK (metadata_revision >= 0),
     -- Advances with every file decision, so a verdict based on older files is
     -- refused.
-    edit_revision     INTEGER NOT NULL DEFAULT 0 CHECK (edit_revision >= 0)
+    edit_revision     INTEGER NOT NULL DEFAULT 0 CHECK (edit_revision >= 0),
+    -- Whether identification has answered the folder with its pictures read,
+    -- so that its stored clues include what they say.
+    pictures_read     INTEGER NOT NULL DEFAULT 0 CHECK (pictures_read IN (0, 1))
 ) STRICT;
 
 -- The candidates a file decision was made for, which a scan reads the

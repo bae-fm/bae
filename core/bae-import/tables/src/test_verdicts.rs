@@ -1,7 +1,7 @@
 //! Verdicts a test stores on a scanned candidate without running
 //! identification, for the tests of this crate and the crates above it.
 
-use crate::{ImportTables, NewImportCandidateVerdict};
+use crate::{AnswerPictures, ImportTables, NewImportCandidateVerdict};
 use bae_import_base::folder_scanner::FolderCandidate;
 
 /// Store on `candidate` the verdict of a run that found one MusicBrainz
@@ -94,6 +94,7 @@ pub async fn store_found_releases(
                 },
                 pick: None,
                 releases: Vec::new(),
+                pictures: AnswerPictures::Read,
             },
             &coven::UuidIds,
         )

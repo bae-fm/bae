@@ -3,7 +3,7 @@
 use super::*;
 use crate::import_state::tests::*;
 use crate::tests::*;
-use crate::NewImportCandidateVerdict;
+use crate::{AnswerPictures, NewImportCandidateVerdict};
 use bae_catalogs::catalog::Catalog;
 use bae_identify::TerminalVerdict;
 use bae_import_base::cover_art::PreparedCover;
@@ -163,6 +163,7 @@ async fn a_verdict_replaces_a_person_s_pick_and_their_edits() {
                     cover: None,
                 }),
                 releases: Vec::new(),
+                pictures: AnswerPictures::Read,
             },
             &coven::UuidIds
         )
@@ -205,6 +206,7 @@ async fn a_verdict_after_a_metadata_edit_replaces_it() {
                     cover: None,
                 }),
                 releases: Vec::new(),
+                pictures: AnswerPictures::Read,
             },
             &coven::UuidIds
         )
@@ -233,6 +235,7 @@ async fn a_verdict_after_a_metadata_edit_replaces_it() {
                     cover: None,
                 }),
                 releases: Vec::new(),
+                pictures: AnswerPictures::Read,
             },
             &coven::UuidIds
         )

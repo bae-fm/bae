@@ -15,7 +15,8 @@ use bae_catalogs::records::{LookupRef, MetadataRef, ReleaseRecord};
 ///
 /// It claims no pressing, not even one of the pressings it was chosen among:
 /// the folder's copy may be one no catalog lists.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(into = "Vec<MetadataRef>", try_from = "Vec<MetadataRef>")]
 pub struct AlbumLink {
     albums: Vec<MetadataRef>,
 }
@@ -40,6 +41,20 @@ impl AlbumLink {
     /// of a candidate linked to it stores.
     pub fn records(&self) -> Vec<ReleaseRecord> {
         self.albums.iter().map(ReleaseRecord::album).collect()
+    }
+}
+
+impl From<AlbumLink> for Vec<MetadataRef> {
+    fn from(link: AlbumLink) -> Self {
+        link.albums
+    }
+}
+
+impl TryFrom<Vec<MetadataRef>> for AlbumLink {
+    type Error = &'static str;
+
+    fn try_from(albums: Vec<MetadataRef>) -> Result<Self, Self::Error> {
+        Self::new(albums).ok_or("not one album of each catalog, in catalog order")
     }
 }
 

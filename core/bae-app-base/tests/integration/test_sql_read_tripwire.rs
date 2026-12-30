@@ -112,6 +112,7 @@ async fn pure_reads_use_the_read_connection() {
                     cover: None,
                 }),
                 releases: Vec::new(),
+                pictures: bae_import::tables::AnswerPictures::Read,
             },
             &coven::UuidIds
         )

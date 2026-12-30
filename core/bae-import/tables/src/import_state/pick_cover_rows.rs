@@ -20,6 +20,10 @@ pub struct PickCover {
     /// The picture to fetch, as its catalog offers it.
     pub cover: RemoteCover,
     pub state: PickCoverState,
+    /// The answer that picked the pressing is still to be checked against the
+    /// folder's pictures, or a decision ended that check: the fetch starts no
+    /// automatic import.
+    pub unchecked: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -71,6 +75,7 @@ pub struct EndedPickCover {
     pub candidate_key: bae_import_base::CandidateKey,
     pub import_asked: bool,
     pub retried: bool,
+    pub unchecked: bool,
 }
 
 impl EndedPickCover {
@@ -78,9 +83,12 @@ impl EndedPickCover {
     /// fetch, whose import was decided when it failed.
     pub fn of(pick: &PickCover) -> Option<Self> {
         match pick.state {
-            PickCoverState::ToFetch { import_asked, retried } => {
-                Some(Self { candidate_key: pick.candidate_key.clone(), import_asked, retried })
-            }
+            PickCoverState::ToFetch { import_asked, retried } => Some(Self {
+                candidate_key: pick.candidate_key.clone(),
+                import_asked,
+                retried,
+                unchecked: pick.unchecked,
+            }),
             PickCoverState::Failed { .. } => None,
         }
     }
@@ -100,7 +108,8 @@ coven::fragment!(
     SELECT pick.content_hash AS pick_cover_hash, pick.error IS NULL AS pick_cover_to_fetch,
         json_object('fetch_id', pick.fetch_id, 'candidate_key', hex(pick.candidate_key),
             'cover', json(pick.cover), 'import_asked', pick.import_asked,
-            'retried', pick.retried, 'error', pick.error, 'category', pick.category)
+            'retried', pick.retried, 'unchecked', pick.unchecked, 'error', pick.error,
+            'category', pick.category)
             AS pick_cover
     FROM import_candidate_pick_cover AS pick
 "#
@@ -143,18 +152,28 @@ coven::write!(
         cover: String,
         import_asked: Option<bool>,
         retried: Option<bool>,
+        unchecked: bool,
         error: Option<&'p str>,
         category: Option<String>,
     ),
     r#"
     INSERT INTO import_candidate_pick_cover
-        (content_hash, fetch_id, candidate_key, cover, import_asked, retried, error, category)
-    VALUES (:content_hash, :fetch_id, :candidate_key, :cover, :import_asked, :retried, :error,
-        :category)
+        (content_hash, fetch_id, candidate_key, cover, import_asked, retried, unchecked, error,
+         category)
+    VALUES (:content_hash, :fetch_id, :candidate_key, :cover, :import_asked, :retried, :unchecked,
+        :error, :category)
     ON CONFLICT (content_hash) DO UPDATE SET
         fetch_id = excluded.fetch_id, candidate_key = excluded.candidate_key,
         cover = excluded.cover, import_asked = excluded.import_asked,
-        retried = excluded.retried, error = excluded.error, category = excluded.category
+        retried = excluded.retried, unchecked = excluded.unchecked, error = excluded.error,
+        category = excluded.category
+"#
+);
+
+coven::write!(
+    MarkPickCoverChecked(content_hash: &'p str),
+    r#"
+    UPDATE import_candidate_pick_cover SET unchecked = 0 WHERE content_hash = :content_hash
 "#
 );
 
@@ -218,6 +237,7 @@ struct StoredPickCover {
     cover: RemoteCover,
     import_asked: Option<i64>,
     retried: Option<i64>,
+    unchecked: i64,
     error: Option<String>,
     category: Option<String>,
 }
@@ -242,12 +262,13 @@ pub(super) fn pick_cover_of(json: &str) -> Result<PickCover, DbError> {
         candidate_key: candidate_key.into(),
         cover: stored.cover,
         state,
+        unchecked: stored.unchecked != 0,
     })
 }
 
 /// The pick's cover of the content `content_hash`, on the connection the
 /// caller holds.
-fn load_pick_cover_on(
+pub(super) fn load_pick_cover_on(
     sql: &impl bae_store::ReadStatements,
     content_hash: &str,
 ) -> Result<Option<PickCover>, DbError> {
@@ -262,7 +283,7 @@ pub(super) fn store_pick_cover(
     content_hash: &str,
     pick: &PickCover,
 ) -> Result<(), DbError> {
-    let PickCover { fetch_id, candidate_key, cover, state } = pick;
+    let PickCover { fetch_id, candidate_key, cover, state, unchecked } = pick;
     let cover =
         serde_json::to_string(cover).map_err(|error| DbError::encode("a pick's cover", error))?;
     let (import_asked, retried, error, category) = match state {
@@ -280,10 +301,21 @@ pub(super) fn store_pick_cover(
         cover,
         import_asked,
         retried,
+        unchecked: *unchecked,
         error,
         category,
     })?;
     Ok(())
+}
+
+/// Record that the check of the answer that picked the pressing is over, so
+/// that the fetch decides an automatic import as any pick's does; `false` when
+/// no cover of the content `content_hash` is stored.
+pub(super) fn mark_pick_cover_checked(
+    sql: &WriteContext<'_>,
+    content_hash: &str,
+) -> Result<bool, DbError> {
+    Ok(sql.run(&MarkPickCoverCheckedParams { content_hash })? == 1)
 }
 
 /// Forget the cover of the content `content_hash`'s pick.
@@ -305,13 +337,17 @@ pub(super) fn end_pick_cover_on(
 
 /// Ask for the candidate at `candidate_key` to be imported once the fetch of
 /// the content `content_hash`'s cover ends; `false`, asking nothing, when
-/// none is to fetch.
+/// none is to fetch. A person's Import ends an owed check.
 pub(super) fn ask_import_after_pick_cover_on(
     sql: &WriteContext<'_>,
     content_hash: &str,
     candidate_key: &bae_import_base::CandidateKey,
 ) -> Result<bool, DbError> {
-    Ok(sql.run(&AskImportAfterPickCoverParams { content_hash, candidate_key })? == 1)
+    let asked = sql.run(&AskImportAfterPickCoverParams { content_hash, candidate_key })? == 1;
+    if asked {
+        super::picture_check_rows::delete_picture_check_on(sql, content_hash)?;
+    }
+    Ok(asked)
 }
 
 /// Forget the cover still to fetch of the files the scan holds at

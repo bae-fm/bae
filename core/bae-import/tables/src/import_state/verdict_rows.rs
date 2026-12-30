@@ -810,6 +810,22 @@ pub struct NewImportCandidateVerdict {
     /// them: each one the verdict's rows or the pick name is stored in the
     /// verdict's write.
     pub releases: Vec<bae_catalogs::source_release::SourceRelease>,
+    /// What of the folder's pictures the verdict was reached on.
+    pub pictures: AnswerPictures,
+}
+
+/// What of the folder's pictures a run reached its verdict on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AnswerPictures {
+    /// The folder has pictures bae has not read: the verdict is to be checked
+    /// against them.
+    Unread,
+    /// The verdict's clues include what the pictures say, or the folder has
+    /// none that bae reads.
+    Read,
+    /// The verdict is the check `check_id` of an earlier one, over clues that
+    /// include what the pictures say. It lands only while that check is owed.
+    Check { check_id: String },
 }
 
 /// The release an identification run picked unattended, and the draft it

@@ -2,7 +2,7 @@
 
 use crate::import_state::tests::*;
 use crate::tests::*;
-use crate::NewImportCandidateVerdict;
+use crate::{AnswerPictures, NewImportCandidateVerdict};
 use bae_catalogs::InternalFailure;
 use bae_identify::signals::{
     BarcodeSignal, DiscIdSignal, PaneSignals, Signals, SourcedValue, TextSignal,
@@ -188,6 +188,7 @@ async fn a_verdict_with_a_scanning_signal_is_a_bug() {
                     signals: scanning,
                     pick: None,
                     releases: Vec::new(),
+                    pictures: AnswerPictures::Read,
                 },
                 &coven::UuidIds,
             )

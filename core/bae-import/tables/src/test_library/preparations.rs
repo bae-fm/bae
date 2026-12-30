@@ -287,6 +287,7 @@ impl Library {
             signals: crate::import_state::tests::settled_signals(),
             pick: None,
             releases,
+            pictures: AnswerPictures::Read,
         };
         Write::step(async move {
             assert!(

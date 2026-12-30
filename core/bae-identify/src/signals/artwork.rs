@@ -19,7 +19,7 @@ impl ArtworkScan {
             Self::Reading { position, total, .. } => {
                 Some(ArtworkImageNumber { position: *position, total: *total })
             }
-            Self::Absent | Self::Done { .. } | Self::Failed { .. } => None,
+            Self::Absent | Self::Unread | Self::Done { .. } | Self::Failed { .. } => None,
         }
     }
 }
@@ -29,6 +29,9 @@ impl ArtworkScan {
 pub enum ArtworkScan {
     /// Nothing to read: no images, or no analyzer on this platform.
     Absent,
+    /// There are images and bae has not read them: the signals beside this
+    /// are the ones that need no picture.
+    Unread,
     /// Reading the `position`th of `total`. `current` is the image's
     /// candidate-relative path, and `None` for a library release's image.
     Reading {

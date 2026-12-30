@@ -233,10 +233,12 @@ pub struct CatalogEvidence {
 
 impl CatalogEvidence {
     /// Take the offered numbers from a new snapshot, dropping a picked number
-    /// the list no longer offers — but only once the list is final.
-    fn refresh_input(&mut self, text: &TextSignal) {
+    /// the list no longer offers — but only once the list is final: not while
+    /// text is being read, nor while there are pictures bae has not read, which
+    /// may offer it.
+    fn refresh_input(&mut self, text: &TextSignal, artwork: &ArtworkScan) {
         self.numbers = text.catalogs().to_vec();
-        if matches!(text, TextSignal::Scanning { .. }) {
+        if matches!(text, TextSignal::Scanning { .. }) || *artwork == ArtworkScan::Unread {
             return;
         }
         let numbers = &self.numbers;
@@ -439,7 +441,7 @@ impl SignalsContext {
         self.audio = audio;
         self.disc.refresh_input(&signals.disc_id);
         self.barcode.refresh_input(&signals.barcode);
-        self.catalog.refresh_input(&signals.text);
+        self.catalog.refresh_input(&signals.text, &self.artwork);
         self.text = CandidateText::of(
             &signals.text_pool,
             &self.catalog.struck_out,

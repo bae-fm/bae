@@ -2,7 +2,7 @@
 //! fixtures the import tables' tests share.
 
 use crate::tests::*;
-use crate::NewImportCandidateVerdict;
+use crate::{AnswerPictures, NewImportCandidateVerdict};
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::credits::ArtistCredit;
 use bae_catalogs::search::MetadataResult;
@@ -320,6 +320,7 @@ pub fn new_candidate_row(
         signals: sample_signals(),
         pick: None,
         releases: Vec::new(),
+        pictures: AnswerPictures::Read,
     }
 }
 
@@ -387,6 +388,7 @@ pub async fn store_verdict_with_signals(db: &Store, hash: &str, signals: Signals
                 signals,
                 pick: None,
                 releases: Vec::new(),
+                pictures: AnswerPictures::Read,
             },
             &coven::UuidIds,
         )

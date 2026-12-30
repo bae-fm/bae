@@ -16,7 +16,7 @@ use bae_import_tables::import_state::tests::{
 };
 use bae_import_tables::test_fixtures::{extracted_signals, triangulating};
 use bae_import_tables::test_library as import;
-use bae_import_tables::{ImportClaim, NewImportCandidateVerdict, PickCoverFetched};
+use bae_import_tables::{AnswerPictures, ImportClaim, NewImportCandidateVerdict, PickCoverFetched};
 use bae_preferences::{CatalogAvailability, SourceAvailability};
 
 /// Run the saves on `library`, whose artists are those before `artist`.
@@ -114,6 +114,7 @@ async fn answered(library: &import::Library, folder: &str) {
             signals,
             pick: None,
             releases: Vec::new(),
+            pictures: AnswerPictures::Read,
         };
         assert!(library.tables().store_verdict(&row, &coven::UuidIds).await.unwrap());
     }

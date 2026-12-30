@@ -17,7 +17,9 @@ use bae_import_tables::import_state::tests::concluding;
 use bae_import_tables::test_fixtures::extracted_signals;
 use bae_import_tables::test_library as import;
 use bae_import_tables::test_verdicts::fetched_release;
-use bae_import_tables::{NewImportCandidateVerdict, PickCoverFetch, PickCoverFetched};
+use bae_import_tables::{
+    AnswerPictures, NewImportCandidateVerdict, PickCoverFetch, PickCoverFetched,
+};
 use bae_preferences::{CatalogAvailability, SourceAvailability};
 
 /// The MusicBrainz release that a search found first.
@@ -115,6 +117,7 @@ pub(crate) async fn cover_to_fetch(
             signals: extracted_signals(),
             pick: None,
             releases: vec![fetched_release(PICKED)],
+            pictures: AnswerPictures::Read,
         },
         PICKED,
     );

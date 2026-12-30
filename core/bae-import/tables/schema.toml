@@ -78,6 +78,7 @@ sql = [
     "src/import_state/file_decision_rows.sql",
     "src/import_state/cover_rows.sql",
     "src/import_state/pick_cover_rows.sql",
+    "src/import_state/picture_check_rows.sql",
     "src/import_state/album_pick_rows.sql",
     "src/import_state/pane_rows/provenance.sql",
     "src/import_state/release_link_rows.sql",

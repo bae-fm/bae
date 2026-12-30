@@ -36,6 +36,7 @@ pub mod match_rows;
 pub mod pane_failure_rows;
 pub mod pane_rows;
 pub mod pick_cover_rows;
+pub mod picture_check_rows;
 pub mod preparation_rows;
 pub mod release_link_rows;
 pub mod row_fragments;
@@ -82,9 +83,12 @@ pub(crate) use pick_cover_rows::delete_pick_cover_of_candidate;
 pub use pick_cover_rows::{
     EndedPickCover, PickCover, PickCoverFetch, PickCoverFetched, PickCoverState,
 };
+pub(crate) use picture_check_rows::delete_picture_check_of_candidate_on;
+pub use picture_check_rows::{EarlierState, OwedPictureCheck, PictureCheck};
 pub use preparation_rows::{
     CandidatePreparationRead, CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved,
-    ImportPreparationRead, PickCoverChange, RunVerdictLanded, RunVerdictSaved,
+    ImportPreparationRead, PickCoverChange, PictureCheckChange, PictureCheckWrite,
+    RunVerdictLanded, RunVerdictSaved,
 };
 pub use release_link_rows::StoredReleaseLink;
 pub use rows::current_state_of;
@@ -101,7 +105,9 @@ pub use standing_rows::ImportClaim;
 pub use standing_rows::StandingColumn;
 pub use standing_rows::{load_standing_on, standing_of};
 pub use verdict_rows::folder_check_of;
-pub use verdict_rows::{DbCandidateIdentifyResult, NewImportCandidateVerdict, VerdictPick};
+pub use verdict_rows::{
+    AnswerPictures, DbCandidateIdentifyResult, NewImportCandidateVerdict, VerdictPick,
+};
 // The source releases' tests store a run's releases as a release run does.
 #[cfg(test)]
 pub(super) use run_rows::store_release_run_on;

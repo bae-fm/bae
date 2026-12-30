@@ -43,12 +43,14 @@ pub use import_state::ImportClaim;
 pub use import_state::{
     CandidatePreparationRead, CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved,
     ImportCommitGuard, ImportExpectation, ImportPreparationRead, ImportRows, NewAlbum,
-    PickCoverChange, PreparedImportFile, RunVerdictLanded, RunVerdictSaved,
+    PickCoverChange, PictureCheckChange, PictureCheckWrite, PreparedImportFile, RunVerdictLanded,
+    RunVerdictSaved,
 };
 pub use import_state::{
-    DbCandidateIdentifyResult, DbImportCandidateState, ImportCommitError,
+    AnswerPictures, DbCandidateIdentifyResult, DbImportCandidateState, ImportCommitError,
     NewImportCandidateVerdict, VerdictPick,
 };
+pub use import_state::{EarlierState, OwedPictureCheck, PictureCheck};
 pub use import_state::{
     EndedPickCover, PickCover, PickCoverFetch, PickCoverFetched, PickCoverState,
 };

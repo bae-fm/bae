@@ -15,8 +15,14 @@ use bae_import_base::candidate_standing::{CandidateStateRefusal, MetadataAuthor}
 pub use preparation::{stored_of, stored_preparation, StoredPreparation};
 pub use preparation::{CandidateAsRead, CandidatePreparation, CoverAsRead};
 
-use crate::{CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved, PickCoverChange};
-use crate::{DbCandidateIdentifyResult, ImportTables, NewImportCandidateVerdict};
+use crate::{
+    AnswerPictures, DbCandidateIdentifyResult, EarlierState, ImportTables,
+    NewImportCandidateVerdict, PictureCheck,
+};
+use crate::{
+    CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved, PickCoverChange,
+    PictureCheckChange, PictureCheckWrite,
+};
 use bae_import_base::folder_scanner::CandidateFileEdits;
 use bae_import_base::ImportError;
 
@@ -83,8 +89,14 @@ impl ImportTables {
 
     /// The candidate's whole state with `verdict` recorded, ready to save
     /// against the revisions it was loaded at; `None` when no row holds the
-    /// candidate, its files were imported, or its file decisions moved past
-    /// the ones the verdict answers.
+    /// candidate, its files were imported, its file decisions moved past the
+    /// ones the verdict answers, or the check the verdict is of is owed no
+    /// more.
+    ///
+    /// A verdict reached without the folder's pictures stores, beside what it
+    /// writes, what the candidate had before it: the earlier state. While one
+    /// is stored, a verdict's pick builds on it, and a verdict with the
+    /// pictures that picks none goes back to it.
     async fn verdict_save(
         &self,
         verdict: &NewImportCandidateVerdict,
@@ -98,9 +110,16 @@ impl ImportTables {
         else {
             return Ok(None);
         };
+        let pending_cover = stored.pick_cover;
         let mut prep = stored.preparation;
         if !prep.file_edits.is_at_revision(verdict.file_edit_revision) {
             return Ok(None);
+        }
+        let owed = self.load_picture_check(&verdict.content_hash).await?;
+        if let AnswerPictures::Check { check_id } = &verdict.pictures {
+            if owed.as_ref().is_none_or(|owed| owed.check_id != *check_id) {
+                return Ok(None);
+            }
         }
         let expected = CandidateSaveExpectation {
             edit_revision: prep.file_edits.revision,
@@ -113,28 +132,77 @@ impl ImportTables {
             kept_own_draft: false,
         });
         prep.signals = Some(verdict.signals.clone());
-        // The cover of an earlier pick is no part of this answer.
-        let mut pick_cover = PickCoverChange::End;
+        let owed_by = owed.as_ref().map(|owed| owed.check_id.clone());
+        let earlier = match owed {
+            Some(owed) => owed.earlier,
+            None => EarlierState {
+                metadata: prep.metadata.clone(),
+                author: prep.author,
+                link: prep.link.clone(),
+            },
+        };
+        let before = (prep.metadata.clone(), prep.author);
+        let unread = verdict.pictures == AnswerPictures::Unread;
+        // The cover of an earlier pick is no part of this answer, unless the
+        // answer picks the same one.
+        let mut pick_cover = Some(PickCoverChange::End);
         if let Some(pick) = &verdict.pick {
-            if let Some(cover) = &pick.cover {
-                pick_cover = PickCoverChange::Fetch(crate::PickCover {
-                    fetch_id: ids.new_id().to_string(),
-                    candidate_key: verdict.candidate_key.clone(),
-                    cover: cover.clone(),
-                    state: crate::PickCoverState::ToFetch { import_asked: false, retried: false },
-                });
+            let mut metadata = pick.metadata.clone();
+            name_pressing_rows(&mut metadata, &prep.metadata, ids);
+            // Whether an owed check's answer picks the cover that the
+            // candidate already has or is getting.
+            let same_cover = owed_by.is_some()
+                && cover_address(pending_cover.as_ref(), &prep.metadata)
+                    == match &pick.cover {
+                        Some(cover) => Some((&cover.image, cover.source.catalog())),
+                        None => cover_address(None, &earlier.metadata),
+                    };
+            if same_cover {
+                metadata.cover = prep.metadata.cover.clone();
+                pick_cover = (!unread).then_some(PickCoverChange::Checked);
+            } else {
+                metadata.cover = earlier.metadata.cover.clone();
+                if let Some(cover) = &pick.cover {
+                    pick_cover = Some(PickCoverChange::Fetch(crate::PickCover {
+                        fetch_id: ids.new_id().to_string(),
+                        candidate_key: verdict.candidate_key.clone(),
+                        cover: cover.clone(),
+                        state: crate::PickCoverState::ToFetch {
+                            import_asked: false,
+                            retried: false,
+                        },
+                        unchecked: unread,
+                    }));
+                }
             }
             prep.author = MetadataAuthor::Identification;
             prep.link = Some(bae_import_base::ReleaseLink::Pressing(pick.link.clone()));
-            let mut metadata = pick.metadata.clone();
-            name_pressing_rows(&mut metadata, &prep.metadata, ids);
-            settle_cover(&mut metadata, &mut prep.metadata);
             prep.metadata = metadata;
-            prep.metadata_revision += 1;
+            // A check that changes nothing leaves the revision as it is.
+            if owed_by.is_none() || before != (prep.metadata.clone(), prep.author) {
+                prep.metadata_revision += 1;
+            }
+        } else if owed_by.is_some() && !unread {
+            prep.metadata = earlier.metadata.clone();
+            prep.author = earlier.author;
+            prep.link = earlier.link.clone();
+            if before != (prep.metadata.clone(), prep.author) {
+                prep.metadata_revision += 1;
+            }
         }
+        let change = if unread {
+            PictureCheckChange::Owe(PictureCheck {
+                check_id: ids.new_id().to_string(),
+                picked: verdict.pick.is_some(),
+                earlier,
+            })
+        } else {
+            PictureCheckChange::Answered
+        };
         let extras = CandidateSaveExtras {
             releases: verdict.releases.clone(),
-            pick_cover: Some(pick_cover),
+            pick_cover,
+            picture_check: Some(PictureCheckWrite { against: owed_by, change }),
             ..CandidateSaveExtras::default()
         };
         Ok(Some((prep, expected, extras)))
@@ -505,6 +573,7 @@ impl ImportTables {
             ends_identification: true,
             releases,
             pick_cover: Some(PickCoverChange::End),
+            picture_check: None,
         };
         match self.save_candidate_preparation(prep, expected, extras).await? {
             CandidateSaved::Landed { .. } => Ok(revision),
@@ -528,6 +597,21 @@ fn name_pressing_rows(
         &replaced.draft.pressing,
         &mut || ids.new_id().to_string(),
     );
+}
+
+/// The catalog address of the cover a candidate has or is getting: of the
+/// pick's cover still recorded, else of its draft's.
+fn cover_address<'a>(
+    pending: Option<&'a crate::PickCover>,
+    metadata: &'a bae_import_base::CandidateMetadataDraft,
+) -> Option<(&'a bae_catalogs::remote_image::RemoteImageSet, bae_catalogs::catalog::Catalog)> {
+    match (pending, &metadata.cover) {
+        (Some(pending), _) => Some((&pending.cover.image, pending.cover.source.catalog())),
+        (None, Some(bae_import_base::cover_art::PreparedCover::Remote { image, source, .. })) => {
+            Some((image, *source))
+        }
+        (None, _) => None,
+    }
 }
 
 /// Settle the cover a metadata application leaves the candidate with.

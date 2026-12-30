@@ -2,10 +2,11 @@
 
 use crate::credits::ArtistCredit;
 use bae_types::credit_role::CreditedAs;
+use serde::{Deserialize, Serialize};
 
 /// The works a release's tracks perform, and how they nest. Works come from
 /// MusicBrainz, which names them; each is held once.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WorkGraph {
     pub works: Vec<GraphWork>,
     /// Which work is part of which, in the order the source relates them.
@@ -13,7 +14,7 @@ pub struct WorkGraph {
 }
 
 /// One MusicBrainz work as its source states it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GraphWork {
     pub musicbrainz_work_id: String,
     pub title: String,
@@ -24,14 +25,14 @@ pub struct GraphWork {
 }
 
 /// One artist credited on a work, and what the artist did.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WorkCredit {
     pub artist: ArtistCredit,
     pub role: CreditedAs,
 }
 
 /// One work that is part of another, both named by their MusicBrainz ids.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WorkPart {
     pub parent: String,
     pub child: String,

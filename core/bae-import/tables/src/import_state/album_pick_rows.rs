@@ -64,6 +64,8 @@ impl ImportTables {
                 let entry = crate::release_groupings::require_workable_on(&sql, &key)?;
                 entry.standing().editable()?;
                 let content_hash = entry.candidate.files.content_hash();
+                // The person's decision about the candidate ends an owed check.
+                super::picture_check_rows::delete_picture_check_on(&sql, &content_hash)?;
                 let album_id = match pick {
                     bae_import_base::AlbumPick::Records => {
                         return Ok::<_, bae_import_base::ImportError>(delete_album_pick(

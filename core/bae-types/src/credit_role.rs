@@ -104,7 +104,9 @@ pub enum RoleQualifier {
 }
 
 /// A credit's role with its qualifiers, in the order the catalog states them.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+/// It serializes as the columns a stored credit has.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(into = "SerializedCredit", try_from = "SerializedCredit")]
 pub struct CreditedAs {
     pub role: CreditRole,
     pub qualifiers: Vec<RoleQualifier>,
@@ -187,6 +189,29 @@ impl CreditSection {
     /// The section a stored section key names.
     pub fn from_key(key: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|section| section.key() == key)
+    }
+}
+
+/// A [`CreditedAs`] serialized: the columns a row holds it as, by name.
+#[derive(serde::Serialize, serde::Deserialize)]
+struct SerializedCredit {
+    role: String,
+    role_words: Option<String>,
+    qualifiers: String,
+}
+
+impl From<CreditedAs> for SerializedCredit {
+    fn from(credit: CreditedAs) -> Self {
+        let CreditColumns { role, role_words, qualifiers } = credit.columns();
+        Self { role: role.to_string(), role_words, qualifiers }
+    }
+}
+
+impl TryFrom<SerializedCredit> for CreditedAs {
+    type Error = CreditColumnsError;
+
+    fn try_from(credit: SerializedCredit) -> Result<Self, Self::Error> {
+        Self::from_columns(&credit.role, credit.role_words, &credit.qualifiers)
     }
 }
 

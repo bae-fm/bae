@@ -11,7 +11,7 @@ use crate::pressing::Medium;
 use std::num::{NonZeroU16, NonZeroU32, NonZeroU8};
 
 /// One medium a release holds.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ReleaseMedium {
     /// The carrier, where the source states one.
     pub carrier: Option<Medium>,
@@ -27,7 +27,9 @@ impl ReleaseMedium {
 
 /// Where a track sits: on which of its release's mediums (counted from one),
 /// on which of that medium's sides (from one), and its number on that side.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
+)]
 pub struct TrackPlace {
     pub medium: NonZeroU16,
     pub side: NonZeroU8,

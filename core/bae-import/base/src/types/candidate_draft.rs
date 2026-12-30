@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 /// bound to what they play by `Binding`: an import candidate's to its audio
 /// units (track `i` plays unit `i`; the folder's order, not an edit, decides
 /// which audio a track plays), a library release's to its track rows.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReleaseDraft<Binding> {
     pub album_title: String,
     pub album_person_assignments: Vec<Credited>,
@@ -69,7 +69,7 @@ impl TrackBinding for LibraryTrack {
 pub type CandidateTrack = DraftTrack<AudioFile>;
 
 /// A track of a draft. What it is bound to and its place are required.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DraftTrack<Binding> {
     pub edit: RawTrackEdit<Binding>,
     /// Where it sits on the draft's mediums, as the source read it. Not

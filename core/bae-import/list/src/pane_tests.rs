@@ -15,7 +15,7 @@ use bae_import_base::TriageTab;
 use bae_import_tables::import_state::tests::*;
 use bae_import_tables::tests::folder_below;
 use bae_import_tables::tests::*;
-use bae_import_tables::NewImportCandidateVerdict;
+use bae_import_tables::{AnswerPictures, NewImportCandidateVerdict};
 use bae_store::test_fixtures::empty_db;
 use bae_store::test_fixtures::fixed_now;
 use std::path::PathBuf;
@@ -205,6 +205,7 @@ async fn scanned_with_a_ruled_out_verdict(
                 },
                 pick: None,
                 releases: Vec::new(),
+                pictures: AnswerPictures::Read,
             },
             &coven::UuidIds
         )
@@ -314,6 +315,7 @@ async fn the_detail_reads_only_the_evidence_that_names_a_file() {
                 },
                 pick: None,
                 releases: Vec::new(),
+                pictures: AnswerPictures::Read,
             },
             &coven::UuidIds
         )

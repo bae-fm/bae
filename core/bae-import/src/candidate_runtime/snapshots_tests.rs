@@ -347,6 +347,7 @@ async fn the_shown_identify_state_is_the_run_s_while_one_runs_else_the_verdict_s
                 },
                 pick: None,
                 releases: Vec::new(),
+                pictures: crate::tables::AnswerPictures::Read,
             },
             &coven::UuidIds
         )

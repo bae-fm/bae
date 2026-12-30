@@ -918,6 +918,9 @@ impl ImportTables {
                         .and_then(|seat| seat.parent_folder)
                         .map(path_column::decode)
                         .transpose()?;
+                // Separating the release is a decision about it, which ends the
+                // check its answer is owed while the scan still lists it.
+                super::import_state::delete_picture_check_of_candidate_on(sql, &key)?;
                 let removed = sql.run(&DeletePickedGroupingParams { key: &key })?;
                 if removed == 0 {
                     return Err(SeparationRefusal::NotPicked(key).into());

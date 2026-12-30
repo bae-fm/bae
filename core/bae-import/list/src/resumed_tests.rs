@@ -8,7 +8,7 @@ use bae_import_base::Admission;
 use bae_import_tables::import_state::run_rows::support::{admit, barcode_half_answered, report};
 use bae_import_tables::import_state::tests::{pane_candidate_key, stored_pane_candidate};
 use bae_import_tables::ImportTables;
-use bae_import_tables::NewImportCandidateVerdict;
+use bae_import_tables::{AnswerPictures, NewImportCandidateVerdict};
 use bae_store::test_fixtures::empty_db;
 
 /// A candidate that holds a stored verdict and a run in flight reads the
@@ -32,6 +32,7 @@ async fn a_candidate_reads_the_cards_of_its_verdict_and_of_its_run_apart() {
                 signals: extracted_signals(),
                 pick: None,
                 releases: Vec::new(),
+                pictures: AnswerPictures::Read,
             },
             &coven::UuidIds
         )

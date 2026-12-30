@@ -3,8 +3,10 @@
 -- fetch replaces every row under it at once. A release is stored only while
 -- something names it: a match row of a verdict, a run or a search
 -- (import_candidate_match), a draft read from it
--- (import_candidate_draft_provenance), a link (import_candidate_release_link)
--- or a linked pressing's partner (import_candidate_release_link_partner). It
+-- (import_candidate_draft_provenance), a link (import_candidate_release_link),
+-- a linked pressing's partner (import_candidate_release_link_partner) or what
+-- a candidate had before an answer that is still to be checked against its
+-- pictures (import_candidate_earlier_release). It
 -- is stored in the write that writes the first row naming it, and the
 -- triggers below delete it in the write that drops the last.
 CREATE TABLE IF NOT EXISTS source_release (
@@ -329,6 +331,8 @@ BEGIN
       AND NOT EXISTS (SELECT 1 FROM import_candidate_release_link
                       WHERE source = OLD.source AND release_id = OLD.release_id)
       AND NOT EXISTS (SELECT 1 FROM import_candidate_release_link_partner
+                      WHERE source = OLD.source AND release_id = OLD.release_id)
+      AND NOT EXISTS (SELECT 1 FROM import_candidate_earlier_release
                       WHERE source = OLD.source AND release_id = OLD.release_id);
 END;
 
@@ -345,6 +349,8 @@ BEGIN
       AND NOT EXISTS (SELECT 1 FROM import_candidate_release_link
                       WHERE source = OLD.source AND release_id = OLD.release_id)
       AND NOT EXISTS (SELECT 1 FROM import_candidate_release_link_partner
+                      WHERE source = OLD.source AND release_id = OLD.release_id)
+      AND NOT EXISTS (SELECT 1 FROM import_candidate_earlier_release
                       WHERE source = OLD.source AND release_id = OLD.release_id);
 END;
 
@@ -360,6 +366,8 @@ BEGIN
       AND NOT EXISTS (SELECT 1 FROM import_candidate_release_link
                       WHERE source = OLD.source AND release_id = OLD.release_id)
       AND NOT EXISTS (SELECT 1 FROM import_candidate_release_link_partner
+                      WHERE source = OLD.source AND release_id = OLD.release_id)
+      AND NOT EXISTS (SELECT 1 FROM import_candidate_earlier_release
                       WHERE source = OLD.source AND release_id = OLD.release_id);
 END;
 
@@ -376,6 +384,8 @@ BEGIN
       AND NOT EXISTS (SELECT 1 FROM import_candidate_release_link
                       WHERE source = OLD.source AND release_id = OLD.release_id)
       AND NOT EXISTS (SELECT 1 FROM import_candidate_release_link_partner
+                      WHERE source = OLD.source AND release_id = OLD.release_id)
+      AND NOT EXISTS (SELECT 1 FROM import_candidate_earlier_release
                       WHERE source = OLD.source AND release_id = OLD.release_id);
 END;
 
@@ -391,6 +401,8 @@ BEGIN
       AND NOT EXISTS (SELECT 1 FROM import_candidate_release_link
                       WHERE source = OLD.source AND release_id = OLD.release_id)
       AND NOT EXISTS (SELECT 1 FROM import_candidate_release_link_partner
+                      WHERE source = OLD.source AND release_id = OLD.release_id)
+      AND NOT EXISTS (SELECT 1 FROM import_candidate_earlier_release
                       WHERE source = OLD.source AND release_id = OLD.release_id);
 END;
 
@@ -407,6 +419,8 @@ BEGIN
       AND NOT EXISTS (SELECT 1 FROM import_candidate_release_link
                       WHERE source = OLD.source AND release_id = OLD.release_id)
       AND NOT EXISTS (SELECT 1 FROM import_candidate_release_link_partner
+                      WHERE source = OLD.source AND release_id = OLD.release_id)
+      AND NOT EXISTS (SELECT 1 FROM import_candidate_earlier_release
                       WHERE source = OLD.source AND release_id = OLD.release_id);
 END;
 
@@ -422,5 +436,24 @@ BEGIN
       AND NOT EXISTS (SELECT 1 FROM import_candidate_release_link
                       WHERE source = OLD.source AND release_id = OLD.release_id)
       AND NOT EXISTS (SELECT 1 FROM import_candidate_release_link_partner
+                      WHERE source = OLD.source AND release_id = OLD.release_id)
+      AND NOT EXISTS (SELECT 1 FROM import_candidate_earlier_release
+                      WHERE source = OLD.source AND release_id = OLD.release_id);
+END;
+
+CREATE TRIGGER IF NOT EXISTS source_release_unnamed_by_earlier_release
+AFTER DELETE ON import_candidate_earlier_release
+BEGIN
+    DELETE FROM source_release
+    WHERE catalog = OLD.source AND release_id = OLD.release_id
+      AND NOT EXISTS (SELECT 1 FROM import_candidate_match
+                      WHERE source = OLD.source AND release_id = OLD.release_id)
+      AND NOT EXISTS (SELECT 1 FROM import_candidate_draft_provenance
+                      WHERE source = OLD.source AND release_id = OLD.release_id)
+      AND NOT EXISTS (SELECT 1 FROM import_candidate_release_link
+                      WHERE source = OLD.source AND release_id = OLD.release_id)
+      AND NOT EXISTS (SELECT 1 FROM import_candidate_release_link_partner
+                      WHERE source = OLD.source AND release_id = OLD.release_id)
+      AND NOT EXISTS (SELECT 1 FROM import_candidate_earlier_release
                       WHERE source = OLD.source AND release_id = OLD.release_id);
 END;

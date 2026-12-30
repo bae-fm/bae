@@ -11,7 +11,7 @@ use bae_catalogs::search::MetadataResult;
 /// The pressing a candidate is linked to: the row a person picked, or
 /// identification picked unattended, under every catalog's record of it that
 /// the pick claims.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct PressingLink {
     /// The catalog's release the pick names first.
     pub record: LookupRef,

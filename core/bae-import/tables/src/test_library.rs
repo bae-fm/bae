@@ -324,6 +324,7 @@ pub async fn store_verdict(db: &Store, candidate: &FolderCandidate, verdict: Ter
                 },
                 pick: None,
                 releases: Vec::new(),
+                pictures: AnswerPictures::Read,
             },
             &coven::UuidIds
         )
