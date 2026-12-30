@@ -3856,7 +3856,9 @@ While bae finds releases, a catalog switched off is asked nothing: a read
 of a release asks its own catalog, and of the documents its pages link, only
 those on a catalog switched on; the rest it names as not asked, and a later
 read asks them once their catalog is switched on. MusicBrainz is asked no more than once every 1.2 seconds, under
-the rate it allows.
+the rate it allows. bae asks Wikidata at most once a second, for up to 50
+waiting albums in one request. When a Wikidata request fails, the lookup of each
+album in that request fails.
 
 When a catalog answers 404 for a page that a release's pages link, bae takes
 that as the catalog's answer and does not read the release again for that
@@ -3865,14 +3867,19 @@ fails.
 
 While bae runs, it keeps for each catalog the 512 answers it used most
 recently, pages and 404s but no errors; searches and lookups take places among
-them too. bae keeps none of the pages of an artist's lists, nor the searches and
+them too. For Wikidata, bae keeps 512 answers about albums and, apart from
+them, 512 answers about people, their Wikipedia summaries among them. When an
+answer marks an album's item missing, bae keeps the answer as it keeps a 404.
+When Wikidata refuses a whole request over an id, bae keeps no answer for that
+id. bae keeps none of the pages of an artist's lists, nor the searches and
 lookups that resolve their roles (§2.3, *The catalogs' lists*). bae answers a
 later request for a page whose answer it still keeps without asking the
-catalog. Reads of one run that ask for a page at once, such
-as the reads of two pressings for the release group they share, send one
-request between them. bae stores a release's facts and not its pages, so a
-read asks the catalog again for a page whose answer bae dropped, and after bae
-starts again for each page the release links.
+catalog, except that what bae keeps about an album's Wikidata item does not
+answer a request about the same item as a person's. Reads of one run that ask
+for a page at once, such as the reads of two pressings for the release group
+they share, send one request between them. bae stores a release's facts and not
+its pages, so a read asks the catalog again for a page whose answer bae
+dropped, and after bae starts again for each page the release links.
 
 MusicBrainz turns a request away either for this address's own rate or because
 its servers are too busy for all of their clients. When MusicBrainz turns a
@@ -3916,7 +3923,8 @@ of every other waiting run, and every lookup of its runs, those already waiting
 included, goes in the Awaited line. When the pane shows another candidate or
 closes, its lookups go back to their own line, behind the calls that were
 there before them. The spacing and any wait the catalog asks for hold every
-line together.
+line together. A Wikidata request takes the first line's albums first and
+fills up from the lines after it.
 
 **Rounds.** One lookup is not enough. Ana's Disc ID returns three CD
 pressings; one of them carries LBL-1001, which the folder also states, so that

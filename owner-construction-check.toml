@@ -1555,6 +1555,10 @@ task_types = [
     # limiter's queue.
     "bae_catalogs::payloads::traversal::FetchDocuments",
     "bae_catalogs::rate_limiter::Ticket",
+    # One call's wait for a Wikidata album item, and the items one request
+    # carries.
+    "bae_catalogs::wikidata::albums::Want",
+    "bae_catalogs::wikidata::albums::Batch",
     # One download's fetch of what a person's sources give.
     "bae_catalogs::person_fill::PersonFetcher",
     # A live read's resolver, built with the read.
@@ -2541,6 +2545,7 @@ task_types = [
     "RateLimiter::new",
     "Ticket::take",
 ]
+"core/bae-catalogs/src/wikidata/albums.rs" = ["Albums::new"]
 "core/bae-catalogs/src/wikidata/mod.rs" = [
     "Wikidata::new",
     "Wikidata::with_interval",
@@ -2871,8 +2876,15 @@ count = 1
 reason = "sends an HTTP request through the client's `execute`"
 
 [[capabilities.allowed]]
+path = "core/bae-catalogs/src/wikidata/albums.rs"
+item = "Wikidata::ask_items"
+gate = "SQL text call"
+count = 1
+reason = "adds the URL's query parameters with the request builder's `query`"
+
+[[capabilities.allowed]]
 path = "core/bae-catalogs/src/wikidata/mod.rs"
-item = "Wikidata::get"
+item = "Wikidata::send"
 gate = "SQL text call"
 count = 1
 reason = "sends an HTTP request through the client's `execute`"

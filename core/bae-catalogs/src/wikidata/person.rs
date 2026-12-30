@@ -79,7 +79,25 @@ impl Wikidata {
         item: &str,
         class: CallClass,
     ) -> Result<PersonEntity, WikidataError> {
-        let json = self.fetch_entity(item, class).await?;
+        self.retried("Wikidata person fetch", || self.fetch_person_once(item, class)).await
+    }
+
+    /// A person's item is asked for on its own, with its sitelinks, which the
+    /// request for albums' items leaves out.
+    async fn fetch_person_once(
+        &self,
+        item: &str,
+        class: CallClass,
+    ) -> Result<PersonEntity, WikidataError> {
+        let url = entity_url(item);
+        debug!("Wikidata API request: {}", url);
+        let json = match self.get(&url, class).await {
+            Ok(body) => body,
+            Err(WikidataError::Provider { status: Some(404), .. }) => {
+                return Err(WikidataError::NotFound(item.to_string()));
+            }
+            Err(error) => return Err(error),
+        };
         parse_person_entity(&json)
             .map_err(|error| WikidataError::Other(format!("Failed to parse JSON: {error}")))
     }

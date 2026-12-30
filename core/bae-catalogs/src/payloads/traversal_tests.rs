@@ -15,8 +15,9 @@ struct ProviderServer {
 }
 
 impl ProviderServer {
-    /// Answers are keyed by request path, and a MusicBrainz URL lookup's by
-    /// `url:` and the resource it asks about. A lookup asking about several
+    /// Answers are keyed by request path, a MusicBrainz URL lookup's by
+    /// `url:` and the resource it asks about, and a Wikidata request's by
+    /// `wikidata:` and the ids it asks for. A lookup asking about several
     /// resources is answered as MusicBrainz answers it, from each one's own
     /// answer: the documents of those answered 200, and every one answered
     /// 404 left out. Anything else is answered 599.
@@ -38,7 +39,10 @@ impl ProviderServer {
                     .filter(|(key, _)| key == "resource")
                     .map(|(_, resource)| format!("url:{resource}"))
                     .collect();
-                let key = if url.path() == "/ws/2/url" {
+                let key = if url.path() == "/w/api.php" {
+                    let (_, ids) = url.query_pairs().find(|(key, _)| key == "ids").unwrap();
+                    format!("wikidata:{ids}")
+                } else if url.path() == "/ws/2/url" {
                     let mut named = resources.clone();
                     named.sort();
                     named.join(" ")
@@ -621,10 +625,10 @@ fn statement_answers() -> HashMap<String, (u16, String)> {
         ),
     );
     answers.insert(
-        "/wiki/Special:EntityData/Q920003.json".into(),
+        "wikidata:Q920003".into(),
         (
             200,
-            serde_json::json!({"entities":{"Q920003":{"claims":{
+            serde_json::json!({"entities":{"Q920003":{"id":"Q920003","claims":{
                 "P1954":[{"mainsnak":{"datavalue":{"value":"920002"}}}],
                 "P436":[{"mainsnak":{"datavalue":{"value":"cycle-group"}}}]
             }}}})
@@ -660,7 +664,7 @@ async fn an_identification_read_of_a_musicbrainz_release_reads_what_its_statemen
         HashMap::from([
             ("/ws/2/release/cycle-release".into(), 1),
             ("/ws/2/release-group/cycle-group".into(), 1),
-            ("/wiki/Special:EntityData/Q920003.json".into(), 1),
+            ("wikidata:Q920003".into(), 1),
             ("/releases/920001".into(), 1),
         ])
     );
@@ -725,7 +729,7 @@ async fn a_read_from_a_disc_id_answer_asks_for_no_release() {
         server.requests(),
         HashMap::from([
             ("/ws/2/release-group/cycle-group".into(), 1),
-            ("/wiki/Special:EntityData/Q920003.json".into(), 1),
+            ("wikidata:Q920003".into(), 1),
             ("/releases/920001".into(), 1),
         ])
     );

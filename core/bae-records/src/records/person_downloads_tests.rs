@@ -313,22 +313,20 @@ async fn a_person_without_a_discogs_picture_takes_the_one_on_commons() {
         })
         .to_string(),
     );
-    library.fakes.seed_wikidata_entity(
+    library.fakes.seed_wikidata_person(
         "Q42",
-        Some(
-            serde_json::json!({ "entities": { "Q42": {
-                "type": "item",
-                "id": "Q42",
-                "claims": { "P18": [{ "mainsnak": {
-                    "snaktype": "value",
-                    "property": "P18",
-                    "datavalue": { "value": "Some Picture.jpg", "type": "string" },
-                    "datatype": "commonsMedia",
-                }, "type": "statement", "rank": "normal" }] },
-                "sitelinks": {},
-            } } })
-            .to_string(),
-        ),
+        serde_json::json!({ "entities": { "Q42": {
+            "type": "item",
+            "id": "Q42",
+            "claims": { "P18": [{ "mainsnak": {
+                "snaktype": "value",
+                "property": "P18",
+                "datavalue": { "value": "Some Picture.jpg", "type": "string" },
+                "datatype": "commonsMedia",
+            }, "type": "statement", "rank": "normal" }] },
+            "sitelinks": {},
+        } } })
+        .to_string(),
     );
 
     let downloads = library.start_downloads().await;

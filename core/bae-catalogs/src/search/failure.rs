@@ -82,7 +82,7 @@ pub(crate) fn wikidata_failure(error: &WikidataError) -> RequestFailure {
             RequestFailure::Catalog(LookupFailure::Provider { status: Some(404) })
         }
         WikidataError::Request(_) => RequestFailure::Other(UiErrorCategory::Internal),
-        WikidataError::Redirected(_) => {
+        WikidataError::Redirected(_) | WikidataError::Api { .. } => {
             RequestFailure::Catalog(LookupFailure::Provider { status: None })
         }
         WikidataError::Other(_) => RequestFailure::Unreadable,

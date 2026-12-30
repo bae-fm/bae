@@ -166,10 +166,14 @@ impl FakeCatalogs {
         self.discogs.seed_artist_releases(artist_id, page, raw_json);
     }
 
-    /// Wikidata answers item `item` with `raw_json`, or as an item it does
-    /// not have.
-    pub fn seed_wikidata_entity(&self, item: &str, raw_json: Option<String>) {
-        self.wikidata.seed_entity_cache(item, raw_json);
+    /// Wikidata answers album item `item` with `raw_json`.
+    pub fn seed_wikidata_album(&self, item: &str, raw_json: String) {
+        self.wikidata.seed_album(item, raw_json);
+    }
+
+    /// Wikidata answers person item `item` with `raw_json`.
+    pub fn seed_wikidata_person(&self, item: &str, raw_json: String) {
+        self.wikidata.seed_person(item, raw_json);
     }
 
     /// Put `response` and a minimal release-group document where a lookup for

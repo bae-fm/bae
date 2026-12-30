@@ -541,7 +541,7 @@ async fn a_fetch_follows_the_item_musicbrainz_names() {
         group_id,
         wikidata_linked_release_group(group_id, "Q424242"),
     );
-    fakes.seed_wikidata_entity("Q424242", Some(wikidata_item("Q424242")));
+    fakes.seed_wikidata_album("Q424242", wikidata_item("Q424242"));
 
     let payloads = providers
         .fetch_payloads(
@@ -580,7 +580,14 @@ async fn a_fetch_follows_the_item_musicbrainz_names() {
 /// for it again.
 #[tokio::test]
 async fn an_item_that_will_not_fetch_leaves_the_other_records_standing() {
-    let fakes = crate::fake_catalogs::FakeCatalogs::offline();
+    let host = bae_util::test_host::FakeHost::start().await;
+    let unreadable = serde_json::json!({ "entities": {
+        "Q909090": { "id": "Q909090", "claims": "unreadable" }
+    } });
+    host.route("/w/api.php", 200, unreadable.to_string());
+    let fakes = crate::fake_catalogs::FakeCatalogs::over(
+        bae_util::http::Http::for_test().serve("www.wikidata.org", host.base_url()),
+    );
     let providers = fakes.providers();
     let release_id = "missing-item-mb-release";
     let group_id = "missing-item-mb-group";
@@ -592,7 +599,6 @@ async fn an_item_that_will_not_fetch_leaves_the_other_records_standing() {
         group_id,
         wikidata_linked_release_group(group_id, "Q909090"),
     );
-    fakes.seed_wikidata_entity("Q909090", Some("{}".to_string()));
 
     let payloads = providers
         .fetch_payloads(

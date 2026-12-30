@@ -5,12 +5,14 @@
 //! editors link a Wikidata item far more often than they link each streaming
 //! service and review site separately.
 //!
-//! [`Wikidata`] fetches one item's entity document — rate-limited, timed out
+//! [`Wikidata`] fetches an item's entity document — rate-limited, timed out
 //! and retried the way the MusicBrainz and Discogs clients are — and this
-//! module reads the catalog pages out of its claims. The app builds one
+//! module reads the catalog pages out of its claims. Albums' items are asked
+//! for many in one request, a person's one at a time. The app builds one
 //! [`Wikidata`] when it starts and hands it down.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::time::Duration;
 
 use serde::Deserialize;
@@ -27,8 +29,10 @@ use bae_util::retry::{Repeat, RetryPolicy};
 use bae_util::session_cache::{SessionCache, PROVIDER_RESPONSE_CAPACITY};
 use bae_util::turns::KeyedTurns;
 
+mod albums;
 mod person;
 mod summary;
+use albums::Albums;
 pub use person::{parse_person_entity, PersonEntity};
 pub use summary::WikipediaSummary;
 
@@ -38,7 +42,10 @@ const BASE_URL: &str = "https://www.wikidata.org";
 /// One request a second.
 const REQUEST_INTERVAL: Duration = Duration::from_secs(1);
 
-/// Where one item's entity document is fetched from. Named once, because the
+/// The name an album item's fetch is logged and reported under.
+const ENTITY_FETCH: &str = "Wikidata entity fetch";
+
+/// Where a person's entity document is fetched from. Named once, because the
 /// response cache is keyed by URL: the request and anything putting an answer
 /// where the request will look for it have to agree on it.
 fn entity_url(item: &str) -> String {
@@ -52,8 +59,11 @@ fn entity_url(item: &str) -> String {
 pub struct Wikidata {
     http: Http,
     limiter: RateLimiter,
-    /// Every stable answer kept, keyed by the full request URL.
+    /// Every stable answer to a request for one thing kept, keyed by the full
+    /// request URL.
     responses: SessionCache<CachedResponse>,
+    /// Albums' items, which one request asks many of.
+    albums: Albums,
     /// The turns callers take at each address, one for each call class: the
     /// limiter admits one class's calls alike, while a call a person awaits
     /// would otherwise wait behind a background one.
@@ -67,25 +77,28 @@ pub struct Wikidata {
 /// response, a timeout, or an HTTP error *response* carrying a status.
 /// `Request` and `Other` are failures on bae's side, never Wikidata's verdict:
 /// `Request` is a fault in bae's code, which the client reports as a bug.
-#[derive(Error)]
+///
+/// One request's failure is the failure of every item it carried, so the error
+/// is shared between the calls waiting for them.
+#[derive(Clone, Error)]
 pub enum WikidataError {
-    /// Wikidata has no such item — a 404, which is its answer for an id that
-    /// was deleted or never existed.
+    /// Wikidata has no such item, which is its answer for an id that was
+    /// deleted or never existed.
     #[error("No Wikidata item {0}")]
     NotFound(String),
     /// The request never reached a response — connection refused, DNS failure,
     /// TLS, a dropped body. Prints every cause below reqwest's own text, which
     /// names none of them.
     #[error("Wikidata network error: {}", CauseChain(.0))]
-    Network(#[source] reqwest::Error),
+    Network(#[source] Arc<reqwest::Error>),
     /// The request could not be made: reqwest would not build it. Asking
     /// again fails the same way.
     #[error("Wikidata request could not be made: {}", CauseChain(.0))]
-    Request(#[source] reqwest::Error),
+    Request(#[source] Arc<reqwest::Error>),
     /// Wikidata redirected the request where bae does not follow: in a loop,
     /// or to no web address.
     #[error("Wikidata redirected the request where bae does not follow: {}", CauseChain(.0))]
-    Redirected(#[source] reqwest::Error),
+    Redirected(#[source] Arc<reqwest::Error>),
     /// The request timed out before a response arrived.
     #[error("Wikidata request timed out")]
     Timeout,
@@ -96,6 +109,11 @@ pub enum WikidataError {
     /// stated one.
     #[error("Wikidata returned an error response (status {status:?})")]
     Provider { status: Option<u16>, told_wait: Option<Duration> },
+    /// Wikidata's API answered with an error in place of what was asked, under
+    /// an HTTP success. `code` is the API's name for it, and `told_wait` the
+    /// response's `Retry-After`.
+    #[error("Wikidata's API returned an error ({code})")]
+    Api { code: String, told_wait: Option<Duration> },
     /// A local/internal failure (JSON parsing, body read).
     #[error("Wikidata API error: {0}")]
     Other(String),
@@ -111,13 +129,17 @@ impl TypedError for WikidataError {
     fn record(&self, fields: &mut ErrorFields) {
         fields.kind(error_kind!(
             self,
-            WikidataError { NotFound, Network, Request, Redirected, Timeout, Provider, Other }
+            WikidataError { NotFound, Network, Request, Redirected, Timeout, Provider, Api, Other }
         ));
         match self {
             Self::Network(error) | Self::Request(error) | Self::Redirected(error) => {
-                fields.cause(error)
+                fields.cause(error.as_ref())
             }
-            Self::NotFound(_) | Self::Timeout | Self::Provider { .. } | Self::Other(_) => {}
+            Self::NotFound(_)
+            | Self::Timeout
+            | Self::Provider { .. }
+            | Self::Api { .. }
+            | Self::Other(_) => {}
         }
     }
 }
@@ -129,13 +151,13 @@ impl WikidataError {
     /// everything else (connection, DNS, dropped body) is transport `Network`.
     fn from_reqwest(e: reqwest::Error) -> Self {
         match TransportFailure::of(&e) {
-            TransportFailure::Unmakeable => WikidataError::Request(e),
-            TransportFailure::Redirected => WikidataError::Redirected(e),
+            TransportFailure::Unmakeable => WikidataError::Request(Arc::new(e)),
+            TransportFailure::Redirected => WikidataError::Redirected(Arc::new(e)),
             TransportFailure::Timeout => WikidataError::Timeout,
             TransportFailure::Status(status) => {
                 WikidataError::Provider { status: Some(status), told_wait: None }
             }
-            TransportFailure::Network => WikidataError::Network(e),
+            TransportFailure::Network => WikidataError::Network(Arc::new(e)),
         }
     }
 }
@@ -144,6 +166,7 @@ impl WikidataError {
 /// item, not a fault. `Request` and `Other` are local (a request reqwest would
 /// not build, a JSON parse): the same request fails, and the same bytes parse,
 /// the same way, and the same request walks a `Redirected` loop again.
+/// An API error is repeated when its code names a passing state.
 /// A transient status is repeated after the wait the response asked for, when
 /// it asked for one.
 fn repeat(error: &WikidataError) -> Repeat {
@@ -152,11 +175,22 @@ fn repeat(error: &WikidataError) -> Repeat {
         WikidataError::Provider { status, told_wait } => {
             Repeat::for_recorded_status(*status, *told_wait)
         }
+        WikidataError::Api { code, told_wait } if is_passing(code) => Repeat::transient(*told_wait),
+        WikidataError::Api { .. } => Repeat::Never,
         WikidataError::NotFound(_)
         | WikidataError::Request(_)
         | WikidataError::Redirected(_)
         | WikidataError::Other(_) => Repeat::Never,
     }
+}
+
+/// Whether an API error code names a state that passes: the client's own rate
+/// (<https://www.mediawiki.org/wiki/API:Etiquette>), the replicas' lag
+/// (<https://www.mediawiki.org/wiki/Manual:Maxlag_parameter>), a wiki that is
+/// read-only for now, or a fault inside the API, which names its exception
+/// after the prefix.
+fn is_passing(code: &str) -> bool {
+    matches!(code, "ratelimited" | "maxlag" | "readonly") || code.starts_with("internal_api_error_")
 }
 
 /// How Wikidata is asked again: a 429 or a 5xx is Wikimedia shedding load, so
@@ -214,6 +248,7 @@ impl Wikidata {
             limiter: RateLimiter::new(interval, http.clock().clone()),
             http,
             responses: SessionCache::new("Wikidata response cache", PROVIDER_RESPONSE_CAPACITY),
+            albums: Albums::new(),
             asking: KeyedTurns::new("Wikidata requests"),
             diagnostics,
         }
@@ -244,70 +279,48 @@ impl Wikidata {
         }
 
         let _admitted = self.limiter.wait(class).await;
+        let Sent { answer, told_wait } = self.send(request).await?;
+        if is_cacheable(answer.status) {
+            self.responses.put(key, answer.clone());
+        }
+        wikidata_body(answer, told_wait)
+    }
+
+    /// Send one admitted request and read what comes back.
+    async fn send(&self, request: reqwest::Request) -> Result<Sent, WikidataError> {
+        let url = request.url().to_string();
         let response = self.http.execute(request).await.map_err(WikidataError::from_reqwest)?;
         let status = response.status().as_u16();
         let told_wait = bae_util::http::told_wait(response.headers(), self.http.clock().now());
         let body = response.text().await.map_err(WikidataError::from_reqwest)?;
-        let response = CachedResponse { status, body };
-
-        if !response.is_success() {
-            warn!("Wikidata error response ({} from {}): {}", status, key, response.body);
+        let answer = CachedResponse { status, body };
+        if !answer.is_success() {
+            warn!("Wikidata error response ({} from {}): {}", status, url, answer.body);
         }
-        if is_cacheable(status) {
-            self.responses.put(key, response.clone());
-        }
-        wikidata_body(response, told_wait)
+        Ok(Sent { answer, told_wait })
     }
 
-    /// Pre-populate an item's answer, so a test can drive the archival path
-    /// without an HTTP call. `raw_json` is the endpoint's own answer: it is
-    /// what gets archived, what a later projection replays from, and what the
-    /// client parses here, so those three cannot disagree. `None` is the 404
-    /// Wikidata gives for an item it does not have.
+    /// Pre-populate an album item's answer, so a test can read an album
+    /// without an HTTP call. `raw_json` is the item's entity document.
     #[cfg(any(test, feature = "test-utils"))]
-    pub fn seed_entity_cache(&self, item: &str, raw_json: Option<String>) {
-        let url = entity_url(item);
-        let (status, body) = match raw_json {
-            Some(json) => (200, json),
-            None => (404, String::new()),
-        };
-        self.responses.put(bae_util::http::response_key(&url), CachedResponse { status, body });
+    pub fn seed_album(&self, item: &str, raw_json: String) {
+        self.albums.seed(item, raw_json);
     }
 
-    /// One item's entity document, as Wikidata returned it.
-    ///
-    /// The document is what gets archived, and every later read of this item's
-    /// identifiers replays from it — so it is parsed here before it is handed
-    /// back. A body that is not an entity document fails this fetch rather than
-    /// becoming a stored row that fails every read of it afterwards.
-    pub async fn fetch_entity(
-        &self,
-        item: &str,
-        class: CallClass,
-    ) -> Result<String, WikidataError> {
-        self.retried("Wikidata entity fetch", || self.fetch_entity_once(item, class)).await
+    /// Pre-populate a person item's answer, as [`Self::seed_album`] does an
+    /// album's.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn seed_person(&self, item: &str, raw_json: String) {
+        let key = bae_util::http::response_key(&entity_url(item));
+        self.responses.put(key, CachedResponse { status: 200, body: raw_json });
     }
+}
 
-    async fn fetch_entity_once(
-        &self,
-        item: &str,
-        class: CallClass,
-    ) -> Result<String, WikidataError> {
-        let url = entity_url(item);
-        debug!("Wikidata API request: {}", url);
-
-        let raw_json = match self.get(&url, class).await {
-            Ok(body) => body,
-            Err(WikidataError::Provider { status: Some(404), .. }) => {
-                return Err(WikidataError::NotFound(item.to_string()));
-            }
-            Err(error) => return Err(error),
-        };
-
-        parse_entity(&raw_json)
-            .map_err(|e| WikidataError::Other(format!("Failed to parse JSON: {}", e)))?;
-        Ok(raw_json)
-    }
+/// What one sent request came back with: the answer, and how long its
+/// `Retry-After` asked bae to wait before asking again.
+struct Sent {
+    answer: CachedResponse,
+    told_wait: Option<Duration>,
 }
 
 /// The Wikidata properties whose values are another catalog's key for the same
@@ -387,12 +400,12 @@ impl WikidataEntity {
     }
 }
 
-/// One archived entity document, parsed.
+/// One item's entity document, parsed.
 ///
-/// `Special:EntityData` answers with the one item it was asked for, keyed by
-/// its own id — which is the canonical id when the request followed a
-/// redirect, so the pages read out of it name the item Wikidata publishes
-/// rather than the id that led here.
+/// The document has the one item asked for, keyed by its own id — which is the
+/// canonical id when the item asked for was merged into another, so the pages
+/// read out of it name the item Wikidata publishes rather than the id that led
+/// here.
 pub fn parse_entity(json: &str) -> Result<WikidataEntity, serde_json::Error> {
     use serde::de::Error as _;
 

@@ -57,9 +57,9 @@ async fn reads_of_a_stored_release(
         r#"{"id":"rg-1","relations":[{"url":{"resource":"https://www.wikidata.org/wiki/Q1"}}]}"#,
     );
     host.route(
-        "/wiki/Special:EntityData/Q1.json",
+        "/w/api.php?action=wbgetentities&ids=Q1&",
         200,
-        r#"{"entities":{"Q1":{"claims":{"P436":[{"mainsnak":{"datavalue":{"value":"rg-2"}}}]}}}}"#,
+        r#"{"entities":{"Q1":{"id":"Q1","claims":{"P436":[{"mainsnak":{"datavalue":{"value":"rg-2"}}}]}}}}"#,
     );
     let (_, database, temp_dir) =
         bae_import_base::test_fixtures::test_sessions_over(crate::TEST_SCHEMA).await;

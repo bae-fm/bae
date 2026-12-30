@@ -20,8 +20,8 @@ use ledger::Ledger;
 
 /// How soon a person needs a call's answer, which orders its admission:
 /// awaited calls go ahead of requested ones, and requested ones ahead of
-/// background ones.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// background ones. They order as they are admitted, the least first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CallPriority {
     /// A person is looking at the screen the call fills: a pick, a typed
     /// search, the open candidate's own identification.
@@ -504,6 +504,12 @@ impl RateLimiter {
         if moved {
             self.advanced.notify_waiters();
         }
+    }
+
+    /// The class a call asking for `class` is admitted in now, for a client
+    /// that fills a request with what several waiting calls ask.
+    pub(crate) fn priority_now(&self, class: CallClass) -> CallPriority {
+        self.lock().priority_now(class)
     }
 
     /// Count `class`'s call as waiting for the provider's answer until the

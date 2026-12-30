@@ -192,7 +192,10 @@ async fn a_page_a_catalog_does_not_have_is_not_missing() {
         ),
         ("/ws/2/release-group/gone-group".into(), (404, String::new())),
         ("/releases/930001".into(), (404, String::new())),
-        ("/wiki/Special:EntityData/Q930002.json".into(), (404, String::new())),
+        (
+            "wikidata:Q930002".into(),
+            (200, r#"{"entities":{"Q930002":{"id":"Q930002","missing":""}}}"#.into()),
+        ),
     ]))
     .await;
     let discogs = server.fakes.discogs_client("fixture-token");
@@ -222,7 +225,7 @@ async fn a_page_a_catalog_does_not_have_is_not_missing() {
             ("/ws/2/release/gone-links-release".into(), 1),
             ("/ws/2/release-group/gone-group".into(), 1),
             ("/releases/930001".into(), 1),
-            ("/wiki/Special:EntityData/Q930002.json".into(), 1),
+            ("wikidata:Q930002".into(), 1),
         ])
     );
 }

@@ -296,7 +296,7 @@ async fn only_transient_wikidata_failures_are_retried() {
     };
     assert_eq!(repeat(&WikidataError::Timeout), Repeat::AfterBackoff);
     assert_eq!(
-        repeat(&WikidataError::Network(bae_util::http::refused_request_error().await)),
+        repeat(&WikidataError::Network(Arc::new(bae_util::http::refused_request_error().await))),
         Repeat::AfterBackoff
     );
     assert_eq!(provider(None, None), Repeat::AfterBackoff);
@@ -311,10 +311,34 @@ async fn only_transient_wikidata_failures_are_retried() {
     assert_eq!(provider(Some(404), None), Repeat::Never);
     assert_eq!(provider(Some(400), Some(Duration::from_secs(5))), Repeat::Never);
     assert_eq!(repeat(&WikidataError::Other("Failed to parse JSON".into())), Repeat::Never);
+
     assert_eq!(
-        repeat(&WikidataError::Request(bae_util::http::unbuildable_request_error())),
+        repeat(&WikidataError::Request(Arc::new(bae_util::http::unbuildable_request_error()))),
         Repeat::Never
     );
+}
+
+macro_rules! api_errors {
+    ($($test:ident: $code:literal, $told_wait:expr => $repeat:expr,)*) => {$(
+        #[test]
+        fn $test() {
+            let error = WikidataError::Api { code: $code.into(), told_wait: $told_wait };
+            assert_eq!(repeat(&error), $repeat);
+        }
+    )*};
+}
+
+// An API error is retried when its code names a passing state.
+api_errors! {
+    a_rate_limit_is_retried: "ratelimited", None => Repeat::AfterBackoff,
+    lag_is_retried: "maxlag", None => Repeat::AfterBackoff,
+    a_read_only_wiki_is_retried: "readonly", None => Repeat::AfterBackoff,
+    a_fault_inside_the_api_is_retried:
+        "internal_api_error_DBQueryError", None => Repeat::AfterBackoff,
+    a_passing_error_is_retried_after_the_told_wait:
+        "maxlag", Some(Duration::from_secs(5))
+        => Repeat::AfterToldWait(Duration::from_secs(5)),
+    a_refused_value_is_not_retried: "badvalue", Some(Duration::from_secs(5)) => Repeat::Never,
 }
 
 /// An item fetch that never reached Wikidata names the DNS failure under
@@ -356,7 +380,8 @@ async fn a_refusal_a_lost_connection_and_a_missing_item_are_not_wikidata_bugs() 
     let lost = unreached.fetch_entity("Q1", CallClass::REQUESTED).await;
     assert!(matches!(lost, Err(WikidataError::Network(_))));
 
-    let (url, _) = response_server(vec![(400, String::new()), (404, String::new())]).await;
+    let missing = r#"{"entities":{"Q2":{"id":"Q2","missing":""}},"success":1}"#;
+    let (url, _) = response_server(vec![(400, String::new()), (200, missing.to_string())]).await;
     let answered = Wikidata::new(Http::for_test().serve("www.wikidata.org", &url), diagnostics);
     let refused = answered.fetch_entity("Q1", CallClass::REQUESTED).await;
     assert!(matches!(refused, Err(WikidataError::Provider { status: Some(400), .. })));
