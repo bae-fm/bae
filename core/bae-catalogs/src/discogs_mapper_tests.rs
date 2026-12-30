@@ -468,7 +468,7 @@ fn credits_with_no_id_show_each_name_once() {
     let artists = [
         track_credit("First Artist", None),
         track_credit("Second Artist", None),
-        track_credit("!!!", None),
+        track_credit("###", None),
     ];
     let release = make_release(vec![
         make_credited_track("A1", &artists),
