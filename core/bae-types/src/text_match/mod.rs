@@ -43,8 +43,9 @@ mod fold;
 mod label;
 
 pub use artist::{is_various_artists, person_name_key, same_person_name};
+pub use bae_text::{is_stop_word, squash};
 pub use catalog_number::catalog_key;
-pub use fold::{is_stop_word, normalize, squash, words, written_words};
+pub use fold::{normalize, words, written_words};
 pub use label::{label_name_key, same_label_name, LabelName};
 
 mod title;

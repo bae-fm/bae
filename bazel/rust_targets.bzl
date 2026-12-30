@@ -373,6 +373,9 @@ RUST_TARGETS = {
         "core/bae-sync-status/build.rs": False,
         "core/bae-sync-status/src/lib.rs": False,
     },
+    "core/bae-text": {
+        "core/bae-text/src/lib.rs": False,
+    },
     "tools/bae-theme": {
         "tools/bae-theme/src/bin/theme-gen.rs": False,
         "tools/bae-theme/src/lib.rs": False,

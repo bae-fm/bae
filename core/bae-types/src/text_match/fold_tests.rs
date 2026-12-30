@@ -1,11 +1,5 @@
 use super::*;
-
-#[test]
-fn squash_keeps_only_letters_and_digits() {
-    assert_eq!(squash("WPCR-80001"), "wpcr80001");
-    assert_eq!(squash("WPCR 80001"), "wpcr80001");
-    assert_eq!(squash("Ärtist Näme"), "artistname");
-}
+use bae_text::squash;
 
 #[test]
 fn words_are_the_squashed_runs_of_letters_and_digits() {

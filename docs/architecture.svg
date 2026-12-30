@@ -176,6 +176,9 @@
 <rect class="box shared" x="150" y="806" width="160" height="43" rx="7"/>
 <text class="name" x="159" y="825">bae-util</text>
 <text class="sub" x="159" y="841">utilities</text>
+<rect class="box shared" x="318" y="806" width="160" height="43" rx="7"/>
+<text class="name" x="327" y="825">bae-text</text>
+<text class="sub" x="327" y="841">folding, stop words</text>
 <text class="row" x="16" y="898">coven</text>
 <text class="sub" x="16" y="914">separate repo</text>
 <rect class="box coven" x="150" y="879" width="413" height="43" rx="7"/>

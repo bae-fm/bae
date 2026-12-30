@@ -1,0 +1,18 @@
+[package]
+name = "bae-text"
+version = "0.0.0-dev"
+authors = ["dima"]
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+
+[lib]
+name = "bae_text"
+path = "src/lib.rs"
+
+[dependencies]
+# Text is compared with its diacritics folded away.
+unicode-normalization = { workspace = true }
+
+[lints]
+workspace = true

@@ -34,7 +34,21 @@ impl Search {
     /// Every word of `text`, each in any of `kinds`. A field of no words finds
     /// nothing, so it is asked for as a word no release has.
     pub(crate) fn add_words(&mut self, text: &str, kinds: &[Kind]) {
-        let words = text::words(text);
+        self.ask(text::words(text), kinds);
+    }
+
+    /// The words of `text` that aren't stop words, or all of them when it has
+    /// no others: a release's names often lack an article or a conjunction
+    /// that a person writes, such as "the", "and" or "&".
+    pub(crate) fn add_words_but_stop_words(&mut self, text: &str, kinds: &[Kind]) {
+        let mut words = text::words(text);
+        if !words.iter().all(|word| bae_text::is_stop_word(word)) {
+            words.retain(|word| !bae_text::is_stop_word(word));
+        }
+        self.ask(words, kinds);
+    }
+
+    fn ask(&mut self, words: Vec<String>, kinds: &[Kind]) {
         if words.is_empty() {
             self.words.push(Word { term: String::new(), kinds: kinds.to_vec() });
         }

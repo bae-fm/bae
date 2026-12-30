@@ -73,6 +73,12 @@ MAC_BRIDGE_CRATE_CONFIGS = {
     "//core/bae-sync-status:bae-sync-status": {
         "macos_release_exports": "macos"
     },
+    "//core/bae-text:bae-text": {
+        "macos": "dev",
+        "macos_baeium_release": "macos_release",
+        "macos_release_exports": "dev",
+        "macos_baeium_release_exports": "dev"
+    },
     "//core/bae-track-audio:bae-track-audio": {
         "macos_release_exports": "macos"
     },

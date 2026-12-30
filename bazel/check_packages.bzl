@@ -301,6 +301,7 @@ PACKAGES = {
     "core/bae-store": ["any", "bazel", "cargo", "cargo_toml", "rs", "sql", "toml"],
     "core/bae-subsonic": ["any", "bazel", "cargo", "cargo_toml", "rs", "toml"],
     "core/bae-sync-status": ["any", "bazel", "cargo", "cargo_toml", "rs", "sql", "toml"],
+    "core/bae-text": ["any", "bazel", "cargo", "cargo_toml", "rs", "toml"],
     "core/bae-track-audio": ["any", "bazel", "cargo", "cargo_toml", "rs", "toml"],
     "core/bae-transfers": ["any", "bazel", "cargo", "cargo_toml", "rs", "sql", "toml"],
     "core/bae-types": ["any", "bazel", "cargo", "cargo_toml", "rs", "toml", "txt"],

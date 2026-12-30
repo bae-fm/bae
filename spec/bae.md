@@ -11584,9 +11584,10 @@ People's pages and artists' lists come from the official services. The old id of
 a MusicBrainz release or release group that was merged into another answers
 with the one it became. A search by words also reads the artists of a Discogs
 release's tracks, so it finds a compilation by an artist on one track. A search
-matches traditional and simplified Chinese characters to each other. A search
-field with no value counts as not given, and a barcode typed as something that
-is no code finds no release.
+matches traditional and simplified Chinese characters to each other. A Discogs
+search by words or title leaves out common words such as "the" and "and",
+unless a field has no others. A search field with no value counts as not given,
+and a barcode typed as something that is no code finds no release.
 
 **What the answers lack.** An answer has no release notes of MusicBrainz's (its
 annotations, which are licensed for non-commercial use), says nothing of a
@@ -11749,6 +11750,7 @@ composition root work.
 | bae-mcp | interface: agents | the MCP server and its tools, with their JSON shapes |
 | bae-cast | interface over bae-playback: connects speakers to playback, and serves fetching receivers | the AirPlay, Google Cast and UPnP protocols and receiver discovery, which implement the renderer channel and the AirPlay sink that bae-playback defines, and the session server, which serves each track and cover through bae-audio-http under URLs of its own that carry its random key |
 | bae-mirror | shared | the macros that write field-for-field conversions |
+| bae-text | shared | the folding that text is compared after, with case and diacritics dropped, and the stop words, which say nothing about which album or artist a name is, with nothing else in bae beneath it, so that the catalog service uses them as bae-types does |
 | bae-catalog-service | catalog service | the code that answers the service's requests (§10) and the format of its files, with the reads of storage and the count of requests behind one trait |
 | bae-catalog-worker | catalog service | that code as a WebAssembly module, and the Worker's JavaScript that reads storage and counts requests for it |
 | bae-catalog-job | catalog service | the job that builds a catalog's files from its dump and updates the service |

@@ -11,6 +11,8 @@ name = "bae_catalog_service"
 path = "src/lib.rs"
 
 [dependencies]
+# The words that a Discogs search leaves out.
+bae-text = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 # Answers are JSON, and a Disc ID answer drops a member of each release.
 serde_json = { workspace = true }

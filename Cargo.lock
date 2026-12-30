@@ -1437,6 +1437,7 @@ dependencies = [
 name = "bae-catalog-service"
 version = "0.0.0-dev"
 dependencies = [
+ "bae-text",
  "fast2s",
  "form_urlencoded",
  "futures-util",
@@ -2761,6 +2762,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "bae-text"
+version = "0.0.0-dev"
+dependencies = [
+ "unicode-normalization",
+]
+
+[[package]]
 name = "bae-theme"
 version = "0.1.0"
 dependencies = [
@@ -2818,13 +2826,13 @@ dependencies = [
 name = "bae-types"
 version = "0.0.0-dev"
 dependencies = [
+ "bae-text",
  "bae-util",
  "coven",
  "regex",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
- "unicode-normalization",
  "url",
 ]
 

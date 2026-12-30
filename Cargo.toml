@@ -44,6 +44,7 @@ members = [
     "core/bae-playback",
     "core/bae-preferences",
     "core/bae-subsonic",
+    "core/bae-text",
     "tools/bae-theme",
     "core/bae-track-audio",
     "core/bae-transfers",
@@ -247,6 +248,7 @@ bae-catalog-job = { path = "service/bae-catalog-job" }
 bae-playback = { path = "core/bae-playback" }
 bae-preferences = { path = "core/bae-preferences" }
 bae-subsonic = { path = "core/bae-subsonic" }
+bae-text = { path = "core/bae-text" }
 bae-track-audio = { path = "core/bae-track-audio" }
 bae-audio-http = { path = "core/bae-audio-http" }
 bae-transfers = { path = "core/bae-transfers" }

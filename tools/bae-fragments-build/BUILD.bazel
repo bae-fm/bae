@@ -971,6 +971,7 @@ rust_test(
         "//core/bae-store:files",
         "//core/bae-subsonic:files",
         "//core/bae-sync-status:files",
+        "//core/bae-text:files",
         "//core/bae-track-audio:files",
         "//core/bae-transfers:files",
         "//core/bae-types:files",

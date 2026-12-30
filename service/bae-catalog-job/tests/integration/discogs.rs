@@ -10,8 +10,10 @@ const MASTERS: &str = r#"<master id="10"><main_release>1</main_release><artists>
 
 const RELEASES: &str = r#"<release id="1" status="Accepted"><artists><artist><id>1</id><name>Various</name></artist></artists><title>Compilation &amp; Friends</title><labels><label name="Label Records (2)" catno="LR 001" id="5"/></labels><formats><format name="CD" qty="1" text=""><descriptions><description>Compilation</description></descriptions></format></formats><country>Europe</country><released>1999-05-00</released><notes>Matrix &quot;A1&quot; &#38; more.
 Second line.</notes><master_id is_main_release="true">10</master_id><tracklist><track><position>1</position><title>First Song</title><duration>3:00</duration><artists><artist><id>3</id><name>Track Artist Delta</name></artist></artists></track><track><position></position><title>Part Two</title></track><track><position>2</position><title>Second Song</title></track></tracklist><identifiers><identifier type="Barcode" value="0 12345 67890 5"/><identifier type="Matrix / Runout" value="XYZ"/></identifiers><companies><company><id>7</id><name>Pressing Plant</name></company></companies></release>
-<release id="2" status="Accepted"><artists><artist><id>2</id><name>Artist Alpha (3)</name><anv>A. Alpha</anv><join>&amp;</join></artist><artist><id>4</id><name>Artist Beta</name></artist></artists><title>Single Title</title><labels><label name="Other" catno="none" id="6"/></labels><released>?</released><tracklist><track><position>A</position><title>Side</title></track></tracklist></release>
-<release id="3" status="Accepted"><artists><artist><id>5</id><name>Artist Gamma</name></artist></artists><title>Orphan Title</title><master_id is_main_release="false">12</master_id><labels><label name="Nameless Records" catno="NR 1"/></labels><extraartists><artist><name>Unlinked Engineer</name><role>Mastered By</role></artist></extraartists><tracklist><track><position></position><title>Only</title></track><track><position></position><title>Suite</title><sub_tracks><track><position></position><title>Movement</title></track></sub_tracks></track></tracklist></release>"#;
+<release id="2" status="Accepted"><artists><artist><id>2</id><name>Artist Alpha (3)</name><anv>A. Alfa</anv><join>&amp;</join></artist><artist><id>4</id><name>Artist Beta</name></artist></artists><title>Single Title</title><labels><label name="Other" catno="none" id="6"/></labels><released>?</released><tracklist><track><position>A</position><title>Side</title></track></tracklist></release>
+<release id="3" status="Accepted"><artists><artist><id>5</id><name>Artist Gamma</name></artist></artists><title>Orphan Title</title><master_id is_main_release="false">12</master_id><labels><label name="Nameless Records" catno="NR 1"/></labels><extraartists><artist><name>Unlinked Engineer</name><role>Mastered By</role></artist></extraartists><tracklist><track><position></position><title>Only</title></track><track><position></position><title>Suite</title><sub_tracks><track><position></position><title>Movement</title></track></sub_tracks></track></tracklist></release>
+<release id="4" status="Accepted"><artists><artist><id>6</id><name>Artist Epsilon</name><join>,</join></artist><artist><id>7</id><name>Artist Zeta</name></artist></artists><title>Joint Title</title></release>
+<release id="5" status="Accepted"><artists><artist><id>8</id><name>Of The</name></artist></artists><title>Short Title</title></release>"#;
 
 /// The data, published once for this file's tests.
 static PUBLISHED: OnceCell<Objects> = OnceCell::const_new();
@@ -85,7 +87,7 @@ macro_rules! finds {
 }
 
 finds!(a_search_finds_a_compilation_by_an_artist_on_one_of_its_tracks, text: "track artist delta", 1);
-finds!(a_search_finds_by_a_printed_artist_name, text: "a alpha", 2);
+finds!(a_search_finds_by_a_printed_artist_name, text: "a alfa", 2);
 finds!(a_search_finds_by_title, release_title: "friends", 1);
 finds!(a_search_finds_by_company_name, label: "pressing plant", 1);
 finds!(a_search_finds_by_label, label: "Label Records", 1);
@@ -98,7 +100,7 @@ async fn a_result_states_what_the_dump_says_of_the_release() {
     let params =
         DiscogsSearchParams { release_title: Some("single".to_string()), ..Default::default() };
     let results = test.discogs().search_with_params(&params, CallClass::REQUESTED).await.unwrap();
-    assert_eq!(results[0].title, "A. Alpha & Artist Beta - Single Title");
+    assert_eq!(results[0].title, "A. Alfa & Artist Beta - Single Title");
     assert_eq!(results[0].year, None);
     assert_eq!(results[0].catno.as_deref(), Some("none"));
     assert_eq!(results[0].label, Some(vec!["Other".to_string()]));
@@ -135,12 +137,41 @@ async fn a_tracklist_without_positions_has_tracks_and_indexes() {
 #[tokio::test]
 async fn a_search_by_an_artist_alone_leaves_its_empty_title_out() {
     let params = DiscogsSearchParams {
-        text: Some("a alpha".to_string()),
+        text: Some("a alfa".to_string()),
         release_title: Some(String::new()),
         ..DiscogsSearchParams::default()
     };
     assert_eq!(found(&published().await, params).await, [2]);
 }
+
+/// A test that a search by one field finds nothing.
+macro_rules! finds_nothing {
+    ($test:ident, $field:ident: $value:expr) => {
+        #[tokio::test]
+        async fn $test() {
+            let params = DiscogsSearchParams {
+                $field: Some($value.to_string()),
+                ..DiscogsSearchParams::default()
+            };
+            assert_eq!(found(&published().await, params).await, Vec::<u64>::new());
+        }
+    };
+}
+
+finds!(a_search_leaves_out_an_article_before_an_artist, text: "The Artist Gamma", 3);
+finds!(a_search_finds_two_artists_written_with_and, text: "Artist Alpha and Artist Beta", 2);
+finds!(a_search_finds_two_artists_written_with_an_ampersand, text: "Artist Alpha & Artist Beta", 2);
+finds!(a_search_finds_two_artists_written_with_with, text: "Artist Alpha with Artist Beta", 2);
+finds!(a_search_finds_two_artists_of_another_join_by_and, text: "Artist Epsilon and Artist Zeta", 4);
+finds!(
+    a_search_finds_two_artists_of_another_join_by_an_ampersand,
+    text: "Artist Epsilon & Artist Zeta",
+    4
+);
+finds!(a_search_finds_two_artists_of_another_join_by_with, text: "Artist Epsilon with Artist Zeta", 4);
+finds!(a_search_leaves_out_a_common_word_of_a_title, release_title: "The Orphan Title", 3);
+finds!(a_search_by_stop_words_alone_asks_for_them, text: "Of The", 5);
+finds_nothing!(a_search_still_needs_each_other_word, text: "The Nobody");
 
 /// The dump states no id for a credit with no artist page or for a label with
 /// no label page. bae reads each as no id.

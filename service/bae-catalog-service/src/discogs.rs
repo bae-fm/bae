@@ -56,10 +56,10 @@ impl Question {
         let field = |name| params.get(name).map(str::trim).filter(|value| !value.is_empty());
         let mut asked = Search::default();
         if let Some(text) = field("q") {
-            asked.add_words(text, &[Kind::Artist, Kind::TrackArtist]);
+            asked.add_words_but_stop_words(text, &[Kind::Artist, Kind::TrackArtist]);
         }
         if let Some(title) = field("release_title") {
-            asked.add_words(title, &[Kind::Title]);
+            asked.add_words_but_stop_words(title, &[Kind::Title]);
         }
         if let Some(label) = field("label") {
             asked.add_label(label);
