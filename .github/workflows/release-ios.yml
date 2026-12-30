@@ -83,6 +83,10 @@ jobs:
     name: Test
     if: inputs.publish
     needs: secrets
+    # The tests read the outputs that a check of main saved.
+    permissions:
+      actions: read
+      contents: read
     uses: ./.github/workflows/test-ios.yml
     with:
       ref: ${{ inputs.commit || github.sha }}

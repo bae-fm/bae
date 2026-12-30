@@ -81,7 +81,6 @@ jobs:
 
       - name: Save Bazel's outputs
         if: ${{ !cancelled() && inputs.save }}
-        uses: ./.github/actions/save-bazel-cache
+        uses: ./.github/actions/save-bazel-outputs
         with:
           cache: ios
-          budget: 2400

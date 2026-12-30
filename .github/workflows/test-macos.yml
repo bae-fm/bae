@@ -88,10 +88,9 @@ jobs:
 
     - name: Save Bazel's outputs
       if: ${{ !cancelled() && inputs.save }}
-      uses: ./.github/actions/save-bazel-cache
+      uses: ./.github/actions/save-bazel-outputs
       with:
         cache: mac-checks
-        budget: 2400
 
   tests:
     # The app's tests, the tests that open its windows among them, and its UI
@@ -139,10 +138,9 @@ jobs:
 
     - name: Save Bazel's outputs
       if: ${{ !cancelled() && inputs.save }}
-      uses: ./.github/actions/save-bazel-cache
+      uses: ./.github/actions/save-bazel-outputs
       with:
         cache: mac-tests
-        budget: 2400
 
   crates:
     name: Rust crates on macOS

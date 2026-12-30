@@ -23,14 +23,14 @@ common --http_connector_attempts=12
 # that run on x86-64 Linux, which the defaults take from a Mac, and the crates
 # as cargo resolves them for Linux.
 common --enable_platform_specific_config
-# Each crate compiles once here, with no --config=pipelining: GitHub's cache may
-# keep one of the two outputs that pipelining makes of a crate, and the other,
-# made again, can have a different hash. Windows cannot pipeline: its two rustc
-# actions share a folder, and the first leaves a read-only .rmeta there that the
-# second cannot overwrite.
+# Each crate compiles once here, with no --config=pipelining: the outputs that
+# GitHub's check saves may have one of the two that pipelining makes of a crate,
+# and the other, made again, can have a different hash. Windows cannot pipeline:
+# its two rustc actions share a folder, and the first leaves a read-only .rmeta
+# there that the second cannot overwrite.
 #
 # A program on Linux holds no debugging information, which would come from C code
-# and Rust's own library: GitHub's cache keeps the programs.
+# and Rust's own library: GitHub's check saves the programs.
 build:linux --@rules_rust//rust/settings:extra_rustc_flag=-Cstrip=debuginfo
 build:linux --//bazel/rust:rust_exec=linux
 build:linux --//bazel/config:bridge=dev_linux

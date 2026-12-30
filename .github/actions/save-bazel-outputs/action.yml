@@ -1,0 +1,58 @@
+name: Save Bazel's outputs
+description: Save what a job of GitHub's check built as an artifact, for the next check's job of the same name
+
+inputs:
+  cache:
+    description: The name that the job gave setup-bazel
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # trim.py drops what the run did not read, so a job that stopped early would
+    # save little in place of the last check's outputs. A job saves when it
+    # passed, or when a failed test is what failed it.
+    - name: Read whether the builds ran to their end
+      id: builds
+      shell: bash
+      env:
+        JOB_STATUS: ${{ job.status }}
+      run: |
+        statuses="$(tr -d '\r' < "$RUNNER_TEMP/bae-bazel/statuses" | sort -u | paste -sd ' ' -)" || statuses=
+        echo "The job's status is $JOB_STATUS, and its Bazel commands ended with $statuses."
+        if [[ "$JOB_STATUS $statuses" == "success 0" || "$statuses" == 3 || "$statuses" == "0 3" ]]; then
+          echo "ended=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "This job saves no outputs. The last ones stay."
+        fi
+
+    # A failure to save slows the next check and says nothing about bae, so it
+    # leaves the job's result alone. A tar keeps the times of the files, which
+    # trim.py reads in the next check.
+    - name: Pack Bazel's outputs
+      id: pack
+      if: steps.builds.outputs.ended == 'true'
+      continue-on-error: true
+      shell: bash
+      env:
+        PACKED: ${{ runner.temp }}/bazel-${{ inputs.cache }}.tar.zst
+      run: |
+        python="$(command -v python3 || command -v python)"
+        "$python" "$GITHUB_ACTION_PATH/trim.py" "$RUNNER_TEMP/bazel-disk" "$RUNNER_TEMP/bae-bazel/started"
+        df -h "$RUNNER_TEMP"
+        (cd "$RUNNER_TEMP/bazel-disk" && tar -cf - .) | zstd -T0 -3 --quiet --force -o "$PACKED"
+        ls -l "$PACKED"
+        df -h "$RUNNER_TEMP"
+
+    # GitHub's cache keeps 10 GB for a repository, and the outputs of one job can
+    # take most of that. Artifacts have no such limit. check.yml deletes the
+    # older ones. The artifact has the name of the file.
+    - name: Save Bazel's outputs
+      if: steps.pack.outcome == 'success'
+      continue-on-error: true
+      uses: actions/upload-artifact@v7
+      with:
+        path: ${{ runner.temp }}/bazel-${{ inputs.cache }}.tar.zst
+        archive: false
+        overwrite: true
+        retention-days: 14

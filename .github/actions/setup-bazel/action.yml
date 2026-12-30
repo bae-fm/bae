@@ -70,11 +70,12 @@ runs:
       run: |
         folder="$RUNNER_TEMP/bae-bazel"
         touch "$folder/started"
-        # save-bazel-cache drops large outputs and keeps the results that name
-        # them. Without rewinding, Bazel treats a result whose output is missing
-        # as one it never saved. With rewinding, it uses the result and makes the
-        # output again when a step reads it. exr and wgpu get another hash then,
-        # and the crates saved with the first one cannot load them.
+        # save-bazel-outputs drops the outputs that a run did not read and keeps
+        # the results that name them. Without rewinding, Bazel treats a result
+        # whose output is missing as one it never saved. With rewinding, it uses
+        # the result and makes the output again when a step reads it. exr and wgpu
+        # get another hash then, and the crates saved with the first one cannot
+        # load them.
         {
           echo "common --color=yes --curses=no --show_progress_rate_limit=60"
           if [ -n "$CACHE" ]; then
@@ -84,25 +85,22 @@ runs:
         } > "$folder/ci.bazelrc"
         {
           echo '#!/bin/sh'
-          printf 'exec %q --noworkspace_rc --bazelrc=%q --bazelrc=%q "$@"\n' \
+          printf '%q --noworkspace_rc --bazelrc=%q --bazelrc=%q "$@"\n' \
             "$folder/bin/bazelisk" "$GITHUB_WORKSPACE/bazel/standalone.bazelrc" "$folder/ci.bazelrc"
+          # save-bazel-outputs reads how each command ended. 3 says that all
+          # targets built and a test failed.
+          echo 'status=$?'
+          printf 'echo "$status" >> %q\n' "$folder/statuses"
+          echo 'exit "$status"'
         } > "$folder/bin/bae-bazel"
         chmod +x "$folder/bin/bae-bazel"
         echo "$folder/bin" >> "$GITHUB_PATH"
 
-    # save-bazel-cache writes these. A run whose commit changed little finds
-    # most of its outputs in the newest one.
-    - name: Restore Bazel's outputs
-      if: inputs.cache != '' && runner.os != 'Windows'
-      uses: actions/cache/restore@v5
-      with:
-        path: ${{ runner.temp }}/bazel-disk
-        key: bazel-${{ inputs.cache }}-${{ github.run_id }}-${{ github.run_attempt }}
-        restore-keys: bazel-${{ inputs.cache }}-
-
     - name: Install Bazelisk and bae-bazel for Windows
       if: runner.os == 'Windows'
       shell: pwsh
+      env:
+        CACHE: ${{ inputs.cache }}
       run: |
         switch ($env:RUNNER_ARCH) {
           'X64' {
@@ -123,6 +121,15 @@ runs:
           throw "Bazelisk failed the SHA-256 check for $cpu."
         }
         Copy-Item "$env:GITHUB_ACTION_PATH\bae-bazel.ps1" $bin
+        New-Item -ItemType File -Path "$bin\started" | Out-Null
+        # The settings of the outputs that a check saves, as on Linux and the Mac
+        # above. A backslash in a bazelrc starts an escape.
+        $settings = @()
+        if ($env:CACHE) {
+          $settings = @("common --disk_cache=$($env:RUNNER_TEMP.Replace('\', '/'))/bazel-disk",
+            'build --norewind_lost_inputs')
+        }
+        Set-Content "$bin\ci.bazelrc" $settings
         $bin.FullName >> $env:GITHUB_PATH
 
         # System32's bash launches WSL. Bazel's shell actions need Git Bash.
@@ -155,3 +162,14 @@ runs:
         $rc = Join-Path $fxc.DirectoryName 'rc.exe'
         if (!(Test-Path $rc)) { throw 'The Windows SDK lacks rc.exe.' }
         "BAE_RC=$rc" >> $env:GITHUB_ENV
+
+    # GitHub's check saves these, and a job takes its branch's newest ones, or
+    # main's when the branch has none. A run whose commit changed little finds
+    # most of its outputs in them.
+    - name: Restore Bazel's outputs
+      if: inputs.cache != ''
+      shell: bash
+      env:
+        CACHE: ${{ inputs.cache }}
+        GH_TOKEN: ${{ github.token }}
+      run: '"$GITHUB_ACTION_PATH/restore-outputs.sh"'

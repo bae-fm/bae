@@ -13,8 +13,7 @@ concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: false
 
-# A job that saves its outputs deletes its older caches, and a job for a Mac
-# starts a run.
+# A job for a Mac starts a run, and the last job deletes older outputs.
 permissions:
   actions: write
   contents: read
@@ -23,14 +22,20 @@ jobs:
   rust:
     name: Rust
     uses: ./.github/workflows/test-rust.yml
+    with:
+      save: true
 
   gpui:
     name: Linux
     uses: ./.github/workflows/test-gpui.yml
+    with:
+      save: true
 
   android:
     name: Android
     uses: ./.github/workflows/test-android.yml
+    with:
+      save: true
 
   # GitHub cancels a job that no Mac has picked up after about 15 minutes, and a
   # run cannot start one of its own jobs again. So each Mac job is a run of its
@@ -56,11 +61,10 @@ jobs:
         id: start
         env:
           JOB: ${{ matrix.job }}
-          SAVE: ${{ github.event_name == 'push' }}
         run: |
           run="$(gh api --method POST "repos/$GH_REPO/actions/workflows/check-on-mac.yml/dispatches" \
             -F return_run_details=true -f ref="$GITHUB_REF_NAME" -f "inputs[job]=$JOB" \
-            -f "inputs[commit]=$GITHUB_SHA" -f "inputs[save]=$SAVE" --jq .workflow_run_id)"
+            -f "inputs[commit]=$GITHUB_SHA" -f "inputs[save]=true" --jq .workflow_run_id)"
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "This job's Mac run is $GITHUB_SERVER_URL/$GH_REPO/actions/runs/$run"
 
@@ -118,3 +122,28 @@ jobs:
     uses: ./.github/workflows/test-windows.yml
     with:
       ref: ${{ github.sha }}
+
+  # Each job saves its outputs as an artifact, which the next check of the branch
+  # restores. A name that this check did not save keeps the artifact it has.
+  outputs:
+    name: Delete older outputs
+    needs: [rust, gpui, android, macs, windows]
+    if: ${{ !cancelled() }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Keep the branch's newest artifact of each name
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq '
+            .artifacts[]
+            | select(.expired | not)
+            | select(.name | test("^bazel-.*[.]tar[.]zst$"))
+            | select(.workflow_run.head_branch == env.GITHUB_REF_NAME)' |
+            jq --slurp --raw-output '
+              group_by(.name)[] | sort_by(.created_at) | .[:-1][] | "\(.id) \(.name) \(.size_in_bytes)"' |
+            while read -r id name size; do
+              echo "Deleting $name, artifact $id, $size bytes."
+              gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
+            done

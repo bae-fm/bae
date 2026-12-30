@@ -107,6 +107,10 @@ jobs:
     name: Test the app
     if: inputs.publish
     needs: secrets
+    # The tests read the outputs that a check of main saved.
+    permissions:
+      actions: read
+      contents: read
     uses: ./.github/workflows/test-gpui.yml
     with:
       ref: ${{ inputs.commit || github.sha }}
@@ -115,6 +119,10 @@ jobs:
     name: Test the Rust crates
     if: inputs.publish
     needs: secrets
+    # The tests read the outputs that a check of main saved.
+    permissions:
+      actions: read
+      contents: read
     uses: ./.github/workflows/test-rust.yml
     with:
       ref: ${{ inputs.commit || github.sha }}

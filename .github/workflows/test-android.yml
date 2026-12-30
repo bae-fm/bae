@@ -10,6 +10,10 @@ on:
         description: 'Git ref to checkout'
         type: string
         default: ''
+      save:
+        description: "Whether to save Bazel's outputs for the next check"
+        type: boolean
+        default: false
 
 env:
   # The bridge's tests that compare the Android library's exports with those of
@@ -54,8 +58,7 @@ jobs:
         run: bae-bazel test --config=check --keep_going -- $TARGETS
 
       - name: Save Bazel's outputs
-        if: ${{ !cancelled() && github.event_name == 'push' }}
-        uses: ./.github/actions/save-bazel-cache
+        if: ${{ !cancelled() && inputs.save }}
+        uses: ./.github/actions/save-bazel-outputs
         with:
           cache: android
-          budget: 2400

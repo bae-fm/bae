@@ -22,9 +22,9 @@ on:
 
 run-name: ${{ inputs.job }} of ${{ inputs.commit }}
 
-# A job that saves its outputs deletes its older caches.
+# A job reads the outputs that an earlier check saved.
 permissions:
-  actions: write
+  actions: read
   contents: read
 
 jobs:
