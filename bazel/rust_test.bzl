@@ -23,7 +23,8 @@ SHARDS = {
     "core/bae-app-base:test_integration": 16,
     "core/bae-app-base:unit_tests": 8,
     "core/bae-import/base:unit_tests": 2,
-    "core/bae-import:unit_tests": 2,
+    "core/bae-import:unit_tests": 6,
+    "core/bae-import/list:unit_tests": 3,
 }
 
 # The GPUI app's packages of the code that takes the shots.
