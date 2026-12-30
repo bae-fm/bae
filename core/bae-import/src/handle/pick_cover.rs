@@ -4,9 +4,7 @@
 use super::cover_list::CoverListFailure;
 use super::*;
 use crate::pick_cover_fetches::RunningPickCover;
-use crate::tables::{
-    AutomaticImport, EndedPickCover, PickCoverFetch, PickCoverFetched, PickPicture,
-};
+use crate::tables::{EndedPickCover, PickCoverFetch, PickCoverFetched, PickPicture};
 use bae_catalogs::rate_limiter::CallClass;
 use tokio_util::sync::CancellationToken;
 
@@ -54,9 +52,7 @@ impl ImportServiceHandle {
             self.store_pick_cover_end(&fetch, fetched),
         );
         match store.await {
-            Ok(Ok(Some(ended))) => {
-                self.import_after_pick_cover(ended, running.setting_may_import()).await
-            }
+            Ok(Ok(Some(ended))) => self.import_after_pick_cover(ended).await,
             // A decision about the candidate ended the fetch, or another
             // replaced it.
             Ok(Ok(None)) => {}
@@ -157,7 +153,6 @@ impl ImportServiceHandle {
     /// waited for it, asked or automatic, goes ahead with the draft's cover.
     async fn give_up_pick_cover(&self, running: RunningPickCover) {
         let fetch = running.fetch().clone();
-        let setting_may_import = running.setting_may_import();
         // An ask made before the fetch stops is read here, and one made after
         // it starts an import at once. The record stays to fetch, and no
         // Import waits for it.
@@ -171,7 +166,7 @@ impl ImportServiceHandle {
         match left {
             Ok(Some(pick)) if pick.fetch_id == fetch.pick.fetch_id => {
                 if let Some(ended) = EndedPickCover::of(&pick) {
-                    self.import_after_pick_cover(ended, setting_may_import).await;
+                    self.import_after_pick_cover(ended).await;
                 }
             }
             // A decision about the candidate ended the fetch.
@@ -269,14 +264,13 @@ impl ImportServiceHandle {
     /// Decide on the import of a candidate whose pick's cover fetch ended. A
     /// fetch that may start no automatic import imports only when a person
     /// asked for the import while it ran.
-    pub(crate) async fn import_after_pick_cover(
-        &self,
-        ended: EndedPickCover,
-        setting_may_import: bool,
-    ) {
-        let setting_counts =
-            setting_may_import && ended.automatic_import == AutomaticImport::Allowed;
-        self.import_when_identified(&ended.candidate_key, ended.import_asked, setting_counts).await;
+    pub(crate) async fn import_after_pick_cover(&self, ended: EndedPickCover) {
+        self.import_when_identified(
+            &ended.candidate_key,
+            ended.import_asked,
+            ended.automatic_import,
+        )
+        .await;
     }
 
     /// Import `key`, whose match is stored with all it is going to get, when a

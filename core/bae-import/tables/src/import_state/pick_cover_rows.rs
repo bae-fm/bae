@@ -28,8 +28,11 @@ pub struct PickCover {
     pub replaced: Vec<ReplacedPickFetch>,
     pub state: PickCoverState,
     /// Whether "Import automatically when identified" may import once the
-    /// fetch ends.
-    pub automatic_import: AutomaticImport,
+    /// fetch ends: not while the answer that picked the pressing is still to
+    /// be checked against the folder's pictures, and not after the person
+    /// retried the fetch or cancelled an identification, or after a later run
+    /// was admitted. A check's write that keeps the covers allows it again.
+    pub automatic_import: bool,
 }
 
 /// A fetch of a pick's cover that another replaced before it ended.
@@ -39,39 +42,6 @@ pub struct ReplacedPickFetch {
     /// The covers of it that the list of the fetch that replaced it has too,
     /// in its order: what it can still bring the draft.
     pub covers: Vec<CoverEntry>,
-}
-
-/// Whether "Import automatically when identified" may import a candidate once
-/// the fetch of its pick's cover ends.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AutomaticImport {
-    Allowed,
-    /// Not while the answer that picked the pressing is still to be checked
-    /// against the folder's pictures: that check's write allows it, and a
-    /// decision that ends the check leaves it so.
-    AwaitsCheck,
-    /// Not after the person retried a failed fetch or cancelled an
-    /// identification, or after a later run was admitted.
-    Held,
-}
-
-impl AutomaticImport {
-    fn column(self) -> &'static str {
-        match self {
-            Self::Allowed => "allowed",
-            Self::AwaitsCheck => "awaits_check",
-            Self::Held => "held",
-        }
-    }
-
-    fn of_column(column: &str) -> Result<Self, DbError> {
-        match column {
-            "allowed" => Ok(Self::Allowed),
-            "awaits_check" => Ok(Self::AwaitsCheck),
-            "held" => Ok(Self::Held),
-            other => Err(DbError::unreadable("a pick cover's automatic import", other)),
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -147,7 +117,7 @@ pub struct PickCoverEnd {
 pub struct EndedPickCover {
     pub candidate_key: bae_import_base::CandidateKey,
     pub import_asked: bool,
-    pub automatic_import: AutomaticImport,
+    pub automatic_import: bool,
 }
 
 impl EndedPickCover {
@@ -235,7 +205,7 @@ coven::write!(
         covers: String,
         replaced: String,
         import_asked: Option<bool>,
-        automatic_import: &'static str,
+        automatic_import: bool,
         error: Option<&'p str>,
         category: Option<String>,
         failed_catalog: Option<&'static str>,
@@ -258,8 +228,8 @@ coven::write!(
 coven::write!(
     MarkPickCoverChecked(content_hash: &'p str),
     r#"
-    UPDATE import_candidate_pick_cover SET automatic_import = 'allowed'
-    WHERE content_hash = :content_hash AND automatic_import = 'awaits_check'
+    UPDATE import_candidate_pick_cover SET automatic_import = 1
+    WHERE content_hash = :content_hash
 "#
 );
 
@@ -267,7 +237,7 @@ coven::write!(
     HoldPickCoverImport(content_hash: &'p str),
     r#"
     UPDATE import_candidate_pick_cover
-    SET automatic_import = 'held', import_asked = CASE WHEN error IS NULL THEN 0 END
+    SET automatic_import = 0, import_asked = CASE WHEN error IS NULL THEN 0 END
     WHERE content_hash = :content_hash
 "#
 );
@@ -334,7 +304,7 @@ pub(super) struct StoredPickCover {
     covers: Vec<CoverEntry>,
     replaced: Vec<ReplacedPickFetch>,
     import_asked: Option<i64>,
-    automatic_import: String,
+    automatic_import: i64,
     error: Option<String>,
     category: Option<String>,
     failed_catalog: Option<String>,
@@ -349,7 +319,7 @@ impl StoredPickCover {
             covers: pick.covers.clone(),
             replaced: pick.replaced.clone(),
             import_asked: import_asked.map(i64::from),
-            automatic_import: pick.automatic_import.column().to_string(),
+            automatic_import: i64::from(pick.automatic_import),
             error: error.map(str::to_string),
             category,
             failed_catalog: failed_catalog.map(str::to_string),
@@ -384,7 +354,7 @@ impl StoredPickCover {
             covers: self.covers,
             replaced: self.replaced,
             state,
-            automatic_import: AutomaticImport::of_column(&self.automatic_import)?,
+            automatic_import: self.automatic_import != 0,
         })
     }
 }
@@ -445,7 +415,7 @@ pub(super) fn store_pick_cover(
         covers,
         replaced,
         import_asked,
-        automatic_import: automatic_import.column(),
+        automatic_import: *automatic_import,
         error,
         category,
         failed_catalog,
@@ -609,7 +579,7 @@ impl ImportTables {
                             covers: replaced.covers.clone(),
                             replaced: Vec::new(),
                             state: PickCoverState::ToFetch { import_asked: false },
-                            automatic_import: AutomaticImport::Held,
+                            automatic_import: false,
                         },
                     });
                     fetches.extend(replaced);
@@ -788,10 +758,7 @@ impl ImportTables {
                 pick.fetch_id = fetch_id.clone();
                 pick.candidate_key = candidate_key.clone();
                 pick.state = PickCoverState::ToFetch { import_asked: false };
-                // A check still owed decides it, as before the retry.
-                if pick.automatic_import == AutomaticImport::Allowed {
-                    pick.automatic_import = AutomaticImport::Held;
-                }
+                pick.automatic_import = false;
                 store_pick_cover(sql, &content_hash, &pick)?;
                 Ok(Some(PickCoverFetch { content_hash: content_hash.clone(), pick }))
             })

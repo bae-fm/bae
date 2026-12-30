@@ -587,6 +587,33 @@ async fn a_library_closed_during_a_later_run_imports_nothing_when_opened() {
     }
 }
 
+/// A later run cancelled while the first pick's cover downloads leaves the
+/// check owed, and the check's final answer lets that download import.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_check_after_a_cancelled_later_run_imports_the_first_pick() {
+    let fixture = Fixture::importing("order-check-after-cancel").await;
+    let (dir, key) = matchable(&fixture, 200, cover_png()).await;
+    fixture.set_import_when_identified(true).await;
+    fixture.provider.hold_each(&[COVER, "/release?"]);
+    fixture.start_explicit_lookup(&dir);
+    fixture.provider.wait_for_request(COVER, 1).await;
+    let first = pick_cover(&fixture, &dir).await.expect("a cover to fetch");
+    search_by_title(&fixture, &dir).await;
+    fixture.provider.wait_for_request("/release?", 1).await;
+    fixture.identification().cancel(vec![key.clone()]).await.unwrap();
+    identification_over(&fixture, &key).await;
+    let mut events = fixture.import.every_event();
+
+    let answer = check_answer(&fixture, &dir, None, first.covers).await;
+    assert!(store_check(&fixture, &dir, &answer).await.is_none(), "no other fetch starts");
+    fixture.provider.release();
+
+    assert!(matches!(
+        imported_cover(&fixture, &mut events, &key).await,
+        Some(bae_records::CoverSource::Original)
+    ));
+}
+
 /// An Import asked while a later run is under way waits for the first pick's
 /// cover, and ends that run, whose answer would replace what was asked for.
 /// Import of a selection refuses a release being identified.

@@ -81,8 +81,8 @@ pub use pane_rows::StoredProvenance;
 pub use pane_rows::StoredTrack;
 pub(crate) use pick_cover_rows::delete_pick_cover_of_candidate;
 pub use pick_cover_rows::{
-    AutomaticImport, EndedPickCover, PickCover, PickCoverEnd, PickCoverFetch, PickCoverFetched,
-    PickCoverState, PickPicture, ReplacedPickFetch,
+    EndedPickCover, PickCover, PickCoverEnd, PickCoverFetch, PickCoverFetched, PickCoverState,
+    PickPicture, ReplacedPickFetch,
 };
 pub(crate) use picture_check_rows::delete_picture_check_of_candidate_on;
 pub use picture_check_rows::{EarlierState, OwedPick, PictureCheck};

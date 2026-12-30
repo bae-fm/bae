@@ -582,8 +582,7 @@ async fn a_run_replaced_while_its_pick_is_stored_keeps_its_cover_to_fetch() {
 
     let pick = fixture.tables().load_pick_cover(&fixture.content_hash(&dir)).await.unwrap();
     let pick = pick.expect("the replaced run's pick has its cover to fetch");
-    let held = crate::tables::AutomaticImport::Held;
-    assert_eq!(pick.automatic_import, held, "which imports nothing");
+    assert!(!pick.automatic_import, "which imports nothing");
     drop(between);
     fixture.finish_reading().await;
 

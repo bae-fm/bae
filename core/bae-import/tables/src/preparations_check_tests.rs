@@ -266,7 +266,7 @@ async fn a_cover_retried_before_its_check_ended_may_still_import() {
         .expect("the check lands");
 
     let pick = tables.load_pick_cover(&hash).await.unwrap().expect("the cover is still to fetch");
-    assert_eq!(pick.automatic_import, crate::AutomaticImport::Allowed);
+    assert!(pick.automatic_import);
     assert_eq!(pick.state, crate::PickCoverState::ToFetch { import_asked: false });
 }
 
@@ -425,7 +425,7 @@ async fn picked_again_by_a_later_run(failed: bool) -> (crate::PickCover, crate::
 
     let kept = tables.load_pick_cover(&hash).await.unwrap().expect("the fetch is kept");
     assert_eq!(kept.fetch_id, first.fetch_id);
-    assert_eq!(kept.automatic_import, crate::AutomaticImport::Held);
+    assert!(!kept.automatic_import);
 
     let row = picking_rel_1(&hash, Some(cover), AnswerPictures::Unread);
     assert!(tables.store_verdict(&row, &coven::UuidIds).await.unwrap());
@@ -454,10 +454,11 @@ async fn a_new_identification_keeps_the_failed_fetch_of_a_cover_and_stops_its_im
     assert_eq!(fetch.replaced, []);
 }
 
-/// A later run holds back the import of the first pick's cover, which the
-/// check of that pick's answer does not lift.
+/// A later run holds back the import of the first pick's cover. When the run
+/// ends storing no answer, the check of that pick's answer keeps the covers,
+/// and its final answer lets the running fetch import again.
 #[tokio::test]
-async fn a_check_does_not_lift_the_hold_of_a_later_run() {
+async fn a_check_after_a_later_run_lets_the_fetch_import_again() {
     let cover = offered_at("https://img/own");
     let (db, _tmp, hash) = owing_a_check(Some(cover.clone())).await;
     let tables = crate::ImportTables::new(db.clone());
@@ -475,7 +476,7 @@ async fn a_check_does_not_lift_the_hold_of_a_later_run() {
         .expect("the check lands");
 
     let pick = tables.load_pick_cover(&hash).await.unwrap().expect("the cover is still to fetch");
-    assert_eq!(pick.automatic_import, crate::AutomaticImport::Held);
+    assert!(pick.automatic_import);
 }
 
 /// Store the answer of the check that `hash` owes, which picks nothing.
@@ -524,7 +525,7 @@ async fn a_check_with_no_pick_stores_the_earlier_pick_s_fetch_again() {
         let again = tables.load_pick_cover(&hash).await.unwrap().expect("a cover is stored");
         assert_eq!(again.covers, was.covers, "{failed}");
         assert_eq!(again.state, was.state, "{failed}");
-        assert_eq!(again.automatic_import, crate::AutomaticImport::Held, "{failed}");
+        assert!(!again.automatic_import, "{failed}");
         assert_ne!(again.fetch_id, was.fetch_id, "{failed}");
         assert_ne!(again.fetch_id, replaced_by.fetch_id, "{failed}");
         assert_eq!(

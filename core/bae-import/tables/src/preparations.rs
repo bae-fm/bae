@@ -214,11 +214,7 @@ impl ImportTables {
                     covers: pick.covers.clone(),
                     replaced: Vec::new(),
                     state: crate::PickCoverState::ToFetch { import_asked: false },
-                    automatic_import: if unread {
-                        crate::AutomaticImport::AwaitsCheck
-                    } else {
-                        crate::AutomaticImport::Allowed
-                    },
+                    automatic_import: !unread,
                 }));
             }
             prep.author = MetadataAuthor::Identification;
@@ -270,7 +266,7 @@ impl ImportTables {
                                 }
                                 failed @ crate::PickCoverState::Failed { .. } => failed.clone(),
                             },
-                            automatic_import: crate::AutomaticImport::Held,
+                            automatic_import: false,
                             covers: was.covers.clone(),
                         }))
                     }

@@ -82,7 +82,7 @@ impl PickCoverFetches {
     }
 
     fn running(&self, fetch: PickCoverFetch) -> RunningPickCover {
-        RunningPickCover { fetch, setting_may_import: true, running: self.running.clone() }
+        RunningPickCover { fetch, running: self.running.clone() }
     }
 }
 
@@ -90,25 +90,12 @@ impl PickCoverFetches {
 #[derive(Debug)]
 pub(crate) struct RunningPickCover {
     fetch: PickCoverFetch,
-    setting_may_import: bool,
     running: Arc<watch::Sender<Running>>,
 }
 
 impl RunningPickCover {
     pub(crate) fn fetch(&self) -> &PickCoverFetch {
         &self.fetch
-    }
-
-    /// Whether "Import automatically when identified" may import the
-    /// candidate when this fetch ends.
-    pub(crate) fn setting_may_import(&self) -> bool {
-        self.setting_may_import
-    }
-
-    /// Leave the candidate where the setting would import it when this fetch
-    /// ends.
-    pub(crate) fn keep_setting_from_importing(&mut self) {
-        self.setting_may_import = false;
     }
 }
 

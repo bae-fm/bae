@@ -24,12 +24,11 @@ CREATE TABLE IF NOT EXISTS import_candidate_pick_cover (
     -- once the fetch ends.
     import_asked  INTEGER CHECK (import_asked IN (0, 1)),
     -- Whether "Import automatically when identified" may import once the fetch
-    -- ends. 'awaits_check': not while the answer that picked is still to be
-    -- checked against the folder's pictures, which that check's write lifts.
-    -- 'held': not after the person retried a failed fetch or cancelled an
-    -- identification, or after a later run was admitted.
-    automatic_import TEXT NOT NULL
-        CHECK (automatic_import IN ('allowed', 'awaits_check', 'held')),
+    -- ends: not while the answer that picked is still to be checked against the
+    -- folder's pictures, and not after the person retried a failed fetch or
+    -- cancelled an identification, or after a later run was admitted. A check's
+    -- write that keeps the covers allows it again.
+    automatic_import INTEGER NOT NULL CHECK (automatic_import IN (0, 1)),
     -- How the fetch failed: the error chain and its category, and the catalog
     -- of the entry it failed at, where it failed at one.
     error         TEXT,
