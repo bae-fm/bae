@@ -171,7 +171,7 @@ impl ImportTables {
             ),
         };
         let before = (prep.metadata.clone(), prep.author);
-        let unread = verdict.pictures == AnswerPictures::Unread;
+        let unread = matches!(verdict.pictures, AnswerPictures::Unread(_));
         let broke = matches!(verdict.verdict, bae_identify::TerminalVerdict::Error { .. });
         let mut pick_cover = None;
         let mut cover_fetch_ended = false;
@@ -276,19 +276,20 @@ impl ImportTables {
                 prep.metadata_revision += 1;
             }
         }
-        let change = if broke {
-            None
-        } else if unread {
-            Some(PictureCheckChange::Owe(PictureCheck {
+        let change = match &verdict.pictures {
+            _ if broke => None,
+            AnswerPictures::Unread(asked) => Some(PictureCheckChange::Owe(PictureCheck {
                 check_id: ids.new_id().to_string(),
                 pick: verdict
                     .pick
                     .as_ref()
                     .map(|pick| crate::OwedPick { covers: pick.covers.clone(), cover_fetch_ended }),
                 earlier,
-            }))
-        } else {
-            Some(PictureCheckChange::Answered)
+                asked: asked.as_ref().clone(),
+            })),
+            AnswerPictures::Read | AnswerPictures::Check { .. } => {
+                Some(PictureCheckChange::Answered)
+            }
         };
         let extras = CandidateSaveExtras {
             releases: verdict.releases.clone(),

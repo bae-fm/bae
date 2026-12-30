@@ -11,6 +11,7 @@ use bae_catalogs::album_links::AlbumLinks;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::records::LookupRef;
 use bae_catalogs::records::MetadataRef;
+use bae_catalogs::servers::AskedServers;
 
 /// [`super::step`], answering each read of the offered records' documents at
 /// once with none to be had, and each lookup of an offered row's pressing on
@@ -115,7 +116,8 @@ pub(super) fn started_with_choices(
     providers: Vec<LookupCatalog>,
     choices: LookupChoices,
 ) -> (IdentifyState, Vec<Effect>) {
-    step(IdentifyState::Idle, IdentifyEvent::Started { providers, choices, title_search: None })
+    let servers = AskedServers::official(&providers);
+    step(IdentifyState::Idle, IdentifyEvent::Started { servers, choices, title_search: None })
 }
 
 /// Choices leaving out the disc ID (when `disc_id`) and the named barcodes.
@@ -805,7 +807,7 @@ pub(super) fn started_searching(
     let (state, effects) = step(
         IdentifyState::Idle,
         IdentifyEvent::Started {
-            providers,
+            servers: AskedServers::official(&providers),
             choices: LookupChoices::default(),
             title_search: TitleSearch::of(album, artist),
         },

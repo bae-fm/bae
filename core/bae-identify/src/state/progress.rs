@@ -9,6 +9,7 @@ use crate::NotAskedReason;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::search::{MetadataResult, SourceFailure};
 use bae_catalogs::LookupFailure;
+use serde::{Deserialize, Serialize};
 
 /// What one lookup produced: each match paired with its library status.
 pub type LookupResults = Vec<MetadataResult>;
@@ -48,7 +49,7 @@ pub enum DiscidProgress {
 }
 
 /// One disc ID's lookup.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct DiscLookup {
     pub disc_id: String,
     pub state: LookupState,
@@ -165,13 +166,13 @@ impl IsrcProgress {
 }
 
 /// One provider's part of a lookup.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ProviderLookup {
     pub source: LookupCatalog,
     pub state: LookupState,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum LookupState {
     LookingUp,
     Done { results: LookupResults },
@@ -235,7 +236,7 @@ impl BarcodeProgress {
 }
 
 /// Every provider's lookup of one value: a barcode or a chosen catalog number.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ValueLookup {
     pub value: String,
     pub providers: Vec<ProviderLookup>,

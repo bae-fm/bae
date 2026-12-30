@@ -11,6 +11,7 @@ use crate::row_facts::FolderFacts;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::search::{MetadataResult, SourceFailure};
 use bae_types::pressing::ReleaseLabel;
+use serde::{Deserialize, Serialize};
 
 /// Every search of one catalog number in effect. A number the person picked
 /// is searched as it stands, once on every provider. A number a found
@@ -18,7 +19,7 @@ use bae_types::pressing::ReleaseLabel;
 /// under the artist of each row the run offers: a short number is printed by
 /// hundreds of unrelated releases, which Discogs serves a page at a time, and
 /// the ones the run looks for share the album's artist.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CatalogLookup {
     pub value: String,
     /// In the order asked.
@@ -27,7 +28,7 @@ pub struct CatalogLookup {
 
 /// The search of a catalog number under one artist, on the providers asked
 /// it.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CatalogSearch {
     /// The artist the search names; `None` searches the number alone.
     pub artist: Option<String>,

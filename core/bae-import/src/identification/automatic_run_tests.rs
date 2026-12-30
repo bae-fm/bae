@@ -142,22 +142,6 @@ async fn a_run_and_its_check_ask_the_mirrors_alone() {
     }
 }
 
-/// Picks MusicBrainz's server, as the settings screen's menu does.
-async fn pick_musicbrainz_server(fixture: &Fixture, server: bae_catalogs::servers::CatalogServer) {
-    let musicbrainz = bae_catalogs::catalog::LookupCatalog::MusicBrainz;
-    let another = bae_preferences::PreferencesRow::new(fixture.db.clone())
-        .set_catalog_server(
-            bae_catalogs::servers::BuildServers::MirrorsAndOfficial,
-            musicbrainz,
-            server,
-        )
-        .await
-        .unwrap();
-    crate::ask_as_picked(&fixture.import, fixture.identification(), musicbrainz, another)
-        .await
-        .unwrap();
-}
-
 /// Picking the server a catalog is already asked at leaves a live run as it is.
 #[tokio::test(flavor = "multi_thread")]
 async fn picking_the_server_already_picked_leaves_a_live_run() {
@@ -171,7 +155,7 @@ async fn picking_the_server_already_picked_leaves_a_live_run() {
     fixture.identification();
     mirror.wait_for_request("/discid/", 1).await;
 
-    pick_musicbrainz_server(&fixture, bae_catalogs::servers::CatalogServer::Mirror).await;
+    fixture.pick_musicbrainz_server(bae_catalogs::servers::CatalogServer::Mirror).await;
     mirror.release();
     tokio::time::timeout(
         bae_util::test_channels::HANG_GUARD,
@@ -200,7 +184,7 @@ async fn picking_another_server_starts_a_live_run_again_on_it() {
     fixture.identification();
     mirror.wait_for_request("/discid/", 1).await;
 
-    pick_musicbrainz_server(&fixture, bae_catalogs::servers::CatalogServer::Official).await;
+    fixture.pick_musicbrainz_server(bae_catalogs::servers::CatalogServer::Official).await;
     // The run that replaces it is one the queue was asked for.
     tokio::time::timeout(
         bae_util::test_channels::HANG_GUARD,

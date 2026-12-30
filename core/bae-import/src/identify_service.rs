@@ -5,13 +5,12 @@
 use crate::candidate_runtime::RunSubject;
 use crate::extraction::{ExtractionWatch, SignalsSnapshot};
 use crate::{CandidateRuntime, CandidateWork, IdentifyRunId, ImportEvent, ImportEventBus};
-use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::rate_limiter::CallClass;
 use bae_catalogs::servers::AskedServers;
 use bae_catalogs::InternalFailure;
 use bae_identify::signals::{ArtworkScan, SettledSignals, Signals};
 use bae_identify::state::{step, Effect, IdentifyEvent, IdentifyState, TitleSearch};
-use bae_identify::LookupChoices;
+use bae_identify::{LookupChoices, RunLookups};
 use bae_store::DbError;
 use bae_util::error_text::CauseChain;
 use std::sync::Arc;
@@ -211,6 +210,11 @@ impl IdentifyService {
     /// at its start. It holds the extraction's latest snapshot, so the driver
     /// reads what was last said whenever it looks — nothing is queued and
     /// nothing is missed — and reads only its own extraction.
+    /// A check's run ([`RunSubject::Check`]) asks no catalog what the first
+    /// answer's run asked, and searches by the words that run searched by in
+    /// place of `title_search` — where it asks of the same servers by the same
+    /// choices. Otherwise it is a run from the start.
+    ///
     /// A run with no source to ask does not start, and this reports that it
     /// did not. Every source is switched off or missing its credential, so
     /// there is nothing to dispatch — and a run that dispatched nothing would
@@ -234,7 +238,6 @@ impl IdentifyService {
         // Read before the prior run is cancelled, so nothing comes between
         // the cancel and the start.
         let servers = self.inner.catalogs.asked_now().await?;
-        let providers = servers.catalogs();
         // A restart (the user re-selects after a scan refresh, or changes what
         // the run asks about) supersedes the prior run — a candidate is
         // identified once at a time, and a run of it replaces the check of its
@@ -245,11 +248,21 @@ impl IdentifyService {
         }
         self.cancel_check(&key);
 
-        if providers.is_empty() {
+        if servers.catalogs().is_empty() {
             debug!("identify: {key} has no source to ask; not starting a run");
             return Ok(false);
         }
 
+        let asked = match &subject {
+            RunSubject::Check(asked) => {
+                asked.asked_the_same(servers, &choices).then(|| asked.clone())
+            }
+            RunSubject::Candidate(_) | RunSubject::Release => None,
+        };
+        let title_search = match &asked {
+            Some(asked) => asked.title_search(),
+            None => title_search,
+        };
         let inner = self.inner.clone();
         let panicked = self.inner.clone();
         let panicked_key = key.clone();
@@ -268,7 +281,7 @@ impl IdentifyService {
                         generation,
                         class,
                         servers,
-                        providers,
+                        asked,
                         choices,
                         title_search,
                         token,
@@ -331,7 +344,7 @@ impl IdentifyService {
 fn work_of(subject: &RunSubject) -> CandidateWork {
     match subject {
         RunSubject::Candidate(_) | RunSubject::Release => CandidateWork::Identify,
-        RunSubject::Check => CandidateWork::PictureCheck,
+        RunSubject::Check(_) => CandidateWork::PictureCheck,
     }
 }
 
@@ -359,7 +372,9 @@ async fn run_driver(
     class: CallClass,
     // The servers as the run took them when it started.
     servers: AskedServers,
-    providers: Vec<LookupCatalog>,
+    // What the run this one checks asked and got, which answers those
+    // questions again.
+    asked: Option<Arc<RunLookups>>,
     choices: LookupChoices,
     title_search: Option<TitleSearch>,
     token: CancellationToken,
@@ -369,7 +384,7 @@ async fn run_driver(
     // The work the run's lookups are part of, which tells its wait on
     // MusicBrainz from every other's.
     let (class, work) = class.in_work(|| inner.catalogs.new_work());
-    let driver = Driver { inner, run, key, subject, class, servers, event_tx, token };
+    let driver = Driver { inner, run, key, subject, class, servers, asked, event_tx, token };
     let mut standing = RunStanding::NotStarted;
     // The newest signals the extraction gave the run, which its answer carries.
     let mut signals: Option<Signals> = None;
@@ -379,7 +394,7 @@ async fn run_driver(
     // The run's first step is its start, ahead of anything the extraction has
     // already said: a snapshot taken in `Idle` leaves the run there, which is
     // what a cancelled run looks like.
-    let mut start = Some(IdentifyEvent::Started { providers, choices, title_search });
+    let mut start = Some(IdentifyEvent::Started { servers, choices, title_search });
     // Whether the extraction is still going. Its sender goes with it, and
     // once that is gone its last snapshot has been read: there is nothing
     // further to wait on there, only the lookups it started.
@@ -478,6 +493,8 @@ struct Driver {
     class: CallClass,
     /// The servers as the run took them when it started.
     servers: AskedServers,
+    /// What the run this one checks asked and got.
+    asked: Option<Arc<RunLookups>>,
     /// Where the effects' answers come back to the driver loop.
     event_tx: mpsc::UnboundedSender<IdentifyEvent>,
     token: CancellationToken,
@@ -558,6 +575,7 @@ impl Driver {
                 self.servers,
                 effect,
                 self.class,
+                self.asked.clone(),
                 self.event_tx.clone(),
                 self.token.clone(),
             );
@@ -619,7 +637,7 @@ impl Driver {
                 }
                 return Ok(());
             }
-            RunSubject::Check => {
+            RunSubject::Check(_) => {
                 // No caller waits on the driver to hear it: a bug.
                 if let Err(error) =
                     self.inner.tables.publish_check_run(key, run, state, signals).await

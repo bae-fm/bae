@@ -26,6 +26,7 @@ use crate::LookupChoices;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::records::LookupRef;
 use bae_catalogs::search::{MetadataResult, SourceFailure};
+use bae_catalogs::servers::AskedServers;
 use bae_catalogs::{InternalFailure, LookupFailure};
 
 /// One candidate's identify state. Every settled state carries the ledger its
@@ -115,6 +116,11 @@ impl IdentifyState {
         self.context().map(|context| context.text.clone()).unwrap_or_default()
     }
 
+    /// What this run asked and got, empty until it settles.
+    pub fn run_lookups(&self) -> RunLookups {
+        self.context().map(|context| context.lookups.clone()).unwrap_or_default()
+    }
+
     /// The releases this run read the documents of, as their read stores
     /// them: what a write of the rows naming them stores beside those rows.
     pub fn read_releases(&self) -> Vec<bae_catalogs::source_release::SourceRelease> {
@@ -174,7 +180,7 @@ pub enum IdentifyEvent {
     /// Begin a run. Its catalogs, choices and title are fixed here; a
     /// different one is a different run.
     Started {
-        providers: Vec<LookupCatalog>,
+        servers: AskedServers,
         choices: LookupChoices,
         title_search: Option<TitleSearch>,
     },
@@ -308,8 +314,8 @@ pub fn step(state: IdentifyState, event: IdentifyEvent) -> (IdentifyState, Vec<E
     }
 
     match (state, event) {
-        (IdentifyState::Idle, IdentifyEvent::Started { providers, choices, title_search }) => {
-            let context = SignalsContext::started(providers, choices, title_search);
+        (IdentifyState::Idle, IdentifyEvent::Started { servers, choices, title_search }) => {
+            let context = SignalsContext::started(servers, choices, title_search);
             // Picked numbers are looked up at once, without waiting for a
             // snapshot to offer them again.
             let mut effects = Vec::new();
@@ -656,6 +662,8 @@ fn settle_if_ready(state: IdentifyState) -> (IdentifyState, Vec<Effect>) {
     let kept = context.album_links_to_keep();
     let effects = if kept.is_empty() { Vec::new() } else { vec![Effect::KeepAlbumLinks { kept }] };
 
+    context.lookups = RunLookups::of(&context, &discid, &barcode, &catalog, &isrc, &search);
+
     // The only place a ledger is recorded; later readers show this one.
     let ledger = context.has_inputs().then(|| {
         run_view(&discid, &barcode, &catalog, &isrc, &search, &context)
@@ -700,6 +708,7 @@ fn re_derive(context: SignalsContext, ledger: Option<IdentifyRunView>) -> Identi
 }
 
 mod context;
+mod lookups;
 mod numbers;
 mod pressings;
 mod progress;
@@ -711,6 +720,7 @@ pub(crate) use context::SearchedCatalog;
 pub use context::SignalsContext;
 #[cfg(any(test, feature = "test-utils"))]
 pub use context::{BarcodeEvidence, DiscIdEvidence};
+pub use lookups::RunLookups;
 use numbers::start_catalog_progress;
 #[cfg(test)]
 pub(crate) use numbers::CatalogSearch;

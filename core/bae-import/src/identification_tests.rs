@@ -23,6 +23,9 @@ use std::time::Duration;
 #[path = "identification_import_support.rs"]
 mod imports;
 pub(crate) use imports::*;
+#[path = "identification_release_support.rs"]
+mod releases;
+pub(crate) use releases::*;
 
 /// The disc ID `store_settled_verdict` seeds, and the file it names.
 pub(crate) const SEEDED_DISC_ID: &str = "XwqRcz4RhAqRTfhE5nRxRKF4iFY-";
@@ -112,6 +115,10 @@ pub(crate) struct Fixture {
     request_waits: Arc<coven::PollingClock>,
     /// The time `request_waits` moves, which a test moves past a held wait.
     request_time: Arc<coven::FixedClock>,
+    /// The requests of the providers, and whether they have mirrors, which
+    /// [`Self::reopen`] builds new clients from.
+    http: bae_util::http::Http,
+    mirrored: bool,
     /// The services the queue runs on, for the tests that drive one step of it
     /// directly.
     pub(super) context: Context,
@@ -151,6 +158,66 @@ pub(crate) async fn live_until<T: Clone + PartialEq + Send + 'static>(
     .expect("the query reaches the value")
 }
 
+fn fixed_clock() -> coven::ClockRef {
+    Arc::new(coven::FixedClock::new((fixed_now()).into()))
+}
+
+/// The catalogs' clients over `http`, with mirrors where `mirrored`, and
+/// MusicBrainz's on its own.
+fn catalog_clients(
+    http: &bae_util::http::Http,
+    mirrored: bool,
+) -> (Arc<bae_catalogs::musicbrainz::MusicBrainz>, bae_catalogs::providers::Providers) {
+    // Production request spacing, on a clock that passes each wait as it is
+    // armed until a test holds the waits: admission order is part of what
+    // these tests measure.
+    let musicbrainz = Arc::new(bae_catalogs::musicbrainz::MusicBrainz::new(
+        http.clone(),
+        bae_diagnostics::Diagnostics::noop(),
+    ));
+    let providers = bae_catalogs::providers::Providers::for_test(
+        http.clone(),
+        musicbrainz.clone(),
+        Arc::new(bae_catalogs::discogs::client::Discogs::new(
+            http.clone(),
+            bae_diagnostics::Diagnostics::noop(),
+        )),
+        Arc::new(bae_catalogs::wikidata::Wikidata::new(
+            http.clone(),
+            bae_diagnostics::Diagnostics::noop(),
+        )),
+    );
+    let providers = match mirrored {
+        true => providers.with_test_mirrors(
+            Arc::new(bae_catalogs::musicbrainz::MusicBrainz::mirror_for_test(
+                http.clone(),
+                "https://mirror.test",
+            )),
+            Arc::new(bae_catalogs::discogs::client::Discogs::mirror_for_test(
+                http.clone(),
+                "https://mirror.test",
+            )),
+        ),
+        false => providers,
+    };
+    (musicbrainz, providers)
+}
+
+/// The services the queue of `import`, started from `parts`, runs on.
+fn queue_context(
+    db: &Store,
+    parts: &crate::tests::import::TestImport,
+    import: &ImportServiceHandle,
+) -> Context {
+    Context {
+        import: import.clone(),
+        tables: crate::tables::ImportTables::new(db.clone()),
+        records: bae_records::test_fixtures::test_records(db),
+        diagnostics: bae_diagnostics::Diagnostics::noop(),
+        catalogs: parts.catalogs().clone(),
+    }
+}
+
 impl Fixture {
     pub(crate) async fn new(name: &str) -> Self {
         Self::with_ids(name, Arc::new(coven::SequentialIds::new())).await
@@ -177,7 +244,7 @@ impl Fixture {
     ) -> Self {
         bae_util::test_logs::install();
         let temp = TestFolder::new();
-        let clock: coven::ClockRef = Arc::new(coven::FixedClock::new((fixed_now()).into()));
+        let clock = fixed_clock();
         let db = Store::new_test(crate::TEST_SCHEMA, temp.path(), clock.clone()).await;
 
         let provider = bae_util::test_host::FakeHost::start().await;
@@ -193,45 +260,14 @@ impl Fixture {
         if let Some(mirror) = mirror {
             http = http.serve("mirror.test", mirror.base_url());
         }
-        // Production request spacing, on a clock that passes each wait as it
-        // is armed until a test holds the waits: admission order is part of
-        // what these tests measure.
-        let musicbrainz = Arc::new(bae_catalogs::musicbrainz::MusicBrainz::new(
-            http.clone(),
-            bae_diagnostics::Diagnostics::noop(),
-        ));
-        let providers = bae_catalogs::providers::Providers::for_test(
-            http.clone(),
-            musicbrainz.clone(),
-            Arc::new(bae_catalogs::discogs::client::Discogs::new(
-                http.clone(),
-                bae_diagnostics::Diagnostics::noop(),
-            )),
-            Arc::new(bae_catalogs::wikidata::Wikidata::new(
-                http.clone(),
-                bae_diagnostics::Diagnostics::noop(),
-            )),
-        );
-        let providers = match mirror {
-            Some(_) => providers.with_test_mirrors(
-                Arc::new(bae_catalogs::musicbrainz::MusicBrainz::mirror_for_test(
-                    http.clone(),
-                    "https://mirror.test",
-                )),
-                Arc::new(bae_catalogs::discogs::client::Discogs::mirror_for_test(
-                    http.clone(),
-                    "https://mirror.test",
-                )),
-            ),
-            None => providers,
-        };
+        let (musicbrainz, providers) = catalog_clients(&http, mirror.is_some());
         // No Discogs key, so lookups ask MusicBrainz alone unless a test calls
         // `use_discogs`.
         let bugs = Arc::new(bae_diagnostics::RecordingBugReporter::default());
         let parts = crate::tests::import::TestImport::new(
             db.clone(),
             providers,
-            http,
+            http.clone(),
             clock,
             ids,
             bae_diagnostics::Diagnostics::noop().reporting_bugs_to(bugs.clone()),
@@ -241,13 +277,7 @@ impl Fixture {
         let root = temp.path().join("watched");
         temp.create_folder(&root);
 
-        let context = Context {
-            import: import.clone(),
-            tables: crate::tables::ImportTables::new(db.clone()),
-            records: bae_records::test_fixtures::test_records(&db),
-            diagnostics: bae_diagnostics::Diagnostics::noop(),
-            catalogs: parts.catalogs().clone(),
-        };
+        let context = queue_context(&db, &parts, &import);
         Fixture {
             parts,
             db,
@@ -256,6 +286,8 @@ impl Fixture {
             musicbrainz,
             request_waits,
             request_time,
+            http,
+            mirrored: mirror.is_some(),
             context,
             identification: OnceLock::new(),
             read_before: std::sync::Mutex::new(Vec::new()),
@@ -263,6 +295,48 @@ impl Fixture {
             root,
             temp,
         }
+    }
+
+    /// Close the library and open it again: a new import service over the same
+    /// store, and new catalog clients, which hold none of the answers the
+    /// closed ones got. The queue starts on its next use.
+    pub(crate) async fn reopen(&mut self) {
+        if let Some(identification) = self.identification.take() {
+            identification.stop();
+        }
+        self.import.stop_and_join();
+        let (musicbrainz, providers) = catalog_clients(&self.http, self.mirrored);
+        self.parts = crate::tests::import::TestImport::new(
+            self.db.clone(),
+            providers,
+            self.http.clone(),
+            fixed_clock(),
+            // A sequence of ids would give the closed service's again.
+            Arc::new(coven::UuidIds),
+            bae_diagnostics::Diagnostics::noop().reporting_bugs_to(self.bugs.clone()),
+        );
+        self.import = self.parts.start().await.unwrap();
+        self.musicbrainz = musicbrainz;
+        self.context = queue_context(&self.db, &self.parts, &self.import);
+    }
+
+    /// Picks MusicBrainz's server, as the settings screen's menu does.
+    pub(crate) async fn pick_musicbrainz_server(
+        &self,
+        server: bae_catalogs::servers::CatalogServer,
+    ) {
+        let musicbrainz = bae_catalogs::catalog::LookupCatalog::MusicBrainz;
+        let another = bae_preferences::PreferencesRow::new(self.db.clone())
+            .set_catalog_server(
+                bae_catalogs::servers::BuildServers::MirrorsAndOfficial,
+                musicbrainz,
+                server,
+            )
+            .await
+            .unwrap();
+        crate::ask_as_picked(&self.import, self.identification(), musicbrainz, another)
+            .await
+            .unwrap();
     }
 
     /// Hold every wait between provider requests armed from now on until the
@@ -719,95 +793,6 @@ pub(crate) fn identify_result(
     row: &DbImportCandidateState,
 ) -> &crate::tables::DbCandidateIdentifyResult {
     row.identify.as_ref().expect("a row identification wrote carries its identify result")
-}
-
-pub(crate) fn discid_json(release_id: &str, group_id: &str, track_lengths: &[u64]) -> String {
-    let mut release: serde_json::Value =
-        serde_json::from_str(&mb_release_json(release_id, group_id, track_lengths))
-            .expect("release fixture parses");
-    release["media"][0]["discs"] = serde_json::json!([{ "id": FIXTURE_DISC_ID }]);
-    serde_json::json!({ "releases": [release] }).to_string()
-}
-
-/// The same disc-ID answer for a release that prints a barcode. MusicBrainz
-/// states a release's barcode on every answer that names it, so a disc-ID
-/// result carries the code that pairs it with the Discogs record of the same
-/// pressing.
-pub(crate) fn discid_json_stating_barcode(
-    release_id: &str,
-    group_id: &str,
-    track_lengths: &[u64],
-    barcode: &str,
-) -> String {
-    let mut answer: serde_json::Value =
-        serde_json::from_str(&discid_json(release_id, group_id, track_lengths))
-            .expect("the disc ID fixture parses");
-    answer["releases"][0]["barcode"] = serde_json::json!(barcode);
-    answer.to_string()
-}
-
-/// `discid_json` for a release that carries `catalog_number`.
-pub(crate) fn discid_json_with_catalog(
-    release_id: &str,
-    group_id: &str,
-    track_lengths: &[u64],
-    catalog_number: &str,
-) -> String {
-    let mut answer: serde_json::Value =
-        serde_json::from_str(&discid_json(release_id, group_id, track_lengths))
-            .expect("the disc ID fixture parses");
-    answer["releases"][0]["label-info"] = serde_json::json!([{ "catalog-number": catalog_number }]);
-    answer.to_string()
-}
-
-/// A small PNG, which is what an image host serves.
-pub(crate) fn cover_png() -> Vec<u8> {
-    let mut bytes = std::io::Cursor::new(Vec::new());
-    image::DynamicImage::new_rgb8(16, 16)
-        .write_to(&mut bytes, image::ImageFormat::Png)
-        .expect("the test cover encodes");
-    bytes.into_inner()
-}
-
-/// A Disc ID answered by two pressings of the album the folder holds, so the
-/// run offers both and picks neither. The first states a disambiguation, and
-/// its own page adds an annotation.
-pub(crate) async fn two_pressings_fixture(name: &str) -> (Fixture, PathBuf) {
-    let fixture = Fixture::new(name).await;
-    let dir = fixture.disc_id_candidate("Album");
-    route_two_pressings(&fixture, fixture.probed_total_ms(&dir));
-    (fixture, dir)
-}
-
-/// The routes of [`two_pressings_fixture`], for any fixture.
-pub(crate) fn route_two_pressings(fixture: &Fixture, probed: u64) {
-    let pressing = |release_id: &str, country: &str| {
-        let mut release: serde_json::Value =
-            serde_json::from_str(&mb_release_json(release_id, "rg-disc", &[probed, 0])).unwrap();
-        release["media"][0]["discs"] = serde_json::json!([{ "id": FIXTURE_DISC_ID }]);
-        release["country"] = serde_json::json!(country);
-        release
-    };
-    let mut first = pressing("mb-disc-de", "DE");
-    first["disambiguation"] = serde_json::json!("club edition");
-    let second = pressing("mb-disc-gb", "GB");
-    let mut document = first.clone();
-    document["annotation"] = serde_json::json!("Matrix: A1");
-    fixture.provider.route(
-        "/discid/",
-        200,
-        serde_json::json!({ "releases": [first, second.clone()] }).to_string(),
-    );
-    fixture.provider.route("/release/mb-disc-de?", 200, document.to_string());
-    fixture.provider.route("/release/mb-disc-gb?", 200, second.to_string());
-    fixture.provider.route(
-        "/release-group/rg-disc?",
-        200,
-        serde_json::json!({
-            "id": "rg-disc", "title": "Album", "first-release-date": "1981", "relations": []
-        })
-        .to_string(),
-    );
 }
 
 /// The id of the next run of `key` whose reported state `accept` answers.

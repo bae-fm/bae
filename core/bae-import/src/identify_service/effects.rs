@@ -2,11 +2,13 @@
 //! the run is cancelled.
 
 use super::*;
+use bae_catalogs::catalog::{Catalog, LookupCatalog};
+use bae_catalogs::records::LookupRef;
 use bae_catalogs::search::{CatalogNumberSearch, SearchQuery};
 use bae_catalogs::servers::AskedServers;
 use bae_catalogs::Failure;
 use bae_identify::documents::ReleaseToRead;
-use bae_identify::state::{Effect, PressingAnswer, PressingKey};
+use bae_identify::state::{Effect, FullReadState, PressingAnswer, PressingKey};
 
 /// What one provider's lookup came to: the provider's answer, or how bae
 /// broke on its way there or back — a request it could not make, an answer it
@@ -95,15 +97,21 @@ fn spawn_until_cancelled(
 }
 
 /// Carry out `effect`, asking the catalogs and reading releases at `run`'s
-/// servers.
+/// servers. What `asked`, the run this one checks, was asked or read is
+/// answered from it and from storage, and no catalog is asked.
 pub(super) fn dispatch_effect(
     inner: Arc<IdentifyServiceInner>,
     run: AskedServers,
     effect: Effect,
     class: CallClass,
+    asked: Option<Arc<RunLookups>>,
     event_tx: mpsc::UnboundedSender<IdentifyEvent>,
     token: CancellationToken,
 ) {
+    if let Some(answer) = asked.as_ref().and_then(|asked| asked.answer(&effect)) {
+        emit_step(&event_tx, answer);
+        return;
+    }
     let tasks = inner.tasks.clone();
     let catalogs = inner.catalogs.clone();
     // Where an effect that panics says the run broke.
@@ -203,7 +211,9 @@ pub(super) fn dispatch_effect(
                 let reads = releases.iter().map(|release| async {
                     // A read bae broke on has ended the run, which drops the
                     // others.
-                    read_release(&release_reads, release, &run, class, &event_tx).await.ok_or(())
+                    read_release(&release_reads, asked.as_deref(), release, &run, class, &event_tx)
+                        .await
+                        .ok_or(())
                 });
                 let Ok(stored) = futures_util::future::try_join_all(reads).await else {
                     return;
@@ -226,26 +236,47 @@ pub(super) fn dispatch_effect(
         // asked which release links it.
         Effect::ReadInFull { release, audio } => {
             let release_reads = inner.release_reads.clone();
+            let earlier = asked.as_ref().and_then(|asked| asked.read_in_full(&release)).cloned();
             spawn_until_cancelled(&tasks, &token, &broke_tx, async move {
-                let depth = bae_catalogs::payloads::ReadDepth::Complete;
-                let read = release_reads.release(&release, depth, class, Some(&run)).await;
-                let outcome = match read {
-                    Ok(prepared) => {
-                        let musicbrainz_failure = prepared.stored.musicbrainz_failure();
-                        Ok(Box::new(bae_identify::documents::FullReading {
-                            document: bae_identify::documents::ReleaseDocument::of(
-                                prepared, &audio,
-                            ),
-                            musicbrainz_failure,
-                        }))
+                let full = |prepared, musicbrainz_failure| {
+                    Box::new(bae_identify::documents::FullReading {
+                        document: bae_identify::documents::ReleaseDocument::of(prepared, &audio),
+                        musicbrainz_failure,
+                    })
+                };
+                let outcome = match earlier {
+                    Some(FullReadState::Failed(failed)) if failed.source == Catalog::Discogs => {
+                        Err(failed.failure)
                     }
-                    Err(error) => match read_failure(&release, error) {
-                        Failure::Lookup(failure) => Err(failure),
-                        Failure::Internal(failure) => {
-                            emit_step(&event_tx, IdentifyEvent::Broke { failure });
+                    Some(earlier @ (FullReadState::Read | FullReadState::Failed(_))) => {
+                        let Some(stored) =
+                            stored_release(&release_reads, &release, &event_tx).await
+                        else {
                             return;
+                        };
+                        let musicbrainz_failure = match earlier {
+                            FullReadState::Failed(failed) => Some(failed.failure),
+                            FullReadState::Read | FullReadState::Reading => None,
+                        };
+                        Ok(full(stored, musicbrainz_failure))
+                    }
+                    // A run that settled left no read under way.
+                    Some(FullReadState::Reading) | None => {
+                        let depth = bae_catalogs::payloads::ReadDepth::Complete;
+                        match release_reads.release(&release, depth, class, Some(&run)).await {
+                            Ok(prepared) => {
+                                let failure = prepared.stored.musicbrainz_failure();
+                                Ok(full(prepared, failure))
+                            }
+                            Err(error) => match read_failure(&release, error) {
+                                Failure::Lookup(failure) => Err(failure),
+                                Failure::Internal(failure) => {
+                                    emit_step(&event_tx, IdentifyEvent::Broke { failure });
+                                    return;
+                                }
+                            },
                         }
-                    },
+                    }
                 };
                 emit_step(&event_tx, IdentifyEvent::FullReadAnswered { release, outcome });
             });
@@ -368,20 +399,51 @@ pub(super) fn dispatch_effect(
 }
 
 /// Why `release` could not be read.
-fn read_failure(release: &bae_catalogs::records::LookupRef, error: crate::ImportError) -> Failure {
+fn read_failure(release: &LookupRef, error: crate::ImportError) -> Failure {
     error.failure(&format!("reading {} release {}", release.catalog().as_str(), release.key()))
 }
 
-/// `read`'s release from storage or read where `read` says, as far as ranking
-/// it needs, or why its catalog could not give it. `None` when bae broke
+/// `release` as stored, which the run this one checks read, and whose lookups
+/// keep it stored. `None` when bae broke reading it: the run has then been
+/// told, and ends.
+async fn stored_release(
+    release_reads: &crate::ReleaseReads,
+    release: &LookupRef,
+    event_tx: &mpsc::UnboundedSender<IdentifyEvent>,
+) -> Option<bae_catalogs::source_release::PreparedRelease> {
+    let error = match release_reads.stored(release).await {
+        Ok(Some(stored)) => return Some(stored),
+        Ok(None) => "it is not stored".to_string(),
+        Err(error) => error.to_string(),
+    };
+    let what = format!(
+        "reading {} release {}, which the first answer's run read",
+        release.catalog().as_str(),
+        release.key()
+    );
+    emit_step(event_tx, IdentifyEvent::Broke { failure: InternalFailure::logged(&what, error) });
+    None
+}
+
+/// `read`'s release as ranking needs it, or why its catalog could not give it:
+/// where `asked`, the run this one checks, read it, as that read went, and
+/// otherwise from storage or read where `read` says. `None` when bae broke
 /// reading it: the run has then been told, and ends.
 async fn read_release(
     release_reads: &crate::ReleaseReads,
+    asked: Option<&RunLookups>,
     read: &ReleaseToRead,
     run: &AskedServers,
     class: CallClass,
     event_tx: &mpsc::UnboundedSender<IdentifyEvent>,
 ) -> Option<Result<bae_catalogs::source_release::PreparedRelease, bae_catalogs::LookupFailure>> {
+    match asked.and_then(|asked| asked.read_of(read.release())) {
+        Some(Ok(())) => {
+            return stored_release(release_reads, read.release(), event_tx).await.map(Ok)
+        }
+        Some(Err(failure)) => return Some(Err(failure)),
+        None => {}
+    }
     let prepared = match read {
         ReleaseToRead::ReleaseLookup(release) => {
             let depth = bae_catalogs::payloads::ReadDepth::Identification;

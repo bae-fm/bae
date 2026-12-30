@@ -19,6 +19,9 @@ fn mk_context(track_count: u32) -> SignalsContext {
     SignalsContext {
         origin: bae_catalogs::AudioOrigin::default(),
         providers: Vec::new(),
+        servers: Default::default(),
+        choices: Default::default(),
+        lookups: Default::default(),
         artwork: crate::signals::ArtworkScan::Absent,
         disc: DiscIdEvidence { signal: crate::signals::DiscIdSignal::Absent, ..Default::default() },
         barcode: BarcodeEvidence::default(),

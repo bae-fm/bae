@@ -12,11 +12,13 @@
 //! value until the person changes it. Changing what a run looks up is what
 //! starts the next one.
 
+use serde::{Deserialize, Serialize};
+
 /// The words a person typed for the title search, in place of what the draft
 /// calls the release. An album tag that carries the catalog number in
 /// brackets searches for nothing; the person takes it out here and the run
 /// searches by what is left.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SearchWords {
     pub album: String,
     /// Blank searches by the title alone.
@@ -32,7 +34,7 @@ pub struct SearchWords {
 /// name thirty releases, so a number is looked up only once someone says it is
 /// this disc's — the draft's own title is searched, and everything the
 /// folder's text says counts.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LookupChoices {
     /// Whether the run leaves the candidate's disc ID out. One value, so one
     /// flag: a folder derives at most one disc ID.

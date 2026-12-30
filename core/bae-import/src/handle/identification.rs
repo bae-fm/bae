@@ -65,7 +65,8 @@ impl ImportServiceHandle {
     }
 
     /// [`Self::start_identification`] for the run that checks `candidate`'s
-    /// stored answer against its pictures, which reads them. `handed_out` is
+    /// stored answer against its pictures, which reads them and asks no
+    /// catalog what `asked`, that answer's run, asked. `handed_out` is
     /// dropped once each picture has been handed to the platform's reader, or
     /// the reading is over.
     pub(crate) async fn start_picture_check(
@@ -75,12 +76,13 @@ impl ImportServiceHandle {
         class: bae_catalogs::rate_limiter::CallClass,
         choices: bae_identify::LookupChoices,
         title_search: Option<bae_identify::TitleSearch>,
+        asked: bae_identify::RunLookups,
         handed_out: tokio::sync::oneshot::Sender<()>,
     ) -> Result<bool, crate::ImportError> {
         let key = candidate.key();
         let source = crate::extraction::ExtractionSource::Candidate { candidate };
         let pictures = crate::extraction::Pictures::Check { handed_out };
-        let subject = crate::candidate_runtime::RunSubject::Check;
+        let subject = crate::candidate_runtime::RunSubject::Check(std::sync::Arc::new(asked));
         self.start_run(run, key, subject, source, pictures, class, choices, title_search).await
     }
 

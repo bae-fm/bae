@@ -3361,7 +3361,7 @@ tables = [
     "import_candidate_cover_copy",
     "import_candidate_pick_cover",
     "import_candidate_picture_check",
-    "import_candidate_earlier_release",
+    "import_candidate_check_release",
     "import_candidate_draft_provenance",
     "import_candidate_release_link",
     "import_candidate_release_link_partner",

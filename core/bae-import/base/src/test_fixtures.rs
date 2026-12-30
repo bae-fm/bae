@@ -185,6 +185,9 @@ pub fn signals_context(track_count: u32) -> bae_identify::state::SignalsContext 
     bae_identify::state::SignalsContext {
         origin: bae_catalogs::AudioOrigin::default(),
         providers: Vec::new(),
+        servers: Default::default(),
+        choices: Default::default(),
+        lookups: Default::default(),
         artwork: bae_identify::signals::ArtworkScan::Absent,
         disc: bae_identify::state::DiscIdEvidence {
             signal: bae_identify::signals::DiscIdSignal::Absent,

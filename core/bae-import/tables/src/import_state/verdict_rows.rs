@@ -815,11 +815,11 @@ pub struct NewImportCandidateVerdict {
 }
 
 /// What of the folder's pictures a run reached its verdict on.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum AnswerPictures {
     /// The folder has pictures bae has not read: the verdict is to be checked
-    /// against them.
-    Unread,
+    /// against them, by a check that starts from what the run asked and got.
+    Unread(Box<bae_identify::RunLookups>),
     /// The verdict's clues include what the pictures say, or the folder has
     /// none that bae reads.
     Read,

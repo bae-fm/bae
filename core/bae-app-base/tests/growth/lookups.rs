@@ -141,7 +141,7 @@ pub(crate) async fn cover_to_fetch(
 /// Answer `candidate` before reading its pictures, so that it owes a check
 /// against them.
 pub(crate) async fn owe_check(library: &import::Library, candidate: &FolderCandidate) {
-    let verdict = picked_answer(candidate, AnswerPictures::Unread);
+    let verdict = picked_answer(candidate, AnswerPictures::Unread(Box::default()));
     assert!(library.tables().store_verdict(&verdict, &coven::UuidIds).await.unwrap());
 }
 

@@ -3,6 +3,7 @@
 //! without re-fetching. A state stood back up from a stored verdict carries an
 //! empty one.
 
+use super::lookups::RunLookups;
 use super::pressings::{FullRead, FullReadState, PressingLookup};
 use super::search::TitleSearch;
 use super::{
@@ -21,6 +22,7 @@ use bae_catalogs::album_links::{self, GroupLinks};
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::payloads::DiscIdRelease;
 use bae_catalogs::records::{LookupRef, MetadataRef};
+use bae_catalogs::servers::AskedServers;
 use bae_catalogs::{AudioOrigin, LookupFailure};
 use bae_types::text_match::squash;
 
@@ -334,6 +336,10 @@ impl SearchEvidence {
 pub struct SignalsContext {
     /// The catalogs this run asks, fixed when it starts.
     pub providers: Vec<LookupCatalog>,
+    /// The server each catalog is asked at, fixed when it starts.
+    pub servers: AskedServers,
+    /// The person's lookup choices as the run started with them.
+    pub choices: LookupChoices,
     /// Where the artwork pass has got to, from the latest snapshot.
     pub artwork: ArtworkScan,
     /// What the candidate's files say about where its audio came from.
@@ -359,6 +365,8 @@ pub struct SignalsContext {
     pub pressings: Vec<PressingLookup>,
     /// The Discogs releases read in full for rows with no MusicBrainz record.
     pub full_reads: Vec<FullRead>,
+    /// What the run asked and got, recorded as it settles.
+    pub lookups: RunLookups,
 }
 
 impl Default for SignalsContext {
@@ -366,6 +374,8 @@ impl Default for SignalsContext {
     fn default() -> Self {
         Self {
             providers: Vec::new(),
+            servers: AskedServers::default(),
+            choices: LookupChoices::default(),
             artwork: ArtworkScan::Absent,
             origin: AudioOrigin::default(),
             audio: AudioFacts::default(),
@@ -380,6 +390,7 @@ impl Default for SignalsContext {
             documents: DocumentReading::Pending,
             pressings: Vec::new(),
             full_reads: Vec::new(),
+            lookups: RunLookups::default(),
         }
     }
 }
@@ -409,12 +420,14 @@ impl SignalsContext {
 
     /// The context a run starts with, before its first snapshot.
     pub(super) fn started(
-        providers: Vec<LookupCatalog>,
+        servers: AskedServers,
         choices: LookupChoices,
         title_search: Option<TitleSearch>,
     ) -> Self {
         Self {
-            providers,
+            providers: servers.catalogs(),
+            servers,
+            choices: choices.clone(),
             search: SearchEvidence { query: title_search, ..Default::default() },
             disc: DiscIdEvidence { excluded: choices.disc_id_excluded, ..Default::default() },
             barcode: BarcodeEvidence { excluded: choices.excluded_barcodes, ..Default::default() },

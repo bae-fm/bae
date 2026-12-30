@@ -64,7 +64,7 @@ async fn an_earlier_draft_leaves_out_an_artist_the_library_no_longer_holds() {
                     covers: Vec::new(),
                 }),
                 releases: Vec::new(),
-                pictures: AnswerPictures::Unread,
+                pictures: AnswerPictures::Unread(Box::default()),
             },
             &coven::UuidIds
         )
@@ -128,7 +128,7 @@ async fn owing_a_check(
     let (db, tmp) = empty_db(crate::TEST_SCHEMA).await;
     fetched(&db, "rel-1").await;
     let (_, hash) = stored_pane_candidate(&db).await;
-    let row = picking_rel_1(&hash, cover, AnswerPictures::Unread);
+    let row = picking_rel_1(&hash, cover, AnswerPictures::Unread(Box::default()));
     assert!(crate::ImportTables::new(db.clone())
         .store_verdict(&row, &coven::UuidIds)
         .await
@@ -147,7 +147,7 @@ async fn an_unread_answer_with_no_pick_goes_back_to_the_earlier_state() {
 
     let none = NewImportCandidateVerdict {
         pick: None,
-        ..picking_rel_1(&hash, None, AnswerPictures::Unread)
+        ..picking_rel_1(&hash, None, AnswerPictures::Unread(Box::default()))
     };
     assert!(tables.store_verdict(&none, &coven::UuidIds).await.unwrap());
 
@@ -338,7 +338,7 @@ async fn a_check_of_the_same_covers_leaves_the_fetched_one_alone() {
     let (_, hash) = stored_pane_candidate(&db).await;
     let tables = crate::ImportTables::new(db.clone());
     assert!(tables
-        .store_verdict(&answer(&hash, AnswerPictures::Unread), &coven::UuidIds)
+        .store_verdict(&answer(&hash, AnswerPictures::Unread(Box::default())), &coven::UuidIds)
         .await
         .unwrap());
     end_fetch_with(&tables, &hash, album.clone().into(), &album).await;
@@ -427,7 +427,7 @@ async fn picked_again_by_a_later_run(failed: bool) -> (crate::PickCover, crate::
     assert_eq!(kept.fetch_id, first.fetch_id);
     assert!(!kept.automatic_import);
 
-    let row = picking_rel_1(&hash, Some(cover), AnswerPictures::Unread);
+    let row = picking_rel_1(&hash, Some(cover), AnswerPictures::Unread(Box::default()));
     assert!(tables.store_verdict(&row, &coven::UuidIds).await.unwrap());
 
     let fetch = tables.load_pick_cover(&hash).await.unwrap().expect("the cover is to fetch");
@@ -516,7 +516,7 @@ async fn a_check_with_no_pick_stores_the_earlier_pick_s_fetch_again() {
             .await
             .unwrap();
         let second = offered_at("https://img/second");
-        let answer = picking("rel-2", &hash, Some(second), AnswerPictures::Unread);
+        let answer = picking("rel-2", &hash, Some(second), AnswerPictures::Unread(Box::default()));
         assert!(tables.store_verdict(&answer, &coven::UuidIds).await.unwrap());
         let replaced_by = tables.load_pick_cover(&hash).await.unwrap().expect("a cover is stored");
 
@@ -549,10 +549,11 @@ async fn a_check_with_no_pick_goes_back_to_the_person_s_cover() {
         let persons = bae_import_base::cover_art::PreparedCover::Local("cover.jpg".to_string());
         PaneControls::of_pane_candidate(&db).choose_cover(&hash, &persons).await.unwrap();
         let first = offered_at("https://img/first");
-        let answer = picking_rel_1(&hash, Some(first), AnswerPictures::Unread);
+        let answer = picking_rel_1(&hash, Some(first), AnswerPictures::Unread(Box::default()));
         assert!(tables.store_verdict(&answer, &coven::UuidIds).await.unwrap());
         let second = offered_at("https://img/second");
-        let answer = picking("rel-2", &hash, Some(second.clone()), AnswerPictures::Unread);
+        let answer =
+            picking("rel-2", &hash, Some(second.clone()), AnswerPictures::Unread(Box::default()));
         assert!(tables.store_verdict(&answer, &coven::UuidIds).await.unwrap());
         if arrived {
             end_fetch_with(&tables, &hash, second.clone().into(), &second).await;
@@ -576,7 +577,7 @@ async fn covers_whose_fetch_found_no_picture_are_not_fetched_again() {
     let tables = crate::ImportTables::new(db.clone());
     end_fetch(&tables, &hash, crate::PickCoverFetched::Nothing).await;
 
-    let row = picking_rel_1(&hash, Some(cover), AnswerPictures::Unread);
+    let row = picking_rel_1(&hash, Some(cover), AnswerPictures::Unread(Box::default()));
     assert!(tables.store_verdict(&row, &coven::UuidIds).await.unwrap());
 
     assert_eq!(tables.load_pick_cover(&hash).await.unwrap(), None);
@@ -591,7 +592,8 @@ async fn an_answer_that_leaves_the_pick_keeps_the_fetch_of_its_cover() {
         fetched(&db, "rel-1").await;
         let (_, hash) = stored_pane_candidate(&db).await;
         let tables = crate::ImportTables::new(db.clone());
-        let pictures = if owed { AnswerPictures::Unread } else { AnswerPictures::Read };
+        let pictures =
+            if owed { AnswerPictures::Unread(Box::default()) } else { AnswerPictures::Read };
         let answer = picking_rel_1(&hash, Some(offered_at("https://img/own")), pictures.clone());
         assert!(tables.store_verdict(&answer, &coven::UuidIds).await.unwrap());
         let was = tables.load_pick_cover(&hash).await.unwrap().expect("a cover is stored");

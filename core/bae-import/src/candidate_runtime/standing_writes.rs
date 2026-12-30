@@ -22,12 +22,13 @@ use tokio_util::sync::CancellationToken;
 
 /// What a run identifies: a folder candidate's files, whose standing the
 /// table holds, a library release, which has none, or a folder candidate's
-/// stored answer again with its pictures read, which has none either.
+/// stored answer again with its pictures read, which has none either and
+/// starts from what that answer's run asked and got.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum RunSubject {
     Candidate(CandidateFiles),
     Release,
-    Check,
+    Check(std::sync::Arc<bae_identify::RunLookups>),
 }
 
 impl CandidateRuntime {

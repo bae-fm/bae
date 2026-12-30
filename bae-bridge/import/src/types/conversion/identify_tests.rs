@@ -17,6 +17,9 @@ fn in_flight(barcode: BarcodeProgress) -> IdentifyState {
         search: bae_identify::SearchProgress::Skipped,
         context: SignalsContext {
             providers: vec![LookupCatalog::MusicBrainz, LookupCatalog::Discogs],
+            servers: Default::default(),
+            choices: Default::default(),
+            lookups: Default::default(),
             artwork: bae_identify::signals::ArtworkScan::Absent,
             origin: bae_catalogs::AudioOrigin::default(),
             disc: DiscIdEvidence { signal: DiscIdSignal::Absent, ..Default::default() },

@@ -16,6 +16,8 @@ use std::sync::Arc;
 
 #[path = "checks_cover_tests.rs"]
 mod covers;
+#[path = "checks_lookups_tests.rs"]
+mod lookups;
 
 /// The barcode the pictures print.
 const CODE: &str = PAIRED_BARCODE;
@@ -237,38 +239,6 @@ async fn a_barcode_in_a_picture_changes_the_match() {
 
     assert_eq!(picked(&fixture, &dir).await.as_deref(), Some("mb-barcode"));
     assert!(pictures_read(&fixture, &dir).await);
-}
-
-/// The check's title search takes the folder's title, not the one the first
-/// pick wrote, so a picture's barcode that finds nothing leaves the answer as
-/// it was.
-#[tokio::test(flavor = "multi_thread")]
-async fn a_barcode_that_finds_nothing_searches_by_the_folders_title_again() {
-    let fixture = Fixture::new("check-keeps-title").await;
-    let (gate, _entered) = hold_pictures(&fixture.import, &[CODE], &[]);
-    let dir = fixture.pictured_candidate("Held Tagged");
-    route_catalogs(&fixture, &dir, &[]);
-    fixture.scan(1).await;
-    first_answer(&fixture, &dir).await;
-    let (first, revision) = stored_draft(&fixture, &dir).await;
-    assert_eq!(first.draft.album_title, "Album");
-
-    gate.open();
-    finish(&fixture).await;
-
-    assert_eq!(picked(&fixture, &dir).await.as_deref(), Some("mb-title"));
-    assert_eq!(stored_draft(&fixture, &dir).await, (first, revision));
-    let searches: Vec<String> = fixture
-        .provider
-        .requests()
-        .into_iter()
-        .filter(|target| target.contains("/release?"))
-        .collect();
-    assert!(searches.iter().any(|search| search.contains(CODE)), "{searches:?}");
-    assert!(
-        searches.iter().all(|search| search.contains(CODE) || search.contains("Tagged")),
-        "{searches:?}"
-    );
 }
 
 /// Several matches leave no pick: the draft, its author and its link go back to

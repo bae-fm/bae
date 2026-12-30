@@ -32,6 +32,9 @@ fn metadata_result(release_id: &str, group_id: &str) -> MetadataResult {
 fn empty_context() -> SignalsContext {
     SignalsContext {
         providers: Vec::new(),
+        servers: Default::default(),
+        choices: Default::default(),
+        lookups: Default::default(),
         artwork: bae_identify::signals::ArtworkScan::Absent,
         origin: bae_catalogs::AudioOrigin::default(),
         disc: Default::default(),

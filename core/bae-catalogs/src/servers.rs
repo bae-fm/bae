@@ -6,9 +6,10 @@
 //! the person's ([`AskedServers`]).
 
 use crate::catalog::LookupCatalog;
+use serde::{Deserialize, Serialize};
 
 /// Where one catalog is asked.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CatalogServer {
     /// Our mirror of the catalog, which takes no key, no wait between
     /// requests, and has no pictures of Discogs'.
@@ -27,7 +28,7 @@ pub enum BuildServers {
 }
 
 /// The server each catalog is asked at. A catalog with none is not asked.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AskedServers {
     musicbrainz: Option<CatalogServer>,
     discogs: Option<CatalogServer>,

@@ -185,7 +185,9 @@ async fn a_transport_failure_round_trips_as_a_failed_verdict() {
     let (state, _) = identify_step(
         IdentifyState::Idle,
         IdentifyEvent::Started {
-            providers: vec![bae_catalogs::catalog::LookupCatalog::MusicBrainz],
+            servers: bae_catalogs::servers::AskedServers::official(&[
+                bae_catalogs::catalog::LookupCatalog::MusicBrainz,
+            ]),
             choices: bae_identify::LookupChoices::default(),
             title_search: None,
         },

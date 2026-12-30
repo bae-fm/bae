@@ -1,15 +1,16 @@
 //! The check against its pictures that a candidate's stored answer is owed
 //! (`import_candidate_picture_check`), with what the candidate had before the
-//! answer's pick and the releases that state names
-//! (`import_candidate_earlier_release`). Identification answers a folder
-//! before reading its pictures; the check reads them and answers again. Its
-//! tables are `picture_check_rows.sql`, which every device's library holds.
+//! answer's pick, what the answer's run asked and got, and the releases the
+//! two name (`import_candidate_check_release`). Identification answers a
+//! folder before reading its pictures; the check reads them and answers
+//! again. Its tables are `picture_check_rows.sql`, which every device's library holds.
 
 use super::pick_cover_rows::StoredPickCover;
 use super::*;
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::records::LookupRef;
 use bae_catalogs::remote_image::{CoverEntry, RemoteImage, RemoteImageSet};
+use bae_identify::RunLookups;
 use bae_import_base::candidate_standing::{
     CandidateFiles, IdentificationChange, MetadataAuthor, SaveFailure,
 };
@@ -32,6 +33,9 @@ pub struct PictureCheck {
     /// The release the stored answer picked, where it picked one.
     pub pick: Option<OwedPick>,
     pub earlier: EarlierState,
+    /// What the stored answer's run asked and got, which the check starts
+    /// from.
+    pub asked: RunLookups,
 }
 
 /// The pick of an answer that a check is owed for.
@@ -103,23 +107,25 @@ coven::write!(
         check_id: &'p str,
         covers: Option<String>,
         cover_fetch_ended: bool,
+        asked: String,
         earlier: String,
         earlier_cover: Option<&'p [u8]>,
     ),
     r#"
     INSERT INTO import_candidate_picture_check
-        (content_hash, check_id, covers, cover_fetch_ended, earlier, earlier_cover)
-    VALUES (:content_hash, :check_id, :covers, :cover_fetch_ended, :earlier, :earlier_cover)
+        (content_hash, check_id, covers, cover_fetch_ended, asked, earlier, earlier_cover)
+    VALUES (:content_hash, :check_id, :covers, :cover_fetch_ended, :asked, :earlier,
+        :earlier_cover)
     ON CONFLICT (content_hash) DO UPDATE SET
         check_id = excluded.check_id, covers = excluded.covers,
-        cover_fetch_ended = excluded.cover_fetch_ended
+        cover_fetch_ended = excluded.cover_fetch_ended, asked = excluded.asked
 "#
 );
 
 coven::write!(
-    InsertEarlierRelease(content_hash: &'p str, source: &'p str, release_id: &'p str),
+    InsertCheckRelease(content_hash: &'p str, source: &'p str, release_id: &'p str),
     r#"
-    INSERT INTO import_candidate_earlier_release (content_hash, source, release_id)
+    INSERT INTO import_candidate_check_release (content_hash, source, release_id)
     VALUES (:content_hash, :source, :release_id)
     ON CONFLICT DO NOTHING
 "#
@@ -174,12 +180,14 @@ coven::read!(
         check_id: String,
         covers: Option<String>,
         cover_fetch_ended: bool,
+        asked: String,
         earlier: String,
         earlier_cover: Option<Vec<u8>>,
         held_artists: String,
     },
     r#"
-    SELECT owed.check_id, owed.covers, owed.cover_fetch_ended, owed.earlier, owed.earlier_cover,
+    SELECT owed.check_id, owed.covers, owed.cover_fetch_ended, owed.asked, owed.earlier,
+        owed.earlier_cover,
         (SELECT json_group_array(artist.person_id)
          FROM @bae_records::records::spread_fragments::PersonRow AS artist
          WHERE artist.person_id IN (
@@ -225,7 +233,7 @@ pub(super) fn store_picture_check_on(
     content_hash: &str,
     check: &PictureCheck,
 ) -> Result<(), DbError> {
-    let PictureCheck { check_id, pick, earlier } = check;
+    let PictureCheck { check_id, pick, earlier, asked } = check;
     let covers = pick
         .as_ref()
         .map(|pick| serde_json::to_string(&pick.covers))
@@ -259,16 +267,19 @@ pub(super) fn store_picture_check_on(
     };
     let stored = serde_json::to_string(&stored)
         .map_err(|error| DbError::encode("a candidate's earlier state", error))?;
+    let stored_asked = serde_json::to_string(asked)
+        .map_err(|error| DbError::encode("what an answer's run asked", error))?;
     sql.run(&UpsertPictureCheckParams {
         content_hash,
         check_id,
         covers,
         cover_fetch_ended: pick.as_ref().is_some_and(|pick| pick.cover_fetch_ended),
+        asked: stored_asked,
         earlier: stored,
         earlier_cover: bytes,
     })?;
-    for release in earlier.releases() {
-        sql.run(&InsertEarlierReleaseParams {
+    for release in earlier.releases().into_iter().chain(asked.releases_read()) {
+        sql.run(&InsertCheckReleaseParams {
             content_hash,
             source: release.catalog().as_str(),
             release_id: release.key(),
@@ -361,8 +372,12 @@ pub(super) fn load_picture_check_on(
                 })
         })
         .transpose()?;
+    let asked = serde_json::from_str(&row.asked).map_err(|error| {
+        DbError::unreadable_json("what an answer's run asked", &row.asked, error)
+    })?;
     Ok(Some(PictureCheck {
         check_id: row.check_id,
+        asked,
         pick,
         earlier: EarlierState {
             metadata: CandidateMetadataDraft {

@@ -4001,39 +4001,53 @@ live run again with what is asked now. A live typed search keeps what it found:
 a catalog's part that is still searching asks the server now picked, and a part
 whose catalog can't be asked closes, its results with it.
 
-**The check against the pictures.** A match doesn't wait for the pictures. A
-run of a candidate whose pictures bae hasn't read takes every clue that needs
-none, answers by the rules of this section and stores the answer. With the
-answer bae stores that it owes a check, and what the candidate had before the
-answer's pick: its draft, who wrote it, what it was read from, its link and its
-cover. The candidate then waits in the pictures' queue. When bae has read its
-pictures, it decides again from every clue. The check takes its title search,
-the draft it builds on and the cover from what the candidate had before the
-pick, so it ends as a run that had read the pictures first would. So a picture's
-barcode that finds releases ends the need for the title search. When no single
-match is left, the draft, its author, its link and its cover go back to what
-they were, in the check and in a later run's answer while bae still owes the
-check. When the pick from before the answer was still getting its cover, bae
-goes on getting it: a fetch of it that still runs goes on, and a picture that it
-has brought since stays on the draft. When another pick replaced that fetch and
-the draft has none of its pictures, bae fetches its covers again, and that fetch
-starts no import. A fetch that had failed stays failed, with its *Retry*. A
-check whose match, draft and cover come out the same changes
-none of them: it stores the clues and what each lookup answered. A check
-compares the covers its answer offers (§3.7, *The cover a pick fetches*) with
-those of the answer it is owed for, and not with the draft's cover, which may
-have come from a later one of them: two equal lists change neither the draft's
-cover nor a fetch that runs. When the lists differ, bae starts a fetch of the
-new list's covers. When the new list has the entry of a picture that an earlier
-fetch brought or is still downloading (a picture at that address, or the
-pictures of that Discogs release or master), the draft takes that picture, or
-keeps it. The draft has it while the new fetch runs, and also when that fetch
-fails or finds nothing. The new fetch's picture replaces it unless the older
-picture's entry comes first in the new list. bae stores the end of the new fetch
-after the ends of the earlier ones, so an import that waits for the new fetch
-takes their picture too. When the new list lacks a picture's entry, bae puts the
-cover from before the answer's pick back on the draft, and doesn't store the
-picture of a download that still runs.
+**The check against the pictures.** A match doesn't wait for the pictures. A run
+of a candidate whose pictures bae hasn't read takes every clue that needs none,
+answers by the rules of this section and stores the answer. With the answer bae
+stores that it owes a check, what the answer's run asked and got, and what the
+candidate had before the answer's pick: its draft, who wrote it, what it was
+read from, its link and its cover. The candidate then waits in the pictures'
+queue. When bae has read its pictures, it identifies the candidate again from
+every clue, and asks no catalog what the answer's run asked. Each lookup that
+run made is answered from what bae stored, with the releases it found or the
+failure it ended in, also after bae starts again, and each release that run read
+is read from storage. The check looks up what the pictures add: each barcode, at
+each catalog it asks, and each catalog number that a found release carries. It
+doesn't send a catalog a barcode that the run already searched it for as the
+barcode of an offered row's pressing. It reads the releases this brings up, also
+one that the answer set aside unread and that the pictures' text now offers, and
+makes each lookup and read in full that an offered row calls for and that the
+run didn't make. It makes no title search: where the run made one, the check
+takes its words and its answers. Where the pictures add nothing to look up, the
+check asks nothing. It then decides by the rules of this section from all of it,
+so a picture's barcode that finds releases drops the title search's results. A
+lookup or a release read that failed in the answer's run stays failed, and
+*Retry* asks it again. When the servers picked or the lookup choices differ from
+those of the answer's run, the check runs from the start. The check takes the
+draft it builds on and the cover from what the candidate had before the pick.
+When no single match is left, the draft, its author, its link and its cover go
+back to what they were, in the check and in a later run's answer while bae still
+owes the check. When the pick from before the answer was still getting its
+cover, bae goes on getting it: a fetch of it that still runs goes on, and a
+picture that it has brought since stays on the draft. When another pick replaced
+that fetch and the draft has none of its pictures, bae fetches its covers again,
+and that fetch starts no import. A fetch that had failed stays failed, with its
+*Retry*. A check whose match, draft and cover come out the same changes none of
+them: it stores the clues and what each lookup answered. A check compares the
+covers its answer offers (§3.7, *The cover a pick fetches*) with those of the
+answer it is owed for, and not with the draft's cover, which may have come from
+a later one of them: two equal lists change neither the draft's cover nor a
+fetch that runs. When the lists differ, bae starts a fetch of the new list's
+covers. When the new list has the entry of a picture that an earlier fetch
+brought or is still downloading (a picture at that address, or the pictures of
+that Discogs release or master), the draft takes that picture, or keeps it. The
+draft has it while the new fetch runs, and also when that fetch fails or finds
+nothing. The new fetch's picture replaces it unless the older picture's entry
+comes first in the new list. bae stores the end of the new fetch after the ends
+of the earlier ones, so an import that waits for the new fetch takes their
+picture too. When the new list lacks a picture's entry, bae puts the cover from
+before the answer's pick back on the draft, and doesn't store the picture of a
+download that still runs.
 
 The person sees no identification in a check. A check takes none of the four
 places of a run, and no row, ring, count, busy line or pane state shows it: the
@@ -4381,8 +4395,10 @@ fetched again, and a release whose document it read is stored on the device
 (`source_release` and its tables, Appendix A) for as long as something names
 it. A catalog release is stored only while a row names it: a match of a
 verdict, of a run in flight or of a typed search, a draft read from it, a link
-to it, a linked pressing it partners, or the draft or link an owed check keeps. A fetch whose release no row names,
-such as a library release's re-identify applying a release, stores nothing.
+to it, a linked pressing it partners, or an owed check, which keeps the releases
+of the draft and link from before the answer and those the answer's run read. A
+fetch whose release no row names, such as a library release's re-identify
+applying a release, stores nothing.
 The write that drops the last row naming a release —
 a verdict replaced or cleared, a run ending, a search replaced, a pick of
 another release, an unlink, an import, a folder leaving the queue, an owed
@@ -13852,7 +13868,7 @@ Keyed by the candidate's content hash.
 | `import_candidate_release_link`, `import_candidate_release_link_partner`, `import_candidate_release_link_album` | the pressing or album the candidate is linked to |
 | `import_candidate_claimed_record`, `import_candidate_offered_cover` | what the link claims (§3.5, §3.7): the records its claimed releases describe it by, merged, or a linked album's albums; and the covers a linked pressing offers the picker, in order. They follow each later store of a claimed release or change to the albums kept for its album, and go with the link |
 | `import_candidate_pane_failure` | the pane's last command, when it failed, and why |
-| `import_candidate_picture_check`, `import_candidate_earlier_release` | the check a stored answer is owed against the folder's pictures (§3.4): an id that names it, the covers that the release the answer picked offers, in the order a fetch tries them (§3.7), where the answer picked one, whether a fetch of those covers ended, the draft, author, provenance, link and cover the candidate had before the pick, with its row of `import_candidate_pick_cover` then, if it had one, and the catalog releases that link and provenance name, which stay stored while the row does. The check's write and a person's decision about the candidate delete it |
+| `import_candidate_picture_check`, `import_candidate_check_release` | the check a stored answer is owed against the folder's pictures (§3.4): an id that names it, what the answer's run asked and got (the server each catalog was asked at and the lookup choices, each lookup with what its catalog answered, the releases it read and how each read that failed did so), the covers that the release the answer picked offers, in the order a fetch tries them (§3.7), where the answer picked one, whether a fetch of those covers ended, the draft, author, provenance, link and cover the candidate had before the pick, with its row of `import_candidate_pick_cover` then, if it had one, and the catalog releases that link and provenance name and that the run read, which stay stored while the row does. The check's write and a person's decision about the candidate delete it |
 | `import_candidate_pick_cover` | the covers of the pressing identification picked, while the draft has none of them: the list in the order a fetch tries them (§3.7), each a picture as its catalog offers it or a Discogs release or master whose pictures are not listed; an id that names the fetch; the fetches it replaced that have not ended, each with its id and the covers of it that this list has too, which a library that opens runs again; the copy of the files that an import after it is of; whether *Import automatically when identified* may import once it ends (not while bae still owes the answer's check against the pictures, nor after the person retried the fetch or cancelled an identification, or after bae queued a later run; a check's write that keeps the covers allows it again); and either, while it is to fetch, whether Import was asked of it, or how it failed and the catalog of the cover it failed at. The verdict's write stores the row when the list has a cover. A fetch that gets a picture, or finds none in the list, deletes it, and a fetch that fails writes how it failed into it. A decision about the candidate, a removal and an import delete it in their own writes. The write that admits a later run keeps it and stops it from starting an import. An index has the rows still to fetch |
 | `import_candidate_failure` | why the last import failed: the failure's category and its causes |
 
@@ -13918,12 +13934,12 @@ Beside them, keyed by the release an import made:
 
 Device-local: any device can fetch a release. A release is stored in the
 write that writes the first row naming it (a match, a draft's provenance, a
-link, a linked pressing's partner or an owed check's earlier release), and
-triggers on those five tables delete
-it in the write that drops the last; a later write's copy replaces every row
-under it only where it is the fuller of the two readings (§3.4). The
-provenance, link and partner rows name it by a key checked as the write
-commits, so the release and the row naming it land in either order.
+link, a linked pressing's partner or an owed check's release), and triggers on
+those five tables delete it in the write that drops the last; a later write's
+copy replaces every row under it only where it is the fuller of the two
+readings (§3.4). The provenance, link and partner rows name it by a key checked
+as the write commits, so the release and the row naming it land in either
+order.
 
 | Table | Holds |
 |---|---|

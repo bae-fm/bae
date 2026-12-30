@@ -725,6 +725,7 @@ async fn read_two_releases(
         asked,
         Effect::ReadReleases { releases, audio: ReadAudio::of_lengths(&[1_000]) },
         class,
+        None,
         event_tx,
         token.clone(),
     );

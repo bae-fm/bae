@@ -180,8 +180,8 @@ coven::fragment!(
 );
 
 // Every catalog release a candidate's rows name: a match, the release its
-// draft was made from, its link, or a partner of its link. A release that two
-// rows name is here twice.
+// draft was made from, its link, a partner of its link, or one the check it is
+// owed keeps. A release that two rows name is here twice.
 coven::fragment!(
     NamedReleases { source: sql, release_id: sql },
     r#"
@@ -194,6 +194,8 @@ coven::fragment!(
     UNION ALL
     SELECT partner.source, partner.release_id
     FROM import_candidate_release_link_partner AS partner
+    UNION ALL
+    SELECT owed.source, owed.release_id FROM import_candidate_check_release AS owed
 "#
 );
 

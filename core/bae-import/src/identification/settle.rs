@@ -227,7 +227,7 @@ async fn settle_verdict(
     token: &CancellationToken,
 ) -> Settled {
     let pictures = if answer.state().pictures_unread() {
-        AnswerPictures::Unread
+        AnswerPictures::Unread(Box::new(answer.state().run_lookups()))
     } else {
         AnswerPictures::Read
     };
@@ -460,7 +460,7 @@ pub(super) async fn save(
     // Only the verdict's unattended pick is ever applied, so an applied
     // release is that pick, which automatic import then takes.
     let picked_unattended = pick.is_some();
-    let unread = pictures == AnswerPictures::Unread;
+    let unread = matches!(pictures, AnswerPictures::Unread(_));
     let row = NewImportCandidateVerdict {
         content_hash: candidate.files.content_hash(),
         file_edit_revision: candidate.file_edit_revision,

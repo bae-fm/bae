@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::identification::tests::*;
-use bae_catalogs::catalog::Catalog;
+use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::records::LookupRef;
 use bae_catalogs::test_releases::{
     discogs_release_json, discogs_search_json, mb_barcode_search_json, mb_release_json,
@@ -449,6 +449,7 @@ async fn settle_a_run_that_keeps_album_links(inner: &Arc<IdentifyServiceInner>) 
         subject: RunSubject::Release,
         class: CallClass::REQUESTED,
         servers: inner.catalogs.asked_now().await.unwrap(),
+        asked: None,
         event_tx,
         token: CancellationToken::new(),
     };

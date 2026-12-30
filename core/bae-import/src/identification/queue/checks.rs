@@ -6,6 +6,9 @@
 //! a run of its files ends having stored none. A run admitted for its files
 //! replaces it, and a person's decision about them ends it: the decision's own
 //! write deletes the mark that the check's write needs.
+//!
+//! A check's run asks no catalog what the first answer's run asked, which the
+//! mark stores: it looks up what the pictures add.
 
 use super::*;
 use crate::tables::PictureCheck;
@@ -379,7 +382,7 @@ async fn start(context: &Context, queue: &mut Queue, index: usize) {
     let (handed_out, handing_out) = oneshot::channel();
     let started = context
         .import
-        .start_picture_check(run, candidate, class, choices, title_search, handed_out)
+        .start_picture_check(run, candidate, class, choices, title_search, owed.asked, handed_out)
         .await;
     let error = match started {
         Ok(true) => {

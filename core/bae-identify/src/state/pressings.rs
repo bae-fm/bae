@@ -32,9 +32,10 @@ use bae_catalogs::search::{MetadataResult, SourceFailure};
 use bae_catalogs::LookupFailure;
 use bae_types::barcode::{each_product_once, same_product};
 use bae_types::pressing::ReleaseLabel;
+use serde::{Deserialize, Serialize};
 
 /// What an offered row's pressing is asked for by on one catalog.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PressingKey {
     /// The release the row's page names as the same release on that
     /// catalog, read directly.
@@ -53,14 +54,14 @@ pub enum PressingKey {
 /// MusicBrainz record, which asks MusicBrainz which release links its
 /// address. The row's lookups on MusicBrainz wait for it, and each release is
 /// read so once.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct FullRead {
     /// The Discogs release.
     pub release: LookupRef,
     pub state: FullReadState,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum FullReadState {
     Reading,
     Read,
@@ -70,7 +71,7 @@ pub enum FullReadState {
 }
 
 /// What a catalog answered about one key of a pressing.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum PressingAnswer {
     /// The releases the key found; none where it found none.
     Releases(LookupResults),
@@ -80,7 +81,7 @@ pub enum PressingAnswer {
 }
 
 /// How far one catalog's lookup of a pressing has got.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum PressingState {
     LookingUp,
     Answered(PressingAnswer),
@@ -88,7 +89,7 @@ pub enum PressingState {
 }
 
 /// One catalog's lookup of one offered row's pressing.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PressingLookup {
     pub source: LookupCatalog,
     pub key: PressingKey,

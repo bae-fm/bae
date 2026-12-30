@@ -5,9 +5,10 @@ use super::progress::ProviderLookup;
 use super::progress::{providers_failures, providers_results};
 use super::{Effect, LookupResults, LookupState, SignalsContext};
 use bae_catalogs::search::SourceFailure;
+use serde::{Deserialize, Serialize};
 
 /// The album title and artist a run searches by.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TitleSearch {
     pub album: String,
     /// The first album artist's name, or blank.

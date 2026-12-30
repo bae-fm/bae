@@ -410,14 +410,7 @@ async fn the_record_the_folder_agrees_with_settles_as_the_lead() {
         200,
         discogs_search_json("70000103", PAIRED_BARCODE_AS_DISCOGS_PRINTS_IT),
     );
-    fixture.provider.route("/releases/70000103", 200, {
-        let mut release: serde_json::Value =
-            serde_json::from_str(&discogs_release_json("70000103")).unwrap();
-        release["tracklist"].as_array_mut().unwrap().push(serde_json::json!({
-            "position": "2", "title": "Track 2", "duration": "0:01", "type_": "track", "artists": []
-        }));
-        release.to_string()
-    });
+    fixture.provider.route("/releases/70000103", 200, two_track_discogs_release("70000103"));
     fixture.musicbrainz.seed_discogs_page_lookup(&[(
         bae_catalogs::musicbrainz::DiscogsPage::Release("70000103".to_string()),
         None,

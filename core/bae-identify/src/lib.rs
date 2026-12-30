@@ -46,7 +46,7 @@ pub use state::{
     BarcodeProgress, CatalogProgress, DiscLookup, DiscidProgress, IdentifyEvent, IsrcProgress,
     LookupState, ProviderLookup, SearchProgress, ValueLookup,
 };
-pub use state::{DiscIdAnswer, IdentifyState, TitleSearch};
+pub use state::{DiscIdAnswer, IdentifyState, RunLookups, TitleSearch};
 pub use verdict::{IdentifyFailure, TerminalVerdict};
 pub use view::{
     BarcodeStepView, CatalogCandidateView, CatalogStepView, CellCards, ChipLook, ChipState,
