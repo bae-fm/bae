@@ -1,6 +1,10 @@
 //! The buckets the service reads, through Cloudflare's API.
 
 use crate::UpdateError;
+use bae_util::error_text::CauseChain;
+use bae_util::retry::{
+    is_transient_status, retry_classified, ClassifiedAttempt, Repeat, RetryPolicy,
+};
 use coven::ClockRef;
 use reqwest::{Client, Method, StatusCode, Url};
 use serde::Deserialize;
@@ -10,6 +14,12 @@ use std::time::Duration;
 /// How long a token the command gave is used before the command is asked
 /// again, which gives a new one where the last one ran out.
 const TOKEN_KEPT: Duration = Duration::from_secs(300);
+
+/// Each call to storage is safe to make again: it reads, or writes or removes
+/// what its key names. One that broke off, or that Cloudflare had no room for,
+/// is made again before the update fails.
+const RETRY: RetryPolicy =
+    RetryPolicy::exponential(5, Duration::from_secs(2), Duration::from_secs(30));
 
 pub(crate) struct Buckets {
     http: Client,
@@ -103,17 +113,42 @@ impl Buckets {
         Url::parse(&url).map_err(failed)
     }
 
+    /// Cloudflare's status and whole answer to one call, made again while it
+    /// fails in passing.
     async fn call(
         &self,
         method: Method,
         url: Url,
-        body: Option<Vec<u8>>,
-    ) -> Result<reqwest::Response, UpdateError> {
-        let mut request = self.http.request(method, url).bearer_auth(self.token().await?);
-        if let Some(body) = body {
-            request = request.body(body);
-        }
-        request.send().await.map_err(failed)
+        body: Option<&[u8]>,
+    ) -> Result<(StatusCode, Vec<u8>), UpdateError> {
+        let token = self.token().await?;
+        let label = format!("{method} {}", url.path());
+        retry_classified(self.clock.as_ref(), RETRY, &label, || {
+            let mut request = self.http.request(method.clone(), url.clone()).bearer_auth(&token);
+            if let Some(body) = body {
+                request = request.body(body.to_vec());
+            }
+            let label = &label;
+            async move {
+                let answer = async {
+                    let response = request.send().await?;
+                    let status = response.status();
+                    Ok::<_, reqwest::Error>((status, response.bytes().await?.to_vec()))
+                };
+                match answer.await {
+                    Ok((status, _)) if is_transient_status(status) => ClassifiedAttempt::Failed(
+                        failed(format!("{label} answered {status}")),
+                        Repeat::AfterBackoff,
+                    ),
+                    Ok(answer) => ClassifiedAttempt::Done(answer),
+                    Err(error) => ClassifiedAttempt::Failed(
+                        failed(format!("{label}: {}", CauseChain(&error))),
+                        Repeat::AfterBackoff,
+                    ),
+                }
+            }
+        })
+        .await
     }
 
     /// Every object of `bucket` whose key starts with `prefix`.
@@ -130,9 +165,8 @@ impl Buckets {
             if let Some(cursor) = &cursor {
                 url.query_pairs_mut().append_pair("cursor", cursor);
             }
-            let response = self.call(Method::GET, url, None).await?;
-            let status = response.status();
-            let listing: Listing = response.json().await.map_err(failed)?;
+            let (status, answer) = self.call(Method::GET, url, None).await?;
+            let listing: Listing = serde_json::from_slice(&answer).map_err(failed)?;
             if !status.is_success() || !listing.success {
                 return Err(failed(format!("listing {bucket}/{prefix} answered {status}")));
             }
@@ -153,13 +187,10 @@ impl Buckets {
         bucket: &str,
         key: &str,
     ) -> Result<Option<Vec<u8>>, UpdateError> {
-        let response = self.call(Method::GET, self.objects(bucket, Some(key))?, None).await?;
-        match response.status() {
-            StatusCode::NOT_FOUND => Ok(None),
-            status if status.is_success() => {
-                Ok(Some(response.bytes().await.map_err(failed)?.to_vec()))
-            }
-            status => Err(failed(format!("reading {bucket}/{key} answered {status}"))),
+        match self.call(Method::GET, self.objects(bucket, Some(key))?, None).await? {
+            (StatusCode::NOT_FOUND, _) => Ok(None),
+            (status, bytes) if status.is_success() => Ok(Some(bytes)),
+            (status, _) => Err(failed(format!("reading {bucket}/{key} answered {status}"))),
         }
     }
 
@@ -168,13 +199,12 @@ impl Buckets {
         &self,
         bucket: &str,
         key: &str,
-        bytes: Vec<u8>,
+        bytes: &[u8],
     ) -> Result<(), UpdateError> {
-        let digest = hex::encode(<md5::Md5 as md5::Digest>::digest(&bytes));
+        let digest = hex::encode(<md5::Md5 as md5::Digest>::digest(bytes));
         let url = self.objects(bucket, Some(key))?;
-        let response = self.call(Method::PUT, url, Some(bytes)).await?;
-        let status = response.status();
-        let written: Written = response.json().await.map_err(failed)?;
+        let (status, answer) = self.call(Method::PUT, url, Some(bytes)).await?;
+        let written: Written = serde_json::from_slice(&answer).map_err(failed)?;
         match written.result {
             Some(object) if status.is_success() && written.success => match object.etag == digest {
                 true => Ok(()),
@@ -189,10 +219,9 @@ impl Buckets {
 
     /// Remove the object, which a listing just named.
     pub(crate) async fn delete(&self, bucket: &str, key: &str) -> Result<(), UpdateError> {
-        let response = self.call(Method::DELETE, self.objects(bucket, Some(key))?, None).await?;
-        match response.status() {
-            status if status.is_success() => Ok(()),
-            status => Err(failed(format!("removing {bucket}/{key} answered {status}"))),
+        match self.call(Method::DELETE, self.objects(bucket, Some(key))?, None).await? {
+            (status, _) if status.is_success() => Ok(()),
+            (status, _) => Err(failed(format!("removing {bucket}/{key} answered {status}"))),
         }
     }
 }

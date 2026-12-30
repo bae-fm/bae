@@ -345,7 +345,7 @@ impl Job<'_> {
         };
         let pointer = serde_json::to_vec(&current).map_err(BuildError::Json)?;
         let key = format::current_key(self.catalog);
-        let written = self.buckets.put(&self.primary()?.bucket, &key, pointer).await;
+        let written = self.buckets.put(&self.primary()?.bucket, &key, &pointer).await;
         if let Err(failure) = written {
             match self.current().await {
                 Ok(Some(current)) if current.version == version => tracing::warn!(
@@ -377,7 +377,7 @@ impl Job<'_> {
             for copy in &self.config.copies {
                 tracing::info!(copy = copy.name, name, bytes = bytes.len(), "uploading");
                 let key = format!("{prefix}{name}");
-                self.buckets.put(&copy.bucket, &key, bytes.clone()).await?;
+                self.buckets.put(&copy.bucket, &key, &bytes).await?;
             }
         }
         Ok(())

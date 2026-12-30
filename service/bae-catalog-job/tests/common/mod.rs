@@ -36,7 +36,7 @@ pub(crate) const COPY: &str = "data-weur";
 /// The buckets' objects, by bucket and key.
 pub(crate) type Objects = BTreeMap<(String, String), Vec<u8>>;
 
-/// How the next write of a catalog's pointer fails.
+/// How each write of a catalog's pointer fails.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum PointerFault {
     /// The pointer is stored, and the answer says it failed.
@@ -58,6 +58,8 @@ pub(crate) struct Cloud {
     pub(crate) time: Arc<coven::FixedClock>,
     pub(crate) pointer_fault: Mutex<Option<PointerFault>>,
     pointer_unreadable: AtomicBool,
+    /// How many of the next calls about objects Cloudflare is too busy for.
+    pub(crate) busy_calls: Mutex<u32>,
     /// Whether each removal of an object fails.
     pub(crate) removals_fail: AtomicBool,
     /// How many of each catalog's next requests are over the limit.
@@ -163,6 +165,13 @@ async fn object(
     body: Bytes,
 ) -> Response {
     let pointer = key.ends_with("/current");
+    {
+        let mut busy = cloud.busy_calls.lock().unwrap();
+        if *busy > 0 {
+            *busy -= 1;
+            return StatusCode::SERVICE_UNAVAILABLE.into_response();
+        }
+    }
     let mut objects = cloud.objects.lock().unwrap();
     let at = (bucket, key);
     let ok = |result| axum::Json(json!({ "success": true, "result": result })).into_response();
@@ -172,7 +181,9 @@ async fn object(
     match method {
         Method::PUT => {
             let etag = hex::encode(<md5::Md5 as md5::Digest>::digest(&body));
-            let fault = pointer.then(|| cloud.pointer_fault.lock().unwrap().take()).flatten();
+            // The fault is there for each write of a pointer, as the job makes a
+            // failed one again.
+            let fault = pointer.then(|| *cloud.pointer_fault.lock().unwrap()).flatten();
             if fault != Some(PointerFault::NotStored) {
                 objects.insert(at, body.to_vec());
             }
@@ -247,6 +258,7 @@ impl Test {
             time: Arc::new(coven::FixedClock::new(now)),
             pointer_fault: Mutex::default(),
             pointer_unreadable: AtomicBool::new(false),
+            busy_calls: Mutex::default(),
             removals_fail: AtomicBool::new(false),
             over_limit: Mutex::default(),
             faults: Mutex::default(),

@@ -176,6 +176,18 @@ async fn each_failed_update_leaves_the_service_as_it_was_and_is_reported() {
 }
 
 #[tokio::test]
+async fn a_storage_call_that_fails_in_passing_is_made_again() {
+    let test = with_a_newer_dump().await;
+    *test.cloud.busy_calls.lock().unwrap() = 3;
+
+    let outcome = test.update(CatalogName::MusicBrainz).await.unwrap();
+
+    assert!(matches!(outcome, Outcome::Switched(_)));
+    assert_eq!(title_and_artist(&test).await, both("Second"));
+    assert_eq!(test.reports(), "");
+}
+
+#[tokio::test]
 async fn a_download_that_differs_from_its_checksum_fails_the_update() {
     let test = with_a_newer_dump().await;
     let before = keys_of_both_copies(&test);
