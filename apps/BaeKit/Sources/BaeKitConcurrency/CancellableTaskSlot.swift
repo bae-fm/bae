@@ -74,31 +74,6 @@ public final class CancellableTaskSlot {
         return run
     }
 
-    /// Cancel the run in flight, ship `work` to a detached worker via
-    /// `DetachedWork.run`, and deliver on the main actor: the value to
-    /// `onSuccess`, any error to `onError`. Cancellation (a newer `replace`,
-    /// or `cancel`) is swallowed with a debug log — the superseding run owns
-    /// whatever surface the callbacks would have touched.
-    public func replace<T: Sendable>(
-        _ label: String,
-        work: @escaping @Sendable () throws -> T,
-        onSuccess: @escaping @MainActor (T) -> Void,
-        onError: @escaping @MainActor (Error) -> Void
-    ) {
-        replace {
-            do {
-                let value = try await DetachedWork.run(work)
-                onSuccess(value)
-            }
-            catch is CancellationError {
-                logger.debug("\(label) cancelled")
-            }
-            catch {
-                onError(error)
-            }
-        }
-    }
-
     /// Cancel the run in flight, await `work` in a plain main-actor task, and
     /// deliver its result on the main actor, as the `starting:` form does.
     public func replace<T: Sendable>(
@@ -119,10 +94,14 @@ public final class CancellableTaskSlot {
     }
 
     /// Cancel the run in flight, await `work`, and deliver its result on the
-    /// main actor. The operation itself owns the runtime on which it executes;
-    /// this slot owns only replacement and UI delivery. `onFinish` runs last,
-    /// after the success, error or cancellation path has finished. `start`
-    /// makes the run's task.
+    /// main actor: the value to `onSuccess`, an error to `onError`. A run that
+    /// was replaced or cancelled before `work` ended calls neither, however
+    /// `work` ended, and logs it under `label`. A `CancellationError` that
+    /// `work` throws also calls neither. The operation itself owns the runtime
+    /// on which it executes, so synchronous work goes through
+    /// `DetachedWork.run`; this slot owns only replacement and UI delivery.
+    /// `onFinish` runs last, after the success, error or cancellation path has
+    /// finished. `start` makes the run's task.
     public func replace<T: Sendable>(
         _ label: String,
         starting start: TaskStart,
@@ -133,15 +112,18 @@ public final class CancellableTaskSlot {
     ) {
         let operation: @MainActor () async -> Void = {
             defer { onFinish() }
-            do {
-                let value = try await work()
-                try Task.checkCancellation()
-                onSuccess(value)
-            }
-            catch is CancellationError {
+            let outcome: Result<T, any Error>
+            do { outcome = .success(try await work()) }
+            catch { outcome = .failure(error) }
+            switch outcome {
+            case .failure(let error)
+            where Task.isCancelled && !(error is CancellationError):
+                logger.failure("\(label) cancelled; its work failed", error)
+            case _ where Task.isCancelled, .failure(is CancellationError):
                 logger.debug("\(label) cancelled")
-            }
-            catch {
+            case .success(let value):
+                onSuccess(value)
+            case .failure(let error):
                 onError(error)
             }
         }

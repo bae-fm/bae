@@ -453,10 +453,11 @@ extension BootstrapCodeForm {
         inviteRouting = .checking
         let library = invite.metadata.libraryId
         let underWay = unfinishedJoinFor
-        routing.replace(counting: unanswered) { [self] in
-            do {
-                let join = try await underWay(library)
-                guard !Task.isCancelled else { return }
+        routing.replace(
+            "read of the joins under way",
+            counting: unanswered,
+            work: { try await underWay(library) },
+            onSuccess: { [self] join in
                 if let join {
                     inviteRouting = .resumes(join)
                     if !isRunning { start() }
@@ -464,16 +465,15 @@ extension BootstrapCodeForm {
                 else {
                     inviteRouting = .asksName
                 }
-            }
-            catch is CancellationError {}
-            catch {
+            },
+            onError: { [self] error in
                 inviteRouting = .unread
                 self.error = logger.failure(
                     "listing the joins under way failed",
                     error
                 )
             }
-        }
+        )
     }
 
     /// The person read that the join ended: the ended step goes, and the code

@@ -237,26 +237,22 @@ extension MacImportSidebarContainer {
     }
 
     private func startReveal(
-        locate: @escaping @MainActor () async throws -> Int?
+        locate: @escaping @MainActor @Sendable () async throws -> Int?
     ) {
         isRevealing = true
-        revealRun.replace(counting: commandCount) {
-            // What cancels a reveal sets `isRevealing` itself.
-            defer {
+        revealRun.replace(
+            "reveal in the import list",
+            counting: commandCount,
+            work: locate,
+            onSuccess: { position in
+                if let position { reveals.send(position) }
+            },
+            onError: { uiStore.showError($0) },
+            onFinish: {
+                // What cancels a reveal sets `isRevealing` itself.
                 if !Task.isCancelled { isRevealing = false }
             }
-            do {
-                guard let position = try await locate(), !Task.isCancelled
-                else {
-                    return
-                }
-                reveals.send(position)
-            }
-            catch is CancellationError {}
-            catch {
-                uiStore.showError(error)
-            }
-        }
+        )
     }
 }
 

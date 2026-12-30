@@ -556,42 +556,37 @@ extension AppSessionHolder {
     /// show; any other failure of the wait is a bug.
     private func waitForCopyReset(_ service: IosServices.AppService) {
         let libraryId = service.libraryId
-        copyResetWait.replace { [weak self] in
-            let reset: BridgeCopyReset
-            do {
-                reset = try await service.copyReset()
+        copyResetWait.replace(
+            "copy reset of \(libraryId)",
+            work: { try await service.copyReset() },
+            onSuccess: { [weak self] reset in
+                // The reset runs as a command of its own: closing the library
+                // ends this wait.
+                self?.runCommand { await self?.resetCopyBehind(libraryId, reset: reset) }
+            },
+            onError: { [weak self] error in
+                switch error {
+                case BridgeError.Cancelled:
+                    logger.debug(
+                        "The wait for a copy reset of \(libraryId) ended because its library closed"
+                    )
+                case BridgeError.ShuttingDown:
+                    logger.debug(
+                        "The wait for a copy reset of \(libraryId) ended because bae is shutting down"
+                    )
+                default:
+                    logger.reportBug(
+                        operation: "BridgeSync.copyReset",
+                        detail: AppBug(
+                            "the wait for a copy reset failed",
+                            error: error,
+                            localDetail: "the library \(libraryId)"
+                        ),
+                        to: self?.bugReports
+                    )
+                }
             }
-            catch BridgeError.Cancelled {
-                logger.debug(
-                    "The wait for a copy reset of \(libraryId) ended because its library closed"
-                )
-                return
-            }
-            catch BridgeError.ShuttingDown {
-                logger.debug(
-                    "The wait for a copy reset of \(libraryId) ended because bae is shutting down"
-                )
-                return
-            }
-            catch is CancellationError {
-                return
-            }
-            catch {
-                logger.reportBug(
-                    operation: "BridgeSync.copyReset",
-                    detail: AppBug(
-                        "the wait for a copy reset failed",
-                        error: error,
-                        localDetail: "the library \(libraryId)"
-                    ),
-                    to: self?.bugReports
-                )
-                return
-            }
-            // The reset runs as a command of its own: closing the library
-            // ends this wait.
-            self?.runCommand { await self?.resetCopyBehind(libraryId, reset: reset) }
-        }
+        )
     }
 
     /// Whether the full player slides in and out (`AppRuntime`).

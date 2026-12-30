@@ -603,7 +603,16 @@ extension ImportSelection {
             return nil
         }
         catch {
-            onError(error)
+            // A press that was dropped says nothing.
+            if Task.isCancelled {
+                importSelectionLogger.failure(
+                    "\(cancelled), and its read failed",
+                    error
+                )
+            }
+            else {
+                onError(error)
+            }
             return nil
         }
     }

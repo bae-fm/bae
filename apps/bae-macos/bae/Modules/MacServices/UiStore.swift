@@ -220,6 +220,21 @@ public class UiStore: @unchecked Sendable {
         editPlaylistSheet = sheet
     }
 
+    /// Show `error`, why the creation from the New playlist sheet `sheetId`
+    /// failed, in that sheet while it is up, and in an alert once it is gone.
+    @MainActor
+    public func showNewPlaylistFailure(
+        _ error: any Error,
+        of sheetId: UUID
+    ) {
+        if newPlaylistSheet?.id == sheetId {
+            newPlaylistSheet?.error = DisplayError(error)
+        }
+        else {
+            showError(error)
+        }
+    }
+
     /// Close the Edit playlist sheet `sheetId`, when it is still the one up.
     public func closeEditPlaylist(_ sheetId: UUID) {
         if editPlaylistSheet?.id == sheetId { editPlaylistSheet = nil }

@@ -353,7 +353,16 @@ extension StorageManagerStore {
             return answer
         }
         catch {
-            onError(error)
+            // A read that a newer gesture replaced or dropped says nothing.
+            if Task.isCancelled {
+                storageStoreLogger.failure(
+                    "A cancelled read about the list failed",
+                    error
+                )
+            }
+            else {
+                onError(error)
+            }
             return nil
         }
     }

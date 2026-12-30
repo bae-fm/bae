@@ -7,6 +7,9 @@ import FormFields
 import MacComponents
 import MacServices
 import SwiftUI
+import os.log
+
+private let logger = Logger.bae("SavePresetEditor")
 
 /// The edit sheet for one export preset; the format writes through
 /// `changeFormat`, the quality through `changeQuality` and the name through
@@ -269,6 +272,12 @@ struct SavePresetEditor: View {
                         return
                     }
                     catch {
+                        // A newer name replaced this one; its write says how
+                        // the rename ends.
+                        if Task.isCancelled {
+                            logger.failure("A replaced rename failed", error)
+                            return
+                        }
                         if writes.sentName == name { writes.sentName = nil }
                         uiStore.showError(error)
                     }

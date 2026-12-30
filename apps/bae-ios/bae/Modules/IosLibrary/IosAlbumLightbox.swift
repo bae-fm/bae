@@ -264,9 +264,11 @@ private struct GalleryPage: View {
         let feed = followRead(in: slot)
         defer { feed?.cancel() }
         do {
-            guard
-                let fit = try await images.image(content, slot: slot, turn: turn)
-            else {
+            let fit = try await images.image(content, slot: slot, turn: turn)
+            // A newer load draws its own answer. A read that other slots share
+            // can answer this one after it was cancelled.
+            try Task.checkCancellation()
+            guard let fit else {
                 logger.warning("No bytes for gallery image \(content.description)")
                 phase = .failed(.noBytes)
                 return
@@ -275,6 +277,11 @@ private struct GalleryPage: View {
         }
         catch is CancellationError {
             return
+        }
+        catch let error where Task.isCancelled {
+            logger.warning(
+                "A cancelled load of gallery image \(content.description) failed: \(String(reflecting: error))"
+            )
         }
         catch is ImageLoader.DecodeError {
             // The bytes are not an image this iPhone decodes: reading them

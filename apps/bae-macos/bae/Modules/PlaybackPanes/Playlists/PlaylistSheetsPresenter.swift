@@ -46,7 +46,7 @@ private struct PlaylistSheetsPresenter: ViewModifier {
                     // `newPlaylistSheet` became nil.
                     error: (uiStore.newPlaylistSheet ?? sheet).error,
                     onCancel: { cancelNewPlaylist() },
-                    onCreate: { create(sheet.picked, name: $0, sharing: $1) }
+                    onCreate: { create(sheet, name: $0, sharing: $1) }
                 )
             }
             .sheet(
@@ -72,15 +72,17 @@ private struct PlaylistSheetsPresenter: ViewModifier {
     }
 
     /// Make the playlist named `name`, which `sharing` says who sees, holding
-    /// the `picked` tracks, and open its page in the side pane; a failure
-    /// stays in the sheet, which stays open.
+    /// the tracks `sheet` picked, and open its page in the side pane; a
+    /// failure stays in the sheet, which stays open, and shows in an alert
+    /// once the sheet is gone.
     private func create(
-        _ picked: DraggedTracks,
+        _ sheet: NewPlaylistSheetState,
         name: String,
         sharing: BridgeSharing
     ) {
         let library = library
         let uiStore = uiStore
+        let picked = sheet.picked
         creating.replace(counting: library.unanswered) {
             do {
                 let playlistId = try await library.playlistWrites
@@ -97,7 +99,7 @@ private struct PlaylistSheetsPresenter: ViewModifier {
                 uiStore.newPlaylistSheet = nil
             }
             catch {
-                uiStore.newPlaylistSheet?.error = DisplayError(error)
+                uiStore.showNewPlaylistFailure(error, of: sheet.id)
             }
         }
     }

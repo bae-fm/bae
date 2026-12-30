@@ -4,34 +4,33 @@ import Foundation
 import Testing
 
 /// Exercises `CancellableTaskSlot`'s supersede and delivery semantics: a new
-/// run cancels the one in flight, the detached-work envelope routes a value to
-/// `onSuccess` and an error to `onError`, and a cancelled run swallows both.
+/// run cancels the one in flight, the slot routes a value to `onSuccess` and
+/// an error to `onError`, and a cancelled run delivers neither, however its
+/// work ended.
 @MainActor
 @Suite("CancellableTaskSlot")
 struct CancellableTaskSlotTests {
-    @Test("a second run cancels the first, whose callbacks never fire")
-    func replaceSupersedesInFlight() async {
+    private struct WorkError: Error {}
+
+    @Test("a replaced run whose work has a value delivers nothing")
+    func replacedRunDropsValue() async {
         let slot = CancellableTaskSlot()
         let recorder = Recorder()
-        let firstStarted = Latch()
-        let firstGate = DispatchSemaphore(value: 0)
-        let firstDone = Latch()
+        let started = Gate()
+        let replaced = Gate()
 
-        // The first run parks in its detached work until released, so the
-        // second run reliably supersedes it while it is genuinely in flight.
         slot.replace(
             "first",
             work: { () -> Int in
-                defer { firstDone.fire() }
-                firstStarted.fire()
-                firstGate.wait()
-                try Task.checkCancellation()
+                started.open()
+                await replaced.wait()
                 return 1
             },
             onSuccess: { recorder.succeed($0) },
             onError: { recorder.fail($0) }
         )
-        await firstStarted.wait()
+        let first = slot.latest
+        await started.wait()
 
         slot.replace(
             "second",
@@ -39,19 +38,50 @@ struct CancellableTaskSlotTests {
             onSuccess: { recorder.succeed($0) },
             onError: { recorder.fail($0) }
         )
-
-        // Release the first; superseded, it throws cancellation and lands
-        // nothing, while the second delivers its value.
-        firstGate.signal()
-        await firstDone.wait()
-        await recorder.awaitCallback()
+        replaced.open()
+        await first?.value
+        await slot.latest?.value
 
         #expect(recorder.successes == [2])
         #expect(recorder.errors.isEmpty)
     }
 
-    @Test("the envelope delivers the work's value to onSuccess")
-    func envelopeDeliversValue() async {
+    @Test("a replaced run whose work throws delivers no error")
+    func replacedRunDropsError() async {
+        let slot = CancellableTaskSlot()
+        let recorder = Recorder()
+        let started = Gate()
+        let replaced = Gate()
+
+        slot.replace(
+            "first",
+            work: { () -> Int in
+                started.open()
+                await replaced.wait()
+                throw WorkError()
+            },
+            onSuccess: { recorder.succeed($0) },
+            onError: { recorder.fail($0) }
+        )
+        let first = slot.latest
+        await started.wait()
+
+        slot.replace(
+            "second",
+            work: { 2 },
+            onSuccess: { recorder.succeed($0) },
+            onError: { recorder.fail($0) }
+        )
+        replaced.open()
+        await first?.value
+        await slot.latest?.value
+
+        #expect(recorder.successes == [2])
+        #expect(recorder.errors.isEmpty)
+    }
+
+    @Test("the slot delivers the work's value to onSuccess")
+    func deliversValue() async {
         let slot = CancellableTaskSlot()
         let recorder = Recorder()
 
@@ -61,15 +91,14 @@ struct CancellableTaskSlotTests {
             onSuccess: { recorder.succeed($0) },
             onError: { recorder.fail($0) }
         )
-        await recorder.awaitCallback()
+        await slot.latest?.value
 
         #expect(recorder.successes == [7])
         #expect(recorder.errors.isEmpty)
     }
 
-    @Test("the envelope routes a thrown error to onError")
-    func envelopeRoutesError() async {
-        struct WorkError: Error {}
+    @Test("the slot routes a thrown error to onError")
+    func routesError() async {
         let slot = CancellableTaskSlot()
         let recorder = Recorder()
 
@@ -79,7 +108,7 @@ struct CancellableTaskSlotTests {
             onSuccess: { recorder.succeed($0) },
             onError: { recorder.fail($0) }
         )
-        await recorder.awaitCallback()
+        await slot.latest?.value
 
         #expect(recorder.successes.isEmpty)
         #expect(recorder.errors.count == 1)
@@ -90,17 +119,14 @@ struct CancellableTaskSlotTests {
     func cancelSwallowsCallbacks() async {
         let slot = CancellableTaskSlot()
         let recorder = Recorder()
-        let started = Latch()
-        let gate = DispatchSemaphore(value: 0)
-        let done = Latch()
+        let started = Gate()
+        let cancelled = Gate()
 
         slot.replace(
             "parked",
             work: { () -> Int in
-                defer { done.fire() }
-                started.fire()
-                gate.wait()
-                try Task.checkCancellation()
+                started.open()
+                await cancelled.wait()
                 return 1
             },
             onSuccess: { recorder.succeed($0) },
@@ -109,11 +135,8 @@ struct CancellableTaskSlotTests {
         await started.wait()
 
         slot.cancel()
-        gate.signal()
-        // Once the detached work has exited having thrown cancellation, neither
-        // callback can fire: success needs a returned value, and the error arm
-        // ignores `CancellationError`.
-        await done.wait()
+        cancelled.open()
+        await slot.latest?.value
 
         #expect(recorder.successes.isEmpty)
         #expect(recorder.errors.isEmpty)
@@ -132,71 +155,44 @@ struct CancellableTaskSlotTests {
             onSuccess: { recorder.succeed($0) },
             onError: { recorder.fail($0) }
         )
-        await recorder.awaitCallback()
+        await slot.latest?.value
 
         #expect(recorder.successes == [5])
     }
 
     // MARK: - Fixtures
 
-    /// Collects the envelope callbacks on the main actor and lets a test await
-    /// the first arrival, whichever order the delivery and the await happen in.
+    /// Collects the slot's callbacks on the main actor.
     @MainActor
     private final class Recorder {
         private(set) var successes: [Int] = []
         private(set) var errors: [Error] = []
-        private var arrival: CheckedContinuation<Void, Never>?
 
         func succeed(_ value: Int) {
             successes.append(value)
-            signalArrival()
         }
 
         func fail(_ error: Error) {
             errors.append(error)
-            signalArrival()
-        }
-
-        func awaitCallback() async {
-            if !successes.isEmpty || !errors.isEmpty { return }
-            await withCheckedContinuation { arrival = $0 }
-        }
-
-        private func signalArrival() {
-            arrival?.resume()
-            arrival = nil
         }
     }
 
-    /// A one-shot signal fireable from any thread — the detached work signals it
-    /// off the main actor, and the test awaits it — resolving whichever order
-    /// the fire and the wait happen in.
-    private final class Latch: @unchecked Sendable {
-        private let lock = NSLock()
-        private var fired = false
+    /// A gate that opens once. A wait on it ignores the cancellation of the
+    /// task that waits, and returns once the gate is open.
+    @MainActor
+    private final class Gate {
+        private var isOpen = false
         private var waiter: CheckedContinuation<Void, Never>?
 
-        func fire() {
-            lock.lock()
-            let waiter = waiter
-            self.waiter = nil
-            fired = true
-            lock.unlock()
+        func open() {
+            isOpen = true
             waiter?.resume()
+            waiter = nil
         }
 
         func wait() async {
-            await withCheckedContinuation { continuation in
-                lock.lock()
-                if fired {
-                    lock.unlock()
-                    continuation.resume()
-                }
-                else {
-                    waiter = continuation
-                    lock.unlock()
-                }
-            }
+            guard !isOpen else { return }
+            await withCheckedContinuation { waiter = $0 }
         }
     }
 }

@@ -10,15 +10,15 @@ private let importCombinationLogger = Logger.bae("ImportCombination")
 extension MacImportWindow {
     func revealCandidateSources(_ key: Data) {
         commandSlots[.revealSources(key)]
-            .replace(counting: importer.unanswered) {
-                do {
-                    let paths = try await importer.candidateSourceFolders(key)
-                    try Task.checkCancellation()
+            .replace(
+                "reveal of a candidate's folders",
+                counting: importer.unanswered,
+                work: { try await importer.candidateSourceFolders(key) },
+                onSuccess: { paths in
                     for path in paths { filePanels.reveal(folder: path) }
-                }
-                catch is CancellationError {}
-                catch { uiStore.showError(error) }
-            }
+                },
+                onError: { uiStore.showError($0) }
+            )
     }
 
     /// Read the release at `key` as the folders it is made of: a broken

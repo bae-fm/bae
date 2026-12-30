@@ -195,6 +195,9 @@ public final class CoverGalleryState {
         catch is CancellationError { return }
         catch {
             logger.failure("the cover gallery's lookup failed", error)
+            // A newer lookup says how it ends, and a closed gallery says
+            // nothing.
+            guard !Task.isCancelled else { return }
             failure = Self.lookupFailure(error)
             if let failure { onFailure?(failure) }
         }

@@ -174,7 +174,14 @@ struct DiscogsKeySection: View {
                 logger.debug("revalidate cancelled")
             }
             catch {
-                saveError = logger.failure("Re-checking the key failed", error)?
+                let failure = logger.failure(
+                    "Re-checking the key failed",
+                    error
+                )
+                // A newer re-check says how it ends, and a closed pane shows
+                // nothing.
+                guard !Task.isCancelled else { return }
+                saveError = failure?
                     .rewording { line in
                         String(
                             localized:

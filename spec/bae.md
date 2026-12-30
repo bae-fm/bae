@@ -7174,9 +7174,9 @@ the playlist has, its name selected. *Create* and *Save* stay off while the name
 is blank.
 Creating a playlist opens its page in the side pane, and a failed create or
 save keeps the sheet open with its error. *Cancel* and Escape close the sheet,
-and a playlist that the running write then makes does not open. On Windows and Linux,
-*Create* and *Save* also stay off while the write runs, and a write that fails
-after the sheet closed shows why in an alert.
+and a playlist that the running write then makes does not open. A write that
+fails after its sheet closed shows why in an alert. On Windows and Linux,
+*Create* and *Save* also stay off while the write runs.
 
 On macOS, Windows and Linux a track's menu offers *Add to playlist* when the
 person can make playlists: a submenu of their own playlists by name, which adds the track to the
