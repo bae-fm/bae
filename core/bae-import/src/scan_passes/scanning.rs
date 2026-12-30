@@ -271,9 +271,8 @@ async fn walk_and_reconcile(
     // that are new or changed since, and what this one reads, which the
     // drafts of the releases it finds are seeded from.
     let inputs = crate::left_out::FolderInputs::new(services.diagnostics.clone(), Some(volume));
-    let (stored_edits, decisions, reads) = tables
-        .load_known_of_root(root, services.file_tags.clone(), services.files.clone(), inputs)
-        .await?;
+    let (stored_edits, decisions, readings) = tables.load_known_of_root(root).await?;
+    let (_, reads) = super::file_reads(readings, inputs, services).await?;
     // This pass stores what the walk finds while it walks, so the walk waits
     // for its writes once it keeps too many pictures.
     let reads = Arc::new(reads.storing_as_it_reads(runtime.clone(), scan.held_cover_bytes));

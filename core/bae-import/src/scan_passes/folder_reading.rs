@@ -241,9 +241,8 @@ async fn read_folder_again(
     let tables = &services.tables;
     let stamp = tables.begin_folder_reading(root).await?;
     let inputs = folder_inputs(root, services).await?;
-    let (stored_edits, decisions, reads) = tables
-        .load_known_of_root(root, services.file_tags.clone(), services.files.clone(), inputs)
-        .await?;
+    let (stored_edits, decisions, readings) = tables.load_known_of_root(root).await?;
+    let (_, reads) = super::file_reads(readings, inputs, services).await?;
     let reads = Arc::new(reads);
     let walk_reads = reads.clone();
 
@@ -299,15 +298,9 @@ async fn read_stored_folder(
     let tables = &services.tables;
     let stamp = tables.begin_folder_reading(root).await?;
     let inputs = folder_inputs(root, services).await?;
-    let (crate::tables::StoredFolder { folder, entries, mut decisions }, reads) = tables
-        .load_stored_folder(
-            root,
-            decided,
-            services.file_tags.clone(),
-            services.files.clone(),
-            inputs,
-        )
-        .await?;
+    let crate::tables::StoredFolder { folder, readings, mut decisions } =
+        tables.load_stored_folder(root, decided).await?;
+    let (entries, reads) = super::file_reads(readings, inputs, services).await?;
     // The scan stores no files of a folder that is still downloading, so what
     // the folder would read as is not known until the download ends.
     let downloading = entries.iter().find_map(|entry| match entry {

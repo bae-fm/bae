@@ -9,9 +9,10 @@ use bae_import_base::folder_scanner::{
 
 /// A damaged store whose rows say two things about one version of a file,
 /// an image a release holds as damaged and a sidecar as whole, is no scan's
-/// reading: reading what the scans read fails as the scan's own error.
+/// reading: the read gives what the rows say, and a pass that takes them fails
+/// with the scan's own error.
 #[tokio::test]
-async fn two_rows_disagreeing_about_a_file_fail_the_read_as_the_scan() {
+async fn two_rows_disagreeing_about_a_file_fail_the_pass_as_the_scan() {
     let (db, tmp) = bae_store::test_fixtures::temp_db(crate::TEST_SCHEMA).await;
     let tables = ImportTables::new(db.clone());
     let root = tmp.path().join("watch");
@@ -55,22 +56,16 @@ async fn two_rows_disagreeing_about_a_file_fail_the_read_as_the_scan() {
     tables.finish_folder_scan(&root, generation, None).await.unwrap();
     ImportTables::store_sidecar_file_as_for_test(tmp.path(), "back.jpg", "cover.jpg").await;
 
-    let Err(error) = tables
-        .load_known_of_root(
-            &root,
-            Arc::new(bae_import_base::file_tag_reader::LoftyFileTagReader),
-            coven::FileBudget::for_test(),
-            bae_import_base::left_out::unreported_inputs(),
-        )
-        .await
-    else {
+    let (_, _, readings) = tables.load_known_of_root(&root).await.unwrap();
+    let Err(error) = readings.into_file_reads(
+        Arc::new(bae_import_base::file_tag_reader::LoftyFileTagReader),
+        coven::FileBudget::for_test(),
+        bae_import_base::left_out::unreported_inputs(),
+    ) else {
         panic!("one image read as both damaged and whole is no scan's reading");
     };
 
-    assert!(
-        matches!(error, bae_import_base::ImportError::Scan(FolderScanError::Other(_))),
-        "{error:?}"
-    );
+    assert!(matches!(error, FolderScanError::Other(_)), "{error:?}");
 }
 
 /// The releases a file decision settles, the watched folders' scans, the

@@ -46,14 +46,7 @@ async fn corrupt_folder_decision_keys_fail_when_loaded() {
     let sep = std::path::MAIN_SEPARATOR;
     let dotted = format!("{}{sep}a{sep}.{sep}b", root.display());
     tables.plant_unscanned_folder_reading_for_test(std::path::Path::new(&dotted)).await.unwrap();
-    let known = tables
-        .load_known_of_root(
-            &root,
-            std::sync::Arc::new(bae_import_base::file_tag_reader::LoftyFileTagReader),
-            coven::FileBudget::for_test(),
-            bae_import_base::left_out::unreported_inputs(),
-        )
-        .await;
+    let known = tables.load_known_of_root(&root).await;
     assert!(known.is_err());
 }
 

@@ -34,6 +34,7 @@ pub use folder_scans::{FinishedScan, ScanItemWrite};
 pub use folder_scans::{
     FolderEntryToWrite, FolderReadAgain, FolderReadingCommit, FolderReadingStamp,
     FolderReadingWrite, ScanItemReadings, ScanItemSeed, ScanItemToWrite, StoredFolder,
+    StoredReadings,
 };
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 pub use import_state::DbCandidatePaneRows;

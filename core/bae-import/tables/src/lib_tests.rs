@@ -136,17 +136,9 @@ pub async fn known_of_root(
 ) -> (
     bae_import_base::folder_scanner::StoredCandidateEdits,
     bae_import_base::folder_scanner::FolderReleaseDecisions,
-    bae_import_base::folder_scanner::FileReads,
+    crate::StoredReadings,
 ) {
-    tables
-        .load_known_of_root(
-            root,
-            std::sync::Arc::new(bae_import_base::file_tag_reader::LoftyFileTagReader),
-            coven::FileBudget::for_test(),
-            bae_import_base::left_out::unreported_inputs(),
-        )
-        .await
-        .expect("what the store knows of the root reads")
+    tables.load_known_of_root(root).await.expect("what the store knows of the root reads")
 }
 
 /// `empty_db` plus a watched-folder root that exists on disk.

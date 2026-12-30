@@ -129,17 +129,11 @@ async fn an_unchanged_release_is_not_seeded_and_its_picture_is_not_loaded() {
     let items = tables.load_folder_scan_items(&root).await.unwrap();
     assert_eq!(items.len(), 3, "every release was scanned");
     let counter = services.store.track_work_for_test().await.unwrap();
-    let known = tables
-        .load_known_of_root(
-            &root,
-            services.file_tags.clone(),
-            services.files.clone(),
-            bae_import_base::left_out::unreported_inputs(),
-        )
-        .await
-        .unwrap();
+    let (_, _, stored) = tables.load_known_of_root(&root).await.unwrap();
     assert_eq!(counter.take().app_read_statements, 1, "one statement reads the root");
-    let reads = Arc::new(known.2);
+    let inputs = bae_import_base::left_out::unreported_inputs();
+    let (_, reads) = file_reads(stored, inputs, services).await.unwrap();
+    let reads = Arc::new(reads);
 
     let readings =
         tables.load_scan_batch_readings(&items, &HashSet::new(), |_| false).await.unwrap();
@@ -259,18 +253,10 @@ async fn an_entry_changed_between_the_read_and_the_write_is_read_again() {
         ..candidate.clone()
     });
     let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
-    let reads = Arc::new(
-        tables
-            .load_known_of_root(
-                &root,
-                services.file_tags.clone(),
-                services.files.clone(),
-                bae_import_base::left_out::unreported_inputs(),
-            )
-            .await
-            .unwrap()
-            .2,
-    );
+    let (_, _, stored) = tables.load_known_of_root(&root).await.unwrap();
+    let inputs = bae_import_base::left_out::unreported_inputs();
+    let (_, reads) = file_reads(stored, inputs, services).await.unwrap();
+    let reads = Arc::new(reads);
     let held = services.folder_state_commit.lock("hold the pass's write back").await;
 
     let mut written = Vec::new();

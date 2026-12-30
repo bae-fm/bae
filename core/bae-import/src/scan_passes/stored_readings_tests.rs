@@ -281,16 +281,9 @@ async fn read_storing_each_release_alone(scan: &TestScan, root: &Path) {
     let services = &scan.services.services;
     let generation =
         services.tables.begin_folder_scan(root, crate::VolumeKind::Local).await.unwrap();
-    let (edits, decisions, reads) = services
-        .tables
-        .load_known_of_root(
-            root,
-            services.file_tags.clone(),
-            services.files.clone(),
-            crate::left_out::unreported_inputs(),
-        )
-        .await
-        .unwrap();
+    let (edits, decisions, stored) = services.tables.load_known_of_root(root).await.unwrap();
+    let inputs = crate::left_out::unreported_inputs();
+    let (_, reads) = file_reads(stored, inputs, services).await.unwrap();
     let reads = Arc::new(reads);
     let (walk_reads, walk_root) = (reads.clone(), root.to_path_buf());
     let releases = bae_util::test_spawn::on_blocking_pool(move || {

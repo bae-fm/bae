@@ -14,7 +14,8 @@ use bae_import_base::file_tag_snapshot::{
     DistinctPictures, FileObservation, FileTagSnapshot, TagReading,
 };
 use bae_import_base::folder_scanner::{
-    FileReads, FileVersion, FolderEntry, FolderReleaseDecisions, ScanItem, StoredCandidateEdits,
+    FileReads, FileVersion, FolderEntry, FolderReleaseDecisions, FolderScanError, ScanItem,
+    StoredCandidateEdits,
 };
 use bae_import_base::left_out::FolderInputs;
 use bae_store::statement_rows;
@@ -168,19 +169,12 @@ impl ImportTables {
     /// in one statement: the file decisions of every candidate one was made
     /// for, which the pass applies to whatever files it finds; each stored
     /// folder reading below the root, by path below it; and what the root's
-    /// scans stored about each file they read — its entries, its folders'
-    /// sidecars and the tags read from its releases' tracks — for a pass that
-    /// reads any other track's tags through `tags`, opens each file in a
-    /// place of `files` and tells `inputs` of a file it can't use. A store that
-    /// says two things about one file fails the read.
+    /// scans stored about each file they read.
     pub async fn load_known_of_root(
         &self,
         watched_folder_path: &Path,
-        tags: Arc<dyn FileTagReader>,
-        files: coven::FileBudget,
-        inputs: FolderInputs,
     ) -> Result<
-        (StoredCandidateEdits, FolderReleaseDecisions, FileReads),
+        (StoredCandidateEdits, FolderReleaseDecisions, StoredReadings),
         bae_import_base::ImportError,
     > {
         let root = watched_folder_path.to_path_buf();
@@ -189,7 +183,7 @@ impl ImportTables {
             KnownOfRootRowsParams { root: coven::path_bytes(&root), below_first, below_past };
         self.store
             .read(move |sql| Ok(statement_rows(&sql, &request)?))
-            .process(move |rows| known_of_root(&root, rows, tags, files, inputs))
+            .process(move |rows| known_of_root(&root, rows))
             .await
     }
 
@@ -201,17 +195,12 @@ impl ImportTables {
     /// releases and its sidecar the same way however either one reads, so
     /// nothing from it up changes.
     ///
-    /// With it comes what a scan read of each of its files. The same `tags`,
-    /// `files` and `inputs` as [`Self::load_known_of_root`] takes read a file
-    /// whose reading the store does not hold.
+    /// With it comes what the scans stored about each of its files.
     pub async fn load_stored_folder(
         &self,
         watched_folder_path: &Path,
         folder: &Path,
-        tags: Arc<dyn FileTagReader>,
-        files: coven::FileBudget,
-        inputs: FolderInputs,
-    ) -> Result<(StoredFolder, FileReads), bae_import_base::ImportError> {
+    ) -> Result<StoredFolder, bae_import_base::ImportError> {
         let root = watched_folder_path.to_path_buf();
         let climb: Vec<Climbed> = folder
             .ancestors()
@@ -232,7 +221,7 @@ impl ImportTables {
         };
         self.store
             .read(move |sql| Ok(statement_rows(&sql, &request)?))
-            .process(move |rows| stored_folder(&root, rows, tags, files, inputs))
+            .process(move |rows| stored_folder(&root, rows))
             .await
     }
 
@@ -285,10 +274,36 @@ impl ImportTables {
 pub struct StoredFolder {
     /// The folder on disk.
     pub folder: PathBuf,
-    /// The releases and sidecars read from it and from the folders below it.
-    pub entries: Vec<FolderEntry>,
+    /// What the scans stored of it and of the folders below it.
+    pub readings: StoredReadings,
     /// How it and the folders below it read.
     pub decisions: FolderReleaseDecisions,
+}
+
+/// What the scans stored about each file they read of a watched folder, or of
+/// a folder below one.
+pub struct StoredReadings {
+    /// The releases read from the folder, then its folders' sidecars.
+    entries: Vec<FolderEntry>,
+    /// The tags read from the releases' tracks.
+    tags: Vec<(FileVersion, TagReading)>,
+}
+
+impl StoredReadings {
+    /// The stored entries, and what a pass knows from them of each of their
+    /// files. The pass reads any other track's tags through `tags`, opens each
+    /// file in a place of `files` and tells `inputs` of a file it can't use. A
+    /// store that says two things about one file fails the pass. This goes
+    /// through every stored file, so it runs on a thread that may block.
+    pub fn into_file_reads(
+        self,
+        tags: Arc<dyn FileTagReader>,
+        files: coven::FileBudget,
+        inputs: FolderInputs,
+    ) -> Result<(Vec<FolderEntry>, FileReads), FolderScanError> {
+        let reads = FileReads::stored(&self.entries, &self.tags, tags, files, inputs)?;
+        Ok((self.entries, reads))
+    }
 }
 
 /// The entries of a watched folder that a read of what the store knows of it
@@ -321,18 +336,11 @@ impl KnownEntries {
         Ok(())
     }
 
-    /// The entries, the releases first, and what the scans read of each of
-    /// their files.
-    fn reads(
-        self,
-        tags: Arc<dyn FileTagReader>,
-        files: coven::FileBudget,
-        inputs: FolderInputs,
-    ) -> Result<(Vec<FolderEntry>, FileReads), bae_import_base::ImportError> {
-        let Self { mut entries, sidecars, tags: read_tags } = self;
+    /// The entries, the releases first, with the tags read from their tracks.
+    fn readings(self) -> StoredReadings {
+        let Self { mut entries, sidecars, tags } = self;
         entries.extend(sidecars);
-        let reads = FileReads::stored(&entries, &read_tags, tags, files, inputs)?;
-        Ok((entries, reads))
+        StoredReadings { entries, tags }
     }
 }
 
@@ -340,11 +348,10 @@ impl KnownEntries {
 fn known_of_root(
     root: &Path,
     rows: Vec<KnownOfRootRowsRow>,
-    tags: Arc<dyn FileTagReader>,
-    files: coven::FileBudget,
-    inputs: FolderInputs,
-) -> Result<(StoredCandidateEdits, FolderReleaseDecisions, FileReads), bae_import_base::ImportError>
-{
+) -> Result<
+    (StoredCandidateEdits, FolderReleaseDecisions, StoredReadings),
+    bae_import_base::ImportError,
+> {
     let mut known = KnownEntries::default();
     let mut edits = Vec::new();
     let mut groupings = Vec::new();
@@ -353,23 +360,18 @@ fn known_of_root(
         edits.extend(row.decided);
         groupings.extend(row.anchored);
     }
-    let (_, reads) = known.reads(tags, files, inputs)?;
     Ok((
         StoredCandidateEdits::new(crate::import_state::file_decision_rows::edits_by_hash(edits)?),
         crate::release_groupings::folder_release_decisions(root, groupings)?,
-        reads,
+        known.readings(),
     ))
 }
 
-/// The folder of the watched root `root` that `rows` are of, and what a scan read
-/// of each of its files.
+/// The folder of the watched root `root` that `rows` are of.
 fn stored_folder(
     root: &Path,
     rows: Vec<StoredFolderRowsRow>,
-    tags: Arc<dyn FileTagReader>,
-    files: coven::FileBudget,
-    inputs: FolderInputs,
-) -> Result<(StoredFolder, FileReads), bae_import_base::ImportError> {
+) -> Result<StoredFolder, bae_import_base::ImportError> {
     let read_folder =
         rows.first().expect("the read gives a row of the folder it is of").read_folder.clone();
     let folder = path_column::decode(read_folder)?;
@@ -379,9 +381,8 @@ fn stored_folder(
         known.take(row.item, &row.file_tags, row.sidecar, row.root_generation)?;
         groupings.extend(row.anchored);
     }
-    let (entries, reads) = known.reads(tags, files, inputs)?;
     let decisions = crate::release_groupings::folder_release_decisions(root, groupings)?;
-    Ok((StoredFolder { folder, entries, decisions }, reads))
+    Ok(StoredFolder { folder, readings: known.readings(), decisions })
 }
 
 /// What the store holds that seeds one scan item.

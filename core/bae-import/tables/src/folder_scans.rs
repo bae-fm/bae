@@ -65,7 +65,7 @@ pub use self::tag_snapshot::DbCandidateFileTagSnapshot;
 
 pub(super) use self::dates::forget_discovery_at_or_below;
 pub(super) use self::file_decisions::settle_candidate_files;
-pub use self::file_reads::{ScanItemReadings, StoredFolder};
+pub use self::file_reads::{ScanItemReadings, StoredFolder, StoredReadings};
 pub(super) use self::sidecar::load_sidecar;
 pub(super) use self::write::{delete_entry, insert_candidate_files};
 

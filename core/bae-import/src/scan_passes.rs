@@ -56,6 +56,23 @@ fn unwatched_reason(failures: &[crate::WatchRefusal]) -> Option<crate::WatchRefu
 /// reporter.
 type FolderWalk = coven::task::CompletingTask<FolderWalkOutcome>;
 
+/// What a pass knows of its folder's files as it begins, from the `readings`
+/// the store holds, with the entries they came in. A file the pass can't use
+/// is told to `inputs`.
+async fn file_reads(
+    readings: crate::tables::StoredReadings,
+    inputs: crate::left_out::FolderInputs,
+    services: &crate::ImportServices,
+) -> Result<(Vec<FolderEntry>, crate::folder_scanner::FileReads), crate::ImportError> {
+    let (tags, files) = (services.file_tags.clone(), services.files.clone());
+    Ok(services
+        .diagnostics
+        .blocking("take what earlier scans read", move || {
+            readings.into_file_reads(tags, files, inputs)
+        })
+        .await??)
+}
+
 /// How many scan items the walk hands over before it waits on the store, and
 /// so the most one write stores.
 const SCAN_ITEMS_WAITING: usize = 8;
