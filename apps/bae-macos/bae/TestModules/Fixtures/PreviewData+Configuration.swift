@@ -808,7 +808,6 @@ extension PreviewData {
             discogs: discogs,
             discogsKeyWorks: keyWorks
         )
-        let last = lastSavePreset ?? savePresets[0]
         return ConfigStore(
             config: Config(
                 bridge: BridgeConfig(
@@ -850,19 +849,32 @@ extension PreviewData {
                     discogsTokenStatus: tokenStatus
                 )
             ),
-            saving: BridgeSaving(
+            saving: saving(
                 savePresets: savePresets,
-                canDeleteSavePreset: savePresets.count > 1,
-                filenamePattern: LibrarySessionSeed.fakeFilenamePattern(
-                    codec: last.codec
-                ),
-                folderPattern: LibrarySessionSeed.fake.saving.folderPattern,
-                lastSavePreset: last
+                lastSavePreset: lastSavePreset
             ),
             recorded: BridgeRecordedStorage(
                 location: storage,
                 access: storageAccess
             )
+        )
+    }
+
+    /// The save settings of a library that has `savePresets`. Saves start in
+    /// `lastSavePreset`, or in the first preset when a shot names none.
+    private static func saving(
+        savePresets: [BridgeSavePreset],
+        lastSavePreset: BridgeSavePreset?
+    ) -> BridgeSaving {
+        let last = lastSavePreset ?? savePresets[0]
+        return BridgeSaving(
+            savePresets: savePresets,
+            canDeleteSavePreset: savePresets.count > 1,
+            filenamePattern: LibrarySessionSeed.fakeFilenamePattern(
+                codec: last.codec
+            ),
+            folderPattern: LibrarySessionSeed.fake.saving.folderPattern,
+            lastSavePreset: last
         )
     }
 }
