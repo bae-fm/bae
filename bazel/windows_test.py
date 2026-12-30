@@ -53,7 +53,14 @@ def main(cpu, command, *args):
     # have the executable open when the test process returns.
     program = stage(cpu, binary, runtime, Path(os.environ["TEST_TMPDIR"]) / "bin")
     shutil.copyfile(binary.with_suffix(".pdb"), program.with_suffix(".pdb"))
-    return subprocess.call([*launcher, program, *args])
+    # Bazel gives a test the TMP of the command that runs it. A workflow names
+    # another folder for the tests in BAE_WINDOWS_TEST_TEMP. Another TMP on
+    # the command itself would have Bazel set up MSVC again and rebuild the
+    # C++ and Rust steps that a cache holds.
+    environment = dict(os.environ)
+    if temporary := os.environ.get("BAE_WINDOWS_TEST_TEMP"):
+        environment.update(TMP=temporary, TEMP=temporary)
+    return subprocess.call([*launcher, program, *args], env=environment)
 
 
 if __name__ == "__main__":

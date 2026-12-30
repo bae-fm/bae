@@ -96,7 +96,15 @@ jobs:
           foreach ($edition in 'dev_windows', 'dev_windows_baeium') {
             Get-PSDrive -PSProvider FileSystem
             Write-Host "Testing $edition on ${{ matrix.cpu }}"
-            $tests = $flags + @("--//bazel/config:bridge=$edition", '--enable_runfiles')
+            # A test copies a library into its temporary folder and syncs
+            # what it writes there. Bazel puts that folder on the system
+            # drive, where the x86_64 runner takes several times as long for
+            # both as on the drive of RUNNER_TEMP, so bazel/windows_test.py
+            # makes RUNNER_TEMP the tests' temporary folder. RUNNER_TEMP is
+            # outside Bazel's tree. Inside that tree, Bazel fails to delete a
+            # file that a test leaves behind with a name that isn't ASCII.
+            $tests = $flags + @("--//bazel/config:bridge=$edition", '--enable_runfiles',
+              "--test_env=BAE_WINDOWS_TEST_TEMP=$env:RUNNER_TEMP")
             bae-bazel test @tests `
               --keep_going --build_tests_only --test_summary=detailed `
               "--run_under=$python bazel/windows_test.py ${{ matrix.cpu }}" `
