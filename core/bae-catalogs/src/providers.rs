@@ -2,11 +2,11 @@
 //! catalog's official service, and in a build that has them our mirrors.
 //!
 //! Each owns its rate limit and the answers it has already had, so there is
-//! exactly one of each per app: two MusicBrainz objects would each let a
-//! request a second through, and answer the same question twice. The app
-//! builds [`Providers`] when it starts and hands it to the library, which asks
-//! it everything a provider answers. A test builds its own and shares nothing
-//! with any other test.
+//! exactly one for each source per app: two objects for one source would each
+//! let a request through at that source's rate, and answer the same question
+//! twice. The app builds [`Providers`] when it starts and hands it to the
+//! library, which asks it everything a provider answers. A test builds its own
+//! and shares nothing with any other test.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
@@ -274,6 +274,16 @@ impl Providers {
     }
 }
 
+/// Why no source of Discogs can be asked: discogs.com wants a key, or the
+/// person switched Discogs off.
+pub(crate) fn no_discogs_source(discogs_wants_key: bool) -> CatalogError {
+    if discogs_wants_key {
+        CatalogError::DiscogsNotConfigured
+    } else {
+        CatalogError::SwitchedOff { catalog: Catalog::Discogs }
+    }
+}
+
 /// One operation's view of the catalogs: the client for the library's stored
 /// Discogs key, when there is one discogs.com may be asked with, the sources
 /// the person has switched on in their order, where in that order its lookups
@@ -284,6 +294,9 @@ pub struct CatalogSession {
     /// The sources switched on that this session can ask. A read follows
     /// links into these catalogs, and always into its release's own.
     asked: AskedSources,
+    /// Whether discogs.com is switched on and this session has no key to ask
+    /// it with.
+    discogs_wants_key: bool,
     from: AskFrom,
     providers: crate::providers::Providers,
 }
@@ -311,12 +324,14 @@ impl CatalogSession {
             (CatalogService::Official, LookupCatalog::Discogs) => client.is_some(),
             (CatalogService::Official, LookupCatalog::MusicBrainz) => true,
         };
+        let discogs_wants_key = client.is_none()
+            && asked.of(LookupCatalog::Discogs).contains(&CatalogService::Official);
         let kept = |catalog| {
             asked.of(catalog).iter().copied().filter(|service| can_ask(catalog, service)).collect()
         };
         let asked =
             AskedSources::new(kept(LookupCatalog::MusicBrainz), kept(LookupCatalog::Discogs));
-        Self { client, asked, from: AskFrom::First, providers }
+        Self { client, asked, discogs_wants_key, from: AskFrom::First, providers }
     }
 
     /// This session with its lookups starting at `from`.
@@ -357,6 +372,7 @@ impl CatalogSession {
         };
         let musicbrainz = services(LookupCatalog::MusicBrainz);
         ReadOrders {
+            discogs_wants_key: self.discogs_wants_key,
             musicbrainz: SourceOrder::new(musicbrainz, AskFrom::First),
             links: SourceOrder::new(musicbrainz, self.from),
             discogs: SourceOrder::new(services(LookupCatalog::Discogs), AskFrom::First),
@@ -549,7 +565,7 @@ impl CatalogSession {
         class: CallClass,
     ) -> Result<Vec<crate::search::MetadataResult>, CatalogError> {
         let order = SourceOrder::new(self.asked.of(LookupCatalog::Discogs), self.from)
-            .ok_or(CatalogError::DiscogsNotConfigured)?;
+            .ok_or_else(|| no_discogs_source(self.discogs_wants_key))?;
         let client = self.client.as_deref();
         Ok(crate::search::search_discogs(&self.providers, client, &order, params, class).await?)
     }
@@ -620,16 +636,6 @@ impl CatalogSession {
             }
         }
         Ok(covers)
-    }
-
-    pub async fn master_covers(
-        &self,
-        master_id: &str,
-        class: CallClass,
-    ) -> Result<Vec<crate::remote_image::RemoteCover>, CatalogError> {
-        let client = self.client.as_ref().ok_or(CatalogError::DiscogsNotConfigured)?;
-        let (master, _) = client.get_master(master_id, class).await?;
-        Ok(master.covers)
     }
 
     pub async fn artist_image_url(

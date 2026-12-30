@@ -46,9 +46,10 @@ impl Default for IdentificationPreferences {
 /// a source switched off is not asked by anything that asks the sources
 /// together.
 ///
-/// A switch stays as the person set it while the source can't be asked for
-/// another reason (discogs.com without a key), so supplying the key restores
-/// their choice rather than turning the source on behind them.
+/// Storing a Discogs key switches discogs.com on
+/// ([`crate::Preferences::record_discogs_key`]), and switching discogs.com off
+/// clears the key's state
+/// ([`crate::PreferencesRow::set_metadata_source_enabled`]).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LookupCatalogPreferences {
     pub musicbrainz: CatalogChoices,

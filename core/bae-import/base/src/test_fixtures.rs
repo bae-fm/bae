@@ -184,7 +184,7 @@ pub fn copy_and_tag(
 pub fn signals_context(track_count: u32) -> bae_identify::state::SignalsContext {
     bae_identify::state::SignalsContext {
         next_sources: Vec::new(),
-        pass: Default::default(),
+        pass: bae_identify::state::Pass::First,
         origin: bae_catalogs::AudioOrigin::default(),
         providers: Vec::new(),
         artwork: bae_identify::signals::ArtworkScan::Absent,

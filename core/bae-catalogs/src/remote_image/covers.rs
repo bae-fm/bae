@@ -49,8 +49,10 @@ fn is_discogs_host(host: &str) -> bool {
 /// A record's cover is one of three things, read off
 /// `MetadataResult::cover_art`: a stated cover (the record has one), an
 /// unstated address (the record said nothing), or `None` (the record states
-/// it has none). [`offered_covers`] is the one rule every surface that picks
-/// among covers applies.
+/// it has none). A pick tries the covers of
+/// [`crate::source_release::pick_covers`] in turn, a card of one release shows
+/// [`card_cover`], and [`offered_covers`] is what to offer among covers
+/// otherwise.
 ///
 /// `Serialize`/`Deserialize`: reachable from `MetadataResult::cover_art`, which
 /// `identify::TerminalVerdict` persists.
@@ -60,6 +62,18 @@ pub struct RemoteCover {
     pub label: CoverLabel,
     pub source: CoverService,
     pub standing: CoverStanding,
+}
+
+impl RemoteCover {
+    /// Whether `other` is this cover's picture, at the same address. One that
+    /// is stands as stated when either of the two states it.
+    fn merge(&mut self, other: &RemoteCover) -> bool {
+        let same = self.image.url == other.image.url;
+        if same && other.standing == CoverStanding::Stated {
+            self.standing = CoverStanding::Stated;
+        }
+        same
+    }
 }
 
 /// The service that offers a cover, with, for a Discogs image, the page that
@@ -271,18 +285,12 @@ impl From<RemoteCover> for CoverEntry {
 /// address, unlisted pictures by their page. A picture there already is stated
 /// when either of the two stated it.
 pub fn push_unique_entry(entries: &mut Vec<CoverEntry>, entry: CoverEntry) {
-    let there = entries.iter_mut().find(|kept| match (&**kept, &entry) {
-        (CoverEntry::Picture(kept), CoverEntry::Picture(entry)) => {
-            kept.image.url == entry.image.url
-        }
+    let there = entries.iter_mut().any(|kept| match (kept, &entry) {
+        (CoverEntry::Picture(kept), CoverEntry::Picture(entry)) => kept.merge(entry),
         (kept, entry) => kept == entry,
     });
-    match there {
-        Some(CoverEntry::Picture(kept)) if entry.is_stated() => {
-            kept.standing = CoverStanding::Stated;
-        }
-        Some(_) => {}
-        None => entries.push(entry),
+    if !there {
+        entries.push(entry);
     }
 }
 
@@ -310,8 +318,10 @@ pub fn card_cover<'a>(
 /// stated, or — only when none is stated — the unstated addresses. A record
 /// that states it has no cover contributes none, so it is never offered.
 ///
-/// Every surface that picks a cover applies this: a card's heading, a pick's
-/// default cover, and the cover options a pick offers.
+/// The heading of a release group's card ([`preferred_cover`]) and the covers
+/// a stored link claims apply this. A pick's covers keep an unstated one in
+/// its place ([`crate::source_release::pick_covers`]), and a card of one
+/// release takes [`card_cover`].
 pub fn offered_covers(covers: impl IntoIterator<Item = RemoteCover>) -> Vec<RemoteCover> {
     let (stated, unstated): (Vec<_>, Vec<_>) =
         covers.into_iter().partition(|cover| cover.standing == CoverStanding::Stated);
@@ -495,12 +505,8 @@ pub fn musicbrainz_album_cover(
 /// rows on one release can name the same archive entity, and the picker should
 /// show that image once — stated, when either of the two stated it.
 pub fn push_unique_cover(covers: &mut Vec<RemoteCover>, cover: RemoteCover) {
-    match covers.iter_mut().find(|existing| existing.image.url == cover.image.url) {
-        Some(existing) if cover.standing == CoverStanding::Stated => {
-            existing.standing = CoverStanding::Stated;
-        }
-        Some(_) => {}
-        None => covers.push(cover),
+    if !covers.iter_mut().any(|kept| kept.merge(&cover)) {
+        covers.push(cover);
     }
 }
 

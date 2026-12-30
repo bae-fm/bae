@@ -2,10 +2,11 @@
 //!
 //! [`MusicBrainz`] builds, rate-limits, times out, and retries the MusicBrainz
 //! web-service requests, caches their results, and exposes the lookup/search
-//! entry points plus `MusicBrainzError`. The app builds one when it starts and
-//! hands it down; its rate limit and response cache are that object's, so two
-//! of them — two tests, say — share nothing. A caller just awaits a lookup; the
-//! retry policy is this module's, not theirs.
+//! entry points plus `MusicBrainzError`. The app builds one for each source it
+//! has when it starts and hands them down, each with its own address. A
+//! source's rate limit and response cache are that object's, so two objects
+//! share nothing. A caller just awaits a lookup; the retry policy is this
+//! module's, not theirs.
 //!
 //! The response shapes these requests deserialize into live in `types`,
 //! re-exported here so callers keep using `crate::musicbrainz::Mb…` paths.

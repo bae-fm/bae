@@ -146,18 +146,24 @@ fn a_recorded_key_switches_discogs_com_on() {
 /// where none is and one switched on lacks it.
 #[test]
 fn a_catalog_needs_a_key_only_while_no_source_of_it_is_asked() {
+    use crate::discogs_wants_a_key;
     use SourceAvailability::{NotConfigured, Off, On};
 
     let discogs = |prefs: &Preferences| prefs.catalog_availability(BAE)[1].state;
+    let wants_a_key = |prefs: &Preferences| discogs_wants_a_key(&prefs.catalog_availability(BAE));
     let mut prefs = Preferences::default();
     switch(&mut prefs, DG, OFFICIAL, true);
     assert_eq!(discogs(&prefs), On, "the mirror answers");
 
+    assert!(!wants_a_key(&prefs));
+
     switch(&mut prefs, DG, MIRROR, false);
     assert_eq!(discogs(&prefs), NotConfigured);
+    assert!(wants_a_key(&prefs));
 
     switch(&mut prefs, DG, OFFICIAL, false);
     assert_eq!(discogs(&prefs), Off);
+    assert!(!wants_a_key(&prefs));
 }
 
 /// A switch moves unless its source is the only one still asked, since

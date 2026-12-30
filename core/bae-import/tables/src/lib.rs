@@ -50,7 +50,7 @@ pub use import_state::{
     NewAlbum, PickCoverChange, PictureCheckChange, PictureCheckWrite, PreparedImportFile,
     RunVerdictLanded, RunVerdictSaved,
 };
-pub use import_state::{EarlierState, PictureCheck};
+pub use import_state::{EarlierState, OwedPick, PictureCheck};
 pub use import_state::{
     EndedPickCover, PickCover, PickCoverFetch, PickCoverFetched, PickCoverState,
 };

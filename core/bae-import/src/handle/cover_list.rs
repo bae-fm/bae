@@ -18,7 +18,8 @@ pub(super) struct CoverListFailure {
 /// What one entry of the list gave.
 enum Tried {
     Picture(RemoteCover, RemoteImage),
-    /// No picture is there, or discogs.com can't be asked for one.
+    /// No picture is there, discogs.com has no such page, or it can't be asked
+    /// for one.
     NoPicture,
     /// The request for what discogs.com lists failed, so the next entry is
     /// tried, and the list fails with this where none gives a picture.
@@ -72,8 +73,20 @@ impl ImportServiceHandle {
                         listed = pictures;
                         &listed
                     }
-                    Err(CatalogError::DiscogsNotConfigured) => return Ok(Tried::NoPicture),
-                    Err(error) => return Ok(Tried::ListFailed(error.into())),
+                    Err(CatalogError::DiscogsNotConfigured) => {
+                        debug!("no Discogs key, so discogs.com is not asked about {page:?}");
+                        return Ok(Tried::NoPicture);
+                    }
+                    // The page was read from our mirror, and discogs.com has
+                    // deleted or merged it since: it lists no picture.
+                    Err(error) if error.is_absent() => {
+                        debug!("discogs.com has no page {page:?}");
+                        return Ok(Tried::NoPicture);
+                    }
+                    Err(error) => {
+                        tracing::warn!(?page, %error, "Discogs did not list a page's pictures");
+                        return Ok(Tried::ListFailed(error.into()));
+                    }
                 }
             }
         };

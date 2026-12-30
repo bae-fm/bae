@@ -486,8 +486,12 @@ impl ImportTables {
                     PickCoverFetched::Image(cover) => {
                         super::cover_rows::save_cover(sql, &content_hash, cover)?;
                         delete_pick_cover(sql, &content_hash)?;
+                        super::picture_check_rows::mark_cover_fetch_ended_on(sql, &content_hash)?;
                     }
-                    PickCoverFetched::Nothing => delete_pick_cover(sql, &content_hash)?,
+                    PickCoverFetched::Nothing => {
+                        delete_pick_cover(sql, &content_hash)?;
+                        super::picture_check_rows::mark_cover_fetch_ended_on(sql, &content_hash)?;
+                    }
                     PickCoverFetched::Failed { error, catalog } => {
                         pick.state =
                             PickCoverState::Failed { error: error.clone(), catalog: *catalog };

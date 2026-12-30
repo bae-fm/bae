@@ -22,8 +22,9 @@ mod server;
 mod setters;
 
 pub use catalog_availability::{
-    asked_sources, asks_a_source, catalog_availability, is_the_only_asked_source, metadata_sources,
-    CatalogAvailability, ServiceAvailability, SourceAvailability,
+    asked_sources, asks_a_source, catalog_availability, discogs_wants_a_key,
+    is_the_only_asked_source, metadata_sources, CatalogAvailability, ServiceAvailability,
+    SourceAvailability,
 };
 pub use identification::{CatalogChoices, IdentificationPreferences, LookupCatalogPreferences};
 pub use import_destination::ImportDestination;
@@ -205,10 +206,8 @@ impl DiscogsTokenStatus {
         }
     }
 
-    /// Whether Discogs can be used as a metadata source. A stored key is usable
-    /// optimistically unless Discogs has rejected it. The single source of truth
-    /// for this policy — both the macOS and Windows UIs read a flag derived from
-    /// it rather than re-deciding which states count as usable.
+    /// Whether discogs.com can be asked with the stored key, which it can
+    /// unless there is none or Discogs has rejected it.
     pub fn is_usable(&self) -> bool {
         matches!(self, DiscogsTokenStatus::Valid | DiscogsTokenStatus::Unvalidated)
     }

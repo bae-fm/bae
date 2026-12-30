@@ -409,7 +409,17 @@ fn mb_discid_release_to_metadata(discid: &str, r: MbReleaseResponse) -> Option<M
     let notes = musicbrainz_release_notes(&r);
     let (pressing, media) = crate::musicbrainz_mapper::pressing(&r);
     let links = release_links_of(&r.relations);
-    let cover_art = crate::remote_image::musicbrainz_release_cover(&r);
+    // A mirror's answer says nothing of the release's own cover, so the card
+    // takes the album's, as every card of one release does.
+    let covers: Vec<CoverEntry> = [
+        crate::remote_image::musicbrainz_release_cover(&r),
+        crate::remote_image::musicbrainz_album_cover(&r),
+    ]
+    .into_iter()
+    .flatten()
+    .map(CoverEntry::Picture)
+    .collect();
+    let cover_art = crate::remote_image::card_cover(covers.iter());
     Some(MetadataResult {
         source: LookupCatalog::MusicBrainz,
         release_id: r.id,

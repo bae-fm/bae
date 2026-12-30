@@ -7,16 +7,18 @@ CREATE TABLE IF NOT EXISTS import_candidate_picture_check (
     -- Names one owed check: a check's write lands only while the row it ran
     -- for is stored.
     check_id      TEXT NOT NULL,
-    -- Whether the answer picked one release.
-    picked        INTEGER NOT NULL CHECK (picked IN (0, 1)),
-    -- The covers of the picked release in the order a fetch tries them, as a
-    -- JSON array of `CoverEntry`; empty where the answer picked none.
-    covers        TEXT NOT NULL CHECK (json_valid(covers)),
+    -- The covers of the release the answer picked, in the order a fetch tries
+    -- them, as a JSON array of `CoverEntry`; NULL where the answer picked none.
+    covers        TEXT CHECK (covers IS NULL OR json_valid(covers)),
+    -- Whether a fetch of those covers ended, with a picture or with none. A
+    -- fetch that a later write deletes before its end leaves this 0.
+    cover_fetch_ended INTEGER NOT NULL CHECK (cover_fetch_ended IN (0, 1)),
     -- The draft, its author and provenance, the release link and the cover's
     -- name, as one JSON value.
     earlier       TEXT NOT NULL CHECK (json_valid(earlier)),
     -- Last: the fetched bytes of an earlier catalog cover.
     earlier_cover BLOB,
+    CHECK (covers IS NOT NULL OR cover_fetch_ended = 0),
     FOREIGN KEY (content_hash) REFERENCES import_candidate_state (content_hash) ON DELETE CASCADE
 ) STRICT;
 

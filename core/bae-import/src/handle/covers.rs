@@ -5,6 +5,7 @@
 
 use super::*;
 use bae_catalogs::catalog::LookupCatalog;
+use bae_catalogs::musicbrainz::DiscogsPage;
 use bae_catalogs::rate_limiter::CallClass;
 use bae_catalogs::remote_image::RemoteCover;
 use bae_catalogs::sources::CatalogService;
@@ -150,6 +151,9 @@ impl ImportServiceHandle {
                     debug!("no Discogs key, so the pictures of {page:?} are not asked of Discogs");
                     discogs_unasked = true;
                 }
+                // discogs.com has deleted or merged the page our mirror has:
+                // it lists no picture.
+                Err(error) if error.is_absent() => debug!("discogs.com has no page {page:?}"),
                 Err(error) => return Err(error.into()),
             }
         }
@@ -235,7 +239,8 @@ impl ImportServiceHandle {
                 }
                 (ReleaseRecord::Album { album }, LookupCatalog::Discogs) => {
                     let session = self.services.catalogs.session().await?;
-                    session.master_covers(album.key(), CallClass::AWAITED).await
+                    let page = DiscogsPage::Master(album.key().to_string());
+                    session.discogs_pictures(&page, CallClass::AWAITED).await
                 }
             };
             let gallery = match gallery {

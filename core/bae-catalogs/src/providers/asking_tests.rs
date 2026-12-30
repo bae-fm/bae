@@ -1,6 +1,6 @@
 //! Which source a request goes to, and which one next.
 
-use crate::catalog::LookupCatalog;
+use crate::catalog::{Catalog, LookupCatalog};
 use crate::discogs::client::Discogs;
 use crate::musicbrainz::MusicBrainz;
 use crate::providers::{CatalogSession, Providers};
@@ -221,6 +221,36 @@ async fn a_mirror_is_sent_no_key() {
     assert_eq!(found, ["70000001"]);
     assert_eq!(mirror.seen(), [None]);
     assert_eq!(official.seen(), [Some("Discogs token=the-key".to_string())]);
+}
+
+/// A read of a Discogs release with no source of Discogs to ask says why: the
+/// person switched Discogs off, or discogs.com is on and wants a key.
+#[tokio::test]
+async fn a_read_with_no_source_of_discogs_says_why() {
+    let providers = Providers::new(Http::for_test(), bae_diagnostics::Diagnostics::noop());
+    let release = crate::records::LookupRef::new(LookupCatalog::Discogs, "1");
+    let read = |discogs: Vec<CatalogService>| {
+        let asked = AskedSources::new(Vec::new(), discogs);
+        let session = CatalogSession::with_sources(None, asked, providers.clone());
+        let release = release.clone();
+        async move {
+            session
+                .fetch_payloads(
+                    &release,
+                    crate::payloads::ReadDepth::Complete,
+                    CallClass::REQUESTED,
+                )
+                .await
+        }
+    };
+
+    let off = read(Vec::new()).await;
+    assert!(
+        matches!(off, Err(crate::CatalogError::SwitchedOff { catalog: Catalog::Discogs })),
+        "{off:?}"
+    );
+    let keyless = read(vec![CatalogService::Official]).await;
+    assert!(matches!(keyless, Err(crate::CatalogError::DiscogsNotConfigured)), "{keyless:?}");
 }
 
 /// A host that records each request's `Authorization` header and answers it

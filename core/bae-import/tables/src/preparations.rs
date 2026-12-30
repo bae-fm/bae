@@ -129,6 +129,9 @@ impl ImportTables {
         else {
             return Ok(None);
         };
+        // A fetch of a pick's cover is under way, or failed and waits for the
+        // person's retry.
+        let fetch_stored = stored.pick_cover.is_some();
         let mut prep = stored.preparation;
         if !prep.file_edits.is_at_revision(verdict.file_edit_revision) {
             return Ok(None);
@@ -151,10 +154,10 @@ impl ImportTables {
         });
         prep.signals = Some(verdict.signals.clone());
         let owed_by = owed.as_ref().map(|owed| owed.check_id.clone());
-        // The covers of the answer the check is owed for, and what the
-        // candidate had before that answer.
-        let (owed_covers, earlier) = match owed {
-            Some(owed) => (Some(owed.covers), owed.earlier),
+        // The pick of the answer the check is owed for, and what the candidate
+        // had before that answer.
+        let (owed_pick, earlier) = match owed {
+            Some(owed) => (owed.pick, owed.earlier),
             None => (
                 None,
                 EarlierState {
@@ -170,12 +173,17 @@ impl ImportTables {
         // The cover of an earlier pick is no part of this answer, unless the
         // answer picks the same one.
         let mut pick_cover = Some(PickCoverChange::End);
+        let mut cover_fetch_ended = false;
         if let Some(pick) = &verdict.pick {
             let mut metadata = pick.metadata.clone();
             name_pressing_rows(&mut metadata, &prep.metadata, ids);
-            // Whether an owed check's answer picks the cover that the
-            // candidate already has or is getting.
-            let same_covers = owed_covers.is_some_and(|covers| covers == pick.covers);
+            // Whether the owed answer picked these covers and their fetch is
+            // stored or ended: the candidate then has its cover or is getting
+            // it. A write that deletes an unfinished fetch leaves neither.
+            let same_covers = owed_pick.is_some_and(|owed| {
+                cover_fetch_ended = owed.cover_fetch_ended && owed.covers == pick.covers;
+                owed.covers == pick.covers && (fetch_stored || owed.cover_fetch_ended)
+            });
             if same_covers {
                 metadata.cover = prep.metadata.cover.clone();
                 pick_cover = (!unread).then_some(PickCoverChange::Checked);
@@ -214,8 +222,10 @@ impl ImportTables {
         } else if unread {
             Some(PictureCheckChange::Owe(PictureCheck {
                 check_id: ids.new_id().to_string(),
-                picked: verdict.pick.is_some(),
-                covers: verdict.pick.as_ref().map(|pick| pick.covers.clone()).unwrap_or_default(),
+                pick: verdict
+                    .pick
+                    .as_ref()
+                    .map(|pick| crate::OwedPick { covers: pick.covers.clone(), cover_fetch_ended }),
                 earlier,
             }))
         } else {

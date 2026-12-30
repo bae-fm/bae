@@ -172,9 +172,9 @@ impl ReleasePayloads {
     }
 
     /// The Discogs release an editor cross-linked to the anchoring MusicBrainz
-    /// one, parsed. `None` when the anchor's url-rels name none, or when no
-    /// Discogs key was configured when it was fetched — both of which the
-    /// mapper takes as "no cross-reference".
+    /// one, parsed. `None` when the anchor's url-rels name none, when the read
+    /// asked no source of Discogs, or when the document could not be fetched —
+    /// each of which the mapper takes as "no cross-reference".
     fn discogs_xref(&self) -> Result<Option<DiscogsRelease>, CatalogError> {
         let Some(counterpart) = self.counterpart()? else {
             return Ok(None);

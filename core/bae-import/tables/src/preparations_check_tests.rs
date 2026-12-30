@@ -143,7 +143,7 @@ async fn an_unread_answer_with_no_pick_goes_back_to_the_earlier_state() {
 
     let still = tables.load_picture_check(&hash).await.unwrap().expect("a check is owed");
     assert_eq!(still.earlier, owed.earlier);
-    assert!(!still.picked);
+    assert_eq!(still.pick, None);
     let stored = crate::preparations::stored_preparation(&tables, &hash)
         .await
         .unwrap()
@@ -280,7 +280,7 @@ async fn end_fetch_with(
     let fetch = tables.load_pick_cover(hash).await.unwrap().expect("a cover is to fetch");
     let picture = bae_import_base::cover_art::PreparedCover::Remote {
         image: cover.image.clone(),
-        source: bae_catalogs::catalog::Catalog::MusicBrainz,
+        source: cover.source.catalog(),
         fetched: bae_catalogs::remote_image::RemoteImage {
             bytes: vec![1, 2, 3],
             content_type: bae_util::content_type::ContentType::Jpeg,
@@ -291,6 +291,24 @@ async fn end_fetch_with(
         .end_pick_cover_fetch(hash, &fetch.fetch_id, crate::PickCoverFetched::Image(picture))
         .await
         .unwrap();
+}
+
+/// End the fetch of the pick's cover with `fetched`.
+async fn end_fetch(tables: &crate::ImportTables, hash: &str, fetched: crate::PickCoverFetched) {
+    let fetch = tables.load_pick_cover(hash).await.unwrap().expect("a cover is to fetch");
+    tables.end_pick_cover_fetch(hash, &fetch.fetch_id, fetched).await.unwrap();
+}
+
+/// A fetch that failed at MusicBrainz's cover.
+fn failed_fetch() -> crate::PickCoverFetched {
+    crate::PickCoverFetched::Failed {
+        error: bae_diagnostics::UiError::Diagnostic {
+            category: bae_diagnostics::UiErrorCategory::Internal,
+            detail: "the download failed".to_string(),
+            fields: Default::default(),
+        },
+        catalog: Some(bae_catalogs::catalog::Catalog::MusicBrainz),
+    }
 }
 
 /// A check compares the covers its answer offers with those of the answer it
@@ -331,26 +349,82 @@ async fn a_check_of_the_same_covers_leaves_the_fetched_one_alone() {
     assert_eq!(tables.load_pick_cover(&hash).await.unwrap(), None);
 }
 
-/// A person picks a cover while the pick's fetch runs, and the fetch puts the
-/// picture of a later one of the pick's covers in the draft first: the person
-/// read the cover of that fetch, so their pick replaces it.
+/// A person picks a cover while the pick's fetch runs, and the fetch puts a
+/// picture of discogs.com's list in the draft first, at an address that the
+/// pick's covers don't name: the person read the cover of that fetch, so their
+/// pick replaces it.
 #[tokio::test]
 async fn a_cover_picked_while_the_fetch_runs_replaces_what_the_fetch_brought() {
-    let (own, album) = (offered_at("https://img/own"), offered_at("https://img/album"));
+    let own = offered_at("https://img/own");
+    let unlisted = bae_catalogs::remote_image::CoverEntry::UnlistedDiscogs(
+        bae_catalogs::musicbrainz::DiscogsPage::Release("100".to_string()),
+    );
+    let listed = bae_catalogs::remote_image::RemoteCover {
+        source: bae_catalogs::remote_image::CoverService::Discogs {
+            page: "https://www.discogs.com/release/100".parse().expect("an address"),
+        },
+        ..offered_at("https://img/discogs")
+    };
     let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
     fetched(&db, "rel-1").await;
     let (_, hash) = stored_pane_candidate(&db).await;
     let tables = crate::ImportTables::new(db.clone());
     let mut row = picking_rel_1(&hash, None, AnswerPictures::Read);
-    row.pick.as_mut().expect("a pick").covers = vec![own.into(), album.clone().into()];
+    row.pick.as_mut().expect("a pick").covers = vec![own.into(), unlisted];
     assert!(tables.store_verdict(&row, &coven::UuidIds).await.unwrap());
     let read = cover_as_read(&tables, &hash).await;
 
-    end_fetch_with(&tables, &hash, &album).await;
+    end_fetch_with(&tables, &hash, &listed).await;
     let persons = bae_import_base::cover_art::PreparedCover::Local("cover.jpg".to_string());
     tables.set_prepared_cover(&pane_candidate_key(), &read, &persons).await.unwrap();
 
     let stored =
         crate::preparations::stored_preparation(&tables, &hash).await.unwrap().expect("stored");
     assert_eq!(stored.metadata.cover, Some(persons));
+}
+
+/// A new identification deletes the fetch of the pick's cover, running or
+/// failed, and leaves the owed check: an answer that picks the same covers
+/// fetches them.
+#[tokio::test]
+async fn covers_whose_fetch_a_new_identification_deleted_are_fetched_again() {
+    for failed in [false, true] {
+        let cover = offered_at("https://img/own");
+        let (db, _tmp, hash) = owing_a_check(Some(cover.clone())).await;
+        let tables = crate::ImportTables::new(db.clone());
+        if failed {
+            end_fetch(&tables, &hash, failed_fetch()).await;
+        }
+        let files = bae_import_base::candidate_standing::CandidateFiles {
+            content_hash: hash.clone(),
+            file_edit_revision: 0,
+        };
+        let admit = bae_import_base::candidate_standing::IdentificationChange::Admit {
+            files,
+            admission: bae_import_base::candidate_standing::Admission::Requested,
+        };
+        tables.change_candidate_identifications(vec![(pane_candidate_key(), admit)]).await.unwrap();
+        assert_eq!(tables.load_pick_cover(&hash).await.unwrap(), None);
+
+        let row = picking_rel_1(&hash, Some(cover), AnswerPictures::Unread);
+        assert!(tables.store_verdict(&row, &coven::UuidIds).await.unwrap());
+
+        let fetch = tables.load_pick_cover(&hash).await.unwrap().expect("the cover is to fetch");
+        assert!(matches!(fetch.state, crate::PickCoverState::ToFetch { .. }), "{failed}");
+    }
+}
+
+/// A fetch that ended with no picture is over: an answer that picks the same
+/// covers starts no other.
+#[tokio::test]
+async fn covers_whose_fetch_found_no_picture_are_not_fetched_again() {
+    let cover = offered_at("https://img/own");
+    let (db, _tmp, hash) = owing_a_check(Some(cover.clone())).await;
+    let tables = crate::ImportTables::new(db.clone());
+    end_fetch(&tables, &hash, crate::PickCoverFetched::Nothing).await;
+
+    let row = picking_rel_1(&hash, Some(cover), AnswerPictures::Unread);
+    assert!(tables.store_verdict(&row, &coven::UuidIds).await.unwrap());
+
+    assert_eq!(tables.load_pick_cover(&hash).await.unwrap(), None);
 }

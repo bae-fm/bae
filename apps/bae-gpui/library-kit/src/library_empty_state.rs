@@ -72,7 +72,7 @@ impl LibraryEmptyState {
 /// button.
 struct ImportActions {
     ui: Entity<UiStore>,
-    /// Whether Discogs can be asked, as the config says. The buttons keep the value because a view
+    /// Whether Discogs wants a key, as the config says. The buttons keep the value because a view
     /// that reads the config as it draws is drawn again for each setting.
     discogs_key_needed: bool,
     strings: Entity<Strings>,

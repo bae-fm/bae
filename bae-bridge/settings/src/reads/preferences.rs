@@ -3,11 +3,8 @@
 
 use crate::types::{BridgeDiscogsTokenStatus, BridgeLookupCatalogSetting, BridgeSubsonicNetwork};
 use bae_bridge_shared::BridgeSidePauseCountdown;
-use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::sources::BuildSources;
-use bae_preferences::{
-    DiscogsTokenStatus, DiscogsValidation, LookupCatalogPreferences, SourceAvailability,
-};
+use bae_preferences::{DiscogsTokenStatus, DiscogsValidation, LookupCatalogPreferences};
 use bae_store::{DbError, Store};
 
 // The cover and loudness settings every save format shares.
@@ -208,17 +205,14 @@ pub(crate) fn has_source_to_search(
     Ok(bae_preferences::asks_a_source(&bae_preferences::catalog_availability(&sources)))
 }
 
-/// Whether Discogs can't be asked for want of a key: discogs.com is switched
-/// on without a usable one, and no other source of Discogs is asked.
+/// Whether Discogs wants a key, by core's answer.
 pub(crate) fn discogs_key_needed(
     choices: ShownCatalogChoices,
     has_mirrors: bool,
     discogs_key: Option<DiscogsValidation>,
 ) -> Result<bool, DbError> {
     let sources = sources(choices, has_mirrors, discogs_key)?;
-    Ok(bae_preferences::catalog_availability(&sources).into_iter().any(|entry| {
-        entry.catalog == LookupCatalog::Discogs && entry.state == SourceAvailability::NotConfigured
-    }))
+    Ok(bae_preferences::discogs_wants_a_key(&bae_preferences::catalog_availability(&sources)))
 }
 
 pub(crate) fn discogs_token_status(

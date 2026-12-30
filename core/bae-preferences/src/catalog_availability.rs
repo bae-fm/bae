@@ -132,6 +132,14 @@ pub fn asks_a_source(catalogs: &[CatalogAvailability]) -> bool {
     catalogs.iter().any(|entry| entry.state.is_on())
 }
 
+/// Whether Discogs wants a key: discogs.com is switched on without a usable
+/// one, and no other source of Discogs is asked.
+pub fn discogs_wants_a_key(catalogs: &[CatalogAvailability]) -> bool {
+    catalogs.iter().any(|entry| {
+        entry.catalog == LookupCatalog::Discogs && entry.state == SourceAvailability::NotConfigured
+    })
+}
+
 /// Whether `service` of `catalog` is the only source this library still asks,
 /// so switching it off would leave nothing to ask.
 ///

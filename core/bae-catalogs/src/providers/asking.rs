@@ -4,6 +4,7 @@
 //! answered while it turned everyone away.
 
 use std::collections::HashMap;
+use std::fmt::Debug;
 use std::future::Future;
 
 use super::Providers;
@@ -18,15 +19,17 @@ use crate::musicbrainz::{
 use crate::rate_limiter::CallClass;
 use crate::sources::{AskFrom, CatalogService};
 use bae_util::http::TransportFailure;
-use tracing::warn;
+use tracing::{debug, warn};
 
 /// What a source's failure to answer leaves the asking to do.
 enum After {
     /// The source gave way while it turns everyone away, so it has not
     /// answered: ask the others, and wait for it where none of them answers.
     GaveWay,
-    /// The source failed, or has no page under the id asked for: ask the next.
-    AskNext,
+    /// The source has no page under the id asked for: ask the next.
+    NoPage,
+    /// The source failed: ask the next.
+    Failed,
     /// The failure is bae's own, which another source would meet too.
     Stop,
 }
@@ -41,13 +44,13 @@ impl SourceError for MusicBrainzError {
         match self {
             Self::TurnedAway => After::GaveWay,
             Self::Request(_) | Self::NothingAsked(_) => After::Stop,
-            Self::NotFound(_)
-            | Self::Network(_)
+            Self::NotFound(_) => After::NoPage,
+            Self::Network(_)
             | Self::Redirected(_)
             | Self::Timeout
             | Self::Provider { .. }
             | Self::Other(_)
-            | Self::ErrorAnswer(_) => After::AskNext,
+            | Self::ErrorAnswer(_) => After::Failed,
         }
     }
 }
@@ -63,8 +66,8 @@ impl SourceError for DiscogsError {
             Self::Transport(_)
             | Self::Provider { .. }
             | Self::InvalidApiKey
-            | Self::NotFound
-            | Self::Serialization(_) => After::AskNext,
+            | Self::Serialization(_) => After::Failed,
+            Self::NotFound => After::NoPage,
         }
     }
 }
@@ -94,11 +97,13 @@ impl SourceOrder {
     }
 
     /// What the first source that answers says, with which source that was.
-    /// Where none does, the failure of the last one asked. `client_of` is what
-    /// each source is asked with.
+    /// Where none does, the failure of the last one asked. `request` names what
+    /// is asked, for the log, and `client_of` is what each source is asked
+    /// with.
     async fn ask<'a, Client: 'a, T, E, Asked>(
         &self,
         class: CallClass,
+        request: &(impl Debug + Sync),
         client_of: impl Fn(CatalogService) -> &'a Client,
         ask: impl Fn(&'a Client, CallClass) -> Asked,
     ) -> Result<(T, CatalogService), E>
@@ -115,8 +120,12 @@ impl SourceOrder {
                 Ok(answer) => return Ok((answer, service)),
                 Err(error) => match error.after() {
                     After::GaveWay => turned_away = Some(service),
-                    After::AskNext => {
-                        warn!(source = ?service, %error, "A catalog source failed a request");
+                    After::NoPage => {
+                        debug!(source = ?service, ?request, "A catalog source has no such page");
+                        failed = Some(error);
+                    }
+                    After::Failed => {
+                        warn!(source = ?service, ?request, %error, "A catalog source failed");
                         failed = Some(error);
                     }
                     After::Stop => return Err(error),
@@ -151,6 +160,7 @@ async fn ask_musicbrainz<'a, T, Asked>(
     providers: &'a Providers,
     order: &SourceOrder,
     class: CallClass,
+    request: &(impl Debug + Sync),
     ask: impl Fn(&'a MusicBrainz, CallClass) -> Asked,
 ) -> Result<T, MusicBrainzError>
 where
@@ -162,7 +172,7 @@ where
             &*providers.mirrors.as_ref().expect("a mirror is asked where one is built").musicbrainz
         }
     };
-    Ok(order.ask(class, client_of, ask).await?.0)
+    Ok(order.ask(class, request, client_of, ask).await?.0)
 }
 
 impl Providers {
@@ -179,7 +189,8 @@ impl Providers {
         release_id: &str,
         class: CallClass,
     ) -> Result<(MbReleaseResponse, String), MusicBrainzError> {
-        ask_musicbrainz(self, order, class, |client, class| {
+        let request = ("MusicBrainz release", release_id);
+        ask_musicbrainz(self, order, class, &request, |client, class| {
             client.lookup_release_by_id(release_id, class)
         })
         .await
@@ -191,7 +202,8 @@ impl Providers {
         release_group_id: &str,
         class: CallClass,
     ) -> Result<String, MusicBrainzError> {
-        ask_musicbrainz(self, order, class, |client, class| {
+        let request = ("MusicBrainz release group", release_group_id);
+        ask_musicbrainz(self, order, class, &request, |client, class| {
             client.fetch_release_group_json(release_group_id, class)
         })
         .await
@@ -203,7 +215,8 @@ impl Providers {
         pages: &[DiscogsPage],
         class: CallClass,
     ) -> Result<HashMap<DiscogsPage, Vec<String>>, MusicBrainzError> {
-        ask_musicbrainz(self, order, class, |client, class| {
+        let request = ("MusicBrainz links of Discogs pages", pages);
+        ask_musicbrainz(self, order, class, &request, |client, class| {
             client.lookup_discogs_pages(pages, class)
         })
         .await
@@ -217,7 +230,8 @@ impl Providers {
         discid: &str,
         class: CallClass,
     ) -> Result<Vec<(MbReleaseResponse, String)>, MusicBrainzError> {
-        ask_musicbrainz(self, order, class, |client, class| async move {
+        let request = ("MusicBrainz Disc ID", discid);
+        ask_musicbrainz(self, order, class, &request, |client, class| async move {
             match client.lookup_by_discid(discid, class).await {
                 Err(MusicBrainzError::NotFound(_)) => Ok(Vec::new()),
                 answer => answer,
@@ -232,7 +246,8 @@ impl Providers {
         isrcs: &[String],
         class: CallClass,
     ) -> Result<Vec<SearchRecording>, MusicBrainzError> {
-        ask_musicbrainz(self, order, class, |client, class| {
+        let request = ("MusicBrainz ISRCs", isrcs);
+        ask_musicbrainz(self, order, class, &request, |client, class| {
             client.search_recordings_by_isrcs(isrcs, class)
         })
         .await
@@ -244,7 +259,8 @@ impl Providers {
         params: &ReleaseSearchParams,
         class: CallClass,
     ) -> Result<Vec<SearchRelease>, MusicBrainzError> {
-        ask_musicbrainz(self, order, class, |client, class| {
+        let request = ("MusicBrainz search", params);
+        ask_musicbrainz(self, order, class, &request, |client, class| {
             client.search_releases_with_params(params, class)
         })
         .await
@@ -261,7 +277,8 @@ impl Providers {
     ) -> Result<((DiscogsRelease, String), CatalogService), DiscogsError> {
         let mirror = self.mirror_discogs_client();
         let client_of = |service| discogs_client_of(service, official, mirror.as_ref());
-        order.ask(class, client_of, |client, class| client.get_release(id, class)).await
+        let request = ("Discogs release", id);
+        order.ask(class, &request, client_of, |client, class| client.get_release(id, class)).await
     }
 
     /// A master, its raw JSON, and the source that answered.
@@ -274,7 +291,10 @@ impl Providers {
     ) -> Result<((DiscogsMaster, String), CatalogService), DiscogsError> {
         let mirror = self.mirror_discogs_client();
         let client_of = |service| discogs_client_of(service, official, mirror.as_ref());
-        order.ask(class, client_of, |client, class| client.get_master(master_id, class)).await
+        let request = ("Discogs master", master_id);
+        order
+            .ask(class, &request, client_of, |client, class| client.get_master(master_id, class))
+            .await
     }
 
     pub(crate) async fn discogs_search(
@@ -287,7 +307,9 @@ impl Providers {
         let mirror = self.mirror_discogs_client();
         let client_of = |service| discogs_client_of(service, official, mirror.as_ref());
         let asked = order
-            .ask(class, client_of, |client, class| client.search_with_params(params, class))
+            .ask(class, &("Discogs search", params), client_of, |client, class| {
+                client.search_with_params(params, class)
+            })
             .await?;
         Ok(asked.0)
     }

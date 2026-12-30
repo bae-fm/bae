@@ -1,4 +1,5 @@
 use super::*;
+use bae_catalogs::musicbrainz::DiscogsPage;
 use bae_catalogs::sources::CatalogService;
 use bae_util::test_files::TestFolder;
 
@@ -256,7 +257,9 @@ async fn a_signal_about_a_replaced_key_leaves_the_new_key_alone() {
     sessions.store_discogs_key("new-key", DiscogsValidation::Valid).await.unwrap();
     host.route("/masters/", 401, REJECTED);
 
-    old.master_covers("909", CallClass::REQUESTED).await.unwrap_err();
+    old.discogs_pictures(&DiscogsPage::Master("909".to_string()), CallClass::REQUESTED)
+        .await
+        .unwrap_err();
     sessions.wait_for_writes().await;
 
     assert_eq!(host.count_containing("/masters/"), 1, "the old client asked");
@@ -279,7 +282,10 @@ async fn a_signal_that_cannot_be_recorded_is_reported() {
     })
     .await;
 
-    session.master_covers("909", CallClass::REQUESTED).await.unwrap_err();
+    session
+        .discogs_pictures(&DiscogsPage::Master("909".to_string()), CallClass::REQUESTED)
+        .await
+        .unwrap_err();
     sessions.wait_for_writes().await;
 
     let reports = bugs.reports();
@@ -299,7 +305,10 @@ async fn waiting_for_writes_waits_for_a_write_in_flight() {
     host.route("/masters/", 401, REJECTED);
 
     let held = sessions.discogs.lock().await;
-    session.master_covers("909", CallClass::REQUESTED).await.unwrap_err();
+    session
+        .discogs_pictures(&DiscogsPage::Master("909".to_string()), CallClass::REQUESTED)
+        .await
+        .unwrap_err();
     // Its first poll takes the writes in flight and waits on them; the write
     // can't end while the test holds the key's lock.
     let mut waiting = std::pin::pin!(sessions.wait_for_writes());

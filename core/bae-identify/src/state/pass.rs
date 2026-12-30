@@ -17,9 +17,8 @@ use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::sources::AskFrom;
 
 /// Which pass a run is in.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Pass {
-    #[default]
     First,
     /// The second pass, asking the identifiers.
     SecondIdentifiers,

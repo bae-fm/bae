@@ -395,6 +395,9 @@ pub(crate) struct ReadOrders {
     /// here.
     pub(crate) links: Option<SourceOrder>,
     pub(crate) discogs: Option<SourceOrder>,
+    /// Whether discogs.com is switched on with no key to ask it with, which is
+    /// why a read with no source of Discogs has none.
+    pub(crate) discogs_wants_key: bool,
 }
 
 struct FetchDocuments<'a> {
@@ -562,7 +565,7 @@ pub(crate) async fn fetch_documents(
     // Discogs release with no source to ask leaves it unasked.
     let source = PayloadSource::release_of(release.catalog());
     let Some(anchor) = fetcher.ask(source, release.key()).await? else {
-        return Err(CatalogError::DiscogsNotConfigured);
+        return Err(crate::providers::no_discogs_source(fetcher.orders.discogs_wants_key));
     };
     let json = anchor.json.clone();
     let lists_pictures = anchor.lists_pictures;

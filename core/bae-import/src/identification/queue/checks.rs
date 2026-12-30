@@ -200,7 +200,7 @@ async fn join_at(
             candidate,
             identity,
             work: context.catalogs.new_work(),
-            picked: owed.picked,
+            picked: owed.pick.is_some(),
             state: CheckState::Waiting,
         });
         return left;
@@ -215,7 +215,7 @@ async fn join_at(
     if starts_again {
         stop(context, check).await;
         check.candidate = candidate;
-        check.picked = owed.picked;
+        check.picked = owed.pick.is_some();
         check.state = CheckState::Waiting;
     }
     left
@@ -384,7 +384,7 @@ async fn start(context: &Context, queue: &mut Queue, index: usize) {
     let error = match started {
         Ok(true) => {
             let check = &mut queue.checks.checks[index];
-            check.picked = owed.picked;
+            check.picked = owed.pick.is_some();
             check.state = CheckState::Running { run, check_id: owed.check_id };
             queue.checks.handing_out.push(handing_out);
             return;

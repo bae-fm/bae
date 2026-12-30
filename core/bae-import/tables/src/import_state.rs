@@ -84,7 +84,7 @@ pub use pick_cover_rows::{
     EndedPickCover, PickCover, PickCoverFetch, PickCoverFetched, PickCoverState,
 };
 pub(crate) use picture_check_rows::delete_picture_check_of_candidate_on;
-pub use picture_check_rows::{EarlierState, PictureCheck};
+pub use picture_check_rows::{EarlierState, OwedPick, PictureCheck};
 pub use preparation_rows::{
     CandidatePreparationRead, CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved,
     CheckVerdictLanded, ImportPreparationRead, PickCoverChange, PictureCheckChange,

@@ -28,12 +28,18 @@ pub struct PictureCheck {
     /// Names one owed check: a check's write lands only while the mark it ran
     /// for is stored.
     pub check_id: String,
-    /// Whether the stored answer picked one release.
-    pub picked: bool,
-    /// The covers of the release the stored answer picked, in the order a
-    /// fetch tries them; none where it picked none.
-    pub covers: Vec<CoverEntry>,
+    /// The release the stored answer picked, where it picked one.
+    pub pick: Option<OwedPick>,
     pub earlier: EarlierState,
+}
+
+/// The pick of an answer that a check is owed for.
+#[derive(Debug, Clone, PartialEq)]
+pub struct OwedPick {
+    /// The covers of the picked release, in the order a fetch tries them.
+    pub covers: Vec<CoverEntry>,
+    /// Whether a fetch of them ended, with a picture or with none.
+    pub cover_fetch_ended: bool,
 }
 
 /// What a candidate had before the pick of an answer reached without its
@@ -90,17 +96,18 @@ coven::write!(
     UpsertPictureCheck(
         content_hash: &'p str,
         check_id: &'p str,
-        picked: bool,
-        covers: String,
+        covers: Option<String>,
+        cover_fetch_ended: bool,
         earlier: String,
         earlier_cover: Option<&'p [u8]>,
     ),
     r#"
     INSERT INTO import_candidate_picture_check
-        (content_hash, check_id, picked, covers, earlier, earlier_cover)
-    VALUES (:content_hash, :check_id, :picked, :covers, :earlier, :earlier_cover)
+        (content_hash, check_id, covers, cover_fetch_ended, earlier, earlier_cover)
+    VALUES (:content_hash, :check_id, :covers, :cover_fetch_ended, :earlier, :earlier_cover)
     ON CONFLICT (content_hash) DO UPDATE SET
-        check_id = excluded.check_id, picked = excluded.picked, covers = excluded.covers
+        check_id = excluded.check_id, covers = excluded.covers,
+        cover_fetch_ended = excluded.cover_fetch_ended
 "#
 );
 
@@ -110,6 +117,14 @@ coven::write!(
     INSERT INTO import_candidate_earlier_release (content_hash, source, release_id)
     VALUES (:content_hash, :source, :release_id)
     ON CONFLICT DO NOTHING
+"#
+);
+
+coven::write!(
+    MarkCoverFetchEnded(content_hash: &'p str),
+    r#"
+    UPDATE import_candidate_picture_check SET cover_fetch_ended = 1
+    WHERE content_hash = :content_hash AND covers IS NOT NULL
 "#
 );
 
@@ -152,14 +167,14 @@ coven::read!(
 coven::read!(
     PictureCheckOf(content_hash: String) {
         check_id: String,
-        picked: bool,
-        covers: String,
+        covers: Option<String>,
+        cover_fetch_ended: bool,
         earlier: String,
         earlier_cover: Option<Vec<u8>>,
         held_artists: String,
     },
     r#"
-    SELECT owed.check_id, owed.picked, owed.covers, owed.earlier, owed.earlier_cover,
+    SELECT owed.check_id, owed.covers, owed.cover_fetch_ended, owed.earlier, owed.earlier_cover,
         (SELECT json_group_array(artist.person_id)
          FROM @bae_records::records::spread_fragments::PersonRow AS artist
          WHERE artist.person_id IN (
@@ -197,8 +212,7 @@ coven::read!(
 );
 
 /// Store `check` as the candidate's. A mark already stored keeps its earlier
-/// state, which `check` must carry as it is, and takes the new name, pick and
-/// covers.
+/// state, which `check` must carry as it is, and takes the new name and pick.
 /// The caller stores the mark before it rewrites the link and provenance the
 /// earlier state is read from, so the releases they name stay stored.
 pub(super) fn store_picture_check_on(
@@ -206,8 +220,11 @@ pub(super) fn store_picture_check_on(
     content_hash: &str,
     check: &PictureCheck,
 ) -> Result<(), DbError> {
-    let PictureCheck { check_id, picked, covers, earlier } = check;
-    let covers = serde_json::to_string(covers)
+    let PictureCheck { check_id, pick, earlier } = check;
+    let covers = pick
+        .as_ref()
+        .map(|pick| serde_json::to_string(&pick.covers))
+        .transpose()
         .map_err(|error| DbError::encode("a picked release's covers", error))?;
     let (cover, bytes) = match &earlier.metadata.cover {
         None => (None, None),
@@ -239,8 +256,8 @@ pub(super) fn store_picture_check_on(
     sql.run(&UpsertPictureCheckParams {
         content_hash,
         check_id,
-        picked: *picked,
         covers,
+        cover_fetch_ended: pick.as_ref().is_some_and(|pick| pick.cover_fetch_ended),
         earlier: stored,
         earlier_cover: bytes,
     })?;
@@ -251,6 +268,16 @@ pub(super) fn store_picture_check_on(
             release_id: release.key(),
         })?;
     }
+    Ok(())
+}
+
+/// Record that a fetch of the covers of the owed answer's pick ended, where
+/// the candidate `content_hash` is owed a check of an answer that picked.
+pub(super) fn mark_cover_fetch_ended_on(
+    sql: &WriteContext<'_>,
+    content_hash: &str,
+) -> Result<(), DbError> {
+    sql.run(&MarkCoverFetchEndedParams { content_hash })?;
     Ok(())
 }
 
@@ -318,13 +345,19 @@ pub(super) fn load_picture_check_on(
             })
         }
     };
-    let covers = serde_json::from_str(&row.covers).map_err(|error| {
-        DbError::unreadable_json("a picked release's covers", &row.covers, error)
-    })?;
+    let pick = row
+        .covers
+        .map(|covers| {
+            serde_json::from_str(&covers)
+                .map(|parsed| OwedPick { covers: parsed, cover_fetch_ended: row.cover_fetch_ended })
+                .map_err(|error| {
+                    DbError::unreadable_json("a picked release's covers", &covers, error)
+                })
+        })
+        .transpose()?;
     Ok(Some(PictureCheck {
         check_id: row.check_id,
-        picked: row.picked,
-        covers,
+        pick,
         earlier: EarlierState {
             metadata: CandidateMetadataDraft {
                 draft: stored.draft,

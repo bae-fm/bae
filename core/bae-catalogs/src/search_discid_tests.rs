@@ -229,3 +229,42 @@ fn discid_metadata_names_its_whole_credit() {
         Some("Artist One feat. Artist Two")
     );
 }
+
+/// A card has one address and no second try. It takes the release's own cover
+/// where the answer states one, and the album's where the answer, as a
+/// mirror's, says nothing of the release's.
+#[test]
+fn a_disc_id_answer_that_states_no_cover_of_its_own_shows_the_albums() {
+    let answered = |archive: Option<serde_json::Value>| -> MetadataResult {
+        let mut release = serde_json::json!({
+            "id": "mb-release-1",
+            "title": "Album Title",
+            "artist-credit": [{ "name": "Artist Name" }],
+            "release-group": { "id": "mb-group-1" },
+            "label-info": [],
+            "media": [
+                { "format": "CD", "discs": [{ "id": "disc-1" }], "tracks": [] }
+            ],
+            "relations": []
+        });
+        if let Some(block) = archive {
+            release["cover-art-archive"] = block;
+        }
+        let response: MbReleaseResponse =
+            serde_json::from_value(release).expect("MusicBrainz DiscID response parses");
+        mb_discid_release_to_metadata("disc-1", response)
+            .expect("the release contains the queried disc")
+    };
+
+    assert_eq!(
+        answered(None).cover_art,
+        Some(RemoteCover::musicbrainz_release_group("mb-group-1"))
+    );
+    assert_eq!(
+        answered(Some(serde_json::json!({ "front": true, "darkened": false }))).cover_art,
+        Some(RemoteCover {
+            standing: crate::remote_image::CoverStanding::Stated,
+            ..RemoteCover::musicbrainz_release("mb-release-1")
+        })
+    );
+}

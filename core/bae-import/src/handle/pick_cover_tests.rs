@@ -672,6 +672,17 @@ async fn mirrored_matchable(
     mirror: &bae_util::test_host::FakeHost,
     own: u16,
 ) -> (Fixture, PathBuf) {
+    let linked =
+        serde_json::json!([{ "url": { "resource": "https://www.discogs.com/release/5550001" } }]);
+    mirrored_matchable_linking(mirror, own, linked).await
+}
+
+/// [`mirrored_matchable`] whose release has the address relations `relations`.
+async fn mirrored_matchable_linking(
+    mirror: &bae_util::test_host::FakeHost,
+    own: u16,
+    relations: serde_json::Value,
+) -> (Fixture, PathBuf) {
     let fixture = Fixture::mirrored(mirror).await;
     fixture.use_discogs().await;
     fixture.set_identify_automatically(false).await;
@@ -684,10 +695,7 @@ async fn mirrored_matchable(
     let document = release.as_object_mut().expect("a release document");
     // A mirror says nothing of what the archive has.
     document.remove("cover-art-archive");
-    document.insert(
-        "relations".to_string(),
-        serde_json::json!([{ "url": { "resource": "https://www.discogs.com/release/5550001" } }]),
-    );
+    document.insert("relations".to_string(), relations);
     mirror.route("/release/mb-mirrored?", 200, release.to_string());
     release["media"][0]["discs"] =
         serde_json::json!([{ "id": crate::identification::tests::FIXTURE_DISC_ID }]);
@@ -741,6 +749,37 @@ async fn a_pick_asks_discogs_com_when_its_covers_come_to_a_discogs_release() {
     assert!(is_at(&draft_cover(&fixture, &dir).await, DISCOGS_FRONT));
     assert_eq!(fixture.provider.count_containing(DISCOGS_RELEASE), 1);
     assert_eq!(fixture.provider.count_containing("/release-group/rg-mirrored/front"), 0);
+}
+
+/// A release the mirror answers for says nothing of its own cover: the pick
+/// asks the archive for it, and takes the release group's where it has none.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_mirrored_release_with_no_front_of_its_own_takes_the_albums() {
+    let mirror = bae_util::test_host::FakeHost::start().await;
+    let (fixture, dir) = mirrored_matchable_linking(&mirror, 404, serde_json::json!([])).await;
+    let album = "/release-group/rg-mirrored/front";
+    fixture.provider.route(album, 200, cover_png());
+
+    identify(&fixture, &dir).await;
+
+    assert!(is_at(&draft_cover(&fixture, &dir).await, album));
+    assert_eq!(fixture.provider.count_containing(OWN_FRONT), 1);
+    assert_eq!(cover_failure(&fixture, &dir).await, None);
+}
+
+/// discogs.com can have deleted a page that the mirror still has: its 404 says
+/// it lists no picture, which is no failure to retry.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_page_discogs_com_no_longer_has_fails_no_fetch() {
+    let mirror = bae_util::test_host::FakeHost::start().await;
+    let (fixture, dir) = mirrored_matchable(&mirror, 404).await;
+    fixture.provider.reroute(DISCOGS_RELEASE, 404, "not found");
+
+    identify(&fixture, &dir).await;
+
+    assert_eq!(fixture.provider.count_containing(DISCOGS_RELEASE), 1);
+    assert_eq!(cover_failure(&fixture, &dir).await, None);
+    assert!(is_the_folders_own(&draft_cover(&fixture, &dir).await));
 }
 
 /// A failed request for a list of pictures, where no later cover gives one,
