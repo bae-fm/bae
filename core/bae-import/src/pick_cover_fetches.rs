@@ -27,7 +27,7 @@ impl PickCoverFetches {
     /// no import sees the record without its fetch running.
     pub(crate) fn run(&self, fetch: PickCoverFetch) -> RunningPickCover {
         self.lock().fetch_ids.insert(fetch.pick.fetch_id.clone());
-        RunningPickCover { fetch, fetches: self.clone() }
+        self.running(fetch)
     }
 
     /// Run the fetches a closed library `left` to run, and from now on count
@@ -38,13 +38,17 @@ impl PickCoverFetches {
         running.resumed = true;
         left.into_iter()
             .filter(|fetch| running.fetch_ids.insert(fetch.pick.fetch_id.clone()))
-            .map(|fetch| RunningPickCover { fetch, fetches: self.clone() })
+            .map(|fetch| self.running(fetch))
             .collect()
     }
 
     pub(crate) fn is_running(&self, fetch_id: &str) -> bool {
         let running = self.lock();
         !running.resumed || running.fetch_ids.contains(fetch_id)
+    }
+
+    fn running(&self, fetch: PickCoverFetch) -> RunningPickCover {
+        RunningPickCover { fetch, setting_may_import: true, fetches: self.clone() }
     }
 
     fn lock(&self) -> MutexGuard<'_, Running> {
@@ -56,6 +60,9 @@ impl PickCoverFetches {
 #[derive(Debug)]
 pub(crate) struct RunningPickCover {
     pub(crate) fetch: PickCoverFetch,
+    /// Whether "Import automatically when identified" may import the
+    /// candidate when this fetch ends.
+    pub(crate) setting_may_import: bool,
     fetches: PickCoverFetches,
 }
 

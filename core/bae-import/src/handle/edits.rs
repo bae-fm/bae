@@ -57,7 +57,7 @@ impl ImportServiceHandle {
         // The person's cover ended the fetch of the pick's: an import that
         // waited for it, asked or automatic, takes this one.
         if let Some(ended) = ended {
-            self.import_after_pick_cover(ended).await;
+            self.import_after_pick_cover(ended, true).await;
         }
         Ok(())
     }

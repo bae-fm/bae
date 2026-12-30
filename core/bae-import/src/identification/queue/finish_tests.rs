@@ -21,13 +21,14 @@ impl Fixture {
     /// run picks unattended, once the run has picked it and before the pick is
     /// written. The commit lock decides the order: the ask waits for it ahead
     /// of the run's write, and finds the pick being read. The pick's cover is
-    /// held. Returns the candidate's folder and key, and what the ask did.
+    /// held. Returns the candidate's folder and key, what the ask did, and the
+    /// commit lock, which the run's write waits for.
     async fn asking_while_its_pick_is_read(
         &self,
         release_id: &str,
         group_id: &str,
         asked: Asked,
-    ) -> (PathBuf, crate::CandidateKey, crate::ImportStart) {
+    ) -> (PathBuf, crate::CandidateKey, crate::ImportStart, crate::FolderStateCommitGuard) {
         self.set_identify_automatically(false).await;
         let dir = self.disc_id_candidate("Album");
         let key = crate::CandidateKey::folder(&dir);
@@ -78,8 +79,7 @@ impl Fixture {
                 .is_some_and(|runtime| runtime.import.is_none()),
             "nothing is claimed while the pick is read"
         );
-        drop(between);
-        (dir, key, started)
+        (dir, key, started, between)
     }
 
     async fn commit_waiters_reach(&self, count: usize) {
@@ -254,9 +254,10 @@ async fn a_run_a_person_asked_for_with_the_setting_off_imports_nothing() {
 async fn import_from_the_pane_while_the_pick_is_read_imports_it_once_stored() {
     let fixture = Fixture::importing("import-asked-from-the-pane").await;
     let mut events = fixture.import.every_event();
-    let (dir, key, started) =
+    let (dir, key, started, write_waits) =
         fixture.asking_while_its_pick_is_read("mb-pane", "rg-pane", Asked::FromThePane).await;
     assert_eq!(started, crate::ImportStart::WhenPickReady);
+    drop(write_waits);
 
     fixture.provider.release();
     let (imports, failure) = await_import_ending(&mut events, &key).await;
@@ -285,10 +286,11 @@ async fn import_from_the_pane_while_the_pick_is_read_imports_it_once_stored() {
 async fn importing_a_selection_while_the_pick_is_read_imports_it_once_stored() {
     let fixture = Fixture::importing("import-asked-from-a-selection").await;
     let mut events = fixture.import.every_event();
-    let (_dir, key, started) = fixture
+    let (_dir, key, started, write_waits) = fixture
         .asking_while_its_pick_is_read("mb-selection", "rg-selection", Asked::FromASelection)
         .await;
     assert_eq!(started, crate::ImportStart::WhenPickReady);
+    drop(write_waits);
 
     fixture.provider.release();
     let (imports, failure) = await_import_ending(&mut events, &key).await;
@@ -466,56 +468,62 @@ async fn a_row_whose_pick_is_being_read_is_identified() {
     assert!(!pane_reads_pick().await, "once the pick is stored, the pane shows none being read");
 }
 
-/// What happens to a run while its pick is being stored.
-enum GivenUp {
-    Cancelled,
-    IdentifiedAgain,
-}
-
-/// A run given up once the write of its pick has begun leaves the match that
-/// the write stores, with no cover to fetch and no import.
-async fn a_run_given_up_while_its_pick_is_stored(name: &str, given_up: GivenUp) {
-    let fixture = Fixture::importing(name).await;
-    fixture.set_identify_automatically(false).await;
-    let dir = fixture.disc_id_candidate("Album");
-    let key = crate::CandidateKey::folder(&dir);
-    fixture.route_disc_id_match(&dir, "mb-given-up", "rg-given-up", 2);
-    fixture.scan(1).await;
+/// A cancel that arrives once the write of a run's pick has begun leaves the
+/// match the write stores, which gets its cover. Nothing imports it, the
+/// Import asked before the cancel included.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_cancelled_while_its_pick_is_stored_gets_its_cover_and_no_import() {
+    let fixture = Fixture::importing("cancelled-while-stored").await;
     let mut events = fixture.import.every_event();
+    let (dir, key, _, write_waits) = fixture
+        .asking_while_its_pick_is_read("mb-cancelled", "rg-cancelled", Asked::FromThePane)
+        .await;
 
-    let held = fixture.import.folder_state_commit().lock("hold for a test").await;
-    fixture.start_explicit_lookup(&dir);
-    fixture.commit_waiters_reach(1).await;
-    if let GivenUp::IdentifiedAgain = given_up {
-        fixture.start_explicit_lookup(&dir);
-        fixture.commit_waiters_reach(2).await;
-    }
-    // Gives up the run whose write waits, which is the second when there are
-    // two, so that neither imports on its own.
     fixture.identification().cancel(vec![key.clone()]).await.unwrap();
     fixture.set_import_when_identified(true).await;
-    drop(held);
+    drop(write_waits);
     fixture.finish_reading().await;
 
     let stored = fixture.stored_for(&dir).await.expect("the candidate's row");
     assert!(stored.identify.is_some(), "the write that had begun stores the match");
+    let requests = fixture.provider.requests();
+    assert!(requests.iter().any(|request| request.contains("/front")), "{requests:?}");
     assert_eq!(
         fixture.tables().load_pick_cover(&fixture.content_hash(&dir)).await.unwrap(),
         None,
-        "no cover is left to fetch"
+        "the fetch ended"
     );
-    let requests = fixture.provider.requests();
-    assert!(!requests.iter().any(|request| request.contains("/front")), "{requests:?}");
-    assert_no_import(&fixture, &mut events, &key, "the run was given up").await;
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_run_cancelled_while_its_pick_is_stored_leaves_no_cover_to_fetch() {
-    a_run_given_up_while_its_pick_is_stored("cancelled-while-stored", GivenUp::Cancelled).await;
+    assert_no_import(&fixture, &mut events, &key, "the run was cancelled").await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_run_replaced_while_its_pick_is_stored_leaves_no_cover_to_fetch() {
-    a_run_given_up_while_its_pick_is_stored("replaced-while-stored", GivenUp::IdentifiedAgain)
-        .await;
+    let fixture = Fixture::importing("replaced-while-stored").await;
+    fixture.set_identify_automatically(false).await;
+    let dir = fixture.disc_id_candidate("Album");
+    fixture.route_disc_id_match(&dir, "mb-replaced", "rg-replaced", 2);
+    fixture.scan(1).await;
+    let commit = fixture.import.folder_state_commit();
+
+    let held = commit.lock("hold for a test").await;
+    fixture.start_explicit_lookup(&dir);
+    fixture.commit_waiters_reach(1).await;
+    // Between the two runs' writes, to read what the first one left.
+    let between = tokio::spawn({
+        let commit = commit.clone();
+        async move { commit.lock("look between the two writes").await }
+    });
+    fixture.commit_waiters_reach(2).await;
+    fixture.start_explicit_lookup(&dir);
+    fixture.commit_waiters_reach(3).await;
+    drop(held);
+    let between = between.await.expect("the lock is taken");
+
+    assert_eq!(
+        fixture.tables().load_pick_cover(&fixture.content_hash(&dir)).await.unwrap(),
+        None,
+        "the replaced run records no cover to fetch"
+    );
+    drop(between);
+    fixture.finish_reading().await;
 }

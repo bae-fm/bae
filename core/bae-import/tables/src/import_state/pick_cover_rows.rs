@@ -176,6 +176,29 @@ coven::write!(
 "#
 );
 
+// An import takes the draft's cover as it is: a fetch still recorded for the
+// candidate's files, which nothing runs, is over.
+coven::write!(
+    DeletePickCoverToFetchOfCandidate(candidate_key: &'p bae_import_base::CandidateKey),
+    r#"
+    DELETE FROM import_candidate_pick_cover
+    WHERE error IS NULL
+      AND content_hash IN (
+        SELECT scan.content_hash
+        FROM @crate::folder_scans::row_fragments::ScanContent AS scan
+        WHERE scan.candidate_key = :candidate_key)
+"#
+);
+
+coven::write!(
+    ForgetImportsAskedAfterPickCovers(content_hash: Option<&'p str>),
+    r#"
+    UPDATE import_candidate_pick_cover
+    SET import_asked = 0
+    WHERE error IS NULL AND (:content_hash IS NULL OR content_hash = :content_hash)
+"#
+);
+
 coven::write!(
     AskImportAfterPickCover(
         content_hash: &'p str,
@@ -291,6 +314,16 @@ pub(super) fn ask_import_after_pick_cover_on(
     Ok(sql.run(&AskImportAfterPickCoverParams { content_hash, candidate_key })? == 1)
 }
 
+/// Forget the cover still to fetch of the files the scan holds at
+/// `candidate_key`, inside the write of the import that claims them.
+pub(super) fn delete_pick_cover_to_fetch_of_candidate(
+    sql: &WriteContext<'_>,
+    candidate_key: &bae_import_base::CandidateKey,
+) -> Result<(), DbError> {
+    sql.run(&DeletePickCoverToFetchOfCandidateParams { candidate_key })?;
+    Ok(())
+}
+
 /// Forget the cover of the pick of the files the scan holds at
 /// `candidate_key`.
 pub(crate) fn delete_pick_cover_of_candidate(
@@ -323,6 +356,23 @@ impl ImportTables {
     pub async fn load_pick_cover(&self, content_hash: &str) -> Result<Option<PickCover>, DbError> {
         let content_hash = content_hash.to_string();
         self.store.read(move |sql| load_pick_cover_on(&sql, &content_hash)).await
+    }
+
+    /// Forget that Import was asked of the cover to fetch of `content_hash`,
+    /// or of each one for `None`.
+    pub async fn forget_imports_asked_after_pick_covers(
+        &self,
+        content_hash: Option<&str>,
+    ) -> Result<(), DbError> {
+        let content_hash = content_hash.map(str::to_string);
+        self.store
+            .write(move |sql| {
+                sql.run(&ForgetImportsAskedAfterPickCoversParams {
+                    content_hash: content_hash.as_deref(),
+                })?;
+                Ok::<_, DbError>(())
+            })
+            .await
     }
 
     /// Ask for the candidate at `candidate_key` to be imported once its
@@ -424,6 +474,23 @@ impl crate::ImportTables {
                 "CREATE TRIGGER refuse_pick_cover_changes BEFORE UPDATE ON \
                  import_candidate_pick_cover \
                  BEGIN SELECT RAISE(ABORT, 'planted: the disk is full'); END;",
+            )
+        })
+        .await;
+    }
+}
+
+#[cfg(any(test, feature = "test-utils"))]
+impl crate::ImportTables {
+    /// Damage each stored cover of a pick, in the library file in
+    /// `directory`, so that none can be read.
+    pub async fn damage_pick_covers_for_test(directory: &std::path::Path) {
+        let directory = directory.to_path_buf();
+        bae_util::test_spawn::on_blocking_pool(move || {
+            bae_store::test_fixtures::planted_damage::plant_in_library_file(
+                &directory,
+                "import_candidate_pick_cover",
+                "UPDATE import_candidate_pick_cover SET cover = '{}';",
             )
         })
         .await;

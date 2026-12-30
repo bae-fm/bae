@@ -521,6 +521,7 @@ fn claim_import_on(
         step: ImportStep::Preparing(PrepareStep::Queued),
     });
     write_on(sql, candidate_key, &standing)?;
+    super::pick_cover_rows::delete_pick_cover_to_fetch_of_candidate(sql, candidate_key)?;
     Ok(true)
 }
 

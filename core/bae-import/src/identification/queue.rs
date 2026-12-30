@@ -332,15 +332,7 @@ impl Queue {
                     context.import.cancel_identification(representative).await,
                 );
             }
-            // The settle gives its answer up unless its write has begun. That
-            // write then finds the run ended, so it records no cover to fetch.
-            JobState::Settling { representative, abandon, .. } => {
-                abandon.cancel();
-                first_failure(
-                    &mut ended,
-                    context.import.cancel_identification(representative).await,
-                );
-            }
+            JobState::Settling { abandon, .. } => abandon.cancel(),
         }
         for key in job.keys() {
             first_failure(&mut ended, context.import.withdraw_identification(&key).await);
@@ -620,8 +612,8 @@ pub(super) async fn run(
                     context.diagnostics.bug(TaskFailed::of_join(SETTLE_ANSWER, error));
                 }
             },
-            // A fetch catches its download's panic, so only its runtime
-            // ending or a panic of its write can fail its join.
+            // A fetch catches the panics of its download and of its write, so
+            // its join fails when its runtime ends.
             Some(result) = fetching.join_next() => {
                 if let Err(error) = result {
                     context.diagnostics.bug(TaskFailed::of_join(FETCH_COVER, error));
@@ -653,7 +645,7 @@ fn fetch_cover(
     let token = token.clone();
     #[expect(
         clippy::disallowed_methods,
-        reason = "the fetch catches its download's panic, and the queue joins every fetch in its set and tells of a failed join"
+        reason = "the fetch catches the panics of its download and of its write, and the queue joins every fetch in its set and tells of a failed join"
     )]
     fetching.spawn(async move { import.fetch_pick_cover(fetch, &token).await });
 }

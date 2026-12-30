@@ -11,7 +11,7 @@ pub(super) async fn finish(
     queue: &mut Queue,
     mut done: Finished,
 ) -> Option<crate::pick_cover_fetches::RunningPickCover> {
-    let cover = match &mut done.settled {
+    let mut cover = match &mut done.settled {
         Settled::Stored { cover, .. } => cover.take(),
         _ => None,
     };
@@ -20,10 +20,15 @@ pub(super) async fn finish(
             "identification: {} settled for a job the queue has moved off",
             done.representative_key
         );
-        // The Import was asked of this run, which another has replaced.
-        if cover.is_none() && matches!(done.settled, Settled::Stored { import_asked: true, .. }) {
+        // The person cancelled after the write of this run's pick had begun,
+        // or asked to identify it again. A stored match still gets its cover,
+        // and nothing imports it.
+        if let Some(cover) = &mut cover {
+            context.import.import_nothing_after(cover).await;
+        }
+        if matches!(done.settled, Settled::Stored { import_asked: true, .. }) {
             info!(
-                "identification: {}'s run was replaced; the Import asked of it is dropped",
+                "identification: the queue moved off {}'s run; the Import asked of it is dropped",
                 done.representative_key
             );
         }

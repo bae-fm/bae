@@ -609,3 +609,32 @@ async fn an_import_goes_ahead_when_the_fetch_s_end_cannot_be_stored() {
         Some(bae_records::CoverSource::ReleaseFile { .. })
     ));
 }
+
+/// A library whose covers left to fetch can't be read offers Import again
+/// where it was asked, and an import forgets the cover it will not get.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_library_that_cannot_read_the_covers_left_to_fetch_offers_import() {
+    let fixture = Fixture::importing("cover-left-unread").await;
+    let (dir, key) = matchable(&fixture, 200, cover_png()).await;
+    identify_with_cover_held(&fixture, &dir).await;
+    fixture.import.start_import(&key).await.unwrap();
+    close_library(&fixture).await;
+    fixture.provider.release();
+    crate::tables::ImportTables::damage_pick_covers_for_test(fixture.temp.path()).await;
+
+    let reopened = fixture.parts.start().await.unwrap();
+    let identification = reopened.start_identification_queue();
+    tokio::time::timeout(HANG_GUARD, identification.drained_for_test())
+        .await
+        .expect("the reopened queue has nothing to do");
+
+    let (_, live) = queue_item(&fixture, &key).await;
+    assert!(live.row.actions.contains(&crate::CandidateAction::Import), "{:?}", live.row.actions);
+    reopened.claim_candidate_for_import(&key, "import-1").await;
+    assert_eq!(pick_cover(&fixture, &dir).await, None);
+    bae_util::test_spawn::on_blocking_pool(move || {
+        identification.stop();
+        reopened.stop_and_join();
+    })
+    .await;
+}

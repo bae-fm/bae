@@ -42,7 +42,9 @@ impl ImportServiceHandle {
             self.store_pick_cover_end(&fetch, fetched),
         );
         match store.await {
-            Ok(Ok(Some(ended))) => self.import_after_pick_cover(ended).await,
+            Ok(Ok(Some(ended))) => {
+                self.import_after_pick_cover(ended, running.setting_may_import).await
+            }
             // A decision about the candidate ended the fetch.
             Ok(Ok(None)) => {}
             // The failure that made it store a failed fetch is reported, and
@@ -133,22 +135,44 @@ impl ImportServiceHandle {
     /// waited for it, asked or automatic, goes ahead with the draft's cover.
     async fn give_up_pick_cover(&self, running: RunningPickCover) {
         let fetch = running.fetch.clone();
+        let setting_may_import = running.setting_may_import;
         // An ask made before the fetch stops is read here, and one made after
-        // it starts an import at once.
+        // it starts an import at once. The record stays to fetch, and no
+        // Import waits for it.
         let left = {
             let _commit = self.services.folder_state_commit.lock("give up a pick's cover").await;
             drop(running);
-            self.services.tables.load_pick_cover(&fetch.content_hash).await
+            let left = self.services.tables.load_pick_cover(&fetch.content_hash).await;
+            self.forget_asked_imports(Some(&fetch.content_hash)).await;
+            left
         };
         match left {
             Ok(Some(pick)) if pick.fetch_id == fetch.pick.fetch_id => {
                 if let Some(ended) = EndedPickCover::of(&pick) {
-                    self.import_after_pick_cover(ended).await;
+                    self.import_after_pick_cover(ended, setting_may_import).await;
                 }
             }
             // A decision about the candidate ended the fetch.
             Ok(_) => {}
             Err(error) => self.report_cover_failure(&fetch, &error.into()),
+        }
+    }
+
+    /// Import nothing when `running` ends, unless a person asks from now on.
+    pub(crate) async fn import_nothing_after(&self, running: &mut RunningPickCover) {
+        running.setting_may_import = false;
+        self.forget_asked_imports(Some(&running.fetch.content_hash)).await;
+    }
+
+    /// Forget that Import was asked of the cover to fetch of `content_hash`,
+    /// or of each one for `None`, so that its row offers Import again.
+    async fn forget_asked_imports(&self, content_hash: Option<&str>) {
+        if let Err(error) =
+            self.services.tables.forget_imports_asked_after_pick_covers(content_hash).await
+        {
+            self.services
+                .diagnostics
+                .report_failure("Forget an Import asked of a pick's cover", &error);
         }
     }
 
@@ -171,7 +195,7 @@ impl ImportServiceHandle {
     }
 
     /// The fetches that a closed library left to run, now running. When they
-    /// can't be read, none runs.
+    /// can't be read, none runs and no Import waits for one.
     pub(crate) async fn pick_covers_left_to_fetch(
         &self,
     ) -> Result<Vec<RunningPickCover>, crate::ImportError> {
@@ -179,6 +203,7 @@ impl ImportServiceHandle {
             Ok(left) => Ok(self.services.pick_cover_fetches.resume(left)),
             Err(error) => {
                 self.services.pick_cover_fetches.resume(Vec::new());
+                self.forget_asked_imports(None).await;
                 Err(error.into())
             }
         }
@@ -213,8 +238,13 @@ impl ImportServiceHandle {
     /// Decide on the import of a candidate whose pick's cover fetch ended. A
     /// retried fetch imports only when a person asked for the import while it
     /// ran.
-    pub(crate) async fn import_after_pick_cover(&self, ended: EndedPickCover) {
-        self.import_when_identified(&ended.candidate_key, ended.import_asked, !ended.retried).await;
+    pub(crate) async fn import_after_pick_cover(
+        &self,
+        ended: EndedPickCover,
+        setting_may_import: bool,
+    ) {
+        let setting_counts = setting_may_import && !ended.retried;
+        self.import_when_identified(&ended.candidate_key, ended.import_asked, setting_counts).await;
     }
 
     /// Import `key`, whose match is stored with all it is going to get, when a

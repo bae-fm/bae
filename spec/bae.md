@@ -4906,30 +4906,33 @@ the link once for the request and stores the answer against that same link.
 bae fetches the cover of a pressing that identification picks after it stores
 the pick, and then writes the cover into the draft. The write that stores the
 pick also records that the cover is still to fetch, so when the library closes
-during the fetch, bae fetches the cover the next time the library opens.
-Another pick, the files' own tags, a cleared draft, a linked album, keeping
-their own draft, unlinking, another cover, a file decision, a new
-identification, combining the release, a skip and a removal end the fetch, and
-take a failed fetch's line and *Retry* with them. An edit of the draft's
-fields or tracks does neither. When the person identifies the folder again, or
-cancels, while bae is still storing a run's pick, bae records no cover to
-fetch for that pick. bae fetches a cover the person picks when they save it.
-An import starts only once the fetch has ended, so the import never asks a
-catalog for the cover. A cover is a catalog's image, or one of the folder's
-images in a format bae can store, or an embedded picture its tags hold, as the
-scan read them. When the person saves a draft naming a file the scan did not
-store as an image, an image in another format, or a picture the tags do not
-hold, bae refuses the draft, and the cover stays as it was. Dropping one of
-the folder's images on the pane's cover makes it the cover, or bae refuses it
-by the same rule. On Windows and Linux the cover takes no other drop: a
-picture dragged from another folder, or a file dragged from another program,
-changes nothing. When the cover is missing, the pane shows no text or
-invitation to add an image. The artists' pictures are not part of the draft:
-nothing before the import shows them, and many drafts are never imported, so a
-pick or an edit fetches none, and bae downloads them after the write (§2.3, *A
-person's data*). An artist image or an avatar that syncs through coven is
-stored as a JPEG of at most 600 pixels on a side (below). A cover is no one
-size: it keeps two copies of its picture, and the picture itself (§4.1).
+during the fetch, bae fetches the cover the next time the library opens. When
+bae cannot read then which covers are left to fetch, it forgets the imports
+asked of them, and their releases offer Import again. Another pick, the files'
+own tags, a cleared draft, a linked album, keeping their own draft, unlinking,
+another cover, a file decision, a new identification, combining the release, a
+skip and a removal end the fetch, and take a failed fetch's line and *Retry*
+with them. An edit of the draft's fields or tracks does neither. When the
+person identifies the folder again while bae is still storing a run's pick,
+bae records no cover to fetch for that pick. When the person cancels then, bae
+stores the match and fetches its cover, and imports nothing. bae fetches a
+cover the person picks when they save it. An import starts only once the fetch
+has ended, so the import never asks a catalog for the cover. A cover is a
+catalog's image, or one of the folder's images in a format bae can store, or
+an embedded picture its tags hold, as the scan read them. When the person
+saves a draft naming a file the scan did not store as an image, an image in
+another format, or a picture the tags do not hold, bae refuses the draft, and
+the cover stays as it was. Dropping one of the folder's images on the pane's
+cover makes it the cover, or bae refuses it by the same rule. On Windows and
+Linux the cover takes no other drop: a picture dragged from another folder, or
+a file dragged from another program, changes nothing. When the cover is
+missing, the pane shows no text or invitation to add an image. The artists'
+pictures are not part of the draft: nothing before the import shows them, and
+many drafts are never imported, so a pick or an edit fetches none, and bae
+downloads them after the write (§2.3, *A person's data*). An artist image or
+an avatar that syncs through coven is stored as a JPEG of at most 600 pixels
+on a side (below). A cover is no one size: it keeps two copies of its picture,
+and the picture itself (§4.1).
 
 The Mac shows a candidate's folder images and the pictures embedded in its tags as
 copies that core makes, and its app never reads those files. A screen asks core
