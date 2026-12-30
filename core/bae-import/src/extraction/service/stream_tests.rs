@@ -360,13 +360,9 @@ async fn a_cancelled_pass_waiting_for_a_read_starts_none() {
     let (handle, _tx, _rx, _lib_tmp) = make_service().await;
     handle.register_analyzer(analyzer.clone());
     for attempt in 0..32 {
-        let reads_elsewhere = handle
-            .inner
-            .image_reads
-            .clone()
-            .acquire_many_owned(IMAGES_IN_FLIGHT as u32)
-            .await
-            .unwrap();
+        let reads_elsewhere: Vec<_> =
+            std::iter::from_fn(|| handle.inner.image_reads.try_acquire()).collect();
+        assert_eq!(reads_elsewhere.len(), IMAGES_IN_FLIGHT);
         let key = crate::CandidateKey::test(&format!("cand-{attempt}"));
         let mut watch = handle.start(
             IdentifyRunId::for_test(1),
@@ -547,7 +543,7 @@ impl ArtworkAnalyzer for ConcurrencyAnalyzer {
 /// only with a permit of `image_reads`, and every one is held.
 async fn bound_reached_and_held(
     entries: std::sync::mpsc::Receiver<()>,
-    image_reads: &tokio::sync::Semaphore,
+    image_reads: &ImageReads,
 ) -> std::sync::mpsc::Receiver<()> {
     let entries = bae_util::test_spawn::on_blocking_pool(move || {
         for _ in 0..IMAGES_IN_FLIGHT {
@@ -556,9 +552,8 @@ async fn bound_reached_and_held(
         entries
     })
     .await;
-    assert_eq!(
-        image_reads.available_permits(),
-        0,
+    assert!(
+        image_reads.try_acquire().is_none(),
         "no image starts while the bound's worth are being read"
     );
     entries

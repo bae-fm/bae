@@ -31,14 +31,15 @@ use bae_util::session_cache::SessionCache;
 use pictures::{awaited_reader, out_of_reach, CheckReading, PictureClues};
 use std::sync::Arc;
 use stream::stream_extraction;
-use tokio::sync::{watch, Semaphore};
+use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 use tracing::{debug, error, info};
 
 mod image_reads;
 mod pictures;
 mod stream;
-use image_reads::hold_back_during_scans;
+use image_reads::ImageReads;
+#[cfg(test)]
 pub(crate) use image_reads::IMAGES_IN_FLIGHT;
 pub use pictures::Pictures;
 
@@ -125,9 +126,8 @@ struct ExtractionServiceInner {
     /// The record the bus keeps each candidate in, which holds the
     /// candidate's extraction in flight.
     candidates: CandidateRuntime,
-    /// `IMAGES_IN_FLIGHT` permits, one held by each image being read, so
-    /// passes running at once share the limit.
-    image_reads: Arc<Semaphore>,
+    /// The limit on the images being read, which passes running at once share.
+    image_reads: ImageReads,
 }
 
 /// A folder's settled snapshot with what it was read from.
@@ -173,7 +173,8 @@ const SETTLED_CAPACITY: usize = 1024;
 
 impl ExtractionService {
     /// Its extractions are tasks of `tasks`, and `candidates` is the runtime
-    /// `event_tx` records into.
+    /// `event_tx` records into. It reads fewer images at once for as long as
+    /// `scans` says that a scan of a watched folder runs.
     pub fn new(
         tasks: bae_diagnostics::OwnedTasks,
         event_tx: ImportEventBus,
@@ -182,6 +183,7 @@ impl ExtractionService {
         tables: crate::tables::ImportTables,
         records: bae_records::Records,
         files: coven::FileBudget,
+        scans: ScansRunningWatch,
         diagnostics: bae_diagnostics::Diagnostics,
     ) -> ExtractionService {
         let inner = Arc::new(ExtractionServiceInner {
@@ -195,27 +197,13 @@ impl ExtractionService {
             diagnostics,
             settled: SessionCache::new("Settled folder signals", SETTLED_CAPACITY),
             candidates,
-            image_reads: Arc::new(Semaphore::new(IMAGES_IN_FLIGHT)),
+            image_reads: ImageReads::new(scans),
         });
         ExtractionService { inner }
     }
 }
 
 impl ExtractionService {
-    /// Read fewer images at once for as long as `scans` says that a scan of a
-    /// watched folder runs.
-    pub(crate) fn read_fewer_during(&self, scans: ScansRunningWatch) {
-        let started = self.inner.tasks.spawn_supervised(
-            "read fewer pictures during a scan",
-            hold_back_during_scans(self.inner.image_reads.clone(), scans),
-            |_| {},
-        );
-        // A library that is closing reads no more pictures.
-        if let Err(closed) = started {
-            debug!("signals: {closed}");
-        }
-    }
-
     /// Register the platform's artwork analyzer, once at boot.
     pub fn register_analyzer(&self, analyzer: Arc<dyn ArtworkAnalyzer>) {
         self.inner.reader.send_replace(Some(analyzer));

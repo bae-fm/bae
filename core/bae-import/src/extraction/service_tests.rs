@@ -131,6 +131,7 @@ pub(super) async fn make_service(
         crate::tables::ImportTables::new(db.clone()),
         bae_records::test_fixtures::test_records(&db),
         db.test_sources().files().clone(),
+        ScansRunningWatch::of_no_scans(),
         bae_diagnostics::Diagnostics::noop(),
     );
     (handle, tx, rx, lib_tmp)
@@ -659,7 +660,7 @@ async fn an_aborted_extraction_fails_every_signal_in_one_snapshot() {
         diagnostics: bae_diagnostics::Diagnostics::noop(),
         settled: SessionCache::new("Settled folder signals", SETTLED_CAPACITY),
         candidates,
-        image_reads: Arc::new(tokio::sync::Semaphore::new(IMAGES_IN_FLIGHT)),
+        image_reads: ImageReads::new(ScansRunningWatch::of_no_scans()),
     };
     let generation = inner.candidates.start_work(
         CandidateWork::Extraction,

@@ -266,7 +266,7 @@ pub use release_editor::{
     GonePick, LiveReleaseEditPart, LostTrackData, ReleaseEditError, ReleaseEditor,
 };
 pub use release_reads::ReleaseReads;
-pub use scan_counts::{FolderCount, ScanCounts, ScanCountsWatch};
+pub use scan_counts::{FolderCount, ScanCounts, ScanCountsWatch, ScansRunningWatch};
 #[cfg(any(test, feature = "test-utils"))]
 pub use scan_passes::store_scan_item;
 pub use service::ImportService;

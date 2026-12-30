@@ -1754,6 +1754,8 @@ task_types = [
 "bae_import::event_bus::ImportEvents" = "bae_import::event_bus::ImportEventBus"
 "bae_import::candidate_runtime::snapshots::ImportPercentsWatch" = "bae_import::candidate_runtime::CandidateRuntime"
 "bae_import::extraction::service::ExtractionWatch" = "bae_import::extraction::service::ExtractionService"
+# One image read under way, counted until it is dropped.
+"bae_import::extraction::service::image_reads::ReadPermit" = "bae_import::extraction::service::image_reads::ImageReads"
 # One whole-folder pass's count, taken out of the sum when the pass ends
 # unfinished, and a watch on the counts.
 "bae_import::scan_counts::PassCount" = "bae_import::scan_counts::ScanCounter"
@@ -2622,6 +2624,7 @@ task_types = [
     "TRACK_PREFIX",
     "YEAR_PREFIX",
 ]
+"core/bae-import/src/extraction/service/image_reads.rs" = ["ImageReads::new"]
 "core/bae-import/src/extraction/service.rs" = [
     "Artwork::read",
     "ExtractionService::new",

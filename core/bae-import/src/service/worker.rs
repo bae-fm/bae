@@ -210,9 +210,9 @@ impl ImportService {
             services.tables.clone(),
             services.records.clone(),
             services.files.clone(),
+            services.scan_counter.watch_running(),
             services.diagnostics.clone(),
         );
-        extraction.read_fewer_during(services.scan_counter.watch_running());
 
         ImportServiceHandle::new(
             worker,

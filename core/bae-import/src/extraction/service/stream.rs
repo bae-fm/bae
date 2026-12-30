@@ -3,6 +3,7 @@
 //! read several at a time, bounded by the service's image-read permits, and
 //! taken in their order.
 
+use super::image_reads::ReadPermit;
 use super::{
     emit_signals, Artwork, ArtworkPass, ExtractionInputs, ExtractionServiceInner, Gathered,
     RunningExtraction, SettledReading, SignalsSnapshot,
@@ -18,7 +19,6 @@ use bae_identify::signals::{
 use coven::task::CompletingTask;
 use std::collections::VecDeque;
 use std::sync::Arc;
-use tokio::sync::{OwnedSemaphorePermit, TryAcquireError};
 use tokio_util::sync::CancellationToken;
 use tracing::info;
 
@@ -42,7 +42,7 @@ impl<'a> ImageRead<'a> {
         inner: &ExtractionServiceInner,
         analyzer: &Arc<dyn ArtworkAnalyzer>,
         image: &'a ArtworkImage,
-        permit: OwnedSemaphorePermit,
+        permit: ReadPermit,
     ) -> Self {
         let analyzer = analyzer.clone();
         let analyze = move |bytes: Vec<u8>| {
@@ -209,17 +209,12 @@ pub(super) async fn stream_extraction(
                     tokio::select! {
                         biased;
                         () = token.cancelled() => return,
-                        permit = inner.image_reads.clone().acquire_owned() => {
-                            permit.expect("the image-read permits are never closed")
-                        }
+                        permit = inner.image_reads.acquire() => permit,
                     }
                 } else {
-                    match inner.image_reads.clone().try_acquire_owned() {
-                        Ok(permit) => permit,
-                        Err(TryAcquireError::NoPermits) => break,
-                        Err(TryAcquireError::Closed) => {
-                            unreachable!("the image-read permits are never closed")
-                        }
+                    match inner.image_reads.try_acquire() {
+                        Some(permit) => permit,
+                        None => break,
                     }
                 };
                 unstarted.next();

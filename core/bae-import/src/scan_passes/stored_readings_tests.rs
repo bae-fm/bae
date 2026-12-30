@@ -69,6 +69,7 @@ async fn run_signals(test: &TestService, candidate: FolderCandidate) -> Signals 
         test.tables().clone(),
         bae_records::test_fixtures::test_records(&test.db),
         test.db.test_sources().files().clone(),
+        crate::scan_counts::ScansRunningWatch::of_no_scans(),
         bae_diagnostics::Diagnostics::noop(),
     );
     let _run = extraction.start(

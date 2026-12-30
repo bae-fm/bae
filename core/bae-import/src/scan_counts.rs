@@ -103,9 +103,21 @@ impl ScanCounter {
 }
 
 /// Whether a scan of a watched folder runs, as that changes.
-pub(crate) struct ScansRunningWatch(watch::Receiver<bool>);
+#[derive(Clone)]
+pub struct ScansRunningWatch(watch::Receiver<bool>);
 
 impl ScansRunningWatch {
+    /// The watch of a test that scans nothing.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn of_no_scans() -> Self {
+        ScanCounter::new().watch_running()
+    }
+
+    /// Whether a scan runs now.
+    pub(crate) fn is_running(&self) -> bool {
+        *self.0.borrow()
+    }
+
     /// Wait until a scan runs, or with `running` off until none does; `false`
     /// once the counter is gone and will say so no more.
     pub(crate) async fn until(&mut self, running: bool) -> bool {
