@@ -365,6 +365,32 @@ extension GridMotionChecks {
             : found
     }
 
+    /// The first of the samples that the picture `frame` of `change` may show
+    /// whose covers it shows in whole, each at its size and place; nil when
+    /// it shows none of them so. A picture from a compositor that fell behind
+    /// shows a sample from long before the picture's time.
+    static func coverSample(
+        shownBy frame: MotionRecording.Frame,
+        of change: RecordedChange,
+        titles: [String: String]
+    ) throws -> MotionRecording.Sample? {
+        let steps = refined(change.shownSamples, spring: change.spring)
+        guard let around = steps.indices(around: frame.time) else { return nil }
+        let pixels = try frame.pixels()
+        var covers = CoverSizes()
+        return steps.samples[...around.upperBound]
+            .first {
+                coverProblems(
+                    of: $0,
+                    in: pixels,
+                    titles: titles,
+                    sizes: true,
+                    recording: &covers
+                )
+                .isEmpty
+            }
+    }
+
     /// The cards whose cover's size the pictures of a change could and could
     /// not measure.
     private struct CoverSizes {

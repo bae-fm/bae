@@ -57,52 +57,57 @@ struct LibrarySidePaneSpringTests {
                 opening: true,
                 pictures: true
             )
-            let (slide, time) = try Self.middle(of: change)
-            let middle = try #require(
-                slide.samples.filter(\.motion)
-                    .min { abs($0.time - time) < abs($1.time - time) }
+            let picture = try Self.middlePicture(of: change)
+            let titles = run.recorder.titles
+            let shown = try GridMotionChecks.coverSample(
+                shownBy: picture,
+                of: change,
+                titles: titles
             )
-            #expect(
-                GridMotionChecks.coverProblems(
-                    slide,
-                    titles: run.recorder.titles,
-                    sizes: true
-                )
-                .isEmpty,
-                "the pictures of the toggle show a cover off its card"
+            if shown == nil { picture.attach(named: "unmatched picture") }
+            let sample = try #require(
+                shown,
+                "the picture of the slide's middle shows a cover off its card"
             )
             // A card whose cover another card does not overlap once it is
             // moved, which the check judges by size and place.
-            let all = GridMotionChecks.cards(middle)
+            let all = GridMotionChecks.cards(sample)
             let key = try #require(
                 all.filter { card in
                     let moved = card.value.offsetBy(dx: 24, dy: 0)
-                    return middle.visible.contains(moved)
+                    return sample.visible.contains(moved)
                         && !all.contains {
                             $0.key != card.key && $0.value.intersects(moved)
                         }
                 }
                 .keys.sorted().first,
-                "no card of the middle sample can move 24 points clear of the rest"
+                "no card the picture shows can move 24 points clear of the rest"
             )
-            let moved = RecordedChange(
-                input: slide.input,
-                windowRoots: slide.windowRoots,
-                before: slide.before,
-                sampleBefore: slide.sampleBefore.map {
-                    Self.moving(key, in: $0, by: 24)
-                },
-                frames: slide.frames,
-                passes: slide.passes,
-                samples: slide.samples.map { Self.moving(key, in: $0, by: 24) }
-            )
-            #expect(
-                !GridMotionChecks.coverProblems(
-                    moved,
-                    titles: run.recorder.titles,
+            @MainActor
+            func problems(movedBy distance: CGFloat) -> [String] {
+                GridMotionChecks.coverProblems(
+                    RecordedChange(
+                        input: change.input,
+                        windowRoots: change.windowRoots,
+                        before: change.before,
+                        sampleBefore: Self.moving(
+                            key,
+                            in: sample,
+                            by: distance,
+                            at: picture.time
+                        ),
+                        frames: [picture],
+                        passes: change.passes,
+                        samples: []
+                    ),
+                    titles: titles,
                     sizes: true
                 )
-                .isEmpty,
+            }
+            let unmoved = problems(movedBy: 0)
+            #expect(unmoved.isEmpty, "\(unmoved)")
+            #expect(
+                !problems(movedBy: 24).isEmpty,
                 "the check found no fault in a card drawn 24 points from its place"
             )
         }
@@ -155,16 +160,10 @@ struct LibrarySidePaneSpringTests {
         }
     }
 
-    /// The pictures of the middle of the slide, where the cards move
-    /// fastest, and the samples from just before the first of them: the
-    /// picture nearest the middle of the samples that show the springs
-    /// running, and the pictures within 25 ms of it, with its time. The
-    /// change's samples run on from the click until the app has settled, and
-    /// the pictures come as often as the capture of the window delivers
-    /// them. The check judges each picture against every sample it may show,
-    /// so all of the toggle's pictures take long.
-    private static func middle(of change: RecordedChange)
-        throws -> (RecordedChange, Double)
+    /// The picture nearest the middle of the samples of `change` that show
+    /// the slide's springs running, where the cards move fastest.
+    private static func middlePicture(of change: RecordedChange)
+        throws -> MotionRecording.Frame
     {
         let moving = change.samples.filter(\.motion)
         let slide = try #require(
@@ -178,40 +177,26 @@ struct LibrarySidePaneSpringTests {
             change.frames,
             "the test recorded the toggle without pictures"
         )
-        let nearest = try #require(
+        return try #require(
             pictures.filter { slide.contains($0.time) }
                 .min { abs($0.time - time) < abs($1.time - time) },
             "no picture of the slide"
         )
-        let frames = pictures.filter {
-            abs($0.time - nearest.time) < 0.025
-        }
-        let cut = (frames.first ?? nearest).time - 0.05
-        return (
-            RecordedChange(
-                input: change.input,
-                windowRoots: change.windowRoots,
-                before: change.before,
-                sampleBefore: change.samples.last { $0.time < cut },
-                frames: frames,
-                passes: change.passes,
-                samples: change.samples.filter { $0.time >= cut }
-            ),
-            nearest.time
-        )
     }
 
-    /// `sample` with the card `key` `distance` points right of its place.
+    /// `sample` with the card `key` `distance` points right of its place, as
+    /// if the display link had read it at `time`.
     private static func moving(
         _ key: String,
         in sample: MotionRecording.Sample,
-        by distance: CGFloat
+        by distance: CGFloat,
+        at time: Double
     ) -> MotionRecording.Sample {
         var slots = sample.slots
         slots[key] = slots[key]?.offsetBy(dx: distance, dy: 0)
         return MotionRecording.Sample(
             facts: MotionRecording.Facts(
-                time: sample.time,
+                time: time,
                 offset: sample.offset,
                 motion: sample.motion,
                 visible: sample.visible,
