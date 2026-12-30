@@ -4,8 +4,8 @@ description: Give a Linux or Windows runner the memory that a release's link-tim
 runs:
   using: composite
   steps:
-    # Link-time optimization of the whole Rust graph in one process needs more
-    # than the runner's 16 GB (bazel/release.bzl). macOS adds swap files itself.
+    # The last compile of the Linux app takes 14 GB of the runner's 16 GB and
+    # 4 GB of swap (bazel/release.bzl). macOS adds swap files itself.
     - name: Add 32 GB of swap
       if: runner.os == 'Linux'
       shell: bash
@@ -17,11 +17,9 @@ runs:
         free -h
 
     # The page file that Windows' settings name appears at the next start, so
-    # this calls the function that Windows itself makes page files with. It is
-    # larger than Linux's swap: Windows counts the memory that a program asks
-    # for, and Linux the memory that it has written to. bae's x64 build asks for
-    # more than 51 GB.
-    - name: Add a page file of 64 GB
+    # this calls the function that Windows itself makes page files with. The
+    # programs of a build ask for up to 24 GB, on a runner with 16 GB.
+    - name: Add a page file of 32 GB
       if: runner.os == 'Windows'
       shell: pwsh
       run: |
@@ -80,6 +78,6 @@ runs:
           }
         }
         '@
-        [PageFile]::Create($drive.DeviceID, 'release-pagefile.sys', 64GB)
+        [PageFile]::Create($drive.DeviceID, 'release-pagefile.sys', 32GB)
         $os = Get-CimInstance Win32_OperatingSystem
         "Windows can give programs $([math]::Round($os.TotalVirtualMemorySize / 1MB)) GB, of which $([math]::Round($os.TotalVisibleMemorySize / 1MB)) GB is memory."

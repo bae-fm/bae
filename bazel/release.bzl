@@ -9,18 +9,13 @@ Each setting, and why the release has it:
 
 - `--compilation_mode=opt`: rustc's opt-level 3, clang's -O2, Swift's -O with
   whole-module optimization, and no debug assertions in bae's own crates.
-- Fat LTO: rustc merges the Rust graph into one unit and optimizes it as a
-  whole, which inlines across crates and drops the code that no exported
-  function reaches. The Rust code is most of each app. The merged graph needs
-  more memory than GitHub's runners have, so the Android and Windows jobs add
-  swap (.github/actions/add-swap), and macOS adds its own.
-- Thin LTO for the Mac and Linux apps: rustc optimizes each crate apart and
-  inlines across them from summaries. With fat LTO, GitHub's Mac runner took more
-  than five hours to build bae, and it stopped baeium at its limit of six hours
-  for a job. On Linux, fat LTO of baeium took 14 GB of the runner's 16 GB and
-  23 GB of swap for more than an hour, and GitHub lost runners that ran it. Thin
-  LTO takes 14 GB and 4 GB of swap for 15 minutes, so the Linux job adds swap
-  too.
+- Thin LTO: rustc optimizes each crate apart, inlines across crates from
+  summaries of them, and drops the code that no exported function reaches. The
+  Rust code is most of each app. Fat LTO, which merges the crates into one unit,
+  makes a slightly smaller download and compiles for much longer. On GitHub's
+  runners, the last compile of the Linux app takes 14 GB of memory and 4 GB of
+  swap, and the programs of a Windows build together ask for up to 24 GB, so
+  those jobs add swap (.github/actions/add-swap).
 - One codegen unit: rustc splits no crate into parts that it optimizes apart.
 - No debug assertions in the third-party crates, which development turns on.
 - Line tables, and the debug info that clang and Swift write in this mode. The
@@ -70,12 +65,11 @@ RELEASE_OUTPUTS = RELEASE_INPUTS + [
     _LTO,
 ]
 
-def release_settings(settings, lto = "fat"):
+def release_settings(settings):
     """The release's compiler settings, from a development build's.
 
     Args:
         settings: a transition's settings, which hold RELEASE_INPUTS.
-        lto: the link-time optimization of the Rust code, `fat` or `thin`.
 
     Returns:
         A dict of RELEASE_OUTPUTS.
@@ -92,7 +86,7 @@ def release_settings(settings, lto = "fat"):
         "//command_line_option:apple_generate_dsym": True,
         "//command_line_option:compilation_mode": "opt",
         _CODEGEN_UNITS: 1,
-        _LTO: lto,
+        _LTO: "thin",
         _PER_CRATE_FLAGS: [
             flag
             for flag in settings[_PER_CRATE_FLAGS]
