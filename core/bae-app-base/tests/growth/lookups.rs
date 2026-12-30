@@ -98,7 +98,7 @@ pub(crate) async fn link(library: &import::Library, candidate: &FolderCandidate,
 }
 
 /// The MusicBrainz release that [`cover_to_fetch`]'s identification picks.
-const PICKED: &str = "mb-picked";
+pub(crate) const PICKED: &str = "mb-picked";
 
 /// The answer of an identification of `candidate` with a pick whose cover a
 /// catalog offers, reached on what `pictures` says of the folder's pictures.

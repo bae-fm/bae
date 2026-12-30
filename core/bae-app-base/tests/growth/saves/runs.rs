@@ -3,11 +3,12 @@
 
 use crate::lookups;
 use bae_catalogs::catalog::LookupCatalog;
+use bae_catalogs::records::LookupRef;
 use bae_identify::signals::{
     BarcodeSignal, ComputedDiscId, DiscIdSignal, SettledSignals, SourcedValue, TextLine,
     TextOrigin, TextSignal,
 };
-use bae_identify::{IdentifyState, TerminalVerdict};
+use bae_identify::{IdentifyState, RunLookups, TerminalVerdict};
 use bae_import::test_searches::typed_query;
 use bae_import::test_verdicts::found_release;
 use bae_import::{CandidateKey, IdentifyRunId};
@@ -95,7 +96,7 @@ fn described() -> TerminalVerdict {
     *found = bae_catalogs::search::MetadataResult {
         release_id: "mb-described".into(),
         barcodes: vec!["012345678905".into()],
-        links: vec![bae_catalogs::records::LookupRef::new(LookupCatalog::Discogs, "77").into()],
+        links: vec![LookupRef::new(LookupCatalog::Discogs, "77").into()],
         cover_art: Some(super::files::cover("https://covers.test/found")),
         album_links: bae_catalogs::album_links::AlbumLinks::Read(vec![master]),
         ..sample_match()
@@ -167,9 +168,10 @@ async fn decided_while_identified(library: &import::Library, artist: usize) {
     import::read_embedded_cover(&library.db, &library.candidate(folder), 1).await;
 }
 
-/// The cover of a folder's pick: the person asks to import the folder once the
-/// cover is fetched and takes that back, and the catalog has no picture at the
-/// cover's address. Then the covers still to fetch of a folder that is imported
+/// The cover of a folder's pick: the person identifies the folder again before
+/// the cover is fetched, then asks to import the folder once it is, which ends
+/// that run, and takes that back, and the catalog has no picture at the cover's
+/// address. Then the covers still to fetch of a folder that is imported
 /// without waiting and of one that the person skips.
 async fn covered(library: &import::Library) {
     let tables = library.tables();
@@ -178,6 +180,7 @@ async fn covered(library: &import::Library) {
     let candidate = library.candidate(folder);
     let cover = lookups::cover_to_fetch(library, &candidate).await;
     let (hash, key) = (cover.content_hash.as_str(), candidate.key());
+    library.write(library.identifying(folder, "queued")).await;
     assert!(tables.ask_import_after_pick_cover(hash, &key, false).await.unwrap().is_some());
     tables.forget_imports_asked_after_pick_covers(Some(hash)).await.unwrap();
     lookups::end_fetch(library, &cover, PickCoverFetched::Nothing).await;
@@ -194,15 +197,19 @@ async fn covered(library: &import::Library) {
 }
 
 /// A folder linked to a release and answered before its pictures are read,
-/// with a pick whose cover is still to fetch: the check against the pictures
-/// agrees. Then an answer whose cover's fetch ends before its check, which the
-/// person's skip ends.
+/// with a pick whose cover is still to fetch, then answered again by a run that
+/// reads no release: the check against the pictures agrees. Then an answer
+/// whose cover's fetch ends before its check, which the person's skip ends.
 async fn checked(library: &import::Library, artist: usize) {
     let tables = library.tables();
     let folder = "Checked";
     library.write(library.scan(folder)).await;
     let candidate = library.candidate(folder);
     lookups::link(library, &candidate, artist).await;
+    let picked = LookupRef::new(LookupCatalog::MusicBrainz, lookups::PICKED);
+    let asked = Box::new(RunLookups::that_read(vec![picked]));
+    let first = lookups::picked_answer(&candidate, AnswerPictures::Unread(asked));
+    assert!(tables.store_verdict(&first, &coven::UuidIds).await.unwrap());
     lookups::owe_check(library, &candidate).await;
     let hash = candidate.files.content_hash();
     let owed = tables.load_picture_check(&hash).await.unwrap().expect("a check is owed");
