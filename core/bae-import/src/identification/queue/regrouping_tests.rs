@@ -183,7 +183,7 @@ async fn a_decision_ends_the_identification(way: Way, decision: Decision, held: 
             let keys = keys.clone();
             let selection = fixture
                 .db
-                .read(move |sql| Ok(bae_import_list::selected_reads::selection(&sql, &keys)?))
+                .read(move |sql| bae_import_list::selected_reads::selection(&sql, &keys))
                 .await
                 .unwrap();
             let combine = SelectionOffer::new(CandidateAction::Combine, 2, true);
