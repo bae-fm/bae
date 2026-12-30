@@ -8939,11 +8939,17 @@ use the library." Going back leaves the library waiting and returns to the
 open library, to the Mac's library list, or on a phone with no library open,
 to onboarding.
 
-**Lost values.** When two devices edit one cell and one edit is replaced
-unseen, coven records a lost value
+**Lost values.** coven records a lost value when two devices edit one cell and
+the edit that replaces the other came from a device that had not received the
+other
 ([coven §8.2](https://github.com/bae-fm/coven/blob/main/spec/coven.md#82-lost-values)).
-bae shows none and dismisses none. coven keeps each one, and any file it names,
-until an app dismisses it, so nothing is gone while bae doesn't show them.
+coven also records one when a row's merged values fail its table's schema, such
+as a CHECK across two columns that two devices edited apart
+([coven §9.3](https://github.com/bae-fm/coven/blob/main/spec/coven.md#93-rows-that-fail-the-schema)).
+coven then takes the row out, so the row disappears from the library until a
+later write makes its values pass. bae shows no lost values and dismisses none.
+coven keeps each lost value, and any file it names, until the row comes back, a
+later write that had read the value replaces it, or an app dismisses it.
 
 **The keyring.** The library's encryption key lives in the system keyring. A
 keyring that is locked right now, by a locked session or a sleeping display,
@@ -13988,7 +13994,10 @@ a Mac, beside the Mac app. No release has that build. Its bundle ID is
 `fm.bae.desktop-gpui`, and the Mac app's is `fm.bae.desktop`. The two apps open
 the same libraries and read the same keychain items, and while one app has a
 library open, the other cannot open it. The build has no iCloud entitlement, so
-it does not sync a library kept in iCloud.
+it does not sync a library kept in iCloud. When the build opens such a library,
+the Sync page shows Sync failed: *iCloud refused bae’s request (…).* / *If
+retrying does not help, restart bae.*, with *Reconnect*, which fails the same
+way again.
 
 A developer can install an optimized dev build of the Android app on a phone.
 Its Rust is optimized and its Kotlin is the debug build's, with the counters of
