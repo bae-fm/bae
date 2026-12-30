@@ -8,6 +8,13 @@ if [[ -z "${BUILDS_SIMULATOR:-}" ]]; then
     exit 1
 fi
 
+# GitHub's check boots one simulator, with a new UDID in each run, and names it
+# `booted`, as simctl does. Bazel counts a test's environment among its inputs,
+# so a UDID there would run each test again.
+if [[ "$BUILDS_SIMULATOR" == booted ]]; then
+    BUILDS_SIMULATOR="$(xcrun simctl getenv booted SIMULATOR_UDID)"
+fi
+
 # Hosted tests and screenshots read the tree without a UI test driver.
 # UIKit needs the setting on this simulator before the host starts.
 if [[ "${BAE_SIMULATOR_ACCESSIBILITY:-}" == 1 ]]; then

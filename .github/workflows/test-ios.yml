@@ -31,7 +31,7 @@ env:
   # three cores and takes several times as long as the Macs that the tests'
   # limits were set on.
   SIMULATOR_FLAGS: >-
-    --local_test_jobs=1 --test_env=BUILDS_SIMULATOR --test_timeout=360,1800,3600,7200
+    --local_test_jobs=1 --test_env=BUILDS_SIMULATOR=booted --test_timeout=360,1800,3600,7200
 
 jobs:
   app:
