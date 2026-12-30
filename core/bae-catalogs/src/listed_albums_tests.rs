@@ -24,6 +24,27 @@ fn release(id: &str, status: &str, date: &str) -> serde_json::Value {
     serde_json::json!({ "id": id, "status": status, "date": date })
 }
 
+/// A listed album of Discogs is read from discogs.com whatever is switched on,
+/// so a read with no key says that Discogs needs one, also where the person
+/// switched Discogs off.
+#[tokio::test]
+async fn a_listed_discogs_album_read_without_a_key_needs_one() {
+    let fakes = FakeCatalogs::offline();
+    let off = crate::sources::AskedSources::new(Vec::new(), Vec::new());
+    let session = CatalogSession::with_sources(None, off, fakes.providers());
+    let class = CallClass::of_work(CallPriority::Background, fakes.providers().new_work());
+
+    for key in ["42".to_string(), "7".to_string()]
+        .into_iter()
+        .zip([ListedAlbumKey::DiscogsRelease, ListedAlbumKey::DiscogsMaster])
+        .map(|(id, listed)| listed(id))
+    {
+        let read = session.read_listed_album(&key, class).await;
+
+        assert!(matches!(read, Err(CatalogError::DiscogsNotConfigured)), "{key:?}: {read:?}");
+    }
+}
+
 /// The release group's earliest official release is read, before an earlier one that is not
 /// official and before one with no date.
 #[tokio::test]

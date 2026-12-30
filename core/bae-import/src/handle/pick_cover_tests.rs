@@ -767,21 +767,6 @@ async fn a_mirrored_release_with_no_front_of_its_own_takes_the_albums() {
     assert_eq!(cover_failure(&fixture, &dir).await, None);
 }
 
-/// discogs.com can have deleted a page that the mirror still has: its 404 says
-/// it lists no picture, which is no failure to retry.
-#[tokio::test(flavor = "multi_thread")]
-async fn a_page_discogs_com_no_longer_has_fails_no_fetch() {
-    let mirror = bae_util::test_host::FakeHost::start().await;
-    let (fixture, dir) = mirrored_matchable(&mirror, 404).await;
-    fixture.provider.reroute(DISCOGS_RELEASE, 404, "not found");
-
-    identify(&fixture, &dir).await;
-
-    assert_eq!(fixture.provider.count_containing(DISCOGS_RELEASE), 1);
-    assert_eq!(cover_failure(&fixture, &dir).await, None);
-    assert!(is_the_folders_own(&draft_cover(&fixture, &dir).await));
-}
-
 /// A failed request for a list of pictures, where no later cover gives one,
 /// fails the fetch and names Discogs; Retry goes through the covers again and
 /// asks for the list once more.

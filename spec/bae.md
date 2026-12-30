@@ -4954,9 +4954,7 @@ asks discogs.com for the pictures of each claimed Discogs release and master
 read from a mirror, when it opens. With discogs.com off, the picker offers the
 other pictures and shows no error. With it on and no working key, and no other
 picture to offer, the picker says that Discogs needs a key in Import settings.
-A release or master
-that discogs.com no longer has offers no picture. A request that fails another
-way is the picker's failure.
+A request that fails is the picker's failure.
 
 **The cover a pick fetches.** A person's pick and a run's pick try the same
 covers in order until one gives a picture, and that picture is the draft's
@@ -4969,8 +4967,8 @@ from a mirror lists no pictures, so it keeps its place too, and when the fetch
 comes to it, and not before, bae asks discogs.com for what it lists, also when
 discogs.com is the second source. A run's reads ask discogs.com for no
 picture. bae goes on to the next cover when there is no picture at an address,
-when discogs.com can't be asked or no longer has the release or master, and
-when its request for a list of pictures fails. A download that fails another way ends the fetch as failed, and so does
+when discogs.com can't be asked, and when its request for a list of pictures
+fails. A download that fails another way ends the fetch as failed, and so does
 a list's failed request when no later cover gave a picture; the failure names
 the catalog of the cover it failed at. A card's picture has one address and no
 second try: where the release's own cover is not stated, it shows the album's. The

@@ -454,6 +454,11 @@ impl CatalogSession {
         class: CallClass,
     ) -> Result<crate::source_release::SourceRelease, CatalogError> {
         let release = self.release_of_listed_album(key, class).await?;
+        // discogs.com is asked here whatever is switched on, so only the
+        // missing key keeps it from being asked.
+        if release.catalog() == LookupCatalog::Discogs && self.client.is_none() {
+            return Err(CatalogError::DiscogsNotConfigured);
+        }
         let read = self
             .official()
             .fetch_payloads(&release, ReadDepth::Complete, class)

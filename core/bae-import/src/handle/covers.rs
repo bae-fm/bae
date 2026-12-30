@@ -151,9 +151,6 @@ impl ImportServiceHandle {
                     debug!("no Discogs key, so the pictures of {page:?} are not asked of Discogs");
                     discogs_unasked = true;
                 }
-                // discogs.com has deleted or merged the page our mirror has:
-                // it lists no picture.
-                Err(error) if error.is_absent() => debug!("discogs.com has no page {page:?}"),
                 Err(error) => return Err(error.into()),
             }
         }
