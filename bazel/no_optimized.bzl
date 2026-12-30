@@ -1,4 +1,4 @@
-"""Fails `--config=check` on a target that depends on one built optimized.
+"""Fails `--config=lints` on a target that depends on one built optimized.
 
 CI's run on main is `bazel test --config=check //...`. A target there that
 depends on an optimized app, directly or through a transition, makes each run
@@ -13,7 +13,7 @@ def _no_optimized_impl(target, ctx):
         ctx.var["COMPILATION_MODE"] == "opt" and
         "-exec" not in ctx.bin_dir.path):
         fail(
-            "%s is built optimized under --config=check. Tag the target that " % target.label +
+            "%s is built optimized under --config=lints. Tag the target that " % target.label +
             "depends on the optimized build `manual`.",
         )
     return []

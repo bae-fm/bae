@@ -129,12 +129,13 @@ common --repo_env=RULES_PYTHON_PYCACHE_DIR=/dev/null
 # and cargo's own git library then logs in only through an ssh agent.
 common --repo_env=CARGO_NET_GIT_FETCH_WITH_CLI=true
 
-# bae's checks: clippy with coven's typed lints and rustfmt over every Rust
-# target built, the tests tagged `check` (the structural checkers and lints of
-# scripts/BUILD.bazel and tools/lint), and no dependency on an optimized build
-# (bazel/no_optimized.bzl). `bazel run //:format` formats. This
-# config only adds lints and filters the tests: it changes no compile's flags or
-# environment, so a check shares its compiles with the tests and app builds.
+# bae's checks. `--config=lints` adds clippy with coven's typed lints and
+# rustfmt over every Rust target built, and refuses a dependency on an optimized
+# build (bazel/no_optimized.bzl). `--config=check` adds the same, and of the
+# tests it runs those tagged `check` (the structural checkers and lints of
+# scripts/BUILD.bazel and tools/lint). `bazel run //:format` formats. Neither
+# config changes a compile's flags or environment, so a check shares its
+# compiles with the tests and app builds.
 # What the typed lints need of a crate's compile is in bazel/member_rustc.bzl.
 # The lints' settings apply to every command, not only to the checks: only the
 # lint aspects read them, and a setting that differs from the last command's
@@ -143,11 +144,12 @@ build --@coven//tools/typed-lints:manifests=//bazel/srcs:typed_lints
 build --@rules_rust//rust/settings:rustfmt.toml=//:rustfmt.toml
 build --@rules_rust//rust/settings:clippy.toml=//:clippy.toml
 build --@rules_rust//rust/settings:clippy_flags=-Dwarnings
-build:check --aspects=@coven//tools/typed-lints:aspect.bzl%typed_lints_aspect
-build:check --output_groups=+clippy_checks
-build:check --aspects=@rules_rust//rust:defs.bzl%rustfmt_aspect
-build:check --output_groups=+rustfmt_checks
-build:check --aspects=//bazel:no_optimized.bzl%no_optimized_aspect
+build:lints --aspects=@coven//tools/typed-lints:aspect.bzl%typed_lints_aspect
+build:lints --output_groups=+clippy_checks
+build:lints --aspects=@rules_rust//rust:defs.bzl%rustfmt_aspect
+build:lints --output_groups=+rustfmt_checks
+build:lints --aspects=//bazel:no_optimized.bzl%no_optimized_aspect
+build:check --config=lints
 test:check --test_tag_filters=check
 
 # Java 17, the Android app's bae.javaVersion (apps/bae-android/gradle.properties),
