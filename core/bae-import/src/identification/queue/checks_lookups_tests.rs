@@ -85,6 +85,15 @@ fn search_finding(releases: &[(&str, serde_json::Value)]) -> String {
     serde_json::json!({ "releases": releases }).to_string()
 }
 
+/// Tag the two tracks of `dir` with an ISRC each.
+fn tag_isrcs(fixture: &Fixture, dir: &Path) {
+    for (name, isrc) in FLAC_FIXTURES.iter().zip(["USXXX2500001", "USXXX2500002"]) {
+        let mut tag = lofty::ogg::tag::VorbisComments::default();
+        tag.push("ISRC".to_string(), isrc.to_string());
+        crate::test_fixtures::save_tag(&fixture.temp, dir.join(name), &tag);
+    }
+}
+
 /// A Disc ID, ISRCs and a cue sheet's barcode are asked once: the check asks
 /// the catalogs for the picture's barcode alone.
 async fn the_first_answer_s_lookups_are_not_sent_again(reopened: bool) {
@@ -92,11 +101,7 @@ async fn the_first_answer_s_lookups_are_not_sent_again(reopened: bool) {
     fixture.use_discogs().await;
     let dir = fixture.disc_id_candidate("Held Album");
     fixture.temp.write(dir.join("cover.jpg"), crate::test_fixtures::image_named("Held Album"));
-    for (name, isrc) in FLAC_FIXTURES.iter().zip(["USXXX2500001", "USXXX2500002"]) {
-        let mut tag = lofty::ogg::tag::VorbisComments::default();
-        tag.push("ISRC".to_string(), isrc.to_string());
-        crate::test_fixtures::save_tag(&fixture.temp, dir.join(name), &tag);
-    }
+    tag_isrcs(&fixture, &dir);
     let sheet: String = FLAC_FIXTURES
         .iter()
         .zip(1..)
@@ -303,6 +308,46 @@ async fn a_read_that_failed_for_the_title_search_is_asked_for_a_barcode_s_releas
     assert_eq!(containing(&sent, "/release/mb-title?"), 1, "{sent:?}");
     assert_eq!(title_searches(&sent), (0, 0), "{sent:?}");
     assert_eq!(picked(&fixture, &dir).await.as_deref(), Some("mb-title"));
+}
+
+/// The ISRCs find a MusicBrainz release, and the title search the Discogs
+/// release that shares its row, which fails to read. Only the title search led
+/// to the Discogs release, so the check that the picture's barcode finds both
+/// in reads it again.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_title_search_s_failed_read_goes_also_in_the_row_of_an_isrc_release() {
+    let fixture = Fixture::new("check-isrc-row").await;
+    fixture.use_discogs().await;
+    let dir = fixture.pictured_candidate("Held Album");
+    tag_isrcs(&fixture, &dir);
+    let recordings = serde_json::json!({ "count": 1, "recordings": [{
+        "isrcs": ["USXXX2500001"],
+        "artist-credit": [{ "name": "Artist" }],
+        "releases": [{ "id": "mb-isrc", "title": "Album", "date": "1996", "barcode": CODE,
+            "release-group": { "id": "rg-title" } }],
+    }] });
+    fixture.provider.route("/ws/2/recording", 200, recordings.to_string());
+    let found = mb_barcode_search_json_placed(&[("mb-isrc", "rg-title", CODE, "")]);
+    fixture.provider.route(&musicbrainz_barcode(CODE), 200, found);
+    fixture.provider.route("/release?", 200, NOTHING);
+    let fields = serde_json::json!({ "date": "1996", "barcode": CODE });
+    let release = release_with(&fixture, &dir, "mb-isrc", fields);
+    fixture.provider.route("/release/mb-isrc?", 200, release);
+    fixture.provider.route("/release-group/rg-title?", 200, r#"{"id":"rg-title"}"#);
+    fixture.provider.route("/database/search", 200, discogs_search_json("70000101", CODE));
+    fixture.provider.route("/releases/70000101", 500, "");
+    fixture.scan(1).await;
+    first_answer(&fixture, &dir).await;
+    assert_eq!(picked(&fixture, &dir).await, None);
+
+    let mut discogs: serde_json::Value =
+        serde_json::from_str(&two_track_discogs_release("70000101")).unwrap();
+    discogs["identifiers"] = serde_json::json!([{ "type": "Barcode", "value": CODE }]);
+    fixture.provider.reroute("/releases/70000101", 200, discogs.to_string());
+    let sent = run_check(&fixture, &[CODE], &[]).await;
+
+    assert_eq!(containing(&sent, "/releases/70000101"), 1, "{sent:?}");
+    assert!(fixture.stored_for(&dir).await.unwrap().release_link.is_some(), "{sent:?}");
 }
 
 /// The title search finds a MusicBrainz release and the Discogs release it

@@ -24,6 +24,7 @@ use bae_types::barcode::same_product;
 use bae_types::pressing::ReleaseLabel;
 use bae_types::text_match::squash;
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 
 /// A run's lookups with their answers, the releases it read, and what it asked
 /// them of and by.
@@ -73,80 +74,101 @@ enum TitleFailure {
     Number { source: LookupCatalog, number: String },
 }
 
+/// The releases that something else than the title search led to.
+struct Led<'a>(Vec<&'a MetadataResult>);
+
+impl Led<'_> {
+    /// Whether one of them names `release` as the same release elsewhere.
+    fn links(&self, release: &LookupRef) -> bool {
+        let links = self.0.iter().flat_map(|record| &record.links);
+        links.filter_map(MetadataRef::lookup).any(|link| link == *release)
+    }
+
+    /// Whether one of them prints the catalog number `number`.
+    fn prints(&self, number: &str) -> bool {
+        let number = squash(number);
+        self.0
+            .iter()
+            .flat_map(|record| &record.labels)
+            .filter_map(ReleaseLabel::catalog_number)
+            .any(|printed| squash(printed) == number)
+    }
+
+    /// Whether one of them states what `key` asks by.
+    fn states(&self, key: &PressingKey) -> bool {
+        match key {
+            PressingKey::Link { release } => self.links(release),
+            PressingKey::Barcode { barcode } => self
+                .0
+                .iter()
+                .flat_map(|record| &record.barcodes)
+                .any(|stated| same_product(stated, barcode)),
+            PressingKey::CatalogNumber { number, .. } => self.prints(number),
+        }
+    }
+}
+
 /// The failures of a run with a title search that only the releases that
 /// search found led to. The run searched by title because the identifiers
-/// found nothing, so what else led to a release is the audio's codes: a row
-/// with a release they found. A row's barcode search is the barcode's own,
-/// which stays whatever led to it, and so do the searches of the numbers the
-/// person picked.
+/// found nothing, so what else leads to a release is the audio's codes and the
+/// numbers the person picked: they lead to what they found, and to what a
+/// lookup returned that such a release led to, not to a release that only
+/// shares a row with one. A row's barcode search is the barcode's own, whose
+/// failure stays whatever led to it.
 fn title_failures(
     context: &SignalsContext,
     isrc: &IsrcProgress,
     catalog: &CatalogProgress,
 ) -> Vec<TitleFailure> {
     let findings = combined(context);
-    let by_codes = isrc.results();
-    let listed = [
-        (&findings.matches, &findings.pressings),
-        (&findings.narrowed_out.matches, &findings.narrowed_out.pressings),
-    ];
-    // The records of the rows the audio's codes found a record of.
-    let led: Vec<&MetadataResult> = listed
+    let pooled: Vec<&MetadataResult> =
+        findings.matches.iter().chain(&findings.narrowed_out.matches).collect();
+    let picked =
+        |number: &str| context.catalog.chosen.iter().any(|chosen| squash(chosen) == squash(number));
+    let of_picked = catalog.lookups().iter().filter(|lookup| picked(&lookup.value));
+    let mut found: HashSet<LookupRef> = isrc
+        .results()
         .iter()
-        .flat_map(|(records, rows)| {
-            let coded: Vec<u32> = records
-                .iter()
-                .zip(rows.iter())
-                .filter(|(record, _)| {
-                    by_codes.iter().any(|coded| coded.release() == record.release())
-                })
-                .map(|(_, row)| *row)
-                .collect();
-            records
-                .iter()
-                .zip(rows.iter())
-                .filter(move |(_, row)| coded.contains(row))
-                .map(|(record, _)| record)
-        })
+        .map(MetadataResult::release)
+        .chain(of_picked.flat_map(CatalogLookup::results).map(|result| result.release()))
         .collect();
-    let is_led = |release: &LookupRef| led.iter().any(|record| record.release() == *release);
-    let is_linked = |release: &LookupRef| {
-        let links = led.iter().flat_map(|record| &record.links);
-        links.filter_map(MetadataRef::lookup).any(|link| link == *release)
-    };
-    let prints = |number: &str| {
-        let number = squash(number);
-        led.iter()
-            .flat_map(|record| &record.labels)
-            .filter_map(ReleaseLabel::catalog_number)
-            .any(|printed| squash(printed) == number)
+    let led = loop {
+        let led = Led(pooled
+            .iter()
+            .copied()
+            .filter(|record| found.contains(&record.release()))
+            .collect());
+        let before = found.len();
+        for lookup in context.pressings.iter().filter(|lookup| led.states(&lookup.key)) {
+            if let PressingState::Answered(PressingAnswer::Releases(releases)) = &lookup.state {
+                found.extend(releases.iter().map(MetadataResult::release));
+            }
+        }
+        let of_printed = catalog.lookups().iter().filter(|lookup| led.prints(&lookup.value));
+        found.extend(of_printed.flat_map(CatalogLookup::results).map(|result| result.release()));
+        if found.len() == before {
+            break led;
+        }
     };
 
     let reads = context.documents.read().iter().filter_map(|reading| {
-        let failed = reading.document.is_err() && !is_led(&reading.release);
+        let failed = reading.document.is_err() && !found.contains(&reading.release);
         failed.then(|| TitleFailure::Read(reading.release.clone()))
     });
     let full_reads = context.full_reads.iter().filter_map(|read| {
-        let failed = matches!(read.state, FullReadState::Failed(_)) && !is_led(&read.release);
+        let failed =
+            matches!(read.state, FullReadState::Failed(_)) && !found.contains(&read.release);
         failed.then(|| TitleFailure::ReadInFull(read.release.clone()))
     });
     let pressings = context.pressings.iter().filter_map(|lookup| {
-        let led_elsewhere = match &lookup.key {
-            PressingKey::Link { release } => is_linked(release),
-            PressingKey::Barcode { .. } => true,
-            PressingKey::CatalogNumber { number, .. } => prints(number),
-        };
-        let failed = matches!(lookup.state, PressingState::Failed(_)) && !led_elsewhere;
+        let stays = matches!(lookup.key, PressingKey::Barcode { .. }) || led.states(&lookup.key);
+        let failed = matches!(lookup.state, PressingState::Failed(_)) && !stays;
         failed.then(|| TitleFailure::Pressing { source: lookup.source, key: lookup.key.clone() })
     });
     let numbers = catalog
         .lookups()
         .iter()
-        .filter(|lookup| {
-            let picked = context.catalog.chosen.iter();
-            !picked.map(|chosen| squash(chosen)).any(|chosen| chosen == squash(&lookup.value))
-                && !prints(&lookup.value)
-        })
+        .filter(|lookup| !picked(&lookup.value) && !led.prints(&lookup.value))
         .flat_map(|lookup| {
             lookup.searches.iter().flat_map(|search| &search.providers).filter_map(|provider| {
                 matches!(provider.state, LookupState::Failed { .. }).then(|| TitleFailure::Number {
