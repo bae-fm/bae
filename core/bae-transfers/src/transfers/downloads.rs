@@ -45,7 +45,7 @@ impl Transfers {
     pub async fn settle_download_worker_for_test(&self) {
         tokio::time::timeout(bae_util::test_channels::HANG_GUARD, self.downloads.settled())
             .await
-            .expect("the download worker parks on the paused queue");
+            .expect("the download worker finds nothing to start and parks");
     }
 
     /// The queue entry a test's direct pin of `release_id` ends in its write:

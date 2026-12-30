@@ -5,11 +5,12 @@ use crate::test_live_reads::{inspecting, inspector_until as shown_until};
 use bae_app_base::test_libraries::{
     all_files_kept, connect_storage, insert_local_release_with_files, storage_library, TestLibrary,
 };
-use bae_bridge_shared::live_reads::LiveDetail;
+use bae_bridge_shared::live_reads::{DetailSnapshot, LiveDetail};
 use bae_bridge_transfers::{
     BridgeDownloadKind, BridgeFileDownload, BridgeStorageInspector, BridgeStorageInspectorRequest,
     BridgeStorageInspectorTransfer,
 };
+use bae_store::live_query::LiveQueryError;
 use bae_transfers::tables::worker_moves;
 use bae_transfers::DownloadRequest;
 use bae_util::test_files::TestFolder;
@@ -50,33 +51,88 @@ fn inspector_of(
     inspector
 }
 
+/// Check a value the inspector read of a pinning release: one that shows the
+/// release out of the queue is of a release whose files are each kept.
+async fn check_pinning_value(
+    library: &TestLibrary,
+    release_id: &str,
+    round: usize,
+    snapshot: DetailSnapshot<BridgeStorageInspector, BridgeStorageInspectorRequest>,
+) {
+    let value = snapshot.value.expect("the inspector shows the release");
+    if value.transfers.is_empty() {
+        assert!(
+            all_files_kept(library.manager(), release_id).await,
+            "round {round}: out of the download queue with a file not kept: {value:?}"
+        );
+    }
+}
+
 /// Each value the inspector reads of a pinning release is one the library
 /// held: the release still in the download queue, or out of it with every
-/// file kept, never out of it with a file not yet kept. The download worker
-/// keeps the files and then takes the release out of the queue, one write
-/// after the other, so each pin passes through both.
+/// file kept, never out of it with a file not yet kept. One write pins the
+/// release's files and ends its queue entry. A pin split into two commits, the
+/// entry's end first, would show the fault to a read that lands between them.
 ///
-/// Each round is a real pin and unpin of the release, one more chance for the
-/// inspector's read to land between the two writes, so the rounds are the
-/// test and the time is theirs and the store's.
+/// Each round is a real pin and unpin of the release, and each varies where a
+/// read lands around the pin's commit. In the first round the inspector reads
+/// only once the pin has ended, when it has nothing new to send.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_inspector_never_reads_a_pin_out_of_the_queue_before_its_files_are_kept() {
     let (library, release_id, _folder) = library_with_uploaded_release().await;
     let inspector = inspector_of(&library, &release_id);
+    // Pulled as a screen's read, so that the store can say when the inspector
+    // has delivered each commit so far.
+    inspector.delivery().hand_to_app_as("StorageInspectorSubscription");
+    let changes = library.store().undelivered_changes();
     let transfers = library.transfers();
 
     // The release as it stands before any pin: unpinned, out of the queue.
     shown_until(&inspector, |value| value.files.iter().all(|file| file.download.is_none())).await;
-    for round in 0..20 {
+    for round in 0..=20 {
         transfers.enqueue_pins(vec![release_id.clone()]).await.unwrap();
-        // The read sends only what changes, so every value after the pin is
-        // queued holds the rule; a download can finish before a value shows
-        // the release in the queue, so none has to.
-        let value = shown_until(&inspector, |value| value.transfers.is_empty()).await;
+        let ended = transfers.settle_download_worker_for_test();
+        if round == 0 {
+            ended.await;
+        } else {
+            // Not `save_while_pulling`, which drops the pull under way when
+            // its wait ends: a check runs here to its end, the check of the
+            // value read as the pin ends too.
+            let mut ended = std::pin::pin!(ended);
+            loop {
+                tokio::select! {
+                    () = &mut ended => break,
+                    snapshot = inspector.next() => {
+                        let snapshot = snapshot.expect("the inspector reads");
+                        check_pinning_value(&library, &release_id, round, snapshot).await;
+                    }
+                }
+            }
+        }
+        // The worker found nothing more to start, which is also so after a
+        // failed pin and while it holds an entry back.
+        let queue = transfers.download_snapshot().await.unwrap();
+        assert!(
+            queue.rows.is_empty(),
+            "round {round}: the pin left its release in the download queue: {:?}",
+            queue.rows
+        );
         assert!(
             all_files_kept(library.manager(), &release_id).await,
-            "round {round}: out of the download queue with a file not kept: {value:?}"
+            "round {round}: the pin ended with a file not kept"
         );
+
+        // A value may still be unread: read it before the unpin, so that it
+        // isn't checked against the next round's files. An equal result sends
+        // no value, so wait for the delivery and not for a value.
+        let mut delivered = changes.delivered("the pin");
+        changes
+            .save_while_pulling(delivered.wait(), || async {
+                let snapshot = inspector.next().await?;
+                check_pinning_value(&library, &release_id, round, snapshot).await;
+                Ok::<(), LiveQueryError>(())
+            })
+            .await;
 
         // Out of the queue the inspector shows no pin whether this device
         // keeps the files or not, so the unpin changes nothing it sends.
