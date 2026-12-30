@@ -4181,7 +4181,8 @@ artist stated twice in the same role on a work, a track or a release is one.
 A Discogs track's own credits name each artist once, also where a collapsed
 index or heading reads several rows as the track: two credits are one when they
 carry one Discogs id, or when their folded names match and their ids don't
-contradict each other, and the one credit keeps the id either states.
+contradict each other, and the one credit keeps the id either states. A name
+with no letters or digits matches only the same name written the same way.
 A Discogs credit's role string is read role by role: it splits at the commas
 outside brackets, each part is a credit, and a bracket qualifies its role.
 Every role is kept.

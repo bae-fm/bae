@@ -484,27 +484,48 @@ fn credits_with_no_id_show_each_name_once() {
     assert_eq!(credited(&values), [each_once.clone(), each_once]);
 }
 
-/// A credit with no id and one with an id that have one folded name are one
-/// artist, which keeps the id, whichever the rows state first. Two ids are two
-/// artists, whatever their names.
+/// Collapses a heading whose first sub-track credits `first` and whose second
+/// credits `second`, and checks that the track credits one artist: the first's
+/// name, with the id `7`.
+fn assert_one_artist_of_id_7(first: DiscogsArtist, second: DiscogsArtist) {
+    let release = make_release(vec![
+        make_heading("Suite"),
+        make_credited_track("B1i", std::slice::from_ref(&first)),
+        make_credited_track("B1ii", std::slice::from_ref(&second)),
+    ]);
+
+    let values = map_for_audio(&release, &[1]).unwrap();
+
+    assert_eq!(credited(&values), [[(first.name, Some("7".to_string()))]]);
+}
+
 #[test]
-fn a_credit_with_no_id_joins_the_one_of_its_name_that_has_an_id() {
-    let bare = track_credit("sub ártist", None);
-    let identified = track_credit("Sub Artist", Some("7"));
-    for [first, second] in [[&bare, &identified], [&identified, &bare]] {
-        let release = make_release(vec![
-            make_heading("Suite"),
-            make_credited_track("B1i", std::slice::from_ref(first)),
-            make_credited_track("B1ii", std::slice::from_ref(second)),
-        ]);
+fn a_later_credit_with_an_id_gives_it_to_the_one_of_its_name_with_none() {
+    assert_one_artist_of_id_7(
+        track_credit("sub ártist", None),
+        track_credit("Sub Artist", Some("7")),
+    );
+}
 
-        let values = map_for_audio(&release, &[1]).unwrap();
+#[test]
+fn a_later_credit_with_no_id_joins_the_one_of_its_name_with_an_id() {
+    assert_one_artist_of_id_7(
+        track_credit("Sub Artist", Some("7")),
+        track_credit("sub ártist", None),
+    );
+}
 
-        assert_eq!(credited(&values), [[(first.name.clone(), Some("7".to_string()))]]);
-    }
+#[test]
+fn two_ids_of_one_name_are_two_artists() {
+    let release = make_release(vec![make_credited_track(
+        "1",
+        &[
+            track_credit("Sub Artist", Some("7")),
+            track_credit("Sub Artist", Some("8")),
+            track_credit("Sub Artist", None),
+        ],
+    )]);
 
-    let other = track_credit("Sub Artist", Some("8"));
-    let release = make_release(vec![make_credited_track("1", &[identified, other, bare])]);
     assert_eq!(
         credited(&map(&release).unwrap()),
         [[
