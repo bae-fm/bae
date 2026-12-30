@@ -4,6 +4,7 @@ use std::{collections::HashMap, rc::Rc, sync::Arc};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
+    bridge_words::LocalizedFailure,
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeCanCreatePlaylist, BridgeCountLabel, BridgeCreditLine, BridgeCreditedName,
     BridgeDurationClock, BridgeDurationUnits, BridgeError, BridgeErrorCategory, BridgeListedTrack,
@@ -571,6 +572,28 @@ async fn a_failed_create_stays_in_the_sheet(_cx: &mut TestAppContext) {
     assert!(stage.shows("sheet"), "{:?}", stage.words());
     assert!(stage.words().iter().any(|words| words == "Details"), "{:?}", stage.words());
     assert_eq!(stage.open_playlist(), None);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_failed_create_after_cancel_shows_an_alert(_cx: &mut TestAppContext) {
+    let mut stage = Stage::list().await;
+    let line = stage.window.app.host.line.clone();
+    stage.click(WorkBudget::discrete("New playlist…"), "new-playlist");
+    stage.type_words("Evening");
+    line.hold("create_of_picked");
+    line.refuse_next("create_of_picked", busy());
+    stage.confirm(playlist_command("Create"));
+    stage.click(WorkBudget::discrete("Cancel"), "playlist-sheet-cancel");
+    stage.click(WorkBudget::discrete("New playlist…"), "new-playlist");
+    assert!(stage.shown_error().is_none(), "the create has not failed yet");
+    line.release("create_of_picked");
+    stage.settle();
+    assert!(stage.shows("sheet"), "{:?}", stage.words());
+    assert!(stage.words().iter().all(|words| words != "Details"), "{:?}", stage.words());
+    stage.click(WorkBudget::discrete("Cancel"), "playlist-sheet-cancel");
+    let line = busy().localized_line(&english()).expect("a refusal has a line");
+    assert_eq!(stage.shown_error(), Some(line), "{:?}", stage.words());
     stage.finish();
 }
 

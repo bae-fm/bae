@@ -1,7 +1,5 @@
 //! A playlist's page while its playlist is deleted, from the page or elsewhere.
 
-use bae_gpui_bae_kit::bridge_words::LocalizedFailure;
-
 use super::*;
 
 /// The page of the person's own playlist, with the alert that asks before its delete.

@@ -2655,6 +2655,12 @@ reason = "The Mac app takes an exception's text out of a crash's event before th
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/CancellableTaskSlotTests.swift::replacedRunDropsError",
+]
+reason = "GPUI drops a replaced run's task, so its work ends with no value and no error, as `replaced_run_drops_value` checks. A Mac task runs on after it is cancelled, and its work can still throw."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/DirectionNeutralSymbolsTests.swift::noFixedDirectionChevrons",
 ]
 reason = "This reads the Swift apps' sources for SF Symbols names, and //scripts:no_fixed_direction_chevrons reads the GPUI app's for its chevron files."

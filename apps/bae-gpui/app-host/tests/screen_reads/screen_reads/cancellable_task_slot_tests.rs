@@ -31,7 +31,7 @@ fn replace(
 }
 
 #[gpui::test]
-fn replace_supersedes_in_flight(cx: &mut TestAppContext) {
+fn replaced_run_drops_value(cx: &mut TestAppContext) {
     let state = cx.new(|_| State::default());
     let count = UnansweredCount::default();
     let stale = replace(cx, &state, &count);
@@ -46,7 +46,7 @@ fn replace_supersedes_in_flight(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn envelope_delivers_value(cx: &mut TestAppContext) {
+fn delivers_value(cx: &mut TestAppContext) {
     let state = cx.new(|_| State::default());
     let count = UnansweredCount::default();
     let complete = replace(cx, &state, &count);
@@ -58,7 +58,7 @@ fn envelope_delivers_value(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn envelope_routes_error(cx: &mut TestAppContext) {
+fn routes_error(cx: &mut TestAppContext) {
     let state = cx.new(|_| State::default());
     let count = UnansweredCount::default();
     let complete = replace(cx, &state, &count);
