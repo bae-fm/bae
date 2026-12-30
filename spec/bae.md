@@ -2262,8 +2262,11 @@ writes the credit, so nothing landing in between can make it wrong:
 A credit that names an artist by its id fills in that artist's missing ids and
 sort name.
 
-Discogs answers id 0 for a credit with no artist page. 0 is no id, so the
-credit goes by its name (rule 2).
+Discogs answers id 0 for a credit with no artist page. 0 is no id, so rule 2
+decides such a credit: it keeps its name and is a new artist in each write,
+and the credits of one write with one folded name are one artist. Two releases
+that credit one name with id 0 give two artists of that name, which the person
+can merge.
 
 For each credit of a draft, the import pane and release editor show what
 these rules decide. A closed artist field names its artists as one line and
@@ -4178,11 +4181,12 @@ and attributes state (Appendix H), printing the name the relation credits as
 one of the artist's other names (§2.3); a relation naming several instruments
 is one credit per instrument. One artist in two roles is two credits, and an
 artist stated twice in the same role on a work, a track or a release is one.
-A Discogs track's own credits name each artist once, also where a collapsed
-index or heading reads several rows as the track: two credits are one when they
-carry one Discogs id, or when their folded names match and their ids don't
-contradict each other, and the one credit keeps the id either states. A name
-with no letters or digits matches only the same name written the same way.
+The artists a Discogs track is credited to are each named once, also where a
+collapsed index or heading reads several rows as the track: two such credits
+are one when they carry one Discogs id, or when their folded names match and
+their ids don't contradict each other, and the one credit keeps the id either
+states. A name with no letters or digits matches only the same name written
+the same way.
 A Discogs credit's role string is read role by role: it splits at the commas
 outside brackets, each part is a credit, and a bracket qualifies its role.
 Every role is kept.
