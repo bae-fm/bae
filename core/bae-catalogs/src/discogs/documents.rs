@@ -16,7 +16,8 @@ use tracing::warn;
 
 #[derive(Debug, Deserialize, Clone)]
 struct ArtistCredit {
-    id: u64,
+    #[serde(deserialize_with = "optional_id")]
+    id: Option<u64>,
     #[serde(deserialize_with = "name_without_suffix")]
     name: String,
     // Discogs prints "" for neither; the mapper reads an empty one as none.
@@ -28,12 +29,18 @@ struct ArtistCredit {
 
 impl ArtistCredit {
     fn into_model(self) -> DiscogsArtist {
-        DiscogsArtist { id: self.id.to_string(), name: self.name, anv: self.anv, join: self.join }
+        DiscogsArtist {
+            id: self.id.map(|id| id.to_string()),
+            name: self.name,
+            anv: self.anv,
+            join: self.join,
+        }
     }
 }
 
 #[derive(Debug, Deserialize, Clone)]
 struct ExtraArtistCredit {
+    #[serde(default, deserialize_with = "optional_id")]
     id: Option<u64>,
     #[serde(deserialize_with = "name_without_suffix")]
     name: String,
@@ -57,7 +64,7 @@ struct ReleaseResponse {
     artists: Option<Vec<ArtistCredit>>,
     extraartists: Option<Vec<ExtraArtistCredit>>,
     tracklist: Option<Vec<TrackResponse>>,
-    #[serde(default, deserialize_with = "optional_master_id")]
+    #[serde(default, deserialize_with = "optional_id")]
     master_id: Option<u64>,
     identifiers: Option<Vec<Identifier>>,
     companies: Option<Vec<Company>>,
@@ -79,8 +86,10 @@ struct Identifier {
     value: Option<String>,
 }
 
-/// Discogs uses zero when a release has no master record.
-pub(crate) fn optional_master_id<'de, D>(deserializer: D) -> Result<Option<u64>, D::Error>
+/// An id that names another of Discogs' records. Discogs answers zero where
+/// there is none: a release's master, a master's main release, a label, or the
+/// page of a credited or related artist.
+pub(crate) fn optional_id<'de, D>(deserializer: D) -> Result<Option<u64>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
@@ -95,6 +104,7 @@ struct MasterResponse {
     year: Option<u32>,
     artists: Option<Vec<ArtistCredit>>,
     images: Option<Vec<Image>>,
+    #[serde(default, deserialize_with = "optional_id")]
     main_release: Option<u64>,
 }
 #[derive(Debug, Deserialize)]
@@ -145,7 +155,7 @@ struct TrackResponse {
 #[derive(Debug, Deserialize)]
 struct LabelResponse {
     /// Discogs' id for the label.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "optional_id")]
     id: Option<u64>,
     #[serde(default, deserialize_with = "crate::serde_helpers::empty_string_as_none")]
     name: Option<String>,

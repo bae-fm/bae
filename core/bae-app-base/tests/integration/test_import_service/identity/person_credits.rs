@@ -18,7 +18,15 @@ fn discogs_album_folder(
     dir_name: &str,
     title: &str,
 ) -> (std::path::PathBuf, bae_import::test_imports::DraftSource) {
-    let release = discogs_release(title, &["Track One"]);
+    picked_album_folder(f, dir_name, discogs_release(title, &["Track One"]))
+}
+
+/// A folder whose release is picked from `release`, seeded as Discogs' answer.
+fn picked_album_folder(
+    f: &ImportFixture,
+    dir_name: &str,
+    release: DiscogsRelease,
+) -> (std::path::PathBuf, bae_import::test_imports::DraftSource) {
     let release_key = f.fakes.seed_discogs_test_release(release);
     let dir = f.temp.path().join(dir_name);
     f.temp.create_folder(&dir);
@@ -376,4 +384,54 @@ async fn a_discogs_credit_imports_with_its_printed_name_and_join() {
     assert_eq!(bae_records::credits::library_line(&credits).plain_text(), "A Variation & Artist B");
     assert_eq!(credits[0].artist.name, "Artist A");
     assert_eq!(credits[0].printed(), "A Variation");
+}
+
+/// Imports two releases, each crediting its own name with no Discogs id as
+/// `credit` states it, and checks that the library has an artist for each.
+async fn assert_two_names_with_no_id_make_two_artists(credit: fn(&mut DiscogsRelease, &str)) {
+    bae_util::test_logs::install();
+    let f = ImportFixture::new().await;
+    let names = ["First Name", "Second Name"];
+    for (dir_name, name) in ["album-one", "album-two"].into_iter().zip(names) {
+        let mut release = discogs_release(name, &["Track One"]);
+        credit(&mut release, name);
+        let (dir, source) = picked_album_folder(&f, dir_name, release);
+        import_and_wait(&f, dir, source).await;
+    }
+
+    let mut made = Vec::new();
+    for name in names {
+        let artists = f.library.records().people_going_by(name).await.unwrap();
+        assert_eq!(artists.len(), 1, "an artist named {name}, got {artists:?}");
+        made.extend(artists);
+    }
+    assert_ne!(made[0].id, made[1].id, "one artist goes by both names: {made:?}");
+    assert!(made.iter().all(|artist| artist.discogs_artist_id.is_none()), "{made:?}");
+}
+
+#[tokio::test]
+async fn two_main_credits_with_no_discogs_id_make_an_artist_each() {
+    assert_two_names_with_no_id_make_two_artists(|release, name| {
+        release.artists = vec![bae_catalogs::discogs::DiscogsArtist {
+            id: None,
+            name: name.to_string(),
+            anv: None,
+            join: None,
+        }];
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn two_role_credits_with_no_discogs_id_make_an_artist_each() {
+    assert_two_names_with_no_id_make_two_artists(|release, name| {
+        release.extraartists = Some(vec![bae_catalogs::discogs::DiscogsRoleArtist {
+            id: None,
+            name: name.to_string(),
+            role: "Producer".to_string(),
+            credited_name: None,
+            tracks: None,
+        }]);
+    })
+    .await;
 }

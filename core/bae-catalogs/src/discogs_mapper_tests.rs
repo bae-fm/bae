@@ -98,7 +98,7 @@ fn make_release(tracklist: Vec<DiscogsTrack>) -> DiscogsRelease {
             anv: None,
             join: None,
             name: "Artist Name A".to_string(),
-            id: "artist-1".to_string(),
+            id: Some("artist-1".to_string()),
         }],
         tracklist,
         extraartists: Some(vec![]),
@@ -391,7 +391,7 @@ fn test_collapsed_sub_tracks_preserve_per_track_artists() {
         anv: None,
         join: None,
         name: "Sub Artist".to_string(),
-        id: "sub-artist-1".to_string(),
+        id: Some("sub-artist-1".to_string()),
     };
 
     let release = make_release(vec![
@@ -433,6 +433,85 @@ fn test_collapsed_sub_tracks_preserve_per_track_artists() {
     assert_eq!(credits.len(), 1, "one credit for the collapsed track: {credits:?}");
     assert_eq!(credits[0].credit.name, "Sub Artist");
     assert_eq!(credits[0].credit.discogs_artist_id.as_deref(), Some("sub-artist-1"));
+}
+
+fn track_credit(name: &str, id: Option<&str>) -> DiscogsArtist {
+    DiscogsArtist { id: id.map(str::to_string), name: name.to_string(), anv: None, join: None }
+}
+
+fn make_credited_track(position: &str, artists: &[DiscogsArtist]) -> DiscogsTrack {
+    DiscogsTrack { artists: artists.to_vec(), ..make_track(position, "Track Title") }
+}
+
+/// Each track's own credits as names and Discogs ids.
+fn credited(values: &ReleaseValues) -> Vec<Vec<(String, Option<String>)>> {
+    values
+        .tracks
+        .iter()
+        .map(|track| {
+            let TrackCredits::Own(credits) = &track.credits else {
+                panic!("the track credits its own artists: {:?}", track.credits);
+            };
+            credits
+                .iter()
+                .map(|stated| (stated.credit.name.clone(), stated.credit.discogs_artist_id.clone()))
+                .collect()
+        })
+        .collect()
+}
+
+/// Credits with no Discogs id are told apart by their names, on one row and on
+/// the rows a heading collapses into one track. A name with no letters or digits
+/// repeats only when written the same.
+#[test]
+fn credits_with_no_id_show_each_name_once() {
+    let artists = [
+        track_credit("First Artist", None),
+        track_credit("Second Artist", None),
+        track_credit("!!!", None),
+    ];
+    let release = make_release(vec![
+        make_credited_track("A1", &artists),
+        make_heading("Suite"),
+        make_credited_track("B1i", &artists),
+        make_credited_track("B1ii", &artists),
+    ]);
+
+    let values = map_for_audio(&release, &[1; 2]).unwrap();
+
+    let each_once: Vec<(String, Option<String>)> =
+        artists.iter().map(|artist| (artist.name.clone(), None)).collect();
+    assert_eq!(credited(&values), [each_once.clone(), each_once]);
+}
+
+/// A credit with no id and one with an id that have one folded name are one
+/// artist, which keeps the id, whichever the rows state first. Two ids are two
+/// artists, whatever their names.
+#[test]
+fn a_credit_with_no_id_joins_the_one_of_its_name_that_has_an_id() {
+    let bare = track_credit("sub ártist", None);
+    let identified = track_credit("Sub Artist", Some("7"));
+    for [first, second] in [[&bare, &identified], [&identified, &bare]] {
+        let release = make_release(vec![
+            make_heading("Suite"),
+            make_credited_track("B1i", std::slice::from_ref(first)),
+            make_credited_track("B1ii", std::slice::from_ref(second)),
+        ]);
+
+        let values = map_for_audio(&release, &[1]).unwrap();
+
+        assert_eq!(credited(&values), [[(first.name.clone(), Some("7".to_string()))]]);
+    }
+
+    let other = track_credit("Sub Artist", Some("8"));
+    let release = make_release(vec![make_credited_track("1", &[identified, other, bare])]);
+    assert_eq!(
+        credited(&map(&release).unwrap()),
+        [[
+            ("Sub Artist".to_string(), Some("7".to_string())),
+            ("Sub Artist".to_string(), Some("8".to_string())),
+        ]]
+    );
 }
 
 #[test]
@@ -627,19 +706,19 @@ fn album_credits_keep_their_printed_names_and_joins() {
     let mut release = make_release(vec![make_track("1", "Track 1")]);
     release.artists = vec![
         DiscogsArtist {
-            id: "artist-a".to_string(),
+            id: Some("artist-a".to_string()),
             name: "Artist A".to_string(),
             anv: Some("A Variation".to_string()),
             join: Some("&".to_string()),
         },
         DiscogsArtist {
-            id: "artist-b".to_string(),
+            id: Some("artist-b".to_string()),
             name: "Artist B".to_string(),
             anv: None,
             join: Some(",".to_string()),
         },
         DiscogsArtist {
-            id: "artist-c".to_string(),
+            id: Some("artist-c".to_string()),
             name: "Artist C".to_string(),
             anv: Some("Artist C".to_string()),
             join: Some("Feat.".to_string()),
@@ -758,7 +837,7 @@ fn a_name_variation_printing_the_artist_s_own_name_is_not_kept() {
             anv: Some(anv.to_string()),
             join: None,
             name: name.to_string(),
-            id: "discogs-artist-a".to_string(),
+            id: Some("discogs-artist-a".to_string()),
         })
         .credited_as
     };

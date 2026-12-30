@@ -97,7 +97,7 @@ pub fn discogs_fixture_id(fixture_id: &str) -> String {
 /// One artist credit on a synthetic Discogs release.
 pub fn discogs_artist(id: &str, name: &str) -> crate::discogs::DiscogsArtist {
     crate::discogs::DiscogsArtist {
-        id: id.to_string(),
+        id: Some(id.to_string()),
         name: name.to_string(),
         anv: None,
         join: None,

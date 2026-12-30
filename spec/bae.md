@@ -2019,7 +2019,9 @@ lacked album.
 two artists, each with what the member plays in the band (`person_members`).
 They sync and show offline like the rest of the page. A catalog states them for
 the person linked to it: MusicBrainz' member-of-band relationships with their
-instruments, else Discogs' members and groups, which name no instrument. Each row
+instruments, else Discogs' members and groups, which name no instrument. bae
+leaves out a member or group that Discogs gives id 0, since only the id finds
+that artist. Each row
 also keeps the catalog that named it, the one of the lookup that wrote the row
 last. *Members* and *Member of* end with Discogs'
 data notice (§2.5, *Discogs' data notice*) when Discogs named a membership among the rows they show: the first
@@ -2260,6 +2262,9 @@ writes the credit, so nothing landing in between can make it wrong:
 A credit that names an artist by its id fills in that artist's missing ids and
 sort name.
 
+Discogs answers id 0 for a credit with no artist page. 0 is no id, so the
+credit goes by its name (rule 2).
+
 For each credit of a draft, the import pane and release editor show what
 these rules decide. A closed artist field names its artists as one line and
 shows one status at most for all its credits, in the accent: *New* when
@@ -2349,6 +2354,9 @@ import's or an edit's save:
    label; a name of trade words alone matches none. Initials are their own
    key: *DFC* is not *Dance Floor Corporation*.
 4. Several such labels, or none, make a new label.
+
+A label with Discogs' id 0 has no id: it is still a label, and goes by its name
+(steps 2 to 4).
 
 A label that matches fills in its missing ids. Two labels merge in any
 write that finds one id on both (rule 1); bae has no action that merges
@@ -4170,6 +4178,10 @@ and attributes state (Appendix H), printing the name the relation credits as
 one of the artist's other names (§2.3); a relation naming several instruments
 is one credit per instrument. One artist in two roles is two credits, and an
 artist stated twice in the same role on a work, a track or a release is one.
+A Discogs track's own credits name each artist once, also where a collapsed
+index or heading reads several rows as the track: two credits are one when they
+carry one Discogs id, or when their folded names match and their ids don't
+contradict each other, and the one credit keeps the id either states.
 A Discogs credit's role string is read role by role: it splits at the commas
 outside brackets, each part is a credit, and a bracket qualifies its role.
 Every role is kept.

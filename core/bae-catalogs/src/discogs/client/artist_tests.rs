@@ -14,9 +14,11 @@ const ARTIST_DOCUMENT: &str = r#"{
   ],
   "members": [
     { "id": 11, "name": "First Member (2)", "active": true, "resource_url": "https://api.discogs.com/artists/11" },
-    { "id": 12, "name": " ", "active": false }
+    { "id": 12, "name": " ", "active": false },
+    { "id": 0, "name": "Unlisted Member", "active": true }
   ],
   "groups": [
+    { "id": 0, "name": "Unlisted Band", "active": true },
     { "id": 21, "name": "Bigger Band", "active": true }
   ]
 }"#;
@@ -47,7 +49,8 @@ async fn an_artist_lookup_reads_the_profile_links_names_and_pictures() {
 
 /// An artist's document gives the members it has and the bands it is in, each
 /// by its Discogs id and its name without Discogs' number, with no
-/// instrument, and leaves out an artist with no name.
+/// instrument, and leaves out an artist with no name or with id 0, which
+/// Discogs answers for one with no page.
 #[tokio::test]
 async fn an_artist_lookup_reads_its_members_and_its_bands() {
     let (url, _requests) = scripted_server(vec![(200, ARTIST_DOCUMENT.to_string())]).await;

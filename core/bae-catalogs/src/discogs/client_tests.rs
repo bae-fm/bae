@@ -290,16 +290,54 @@ fn an_artist_keeps_its_id_and_loses_its_disambiguation_suffix() {
     assert_eq!(
         names(&release.artists),
         vec![
-            ("31".to_string(), "Artist Name".to_string()),
-            ("32".to_string(), "Artist (UK)".to_string())
+            (Some("31".to_string()), "Artist Name".to_string()),
+            (Some("32".to_string()), "Artist (UK)".to_string())
         ]
     );
     assert_eq!(release.extraartists.as_ref().unwrap()[0].name, "Helper Name");
     assert_eq!(
         names(&release.tracklist[0].artists),
-        vec![("31".to_string(), "Artist Name".to_string())]
+        vec![(Some("31".to_string()), "Artist Name".to_string())]
     );
     assert_eq!(release.tracklist[0].extraartists.as_ref().unwrap()[0].name, "Helper Name");
+}
+
+/// Discogs answers id 0 for a credit or a label with no page: it has no id, and
+/// keeps its name.
+#[test]
+fn a_credit_or_label_of_id_zero_has_no_id_and_keeps_its_name() {
+    let raw = serde_json::json!({
+        "id": 123, "title": "Album",
+        "labels": [{"id": 0, "name": "Label Name", "catno": "CAT-1"}],
+        "artists": [{"id": 0, "name": "Artist Name"}],
+        "extraartists": [{"id": 0, "name": "Helper Name", "role": "Producer"}],
+        "tracklist": [{"position": "1", "title": "Track", "type_": "track",
+            "artists": [{"id": 0, "name": "Track Artist"}],
+            "extraartists": [{"id": 0, "name": "Mixer Name", "role": "Mixed By"}]}]
+    })
+    .to_string();
+    let release = parse_discogs_release_json(&raw).unwrap();
+    let credit =
+        |artist: &crate::discogs::models::DiscogsArtist| (artist.id.clone(), artist.name.clone());
+    let role = |artists: &Option<Vec<crate::discogs::models::DiscogsRoleArtist>>| {
+        let artist = &artists.as_ref().unwrap()[0];
+        (artist.id.clone(), artist.name.clone())
+    };
+    assert_eq!(credit(&release.artists[0]), (None, "Artist Name".to_string()));
+    assert_eq!(role(&release.extraartists), (None, "Helper Name".to_string()));
+    assert_eq!(credit(&release.tracklist[0].artists[0]), (None, "Track Artist".to_string()));
+    assert_eq!(role(&release.tracklist[0].extraartists), (None, "Mixer Name".to_string()));
+    assert_eq!(
+        release.labels,
+        [bae_types::pressing::ReleaseLabel::of(Some("Label Name"), Some("CAT-1"))]
+    );
+}
+
+/// Discogs answers 0 for a master it names no main release of.
+#[test]
+fn a_master_of_main_release_zero_names_none() {
+    let master = parse_discogs_master_json(r#"{"id":456,"main_release":0}"#).unwrap();
+    assert_eq!(master.main_release, None);
 }
 
 #[test]
@@ -327,7 +365,7 @@ fn master_parser_retains_album_metadata_without_pressing_or_track_defaults() {
     .unwrap();
     assert_eq!(master.title.as_deref(), Some("Album Title"));
     assert_eq!(master.year, Some(1982));
-    assert_eq!(master.artists[0].id, "12");
+    assert_eq!(master.artists[0].id.as_deref(), Some("12"));
     assert_eq!(master.artists[0].name, "Artist Name");
     assert_eq!(master.covers.len(), 1);
     assert_eq!(master.covers[0].image.url, "https://images.example/front.jpg");

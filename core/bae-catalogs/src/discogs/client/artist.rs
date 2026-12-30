@@ -61,25 +61,28 @@ struct ArtistResponse {
 /// An artist a Discogs artist names as one of its members or groups.
 #[derive(Deserialize)]
 struct RelatedArtistResponse {
-    id: u64,
+    #[serde(deserialize_with = "optional_id")]
+    id: Option<u64>,
     name: String,
 }
 
 impl RelatedArtistResponse {
     /// The membership the artist stands at the other end of, none when
-    /// Discogs gives it no name.
+    /// Discogs gives it no id, which is what finds the artist in the library,
+    /// or no name.
     fn membership(self) -> Option<CatalogMembership> {
         let name = without_suffix(&self.name);
+        let Some(id) = self.id else {
+            warn!(artist_name = %name, "Discogs names a band membership's artist by no id");
+            return None;
+        };
         if name.trim().is_empty() {
-            warn!(
-                discogs_artist_id = self.id,
-                "Discogs names a band membership's artist by no name"
-            );
+            warn!(discogs_artist_id = id, "Discogs names a band membership's artist by no name");
             return None;
         }
         Some(CatalogMembership {
             catalog: LookupCatalog::Discogs,
-            id: self.id.to_string(),
+            id: id.to_string(),
             name,
             instruments: Vec::new(),
         })

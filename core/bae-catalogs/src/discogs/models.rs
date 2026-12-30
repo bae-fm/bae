@@ -2,7 +2,7 @@ use crate::remote_image::RemoteCover;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct DiscogsArtist {
-    pub id: String,
+    pub id: Option<String>,
     pub name: String,
     /// The name the release prints for the artist (Discogs's artist name
     /// variation), as Discogs states it: empty or the artist's own name where

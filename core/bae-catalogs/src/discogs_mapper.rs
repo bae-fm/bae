@@ -9,7 +9,6 @@ use crate::source_release::{
 };
 use crate::CatalogError;
 use bae_types::pressing::{Pressing, PressingFacts, ReleaseArea, StatedMedia};
-use std::collections::HashSet;
 use tracing::{debug, warn};
 
 /// The credit of a Discogs artist: the display name doubles as its own
@@ -57,8 +56,7 @@ fn discogs_role_artist_ref(credit: &DiscogsRoleArtist) -> ArtistCredit {
 /// The credit of a Discogs display artist, keyed on its canonical name, with
 /// the name the release prints for it where that is another.
 pub(crate) fn discogs_track_artist_ref(credit: &DiscogsArtist) -> ArtistCredit {
-    discogs_artist_ref(credit.name.clone(), Some(credit.id.clone()))
-        .printed_as(credit.anv.as_deref())
+    discogs_artist_ref(credit.name.clone(), credit.id.clone()).printed_as(credit.anv.as_deref())
 }
 
 /// Album and pressing facts from this release, independently of its tracklist.
@@ -339,13 +337,38 @@ fn covered_layout(
     CoveredLayout { mediums, places }
 }
 
+/// Adds `stated` to a track's `credits` unless it repeats one of them. Two
+/// credits with one Discogs id are one artist. So are two of one folded name
+/// whose ids don't contradict each other, and the credit kept takes the id that
+/// either states.
+fn add_once(credits: &mut Vec<crate::credits::SourceCredit>, stated: crate::credits::SourceCredit) {
+    let id = &stated.credit.discogs_artist_id;
+    if id.is_some() && credits.iter().any(|held| held.credit.discogs_artist_id == *id) {
+        return;
+    }
+    let name = &stated.credit.name;
+    let of_one_name = credits.iter_mut().find(|held| {
+        (id.is_none() || held.credit.discogs_artist_id.is_none())
+            // A name with no letters or digits folds to nothing, so it repeats
+            // only when written the same.
+            && (held.credit.name == *name
+                || bae_types::text_match::same_person_name(&held.credit.name, name))
+    });
+    match of_one_name {
+        Some(held) => {
+            let held = &mut held.credit.discogs_artist_id;
+            *held = held.take().or(stated.credit.discogs_artist_id);
+        }
+        None => credits.push(stated),
+    }
+}
+
 /// One track's values from a processed Discogs track at `place`. A collapsed
 /// track holds every source row's composers, and its display artists once each
-/// by Discogs artist id, first occurrence (and its join) winning.
+/// ([`add_once`]), first occurrence (and its join) winning.
 fn discogs_track_values(pt: &ProcessedTrack, place: bae_types::mediums::TrackPlace) -> TrackValues {
     let mut roles = Vec::new();
     let mut credits: Vec<crate::credits::SourceCredit> = Vec::new();
-    let mut seen_credit_ids: HashSet<Option<String>> = HashSet::new();
     for discogs_track in &pt.source_tracks {
         // A credit naming several sub-tracks of one collapsed track reaches
         // it once.
@@ -360,9 +383,7 @@ fn discogs_track_values(pt: &ProcessedTrack, place: bae_types::mediums::TrackPla
             }
         }
         for stated in crate::source_release::stated_credits(&discogs_track.credits) {
-            if seen_credit_ids.insert(stated.credit.discogs_artist_id.clone()) {
-                credits.push(stated);
-            }
+            add_once(&mut credits, stated);
         }
     }
     bae_types::credits::drop_last_join(&mut credits, |credit| &mut credit.join);

@@ -217,9 +217,11 @@ impl FakeCatalogs {
                 .parse()
                 .expect("a rendered Discogs id is numeric")
         };
+        // Discogs answers 0 for a credit with no artist page.
+        let artist_id = |id: Option<&str>| id.map_or(0, numeric);
         let credit = |artist: &crate::discogs::DiscogsArtist| {
             serde_json::json!({
-                "id": numeric(&artist.id),
+                "id": artist_id(artist.id.as_deref()),
                 "name": artist.name,
                 "anv": artist.anv.clone().unwrap_or_default(),
                 "join": artist.join.clone().unwrap_or_default(),
@@ -227,7 +229,7 @@ impl FakeCatalogs {
         };
         let role_credit = |artist: &crate::discogs::DiscogsRoleArtist| {
             serde_json::json!({
-                "id": artist.id.as_deref().map(numeric),
+                "id": artist_id(artist.id.as_deref()),
                 "name": artist.name,
                 "role": artist.role,
                 "anv": artist.credited_name,

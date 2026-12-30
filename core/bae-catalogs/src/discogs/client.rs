@@ -1,6 +1,6 @@
 use crate::catalog::LookupCatalog;
 use crate::discogs::documents::{
-    names_without_suffix, optional_master_id, parse_discogs_master_json, parse_discogs_release_json,
+    names_without_suffix, optional_id, parse_discogs_master_json, parse_discogs_release_json,
 };
 use crate::discogs::models::{DiscogsMaster, DiscogsRelease};
 use crate::discogs::remote_cover_from_urls;
@@ -369,7 +369,7 @@ pub struct DiscogsSearchResult {
     pub cover_image: Option<String>,
     #[serde(default, deserialize_with = "crate::serde_helpers::empty_string_as_none")]
     pub thumb: Option<String>,
-    #[serde(default, deserialize_with = "optional_master_id")]
+    #[serde(default, deserialize_with = "optional_id")]
     pub master_id: Option<u64>,
     #[serde(rename = "type")]
     pub result_type: String,
