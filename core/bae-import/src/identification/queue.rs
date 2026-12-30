@@ -100,9 +100,10 @@ impl Job {
 
     /// Its running run reported that its lookups start `from` there.
     fn run_asks_from(&mut self, from: AskFrom) {
-        if let JobState::Running { asks_from, .. } = &mut self.state {
-            *asks_from = from;
-        }
+        let JobState::Running { asks_from, .. } = &mut self.state else {
+            unreachable!("the job was found running");
+        };
+        *asks_from = from;
     }
 
     /// The member whose run is answering this job, while one is running.
