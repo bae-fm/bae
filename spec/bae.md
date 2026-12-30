@@ -12242,7 +12242,11 @@ time. Several tests can share one launch.
 A Mac smoke test waits for the window to finish laying out and animating and
 for the app's reads and calls to receive their answers. The test also waits
 for core to finish pending work and deliver live query changes, including
-changes from playback. The desktop bridge's debug test hooks report two counts
+changes from playback. A wait for playback to start is the exception: it reads
+the now playing bar without waiting for core, since the bar names the track
+before the audio device has opened, which can take seconds. The case then stops
+playback and waits for core to finish before the next case starts, whether it
+passed or failed. The desktop bridge's debug test hooks report two counts
 for the open library on macOS, Windows and Linux. One counts work core can
 finish without another pull from the app. The other counts pending live query
 changes, including playback changes that have yet to reach the store. The Mac

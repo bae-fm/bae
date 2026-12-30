@@ -396,6 +396,12 @@ open class AppService: @unchecked Sendable, Observable {
         public nonisolated var coreWorks: UInt64 {
             coreWorkCount(handle: appHandle)
         }
+
+        /// Stop playback, which a test on the real core does before its next
+        /// case: the app has no control that stops it.
+        public nonisolated func stopPlayback() {
+            appHandle.playback().stop()
+        }
     #endif
 }
 

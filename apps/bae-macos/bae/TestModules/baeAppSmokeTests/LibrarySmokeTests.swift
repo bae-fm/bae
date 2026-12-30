@@ -1,5 +1,6 @@
 import Testing
 
+@testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
@@ -45,12 +46,47 @@ struct LibrarySmokeTests {
     @Test("Play on an album's page starts it and the bar names its track")
     func playStartsThePlayingTrack() async throws {
         try await GridWindow.openSmoke { run in
-            try await run.openPage(of: Self.played)
-            try run.click(centerOf: try run.pageControl("Play"))
-            let first = "\(Self.played) Track 1"
-            try await run.settled("the now-playing bar to name \(first)") {
-                try run.isPlaying(first)
+            try await run.stoppingPlayback {
+                try await run.openPage(of: Self.played)
+                try run.click(centerOf: try run.pageControl("Play"))
+                let first = "\(Self.played) Track 1"
+                // The bar names the track while it loads. A wait for the app
+                // to settle would also wait for the Mac's audio device to
+                // open, which can take seconds.
+                try await Wait.untilIdle(by: .now.advanced(by: .seconds(5))) {
+                    try run.isPlaying(first)
+                }
             }
+        }
+    }
+}
+
+extension GridWindow {
+    /// Runs `body`, which starts playback, then stops playback and waits for
+    /// core to finish, whether `body` returned or threw, so that no load runs
+    /// into the next case. A failure to stop records an issue of its own when
+    /// `body` threw.
+    fileprivate func stoppingPlayback(
+        _ body: @MainActor () async throws -> Void
+    ) async throws {
+        do {
+            try await body()
+        }
+        catch {
+            do { try await stopPlayback() }
+            catch let stopping { Issue.record(stopping) }
+            throw error
+        }
+        try await stopPlayback()
+    }
+
+    /// The playback thread takes the stop once the audio device has opened.
+    /// The app also settles while a track plays, so the bar says whether
+    /// playback stopped.
+    private func stopPlayback() async throws {
+        try await GridHost.core().stopPlayback()
+        try await settled("playback to stop", within: 30) {
+            try playingTitle() == nil
         }
     }
 }
