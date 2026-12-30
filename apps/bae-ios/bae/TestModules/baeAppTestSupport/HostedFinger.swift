@@ -12,6 +12,14 @@ import XCTest
 /// a finger's speed from its places and times, so with the real time a machine
 /// that is slow between steps makes a slow finger, and a flick starts no coast.
 ///
+/// A finger that stays still for a while on a row that a person can drag lifts
+/// the row. In a hosted iPhone test on a Mac, that lift starts a system drag,
+/// which waits for a real mouse button to be released. No test releases one, so
+/// the test host keeps the Mac's keyboard until its run reaches its limit. A
+/// machine that is slow between two steps makes such a still finger. So while a
+/// finger is down, the list under it lifts no row. A test moves a row with
+/// `HostedScreen.moveRow`, which starts no system drag.
+///
 /// UIKit has no public way to make a touch, so this sets the touch's place and
 /// phase through `UITouch`'s private setters and puts it in the application's
 /// own touch event, with the IOKit event that UIKit reads a touch's time from.
@@ -34,6 +42,9 @@ final class HostedFinger {
     /// `mach_absolute_time`, which its IOKit events take. The touch takes the
     /// same instant in seconds, since UIKit may read either.
     private var ticks: UInt64
+    /// The list under the finger that lifted rows before the finger went down,
+    /// and lifts them again once the finger is off it.
+    private let draggableList: UICollectionView?
 
     /// Puts the finger down on `window` at `point`.
     init(down point: CGPoint, in window: UIWindow) throws {
@@ -46,6 +57,10 @@ final class HostedFinger {
         // times, and the coast starts at the lift's frame.
         ticks = mach_absolute_time() - Self.stepTicks
         let view = try XCTUnwrap(window.hitTest(point, with: nil), "no view is at \(point)")
+        let list = sequence(first: view, next: \.superview)
+            .lazy.compactMap { $0 as? UICollectionView }.first
+        draggableList = list?.dragInteractionEnabled == true ? list : nil
+        draggableList?.dragInteractionEnabled = false
         touch.setValue(window, forKey: "window")
         touch.setValue(view, forKey: "view")
         touch.setValue(1, forKey: "tapCount")
@@ -63,6 +78,7 @@ final class HostedFinger {
     /// Lifts the finger off the window, in the display frame that follows.
     func lift() async throws {
         try await step(.ended)
+        draggableList?.dragInteractionEnabled = true
     }
 
     private func step(_ phase: UITouch.Phase) async throws {
