@@ -31,6 +31,9 @@ pub enum CallPriority {
     /// Work nobody asked for or is watching, such as identifying the releases
     /// a scan found.
     Background,
+    /// Work on what already shows an answer, such as checking a folder's match
+    /// against its pictures, which goes after the work that has none.
+    Deferred,
 }
 
 /// One piece of work whose calls a person can come to await, such as a
@@ -136,8 +139,8 @@ pub enum WindowCount {
 /// queued, however long that queue is, and in arrival order within its
 /// class. A lower class is admitted only when nothing above it is waiting, so
 /// a sustained stream of awaited calls starves requested ones, and requested
-/// ones starve background ones — that is the intent, since each class below
-/// is work a person is waiting on less.
+/// ones starve background ones, and background ones deferred ones — that is the
+/// intent, since each class below is work a person is waiting on less.
 ///
 /// A call's class is read again whenever the work a person awaits changes
 /// ([`crate::providers::Providers::await_work`]): every waiting call of that
@@ -202,6 +205,7 @@ struct Inner {
     awaited: VecDeque<WaitingCall>,
     requested: VecDeque<WaitingCall>,
     background: VecDeque<WaitingCall>,
+    deferred: VecDeque<WaitingCall>,
     /// The work a person awaits now, whose calls are admitted as awaited.
     awaited_work: BTreeSet<CallWork>,
     next_ticket: u64,
@@ -239,6 +243,7 @@ impl Inner {
             awaited: VecDeque::new(),
             requested: VecDeque::new(),
             background: VecDeque::new(),
+            deferred: VecDeque::new(),
             awaited_work: BTreeSet::new(),
             next_ticket: 0,
             #[cfg(any(test, feature = "test-instrumentation"))]
@@ -251,6 +256,7 @@ impl Inner {
             CallPriority::Awaited => &self.awaited,
             CallPriority::Requested => &self.requested,
             CallPriority::Background => &self.background,
+            CallPriority::Deferred => &self.deferred,
         }
     }
 
@@ -259,6 +265,7 @@ impl Inner {
             CallPriority::Awaited => &mut self.awaited,
             CallPriority::Requested => &mut self.requested,
             CallPriority::Background => &mut self.background,
+            CallPriority::Deferred => &mut self.deferred,
         }
     }
 
@@ -271,7 +278,10 @@ impl Inner {
     }
 
     fn has_waiters(&self) -> bool {
-        !self.awaited.is_empty() || !self.requested.is_empty() || !self.background.is_empty()
+        !self.awaited.is_empty()
+            || !self.requested.is_empty()
+            || !self.background.is_empty()
+            || !self.deferred.is_empty()
     }
 
     fn push(&mut self, class: CallClass) -> u64 {
@@ -285,7 +295,9 @@ impl Inner {
     /// Take `id` off whichever queue holds it: a waiter giving up its place
     /// does not know which class its call is in now.
     fn remove(&mut self, id: u64) {
-        for queue in [&mut self.awaited, &mut self.requested, &mut self.background] {
+        for queue in
+            [&mut self.awaited, &mut self.requested, &mut self.background, &mut self.deferred]
+        {
             if let Some(at) = queue.iter().position(|queued| queued.id == id) {
                 queue.remove(at);
                 return;
@@ -296,9 +308,14 @@ impl Inner {
     /// The ticket the next slot belongs to, and the class it waits in: the
     /// oldest of the highest class waiting.
     fn next(&self) -> Option<(CallPriority, u64)> {
-        [CallPriority::Awaited, CallPriority::Requested, CallPriority::Background]
-            .into_iter()
-            .find_map(|priority| self.queue(priority).front().map(|queued| (priority, queued.id)))
+        [
+            CallPriority::Awaited,
+            CallPriority::Requested,
+            CallPriority::Background,
+            CallPriority::Deferred,
+        ]
+        .into_iter()
+        .find_map(|priority| self.queue(priority).front().map(|queued| (priority, queued.id)))
     }
 
     /// Make `works` the work a person awaits, and move every waiting ticket
@@ -313,6 +330,7 @@ impl Inner {
             std::mem::take(&mut self.awaited),
             std::mem::take(&mut self.requested),
             std::mem::take(&mut self.background),
+            std::mem::take(&mut self.deferred),
         ]
         .into_iter()
         .flatten()

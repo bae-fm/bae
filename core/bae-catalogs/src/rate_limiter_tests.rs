@@ -114,6 +114,33 @@ async fn background_drains_in_arrival_order_once_requested_is_idle() {
     assert_eq!(*order.lock().unwrap(), vec![0, 1, 2, 3, 4]);
 }
 
+/// A check of a folder that already shows its answer waits behind every
+/// background call, however early it was queued, until a person awaits its
+/// work.
+#[tokio::test(start_paused = true)]
+async fn a_deferred_call_goes_after_every_background_one_until_it_is_awaited() {
+    let limiter = Arc::new(RateLimiter::new(INTERVAL, clock()));
+    // Spend the free first slot, so everything below has to queue.
+    drop(limiter.wait(CallClass::BACKGROUND).await);
+    let work = CallWork(1);
+    spawn_wait(&limiter, CallClass::of_work(CallPriority::Deferred, work));
+    queued_reaches(&limiter, CallPriority::Deferred, 1).await;
+    let deferred = limiter.queued_tickets(CallPriority::Deferred);
+    spawn_wait(&limiter, CallClass::BACKGROUND);
+    queued_reaches(&limiter, CallPriority::Background, 1).await;
+    let background = limiter.queued_tickets(CallPriority::Background);
+
+    drop(limiter.wait(CallClass::BACKGROUND).await);
+
+    assert_eq!(limiter.queued_tickets(CallPriority::Deferred), deferred);
+    assert!(limiter.admitted_tickets().iter().any(|(_, id)| *id == background[0]));
+
+    spawn_wait(&limiter, CallClass::BACKGROUND);
+    queued_reaches(&limiter, CallPriority::Background, 1).await;
+    limiter.set_awaited_work(&BTreeSet::from([work]));
+    assert_eq!(limiter.queued_tickets(CallPriority::Awaited), deferred);
+}
+
 /// A call a person is looking at, such as a pick, goes ahead of the
 /// requested calls already waiting, such as identifications a person asked
 /// for: with awaited and requested in one queue it is admitted nine intervals
